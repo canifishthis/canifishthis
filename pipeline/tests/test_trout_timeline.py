@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 
 from pipeline.common.calendar_spec import day_index
+from pipeline.deliver.answers.trout import check as K
 from pipeline.deliver.answers.trout import timeline as T
 from pipeline.deliver.answers.trout import words as W
 
@@ -208,7 +209,7 @@ def test_a_loosen_only_change_reads_rule_changes_with_no_details():
 
 
 TIGHTER = [("until Oct 31, then only 1", "From Nov 1: only 1."),
-           ("until Oct 31, then 50 cm (20 in) or longer", "From Nov 1: 50 cm (20 in) or longer."),
+           ("until Oct 31, then 50 cm (19.7 in) or longer", "From Nov 1: 50 cm (19.7 in) or longer."),
            ("until Oct 31, then hatchery only", "From Nov 1 every wild one goes back.")]
 
 
@@ -216,8 +217,34 @@ def test_a_tighter_change_says_what_tightens():
     assert case_tighter() == TIGHTER
 
 
+def bella_coola(after):
+    """Bella Coola River main stem, May 31 -> Jun 1: today 2 a day, 1 over 50 cm, none under 25 cm."""
+    return year([1, D(6, 1)], [fr(EB=keep(2, ("rel", 0, 25, None), ("cap", 50, None, 1))), fr(EB=after)])
+
+
+def tightens(y):
+    """What `trout/check.py` works out for the same change, apart from the date line's own code."""
+    answers = [K.answer(f, {}, "EB", lambda ref: {}, None) for f in y.frames]
+    return K.change(*answers)
+
+
+def test_a_whole_day_dropping_to_one_number_names_no_size():
+    """r5-mutate-1: "only 1 measuring 25–50 cm (9.8–19.7 in)" on the day the whole limit becomes 1 reads as one small fish
+    beside a big one, or as no big fish at all. Every size still kept has the one new number: "only 1"."""
+    y = bella_coola(keep(1, ("rel", 0, 25, None)))
+    assert said(y, 0, "EB") == "until May 31, then only 1"
+    assert tightens(y) == ("tighter", frozenset({("count", 1)}))
+
+
+def test_sizes_left_with_different_numbers_are_still_named():
+    y = year([1, D(6, 1)], [fr(EB=keep(3, ("rel", 0, 25, None))),
+                            fr(EB=keep(3, ("rel", 0, 25, None), ("cap", 25, 50, 1)))])
+    assert said(y, 0, "EB") == "until May 31, then only 1 measuring 25–50 cm (9.8–19.7 in)"
+    assert tightens(y) == ("tighter", frozenset({("band", 1, 25.0, 50.0)}))
+
+
 def test_a_change_tighter_in_one_part_and_looser_in_another_is_tighter():
-    assert case_mixed_counts_as_tighter() == "until Jun 14, then 40 cm (16 in) or longer"
+    assert case_mixed_counts_as_tighter() == "until Jun 14, then 40 cm (15.7 in) or longer"
 
 
 BISH = ("until Apr 30, then closed for steelhead", "reopens Jul 1", None,
@@ -236,7 +263,7 @@ def test_elk_river_release_then_closed():
     assert case_elk_river() == ELK
 
 
-ADAMS = ("rule changes Jul 31", True, "until Jul 31, then 80 cm (31 in) or longer", [(0, "DV"), (2, "DV")])
+ADAMS = ("rule changes Jul 31", True, "until Jul 31, then 80 cm (31.5 in) or longer", [(0, "DV"), (2, "DV")])
 
 
 def test_adams_river_80_cm_rule_changes_jul_31():

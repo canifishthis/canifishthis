@@ -37,7 +37,7 @@ describe("a quiet gauge says when it last reported", () => {
     const vm = view();
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads, r.lastReport])).toEqual([
-      ["LEAD", "Reads lower than normal · lower than 8 days in 10.", null],
+      ["LEAD", "Reads lower than normal · less water than on 8 of 10 days.", null],
     ]);   // (T1561) RANKLESS reports but is not in the estimate: not a row
     expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report date unknown)");
   });
@@ -77,7 +77,7 @@ describe("a gauge ECCC does not list as real-time (index.json `listed`)", () => 
     const vm = at(LISTED);
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads, r.label])).toEqual([
-      ["LEAD", "Reads lower than normal · lower than 8 days in 10.",
+      ["LEAD", "Reads lower than normal · less water than on 8 of 10 days.",
        "LEAD, upstream, same size, 100% of the estimate"],
     ]);
     expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (no live readings)");
@@ -87,7 +87,7 @@ describe("a gauge ECCC does not list as real-time (index.json `listed`)", () => 
     const vm = at(INDEX);
     if (!vm.ok) throw new Error("expected an estimate");
     expect(vm.rows.map((r) => [r.station, r.reads])).toEqual([
-      ["LEAD", "Reads lower than normal · lower than 8 days in 10."],
+      ["LEAD", "Reads lower than normal · less water than on 8 of 10 days."],
     ]);
     expect(vm.silent).toBe("Not reporting: STALE (last 17 Oct, 10:00 PDT) · GONE (last report date unknown)");
   });

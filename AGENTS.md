@@ -46,6 +46,9 @@ W45. **Spend the owner's credits on the work, not on a long context.** Every tur
     new chat at a natural break (a release shipped, a lane merged, an unrelated next item), after updating your
     chat's restart page; compact instead when live context is worth keeping (a build or agent still running).
     Delegate wide reads and long loops to agents that report briefly; grep and tail rather than re-read big files.
+W71. **A chat runs on Opus; Fable only for what Opus could not solve or the owner names** (owner 2026-12-22, on this
+    advice: "Yes update model advice etc."). Give every sub-agent a model: Opus for pipeline, data, rules and tricky app logic;
+    Sonnet for UI, docs, mechanical work, most reviews. Write `opus`, never a version: the name follows the newest model.
 W46. **The guards stay in. A change that trips one fixes the cause; it never loosens, skips or works around it.**
     - **No silent fallbacks, anywhere:** no `try/catch` that turns an error into an empty answer, no default path,
       no `|| []` over a failed read. A failure is shown AND reported (`reportFailure` in the app, a 503 naming the
@@ -78,7 +81,7 @@ W47. **`main` is the protected trunk; every change reaches it through a pull req
       `CI_OUTAGE="<reason>"` (GitHub's CI is down) brings back the old local hook and gate, which need an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push.
     - **Open the PR at once, then `scripts/before_pr.sh --enqueue`** (owner 2026-12-04, T1416; 12-10 T1493): it runs no
       local suite and arms auto-merge at once; the queue merges on a green `ci ok`; never `gh pr merge --auto` by hand;
-      disarm before a push. Read the PR's report-only mutation report.
+      disarm before a push.
     - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**
     - `<type>(<scope>)!: <subject>`, header at most 100 characters, the scope the ticket id. `feat` (a change
@@ -90,7 +93,7 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
       edit app.json's version by hand. A data-only release ships from `release/data-<date>` (`--cut --data-only`).
       Build numbers only go up. 1.0.0 is the owner's call.
 W69. **A second agent reviews a change only if it is sensitive or large** (owner 2026-12-09: "only ever needed if it touches sensitive items or if they touch a lot of code"; T1492). Sensitive: it can change what an angler is told (regs, openings, reaches, salmon, gauges, `data/curated/`, release checks), secrets/auth/signing/`REPORT_SALT`, store or privacy answers, guards/CI/deploy/release scripts, user-data deletes.
-    Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions.
+    Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions. A sensitive change also gets the mutation report (owner 2026-12-23: "Yes, only for sensitive changes"): add the label `mutation report` to its PR (`gh api repos/canifishthis/canifishthis/issues/<n>/labels -f 'labels[]=mutation report'`), and read the list of changes no test notices. Report only: it never blocks a merge.
 W70. **Bot PRs and scanner alerts (T1141).** `.github/dependabot.yml` names the ecosystems, groups minor and patch (not React Native, Expo or `@rnmapbox/maps`: each alone), never touches `constraints.txt` (T416); no bot PR is auto-merged.
     The chat that owns the next release reads the bot PRs once per release, never during one in flight; a security update lands within a week; a major bump is a ticket with its own lane. Alerts become tickets by severity or are closed with a reason in T1141.
 
@@ -170,7 +173,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     says whether one is stale and prints the command without running it; `ok` means nothing to do. The gauge
     matcher writes `data/generated/gauges/match.json`; only `pipeline.gauges.generate.promote` writes
     `data/curated/gauges/matches.json`, one station at a time with `--only`. A full promote lists every demotion
-    and refuses without `--accept-demotions`, the owner's call after reading the list.
+    and refuses without `--accept-demotions`, the owner's call; it also refuses a confirmed gauge that left its water.
 40. **A value on both sides of the Python/TypeScript boundary is generated, never typed twice.** Python is the
     source; an emitter under `pipeline/tools/emit/` writes the TypeScript, and `--check` fails CI on drift
     (`scripts/check-format-pairs.py` refuses a feed format literal anywhere else). Where a rule must run in both
@@ -183,12 +186,11 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 
 ## The data model
 
-5. **`item_id` is durable across a rebuild; `section_id` is not.** Anything crossing a version
-    boundary (live feeds, deep links, saved pins, bathymetry sheets) binds to `item_id`. **`section_id` and
-    `dense_id` never leave the bundle**: not in a URL, a saved preference, a feed or an API contract. A PLACE (FWA
-    stream key + distance along it) is durable and links may carry it. The exported section id stays
-    `{blk}:{measure}` (a hash form was measured and bought nothing). Reopen only with a re-anchoring build showing
-    more than 2 points of improvement.
+5. **`item_id` is durable across a rebuild; `section_id` is not.** Anything crossing a version boundary (live feeds,
+    deep links, saved pins, bathymetry sheets) binds to `item_id`. **`section_id` and `dense_id` never leave the
+    bundle**: not in a URL, a saved preference, a feed or an API contract. A PLACE (FWA stream key + distance along it)
+    is durable and links may carry it. The exported section id stays `{blk}:{measure}` (a hash form was measured and
+    bought nothing). Reopen only with a re-anchoring build showing more than 2 points of improvement.
 6. **A durable id is not a durable answer.** A surviving item's section list can change in a rebuild.
     Never cache a resolved section list across bundle versions; re-resolve.
 8. **`rule_id` is unique only WITHIN an entry.** Every table keys on `(entry_id, rule_id)`, never on `rule_id` alone.
@@ -237,8 +239,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     RULINGS T19); only a printed exception keeps water out (a carve-out, the rule's words; a lake row's carve-out
     also stops every walk through that lake, `build.A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`). A rule
     bound to its WHOLE water climbs through the lake that water flows out of
-    (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, RULINGS T18); a stretch rule stops at the lake at its top
-    (a stream is not a tributary of itself), as does a licensing record; a DFO place walks as the rows do.
+    (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, RULINGS T18); so does a book row's "upstream of X" (T1665;
+    a DFO place's stops there). A stretch that ends at a lake stops there; else a DFO place walks as the rows do.
 16. **The review app and the builder share one implementation.** `entry_reaches` calls `pipeline.atlas.reach.classify`
     (pinned by `test_review_reaches.py`). Never give the review app its own resolver: it is where a human signs off,
     so divergence stays invisible until an angler hits it.
@@ -262,10 +264,9 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 29. **A categorical colour mode over an enum colours every member, and a continuous mode defines `missing`**, so
     `unknown` and `default_only` can never be drawn as something they are not.
 29a. **The trout and char table is written whole by Python** (`pipeline/deliver/answers/trout/`): every row, word,
-    number and date. `core/src/regs/trout.ts` only fills the day slot and the screen-reader label; the app draws
-    what it is given. A frame the app cannot hold to its shape is reported and no table is drawn, never a fallback.
-    A trout word or row change is a Python change, proved by `trout/check.py` and the shared vectors
-    (`app/fixtures/trout/`).
+    number and date. `core/src/regs/trout.ts` only fills the day slot and the screen-reader label; the app draws what it
+    is given. A frame the app cannot hold to its shape is reported and no table is drawn, never a fallback. A trout word
+    or row change is a Python change, proved by `trout/check.py` and the shared vectors (`app/fixtures/trout/`).
 30. **Every app dependency has a line in `app/deps.md`** saying why it is there.
 31. **`pnpm check` must pass.** Its steps are `app/package.json` `scripts.check`, not a list here. They include
     knip: no unused file, export or dependency; an allowance needs its reason in `app/knip.jsonc`. Generated native
@@ -340,7 +341,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       path; never run it to check something (rule 38). `test_steelhead_waters.py` pins both.
 55. **A slough is a stream, and the water kind is decided ONCE, in the registry.** `item.kind` is `stream` for every
     flowing water, including a polygon whose name's head noun flows (`pipeline/common/water_kind.py::flows`), else
-    `lake` / `wetland`; `pipeline/atlas/registry/flowing.py` folds such a polygon into its river or makes it a stream
+    `lake`, a named marsh too (RULINGS K12); `pipeline/atlas/registry/flowing.py` folds such a polygon into its river or makes it a stream
     item. Every consumer reads that answer and nothing recomputes it (`test_one_water_kind.py`). The shape a section
     is drawn as is per section, never the water's kind. An absorbed item's id is mapped to its survivor at exactly
     three read points and refused everywhere else; curated files name survivors only. A lake cut into parts owns
@@ -352,8 +353,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     (`test_dataflow_gates.py` refuses a reader call anywhere else).
 57. **The competition rulings, as built.** Each is a RULINGS row; the reader is `read.effective_rules`.
     - Classified Waters: one unit per section, the first classified water it flows into
-      (`reach.licensing.first_classified_downstream`). A tributary whose own row prints no designation is not
-      classified, nor is anything above it; it carries the unit below only as a "may need" (`licensing.CarriedUnit`).
+      (`reach.licensing.first_classified_downstream`). A tributary whose own row prints no class counts
+      like the river below it, and so does all above it (T1876, RULINGS Li5b); a row that SAYS "not a Classified Water" does not.
       Only a designation that reaches its tributaries claims a walked section above it.
     - A joining water with its own row that signs pull into a cut goes with it only to its first lake
       (`reach.build._stem_to_first_lake`). A water the book puts outside a CUT area (park, reserve) its polygon touches
@@ -376,11 +377,10 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       subject (`test_answers_gear.py`). A range printed to Feb 28 runs through Feb 29 (`catalogue.range_days`).
     - The export REFUSES a dated water release under a blanket closure, and a water quota a zone closure silences,
       unless the owner listed it in `data/curated/regulations/under_closure_calls.json`.
-58. **The UI export ships ENCODED; the model is `export.model.build()`.** `pipeline/deliver/export/codec.py`
-    `expand` is the reference decoder, and the run refuses a pair that does not decode to the model. Every check
-    and every word of the guide describes the DECODED model; tests and tools read the files through
-    `export.files.load`. A new SHAPE must be taught to the codec, which refuses what it does not know. Neither
-    file names a section.
+58. **The UI export ships ENCODED; the model is `export.model.build()`.** `pipeline/deliver/export/codec.py` `expand` is
+    the reference decoder, and the run refuses a pair that does not decode to the model. Every check and every word of
+    the guide describes the DECODED model; tests and tools read the files through `export.files.load`. A new SHAPE must
+    be taught to the codec, which refuses what it does not know. Neither file names a section.
 59. **Boundaries are cut once, at the source; the build only asserts.**
     - The B.C. outline is the exact union of the `wmu` units, never simplified or buffered; every other area is
       clipped to it. How an area is cut is `data/curated/waters/area_closures.json` `cut`: `"clean"` (parks, reserves) or `"first_last"`.

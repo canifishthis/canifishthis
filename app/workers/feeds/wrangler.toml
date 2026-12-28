@@ -52,8 +52,8 @@ name = "EMAIL"
 
 [vars]
 NOTIFY_EMAIL_FROM = "status@canifishthis.ca"
-NOTIFY_DIGEST = "daily"          # DFO + in-season are urgent (at once); the rest one digest a day, only on a day with an issue
-FEEDS_ENV = "staging"            # the [staging] subject tag + footer of every email (src/email.ts)
+NOTIFY_DIGEST = "daily"          # what must be acted on: DFO + in-season at once, the rest once a day; news once a week (src/need.ts)
+FEEDS_ENV = "staging"            # the ACTION [staging] subject tag + footer of every email (src/email.ts)
 STATUS_URL = "https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/status"
 # (T404) this deployment's own names, said in emails and the backup manifest (src/index.ts Env)
 WORKER_NAME = "bc-fishing-feeds-staging"
@@ -61,6 +61,8 @@ BUCKET_NAME = "bc-fishing-regulations-staging"
 BACKUP_BUCKET_NAME = "bc-fishing-regulations-staging-backup"
 # (T487) the site whose gauge pages the share cards are drawn for (src/gauges/card/card.ts reads <SITE_ORIGIN>/gauge/stations.json)
 SITE_ORIGIN = "https://staging.canifishthis.ca"
+# (T200) "on": the daily read of GoFishBC's stocking list (src/stocking.ts). THE OWNER turns it on; no agent does.
+STOCKING_LIVE = "on"
 
 # T225 Phase A (owner 2026-10-28): the schedule. Cron times are UTC; the MINUTE names the job (src/index.ts `scheduled`):
 #   :05 + :35 gauges   every 30 min 13–05 UTC (06–22 PDT / 05–21 PST), hourly (:05) at night 06–12 UTC (owner 2026-10-28);
@@ -70,9 +72,10 @@ SITE_ORIGIN = "https://staging.canifishthis.ca"
 #   :50 DFO retry  hourly, but runs only after a DFO run left a region unread (private/feeds/dfo/retry.json): those
 #                  regions again until read, at most 12 tries after a regular run (T851; src/index.ts `dfoRetry`)
 #   :25 backup   daily 09 UTC (T246)
-#   :55 model score  monthly, the 1st at 10:55 UTC (02:55 PST): CLEVER vs COFFEE on the month that closed (T178)
+#   :55 model score  monthly, the 12th at 10:55 UTC (02:55 PST): the forecasts of the month before against the river (T178)
 #   :20 Mapbox guard hourly: distinct phone installs that started a map this UTC month, told at 25 / 50 / 75 % of the free 25,000 (T1386; src/mapguard.ts)
 #   :40 run timing   weekly, Monday 10:40 UTC: a newer NuSEDS, or kept sources 30 days old (T485 step 3), starts feeds-runtiming.yml (T412; src/runtiming.ts)
+#   :30 stocking     daily 15:30 UTC (08:30 PDT): GoFishBC's stocking list, only when STOCKING_LIVE is "on" (T200; src/stocking.ts)
 # HYDAT (a new release, asked once a day) and ECCC roster drift are checked inside the gauge run — no cron of their own.
 # Status: GET /status on the worker; stale = no success for 2.5 cadences (gauges 30 min by day, 60 min at night).
 [triggers]
@@ -85,9 +88,10 @@ crons = [
   "45 */6 * 6-10 *",
   "45 14 * 1-5,11-12 *",
   "25 9 * * *",                  # T246: the daily backup (02:25 PDT), src/backup.ts
-  "55 10 1 * *",                 # T178: the monthly model score (reports only), src/gauges/score.ts
+  "55 10 12 * *",                 # T178: the monthly model score, on the 12th (reports only), src/gauges/score.ts
   "40 10 * * 1",                 # T412: the weekly run-timing source check (NuSEDS), src/runtiming.ts
   "10 11 * * *",                 # T1166: daily, the weekly synopsis check (result read; Monday starts the week's run), src/synopsis.ts
+  "30 15 * * *",                 # T200: daily, GoFishBC's stocking list, only when STOCKING_LIVE is "on", src/stocking.ts
   "20 * * * *",                  # T1386: hourly, the month's Mapbox phone users counted; 25 / 50 / 75 % of 25,000 told (src/mapguard.ts)
   "50 * * * *",                  # T851: hourly, the DFO regions the last run could not read (only when retry.json says so)
 ]

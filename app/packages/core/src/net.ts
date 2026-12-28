@@ -35,7 +35,7 @@ export const NET_WORDS = Object.freeze({
     slow: "Slow connection. Showing saved data.",
     offline: "Offline. Showing data saved on this device.",
     a11ySettings: "Data settings",
-    /** (T1470) the close button's name: it hides the offline bar until the device is online again */
+    /** (T1470, T1655) the close button's name: it hides the offline bar until the device is online again, the slow-line bar until the line is good */
     close: "Close",
     settingsLink: "Data settings",
   },
@@ -51,7 +51,19 @@ export const NET_WORDS = Object.freeze({
     offline: (what: string) => `The app cannot show ${what} offline`,
     failed: (what: string) => `The app could not load ${what}`,
     retry: "Try again",
-    salmon: "Salmon rules",
+    /** (T2012) mid-sentence words, like the others here */
+    salmon: "the salmon rules",
+    /** (T1960) a water page with no saved in-season changes, while the newest are asked */
+    inSeason: "in-season changes",
+    /** (T1708) a water's page whose data did not come */
+    water: "this water",
+    regs: "the regulations",
+    /** (T1682) the Facts tab's own file, when the connection was lost as it was read */
+    facts: "the facts for this water",
+    /** (T2005) the past years a gauge's reading is compared with */
+    pastYears: "the past years of this gauge",
+    /** (T1689) the Conditions tab: which gauges speak for the water, or their file, could not be read */
+    gauges: "the gauges for this water",
     /** (T368) a lazy part whose code could not be fetched */
     code: "Couldn’t load this part of the app. Check your connection.",
   },
@@ -89,13 +101,14 @@ export function dataModeLine(m: { low: boolean; why: LowWhy | null }, bps: numbe
   return `${NET_WORDS.now.off} — ${bps !== null ? NET_WORDS.now.good + rate : NET_WORDS.now.unknown}`;
 }
 
-/** The banner over the app, or null: offline first; then a slow line the app found itself (not the reader's own "On"). */
+/** The banner over the app, or null: offline first; then a slow line the app found itself (not the reader's own "On", nor
+ *  (T2042, owner's yes 2026-12-26) the device's Data Saver: neither says that the line is slow). */
 export function netBanner(m: { low: boolean; why: LowWhy | null; offline: boolean },
                           o: { live?: boolean } = {}): string | null {
   if (m.offline) return NET_WORDS.banner.offline;
   // (T298, owner 2026-10-30) on a phone the regulations are on the device: a slow line is said only while something
   // live is loading (gauges, forecasts, weather) — `live` false; absent (the web): whenever the mode is low
-  if (m.low && m.why !== "setting" && o.live !== false) return NET_WORDS.banner.slow;
+  if (m.low && m.why !== "setting" && m.why !== "save-data" && o.live !== false) return NET_WORDS.banner.slow;
   return null;
 }
 
@@ -111,6 +124,15 @@ export function waitingLine(p: { loaded: number; total: number | null; offline: 
 export function progressWords(loaded: number, total: number | null): string {
   if (total !== null && total > 0) return `${byteWords(loaded)} of ${byteWords(total)}`;
   return loaded > 0 ? byteWords(loaded) : "";
+}
+
+/**
+ * (T1708, bug r2-net-5) What a page says when its data did not come, and whether asking again can help. The line's own failure (a file
+ * that would not download) is said in plain words, never by its web address, which the problem report lists (`ERROR_LOG`). A release
+ * that refuses (`RegsStoreError`) says its own reason, and asking again gives the same answer.
+ */
+export function loadFailure(e: Error, what: string): { message: string; retry: boolean } {
+  return e.name === "RegsStoreError" ? { message: e.message, retry: false } : { message: NET_WORDS.part.failed(what), retry: true };
 }
 
 /** A part of a page in words while it is not there: still coming, cannot come offline, or failed. Null: it is there. */

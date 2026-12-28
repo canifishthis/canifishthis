@@ -120,6 +120,15 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     expect([log, screen.queryByLabelText("Done"), !!screen.getByTestId("regs-view")]).toEqual([["register", "unregister"], null, true]);
   });
 
+  it("(T1613, T1784) on a desktop a fish sheet is the centred dialog, with its tabs or with its looks alone; a rule's sheet is the panel", () => {
+    const place = (key: string, tabs: boolean) => {
+      const page = { sheet: () => ({ key, title: "t", sub: null, blocks: [], ...(tabs ? { tabs: speciesTabs({ id: "sp:RB", src: "tf:RB" }, "id") } : {}) }) } as never;
+      render(<SheetHost page={page} open={key as SheetKey} onOpen={() => {}} onClose={() => {}} palette={LIGHT} layout="desktop" />);
+      const at = getComputedStyle(screen.getByTestId("sheet-dialog").parentElement!).alignItems; cleanup(); return at;
+    };
+    expect([place("sp:RB", true), place("sp:RB", false), place("rule:r1", false)]).toEqual(["center", "center", "flex-end"]);
+  });
+
   it("5. a stale key (the page has no such sheet) draws nothing and does not throw", () => {
     host("other:o99");
     expect(screen.queryByLabelText("Done")).toBeNull();
@@ -140,8 +149,8 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     const links = screen.getAllByRole("link").map((e) => e.textContent);
     expect(links).toEqual(["B.C. Synopsis p.8 ↗", "B.C. Synopsis p.10 ↗"]);
     fireEvent.click(screen.getByText("B.C. Synopsis p.8 ↗"));
-    // (0.9.0 re-cut, r-0aec88ed3edb) the page opens with its rule's highlight box (T991), as the frozen page carries it
-    expect(h.onBook).toHaveBeenCalledWith(10, [{ box: [215, 394.79, 311.51, 408.43], pdf: 10, size: [576, 756] }]);
+    // (T1179: the December 2026 book’s own place) the page opens with its rule's highlight box (T991), as the frozen page carries it
+    expect(h.onBook).toHaveBeenCalledWith(10, [{ box: [387, 105.94, 483.51, 119.58], pdf: 10, size: [576, 756] }]);
     cleanup();
     host("gl:catch_and_release");
     // the release ships the printed → PDF map (export.pdf_pages): the glossary page is a link
@@ -190,7 +199,7 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     expect(screen.queryByTestId("kicker:scope")).toBeNull();
     expect(text).not.toMatch(/a day per angler across/);
     expect(text).toMatch(/Up to 15.*whitefish combined/);
-    expect(text.indexOf("How this was decided")).toBeLessThan(text.indexOf("Fishing more than one water today?"));
+    expect(text.indexOf("How this was decided")).toBeLessThan(text.indexOf("Fishing more than one water on Oct 12?"));
     expect(text.trim().endsWith("See every regulation line ›")).toBe(true);
     // the only book links left before the source breakdown (T1031: each rule its own pages) are the rail's
     expect(text.slice(0, text.indexOf(SPECIES_SHEET.BREAKDOWN)).match(/B.C. Synopsis p\.\d+/g)).toBeNull();
@@ -201,12 +210,14 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     // a hatchery-only steelhead row with its bold stop line, from the shared vectors, through N's troutOf and P's builder
     const pick = TROUT_CASES.flatMap((c) => { const t = troutVmOf(c); return t.boxes.flatMap((b) => b.rows.map((r) => ({ t, b, r }))); })
       .find(({ b, r }) => (b.label ?? r.label) !== null && r.sheet.here.some((l) => l.bold) && r.sheet.here.some((l) => !l.bold) && r.src.length > 4)!;
-    const { t, b, r } = pick, page = troutPage(t);
+    // (T1881) this release carries Python's own rail for the row; without it (an older release), the list of rules
+    const noRail = (x: TroutVM): TroutVM => ({ ...x, boxes: x.boxes.map((y) => ({ ...y, rows: y.rows.map((z) => ({ ...z, sheet: { ...z.sheet, decided: null } })) })) });
+    const { b, r } = pick, t = noRail(pick.t), page = troutPage(t);
     const h = host(`tf:${r.key}`, page);
     expect(screen.getByRole("heading", { name: r.name })).toBeTruthy();
     expect(screen.getByTestId("sheet-sub").textContent).toBe(r.label ?? b.label);
     const body = screen.getByTestId("sheet-body");
-    for (const s of [r.sheet.head, TROUT_SHEET.HERE, SPECIES_SHEET.BREAKDOWN, ...r.sheet.here.map((l) => l.t), ...r.coming])
+    for (const s of [r.sheet.head, "Here, ", SPECIES_SHEET.BREAKDOWN, ...r.sheet.here.map((l) => l.t), ...r.coming])
       expect(body.textContent, s).toContain(s);
     // (T1031) how to tell it is the other tab's: the strip names both, this one selected
     expect(body.textContent).not.toContain(TROUT_NAV.HATCH);
@@ -235,7 +246,7 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     expect(screen.getByRole("heading", { name: r.name })).toBeTruthy();
     expect(screen.getByTestId("sheet-sub").textContent).toBe(r.label ?? b.label);
     expect(screen.getByRole("tab", { name: SPECIES_SHEET.ID }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByTestId("sheet-body").textContent).not.toContain(TROUT_SHEET.HERE);
+    expect(screen.getByTestId("sheet-body").textContent).not.toContain("Here, ");
     fireEvent.click(screen.getByText(TROUT_NAV.HATCH));
     fireEvent.click(screen.getByRole("tab", { name: SPECIES_SHEET.SRC }));
     expect(h.opened.slice(3)).toEqual(["hatch", `tf:${r.key}`]);

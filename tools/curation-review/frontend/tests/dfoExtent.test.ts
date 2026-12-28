@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  addPiece, dropPiece, effectOf, heldBy, incompletePieces, markBody, newCutsOf, offerProposal, oneProposal, placeAnswer, previewOf,
+  addPiece, betweenCuts, dropPiece, effectOf, heldBy, incompletePieces, markBody, newCutsOf, offerProposal, oneProposal, placeAnswer, previewOf,
   proposesCuts, saveWords, statusLine, tribWords, withPiece,
 } from "../src/dfoExtent.ts";
 import { cutNamer, extentParts, fixParts, otherWaters, partsText, piecesParts } from "../src/extentWords.ts";
@@ -247,4 +247,31 @@ test("T590: a new cut within 200 m is swapped for the existing cut in every poin
   assert.deepEqual(got[0].points.map((p) => [p.kind, p.split_id]), [["split", "existing_cut"], ["split", "keep_me"]]);
   assert.deepEqual(got[1].points.map((p) => [p.kind, p.split_id]), [["split", "existing_cut"]]);
   assert.deepEqual(got[2].points.map((p) => [p.kind, p.split_id]), [["new", "n2"]]);   // another new cut is left alone
+});
+
+const REST: ExtentFix = { scope: "entry", op: "rest", items: [], points: [], tributaries: null, siblings: ["a", "b"] };
+
+test("a rest that leaves out other places, or is the rest of another stretch, is a change", () => {
+  assert.equal(effectOf([REST], [{ ...REST, siblings: ["b", "a"] }]), "keep", "the places are a set");
+  assert.equal(effectOf([REST], [{ ...REST, siblings: ["a", "b", "c"] }]), "replace", "one more place ticked");
+  assert.equal(effectOf([REST], [{ ...REST, siblings: null }]), "replace", "a list is not every other live place");
+  assert.equal(effectOf([{ ...REST, siblings: null }], [{ ...REST, siblings: undefined }]), "keep");
+  assert.equal(effectOf([REST], [{ ...REST, bounds: "upstream_of", points: [{ kind: "split", split_id: "x" }] }]), "replace");
+});
+
+test("a rest of a stretch needs that stretch's points", () => {
+  const points = { rest: 0, upstream_of: 1, between: 2 };
+  assert.deepEqual(incompletePieces([REST], points), []);
+  assert.match(incompletePieces([{ ...REST, bounds: "between" }], points).join(), /2 of its 2 points not picked/);
+  assert.deepEqual(incompletePieces([{ ...REST, bounds: "upstream_of", points: [{ kind: "split", split_id: "x" }] }], points), []);
+});
+
+test("one more piece, or two new cuts, keeps the whole tributary call just made", () => {
+  const call = { tributaries: true, tributaries_only: true, tributary_excludes: ["gnis:17209"] };
+  const said = (f: ExtentFix) => ({ tributaries: f.tributaries, tributaries_only: f.tributaries_only, tributary_excludes: f.tributary_excludes });
+  assert.deepEqual(addPiece([{ ...COWICHAN, ...call }], null).map(said), [call, call]);
+  const [cut] = betweenCuts([{ ...COWICHAN, ...call }], ["n1", "n2"]);
+  assert.deepEqual(said(cut), call);
+  assert.deepEqual([cut.op, cut.items, cut.points.map((p) => p.split_id)], ["between", ["gnis:12227"], ["n1", "n2"]]);
+  assert.equal(betweenCuts([], ["n1", "n2"])[0].tributaries, null);
 });

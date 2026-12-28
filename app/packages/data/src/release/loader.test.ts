@@ -420,6 +420,23 @@ describe("(T1104) a refused salmon slice is asked for once per session leg", () 
     await Promise.allSettled([L.salmon(["2" as never])]);
     expect(asked.filter((n) => n === "salmon-2")).toHaveLength(2);
   });
+  it("(T1747) the map's read of every slice is an extra; a page's own region is an answer, and raises one on its way", async () => {
+    const asked: string[] = [];
+    let land!: () => void;
+    const line = new Promise<void>((r) => { land = r; });
+    const src = { bytes: async (n: string, o?: { extra?: boolean }) => {
+      asked.push(`${n} ${o?.extra ? "extra" : "answer"}`);
+      if (n === "salmon") return head;
+      await line; return new Uint8Array();
+    } };
+    const L = releaseLoader(m, src, fakeOpen());
+    const map = L.salmon();
+    await new Promise((r) => setTimeout(r, 0));
+    const calls = [map, L.salmon(["2" as never]), L.salmon(["2" as never])];
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toEqual(["salmon extra", "salmon-2 extra", "salmon-2 answer"]);
+    land(); await Promise.allSettled(calls);
+  });
   it("every caller gets the refusal marked shown-not-reported (the loader reported it once)", async () => {
     const { L } = make();
     const done = await Promise.allSettled([L.salmon(["2" as never]), L.salmon(["2" as never])]);

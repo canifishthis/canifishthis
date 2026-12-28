@@ -54,7 +54,9 @@ describe("T190: a two-region piece's ladder names each region over its own rules
   it("the West Road, its mouth part: its Region 5 rules under Region 5, Region 6's under its zone", async () => {
     const tc = (await rowsOf("gnis:26104", WEST_ROAD_R5_ZA)).find((r) => r.title === "Trout and char")!;
     expect(ladder(tc).filter((x) => x.startsWith("Other rules"))).toEqual([
-      "Other rules | Region 5 | Possession: 2 days’ quota. Fish at home don’t count.",
+      // Region 5's line names the fish it decides: Zone A's one day of Dolly Varden and of lake trout is the smaller one here
+      "Other rules | Region 5 | Possession: 2 days’ quota for cutthroat trout, brook trout, brown trout, rainbow trout and steelhead. "
+        + "Fish at home don’t count.",
       "Other rules | Zone A | Possession: 2 days’ quota for cutthroat trout, brook trout, brown trout, rainbow trout and steelhead. "
         + "Fish at home don’t count. // Possession: the daily quota for Dolly Varden/bull trout. Fish at home don’t count. "
         + "// Possession: the daily quota for lake trout. Fish at home don’t count."]);

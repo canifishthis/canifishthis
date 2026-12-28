@@ -185,6 +185,20 @@ def test_a_slice_covers_its_regions_waters_whole_and_what_they_name(tmp_path):
     assert dict(_rows(c2, "SELECT k, v FROM meta"))["format"] == SL.CORE_SLICE_FORMAT
 
 
+def test_a_lake_zone_brings_its_sibling_zones_from_another_region():
+    """T1686: Williston Lake's Zone B lies in 7B alone and its three other zones in 7A alone; the 7B slice held only B."""
+    core, water = sqlite3.connect(":memory:"), sqlite3.connect(":memory:")
+    core.executescript("""CREATE TABLE item (ord INTEGER, item_id TEXT, part_of TEXT);
+        CREATE TABLE item_section (sid INTEGER, ord INTEGER);
+        INSERT INTO item VALUES (1, 'area:a', 'wbk:9'), (2, 'area:b', 'wbk:9'), (3, 'area:c', 'wbk:9'), (4, 'area:x', 'wbk:8'),
+                                (5, 'gnis:5', NULL);
+        INSERT INTO item_section VALUES (10, 1), (20, 2), (30, 3), (40, 4), (50, 5);""")
+    water.executescript("CREATE TABLE water_exit (ord INTEGER, down_ord INTEGER); "
+                        "CREATE TABLE water_continue (ord INTEGER, next_ord INTEGER);")
+    assert SL.covered_ords(core, water, {20}) == {1, 2, 3}
+    assert SL.covered_ords(core, water, {50}) == {5}
+
+
 def test_the_sid_bitmap_is_every_sid_of_the_region_and_nothing_else(tmp_path):
     """`cover_sid`: bit i of block b is sid (b << 12) | i — R2's 10, 11, 20, 30 and the unnamed 31; not Big River's
     4097 although its rows are held (it is covered as a WATER, its sids are R3's)."""
@@ -276,3 +290,35 @@ def test_a_core_cut_before_section_note_gives_slices_without_it(tmp_path):
     c.close()
     out = SL.build_slices(tmp_path, core, _water(tmp_path / "water.sqlite"), SIDS)
     assert _rows(out["core-2"], "SELECT name FROM sqlite_master WHERE name = 'section_note'") == []
+
+
+def test_the_name_check_reads_every_water_of_every_slice(tmp_path):
+    """`slice_problems` looked only at waters a slice still had rows for, so a water that lost ALL its parts passed, and so
+    did a release with no slice file."""
+    from pipeline.deliver.answers.display.name_check import slice_problems
+    water = _water(tmp_path / "water.sqlite")
+    c = sqlite3.connect(water)
+    c.execute("ALTER TABLE part_mark ADD COLUMN token TEXT")
+    c.commit()
+    c.close()
+    out = SL.build_slices(tmp_path, _core(tmp_path / "core.sqlite"), water, SIDS)
+    rel = tmp_path / "rel"
+    rel.mkdir()
+
+    def ship(name: str, raw: Path) -> None:
+        (rel / f"{name}.sqlite.gz").write_bytes(gzip.compress(raw.read_bytes()))
+    ship("water-0123456789ab", water)
+    assert slice_problems(rel) == ["slice: rel has no water-<region> file, so no slice was checked"]
+    ship("water-2-0123456789ab", out["water-2"])
+    in_no_slice = "slice: water ord 6 has an answer in the whole water file and is in no slice"
+    assert slice_problems(rel) == [in_no_slice]
+    ship("water-3-0123456789ab", out["water-3"])
+    assert slice_problems(rel) == []
+    c = sqlite3.connect(out["water-2"])
+    c.executescript("DELETE FROM part WHERE item_ord = 0; DELETE FROM part_mark WHERE ord = 0;")
+    c.commit()
+    c.close()
+    ship("water-2-0123456789ab", out["water-2"])
+    assert slice_problems(rel) == [
+        f"slice: water-2-0123456789ab.sqlite.gz {k} of water ord 0 differs from the whole water file"
+        for k in ("part", "part_mark")]

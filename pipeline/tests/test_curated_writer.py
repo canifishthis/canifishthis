@@ -54,6 +54,8 @@ def test_a_bad_write_changes_nothing(tree):
     if isinstance(doc, dict) and "_about" in doc:
         with pytest.raises(W.CuratedWriteRefused, match="_about"):
             W.write(p, json.dumps({k: v for k, v in doc.items() if k != "_about"}), tool="test")
+        with pytest.raises(W.CuratedWriteRefused, match="_about"):      # (T1716) a plain list drops the notes too
+            W.write(p, json.dumps([v for k, v in doc.items() if k != "_about"]), tool="test")
     with pytest.raises(W.CuratedWriteRefused, match="schema says no"):
         W.write(p, before.decode() + " ", tool="test", validate=lambda t: (_ for _ in ()).throw(ValueError("schema says no")))
     assert p.read_bytes() == before and _log(tree) == []
@@ -137,6 +139,8 @@ CLASSIFIED = {
     "pipeline/bathymetry/propose.py": "generated bathymetry proposals",
     "pipeline/bathymetry/placed_contours.py": "(T1268) READS the frozen placings; writes only generated "
                                               "bathymetry/placed/ (the lines, the lake facts, the report)",
+    "pipeline/bathymetry/chart_files.py": "(T1910) READS the chart list; writes only the app's chart files, in a folder outside the repo "
+                                          "(--out; one inside it is refused)",
     "pipeline/bathymetry/placings.py": "(T1267) curated via the writer (placings.json); its report to generated "
                                        "bathymetry/placings_report.json",
     "pipeline/gauges/matches.py": "write_match refuses a curated path (refuse_curated); a build-dir stamp",
@@ -145,6 +149,7 @@ CLASSIFIED = {
     "pipeline/regs/dfo_salmon/preverify.py": "generated review inputs",
     "pipeline/regs/dfo_salmon/suggest.py": "generated review inputs",
     "pipeline/regs/parsing/batch_exporter.py": "the parse work dir (generated)",
+    "pipeline/regs/parsing/io.py": "unreviewed.json in the parse work dir (generated); curated via write_entryfile (the writer)",
     "pipeline/regs/parsing/ingest_catalogue.py": "its ledger in the parse work dir; curated via write_entryfile (the writer)",
     "pipeline/regs/review/audit.py": "the read-only marks audit's report at --out (md + json beside it)",
     "pipeline/regs/review/precheck.py": "json to stdout",
@@ -173,11 +178,7 @@ CLASSIFIED = {
     "pipeline/deliver/tiles/assets.py": "fetched tile assets and their pack",
     "pipeline/deliver/tiles/patch.py": "a tiles patch in the release root",
     "pipeline/gauges/feed/climatology.py": "the climatology feed file at --out",
-    "pipeline/gauges/feed/forecast.py": "the forecast file at --out",
     "pipeline/gauges/feed/hydat_daily.py": "generated hydat daily files per station",
-    "pipeline/gauges/feed/publish.py": "the gauge feed (station files, index, temperature history)",
-    "pipeline/gauges/feed/skill.py": "the forecast scoring archive beside the feed dir",
-    "pipeline/gauges/feed/year_backfill.py": "a station's year backfill files in the feed dir",
     "pipeline/gauges/generate/promote.py": "the generated candidates; curated matches via write_any (the writer)",
     "pipeline/gauges/generate/waterbody_type.py": "the scraped waterbody types (source)",
     "pipeline/regs/dfo_salmon/fetch.py": "the fetched page cache, its manifest and the wording archive",

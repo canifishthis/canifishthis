@@ -55,7 +55,7 @@ export function partNameOf(inp: RegsInputs, partIx: number, names: PartNames | n
   return spanName(inp.statics.ends, it.name, p);
 }
 
-/** (T1191) Part `partIx`'s name by `composeNames` over every part of its water but the tidal ones, each with its ends and
+/** (T1191) Part `partIx`'s name by `composeNames` over every part of its water but the tidal ones and those outside B.C. (T1922), each with its ends and
  *  km span (`kmSpans`); null: a release without the facts. A part with no fact in one that ships them throws. */
 function composedName(inp: RegsInputs, partIx: number): string | null {
   const it = inp.item!, pp = inp.partPlace;
@@ -65,7 +65,7 @@ function composedName(inp: RegsInputs, partIx: number): string | null {
   it.parts.forEach((q, k) => {
     const fact = pp.parts!.get(k);
     if (!fact) throw new Error(`regs: ${it.id} part ${k} has no place facts in a release that ships them`);
-    if (fact.shape !== "tidal") entries.push({ key: k, piece: { fact, lo: q?.lo ?? null, hi: q?.hi ?? null, km: spans[k] ?? null } });
+    if (fact.shape !== "tidal" && fact.shape !== "outside") entries.push({ key: k, piece: { fact, lo: q?.lo ?? null, hi: q?.hi ?? null, km: spans[k] ?? null } });
   });
   return nameEntries(it.name, entries, inp.statics.ends, pp.areas).get(partIx) ?? null;
 }

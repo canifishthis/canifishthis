@@ -23,7 +23,7 @@ import type { FlowStepVM, FlowVM, GroupVM, LadderStepVM, LadderVM, OriginVM, She
 import { ladderOf } from "../decided";
 import { partStep, restateStep, withNotes, withWeek } from "../flow";
 import { DECIDE } from "../decidedWords";
-import { listRows, tableCovers } from "../others";
+import { listRows, tableCovers, untilOf } from "../others";
 import { plainRowOf, shortWindowsOf } from "../plainrow";
 import type { SheetKey } from "../sheetKey";
 import { fishNames, pictures, picturedIn } from "../tree";
@@ -142,6 +142,8 @@ export function otherSheet(ctx: SheetCtx, key: SheetKey, i: number): SheetVM | n
   const row = card.rows[ix]!, seams = plainRowSeams(inp, env.fish), title = rowTitle(row, inp);
   const blocks: SheetBlock[] = [];
   const pics = pictures(row.members, env.fish, fishNames(inp, env.fish), inp.statics.exportSpecies.groups).filter((p) => !p.sil);
+  const until = untilOf(row, inp, env.settled.day);      // (T1877) the last day of the limit, right under the answer
+  const ends: SheetBlock[] = until ? [para([text(until)])] : [];
   if (row.raw.group?.headline) {
     // sheetHtml other: drops the row title (`<span class="rtitle">` with no scope tag inside): the sheet's title says it
     const group = groupOf(ix, inp, env, drawnRows(card), seams);
@@ -152,11 +154,11 @@ export function otherSheet(ctx: SheetCtx, key: SheetKey, i: number): SheetVM | n
     // (T883) the group's "How this was decided": the same flow as every fish sheet, then the card's link last
     const notes = restateNotes(row, inp);
     const rails = railsDrawn(ladderOf(row, { card, settled: env.settled, inp, seams, flow: true }), (f) => withNotes(f, notes));
-    if (!rails.some((b) => b.k === "flow" && b.flow.steps.length)) { blocks.push({ k: "group", group, titled: !!group.scope }); return { key, title, sub: null, blocks }; }
+    if (!rails.some((b) => b.k === "flow" && b.flow.steps.length)) { blocks.push({ k: "group", group, titled: !!group.scope }, ...ends); return { key, title, sub: null, blocks }; }
     // (T883, owner 2026-11-18 ~23:25 "The white fish repeats a lot at the top … kokanee is better") the card says the
     // answer once — its kinds, sizes and pictures — and the rail says the rest: no head (title, "15 a day per angler
     // across Region 2"), no tier line that is only a Rule book link; "Fishing more than one water today? ›" goes last
-    blocks.push({ k: "group", group: answerOnly(group), titled: false, more: false },
+    blocks.push({ k: "group", group: answerOnly(group), titled: false, more: false }, ...ends,
       { k: "head", text: WORDS.DECIDED }, ...rails);
     if (group.head.multi) blocks.push({ k: "link", line: group.head.multi });
     blocks.push({ k: "link", line: [{ t: "link", s: group.more.text, open: group.more.open }] });
@@ -172,7 +174,7 @@ export function otherSheet(ctx: SheetCtx, key: SheetKey, i: number): SheetVM | n
       status: week.status ?? plain(value), says: week.says.replace(/\.?$/, ".") });
   } else {
     if (scope) blocks.push({ k: "rowTitle", title, scope });
-    blocks.push({ k: "value", text: value });
+    blocks.push({ k: "value", text: value }, ...ends);
     if (!row.pool && vm.sum) blocks.push(para([text(vm.sum)]));
     // page v36 summaryHtml's pool path, in the two forms ported: a keep pool's "Shared with all of … today." and a no-limit
     // pool's groupBlock fact ("∞ / No daily limit"); a pool with stored conditions (groupBlock / speciesBlock, decisions D19)

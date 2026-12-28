@@ -136,7 +136,7 @@ def inputs(tmp_path: Path, monkeypatch):
     clim = tmp_path / "clim.json"
     clim.write_text('{"release": "2026-01"}')
     monkeypatch.setattr(B, "sources", lambda: src)
-    monkeypatch.setattr(B, "CLIM_PATH", clim)
+    monkeypatch.setattr(B, "clim_file", lambda: clim)
     monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")     # (T1220) its source-hash cache: here
     monkeypatch.setattr(B, "inseason_ends_digest", lambda: "ends")      # (T679 #11) pinned on its own below
     # (T777) the typed DFO feed is generated (absent on CI): a stand-in digest, never this machine's feed
@@ -212,16 +212,17 @@ def test_a_missing_envelope_is_only_a_placeholder_in_the_plan(inputs):
 def test_the_envelope_is_made_first_from_hydat(tmp_path, monkeypatch):
     assert B.STAGES[0] == "clim" and B.STAGES.index("clim") < B.STAGES.index("deliver")
     cmd = B.commands(Path("atlas"))["clim"]
-    assert cmd[2] == "pipeline.gauges.feed.climatology" and str(B.CLIM_PATH) in cmd and "--hydat" in cmd
-    assert B.outputs(Path("atlas"))["clim"] == [Path(B.CLIM_PATH)]
+    assert cmd[2] == "pipeline.gauges.feed.climatology" and str(B.clim_file()) in cmd and "--hydat" in cmd
+    assert B.outputs(Path("atlas"))["clim"] == [B.clim_file()]
     # the key stamps the fetched HYDAT archive and station roster (not in git): tmp stand-ins here
     for name in ("eccc/hydat.sqlite3", "eccc/hydrometric_stations.json"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text("v1")
     monkeypatch.setattr(B, "SOURCE", B.SOURCE.under(tmp_path))
     monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")     # (T1220) its source-hash cache: here
-    assert set(B.clim_key()) == {"hydat", "release", "stations", "year", "datum", "code"}
-    # (T1047) the datum changes by their ACCEPTED rows only: a proposed row's edit reruns nothing
+    assert set(B.clim_key()) == {"hydat", "release", "stations", "year", "datum", "unsettled", "tidal", "code"}
+    # (T1827) and by the day a proposed row names, from which its level is not ranked
+    # (T1047) the datum changes by their ACCEPTED rows only: another edit of a proposed row reruns nothing
     from pipeline.gauges.feed import datum
     assert B.clim_key()["datum"] == datum.digest(datum.load())
 

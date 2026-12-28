@@ -5,6 +5,7 @@ import type {
   RestOf, SplitHit,
 } from "../types";
 import { failed } from "../failures";
+import { latest } from "../latest";
 import { cutNamer, otherWaters, pointWords } from "../extentWords";
 import { TIDAL_END, TRIB_CHOICES, toTidalEnd, tribChoiceOf, withOp, withTribChoice } from "../dfoExtent";
 
@@ -112,6 +113,10 @@ export function ExtentFixEditor({ scope, entryId, currentOp, mapSplits, waters, 
     set({ points: pts.slice(0, want) });
   };
   useEffect(() => () => onPick(null), []);  // eslint-disable-line react-hooks/exhaustive-deps
+  // T1719: a preview is of the extent it was asked for: changed (or gone) since then, the answer is dropped
+  const [previews] = useState(latest);
+  const asked = JSON.stringify(fix);
+  useEffect(() => () => { previews.drop(); setBusy(false); }, [asked, previews]);
 
   function pick(i: number) {
     if (pickAt === i) { setPickAt(null); onPick(null); return; }
@@ -125,9 +130,11 @@ export function ExtentFixEditor({ scope, entryId, currentOp, mapSplits, waters, 
 
   async function runPreview() {
     setBusy(true);
+    const still = previews.ask();
     try {
       const trimmed = { ...fix, points: fix.points.slice(0, want) };
       const got = await (previewFn ? previewFn(trimmed) : api.extentPreview(entryId, trimmed));
+      if (!still()) return;
       setPreview(got);
       const pts: GeoJSON.Feature[] = fix.points.slice(0, want).flatMap((p, i) => {
         const at = p.kind === "coord" ? p.coord : p.kind === "split" && p.split_id ? splitAt(p.split_id) : null;
@@ -137,9 +144,9 @@ export function ExtentFixEditor({ scope, entryId, currentOp, mapSplits, waters, 
       onPreview({ type: "FeatureCollection",
                   features: [...((got.geojson?.features ?? []) as GeoJSON.Feature[]), ...pts] });
     } catch (e) {
-      setPreview({ resolvable: false, why: String(e), n_sections: null });
+      if (still()) setPreview({ resolvable: false, why: String(e), n_sections: null });
     } finally {
-      setBusy(false);
+      if (still()) setBusy(false);
     }
   }
 

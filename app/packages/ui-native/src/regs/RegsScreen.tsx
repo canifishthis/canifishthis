@@ -17,17 +17,20 @@
  * ONE MAP ENTRY (T71, owner call 3, 2026-10-22): the regs header has no Map button; the water's Map view is offered once,
  * by the view strip the frame draws.
  */
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
-import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
+import { LEGAL_WORDS, NET_WORDS, WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type DfoGap, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
 import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
+import { PartPending } from "./NetWaiting";
 import { ReportLink } from "../menu/ReportLink";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
+import { useLowWindow } from "../lowWindow";
+import { stickyRow } from "./stickyRow";
 import { ViewSwipe, WaterViewsContext } from "../ViewSwipe";
 import { type Palette } from "../theme";
 import { ReferenceFold } from "./ReferenceFold";
@@ -41,7 +44,8 @@ import { SourceRow } from "../SourceRow";
 import { recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
 import { useWindowClass, type LayoutClass, type RegsStart } from "@app/ui";
 import { AnchorContext, useAnchors } from "./useAnchors";
-import { InSeasonBanners } from "./InSeasonBanner";
+import { DfoGapBox } from "./DfoGapBox";
+import { InSeasonBanners, InSeasonMissing, InSeasonOtherDay } from "./InSeasonBanner";
 import { InSeasonKeepContext } from "./InSeasonYear";
 import { startLog } from "./startProbe";
 import type { FishImages } from "./types";
@@ -62,8 +66,6 @@ export type Slot = React.ReactNode | ((actions: KeepActions) => React.ReactNode)
 export interface RegsScreenProps {
   page: RegsPage;
   palette: Palette;
-  /** (T224) where the water's name came from when it is not the official one ("City of Abbotsford stream layer") */
-  nameSource?: string | null;
   images?: FishImages;
   /** what a Keep link does (the tab links are this screen's: they scroll to the section) */
   actions: Omit<KeepActions, "onTab">;
@@ -121,6 +123,15 @@ export interface RegsScreenProps {
   /** (T230) the provincial in-season changes on this water / part on the page's day (`useInSeasonBanners`), drawn
    *  as one collapsed line above the species table (T472); informational, they change no answer. */
   inSeason?: readonly InSeasonBannerVM[];
+  /** (T1820) DFO's closures were not checked, or too long ago (core `dfoGap`): said above a page that says open. Null: nothing to say. */
+  dfoGap?: { gap: DfoGap; /** the salmon rules did not load: said in the box, never a second time under it */ salmonFailed: boolean; onRetry: () => Promise<void> } | null;
+  /** (T1658) the in-season changes could not be placed on any water (core `inSeasonUnplaced`): the page says so, with the
+   *  province's page (its address). Null: placed, or none to place. */
+  inSeasonMissing?: string | null;
+  /** (T1967) the notice the bell opened this page at is not for the picked day: the line that says its days */
+  inSeasonOtherDay?: string | null;
+  /** (T1960) the in-season changes are still asked for and none is saved: the page says so (core `inSeasonGap`) */
+  inSeasonLoading?: boolean;
   /**
    * (T236) how current this page's sources are (core `asOfLine`: "Regulations as of … · salmon feed … · in-season …"),
    * drawn at the page's foot under the "not legal advice" line (`LEGAL_WORDS.footer`, always drawn). Absent: that line only.
@@ -159,8 +170,8 @@ const NO_PLACE_CHIPS: readonly PlaceChip[] = [];
 
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
-                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], glance = null, salmonStrip = null,
-                             nameSource = null, asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
+                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, inSeasonLoading = false, inSeasonOtherDay = null, dfoGap = null, glance = null, salmonStrip = null,
+                             asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
   openProbe.mark("regsRender");
@@ -168,7 +179,12 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const store = useMemo(() => injected ?? createTabStore(), [injected]);
   const scroll = useRef<ScrollViewInstance>(null);
   const content = useRef<ViewInstance>(null);
-  const { sink, section, remeasure } = useAnchors(page, content, store);
+  // (T2014) A LOW WINDOW (a phone held sideways): the header is taller than what it leaves, so it scrolls away with the page and only the
+  // four tabs stay (`stickyRow`). The desktop's header has no tabs and its side column stays as it is
+  const low = useLowWindow() && layout !== "desktop";
+  /** (T2014) the height of the header scrolled with the page; 0 where it is fixed */
+  const lead = useRef(0);
+  const { sink, section, remeasure } = useAnchors(page, content, store, lead);
   // the sideways swipe between the water's views (Regulations · Conditions · Map): the frame's header, the regs header and
   // the scroll's content each listen (siblings, never nested — nested detectors race); see WaterViews in ViewSwipe.tsx.
   // Only the scroll's content follows the finger: the regs header listens `still` (it is one page with the frame's rows)
@@ -181,7 +197,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
     startLog("tab", { t });
     startTaken.current = true;   // (T1049) the reader's press: a start still following its section stops here
     store.selectTab(t);
-    scroll.current?.scrollTo({ y: tabScrollY(t, store.getSections()), animated: false });
+    // (T2014) Keep starts under the header that scrolls with the page in a low window (`lead` is 0 where it is fixed)
+    scroll.current?.scrollTo({ y: t === "keep" ? lead.current : tabScrollY(t, store.getSections()), animated: false });
   };
   // (T37) the one sheet over the page: every sheet key a press opens — in any section — lands here (the caller hears it too)
   const [sheet, setSheet] = useState<SheetKey | null>(start?.sheet ?? null);
@@ -329,7 +346,10 @@ export function RegsScreen({ page, palette, images, actions, onDate,
 
   // (T227) a tab whose section is not drawn (Gear / Methods on a day nothing may be fished) is not offered
   const header = useMemo(() => ({ ...page.header, tabs: page.header.tabs.filter((t) =>
-    (t.tab !== "gear" || !!gear) && (t.tab !== "methods" || !!methods)) }), [page.header, gear, methods]);
+    (t.tab !== "gear" || !!gear) && (t.tab !== "methods" || !!methods))
+    // (T1673) and a Licence section that is drawn has its tab, on a day only salmon may be fished too (`licenceTabFor`)
+    .concat(licence && !page.header.tabs.some((t) => t.tab === "licence") ? [{ tab: "licence", label: WORDS.TAB_LICENCE }] : []) }),
+    [page.header, gear, methods, licence]);
   // (T990) `src:all` also lists the Province's in-season changes this water shows (the screen's, not the page's)
   // (T1031) and the salmon species' sheets (the screen's card, not the page's)
   const hostPage = useMemo(() => ({ ...page, sheet: withSalmonSheets(withInSeason(page.sheet, inSeason), salmonCard) }), [page, inSeason, salmonCard]);
@@ -341,8 +361,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // (T1630) the window's class: a desktop's card pane is narrower than the desktop class, its header still plain
   const windowClass = useWindowClass();
   const hg = { ground: windowClass === "desktop" ? palette.card : palette.tint, rule: palette.line };
-  const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
-                           side={layout === "desktop"} nameSource={nameSource} sun={sun} onParts={onParts} />;
+  const headOf = (piece: "whole" | "top" | "tabs") => <RegsHeader piece={piece} ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
+                           side={layout === "desktop"} sun={sun} onParts={onParts} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {
     const node = typeof slot === "function" ? slot(keepActions) : slot;
     if (!node) return null;
@@ -357,9 +377,11 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // header and open the scrolled page, so the rules get the screen; at or under it they stay pinned under the header
   const notesScroll = useCappedScale() > LABEL_SCALE;
   const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} row={notesScroll ? undefined : hg} />;
+  // (T1820) only over a page that says open: DFO cannot close a closed one
+  const gapBox = page.status === "open" ? dfoGap : null;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
-      {notesScroll && notes}
+      {(notesScroll || low) && notes}
       {lapsed && (
         <WaterInset testID="regs-lapsed" style={{ paddingTop: 12, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <View style={{ paddingTop: 4 }}><FreshDot palette={palette} kind="stale" /></View>
@@ -368,12 +390,19 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       )}
       {/* (T565, owner 2026-11-09) an in-season change is B.C. Fish and Wildlife's notice for the WATER, not a salmon or a
           species thing: first on the page, above the salmon card and every calendar and species block (T472: collapsed to one line) */}
+      {inSeasonOtherDay !== null && <InSeasonOtherDay line={inSeasonOtherDay} palette={palette} />}
       <InSeasonBanners banners={inSeason} palette={palette} />
+      {inSeasonLoading && (
+        <WaterInset><PartPending palette={palette} what={NET_WORDS.part.inSeason} state="loading" testID="inseason-pending" /></WaterInset>
+      )}
+      {inSeasonMissing !== null && <InSeasonMissing url={inSeasonMissing} palette={palette} />}
+      {gapBox && <DfoGapBox {...gapBox} palette={palette} />}
       {/* (T395) the vessel restrictions are no longer here: their own section under Methods (`MethodsTab` boats) */}
       {/* (T387 review) the glance folds the card into its table only when it has the card's row: a card still coming, or
           failed, is drawn here in its place (its pending / failed face) — never a silent gap */}
       {/* (T1052) a closed banner that says the salmon's closure too (core `closedWithSalmon`) is the card's one statement */}
-      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
+      {/* (T1820) nor under DFO's closure of all fishing, which says the salmon's too; and a failed card is in the notice above */}
+      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && !(page.keep.banner?.dfo && !glance?.salmon) && !gapBox?.salmonFailed && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
       <AnchorContext.Provider value={sink}>
         <InSeasonKeepContext.Provider value={inSeasonKeep}>
           <KeepTab keep={page.keep} troutSources={troutSources} daylight={daylight} palette={palette} actions={keepActions} images={images} salmonStrip={salmonStrip}
@@ -419,9 +448,14 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const pageRef = useCallback((n: ScrollViewInstance | null) => {
     (scroll as { current: ScrollViewInstance | null }).current = n; coachScroll.ref(n);
   }, [scroll, coachScroll]);
+  const still = (node: React.ReactNode, testId: string) =>
+    swipe ? <ViewSwipe swipe={swipe} fill={false} still testId={testId}>{node}</ViewSwipe> : node;
+  useLayoutEffect(() => { if (!low) lead.current = 0; remeasure(); }, [low, remeasure]);
   const pageScroll = (
     <View style={{ flex: 1 }}>
-      <ScrollView ref={pageRef} testID="regs-scroll" scrollEventThrottle={16} onScrollBeginDrag={() => { startLog("drag"); restoring.current = false; startTaken.current = true; }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
+      {/* (T456) the walkthrough brings a step's control on this page into view */}
+      <CoachScrollContext.Provider value={coachScroll.scroller}>
+      <ScrollView ref={pageRef} {...(low ? stickyRow.scroll(1) : {})} testID="regs-scroll" scrollEventThrottle={16} onScrollBeginDrag={() => { startLog("drag"); restoring.current = false; startTaken.current = true; }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
                   onScroll={(e) => { const ev = e.nativeEvent, y = ev.contentOffset.y; store.setScroll(y); coachScroll.track(y); scrollY.current = y;
                                      // (T1049) a scroll that is not the start's own jump is the reader's (a wheel, keys, a
                                      // web drag: react-native-web fires no onScrollBeginDrag for those)
@@ -435,11 +469,15 @@ export function RegsScreen({ page, palette, images, actions, onDate,
                   onLayout={(e) => { viewH.current = e.nativeEvent.layout.height; store.setViewport(e.nativeEvent.layout.height); }}
                   onContentSizeChange={(_w, h) => { startLog("size", { h }); contentH.current = h; store.setContentHeight(h); remeasure();
                                                  if (startOn.current) recordStartEnd(h); }}>
-        {/* (T456) the walkthrough brings a step's control on this page into view */}
-        <CoachScrollContext.Provider value={coachScroll.scroller}>
-          {swipe ? <ViewSwipe swipe={swipe} testId="view-swipe-body">{read}</ViewSwipe> : read}
-        </CoachScrollContext.Provider>
+        {low && (
+          <View key="top" testID="regs-top" onLayout={(e) => { lead.current = e.nativeEvent.layout.height; remeasure(); }}>
+            {still(headOf("top"), "view-swipe-regs-header")}
+          </View>
+        )}
+        {low && <View key="tabs" testID="regs-tabs-stay" style={stickyRow.row}>{still(headOf("tabs"), "view-swipe-regs-tabs")}</View>}
+        <Fragment key="page">{swipe ? <ViewSwipe swipe={swipe} testId="view-swipe-body">{read}</ViewSwipe> : read}</Fragment>
       </ScrollView>
+      </CoachScrollContext.Provider>
     </View>
   );
 
@@ -447,9 +485,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   return (
     <TermTitles.Provider value={page.terms}>
     <View testID="regs-view" style={{ flex: 1, backgroundColor: palette.card }}>
-      {swipe ? <ViewSwipe swipe={swipe} fill={false} still testId="view-swipe-regs-header">{head}</ViewSwipe> : head}
+      {!low && still(headOf("whole"), "view-swipe-regs-header")}
       {/* (T367) the access facts are pinned under the header, outside the scroll: one slim strip each (T1418: past 1.3x, in it) */}
-      {!notesScroll && notes}
+      {!notesScroll && !low && notes}
       {layout === "desktop" ? (
         <View testID="regs-columns" style={{ flex: 1, flexDirection: "row" }}>
           <RegsSide header={header} store={store} palette={palette} onDate={onDate} onTab={toTab} sun={sun} />

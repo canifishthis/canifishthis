@@ -1,6 +1,6 @@
 /** T51: the inputs to "Like your visit?" — whole values, LOCAL timestamps. */
 import { describe, expect, it } from "vitest";
-import { likeDays } from "@app/core";
+import { likeAgeLine, likeDays } from "@app/core";
 import { comingConditions, fetchLike, flowAhead, NOTHING_FETCHED, readLike, visitConditions, visitHour, writeLike,
          type LikeFetched, type WeatherAhead } from "./likeVisit";
 import { openMeteo } from "./weather";
@@ -28,6 +28,14 @@ describe("visitConditions — the frozen record only", () => {
     });
     expect(visitConditions(spot)).toEqual({ flow: 0.42, tempC: 14, rainMm: 2, windKph: 8, cloudPct: 40, pressureHpa: 1014 });
     expect(visitHour(spot)).toBe("09:00");
+  });
+  it("(T2036) the wind and the hour are the table's own: 8:45 is 09:00, and 23:45 stays on its day", () => {
+    const at = (iso: string) => visitHour({ visitedAt: Date.parse(iso) });
+    expect([at("2026-08-30T08:45:00-07:00"), at("2026-08-30T08:20:00-07:00"), at("2026-08-30T23:45:00-07:00")]).toEqual(["09:00", "08:00", "23:00"]);
+    const hour = { at: "2026-08-30T09:00", tempC: 14, cloudPct: 40, pressureHpa: 1014, humidityPct: 70, windKph: 21 };
+    const spot = base({ weather: { tempC: 15, windKph: 8, windDir: 210, rain3h: 0, pressureHpa: 1014, code: 3, at: "x",
+                                   window: { before: null, after: null, at: hour } } });
+    expect(visitConditions(spot).windKph).toBe(21);
   });
 
   it("never a level: a bare reading's percentile is a flow only when the reading shows a discharge (T106)", () => {
@@ -131,6 +139,9 @@ describe("T171 — the strip's coming days on a republished feed", () => {
                                                                          c.flowLowWater ?? null])).toEqual([
       ["2026-10-23", 0.05, null, null], ["2026-10-24", 0.05, "CLEVER", false], ["2026-10-25", 0.06, "CLEVER", false],
       ["2026-10-26", 0.07, "CLEVER", false], ["2026-10-27", 0.08, "CLEVER", false]]);
+    // (T1951) it is kept as fetched now: read from the feed that never hands out the saved index early
+    const early = { index: async () => null, toKeep: () => ({ index: async () => idx }) };
+    expect((await fetchLike(spot, NOTHING_FETCHED, { feed: early }, AT)).fetched).toEqual(fetched);
   });
 });
 
@@ -154,18 +165,13 @@ describe("comingConditions", () => {
   });
 });
 
-describe("comingConditions — a day no forecast reaches carries today's reading (T284)", () => {
+describe("comingConditions — a day no forecast reaches has no flow (T1989, owner 2026-12-25 \"Only the weather\")", () => {
   const ahead: WeatherAhead = { days: [], hours: [] };
-  it("flow from the reading now, marked carried, only where the station has a reading; else null (weather only)", () => {
+  it("today keeps the reading now, a forecast day its forecast; every other day none, never today's again", () => {
     const f: LikeFetched = { weather: ahead, weatherAt: NOW, flowAt: NOW, flowNow: "2026-10-22",
       flow: { "2026-10-22": 0.5, "2026-10-23": 0.55 } };
-    const got = comingConditions(f, likeDays(NOW), "09:00");
-    expect(got.map((c) => [c.date, c.flow, c.flowCarried ?? false])).toEqual([
-      ["2026-10-22", 0.5, false], ["2026-10-23", 0.55, false], ["2026-10-24", 0.5, true], ["2026-10-25", 0.5, true],
-      ["2026-10-26", 0.5, true]]);
-    // a station with no reading at all: nothing to carry, nothing marked
-    const none = comingConditions({ ...f, flow: { "2026-10-22": null }, flowNow: "2026-10-22" }, likeDays(NOW), "09:00");
-    expect(none.map((c) => [c.flow, c.flowCarried ?? false])).toEqual(Array(5).fill([null, false]));
+    expect(comingConditions(f, likeDays(NOW), "09:00").map((c) => [c.date, c.flow])).toEqual([
+      ["2026-10-22", 0.5], ["2026-10-23", 0.55], ["2026-10-24", null], ["2026-10-25", null], ["2026-10-26", null]]);
     expect(comingConditions({ ...f, flow: null, flowNow: null }, likeDays(NOW), "09:00").map((c) => c.flow))
       .toEqual(Array(5).fill(null));
   });
@@ -193,13 +199,23 @@ describe("fetchLike — both halves over the last fetched", () => {
       fetchedAt: new Date(2026, 9, 21, 18).toISOString(),
       stations: { "08MH016": { percentile: 0.4, discharge: 0.4, ahead: { "1": { discharge: 0.45 } } } } }) } }, NOW);
     expect([got.fetched.flowNow, got.fetched.flow]).toEqual(["2026-10-21",
-      everyDay("2026-10-21", { "2026-10-21": 0.4, "2026-10-22": 0.45 })]);
+      { ...everyDay("2026-10-22", { "2026-10-23": 0.45 }), "2026-10-21": 0.4 }]);   // (T1689) its days ahead count from now
   });
 
   it("offline: the last fetched kept with its own age, and said offline", async () => {
     const got = await fetchLike(spot, had, { weather: { ahead: async () => null },
                                              feed: { index: async () => { throw new Error("offline"); } } }, NOW);
     expect(got).toEqual({ offline: true, fetched: had });
+  });
+
+  it("(T2030) first opened with no signal: the flow of the saved index is as old as that index, never 'just now'", async () => {
+    const days = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
+    const open = (fetchedAt: string) => fetchLike(spot, NOTHING_FETCHED, { weather: { ahead: async () => null },
+      feed: { index: async () => ({ fetchedAt, stations: { "08MH016": { percentile: 0.4, discharge: 0.4 } } }) } }, NOW);
+    const line = async (fetchedAt: string) => { const got = await open(fetchedAt); return likeAgeLine(got.fetched.flowAt, NOW, got.offline); };
+    expect(await line(days(3))).toBe("Offline: showing the forecast checked 3d ago.");
+    // a phone whose clock is behind: the index is of a time still to come
+    expect(await line(days(-1))).toBe("Offline: showing the forecast checked just now.");
   });
 });
 
@@ -221,14 +237,14 @@ describe("openMeteo().ahead", () => {
     const fake = (async (url: string) => {
       urls.push(url);
       return { ok: true, json: async () => ({
-        daily: { time: ["2026-10-19", "2026-10-20"], precipitation_sum: [1.2, null] },
+        daily: { time: ["2026-10-19", "2026-10-20"], rain_sum: [1.2, null], showers_sum: [0, 0] },
         hourly: { time: ["2026-10-22T09:00"], temperature_2m: [7.5], wind_speed_10m: ["x"], cloud_cover: [90], pressure_msl: [1008.4] } }) };
     }) as unknown as typeof fetch;
     expect(await openMeteo(fake).ahead!(49.1, -121.96)).toEqual({
       days: [{ date: "2026-10-19", precipMm: 1.2 }, { date: "2026-10-20", precipMm: null }],
       hours: [{ at: "2026-10-22T09:00", tempC: 7.5, windKph: null, cloudPct: 90, pressureHpa: 1008.4 }] });
     expect(urls).toEqual(["https://api.open-meteo.com/v1/forecast?latitude=49.10&longitude=-121.96"
-      + "&daily=precipitation_sum&hourly=temperature_2m,wind_speed_10m,cloud_cover,pressure_msl&timezone=auto&past_days=3"
+      + "&daily=rain_sum,showers_sum&hourly=temperature_2m,wind_speed_10m,cloud_cover,pressure_msl&timezone=Etc%2FGMT%2B7&past_days=3"
       + "&forecast_days=5"]);
   });
 

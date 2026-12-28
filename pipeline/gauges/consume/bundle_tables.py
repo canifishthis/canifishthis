@@ -21,17 +21,13 @@ from pipeline.common.registry_kinds import is_water
 from pipeline.gauges.consume.panels import build as build_panels, through_lake_panels
 from pipeline.gauges.feed.record import MIN_RECORD_YEARS, QUANTITIES, record_years
 
-#: The envelope, written by `pipeline.gauges.feed.climatology` and read by BOTH the feed publisher
-#: and this. Anchored on the repo root rather than derived from `data_dir`, which is how it
-#: used to resolve to `output/output/feeds/...` whenever `data_dir` was defaulted.
-CLIM_PATH = GENERATED.gauges.feeds / "clim.json"
-
-
 
 def clim_file(named: Path | None = None) -> Path:
     """The gauge envelope the bundle snapshots: the one the caller names (T667 slice 8: the mini release's invented
-    one), else the live feed's `CLIM_PATH`."""
-    return Path(named) if named is not None else CLIM_PATH
+    one), else the live feed's, written by `pipeline.gauges.feed.climatology` and read by BOTH the feed publisher and
+    this. Under the generated root rather than derived from `data_dir`, which is how it used to resolve to
+    `output/output/feeds/...` whenever `data_dir` was defaulted; asked at the call (T1455)."""
+    return Path(named) if named is not None else GENERATED.gauges.feeds / "clim.json"
 
 
 def hydat_station_names(hydat: Path, stations: list) -> dict:
@@ -187,6 +183,13 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
               f"{len(_cut_rep['held'])} cut(s) where no section begins and {len(_other)} cut(s) on another blue line "
               f"keep the projection ({', '.join(_other)})")
     prov = {m.station: m for m in matches}
+    # A STATION ON A LAKE CUT INTO PARTS STANDS ON ONE PART (T1858): the whole lake owns no section, so it was in no water
+    from pipeline.gauges.consume.lake_parts import load_own_level, on_parts, part_outlines, parts_by_lake, serve_parts
+    _cut_lakes = parts_by_lake(registry_items)
+    _on_part = on_parts(placed, {m.station: (m.lon, m.lat) for m in matches}, _cut_lakes,
+                        part_outlines(build_dir, _cut_lakes))
+    placed.update(_on_part)
+    print(f"     gauge placement: {len(_on_part)} station(s) of a lake cut into parts stand on their part")
     # MATCHED BUT NOT USED (`liveness.dormant`, T226 item 2, owner 2026-10-28): a discontinued station that does not
     # transmit stays matched (matches.json, `gauge.matched_by` / `.match_m`) but is attached to NO water — no
     # `gauge.item_id` / `.sid`, lake, shed, donor panel or basin row. Every reader below takes `matched`, never `placed`.
@@ -225,9 +228,9 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # missing HYDAT or list raises (P2) — a flag silently all-0 would say the Fraser at
     # Mission is an ordinary river gauge.
     from pipeline.gauges.consume.tidal import backwater_stations, tidal_stations
-    tidal = tidal_stations(SOURCE.under(data_dir).hydat)   # the authored list: TIDAL_FILE
+    tidal = tidal_stations(SOURCE.under(data_dir).hydat)   # the authored list: `tidal_path`
     # A LAKE'S STANDING BACKWATER (T160): the authored rows, each checked against the station's own HYDAT remark.
-    backwater = backwater_stations(SOURCE.under(data_dir).hydat)   # the authored list: BACKWATER_FILE
+    backwater = backwater_stations(SOURCE.under(data_dir).hydat)   # the authored list: `backwater_path`
 
     # No liveness column of any kind -- see schema.sql. The bundle says a gauge exists and
     # where it is; the feed index says which are talking, by containing them.
@@ -282,8 +285,12 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     print(f"     gauge policy '{GAUGE_POLICY}': {len(links):,} sections speak, of {len(candidates):,} candidates")
 
     # Lake stations, linked to the lake's registry item rather than to a reach.
-    lakes = [(owner[node], st) for node, st in lake_gauge_links(graph, stations, matched, kinds)
-             if node in owner]
+    # NONE IS DROPPED (T1858): a working gauge on a lake of no water is a page that says the lake has no gauge.
+    on_lakes = lake_gauge_links(graph, stations, matched, kinds)
+    homeless = [f"{st} at {node}" for node, st in on_lakes if node not in owner]
+    if homeless:
+        raise SystemExit(f"lake_gauge: {len(homeless)} lake station(s) stand on a lake no water owns: {', '.join(homeless)}")
+    lakes = [(owner[node], st) for node, st in on_lakes + serve_parts(on_lakes, _cut_lakes, owner, load_own_level())]
     db.executemany("INSERT OR IGNORE INTO lake_gauge VALUES (?,?)", sorted(set(lakes)))
     cov.filled("lake_gauge", len(set(lakes)))
 
@@ -462,7 +469,9 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # the weather, and doing it on every pan would be a point-in-polygon sweep of 11,000
     # shapes. The tile carries a bare `basin_id`; this is what turns it into a reading.
     try:
-        from pipeline.gauges.consume.basins import gauged_groups, roster
+        from pipeline.gauges.consume.basins import gauged_groups, roster, sections_in_groups
+        from pipeline.gauges.consume.basins import groups_to_measure, land_inside
+        from pipeline.gauges.consume.diversion import above
         from pipeline.deliver.tiles.basins import LAYER as _GROUPS, groups as _groups
 
         _frame = _groups(str(SOURCE.under(data_dir).require(_GROUPS)[0]))
@@ -479,9 +488,20 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
             "WHERE g.lon IS NOT NULL AND g.lat IS NOT NULL "
             "  AND EXISTS (SELECT 1 FROM gauge_clim c WHERE c.station = g.station)")
             if r[0] not in asleep]      # a dormant station speaks for no catchment either (T226)
-        _basins = roster(gauged_groups(_pts, _frame), rec_stats)
+        _gauged = gauged_groups(_pts, _frame)
+        # A DAM'S GAUGE STEPS BACK where others measure a fifth of the land inside the group (T1857): the land is told
+        # from the streams, and only for the groups that hold both kinds of gauge
+        _ask = groups_to_measure(_gauged, regulated)
+        _in_group, _len_m = sections_in_groups(graph, geoms, _frame[_frame["basin_id"].isin(_ask)])
+        # (whole lengths, also outside those groups: a gauge's water starts anywhere)
+        _inside = land_inside({b: _gauged[b] for b in _ask},
+                              dict(zip(_frame["basin_id"], _frame.geometry.area / 1e6)), _in_group,
+                              {st: above(graph, matched[st]) for b in _ask for st, _a in _gauged[b] if st in matched}, _len_m)
+        _basins = roster(_gauged, rec_stats, regulated, _inside)
+        print(f"     basins: {len(_ask)} groups hold a dam's gauge and another; the land inside is told for "
+              f"{len(_inside)} of their {sum(len(_gauged[b]) for b in _ask)} gauges")
         if _basins:
-            db.executemany("INSERT INTO basin_member VALUES (?,?,?,?,?)",
+            db.executemany("INSERT INTO basin_member VALUES (?,?,?,?,?,?,?)",
                            ((b, *row) for b, rows in sorted(_basins.items()) for row in rows))
             cov.filled("basin_member",
                        sum(len(rows) for rows in _basins.values()))

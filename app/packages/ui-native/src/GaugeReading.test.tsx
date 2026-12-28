@@ -19,7 +19,7 @@ const H = 3_600_000;
 const source = (now: () => Promise<unknown>, flows: number[] | null = null): GaugeReadingSource => ({
   gaugeNow: now as GaugeReadingSource["gaugeNow"],
   gaugeSeries: (async () => (flows ? { value: { step: "1h", from: "", parameter: "discharge", values: flows, band: [], now: null, forecast: null, forecasts: [],
-                                               at: flows.map((_, i) => new Date(FED - (flows.length - 1 - i) * 12 * H).toISOString()) }, fetchedAt: FED } : null)) as never,
+                                               at: flows.map((_, i) => new Date(FED - (flows.length - 1 - i) * 6 * H).toISOString()) }, fetchedAt: FED } : null)) as never,
   gaugeParameters: async () => ["discharge"],
 });
 const ST = "08MH103" as StationId;

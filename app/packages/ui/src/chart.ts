@@ -10,14 +10,14 @@
  * or `buildHydrograph`'s; this holds the state and hands the component actions that only take measurements.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bcHour, FORECAST_DASH, forecastDash, OTHER_MODEL_DASH, localDate, reportFailure, CHART_ZOOM, CONDITIONS_WORDS, chartReadout, type ChartReadout, fitDomain, isZoomed, monthAbbr, pad2,
+import { bcHour, bcMidnight, FORECAST_DASH, forecastDash, OTHER_MODEL_DASH, localDate, reportFailure, CHART_ZOOM, CONDITIONS_WORDS, chartReadout, type ChartReadout, fitDomain, isZoomed, monthAbbr, pad2,
          panDomain, now as clockNow, readingCurrentNow, timeAt, zoomChanges, zoomDomain, type ChartSpan, type Domain } from "@app/core";
 import { draftSeriesOf, type GaugeFeed, type Parameter, type WaterSource, type Series, type StationId } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { askOnce, cardParameters, chartParameter, peekAnswer, seriesKey } from "./answers";
 import { useFeedVersion } from "./feedVersion";
 import { READING_REUSE_MS, stationReading } from "./hooks";
-import { buildHydrograph, DEFAULT_BOX, yearScale, type Box, type Hydrograph } from "./hydrograph";
+import { buildHydrograph, DEFAULT_BOX, yearScale, type Box, type Hydrograph, type Probe } from "./hydrograph";
 
 const NO_MODELS: readonly string[] = [];
 
@@ -122,6 +122,14 @@ export interface ChartView {
   panBy: (dx: number) => void;
   /** Read the value at `x` px across the chart; null stops reading. */
   probeAt: (x: number | null) => void;
+  /**
+   * (T1684) The date bar one step earlier (-1) or later (1), by keyboard or screen reader: about a fortieth of the window, and always
+   * onto another sample that has a value (a day's average is a seventh of the week: a smaller step read the same day again). 0: onto
+   * the newest reading, where the bar starts.
+   */
+  step: (dir: -1 | 0 | 1) => void;
+  /** (T1684) Where the bar waits before anything is read: the newest reading in the window, for the keyboard to reach. Null: none. */
+  rest: { x: number; said: ChartReadout } | null;
 }
 
 interface State { key: string; domain: Domain | null; probe: number | null }
@@ -156,6 +164,28 @@ export interface ChartDraft { feed: Pick<GaugeFeed, "observations">; parameter?:
 function draftKey(station: StationId | null, span: ChartSpan, parameter: Parameter | undefined,
                          model: string | undefined): string {
   return `draft:${seriesKey(station, span, parameter, model)}`;
+}
+
+/** One key press of the date bar moves it about this fraction of the window. */
+const STEPS_ACROSS = 40;
+
+/** (T1684) The sample a step lands on: of those past `from` on that side, the one nearest to a stride away; none past it: `from`. */
+export function stepSample(samples: readonly number[], from: number | null, dir: -1 | 1, stride: number): number | null {
+  if (from === null) return samples.length ? samples[samples.length - 1]! : null;
+  const want = from + dir * stride;
+  let best: number | null = null;
+  for (const t of samples)
+    if ((t - from) * dir > 0 && (best === null || Math.abs(t - want) < Math.abs(best - want))) best = t;
+  return best ?? from;
+}
+
+/**
+ * (T1854) A FORECAST OF WHOLE DAYS STANDS AT MIDDAY OF EACH DAY, B.C. time, on a chart of hours. Its bare "2027-01-05" is midnight UTC to a
+ * clock, which is 17:00 of January 4 here. The Year chart keeps the stamps: there every sample is a day, laid on the same midnight.
+ */
+function daysAtMidday<T extends { step: string; at: readonly string[] }>(run: T, span: ChartSpan): T {
+  return run.step !== "1d" || span === "year" ? run
+    : { ...run, at: run.at.map((d) => new Date(bcMidnight(d.slice(0, 10)) + 12 * 3_600_000).toISOString()) };
 }
 
 const NO_DAYS: readonly { at: number; label: string; kind: "conditions" | "regs" }[] = [];
@@ -203,7 +233,7 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
   const extra = useAsync(
     () => Promise.all(alsoList.map((m) => askOnce(source, seriesKey(station, span, parameter, m),
                                                   () => source.gaugeSeries(station!, span, parameter, m))
-      .then((a) => ({ key: m, series: a?.value?.forecast?.series ?? null }), (e: unknown) => {
+      .then((a) => { const r = a?.value?.forecast?.series; return { key: m, series: r ? daysAtMidday(r, span) : null }; }, (e: unknown) => {
         reportFailure(e);
         return { key: m, series: null };
       }))),
@@ -217,9 +247,10 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
   const early = series.state === "loading" && wantsDraft && drafted.state === "ready" ? drafted.value?.value ?? null : null;
   const both = whole ?? early;
   const s = useMemo(() => {
-    const f = both && !drawForecast && both.forecast ? { ...both, forecast: null } : both;
+    const f = both?.forecast ? { ...both, forecast: !drawForecast ? null
+      : both.forecast.series ? { ...both.forecast, series: daysAtMidday(both.forecast.series, span) } : both.forecast } : both;
     return f && lineOnly ? { ...f, band: [], yearBand: [], priorYears: [] } : f;
-  }, [both, drawForecast, lineOnly]);
+  }, [both, drawForecast, lineOnly, span]);
   // (T1043, owner 2026-11-23: "the scale of the chart should use the year data if not enough histroical data exists")
   // A 72 H CHART WITH NO BAND IS SCALED TO ITS YEAR. The release's Year series is null for exactly these stations (no
   // envelope: `seriesOf`), so the year is read where the Year view's values come from: the feed's own record of this year
@@ -249,8 +280,9 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
 
   // The actions read the LATEST window, not the one they were made with: a pinch delivers many updates between two
   // renders, and each must compound on the last.
-  const live = useRef({ full, box, key, domain: st.domain });
-  live.current = { full, box, key, domain: st.domain };
+  const live = useRef<{ full: Domain | null; box: Box; key: string; domain: Domain | null; samples: readonly number[]; at: number | null; rest: number | null }>(
+    { full, box, key, domain: st.domain, samples: [], at: null, rest: null });
+  live.current = { ...live.current, full, box, key, domain: st.domain };
   const update = (f: (d: Domain, full: Domain) => Partial<State>) =>
     setState((prev) => {
       const { full: fu, key: k } = live.current;
@@ -275,6 +307,12 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
     },
     panBy: (dx: number) => update((d, fu) => ({ domain: panDomain(d, fu, -frac(dx + live.current.box.padLeft)) })),
     probeAt: (x: number | null) => update((d) => ({ probe: x === null ? null : timeAt(d, frac(x)) })),
+    step: (dir: -1 | 0 | 1) => update((d) => {
+      const { samples, at, rest } = live.current;
+      const to = dir === 0 ? rest : stepSample(samples, at ?? rest, dir, (d.t1 - d.t0) / STEPS_ACROSS);
+      live.current.at = to;
+      return { probe: to };
+    }),
   }), []);
 
   const current = useMemo<Async<ChartView | null>>(() => {
@@ -295,20 +333,24 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
         : null,
       alsoForecasts: drawForecast ? alsoRuns : [],
       log: span === "year" && s.parameter === "discharge",
-      box, domain: st.domain, probe: st.probe, days: drawForecast ? days : NO_DAYS,
+      box, domain: st.domain, probe: st.probe, days: drawForecast || span === "year" ? days : NO_DAYS,
+      ...(span !== "year" && s.step === "1h" ? { readingsFrom: s.fineFrom ?? 0 } : {}),
       ticks: (v) => chartTicks(v, span, tickCount(box.width)),
       scaleTo,
     });
     const p = shape.probe;
     // (T1206) the week's days before its 30-minute readings are daily means: read as their day
     const fineT = s.fineFrom === undefined ? NaN : s.fineFrom >= s.at.length ? Infinity : Date.parse(s.at[s.fineFrom]!);
-    const readout = p ? {
-      x: p.x, y: p.y, kind: p.kind,
-      said: chartReadout({ t: p.t, value: p.value, unit: CONDITIONS_WORDS.unit[s.parameter], quantity: s.parameter, kind: p.kind,
-                           daily: span === "year" || (p.kind === "reading" && p.t < fineT), median: p.median }),
-    } : null;
+    const say = (q: Pick<Probe, "t" | "value" | "kind" | "median">) =>
+      chartReadout({ t: q.t, value: q.value, unit: CONDITIONS_WORDS.unit[s.parameter], quantity: s.parameter, kind: q.kind,
+                     daily: span === "year" || (q.kind === "reading" ? q.t < fineT : s.forecast?.series?.step === "1d"), median: q.median });
+    const readout = p ? { x: p.x, y: p.y, kind: p.kind, said: say(p) } : null;
+    // the bar's place before it is used: the newest reading on screen
+    const newest = shape.newest;
+    live.current = { ...live.current, samples: shape.samples, at: p?.t ?? null, rest: newest?.t ?? null };
+    const rest = newest ? { x: newest.x, said: say(newest) } : null;
     return { state: "ready", error: null,
-             value: { shape, readout, zoomed: !!(shape.view && shape.full && isZoomed(shape.view, shape.full)),
+             value: { shape, readout, rest, zoomed: !!(shape.view && shape.full && isZoomed(shape.view, shape.full)),
                       pending: false, draft: both === early, asOf, ...actions } };
   }, [series, s, early, asOf, span, box.width, box.height, st.domain, st.probe, actions, alsoRuns, drawForecast, daysKey, scaleTo, yearPending, lineOnly]);
 

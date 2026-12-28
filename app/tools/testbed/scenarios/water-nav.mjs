@@ -99,6 +99,8 @@ export const waterNav = {
       ctx.flow('tap-id', { ID: 'water-map-parts-toggle' });
       await ctx.until(() => ctx.device.screenText().some((w) => /^Mary/.test(w)), { ms: 6000, what: 'the parts list (Mary…)', soft: true });
       ctx.flow('tap-text', { TEXT: 'Mary.*' });
+      // (T1833) a pick leaves the list open, and Back would close it before it leaves the water: closed here
+      ctx.flow('tap-id', { ID: 'water-map-parts-toggle' });
       return shot('pick-lowest');
     });
     await ctx.step('closed, the water opened again the same way, Map (owner: the app crashed)', async () => {

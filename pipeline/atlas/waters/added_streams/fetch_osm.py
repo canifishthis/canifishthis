@@ -26,6 +26,7 @@ from shapely.geometry import mapping
 
 from pipeline.atlas.waters.added_streams.merge import merge_channels
 from pipeline.common.curated import GENERATED
+from pipeline.common.overpass import overpass_answer
 
 _HDR = {"User-Agent": "bc-fishing-reg-curation/1.0 (horvath.dawson@gmail.com)"}
 _ENDPOINTS = ["https://overpass.kumi.systems/api/interpreter",
@@ -35,7 +36,9 @@ _WATERWAY = "stream|river|tidal_channel|ditch|canal"
 _last = [0.0]
 
 
-def _fetch(query: str) -> dict | None:
+def _fetch(query: str, what: str) -> dict:
+    """The whole answer, or an error: a server that failed, or answered in part, is not "no streams here" (T1713)."""
+    why: Exception | None = None
     if time.time() - _last[0] < 1.5:
         time.sleep(1.5 - (time.time() - _last[0]))
     for att in range(3):
@@ -45,13 +48,13 @@ def _fetch(query: str) -> dict | None:
             txt = urllib.request.urlopen(
                 urllib.request.Request(ep, data=body, headers=_HDR), timeout=60).read().decode()
             _last[0] = time.time()
-            if txt.startswith("{"):
-                return json.loads(txt)
+            return overpass_answer(json.loads(txt), what)
         except Exception as e:                       # noqa: BLE001 — try the next endpoint
-            print(f"   fetch err {ep.split('/')[2]} {type(e).__name__}", flush=True)
+            why = e
+            print(f"   fetch err {ep.split('/')[2]} {type(e).__name__}: {e}", flush=True)
         time.sleep(3)
     _last[0] = time.time()
-    return None
+    raise RuntimeError(f"Overpass fetch failed for {what}: {why}") from why
 
 
 def fetch_waterways(bbox: tuple[float, float, float, float]) -> list[dict]:
@@ -60,9 +63,9 @@ def fetch_waterways(bbox: tuple[float, float, float, float]) -> list[dict]:
     minlon, minlat, maxlon, maxlat = bbox
     q = (f'[out:json][timeout:120];way[waterway~"{_WATERWAY}"]'
          f'({minlat},{minlon},{maxlat},{maxlon});out geom tags;')
-    data = _fetch(q) or {}
+    data = _fetch(q, f"waterways in {bbox}")
     feats: list[dict] = []
-    for e in data.get("elements", []):
+    for e in data["elements"]:
         geom = e.get("geometry") or []
         if len(geom) < 2:
             continue
@@ -109,6 +112,9 @@ def main() -> None:
     print(f"== fetch_osm: waterways in bbox {args.bbox} (Overpass; external network) ==")
     feats = fetch_waterways(tuple(args.bbox))
     print(f"  {len(feats)} way(s) fetched")
+    if not feats:
+        print("  OpenStreetMap has no waterways in this area: nothing written, the last list stays as it was")
+        return
     channels = merge_channels(feats)
     print(f"  {len(channels)} channel(s) after same-name merge")
 

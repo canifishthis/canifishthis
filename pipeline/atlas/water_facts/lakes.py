@@ -23,6 +23,13 @@ way (a survey with no perimeter: the area alone). A survey with no area is kept.
 Per lake, each value comes from the LATEST matched survey holding it (by survey date, then survey id), with that
 survey's year. Sentinels are dropped, counted: max depth > 520 m (deeper than any B.C. lake), mean depth >= 9999 or
 deeper than the same survey's max (or than the lake's max), Secchi >= 99.9 m or > 40 m, shoal share > 100 %.
+A shoal share the same survey's average depth rules out is dropped too (T1648, `share_fits`): many rows hold the part
+DEEPER than 6 m there, so Buntzen Lake, 65 m deep and 30 m on average, was "78 % shallow".
+
+THE PROVINCE'S OWN MISTAKES (T1648) are put right by hand, `CURATED.bathymetry.lake_surveys` (`load_corrections`): a
+survey filed under another lake's number is taken off the one (`drop`) and given to the other (`take`: past the overlap and
+the size check, which judge by the number it is wrongly filed under), and a value that no survey row holds right is said
+from the lake's printed chart (`say`; null says nothing). Everything else is as above.
 
 FWA: elevation = the Z of the lake's outlet (its streams' segments inside the polygon, WATERBODY_KEY = the lake's: the
 lowest segment on the most common blue line, the lower of its two end Zs, as the lakes lane measured); shoreline = the
@@ -45,6 +52,10 @@ MAX_DEPTH_MAX_M = 520.0          # Quesnel Lake, the deepest in B.C., is ~511 m;
 MEAN_DEPTH_SENTINEL_M = 9999.0
 SECCHI_SENTINEL_M = 99.9         # 999.9 / 99.9 placeholders
 SECCHI_MAX_M = 40.0              # no B.C. lake reads clearer
+#: (T1648) the shallow part of a lake is its water of 0 to 6 m (20 ft on the older charts), and how far off a survey's own
+#: average may be before its share is wrong: 5 % and 0.2 m, for numbers rounded on paper
+SHOAL_M = 6.0
+SHARE_SLACK, SHARE_SLACK_M = 0.05, 0.2
 #: the share of a survey's overlap area one item must hold to win among several overlapping items
 SHARE_MIN = 0.8
 #: (T1340) a survey whose own area is off the lake's by more than this factor, either way, and whose own perimeter
@@ -100,6 +111,16 @@ def survey_date(v) -> Optional[str]:
     return s
 
 
+def share_fits(shoal_pct: float, mean_m: float, max_m: float) -> bool:
+    """Can a lake `max_m` deep with this share of 0 to 6 m water be `mean_m` deep on average? At most when every shallow part is
+    6 m and every deep part is the deepest; at least when the shallow part has no depth and the deep part is just 6 m."""
+    if max_m <= SHOAL_M:
+        return True
+    q = shoal_pct / 100.0
+    most, least = SHOAL_M * q + max_m * (1 - q), SHOAL_M * (1 - q)
+    return least * (1 - SHARE_SLACK) - SHARE_SLACK_M <= mean_m <= most * (1 + SHARE_SLACK) + SHARE_SLACK_M
+
+
 def survey_values(s: dict, drops: Counter) -> Dict[str, float]:
     """One survey's usable values {max_depth, mean_depth, secchi, shoal, report} (metres, %, the ACAT id); a value
     of 0 or none is absent, a sentinel is dropped and counted in `drops`."""
@@ -138,7 +159,11 @@ def survey_values(s: dict, drops: Counter) -> Dict[str, float]:
         if pct > 100.5:
             drops["shoal > 100 %"] += 1
         else:
-            out["shoal"] = min(pct, 100.0)
+            pct = min(pct, 100.0)
+            if "max_depth" in out and "mean_depth" in out and not share_fits(pct, out["mean_depth"], out["max_depth"]):
+                drops["shoal share the survey's mean rules out"] += 1
+            else:
+                out["shoal"] = pct
     u = s.get("ACAT_REPORT_URL")
     if isinstance(u, str) and u:
         m = REPORT_ID.search(u)
@@ -150,8 +175,11 @@ def survey_values(s: dict, drops: Counter) -> Dict[str, float]:
 
 
 def pick_latest(surveys: List[dict], drops: Counter) -> Dict[str, Tuple[float, Optional[int]]]:
-    """{value: (v, year or None)} from the latest survey (date, then id; undated surveys oldest) holding each value."""
+    """{value: (v, year or None)} from the latest survey (date, then id; undated surveys oldest) holding each value. The clarity is the
+    MIDDLE reading of its latest day (T1846): Quesnel Lake was read four times on 1973-07-09, 8.5, 6.7, 5.5 and 1.2 m, and the last by its
+    number called it cloudy. Of an even count, the clearer of the two in the middle: always a reading that was made."""
     best: Dict[str, Tuple[tuple, float, Optional[int]]] = {}
+    clarity: Dict[str, List[float]] = {}
     for s in surveys:
         d = survey_date(s.get("SURVEY_DATE"))
         key = (d or "", int(s["LAKE_SURVEY_ID"]))
@@ -159,10 +187,19 @@ def pick_latest(surveys: List[dict], drops: Counter) -> Dict[str, Tuple[float, O
         for k, v in survey_values(s, drops).items():
             if k not in best or key > best[k][0]:
                 best[k] = (key, v, year)
+            if k == "secchi":
+                clarity.setdefault(d or "", []).append(v)
     out = {k: (v, y) for k, (_, v, y) in best.items()}
+    if clarity:
+        same_day = sorted(clarity[max(clarity)])
+        out["secchi"] = (same_day[len(same_day) // 2], out["secchi"][1])
     if "mean_depth" in out and "max_depth" in out and out["mean_depth"][0] > out["max_depth"][0]:
         drops["mean_depth > the lake's max (another survey)"] += 1
         del out["mean_depth"]
+    if "secchi" in out and "max_depth" in out and out["secchi"][0] > out["max_depth"][0]:
+        # (T1686) nobody sees deeper than the bottom: Honeymoon Lake, 8.1 m deep, "see down to 20 m"
+        drops["secchi > the lake's max"] += 1
+        del out["secchi"]
     return out
 
 
@@ -194,6 +231,105 @@ def keep_right_sized(matched: Dict[str, List[dict]], area: Dict[str, float], sho
         cls["size_disagrees"] += len(matched[iid]) - len(keep)
         if keep:
             out[iid] = keep
+    return out
+
+
+# ---- the corrections made by hand (T1648) --------------------------------------------------------------------------
+CORRECTIONS_SCHEMA = "lake-surveys/1"
+#: what a row may say, and the most each can be (metres; shoal in percent)
+SAYS = {"max_depth": MAX_DEPTH_MAX_M, "mean_depth": MAX_DEPTH_MAX_M, "secchi": SECCHI_MAX_M, "shoal": 100.0}
+
+
+def _whole(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def check_corrections(doc: dict) -> List[dict]:
+    """The rows of `CURATED.bathymetry.lake_surveys`, or ValueError naming the first one that is not whole."""
+    if doc.get("schema") != CORRECTIONS_SCHEMA:
+        raise ValueError(f"lake_surveys.json: schema {doc.get('schema')!r}, wanted {CORRECTIONS_SCHEMA!r}")
+    seen, taken = set(), {}
+    for r in doc["lakes"]:
+        who = f"lake_surveys.json: {r.get('water')} ({r.get('name')})"
+        if set(r) - {"water", "name", "drop", "take", "say", "chart", "why"} or not (r.get("water") and r.get("name") and r.get("why")):
+            raise ValueError(f"{who}: a row holds water, name, why, and any of drop, take, say, chart")
+        if not (r.get("drop") or r.get("take") or r.get("say")):
+            raise ValueError(f"{who}: changes nothing")
+        if r["water"] in seen:
+            raise ValueError(f"{who}: named twice")
+        seen.add(r["water"])
+        drop, take, said = r.get("drop", []), r.get("take", []), r.get("say", {})
+        if not all(_whole(sid) for sid in (*drop, *take)):
+            raise ValueError(f"{who}: a survey is named by its number")
+        if set(drop) & set(take):
+            raise ValueError(f"{who}: survey {min(set(drop) & set(take))} is both taken off and given")
+        for sid in take:
+            if sid in taken:
+                raise ValueError(f"{who}: survey {sid} is given to {taken[sid]} too")
+            taken[sid] = r["water"]
+        for k, v in said.items():
+            if k not in SAYS or (v is not None and not (len(v) == 2 and 0 < v[0] <= SAYS[k] and _whole(v[1]) and 1900 <= v[1] <= 2100)):
+                raise ValueError(f"{who}: {k} says {v!r}, wanted [metres or percent, year] or null")
+        if said.get("max_depth") and said.get("mean_depth") and said["mean_depth"][0] > said["max_depth"][0]:
+            raise ValueError(f"{who}: says a mean depth deeper than its deepest place")
+        if any(r.get("say", {}).values()) and not r.get("chart"):
+            raise ValueError(f"{who}: says a value and names no chart")
+    return doc["lakes"]
+
+
+def load_corrections() -> List[dict]:
+    import json
+
+    from pipeline.common.curated import CURATED
+    return check_corrections(json.loads(CURATED.bathymetry.lake_surveys.read_text(encoding="utf-8")))
+
+
+def correct_surveys(matched: Dict[str, List[dict]], surveys: List[dict], rows: List[dict], lakes: set, cls: Counter,
+                    keep=lambda m: m) -> Dict[str, List[dict]]:
+    """`matched` with each row's `drop` taken off its lake, then the size check (`keep`), then each row's `take` added. A survey to
+    take that the table does not hold raises: the row was written from another copy of it. A lake this atlas does not hold, and a
+    survey to drop that is not on its lake, change nothing and are counted (a small build; a row the Province has since mended)."""
+    by_id = {int(s["LAKE_SURVEY_ID"]): s for s in surveys}
+    here = [r for r in rows if r["water"] in lakes]
+    cls["corrected_by_hand"] += len(here)
+    cls["corrected_lake_not_here"] += len(rows) - len(here)
+    out = {i: list(ss) for i, ss in matched.items()}
+    for r in here:
+        gone = set(r.get("drop", ()))
+        had = out.get(r["water"], [])
+        cls["corrected_drop_not_there"] += len(gone - {int(s["LAKE_SURVEY_ID"]) for s in had})
+        out[r["water"]] = [s for s in had if int(s["LAKE_SURVEY_ID"]) not in gone]
+    out = keep({i: ss for i, ss in out.items() if ss})
+    for r in here:
+        for sid in r.get("take", ()):
+            if sid not in by_id:
+                raise ValueError(f"lake_surveys.json: {r['water']} ({r['name']}) takes survey {sid}, which the survey table does not hold")
+            if all(int(s["LAKE_SURVEY_ID"]) != sid for s in out.get(r["water"], [])):
+                out.setdefault(r["water"], []).append(by_id[sid])
+    return out
+
+
+def say(p: Dict[str, tuple], row: Optional[dict], drops: Counter) -> Dict[str, tuple]:
+    """`pick_latest`'s values with what the row `say`s from the printed chart in their place; null takes the value away."""
+    out = dict(p)
+    said = (row or {}).get("say", {})
+    for k, v in said.items():
+        out.pop(k, None)
+        if v is not None:
+            out[k] = (float(v[0]), v[1])
+    if "max_depth" not in said or "max_depth" not in out:
+        return out
+    # the chart's bottom is not the survey's: what the survey still says must fit it, as `pick_latest` asks of its own. A value the
+    # row itself says stands
+    deepest = out["max_depth"][0]
+    for k in ("mean_depth", "secchi"):
+        if k in out and k not in said and out[k][0] > deepest:
+            drops[f"{k} > the depth its chart prints"] += 1
+            del out[k]
+    if "shoal" in out and "shoal" not in said and "mean_depth" in out and not share_fits(
+            out["shoal"][0], out["mean_depth"][0], deepest):
+        drops["shoal share the chart's depth rules out"] += 1
+        del out["shoal"]
     return out
 
 
@@ -352,9 +488,11 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
              for code in sorted(c for c in codes if c in by_code)}
     names_of = {iid: (ix.waters[iid].name, *sorted(fwa_names[w])) for w, iid in lakes.items()}
     cls: Counter = Counter()
-    matched = keep_right_sized(match_surveys(surveys, cands, names_of, cls),
-                               {iid: area[w] for w, iid in lakes.items() if w in area},
-                               {iid: shore[w] for w, iid in lakes.items() if w in shore}, cls)
+    by_hand = load_corrections()
+    matched = correct_surveys(match_surveys(surveys, cands, names_of, cls), surveys, by_hand, set(lakes.values()), cls,
+                              lambda m: keep_right_sized(m, {iid: area[w] for w, iid in lakes.items() if w in area},
+                                                         {iid: shore[w] for w, iid in lakes.items() if w in shore}, cls))
+    said = {r["water"]: r for r in by_hand}
     rep.update({f"match.{k}": v for k, v in cls.items()})
     rep["lakes_with_a_matched_survey"] = len(matched)
 
@@ -362,7 +500,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     z = outlet_z(src, set(lakes))
     rows = []
     for w, iid in sorted(lakes.items(), key=lambda kv: kv[1]):
-        p = pick_latest(matched.get(iid, []), drops)
+        p = say(pick_latest(matched.get(iid, []), drops), said.get(iid), drops)
         mx, mn, sc, sh = (p.get(k, (None, None)) for k in ("max_depth", "mean_depth", "secchi", "shoal"))
         row = (iid,
                q(mx[0], 0.1), 0 if mx[0] is not None else None, _year(mx[1]),

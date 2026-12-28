@@ -239,3 +239,10 @@ DFO_CACHE_HINT = "python -m pipeline.regs.dfo_salmon.churn"
 #: (T667 slice 8) the COMMITTED mini release (`under_test.mini()`): no marker — it is in git, always here — and when it
 #: is missing or stale this is what makes it again
 MINI_HINT = "python -m pipeline.tools.mini_release --write (--check says whether the committed copy is stale)"
+
+
+def entry_seen(client, entry_id: str) -> str:
+    """What a review mark on an entry sends back as `entry_before`: the digest its detail serves."""
+    got = client.get(f"/api/entries/{entry_id}")
+    assert got.status_code == 200, got.text
+    return got.json()["digest"]

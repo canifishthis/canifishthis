@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type React from "react";
 /**
  * (T230, T700) The in-season hooks, mounted (jsdom): the inbox (the device's history, the bell's count, opening by itself
@@ -5,9 +6,9 @@ import type React from "react";
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, bcNow, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
+import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, bcNow, inSeasonUnplaced, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
 import { httpInSeason } from "@app/data";
-import { InSeasonContext, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
+import { InSeasonContext, InSeasonInboxContext, useInSeasonOtherDay, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, useInSeasonPage, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
 
 // The rows below are dated early Nov 2026; the inbox puts a notice older than 30 days under "Earlier", so the clock
 // is pinned (Date only: timers stay real for waitFor) to keep the test from ageing with the calendar.
@@ -43,7 +44,7 @@ describe("useInSeasonInbox (T700)", () => {
     const store = mem(), out: { s?: InSeasonInboxState } = {}, opened: string[] = [];
     const first = render(<Inbox now={nowOf([A, B], { "is-a": ["gnis:1"] })} store={store} out={out} opened={opened} />);
     await waitFor(() => expect(out.s!.open).toBe(true));
-    expect([out.s!.count, out.s!.label]).toEqual([1, "1 unread in-season notice"]);
+    expect([out.s!.count, out.s!.label]).toEqual([1, "1 unread notification"]);
     act(() => out.s!.close());
     expect(out.s!.open).toBe(false);
     first.unmount();
@@ -53,6 +54,51 @@ describe("useInSeasonInbox (T700)", () => {
     expect([out.s!.open, out.s!.count]).toEqual([false, 1]);
     expect(store.read()).toBe(saved);
     expect(out.s!.vm.groups.map((g) => [g.title, g.rows.map((r) => r.id)])).toEqual([["New", ["is-b"]]]);
+  });
+
+  it("(T1994) the file that links notices to waters is lost: the list waits and says why, does not open; a file this app cannot read is not waited for", async () => {
+    const store = mem(), out: { s?: InSeasonInboxState } = {}, opened: string[] = [];
+    const whole = nowOf([A, B], { "is-a": ["gnis:1"], "is-b": ["gnis:2"] });
+    const none = joinInSeason(whole.data!.feed, null, isoDayOf(bcNow()));
+    const lost: InSeasonNow = { ...none, release: "r-1", data: { feed: whole.data!.feed, links: null, linksLost: true } };
+    const says = () => [out.s!.open, out.s!.count, out.s!.vm.empty, out.s!.failure];
+    const r = render(<Inbox now={{ ...lost, pending: true }} store={store} out={out} opened={opened} />);
+    expect(says()).toEqual([false, 0, true, null]);
+    r.rerender(<Inbox now={{ ...lost, pending: false }} store={store} out={out} opened={opened} />);
+    expect(says()).toEqual([false, 0, true, INSEASON_WORDS.missing]);
+    r.rerender(<Inbox now={whole} store={store} out={out} opened={opened} />);      // it came: both are on the map, so nothing is listed
+    expect(says()).toEqual([false, 0, true, null]);
+    r.unmount();
+    render(<Inbox now={{ ...none, release: "r-1", data: { feed: whole.data!.feed, links: null } }} store={mem()} out={out} opened={opened} />);
+    await waitFor(() => expect(says()).toEqual([true, 2, false, null]));
+  });
+
+  it("(T1967) a notice pressed while a later day is picked: its page says its days; not on a day it has, not opened another way", async () => {
+    const OK = row("is-ok", "Okanagan River", { from: "2026-11-01", to: "2026-11-30", change: "No fishing" });
+    let now = nowOf([], {});
+    const out: { s?: InSeasonInboxState; line?: string | null } = {};
+    const later = new Date(2026, 11, 19, 12), inside = new Date(2026, 10, 25, 12);
+    function Line({ item, day }: { item: string; day: Date }) { out.line = useInSeasonOtherDay({ item }, day); return null; }
+    function All({ item, day }: { item: string; day: Date }) {
+      out.s = useInSeasonInbox(now, store, null, () => {});
+      return <InSeasonContext.Provider value={now}><InSeasonInboxContext.Provider value={out.s.reads}><Line item={item} day={day} /></InSeasonInboxContext.Provider></InSeasonContext.Provider>;
+    }
+    const store = mem();
+    const r = render(<All item="gnis:2" day={later} />);
+    now = nowOf([OK], { "is-ok": ["gnis:2"] });
+    r.rerender(<All item="gnis:2" day={later} />);
+    await waitFor(() => expect(out.s!.count).toBe(1));
+    expect(out.line).toBeNull();                       // opened from the map: nothing was asked for
+    act(() => out.s!.pick("is-ok"));                   // the page is already on that water
+    expect(out.line).toBe("This notice is for November 1 to November 30");
+    r.rerender(<All item="gnis:2" day={inside} />);
+    expect(out.line).toBeNull();                       // the notice itself is on the page
+    r.rerender(<All item="gnis:2" day={later} />);
+    expect(out.line).toBe("This notice is for November 1 to November 30");
+    r.rerender(<All item="gnis:9" day={later} />);
+    expect(out.line).toBeNull();
+    r.rerender(<All item="gnis:2" day={later} />);
+    expect(out.line).toBeNull();                       // back on it later, from the map
   });
 
   it("a row with one water opens its page (at the notice); one with none shows its text; opening the sheet reads what it shows", async () => {
@@ -142,6 +188,75 @@ describe("useInSeasonInbox (T700)", () => {
       await waitFor(() => expect(out.s!.count).toBe(1));
       expect((seen[0] as Error).message).toMatch(/^in-season inbox: the saved history could not be read \(.+\) — started again$/);
     } finally { undo(); }
+  });
+
+  it("(T1658) the links did not come on a fresh device: asked again within a minute, not in an hour, and the change lands", async () => {
+    vi.useRealTimers();   // the file fakes only the clock; this test steps the timers too
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    let links = false;
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const serve = (async (u: string) => (String(u).endsWith("index.json") ? new Response(JSON.stringify(feed))
+      : links ? new Response(JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } }))
+      : new Response("", { status: 503 }))) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    const step = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    render(<One />);
+    await step(10);
+    expect([inSeasonUnplaced(now!.data), now!.matched.map((c) => c.id)]).toEqual([true, []]);
+    links = true;
+    await step(60_000);
+    await step(10);   // the tick's own read lands
+    expect([inSeasonUnplaced(now!.data), now!.matched.map((c) => c.id)]).toEqual([false, ["is-a"]]);
+  });
+
+  it("(T1960) on a line that never answers the saved change stands at once; the newest is still awaited", async () => {
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const links = { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } };
+    const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(JSON.stringify({ feed, links })), never);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await waitFor(() => expect(now!.matched.map((c) => c.id)).toEqual(["is-a"]));
+    expect(now!.pending).toBe(true);
+  });
+
+  it("(T1960) the newest answer replaces the saved copy that stood first", async () => {
+    const pair = (notices: object) => ({ feed: { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] },
+                                         links: { format: INSEASON_LINKS_FORMAT, notices } });
+    const old = pair({}), fresh = pair({ "is-a": { waters: { "gnis:1": { all: true } } } });
+    let go: () => void = () => {};
+    const line = new Promise<void>((r) => { go = r; });
+    const serve = (async (u: string) => { await line; return new Response(JSON.stringify(String(u).endsWith("index.json") ? fresh.feed : fresh.links)); }) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(JSON.stringify(old)), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await waitFor(() => expect([now!.data !== null, now!.matched, now!.pending]).toEqual([true, [], true]));
+    go();
+    await waitFor(() => expect([now!.matched.map((c) => c.id), now!.pending]).toEqual([["is-a"], false]));
+  });
+
+  it("(T1960) nothing saved and the first ask lost: asked again within a minute", async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    let up = false;
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const links = { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } };
+    const serve = (async (u: string) => { if (!up) throw new TypeError("Network request failed");
+      return new Response(JSON.stringify(String(u).endsWith("index.json") ? feed : links)); }) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect([now!.data, now!.pending]).toEqual([null, false]);
+    up = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(now!.matched.map((c) => c.id)).toEqual(["is-a"]);
   });
 
   it("an index in a format this app does not read FAILS LOUDLY: reported, and the inbox says so while the capture answers", async () => {
@@ -394,6 +509,29 @@ describe("(T1049 review) the page's in-season notices may still come: `pending`,
     function None() { out.v = useInSeason(null); return null; }
     render(<None />);
     expect(out.v!.pending ?? false).toBe(false);
+  });
+  it("(T1767) useInSeasonBanners: the river is named on a named creek's page and an unnamed one's, not on its own page", async () => {
+    const store = { navRows: async () => ({ sections: [{ sid: 1, partIx: 0 }] }), statics: async () => ({ ends: {} }) } as never;
+    const feed = { format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [], rows: [
+      { id: "is-a", region: "8", water: "Salmon River", effective: "", from: null, to: null, change: "No fishing, including tributaries" }] };
+    const data = { feed, links: { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true as const } } } } } };
+    const lines = { hasLines: async () => false, sectionLine: async () => null } as never;
+    const riverOn = async (name: string, creek: boolean) => {
+      const out: { v?: ReturnType<typeof useInSeasonBanners> } = {};
+      function Page() {
+        const own = useInSeasonPage({ id: "gnis:1", ord: 5, name }, 0, null);
+        // the creek's page is its river's, as useCreekInSeasonPage hands it over
+        const page = useMemo(() => (creek && own ? { ...own, creek: { into: 1, regions: ["8"] } } : own), [own]);
+        out.v = useInSeasonBanners(store, lines, page, null);
+        return null;
+      }
+      render(<InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: "r-1", data }}><Page /></InSeasonContext.Provider>);
+      await waitFor(() => expect(out.v!.banners).toHaveLength(1));
+      cleanup();
+      return out.v!.banners[0]!.river;
+    };
+    expect([await riverOn("Ivor Creek", false), await riverOn("Salmon River", true), await riverOn("Salmon River", false)])
+      .toEqual(["Salmon River and its tributaries", "Salmon River and its tributaries", null]);
   });
   it("useInSeasonBanners: pending while the feed has not answered, and while this page's lines are read for a change on it", async () => {
     const nav = { sections: [{ sid: 1, partIx: 0 }, { sid: 2, partIx: 0 }] };

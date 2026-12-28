@@ -1,5 +1,5 @@
 /**
- * The three questions a reader can change about a hydrograph.
+ * The questions a reader can change about a hydrograph.
  *
  * They are NOT view options. Each one changes what the chart claims:
  *
@@ -9,27 +9,24 @@
  *                       so the control can never ask for a comparison that does not exist.
  *   72 hours / year     what the water is doing, or where today sits in its season.
  *
- * (T367, owner 2026-11-04: the four outlined buttons were "really wrong … ametuer") Drawn as a compact JOINED segmented
- * control — the map corner's own shape (`CornerStrip`, radio) — on the gauge card's title row. A single option is
- * not drawn: one choice is not a choice.
+ * (T1938, owner 2026-12-25 "A: tabs, and the whole week in one row") Drawn as the card's own picker is: WHAT the chart shows as
+ * `tabs`, its span of time as `cells`. A single option is not drawn: one choice is not a choice.
  */
-import { CornerStrip } from "./CornerStrip";
+import { CellRow, TabRow } from "./PickRows";
 import type { Palette } from "./theme";
 
-export function ChartControls<T extends string>({ palette, value, options, onPick, label, testID, coach }: {
-  palette: Palette; value: T;
-  /** each option: its id, its word on the toggle, and (optionally) its spoken name */
+export function ChartControls<T extends string>({ palette, value, options, onPick, label, testID, coach, look }: {
+  palette: Palette; value: T; look: "tabs" | "cells";
+  /** each option: its id, its word on the control, and (optionally) its spoken name */
   options: readonly (readonly [T, string] | readonly [T, string, string])[];
   onPick: (v: T) => void; label: string; testID: string;
   /** (T456) the walkthrough's key for it */
   coach?: string;
 }) {
-  // One choice is not a choice. Showing it as the current state, unpressable, is honest —
-  // and it tells the reader something true: this station only measures the one thing.
   if (options.length < 2) return null;
+  const Row = look === "tabs" ? TabRow : CellRow;
   return (
-    <CornerStrip palette={palette} testID={testID} label={label} radio coach={coach}
-                 segments={options.map(([id, text, said]) => ({ key: id, chip: text, label: said ?? text, on: id === value,
-                                                                onPress: () => onPick(id) }))} />
+    <Row palette={palette} testID={testID} label={label} coach={coach}
+         options={options.map(([id, text, said]) => ({ key: id, chip: text, label: said ?? text, on: id === value, onPress: () => onPick(id) }))} />
   );
 }

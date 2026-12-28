@@ -28,6 +28,13 @@ function origin(o: { body: unknown; etag: string | null; status?: number }) {
 const A = { data_release: "r-a" }, B = { data_release: "r-b" };
 
 describe("(T741) conditionalJson", () => {
+  it("(T1694) a phone with no free space: the answer in hand is used, and that its copy was not kept is reported", async () => {
+    const got = reports();
+    const full: HeldCopy = { read: () => null, write: () => { throw new Error("ENOSPC"); } };
+    expect(await conditionalJson(URL_, origin({ body: A, etag: '"a"' }).f, full)).toEqual(A);
+    expect(got).toEqual([`Error: ${URL_}: its copy could not be kept (ENOSPC); the next check reads it whole`]);
+  });
+
   it("unchanged: kept after a whole read; the next read sends the strong validator and answers the kept copy on 304", async () => {
     const srv = origin({ body: A, etag: 'W/"1"' }), held = memHeld();
     expect(await conditionalJson(URL_, srv.f, held)).toEqual(A);

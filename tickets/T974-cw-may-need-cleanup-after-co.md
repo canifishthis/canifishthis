@@ -1,11 +1,11 @@
-# T974 — Classified Waters "may need" note: clean up once a CO answers
+# T974 — Classified Waters "may need" note: take it out of the app
 
-Status: BLOCKED (owner) — waits for a Conservation Officer's answer to the T973 question (`pipeline/docs/BOOK-QUESTIONS.md`, "Classified
-Waters licence").
+Status: OPEN — the law answered T973's question (T1876, owner 2026-12-24); no officer is needed. The data has no "may need"
+unit any more. Left: the optional file's old tables and the app's note path, once no app that reads them is supported.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T974 | Classified Waters "may need" note: clean up (firm unit or drop, remove the optional file and note) once a CO answers T973 | BLOCKED (owner) | | owner 2026-11-20 12:38 |
+| T974 | Classified Waters "may need" note: take the note and its tables out | OPEN | | the app note, `cw_note` / `cw_year` / `section_cw` |
 
 Release: future
 Affects: data
@@ -15,28 +15,16 @@ Source: owner 2026-11-20 12:38: "we want to ticket cleaning this up once we get 
 Check with a CO.") and its separate optional data file, which apps before 0.8.4 ignore.
 
 ## Work
-Once the CO's answer is quoted in T973 with its date:
-- **If the CO says the unit carries through:**
-  - Carried units become plain units: placed like any other designation in the licensing data, with no note.
-  - The optional "carried" file and the app's note path are removed.
-  - Re-measure which sections change against the T973 build.
-- **If the CO says it does not:**
-  - Drop the carried units and the note.
-  - Remove the optional file, its contract entry, the app reader and the note. Keep the `class` / `source` / `through`
-    record only if something else still reads it.
-- **Either way:**
-  - Record the answer beside RU-13 and LI-2 (RULINGS, AGENTS, the `first_classified_downstream` docstring).
-  - Remove the BOOK-QUESTIONS.md question.
-  - Update the T973 mutation pins to the settled rule.
-- **The second T973 case:** a classified water whose unit does not reach its tributaries, which the walk passes
-  through. Settle it the same way if the CO's answer covers it; otherwise ask the owner.
+- The app: remove `mayWhyTxt`, `inp.mayNeed`, `CarriedNote` and the `LIC.MAY_WHY` words. T1876's fold uses the new tables.
+- The data: `CarriedUnit`, `designation_carried`, `cw_through` and `carried_year`, and the switch
+  `A_ROWED_NO_UNIT_WATER_CARRIES_THE_UNIT`. One case still writes it: a classified water whose unit stops at its own water
+  below a creek (no such creek on the 2026-12-22 release).
 
 ## Acceptance
-No "may need" note is left in the app or the data. The CO's answer is quoted in T973. The binding diff by place
-against the T973 build is in this ticket. The tests pin the settled rule.
+No "may need" note is left in the app or the data.
 
-Depends: T973 (built), a CO's answer (owner). Size: M. Owner: yes (contact a CO). Default: keep the "may need" note.
+Depends: T1876 in a release. Size: S. Owner: no.
 
 ## Owner
 
-- [ ] 2026-11-20 — Ask a Conservation Officer (Q181): is a tributary with its own no-unit row (Grave Creek under the Elk, Gosnell under the Morice, the Endako under the Stellako) inside the river's Classified Waters "[Includes Tributaries]"? Until then the app shows a "may need" note. Your words: "we want to ticket cleaning this up once we get contact with a CO".
+- [x] 2026-11-20 — (Not needed: B.C. Reg. 125/90, Schedule A says it, T1876.) Ask a Conservation Officer (Q181): is a tributary with its own no-unit row (Grave Creek under the Elk, Gosnell under the Morice, the Endako under the Stellako) inside the river's Classified Waters "[Includes Tributaries]"? Until then the app shows a "may need" note. Your words: "we want to ticket cleaning this up once we get contact with a CO".

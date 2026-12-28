@@ -19,14 +19,16 @@ import { followSize } from "./size";
 import { sourceTiles, tileIds } from "./tileIds";
 import { atlasTarget, copyTarget, publicSections } from "./handles";
 import { addImages, isGeneratedImage } from "./images";
+import { followFailures } from "./again";
 import { followPixelRatio, webPixelRatio } from "./pixelRatio";
 import { glWorkerMissingError, glWorkerUrl, isGlWorkerMissing, probeGlWorker } from "./glWorker";
+import { pageWorker } from "./workerAgain";
 import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 import { markStyledIn } from "./restyle";
 
 type Made = Pick<MapProps, "at" | "theme" | "modes" | "gauges" | "initial" | "bare" | "zoomControls" | "onError"
-                          | "onImageryError" | "lockTo">;
+                          | "onWhole" | "onImageryError" | "lockTo">;
 
 /**
  * (T1005, T1252) A failure of the BROWSER or the SITE — no WebGL, GL's worker file missing — meets every map on the page
@@ -51,13 +53,13 @@ function reportWorkerOnce(cause: Error, version: string, onError: MapProps["onEr
   // (T1375) the report waits for the page's own probe of the worker, so its words name the cause
   void probeGlWorker(glWorkerUrl(version)).then((why) => {
     const e = glWorkerMissingError(cause, version, why);
-    if (onError) onError(e);
+    if (onError) onError(e, true);   // (T1928) asked for again (`pageWorker`): a fault only until a map made anew is whole
     else reportFailure(e);
   });
 }
 
 export function useMapInstance(refs: WebMapRefs,
-                               { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }: Made,
+                               { at, theme, modes, gauges, initial, bare, zoomControls, onError, onWhole, onImageryError, lockTo }: Made,
                                /** (T1005) told when this browser cannot draw a map (no WebGL): the map says so */
                                onUnavailable?: (why: MapUnavailableReason | null) => void,
                                /** (T1424) told once the map exists: the hooks that read `refs.map` first see it on the render this asks for */
@@ -66,6 +68,8 @@ export function useMapInstance(refs: WebMapRefs,
   // read by the map's one `error` handler, which is bound once at construction
   const imageryError = useRef(onImageryError);
   imageryError.current = onImageryError;
+  const wholeAgain = useRef(onWhole);
+  wholeAgain.current = onWhole;
   // (T181) the theme NOW, for the generated images: the map is built once per set of archives, so a closure over
   // `theme` would repaint the pill in the theme the map was built with after every light / dark / cvd switch
   const themeNow = useRef(theme);
@@ -155,9 +159,13 @@ export function useMapInstance(refs: WebMapRefs,
     // EXCEPT THE SATELLITE IMAGERY'S, when the caller handles it (`onImageryError`): imagery is online-only, so an
     // offline device fails every imagery tile, and the caller answers that by drawing the map's own ground. The status
     // travels (GL JS's AJAXError carries it; a network failure has none).
+    // (T1680) …and a source or a tile that did not come is asked for again (`again.ts`), not only said
+    const again = followFailures(m);
+    let lost = pageWorker.get().round > 0;   // (T1928) a map made anew after the worker was lost: once it is whole, the words go
     m.on("error", (e) => {
       // (T1252) GL 6 types the event's `error` as `{ message }`; the source's id and the AJAXError's status ride on it
-      const ev = e as typeof e & { sourceId?: string; error?: { status?: number } };
+      const ev = e as typeof e & { sourceId?: string; error?: { status?: number };
+                               tile?: { tileID?: { canonical: { z: number; x: number; y: number } } } };
       if (ev.sourceId === IMAGERY.source && imageryError.current) {
         imageryError.current(typeof ev.error?.status === "number" ? ev.error.status : undefined);
         return;
@@ -170,10 +178,15 @@ export function useMapInstance(refs: WebMapRefs,
       if (isGlWorkerMissing(err)) {
         onUnavailable?.("worker");
         reportWorkerOnce(err, maplibregl.getVersion(), onError);
+        pageWorker.lost();   // (T1928) …and asked for again: the maps are made anew once it comes
         return;
       }
-      onError?.(err);
+      const asksAgain = ev.sourceId !== undefined && ev.sourceId !== IMAGERY.source;
+      if (asksAgain) { again.failed(ev.sourceId!, ev.tile?.tileID?.canonical); lost = true; }
+      onError?.(err, asksAgain);
     });
+    // (T1825) what was lost has come: the words a caller put up for it can go
+    m.on("idle", () => { if (lost && again.whole()) { lost = false; wholeAgain.current?.(); } });
     /**
      * THE GAUGE LABEL'S PILL, as pixels (and the hatches and the "you are here" pin: `images.ts`).
      *
@@ -254,7 +267,7 @@ export function useMapInstance(refs: WebMapRefs,
       (globalThis as { __map?: unknown }).__map = m;
     return () => {
       m.off("sourcedata", onTile); m.off("moveend", onMoveEnd);
-      unfollow(); unfollowRatio(); map.current = null; colouring.current = null; renderer.current = null;
+      again.stop(); unfollow(); unfollowRatio(); map.current = null; colouring.current = null; renderer.current = null;
       // REMOVED LAST: this hook is declared first, so its cleanup runs before the other hooks' (markers, spots) clear
       // their sources on the same map; removed now, their `getSource` found a map with no style and threw while a
       // water's page opened (owner 2026-11-03, web). The commit's cleanups all run in one pass, then this.

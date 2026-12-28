@@ -70,7 +70,7 @@ describe("the map's credits (T235)", () => {
     expect(by.salmon).toContain("Fisheries and Oceans Canada");
     expect(by.runs).toContain("Pacific Salmon Foundation");
     expect(by.obstacles).toMatch(/FISS, WRIS, PSCIS.*OGL-BC/);
-    expect(by.stocking).toContain("OGL-BC");
+    expect(by.stocking).toContain("Freshwater Fisheries Society of BC");
     // (owner 2026-11-30, T1333: "access only is acceptable risk") the vector charts are OGL-BC, linked as the others are
     expect(by.depth).toBe('Lake depth: Province of British Columbia (<a href="https://www2.gov.bc.ca/gov/content/data/'
       + 'policy-standards/data-policies/open-data/open-government-licence-bc" target="_blank" rel="noopener">OGL-BC</a>)');
@@ -85,7 +85,7 @@ describe("the map's credits (T235)", () => {
         + "Synopsis · some names, waters, places and access land © OpenStreetMap contributors",
       "Gauges: Environment and Climate Change Canada",
       "Salmon: Fisheries and Oceans Canada (not an official version)",
-      "Stocking: Province of British Columbia (OGL-BC)",
+      "Stocking: Freshwater Fisheries Society of BC (GoFishBC, with permission)",
       "Lake depth: Province of British Columbia (OGL-BC)",
       "Fish obstacles: Province of British Columbia — FISS, WRIS, PSCIS (OGL-BC)",
     ]);

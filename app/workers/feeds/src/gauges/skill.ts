@@ -1,13 +1,10 @@
-// T225 port of the part of pipeline/gauges/feed/skill.py the publisher calls: `append_runs`, the forecast-run archive
-// kept for scoring the models (T177). PRIVATE store, never the published prefix: `runs/<YYYY-MM>.jsonl` (Python's
-// `<feed dir>.runs/<YYYY-MM>.jsonl`). The scoring CLI stays Python and reads a copy of these files.
-//
-// DIFFERENCES FROM THE PYTHON, both about closed months (none touch a current run's lines): a Store holds text, so a
-// closed month is NOT gzipped (Python: `<YYYY-MM>.jsonl.gz`); and retention deletes the month that just fell out of
+// The forecast-run archive kept for scoring the models (T177, score.ts reads it). PRIVATE store, never the published prefix:
+// `runs/<YYYY-MM>.jsonl`. A closed month is not gzipped (a Store holds text), and retention deletes the month that just fell out of
 // the ARCHIVE_MONTHS window by name — only when the store can delete (`delete`, R2 can) — instead of listing.
 import type { Store } from "../io";
 import { AHEAD_DAYS, dayMeans, gaugeScale, stale } from "./change";
 import type { Run, Summary } from "./forecast";
+import { onBcClock } from "./forecast";
 import { dumpsSorted, pyRound, splitlines } from "./py";
 import { addDays, centreWall, dayOf, wallIso } from "./time";
 
@@ -39,7 +36,7 @@ function monthOf(wall: number): string {
   return dayOf(wall).slice(0, 7);
 }
 
-function shiftMonth(month: string, n: number): string {
+export function shiftMonth(month: string, n: number): string {
   let y = Number(month.slice(0, 4));
   let m = Number(month.slice(5, 7)) - 1 + n;
   y += Math.floor(m / 12);
@@ -91,7 +88,7 @@ export async function appendRuns(priv: DeletableStore, forecast: Summary | null,
         }
       }
   }
-  const seen = (r: Record<string, any>) => (state!.last[`${r.station}\u0000${r.model}`] ?? []).includes(String(r.issuedAt));
+  const seen = (r: Record<string, any>) => (state!.last[`${r.station}\u0000${r.model}`] ?? []).map(onBcClock).includes(onBcClock(String(r.issuedAt))); // (T1854) from before the zone too
   const lines: string[] = [];
   for (const st of Object.keys(forecast || {}).sort()) {
     const runs = forecast![st] || {};

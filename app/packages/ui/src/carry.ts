@@ -14,11 +14,11 @@
  *                   no section spans any more: dropped
  *   a water the new release does not hold: dropped; an empty stack leaves for the map beneath
  */
-import type { NavRows, RegsStore } from "@app/data/regs";
+import { outsideBc, type NavRows, type RegsStore } from "@app/data/regs";
 import { placeOf, resolvePlace, type ItemFor, type PlaceReads } from "./place";
 import type { LatLon, RouteAction, WaterFrame, WaterRoute } from "./route";
 
-type Reads = Pick<RegsStore, "itemOrd" | "navRows">;
+type Reads = Pick<RegsStore, "itemOrd" | "navRows" | "parts">;
 type Entry = NavRows["geo"][number];
 
 /** The point a frame is on in the release it was opened in: its tap's, else its part's middle. */
@@ -61,7 +61,9 @@ export async function carryFrame(f: WaterFrame, was: Reads, now: Reads, places?:
   if (f.part === null) return { ...base, part: null };
   const oldOrd = await was.itemOrd(f.item);
   const p = oldOrd === null ? null : pointOf(f, await was.navRows(oldOrd));
-  const at = p ? entryAt(await now.navRows(ord), p) : null;
+  // (T1922) among the parts in B.C.: the nearest of them to where the reader was
+  const [nav, out] = p ? await Promise.all([now.navRows(ord), now.parts(ord).then((all) => new Set(all.filter(outsideBc).map((x) => x.partIx)))]) : [null, null];
+  const at = p && nav && out ? entryAt({ geo: nav.geo.filter((e) => !out.has(e.partIx)) }, p) : null;
   if (!at) return { ...base, part: null, ...(f.view === "map" ? { whole: true } : {}) };
   return { ...base, part: at.part };
 }

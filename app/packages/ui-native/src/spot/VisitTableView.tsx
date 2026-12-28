@@ -8,14 +8,15 @@ import { useRef } from "react";
 import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { Text } from "../Text";
 import { SPOT_PAGE_WORDS as W, type VisitTable } from "@app/core";
-import { LABEL_SCALE, TYPE } from "../type";
+import { LABEL_PROPS, LABEL_SCALE, TYPE } from "../type";
 import { useScaleUpTo } from "../textScale";
 import type { Palette } from "../theme";
 
-const NAME_W = 74;
+/** the row's name and its unit ("Pressure hPa", the longest, T1982) */
+const NAME_W = 96;
 const CELL_W = 56;
 const ROW_H = 30;
-/** (T1317 review) the cells grow with the system text size, up to the app's label cap, so a larger figure is whole, never cut */
+/** (T1317 review) the cells grow with the system text size up to the app's label cap, and (T2033) so do the words in them: never cut */
 
 export function VisitTableView({ table, palette }: { table: VisitTable; palette: Palette }) {
   const k = useScaleUpTo(LABEL_SCALE);
@@ -30,7 +31,9 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
           <View style={{ height: ROW }} />
           {table.rows.map((r) => (
             <View key={r.key} style={{ height: ROW, justifyContent: "center" }}>
-              <Text aria-hidden numberOfLines={1} style={{ ...TYPE.small, color: palette.ink }}>{`${r.label}`}</Text>
+              <Text {...LABEL_PROPS} aria-hidden style={{ ...TYPE.small, color: palette.ink }}>
+                {r.label}{" "}<Text {...LABEL_PROPS} style={{ ...TYPE.caption, color: palette.sub }}>{r.unit}</Text>
+              </Text>
             </View>
           ))}
         </View>
@@ -43,7 +46,7 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
                 <View key={c.key} style={{ width: CELL, height: ROW, justifyContent: "center",
                                            borderLeftWidth: c.group === "hour" && c.key === "before" ? 1 : 0, borderColor: palette.ink,
                                            backgroundColor: c.at ? palette.tint : "transparent" }}>
-                  <Text aria-hidden numberOfLines={1} style={{ ...head, fontWeight: c.at ? "700" : "400", color: c.at ? palette.ink : palette.sub }}>{c.head}</Text>
+                  <Text {...LABEL_PROPS} aria-hidden style={{ ...head, fontWeight: c.at ? "700" : "400", color: c.at ? palette.ink : palette.sub }}>{c.head}</Text>
                 </View>
               ))}
             </View>
@@ -56,7 +59,7 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
                           style={{ width: CELL, height: ROW, justifyContent: "center",
                                    borderLeftWidth: c.group === "hour" && c.key === "before" ? 1 : 0, borderColor: palette.ink,
                                    backgroundColor: c.at ? palette.tint : "transparent" }}>
-                      <Text aria-hidden style={{ ...TYPE.figure, fontSize: 13, textAlign: "center", color: cell === "" ? palette.faint : palette.ink }}>
+                      <Text {...LABEL_PROPS} aria-hidden style={{ ...TYPE.figure, fontSize: 13, textAlign: "center", color: cell === "" ? palette.faint : palette.ink }}>
                         {cell === "" ? "" : cell}
                       </Text>
                     </View>

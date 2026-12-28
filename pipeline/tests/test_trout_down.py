@@ -25,9 +25,9 @@ def _r(key, rank, says, name=None, kind="quota", part=None):
 
 RULES = {
     1: _r("bella::r1", 1, "Release trout and char", "Bella Coola River"),
-    2: _r("z5::size", 3, "Only 1 over 50 cm (20 in) a day", kind="sizecap"),
+    2: _r("z5::size", 3, "Only 1 over 50 cm (19.7 in) a day", kind="sizecap"),
     3: _r("z5::quota", 3, "Keep up to 4 trout and char a day"),
-    4: _r("lonzo::r1", 1, "Hatchery trout 30 cm (12 in) or longer", "Lonzo Creek", kind="size"),
+    4: _r("lonzo::r1", 1, "Hatchery trout 30 cm (11.8 in) or longer", "Lonzo Creek", kind="size"),
     5: _r("z5::sub", 3, "At most 1 trout a day from streams", kind="subcap"),
     6: _r("dutch::r1", 1, "Keep up to 2 trout a day", "Dutch Creek"),
     7: _r("z5::same", 3, "Keep up to 2 trout a day"),
@@ -117,7 +117,7 @@ def test_a_row_every_answer_of_which_a_tributary_rule_wins_names_its_water():
 def test_a_region_size_cap_beside_it_keeps_the_line_nygaard():
     """Owner 2026-11-19 ~01:25 ("this is good"): the number is the tributary rule's, the size cap the region's."""
     fa = both(dec(6, (6, "governs", None), (2, "limit", None)))
-    assert D.names_of(row([6, 2], head="Keep 2 · only 1 over 50 cm (20 in)"), fa, rule) == ["Dutch Creek"]
+    assert D.names_of(row([6, 2], head="Keep 2 · only 1 over 50 cm (19.7 in)"), fa, rule) == ["Dutch Creek"]
 
 
 def test_a_tributary_rule_that_only_sets_one_origins_size_names_nothing_shamrock():

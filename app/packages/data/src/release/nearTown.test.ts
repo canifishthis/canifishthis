@@ -5,8 +5,8 @@
  * And the reader: with `item_near` the first search opens core only; a core cut before it reads every ring from near.
  */
 import { describe, expect, it } from "vitest";
-import { describeBy, HANDICAP_KM, UNKNOWN_HANDICAP_KM } from "@app/core";
-import { NEAR_HANDICAP_KM, NEAR_HANDICAP_UNKNOWN_KM } from "../pack.generated";
+import { describeBy, HANDICAP_KM, NEAR_NEVER, UNKNOWN_HANDICAP_KM } from "@app/core";
+import { NEAR_HANDICAP_KM, NEAR_HANDICAP_UNKNOWN_KM, NEAR_NEVER as RELEASE_NEVER } from "../pack.generated";
 import { memoryRelease, type MemorySeed } from "../sql/drivers/memoryRelease";
 import { encodeNear } from "./packed";
 import { makeReleaseSource } from "./source";
@@ -15,6 +15,7 @@ describe("the release's town handicaps are the app's", () => {
   it("contract NEAR_HANDICAP_KM = @app/core HANDICAP_KM, and the unknown kind's too", () => {
     expect({ ...HANDICAP_KM }).toEqual(NEAR_HANDICAP_KM);
     expect(UNKNOWN_HANDICAP_KM).toBe(NEAR_HANDICAP_UNKNOWN_KM);
+    expect(NEAR_NEVER).toEqual(RELEASE_NEVER);
   });
 
   it("mutation: a town the release ships at the smallest cost is the one describeBy names from every ring", () => {

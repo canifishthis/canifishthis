@@ -80,9 +80,9 @@ describe("where the reader was (a report from the More tab or a regulations page
     expect(routeWhere(r, null)).toEqual({ screen: "water · conditions", water: "356308001", part: 2, section: 812345 });
   });
 
-  it("an unnamed reach has no water and no part", () => {
+  it("an unnamed reach has no water and no part; the reach tapped is kept, for the link to its place (T1926)", () => {
     const r: Route = { mode: "water", from: browse, stack: [{ item: null, part: null, tapSid: 9 as SectionId, at: null, view: "conditions" }] };
-    expect(routeWhere(r, "Today")).toEqual({ screen: "water · conditions", section: 9, day: "Today" });
+    expect(routeWhere(r, "Today")).toEqual({ screen: "water · conditions", section: 9, tapped: 9, day: "Today" });
   });
 });
 

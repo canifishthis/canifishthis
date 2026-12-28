@@ -5,6 +5,9 @@
  *
  *   - SAVE IS ATOMIC. Write `<name>.writing` whole, keep the old file as `<name>.bak`, then rename `.writing` into place.
  *     A crash at any point leaves a complete list in one of the three.
+ *     (T1700) ONCE `.writing` IS WHOLE THE LIST IS SAVED: `load` prefers it. A step after that which fails is reported, never
+ *     told to the reader as "not saved" (they would save the visit twice, or discard it and lose its photo); `load`
+ *     tries the move again, and no later save writes over a `.writing` that still waits.
  *   - LOAD RECOVERS. A `.writing` that parses is a save that did not finish, so it is the newest list and is preferred.
  *     Then the file itself, then `.bak`.
  *   - A CORRUPT FILE IS KEPT, NEVER OVERWRITTEN. It is renamed to `<name>.corrupt-<time>` and `SpotsCorrupt` is thrown,
@@ -35,6 +38,8 @@ import { allPhotos, photosDropped, type PhotoStore } from "./photos";
 export interface SpotsFs {
   exists(name: string): boolean;
   read(name: string): string;
+  /** (T1730) Asked after `read` failed: true = the file's bytes can be read, so what is wrong is what they hold. */
+  notText?(name: string): boolean;
   write(name: string, text: string): void;
   /** Move `from` onto `to`, replacing `to` if it exists. */
   rename(from: string, to: string): void;
@@ -45,6 +50,15 @@ export class SpotsCorrupt extends Error {
   constructor(readonly keptAt: string, cause: unknown, said?: string) {
     super(said ?? `The saved spots could not be read. The file was kept as ${keptAt} and nothing was overwritten.`);
     this.name = "SpotsCorrupt";
+    (this as { cause?: unknown }).cause = cause;
+  }
+}
+
+/** (T1730) The phone did not read a file of the store: nothing is known of what it holds, so it stays where it is. */
+export class SpotsUnread extends Error {
+  constructor(cause: unknown) {
+    super("The saved spots could not be read. Nothing was overwritten.");
+    this.name = "SpotsUnread";
     (this as { cause?: unknown }).cause = cause;
   }
 }
@@ -95,25 +109,39 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
     for (const r of refs) { try { await photos?.remove(r); } catch { /* left behind; see above */ } }
   };
 
+  /** (T1730) A file's text, asked for twice. A read that fails is not a damaged file: it is never set aside for it. */
+  const textOf = (file: string): string => {
+    try { return fs.read(file); } catch { /* once more, below */ }
+    try { return fs.read(file); } catch (e) {
+      // its bytes are there and are no text (the iPhone's reader refuses them): damaged contents, handled below as any other
+      if (fs.notText?.(file)) return "";
+      throw new SpotsUnread(e);
+    }
+  };
+
   const load = (): Spot[] => {
     if (fs.exists(writing)) {
-      const text = fs.read(writing);
+      const text = textOf(writing);
       let parsed: unknown = undefined;
       try { parsed = JSON.parse(text); } catch { fs.remove(writing); }           // a torn write: the old file still holds
       if (parsed !== undefined) {
         // a WHOLE write the reader refuses is no torn write: kept aside and said, never removed
-        try { return readSpots(parsed); } catch (e) { throw setAside(writing, e); }
+        let spots: Spot[];
+        try { spots = readSpots(parsed); } catch (e) { throw setAside(writing, e); }
+        settle();
+        return spots;
       }
     }
     if (fs.exists(name)) {
-      let text = "";
-      try { text = fs.read(name); return parse(text); } catch (e) { throw setAside(name, e); }
+      const text = textOf(name);
+      try { return parse(text); } catch (e) { throw setAside(name, e); }
     }
     if (fs.exists(bak)) {
       // (T307) the recovery copy is read like the file itself: an unreadable one — EMPTY included (T446's un-awaited
       // write emptied files) — is kept aside and said, never dropped as "no spots"; it used to throw a raw parse error
       // from every later save, for good
-      try { return parse(fs.read(bak)); } catch (e) { throw setAside(bak, e); }
+      const text = textOf(bak);
+      try { return parse(text); } catch (e) { throw setAside(bak, e); }
     }
     // PRECEDENCE: this store's files, then (never once converted: the marker) the older app's. Accepted (T1317 review):
     // what a downgraded app, or a browser tab still on the older app, writes to the old file afterwards is not read.
@@ -165,10 +193,19 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
   };
 
   const save = (spots: Spot[]): void => {
-    fs.write(writing, JSON.stringify(spots));
-    if (fs.exists(name)) fs.rename(name, bak);
-    fs.rename(writing, name);
-    if (fs.exists(setAsideNote)) fs.remove(setAsideNote);
+    // `load` moved a whole `.writing` into place first. One still here is the only copy of saves the reader was told are saved:
+    // a torn write over it would lose them, so this save is refused and said
+    if (fs.exists(writing)) throw new Error("the spots file could not be replaced");
+    fs.write(writing, JSON.stringify(spots));                      // throws: not saved
+    settle();
+  };
+  /** The whole `.writing` moved into place. The list is saved already, so a failure is reported and the next load tries again. */
+  const settle = (): void => {
+    try {
+      if (fs.exists(name)) fs.rename(name, bak);
+      fs.rename(writing, name);
+      if (fs.exists(setAsideNote)) fs.remove(setAsideNote);
+    } catch (e) { reportFailure(e); }
   };
   /** Of `refs`, the photos no spot in `all` holds any more: only those may be deleted (two spots never share a file). */
   const unheld = (refs: readonly string[], all: readonly Spot[]) => {
@@ -200,8 +237,10 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
       const all = load();
       const i = all.findIndex((s) => s.id === id);
       if (i < 0) return;                                           // deleted meanwhile: never resurrected
+      const before = allPhotos(all[i]!);
       all[i] = checked(change(all[i]!));
       save(all);
+      await drop(unheld(photosDropped(before, allPhotos(all[i]!)), all));   // (T1658) an edit goes through here: a photo it took off takes its file
     }),
   };
 }

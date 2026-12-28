@@ -123,6 +123,8 @@ const FIXTURES: { state: string; r: DonorFacts; horizon: Horizon; word: string }
     word: "level only" },
   { state: "other-quantity", r: row({ otherOnly: "discharge" }), horizon: 0, word: "flow only" },
   { state: "unranked", r: row({ observedAt: "2026-10-20T20:35:00-08:00" }), horizon: 0, word: "compare" },
+  // (T1950) a night with no signal: said of the phone, never of the gauge
+  { state: "no-signal", r: row({ noSignal: "2026-10-20T20:35:00-08:00", observedAt: "2026-10-20T20:05:00-08:00" }), horizon: 0, word: "no signal" },
   { state: "quiet", r: row(), horizon: 0, word: "not reporting" },
 ];
 
@@ -169,13 +171,15 @@ describe("one donor state: core's donorState decides, every label switches over 
       { kind: "unranked", line: "This gauge reports today. The app cannot compare the gauge's reading with past years.", map: "reporting, no past years to compare",
         key: "08MH024 · reporting, no past years to compare", silent: false,
         label: "08MH024, upstream, 2.4 times different in size, reporting, but no past years to compare today, so it counts for nothing", same: true },
+      { kind: "no-signal", line: "No signal since 20 Oct, 21:35.", map: "no signal", silent: false, same: true, key: "08MH024 · no signal",
+        label: "08MH024, upstream, 2.4 times different in size, no signal, so it counts for nothing" },
       { kind: "quiet", line: "Not reporting today.", map: "not reporting", key: "08MH024 · not reporting",
         silent: true, label: "08MH024, upstream, 2.4 times different in size, not reporting today, so it counts for nothing",
         same: true },
     ]);
     // every state has a fixture
     expect([...new Set(got.map((g) => g.kind))].sort())
-      .toEqual(["flow-only", "forecast-unranked", "no-forecast", "not-realtime", "other-quantity", "quiet", "reads",
+      .toEqual(["flow-only", "forecast-unranked", "no-forecast", "no-signal", "not-realtime", "other-quantity", "quiet", "reads",
                 "unranked"]);
   });
 

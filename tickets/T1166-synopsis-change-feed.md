@@ -1,10 +1,10 @@
 # T1166 — A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item
 
-Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` source are built; the weekly worker run is built (cloud PR); left (Claude): merge it, then watch the first Monday run after the next staging RC deploys the worker
+Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` source are built; the weekly worker run is built (9d4145c47, #1094); new-book detection (cloud PR); left (Claude): merge it, then watch the first Monday run after the next staging RC deploys the worker
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin, reports source and weekly worker run built | 0609073b0 | merge the cloud PR; watch the first Monday run after the next staging RC |
+| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin, reports source, weekly worker run built; new-book detection in review | 0609073b0, 9d4145c47 | merge the new-book PR; watch the first Monday run after the next staging RC |
 
 Release: this release
 Affects: data
@@ -45,3 +45,12 @@ the owner enables the workflow's production target), and "start it by hand" with
 `POST /run/synopsis` runs the look by hand. The first run reports the August 2026 book's 36 pages until T1179 adopts it
 and the pin is redone (`python -m pipeline.synopsis_feed pin --pdf <the new book>`). Not run here: the workflow on
 GitHub, the deployed worker, a real email (no secrets in the cloud).
+
+## A new book (2026-12-22, cloud)
+Owner, 2026-12-22, verbatim: "could we make worker detect when next year raneg book is released and notify me?"
+Gap found: the check read one fixed address and said any difference as an edit. Now `check` reads the Province's
+fishing regulations page (`PAGE`) for the whole-book links and their years, checks the newest one it links (a new
+address too), and compares the years each book names (title, else cover) with the pin's new `book` / `valid_to`
+(2025-2027, 2027-03-31). The worker emails "A NEW fishing book is out: <years>" once per book, apart from an edit, and
+(proposal) "No new fishing book yet" once a week from 45 days before the app's book ends, and after. Result format
+`synopsis-check/2`; a /1 result is read as none yet. Read live on 2026-12-22: the page links only the 2025-2027 book.

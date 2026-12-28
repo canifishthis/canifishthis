@@ -3,6 +3,7 @@
  * while it waits for the tap. `.native.tsx` is a phone's; `.web.tsx` draws nothing: no corridors on the web (owner
  * 2026-12-05), by file (AGENTS 34a).
  */
+import type { JSX } from "react";
 import type { Palette } from "../theme";
 
 /** Under the Layers sheet's ground choices: the row that starts the pick. */

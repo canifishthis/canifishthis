@@ -18,6 +18,7 @@ Groups:
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -180,6 +181,68 @@ def parse_response(text: str) -> list[dict]:
     if not isinstance(data, list):
         raise ValueError(f"expected a JSON array of {{index, entry}}, got {type(data).__name__}")
     return data
+
+
+def check_response_rows(data, name: str) -> list[dict]:
+    """`data` when it is THE ONE SHAPE of a response, `[{"index": int, "entry": {...}}, ...]`; else a ValueError naming
+    `name` and the first bad row. Asked when an answer arrives (dispatch) and again when it is ingested."""
+    if not isinstance(data, list):
+        raise ValueError(f"{name}: a response is a JSON array of {{index, entry}}")
+    for row in data:
+        if not (isinstance(row, dict) and isinstance(row.get("entry"), dict) and type(row.get("index")) is int):
+            raise ValueError(f"{name}: every row must be {{\"index\": int, \"entry\": {{...}}}} — got {str(row)[:80]!r}")
+    return data
+
+
+def printed_words(text) -> list[str]:
+    """The printed words of a row, line breaks and spacing aside: what decides whether a row's text changed (owner
+    2026-11-05). The one comparison of the yearly update: `synopsis_book.carry`, the exporter's `--only-changed` and
+    dispatch's "already ingested"."""
+    return str(text or "").split()
+
+
+#: beside the ledger: entries ingest wrote whose parse no reviewer has read yet, {entry_id: when it was written}
+UNREVIEWED = "unreviewed.json"
+
+
+def read_unreviewed(work_dir: Path) -> dict[str, str]:
+    p = Path(work_dir) / UNREVIEWED
+    return dict(json.loads(p.read_text(encoding="utf-8"))["entries"]) if p.exists() else {}
+
+
+def note_unreviewed(work_dir: Path, add: Iterable[str] = (), drop: Iterable[str] = ()) -> None:
+    """Record entries as waiting for their second check (`add`) or as read by the reviewer (`drop`)."""
+    was = read_unreviewed(work_dir)
+    now = {k: v for k, v in was.items() if k not in set(drop)}
+    when = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    now.update({k: when for k in add})
+    if now != was:
+        atomic_write(Path(work_dir) / UNREVIEWED, json.dumps({"entries": now}, indent=1, sort_keys=True) + "\n")
+
+
+REPASS = "repass.json"
+
+
+def repass_left(work_dir: Path) -> tuple[dict[str, list[str]], bool]:
+    """({entry_id: findings} of the repass that was started and not finished, whether its own batches are still the ones
+    in the work dir). A repass deletes the reviews it was made from, so when credits run out half way `repass.json` is the
+    only place the findings are."""
+    work_dir = Path(work_dir)
+    p = work_dir / REPASS
+    if not p.exists():
+        return {}, False
+    rep = json.loads(p.read_text(encoding="utf-8"))
+    findings = rep.get("findings") or {}
+    mp = work_dir / "manifest.json"
+    manifest = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
+    if not rep.get("created_at") or manifest.get("repass") != rep["created_at"]:
+        return (findings if rep.get("open") else {}), False
+    waiting: set[str] = set()
+    for b in manifest["batches"]:
+        name = f"batch_{b['id']:03d}.json"
+        if not (work_dir / "responses" / name).exists():
+            waiting |= {it["entry_id"] for it in load_batch_items(work_dir / "batches" / name).values()}
+    return {k: v for k, v in findings.items() if k in waiting}, True
 
 
 def extract_json_obj(text: str) -> dict:
@@ -360,6 +423,17 @@ def load_existing_entry_regs(dir_: Path | None = None) -> dict[str, str]:
     return {eid: e.get("regs_verbatim", "") for eid, e in read_entries_dir(dir_).items()}
 
 
+def row_marks(symbols) -> frozenset:
+    """A row's printed marks ("Incl. Tribs", "Classified", "Stocked"), as compared from one book to the next (T1658): their
+    order means nothing, and no marks is `null` on an entry and `[]` on a row."""
+    return frozenset(symbols or ())
+
+
+def load_existing_entry_marks(dir_: Path | None = None) -> dict[str, frozenset]:
+    """entry_id -> `row_marks` for every entry already on disk (the export's change filter, beside its regs)."""
+    return {eid: row_marks(e.get("symbols")) for eid, e in read_entries_dir(dir_).items()}
+
+
 def load_existing_entry_ids(dir_: Path | None = None) -> set[str]:
     """entry_ids already present in the checked-in region files."""
     return set(read_entries_dir(dir_))
@@ -414,8 +488,9 @@ def _indent_of(path: Path) -> int:
     return (len(lines[1]) - len(lines[1].lstrip(" "))) or 1
 
 
-def write_entryfile(path: Path, region: str, entries: Iterable) -> None:
-    """Atomically write one region file of catalogue entries.
+def write_entryfile(path: Path, region: str, entries: Iterable, *, was: str | None = None) -> None:
+    """Atomically write one region file of catalogue entries. `was`: the version `entries` was read from
+    (`curated_write.sha_of`, taken before the read); another program's later write is never overwritten.
 
     ORDER: a file that is sorted by entry_id (every water table) stays sorted. The zone files
     (`region-7a`, `region-7b`, `region-provincial`) are in the book's order, not the id's, and
@@ -437,4 +512,4 @@ def write_entryfile(path: Path, region: str, entries: Iterable) -> None:
     doc = {"region": region, "entries": rows}
     CatalogueFile.model_validate(json.loads(json.dumps(doc)))
     from pipeline.common.curated_write import write_any       # T600: a curated region file is backed up and logged
-    write_any(path, json.dumps(doc, indent=_indent_of(path), ensure_ascii=False) + "\n", source=f"region {region}")
+    write_any(path, json.dumps(doc, indent=_indent_of(path), ensure_ascii=False) + "\n", source=f"region {region}", was=was)

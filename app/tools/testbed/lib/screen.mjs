@@ -63,6 +63,21 @@ export function all(nodes, sel, { prefix = false, ends = null } = {}) {
 }
 export const find = (nodes, sel, opts) => all(nodes, sel, opts)[0] ?? null;
 
+/**
+ * (T1637) How far a page moved up between two dumps, px: the shift most of its texts share, of the texts seen once in both
+ * and starting under `below` (a map pinned over the page). null: no text in common (it moved by more than the screen shows).
+ */
+export function pageShift(before, after, below = 0) {
+  const at = (ns) => {
+    const m = new Map();
+    for (const n of ns) { const t = n.text || n.desc; if (t && shown(n) && n.box.y0 > below + 4) m.set(t, m.has(t) ? null : n.box.y0); }
+    return m;
+  };
+  const b = at(before), a = at(after), votes = new Map();
+  for (const [t, y] of b) { const z = a.get(t); if (y !== null && z != null) votes.set(y - z, (votes.get(y - z) ?? 0) + 1); }
+  return votes.size ? [...votes].sort((p, q) => q[1] - p[1])[0][0] : null;
+}
+
 /** Laid out with a real size. A node scrolled out under a header comes back with its bottom above its top. */
 export const shown = (n) => !!n && n.box.x1 > n.box.x0 && n.box.y1 > n.box.y0;
 const w = (n) => n.box.x1 - n.box.x0;

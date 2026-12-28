@@ -286,6 +286,14 @@ def test_a_name_accepted_on_a_lake_is_refused_on_its_item_not_written_unapplied(
     assert json.loads((tmp / "found_names.json").read_text())["entries"] == []
 
 
+@pytest.fixture(autouse=True)
+def made_on_the_places_as_they_are(monkeypatch):
+    """These marks carry a stand-in print ("b"): they are made on the files as they stand (`proposals._edited_since`)."""
+    real = P._edited_since
+    monkeypatch.setattr(P, "_edited_since",
+                        lambda m, *a: False if m.prints.records[0].binding == "b" else real(m, *a))
+
+
 def _dfo_mark() -> M.Mark:
     fix = [{"scope": "entry", "op": "downstream_of", "items": ["gnis:12227"],
             "points": [{"kind": "split", "split_id": "cowichan_river__cnr_trestle"}]}]

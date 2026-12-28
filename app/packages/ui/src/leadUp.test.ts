@@ -14,10 +14,17 @@ const gauge: DailyGauge[] = WEEK.map((date, i) => (
     dischargePlace: i === 2 ? null : i === 6 ? "below" : 0.5, levelPlace: null, ...(i === 2 ? { none: true } : {}) }));
 
 describe("leadUpView", () => {
+  it("(T1982) follows the reader's units, the row names and the rain line too", () => {
+    const v = leadUpView({ weather, station: "08MH001", gauge }, null, undefined, "imperial")!.weather!;
+    expect([v.rows.temp, v.days[1]!.high, v.days[1]!.rain, v.days[1]!.wind, v.rain]).toEqual(
+      ["High / low °F", "63°", "0.24", "6", "0.24 in of rain in the week before, on 1 day (1 day not recorded)."]);
+  });
+
   it("draws a recorded week whole", () => {
     expect(leadUpView({ weather, station: "08MH001", gauge })).toEqual({
       heading: "The week before",
       weather: {
+        rows: { day: "Day", sky: "Sky", temp: "High / low °C", rain: "Rain mm", wind: "Wind km/h" },
         days: [
           { label: "Sun 23 Aug: fair, high 16°C, low 8°C, no rain, wind up to 10 km/h",
             day: "Sun 23 Aug", weekday: "Sun", date: "23 Aug", sky: "Fair", high: "16°", low: "8°", rain: "0", wind: "10", icon: "cloudSun", band: 0 },
@@ -42,14 +49,14 @@ describe("leadUpView", () => {
       gauge: {
         unit: "m³/s",
         days: [
-          { label: "Sun 23 Aug: 50 m³/s, lower than 5 days in 10 for the day", day: "Sun 23 Aug", value: "50", place: "5 in 10 days higher" },
-          { label: "Mon 24 Aug: 45 m³/s, lower than 5 days in 10 for the day", day: "Mon 24 Aug", value: "45", place: "5 in 10 days higher" },
+          { label: "Sun 23 Aug: 50 m³/s, less water than on 5 of 10 days at this time of year", day: "Sun 23 Aug", value: "50", place: "less than 5 of 10 days" },
+          { label: "Mon 24 Aug: 45 m³/s, less water than on 5 of 10 days at this time of year", day: "Mon 24 Aug", value: "45", place: "less than 5 of 10 days" },
           { label: "Tue 25 Aug: no daily mean recorded", day: "Tue 25 Aug", value: "—", place: "" },
-          { label: "Wed 26 Aug: 35 m³/s, lower than 5 days in 10 for the day", day: "Wed 26 Aug", value: "35", place: "5 in 10 days higher" },
-          { label: "Thu 27 Aug: 30 m³/s, lower than 5 days in 10 for the day", day: "Thu 27 Aug", value: "30", place: "5 in 10 days higher" },
-          { label: "Fri 28 Aug: 25 m³/s, lower than 5 days in 10 for the day", day: "Fri 28 Aug", value: "25", place: "5 in 10 days higher" },
-          { label: "Sat 29 Aug: 20 m³/s, lower than at least 9 days in 10 for the day", day: "Sat 29 Aug", value: "20",
-            place: "9+ in 10 days higher" },
+          { label: "Wed 26 Aug: 35 m³/s, less water than on 5 of 10 days at this time of year", day: "Wed 26 Aug", value: "35", place: "less than 5 of 10 days" },
+          { label: "Thu 27 Aug: 30 m³/s, less water than on 5 of 10 days at this time of year", day: "Thu 27 Aug", value: "30", place: "less than 5 of 10 days" },
+          { label: "Fri 28 Aug: 25 m³/s, less water than on 5 of 10 days at this time of year", day: "Fri 28 Aug", value: "25", place: "less than 5 of 10 days" },
+          { label: "Sat 29 Aug: 20 m³/s, less water than on at least 9 of 10 days at this time of year", day: "Sat 29 Aug", value: "20",
+            place: "less than 9+ of 10 days" },
         ],
         trend: "Flow fell over the week: 50 → 20 m³/s",
         meta: "08MH001 · daily means",

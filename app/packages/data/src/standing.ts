@@ -26,9 +26,9 @@
  * @app/ui) all ask it. `section_gauge` (`gaugeForSection`) is NOT a speaker: it stays the reach-to-station match record
  * (the trace), and the sheet once quoted its station for 54,386 sections the map left uncoloured.
  */
-import { basinStanding, donorCounted, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
+import { basinStanding, donorCounted, whoSpeaks, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
          type Horizon } from "@app/core";
-import { answerFrom, dayMove, panelStanding, reading, type Quantity } from "./panel";
+import { answerFrom, dayMove, panelStanding, reading, turnedByPast, type Asked, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
 
 /** The live feed's index, as `answerFrom` reads it. */
@@ -77,6 +77,10 @@ export function speaks(speaker: Speaker | null, station: string | null | undefin
     : speaker.panel.members.some((m) => m.station === station);
 }
 
+type LeadRow = { readonly station: StationId; readonly percentile: number | null; readonly answered?: true };
+/** A gauge the box can open on: it counts now, or (T2022) with no signal at any gauge here it counted when the phone last asked. */
+export const leads = (r: LeadRow): boolean => donorCounted(r) || r.answered === true;
+
 /**
  * WHICH OF THE SPEAKER'S STATIONS THE SHEET LEADS WITH (its chart and reading): the reader's pick when it is one of
  * the speaker's; else the heaviest reporting donor (`rows` are `answerFrom`'s, in weight order), any donor, the panel's
@@ -84,12 +88,12 @@ export function speaks(speaker: Speaker | null, station: string | null | undefin
  * does not hold, so the sheet cannot quote a gauge the map does not colour by.
  */
 export function sheetLead(speaker: Speaker | null,
-                          rows: readonly { readonly station: StationId; readonly percentile: number | null }[],
+                          rows: readonly LeadRow[],
                           picked: StationId | null): StationId | null {
   if (!speaker) return null;
   if (speaks(speaker, picked)) return picked;
   if (speaker.kind === "lake") return speaker.station;
-  return rows.find((r) => donorCounted(r))?.station ?? rows[0]?.station
+  return rows.find(leads)?.station ?? rows[0]?.station
     ?? speaker.panel.members[0]?.station ?? null;
 }
 
@@ -101,12 +105,14 @@ export function sheetLead(speaker: Speaker | null,
  * read this one answer.
  */
 export function leadOver(speaker: Speaker | null,
-                         rows: { readonly discharge: readonly { readonly station: StationId; readonly percentile: number | null }[];
-                                 readonly level: readonly { readonly station: StationId; readonly percentile: number | null }[] },
+                         rows: { readonly discharge: readonly LeadRow[]; readonly level: readonly LeadRow[] },
                          picked: StationId | null,
                          want: "discharge" | "level" = "discharge"): { lead: StationId | null; levelOnly: boolean; ranked: "discharge" | "level" } {
-  const flowAnswers = speaker?.kind === "panel" && rows.discharge.some((r) => donorCounted(r));
-  const levelAnswers = speaker?.kind === "panel" && rows.level.some((r) => donorCounted(r));
+  // (T2022) with no signal, what answered last stands in only where nothing answers now in either quantity: a live reading wins
+  const live = rows.discharge.some((r) => donorCounted(r)) || rows.level.some((r) => donorCounted(r));
+  const says = (r: LeadRow): boolean => (live ? donorCounted(r) : leads(r));
+  const flowAnswers = speaker?.kind === "panel" && rows.discharge.some(says);
+  const levelAnswers = speaker?.kind === "panel" && rows.level.some(says);
   // (T1561, owner 2026-12-13 "one control driving it ... it should drive all") `ranked` is the quantity the ESTIMATE is in: the card's
   // own pick (`want`) where the level answer exists, else flow; only where nothing answers in flow does level take over unasked.
   // The lead (the gauge the box opens on) is still chosen in flow.
@@ -204,13 +210,22 @@ export function basinStandings(basins: ReadonlyMap<string, readonly BasinMember[
   const out = new Map<string, number>();
   if (!idx) return out;
   for (const [basin, members] of basins) {
-    const votes: BasinVote[] = [];
-    for (const m of members) {
-      const r = reading(idx.stations[m.station as string], quantity, horizon);
-      if (typeof r === "number") votes.push({ percentile: r, areaKm2: m.areaKm2, years: recordYears(m.years, quantity) });
-    }
-    const p = basinStanding(votes);
-    if (typeof p === "number") out.set(basin, p);
+    // (T1857) who speaks is told from the gauges reporting now, on every day alike (as `forecastGroup`)
+    const gauges = members.map((m) => ({ ...m, years: recordYears(m.years, quantity) }));
+    const now = gauges.filter((m) => typeof reading(idx.stations[m.station as string], quantity, 0) === "number");
+    const speaks = new Set(whoSpeaks(now));
+    const at = (h: Asked): number | null => {
+      const votes: BasinVote[] = [];
+      for (const m of gauges) {
+        if (!speaks.has(m) && now.includes(m)) continue;
+        const r = reading(idx.stations[m.station as string], quantity, h);
+        if (typeof r === "number") votes.push({ percentile: r, areaKm2: m.areaKm2, years: m.years });
+      }
+      return basinStanding(votes);
+    };
+    const p = at(horizon);
+    // (T2022) an old forecast's change that goes another way only by what is past is not told, as on the rivers (`turnedByPast`)
+    if (typeof p === "number" && !(horizon === "change" && turnedByPast(members, idx, p, () => at("changeWhole")))) out.set(basin, p);
   }
   return out;
 }
@@ -313,7 +328,7 @@ export function basinForecastDays(members: readonly BasinMember[], idx: FeedInde
                                   last: number): GroupForecastDay[] | null {
   if (!idx) return null;                         // the feed is not here: the row says so (`offline`), never an empty group
   const gauges = members.map((m): ForecastGauge => ({
-    areaKm2: m.areaKm2, years: recordYears(m.years, quantity),
+    areaKm2: m.areaKm2, years: recordYears(m.years, quantity), regulated: m.regulated, insideKm2: m.insideKm2,
     readings: Array.from({ length: last + 1 }, (_, d) => reading(idx.stations[m.station as string], quantity, d as Horizon)),
     moves: Array.from({ length: last + 1 }, (_, d) => dayMove(idx.stations[m.station as string], quantity, d)),
   }));

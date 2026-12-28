@@ -12,8 +12,7 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { MAP_MISMATCH_WORDS, RUN_WORDS, unprovenLine } from "@app/core";
-import { TYPE } from "../type";
+import { MAP_MISMATCH_WORDS, unprovenLine } from "@app/core";
 import type { Palette } from "../theme";
 import type { HeldLookStore } from "@app/ui";
 import type { MapColouring } from "./useMapColouring";
@@ -55,19 +54,9 @@ export function MapLegend({ col, conditions, palette, theme, mapDay, look, onLin
  * the colours mean.
  */
 export function PairBanner({ col, palette }: { col: MapColouring; palette: Palette }) {
-  const { mixedPair, unproven, vintage, runsProblem } = col;
+  const { mixedPair, unproven, vintage } = col;
   return (
     <>
-      {/* (T367, owner 2026-11-03) the Runs tab's map drawn bare says why, where the eye is: a bar over the map */}
-      {runsProblem && (
-        <View testID="runs-problem" accessibilityRole="alert"
-              style={{ paddingVertical: 8, paddingHorizontal: 12, backgroundColor: palette.noAccessBand,
-                       borderLeftWidth: 4, borderLeftColor: palette.warning }}>
-          <Text style={{ ...TYPE.metaBold, color: palette.ink }}>
-            {runsProblem === "stale" ? RUN_WORDS.stale : RUN_WORDS.failed}
-          </Text>
-        </View>
-      )}
       {mixedPair && (
         <View style={{ paddingVertical: 8, paddingHorizontal: 12,
                        backgroundColor: palette.closed }}>

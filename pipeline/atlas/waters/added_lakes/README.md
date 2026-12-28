@@ -36,6 +36,7 @@ Polygons in lon/lat (EPSG:4326). Properties:
 | `source` | `manual`, `osm` or the layer it came from |
 | `note` | why FWA lacks it and where the polygon came from |
 | `claims` | informational: the blks and wscs the polygon overlaps, for a reviewer; the build decides by geometry |
+| `outline_of` | `{"wbk": "<FWA lake>"}` on a fuller outline of a lake FWA draws too small (Waneta Reservoir, T1754): the build stamps the water inside with the FWA lake's own key and draws this outline for it, so the lake keeps its id, name and rules |
 | `part_of` | `{"wbk": "<parent>"}` on a part of a lake the book splits; the bundle build copies it to `item.part_of` |
 
 A name with a double space in the registry (`'TRESTON LAKE  REDSAND LAKE'`) is a bathymetry label indexed

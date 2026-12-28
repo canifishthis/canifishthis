@@ -86,7 +86,7 @@ describe("T45 the Regulations view on a wide screen: same words, another arrange
     ]);
   });
 
-  it("where things are: a phone wraps nothing; a tablet holds the page in the reading column; a desktop puts it beside the side column", () => {
+  it("where things are: a phone's reading column is the whole width; a tablet holds the page in the reading column; a desktop puts it beside the side column", () => {
     const where: Record<string, unknown> = {};
     for (const c of CLASSES) {
       mount("vedder_1010", c);
@@ -96,13 +96,16 @@ describe("T45 the Regulations view on a wide screen: same words, another arrange
       cleanup();
     }
     expect(where).toEqual({
-      phone: { content: ["regs-scroll"], pill: "header", sectionTabs: ["regs-tabs"] },
+      phone: { content: ["regs-reading", "regs-scroll"], pill: "header", sectionTabs: ["regs-tabs"] },
       tablet: { content: ["regs-reading", "regs-scroll"], pill: "header", sectionTabs: ["regs-tabs"] },
       desktop: { content: ["regs-reading", "regs-scroll", "regs-columns"], pill: "side", sectionTabs: ["regs-section-list"] },
     });
   });
 
   it("the reading column is the token's measure, centred; the side column the token's width (computed styles)", () => {
+    mount("vedder_1010", "phone");
+    expect(screen.getByTestId("regs-reading").getAttribute("style")).toBeNull();
+    cleanup();
     mount("vedder_1010", "desktop");
     const col = getComputedStyle(screen.getByTestId("regs-reading"));
     const side = getComputedStyle(screen.getByTestId("regs-side"));

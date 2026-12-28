@@ -64,13 +64,19 @@ WIDENED = {
     "r2:harrison_lake@2-18": 1, "r2:harrison_river_from_the_fraser_river_upstream_to_harrison_la@2-18": 2,
     "r2:pitt_lake@2-8": 2, "r2:pitt_river@2-8": 1, "r2:powell_lake@2-12": 1,  # pitt_river.r2 "at Grant Narrows" (T708)
     "r2:ruby_lake@2-5": 1,
-    "r2:sakinaw_lake@2-5": 2, "r3:adams_lake@3-37": 1, "r3:leighton_lake@3-18": 2,
+    "r2:sakinaw_lake@2-5": 2,
+    # T1661 (owner 2026-11-11, "a clear warning on the card for all such lakes now"): the closed end of a river row that
+    # goes on into its lake, a note on the lake (Weaver Lake here, Kootenay Lake below)
+    "r2:weaver_lake_and_weaver_creek@2-19": 1, "r3:adams_lake@3-37": 1, "r3:leighton_lake@3-18": 2,
     "r3:loon_lake@3-30": 2, "r3:mahood_lake_see_map_on_page_28_for_area_closure@3-46": 8,
     "r3:mcarthur_island_slough@3-28": 1,  # "from westerly entrance to 12th Street entrance to Park" (T708 (a))
+    "r3:seton_river_includes_bc_hydro_power_canal_upstream_of_the_da@3-16": 1, "r6:morice_river@6-9": 1,   # T1800
+    "r6:prudhomme_lake_south_of_the_hwy_16_bridge@6-14": 4,   # T1800: "south of the Hwy 16 bridge", 1.5 ha of the lake
     "r3:roche_lake@3-20": 1, "r3:shumway_lake@3-20": 1,
     "r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak@3-26": 7, "r3:white_lake@3-26": 1,
     "r4:columbia_lake@4-25": 1, "r4:columbia_river@4-15+4-26+4-34+4-38+4-8": 1,
-    "r4:kinbasket_mcnaughton_lake@4-36": 1, "r4:lake_revelstoke@4-38+4-39": 1, "r4:premier_lake@4-21": 3,
+    "r4:kinbasket_mcnaughton_lake@4-36": 1, "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8": 1,
+    "r4:lake_revelstoke@4-38+4-39": 1, "r4:premier_lake@4-21": 3,
     "r4:trout_lake@4-30": 1, "r4:upper_arrow_lake_drawdown_area@4-31+4-32": 3,
     "r5:canim_lake_see_map_on_page_42@5-1": 1, "r5:chilko_lake@5-4": 1, "r5:dragon_lake@5-2": 1,
     "r5:green_lake@5-1": 1, "r5:mitchell_lake@5-15": 1, "r5:quesnel_lake@5-15": 2, "r6:babine_lake@6-6": 1,
@@ -127,7 +133,12 @@ def test_the_widened_rules_are_counted():
     # area like r1 again (p.51 prints the whole row "for the area at the outlet ... described on map 1") (87, 58 -> 93, 58)
     # T812 (owner 2026-11-16): Babine Lake r1 ("east of a line from Gullwing Creek") binds the lake's east part
     # wbk:-25, drawn now (93, 58 -> 92, 58)
-    assert (sum(per.values()), len(per)) == (92, 58)
+    # T1661 (2026-12-23): Weaver Lake and Kootenay Lake carry their river rows' closed end as a note (92, 58 -> 94, 60)
+    # T1800 (owner 2026-12-23): Seton Lake and Morice Lake carry their river rows' closed end as a note (94, 60 -> 96, 62)
+    # T1800 (owner 2026-12-23): the Nass closure goes on below the Meziadin, to signs nobody has placed (96, 62 -> 97, 63); Prudhomme
+    # Lake's four rules are for its south arm only (97, 63 -> 101, 64)
+    # T1806 (owner 2026-12-24): the Nass signs have a place, so that note is gone (101, 64 -> 100, 63)
+    assert (sum(per.values()), len(per)) == (100, 63)
     lic = sorted(e["entry_id"] for f in sorted(under_test.curated().regulations.synopsis.glob("region-*.json"))
                  for e in json.loads(f.read_text(encoding="utf-8"))["entries"]
                  for x in e.get("licensing") or [] if str(x.get("undrawn_part") or "").strip())

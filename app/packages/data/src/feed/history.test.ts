@@ -69,10 +69,18 @@ describe("(T315) gaugeHistory", () => {
     expect(store.text!.length).toBeLessThan(40_000);
   });
 
+  // every three hours, the longest a day may go without a row; each day's rows count up from `q`
+  const threeHourly = (day: string, q: number): [string, number | null, number | null][] =>
+    Array.from({ length: 8 }, (_, i) => [`${day}T${String(i * 3).padStart(2, "0")}:00:00-08:00`, 1, q + i]);
   it("withDays: never a mean of the day the rows are still in", () => {
-    expect(withDays([["2026-10-28", 1, 2]], [["2026-10-28T23:00:00Z", 1, 1], ["2026-10-29T01:00:00Z", 1, 4],
-                                            ["2026-10-29T02:00:00Z", 3, 6], ["2026-10-30T01:00:00Z", 1, 1]]))
-      .toEqual([["2026-10-28", 1, 2], ["2026-10-29", 2, 5]]);
+    expect(withDays([["2026-10-28", 1, 2]], [["2026-10-28T23:00:00-08:00", 1, 1], ...threeHourly("2026-10-29", 4), ...threeHourly("2026-10-30", 1)]))
+      .toEqual([["2026-10-28", 1, 2], ["2026-10-29", 1, 7.5]]);
+  });
+  it("(T1701) withDays: a day its rows do not span has no mean, whichever part of it they miss", () => {
+    const day = threeHourly("2026-10-29", 4), next: [string, number, number][] = [["2026-10-30T01:00:00-08:00", 1, 1]];
+    const evening = day.slice(6), morning = day.slice(0, 3), holed = day.filter((_, i) => i !== 4);
+    for (const rows of [evening, morning, holed]) expect(withDays([], [...rows, ...next])).toEqual([]);
+    expect(withDays([], [...day, ...next])).toEqual([["2026-10-29", 1, 7.5]]);
   });
 });
 

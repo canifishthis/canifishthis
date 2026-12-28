@@ -69,7 +69,6 @@ HELPER_ONLY = ("pipeline/gauges", "pipeline/regs/inseason", "pipeline/regs/revie
 
 #: a raw write the helper does not fit, with why
 RAW_WRITE_ALLOWED = {
-    "pipeline/gauges/feed/skill.py": "appends a month's run lines to the scoring archive (an append, not a whole file)",
     "pipeline/regs/inseason/resolve.py": "un-gzips a release file into its own TemporaryDirectory to open it (scratch)",
 }
 
@@ -140,7 +139,7 @@ OWN_REPLACE_ALLOWED = {
     "pipeline/deliver/tiles/basemap_source.py": "the pmtiles tool writes and verifies each part and the merge",
     "pipeline/deliver/tiles/version.py": "renames a staged tiles folder into place; a scratch metadata file for pmtiles",
     "pipeline/release.py": "swaps the baseline folder (copied file by file into its temp folder)",
-    "pipeline/tools/source_pins.py": "a download lands as .part and is sha256-checked before it is renamed",
+    "pipeline/tools/source_pins.py": "a download lands (and unpacks) as .part and is sha256-checked before it is renamed",
     "tools/curation-review/backend/writes.py": "the rollback's own temp + replace, deliberately not the writer it "
                                                "rolls back (its `_restore`)",
 }

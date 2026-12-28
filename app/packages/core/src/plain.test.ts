@@ -13,8 +13,8 @@ import { probit } from "./trust";
 describe("saying a percentile in plain words", () => {
   it("compares rather than ranks", () => {
     // The comparison is the part that means something, and the part a percentile hides.
-    expect(inTen(0.2)).toBe("lower than 8 days in 10 at this time of year");
-    expect(inTen(0.8)).toBe("higher than 8 days in 10 at this time of year");
+    expect(inTen(0.2)).toBe("less water than on 8 of 10 days at this time of year");
+    expect(inTen(0.8)).toBe("more water than on 8 of 10 days at this time of year");
   });
 
   it("does not claim a precision the transfer error rules out", () => {
@@ -24,13 +24,13 @@ describe("saying a percentile in plain words", () => {
   });
 
   it("says the extremes as extremes, not as a count", () => {
-    // "lower than 10 days in 10" is a sentence nobody says.
+    // "less water than on 10 of 10 days" is a sentence nobody says.
     expect(inTen(0.01)).toMatch(/almost every day/);
     expect(inTen(0.99)).toMatch(/almost every day/);
   });
 
   it("hands the middle to whichever side is shorter to say", () => {
-    expect(inTen(0.5)).toBe("lower than 5 days in 10 at this time of year");
+    expect(inTen(0.5)).toBe("less water than on 5 of 10 days at this time of year");
   });
 
   it("gives a headline in words a person would use", () => {

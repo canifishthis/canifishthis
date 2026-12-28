@@ -13,12 +13,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { Linking, PixelRatio, Share, Text } from "react-native";
 import { FISH_CREDITS, LICENCE_ROWS, MENU_WORDS, regsReportWhere, waterReportWhere, type DataInput, type GlossaryTerm, type RegsPage } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
-import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, type Back, type BackLayers,
+import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, UnitsRoot, type Back, type BackLayers,
          type MenuControls } from "@app/ui";
 import { LIGHT, type ThemeName } from "../theme";
 import { drawPhoneScreensOnWeb } from "../storeShots";
 import { GlossaryPage } from "./GlossaryPage";
+import { setSynopsisNet, setSynopsisSource } from "../regs/synopsisSource";
 import { MenuContext } from "./MenuContext";
+import { MenuPage } from "./MenuPage";
 import { MoreScreen, type MobileDataControl } from "./MoreScreen";
 import { MenuHost, type MenuInfo } from "./MenuHost";
 import { ReportLink, WaterReportLink } from "./ReportLink";
@@ -74,7 +76,7 @@ function App({ info = INFO, loader = null, out, data = DATA, theme = "light", on
           <MoreScreen palette={LIGHT} data={data} onBack={b.back} contact={info.contact}
                       theme={theme} onTheme={onTheme} metered={metered}
                       onPick={(k) => (k === "report" ? menu.report(routeWhere(route, null), "more") : menu.show(k, "more"))} />
-          <MenuHost menu={menu} palette={LIGHT} loader={loader} info={info} tiles="d768d6e135e62b99.c9f9604f12bf"
+          <MenuHost menu={menu} palette={LIGHT} loader={loader as React.ComponentProps<typeof MenuHost>["loader"]} info={info} tiles="d768d6e135e62b99.c9f9604f12bf"
                     route={route} day={null} />
         </MenuContext.Provider>
       </BackLayerContext.Provider>
@@ -206,7 +208,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
         + "Shown on the waters they apply to. Some may not be placed on the map yet, so check the Province's notices before you fish."
         + "Province's in-season changes ↗",
       drawn: [
-        "Synopsis2025–2027 edition",
+        "B.C. Synopsis2025–2027 edition",
         "In-season changesNot checked yet",
         "DFO salmonNot checked yet",
         "Freshwater AtlasNo date recorded",
@@ -219,7 +221,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
         "Satellite imageryOnline only",
       ],
       aloud: [
-        "Synopsis: 2025–2027 edition. Unknown.",
+        "B.C. Synopsis: 2025–2027 edition. Unknown.",
         "In-season changes: Not checked yet. Unknown.",
         "DFO salmon: Not checked yet. Unknown.",
         "Freshwater Atlas: No date recorded. Unknown.",
@@ -393,7 +395,7 @@ describe("a page", () => {
     expect(screen.getAllByTestId(/^about-version-/).every((e) => e.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(screen.getAllByTestId(/^about-version-/).map((e) => e.textContent)).toEqual(
       ["1.2.0 (34)", "Development bundle", "d768d6e135e62b99.c9f9604f12bf", "Not stated"]);
-    press("Open the official Synopsis");
+    press("Open the official B.C. Synopsis");
     expect(open.mock.calls).toEqual([["https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-"
       + "recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf"]]);
   });
@@ -683,6 +685,23 @@ describe("the glossary page", () => {
     expect(onTerm.mock.calls).toEqual([["bait"]]);
   });
 
+  it("(T2016) a fish size has its inches too where Imperial is chosen", () => {
+    const steelhead = [{ id: "steelhead", term: "Steelhead", says: "A rainbow trout over 50 cm.", pages: [80], quote: "", source: "" }];
+    const says = (units: "metric" | "imperial", term: string | null, testId: string) => {
+      render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}>
+               <GlossaryPage glossary={{ ...ready, value: { ...ready.value, terms: steelhead } }} term={term} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />
+             </UnitsRoot>);
+      const out = text(testId);
+      cleanup();
+      return out;
+    };
+    const open = ["steelhead", "glossary-term"] as const, row = [null, "glossary-row-steelhead"] as const;
+    expect([says("metric", ...open), says("imperial", ...open)])
+      .toEqual(["A rainbow trout over 50 cm.B.C. Synopsis p.80 ↗", "A rainbow trout over 50 cm (19.7 in).B.C. Synopsis p.80 ↗"]);
+    expect([says("metric", ...row), says("imperial", ...row)])
+      .toEqual(["Steelheadp. 80A rainbow trout over 50 cm.", "Steelheadp. 80A rainbow trout over 50 cm (19.7 in)."]);
+  });
+
   it("draws an open term from the release's own words, and is a back layer while open", () => {
     const log: string[] = [];
     const layers: BackLayers = { register: () => { log.push("register"); return () => { log.push("unregister"); }; },
@@ -697,11 +716,70 @@ describe("the glossary page", () => {
     expect(log).toEqual(["register", "unregister"]);
   });
 
+  it("(T2034) a second search on a page the browser translated: words that were plain and are marked now do not stop the page", () => {
+    const { container } = render(<GlossaryPage glossary={ready} term={null} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
+    const search = (q: string) => fireEvent.change(container.querySelector("input")!, { target: { value: q } });
+    search("bait");
+    // a browser's translator: each text is taken out and a new one put in its place
+    const walk = document.createTreeWalker(container, NodeFilter.SHOW_TEXT), texts: ChildNode[] = [];
+    while (walk.nextNode()) texts.push(walk.currentNode as ChildNode);
+    for (const t of texts) t.replaceWith(Object.assign(document.createElement("font"), { textContent: `<${t.textContent}>` }));
+    search("fish");   // the same row, its explanation marked now
+    expect(screen.getAllByTestId(/^glossary-row-/).map((e) => e.getAttribute("data-testid"))).toEqual(["glossary-row-bait"]);
+    expect(screen.getAllByTestId("glossary-mark").map((e) => e.textContent)).toEqual(["fish"]);
+  });
+
+  it("(T2061) an explanation in the list can be selected and copied, plain and with a search typed", () => {
+    const { container } = render(<GlossaryPage glossary={ready} term={null} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
+    const pick = () => [...screen.getAllByTestId(/^glossary-row-/)[0]!.querySelectorAll("[dir='auto'], span")].filter((e) => e.children.length === 0)
+      .map((e) => [e.textContent, getComputedStyle(e).userSelect]);
+    expect(pick()).toEqual([["Bait", "none"], ["p. 80", "none"], ["Anything an angler offers a fish to eat.", "text"]]);
+    fireEvent.change(container.querySelector("input")!, { target: { value: "fish" } });
+    expect(pick()).toEqual([["Bait", "none"], ["p. 80", "none"], ["Anything an angler offers a ", "text"], ["fish", "text"], [" to eat.", "text"]]);
+  });
+
+  it("(T1673) Back from a term lands where the list was scrolled", () => {
+    const page = (term: string | null) => <GlossaryPage glossary={ready} term={term} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />;
+    const { rerender } = render(page(null));
+    const list = screen.getByTestId("glossary-list");
+    list.scrollTop = 640;
+    act(() => { fireEvent.scroll(list); });
+    rerender(page("bait"));
+    expect(screen.queryByTestId("glossary-list")).toBeNull();
+    rerender(page(null));
+    const again = screen.getByTestId("glossary-list");
+    expect(again.scrollTop).toBe(0);
+    // jsdom lays nothing out: the scroll view's own "the rows are laid out" call, as RegsScreen.test.tsx makes it
+    type Fiber = { return: Fiber | null; memoizedProps?: Record<string, unknown> };
+    let f = (again as unknown as Record<string, Fiber | null>)[Object.keys(again).find((k) => k.startsWith("__reactFiber"))!]!;
+    while (typeof f.memoizedProps?.onContentSizeChange !== "function") f = f.return!;
+    act(() => { (f.memoizedProps!.onContentSizeChange as (w: number, h: number) => void)(390, 3000); });
+    expect(again.scrollTop).toBe(640);
+  });
+
   it("(T1380) a term's Synopsis page line is one text step bigger than the sheets' (owner 2026-12-07), still the inline link", () => {
     render(<GlossaryPage glossary={ready} term="bait" onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
     const link = screen.getByRole("link", { name: /Synopsis|page|p\./i });
     const line = link.closest("div[dir=auto]") as HTMLElement;
     expect([line.textContent!.startsWith("B.C. Synopsis"), line.style.fontSize]).toEqual([true, "14.5px"]);
+  });
+
+  it("(T1981) a page link on a slow line asks at the foot of this page: the book's size, Download it, Not now", async () => {
+    setSynopsisSource({ url: "https://r2.test/synopsis.pdf", sha256: "a".repeat(64), bytes: 25_041_728 });
+    setSynopsisNet({ low: () => true, bps: () => 50_000 });
+    render(
+      <MenuPage open title="Bait" backLabel="Glossary" onBack={() => {}} palette={LIGHT} scroll={false}>
+        <GlossaryPage glossary={ready} term="bait" onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />
+      </MenuPage>);
+    expect(screen.queryByTestId("synopsis-offer")).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole("link", { name: /Synopsis|page|p\./i })); });
+    await waitFor(() => screen.getByTestId("synopsis-offer"));
+    expect(screen.getByTestId("synopsis-offer").textContent)
+      .toBe("The B.C. Synopsis is 25.0 MB — about 8 min on this connection.Download itNot now");
+    act(() => { fireEvent.click(screen.getByTestId("synopsis-decline")); });
+    expect(screen.queryByTestId("synopsis-offer")).toBeNull();
+    setSynopsisNet(null);
+    setSynopsisSource(null);
   });
 
   it("says no release holds a glossary rather than drawing an empty list", () => {

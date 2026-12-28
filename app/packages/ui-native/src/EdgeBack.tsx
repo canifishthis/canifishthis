@@ -28,7 +28,7 @@ export const EDGE_BACK_HOLD_MS = 1500;
 function EdgePan({ drag, children }: { drag: EdgeBackDrag; children: React.ReactNode }) {
   const x = useRef(new Animated.Value(0)).current;
   /*
-   * (T928, a tester on iPhone 0.8.3: "my map is only 2/3 my screen ... even when I change tabs", put right only by a
+   * (T928, a tester on iPhone 0.8.3: the map filled only two thirds of the screen on every tab, put right only by a
    * restart) THE SCREEN NEVER STAYS PART-WAY. The browse layer stood ~135 pt to the right, the offset a drag gives this
    * view, through every later render: only a swipe that went back was ever put home by a render (T821); every other end
    * relied on its one spring home being run and landing. Now:

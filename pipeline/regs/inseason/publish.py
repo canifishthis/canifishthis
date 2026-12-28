@@ -14,6 +14,7 @@ atlas is (`pipeline.regs.inseason.resolve`: the review app on save, its Re-resol
 
     {"format": "inseason-links/4", "digest": <sha of that document's text, `matches.dumps`>,
      "notices": {"is-…": {"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD",
+                          "book"?: true (T1872: the book holds the change, no page shows the notice),
                           "waters": {"gnis:…": {"all": true}
                                      | {"runs": [[blk, m0, m1], …], "lakes"?: true, "ends": [[low, high], …]}}}}}
 
@@ -44,6 +45,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from typing import Mapping
 
 from pipeline.common.feed_formats import FEED_FORMATS
 from pipeline.regs.inseason import matches as M
@@ -58,8 +60,10 @@ class Refused(SystemExit):
     pass
 
 
-def compile_links(doc: M.Matches, digest: str) -> dict:
-    """The links, or Refused with every reason (unresolved / stale stamp / an end with no words)."""
+def compile_links(doc: M.Matches, digest: str, rows: Mapping[str, str] | None = None) -> dict:
+    """The links, or Refused with every reason (unresolved / stale stamp / an end with no words). `rows`: the book's rows
+    (`M.book_rows`), read for a notice marked `in_book` (T1872): `"book": true` only while its row holds the change; a
+    row that does not is said, and the notice is shown again."""
     bad: list[str] = []
     if not doc.release:
         bad.append("the file names no release: re-resolve it (the review app's Re-resolve)")
@@ -91,6 +95,15 @@ def compile_links(doc: M.Matches, digest: str) -> dict:
             row["from"] = m.effective.from_
         if m.effective and m.effective.to:
             row["to"] = m.effective.to
+        if row and m.effective.printed is not None:
+            row["printed"] = m.effective.printed
+        if m.in_book:
+            why = M.in_book_problem(m, M.book_rows() if rows is None else rows)
+            if why is None:
+                row["book"] = True
+            else:
+                print(f"inseason.publish: {rid} ({m.water}) is marked in the book, but {why}: the app shows it again",
+                      file=sys.stderr)
         row["waters"] = waters
         notices[rid] = row
     if bad:

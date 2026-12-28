@@ -208,7 +208,7 @@ def read_marks(path: Path) -> list[tuple[int, dict]]:
     validates the store through the model."""
     from pipeline.regs.review.marks import RETIRED_SCOPES
     out = []
-    for n, text in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+    for n, text in enumerate(Path(path).read_text(encoding="utf-8").split("\n"), 1):
         if not text.strip():
             continue
         m = json.loads(text)
@@ -295,7 +295,7 @@ def load(*, marks: Optional[Path] = None, places: Optional[Path] = None, cuts: O
     stext = "\n".join(p.read_text(encoding="utf-8") for p in sorted(synopsis.glob("region-*.json")))
     inp = Inputs(lines=read_marks(marks), places=pl, waters=wa, cuts=cut_by, synopsis_text=stext,
                  tidal_limits_text=ttext, closed_areas_text=catext, tidal_rows=list(json.loads(ttext).get("waters") or ()))
-    inp.sources = {"marks": f"{marks} ({len(mtext.splitlines())} lines, sha {_sha(mtext)})",
+    inp.sources = {"marks": f"{marks} ({mtext.count(chr(10))} lines, sha {_sha(mtext)})",
                    "places": f"{places} ({len(pl)} places, {len(wa)} waters)", "cuts": f"{cuts} ({len(cut_by)} cuts)",
                    "tidal_limits": f"{tidal_limits} ({len(inp.tidal_rows)} rows)", "synopsis": str(synopsis)}
     b = Path(build) if build else GENERATED.build()

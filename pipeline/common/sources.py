@@ -69,6 +69,7 @@ OGL_CA_URL = "https://open.canada.ca/en/open-government-licence-canada"
 ODBL_URL = "https://opendatacommons.org/licenses/odbl/1-0/"
 OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright"
 BC_COPYRIGHT = "https://www2.gov.bc.ca/gov/content/home/copyright"
+KINGS_PRINTER_URL = "https://www.bclaws.gov.bc.ca/standards/Licence.html"
 ODBL_NOTICE = "data/LICENSE-ODbL.md"  # path-label: the repo-relative name written into each record, never opened
 
 _L = (
@@ -81,8 +82,16 @@ _L = (
     Licence("ODbL-1.0", "Open Database License (ODbL) 1.0", ODBL_URL, "© OpenStreetMap contributors",
             spdx="ODbL-1.0", link=OSM_COPYRIGHT, app="odbl", notice=ODBL_NOTICE),
     Licence("BC-Copyright", "Province of British Columbia copyright terms", BC_COPYRIGHT, None, app="bcCopyright"),
+    # (T1942) the law's own site: its licence, and the statement it asks for, verbatim (read 2026-12-24)
+    Licence("Kings-Printer-BC", "King's Printer Licence – British Columbia", KINGS_PRINTER_URL,
+            "These materials contain information that has been derived from information originally made available by the "
+            "Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance "
+            "with the King's Printer Licence – British Columbia available at: "
+            "https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation "
+            "with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL "
+            "VERSION.", app="kingsPrinterBc"),
     Licence("Canada-Terms", "Government of Canada terms and conditions (non-commercial reproduction)",
-            "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
+            "https://www.dfo-mpo.gc.ca/terms-avis/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
     Licence("CC-BY-4.0", "Creative Commons Attribution 4.0 (CC BY 4.0)", "https://creativecommons.org/licenses/by/4.0/",
             None, spdx="CC-BY-4.0", app="ccBy", short="CC BY 4.0"),
     Licence("CC0-1.0", "Creative Commons Zero (CC0 1.0)", "https://creativecommons.org/publicdomain/zero/1.0/", None,
@@ -94,6 +103,8 @@ _L = (
     # (T1411) the phone apps' satellite on a Mapbox build (Mapbox Satellite through the Maps SDK)
     Licence("Mapbox-Terms", "Mapbox Terms of Service", "https://www.mapbox.com/legal/tos", None, app="mapbox"),
     Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
+    # (T200, owner 2026-11-26: "i got permission to use go fish bc data we are ok") no record of it is in the repo, so not "written"
+    Licence("Permission-Owner", "Used with the publisher's permission", None, None, app="permissionOwner"),
     # (T1428) the two painted fish on the map's Game fish | Salmon switch: works of US federal employees, no copyright
     Licence("PD-USGov", "Public domain (a work of the United States federal government)",
             "https://www.usa.gov/government-copyright", None, app="pdUsGov"),
@@ -111,6 +122,10 @@ _L = (
     Licence("OGL-Squamish", "Open Government Licence – Squamish",
             "https://squamish.ca/government-and-administration/maps-and-data/open-data/",
             "Contains information licensed under the Open Government Licence – Squamish.", app="oglSquamish"),
+    # (T1723) the words are the Province's own record of these outlines; the City's licence page did not open from the cloud
+    Licence("OGL-Chilliwack", "Open Government Licence – City of Chilliwack",
+            "https://opendata.chilliwack.com/Chilliwack_Open_Data_License/Open_Data_License-City_of_Chilliwack.pdf",
+            "Contains information licensed under the Open Government Licence – City of Chilliwack.", app="oglChilliwack"),
     # (owner 2026-11-30) the AWS Terrain Tiles: each source the tiles are made from asks for its own credit; the lines
     # below are those of the sources that cover British Columbia and its border, from the tiles' attribution page
     Licence("Terrain-Tiles", "Terrain Tiles attribution terms (Mapzen, AWS Open Data)",
@@ -149,6 +164,7 @@ _P = (
     Publisher("province", "Province of British Columbia"),
     Publisher("dfo", "Fisheries and Oceans Canada"),
     Publisher("eccc", "Environment and Climate Change Canada"),
+    Publisher("nrcan", "Natural Resources Canada"),
     Publisher("rfc", "BC River Forecast Centre"),
     Publisher("osm", "OpenStreetMap contributors", copyright=True),
     Publisher("protomaps", "Protomaps", copyright=True),
@@ -156,7 +172,9 @@ _P = (
     Publisher("burnaby", "City of Burnaby"),
     Publisher("port_moody", "City of Port Moody"),
     Publisher("squamish", "District of Squamish"),
+    Publisher("chilliwack", "City of Chilliwack"),
     Publisher("psf", "Pacific Salmon Foundation"),
+    Publisher("ffsbc", "Freshwater Fisheries Society of BC"),
     Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
@@ -192,26 +210,37 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "repo's own ordering.", "Overpass, `data/fetch_data.py` `fetch_osm_places`", "osm"),
     OdbFile("osm_streams",
             "data/source/osm/streams.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
-            "every feature (Northrop Channel)", "Overpass, by hand (T222)", "osm"),
+            "every feature (Northrop Channel, Ruskin Channel)", "Overpass, by hand (T222); the OpenStreetMap API, by hand (T1800)",
+            "osm"),
     OdbFile("added_streams",
             "data/curated/waters/added_streams.json",  # path-label: a repo path printed in LICENSE-ODbL.md
-            "entries in `streams[]` and `name_variants[]` with `source: \"osm\"` (Northrop Channel, blk -2300000000). "
-            "The other entries come from city layers.", "built from `streams.geojson`", "osm"),
+            "entries in `streams[]` and `name_variants[]` with `source: \"osm\"` (Northrop Channel, blk "
+            "-2300000000; Ruskin Channel, blk 355993381). The other entries come from city layers.", "built from `streams.geojson`", "osm"),
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
-            "5 Minnekhada Marsh, 6 Cahilty Lake (their polygons)", "Overpass, reviewed by hand 2026-09-03", "osm",
-            "five lake and pond outlines"),
+            "5 Minnekhada Marsh, 6 Cahilty Lake, 26 Surrey Lake, 27 Salish Pond, 30 to 35 Okanagan River Oxbows (their polygons)",
+            "Overpass, reviewed by hand 2026-09-03 (26 and 27: 2026-12-22); 30 to 35 the OpenStreetMap API, by hand (T1806)", "osm",
+            "thirteen lake and pond outlines"),
     OdbFile("found_names",
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "
             "are not OSM data.", "mined from the Protomaps basemap, which is OSM (T224)", "osm", "some local water names"),
+    OdbFile("name_variants",
+            "data/curated/waters/name_variants.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "each `names[]` record with `source_label: \"OpenStreetMap\"` (12 lake names). The file is a plain list, so "
+            "each record says it itself, and there is no `_licence` key. The other records are not OSM data.",
+            "OpenStreetMap, by hand (T200); each record's `source_ref` is the way it was read from", "osm"),
     OdbFile("cuts",
             "data/curated/waters/cuts.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
-            "the anchor `coord` of the 52 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
+            "the anchor `coord` of the 55 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
             "falls, rail line or road crossing.", "OSM way/node named in the split's `_note`, or an `[osm-candidate]` "
             "road × river intersection", "osm",
             "some bridges, dams and falls where a rule starts or ends"),
+    OdbFile("fwa_corrections",
+            "data/curated/waters/fwa_corrections.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "the points of every `draw` piece (Weaver Creek, way 102443571).", "the OpenStreetMap API, by hand (T1807)", "osm",
+            "a short stretch of Weaver Creek"),
     OdbFile("tidal_landmarks",
             "data/generated/review/tidal/tidal-osm-landmarks.json",  # path-label: a repo path printed in the page
             "every way in `ways` (curation working file, not shipped)", "Overpass, `pipeline/tools/audit/tidal_words.py "
@@ -274,20 +303,23 @@ _C = (
     Credit("synopsis", "Freshwater Fishing Regulations Synopsis", _P1, "BC-Copyright",
            "© Province of British Columbia. This app is not the official version and is not endorsed by the Province.",
            "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations"),
+    # (T1942, owner 2026-12-24, q-words-100: "It also gets a row on the Sources page.")
+    Credit("bclaw", "B.C. fishing law, Schedule A", _P1, "Kings-Printer-BC", LICENCES["Kings-Printer-BC"].attribution,
+           "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90"),
     Credit("inseason", "In-season regulation changes", _P1, "BC-Copyright", None,
            "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations"
            "#In-Season-changes"),
     Credit("dfo", "Freshwater salmon sport fishing regulations", (("dfo", "DFO"),), "Canada-Terms",
            "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in "
            "affiliation with, or with the endorsement of, the Government of Canada.",
-           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
+           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html",
            also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # the tidal boundary, built from DFO's area pages
     Credit("fwa", "Freshwater Atlas", _P1, "OGL-BC", _OGL_BC_WORDS,
            "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater"),
     Credit("gnis", "BC Geographical Names", _P1, "OGL-BC", _OGL_BC_WORDS, "https://apps.gov.bc.ca/pub/bcgnws/"),
     Credit("osm", "OpenStreetMap", (("osm", None),), "ODbL-1.0", "© OpenStreetMap contributors", OSM_COPYRIGHT,
            note="Offered under the ODbL in the app's public repository."),
-    Credit("osmland", "No-access land and reserves (OpenStreetMap)", (("osm", None),), "ODbL-1.0",
+    Credit("osmland", "No-access land and treaty land (OpenStreetMap)", (("osm", None),), "ODbL-1.0",
            "© OpenStreetMap contributors", OSM_COPYRIGHT),
     Credit("protomaps", "Protomaps basemap", (("protomaps", None),), "ODbL-1.0", "© Protomaps", "https://protomaps.com"),
     Credit("abbotsford", "City of Abbotsford stream layer", (("abbotsford", None),), "OGL-Abbotsford",
@@ -298,10 +330,17 @@ _C = (
            LICENCES["OGL-PortMoody"].attribution, "https://www.portmoody.ca/city-government/open-data-portal/"),
     Credit("squamish", "District of Squamish watercourse layer", (("squamish", None),), "OGL-Squamish",
            LICENCES["OGL-Squamish"].attribution, "https://data.squamish.ca"),
+    # (T1723) four nature areas' outlines, in `data/curated/waters/added_areas.geojson`
+    Credit("chilliwack", "City of Chilliwack nature areas", (("chilliwack", None),), "OGL-Chilliwack",
+           LICENCES["OGL-Chilliwack"].attribution, "https://www.chilliwack.com/opendata"),
     # (owner 2026-11-30) NEW: the elevation the city layers' streams are oriented by (added_streams/dem.py)
     Credit("terrain", "Terrain Tiles (elevation)", (("mapzen", None),), "Terrain-Tiles",
            LICENCES["Terrain-Tiles"].attribution, "https://registry.opendata.aws/terrain-tiles/"),
-    Credit("access", "Parks, ecological reserves and land title", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
+    Credit("access", "Parks, ecological reserves and land title", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE,
+           also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # the federal map of the reserves (T1647)
+    # (T1722) the outlines of the National Wildlife Areas, in `data/curated/waters/wildlife_areas.geojson`
+    Credit("wildlife_areas", "National Wildlife Areas", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
+           "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0"),
     Credit("obstacles", "Fish obstacles: FISS, WRIS dams, PSCIS crossings", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
     Credit("fishobs", "Known BC Fish Observations and BC Fish Distributions", _P1, "OGL-BC",
            f"{_OGL_BC_CREDIT}: Known BC Fish Observations and BC Fish Distributions", _CATALOGUE),
@@ -320,9 +359,8 @@ _C = (
     Credit("cabd", "Canadian Aquatic Barriers Database", (("cwf", None),), "CC-BY-NC-SA-4.0",
            "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)",
            "https://aquaticbarriers.ca"),
-    Credit("stocking", "Fish stocking records", (("province", "Fisheries Inventory"),), "OGL-BC", _OGL_BC_WORDS,
-           "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-"
-           "information"),
+    Credit("stocking", "Fish stocking records", (("ffsbc", "GoFishBC"),), "Permission-Owner",
+           "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", "https://www.gofishbc.com/stocked-fish/"),
     # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
     # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record is gone (3b)
     Credit("depth", "Lake depth maps (vector)", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
@@ -387,7 +425,7 @@ NOTICE_SECTIONS: Tuple[NoticeSection, ...] = (
 What: names, places, waters, access land and cut points taken from OpenStreetMap.
 Where: the files and entries listed in data/LICENSE-ODbL.md (each carries a "_licence" record, in the file or
        in its <stem>.source.json), e.g. data/source/osm/places.json, data/source/osm/,
-       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, splits.json,
+       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, cuts.json,
        data/source/osm/streams.geojson.
 Licence: Open Database License 1.0, {ODBL_URL} ; see data/LICENSE-ODbL.md.
 Attribution: {_OSM}, {OSM_COPYRIGHT} .
@@ -401,7 +439,7 @@ Attribution: {_OSM}, {PUBLISHERS["protomaps"].display}.""", ("ODbL-1.0",)),
 What: Freshwater Atlas (streams, lakes, wetlands, watersheds), GNIS names, bathymetry survey sheets, map PDFs and
       contour depths, wildlife management units and regions, provincial and national parks, ecological reserves,
       wildlife management areas, historic sites, Pacific Fishery Management Areas (as GeoBC publishes them),
-      ParcelMap BC parcels, fish obstacles (FISS, WRIS dams, PSCIS), stocking records.
+      ParcelMap BC parcels, fish obstacles (FISS, WRIS dams, PSCIS).
 Where: data/source/fwa/, bc/ and parcelmap/ (one file per dataset, each with its licence record in the
        <stem>.source.json beside it), data/curated/ and data/generated/ (derived), and the
        app bundle and tiles built from them.
@@ -416,7 +454,10 @@ Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
 What: ECCC hydrometric stations and HYDAT (data/source/eccc/hydrometric_stations.json, hydat.release; the sqlite
       file is gitignored), DFO tidal-area pages (data/source/dfo/tidal_area_pages/, saved web pages dated 2026-10-28)
-      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts.
+      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts, ECCC's National
+      Wildlife Area outlines (Canadian Protected and Conserved Areas Database, in data/curated/waters/), and the
+      Indian reserve boundaries of the Canada Lands (data/source/nrcan/indian_reserves.gpkg, from the B.C. Data
+      Catalogue).
 {_lic("OGL-Canada-2.0")}
 {_words("OGL-Canada-2.0")}
 Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
@@ -434,21 +475,36 @@ Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojso
   {_words("OGL-PortMoody")}
 - District of Squamish: {LICENCES["OGL-Squamish"].name},
   {LICENCES["OGL-Squamish"].url}
-  {_words("OGL-Squamish")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish")),
+  {_words("OGL-Squamish")}
+- City of Chilliwack (four nature areas' outlines, in data/curated/waters/added_areas.geojson): {LICENCES["OGL-Chilliwack"].name},
+  {LICENCES["OGL-Chilliwack"].url}
+  {_words("OGL-Chilliwack")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish", "OGL-Chilliwack")),
     NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
-Where: data/source/psf/run_timing/ (three saved pages and fetched.json), data/curated/runtiming/.
+Where: data/source/psf/run_timing/ (timing.json, the parsed curves, and fetched.json; the saved pages
+       are not in git), data/curated/runtiming/.
 Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. Used with
        PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
 Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
 Note: the permission covers use in the free app; it is not a licence to redistribute the saved pages.""", ("Permission",)),
+    NoticeSection("ffsbc", "Freshwater Fisheries Society of BC -- GoFishBC stocking records (permission, no open licence)", """\
+What: the fish stocking records since 2020 that www.gofishbc.com shows, read by the feeds worker (not committed), and
+      GoFishBC's lake numbers, names and towns in data/curated/stocking/matches.json.
+Terms: (c) Freshwater Fisheries Society of BC, all rights reserved by default. Used with permission (owner, 2026-11-26).
+Attribution: "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", shown in the app.""", ("Permission-Owner",)),
     NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
 What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/bc_copyright/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
       2026-11-27 (its revision of 2026-08-25; fetch record beside it).
 Terms: Crown copyright, Province of British Columbia ({BC_COPYRIGHT}).
        No licence was found for the PDF itself. UNRESOLVED: it is NOT known to be under the OGL-BC; do not assume
-       it is. The copy is not byte-identical to the gov.bc.ca file.""", ("BC-Copyright",)),
+       it is. The copy is the gov.bc.ca file as served 2026-12-22 (its revision of 2026-12-02).""", ("BC-Copyright",)),
+    NoticeSection("bc_laws", "B.C. Laws -- King's Printer Licence", f"""\
+What: the list of classified waters of B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A.
+Where: data/curated/regulations/classified_waters_law.json, with the date it is current to.
+Licence: King's Printer Licence -- British Columbia, {KINGS_PRINTER_URL}
+Statement (required verbatim):
+      "{LICENCES["Kings-Printer-BC"].attribution}\"""", ("Kings-Printer-BC",)),
     NoticeSection("lucide", "Lucide icons -- ISC licence", f"""\
 What: 18 icon paths copied into app/packages/ui-native/src/icons.tsx.
 Where: app/LICENSES/lucide.txt (lucide-static v0.460.0).
@@ -514,7 +570,8 @@ Terms: {LICENCES["Terrain-Tiles"].url}
 Attribution: "{LICENCES["Terrain-Tiles"].attribution}\"""", ("Terrain-Tiles",)),
     NoticeSection("dfo_terms", "Fisheries and Oceans Canada -- salmon regulation pages (terms and conditions)", f"""\
 What: DFO's freshwater salmon sport fishing regulation pages, read by the feeds worker (www.pac.dfo-mpo.gc.ca) and
-      shown as the salmon limits, closures and the Salmon map colours; nothing is committed.
+      shown as the salmon limits, closures and the Salmon map colours; and the fishery notices the owner approved, quoted in
+      data/curated/dfo_salmon/notices.json (notices.dfo-mpo.gc.ca). No page is committed.
 Terms: {LICENCES["Canada-Terms"].name}, {LICENCES["Canada-Terms"].url}
 Attribution: "{CREDITS["dfo"].wording}\"""", ("Canada-Terms",)),
 )
@@ -542,7 +599,8 @@ ODBL_BUILT: Tuple[OdbBuilt, ...] = (
              "land, private nature reserves, and the Malcolm Knapp Research Forest, pinned by its OSM element)",
              "tile layer `no_access`; bundle tables `access_area` / `section_access`",
              "Overpass + OSM Nominatim (`fetch_overpass_land_access`)", "restricted_access_areas"),
-    OdbBuilt("`aboriginal_lands` (Indian reserves and treaty lands)", "tile layer `indigenous_land`; bundle "
+    OdbBuilt("`aboriginal_lands` (only its treaty and nation lands that are no reserve, picked by `osm_id` in "
+             "area_closures.json; the reserves are federal data, T1647)", "tile layer `indigenous_land`; bundle "
              "`access_area` (tier `reserve`)", "Overpass (`fetch_overpass_aboriginal_lands`)", "aboriginal_lands"),
     OdbBuilt("`waterfalls`", "not shipped: read by the DFO salmon review suggestions only",
              "Overpass (`fetch_overpass_waterfalls`)", "waterfalls"),
@@ -628,6 +686,10 @@ _D = (
             "fishing-hunting/fishing/fishing-regulations", covers="the whole book (revision of 2026-08-25)",
             in_app=False,
             shows=("the book's 2026-08 revision, kept for the extraction checks",)),
+    # (T1942) copied from the law's page into `data/curated/regulations/classified_waters_law.json`, with its date
+    Dataset("classified_waters_law", BUILD, "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90",
+            "Kings-Printer-BC", "province", ("bclaw",), "bc_laws",
+            shows=("B.C.'s own list of classified waters, checked against the printed book",)),
     Dataset("inseason_notices", LIVE, "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/"
             "fishing/fishing-regulations", "BC-Copyright", "province", ("inseason",), "bc_copyright",
             shows=("notices on the waters they name, in the Province's words",)),
@@ -659,11 +721,11 @@ _D = (
     _osm("osm_places", _at("osm_places"), "osm", "every entry in `places` (name, alt names, place kind, population, "
          "position); `rank` is this repo's own ordering", "town names in search"),
     _osm("osm_streams", _at("osm_streams"), "osm", "every feature (geometry and name): stream lines taken from "
-         "OpenStreetMap", "one side channel (Northrop Channel)"),
+         "OpenStreetMap", "two side channels (Northrop Channel, Ruskin Channel)"),
     _osm("restricted_access_areas", _at("restricted_access_areas"), "osmland", "the `restricted_access_areas` layer",
          "land you may not enter, or may enter only with a permit (such as city watersheds and military land)"),
     _osm("aboriginal_lands", _at("aboriginal_lands"), "osmland", "the `aboriginal_lands` layer",
-         "Indian reserve and treaty land"),
+         "treaty land and other Indigenous land"),
     _osm("waterfalls", _at("waterfalls"), "osm", "the `waterfalls` layer",
          "named falls the DFO salmon review suggestions read", in_app=False),
     Dataset("abbotsford_streams", FILE, _at("abbotsford_streams"), "OGL-Abbotsford", "abbotsford", ("abbotsford",),
@@ -684,6 +746,11 @@ _D = (
     _bc("provincial_parks", "bc-parks-ecological-reserves-and-protected-areas", "access",
         "provincial parks and ecological reserves", title="BC Parks"),
     _bc("national_parks", "national-parks-of-canada-within-british-columbia", "access", "national parks"),
+    # (T1647, owner 2026-12-23 "federal") the federal map of the reserves (the Canada Lands Survey's boundaries), served by
+    # the Province's catalogue, whose record says Open Government Licence – Canada: so its own folder, and not a `_bc` row
+    Dataset("indian_reserves", FILE, _at("indian_reserves"), "OGL-Canada-2.0", "nrcan", ("access",), "canada",
+            page=_CAT + "indian-reserves-administrative-boundaries", covers="the `indian_reserves` layer",
+            shows=("Indian reserve land",)),
     _bc("historic_sites", "historic_places_public_view", "access", "historic sites"),
     _bc("wildlife_management_areas", "tantalis-wildlife-management-areas", "access", "wildlife management areas"),
     Dataset("parcels_by_owner_type", FILE, _at("parcels_by_owner_type"), "OGL-BC", "province", ("access",),
@@ -723,8 +790,8 @@ _D = (
     Dataset("fishways", FILE, _at("fishways"), "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
             page="https://cabd-web.azurewebsites.net", covers="every fishway of the file",
             shows=("fishways on a stream (the list is not complete)",)),
-    Dataset("stocking", BUILD, "https://a100.gov.bc.ca/pub/fidq", "OGL-BC", "province", ("stocking",), "bc",
-            shows=("stocked lakes",)),
+    Dataset("stocking", LIVE, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
+            ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
     # ---- lake depth ----
     Dataset("bathymetry_vectors", FILE, _at("bathymetry_vectors"), "OGL-BC", "province", ("depth",),
             "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",
@@ -742,6 +809,13 @@ _D = (
     # (T218, in T1296) the digitised depth slices, banded on the lakes no vector chart covers
     _bc("lake_depth_slices", "493fb840-1909-489e-91c8-1c9ce9ccee9c", "depth",
         "depths read from a lake's chart"),
+    # ---- areas ----
+    # (T1722) copied by hand into `data/curated/waters/wildlife_areas.geojson` (11 units), so no file of the source root
+    Dataset("wildlife_areas", BUILD, "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0",
+            "OGL-Canada-2.0", "eccc", ("wildlife_areas",), "canada", shows=("the outlines of National Wildlife Areas",)),
+    # (T1723) copied by hand into `data/curated/waters/added_areas.geojson` (4 areas) from the Province's copy of the City's data
+    Dataset("chilliwack_nature_areas", BUILD, _CAT + "local-and-regional-greenspaces", "OGL-Chilliwack", "chilliwack", ("chilliwack",),
+            "cities", shows=("the outlines of four nature areas (Chilliwack)",)),
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", shows=("gauge readings",)),
@@ -765,8 +839,8 @@ _D = (
             "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
     # ---- run timing ----
     Dataset("runtiming", FILE, _at("run_timing"), "Permission", "psf", ("runs",), "psf",
-            page="https://www.salmonexplorer.ca", covers="the saved Salmon Explorer pages and the curves parsed from "
-            "them", shows=("the Run timing map and lines",)),
+            page="https://www.salmonexplorer.ca", covers="the run-timing curves parsed from the Salmon Explorer "
+            "(its saved pages are not in git)", shows=("the Run timing map and lines",)),
     Dataset("nuseds", LIVE, "https://open.canada.ca/data/api/action/package_show?id=c48669a3-045b-400d-b730-"
             "48aafe8c5ee6", "OGL-Canada-2.0", "dfo", ("runs",), "canada",
             shows=("DFO stream counts, to check the lines",)),

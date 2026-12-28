@@ -1,12 +1,12 @@
 # T667 — Tests that grow with the app: fewer hand updates per release and per feature
 
-Status: IN PROGRESS — slices 1–7 done (slices 1–2 9bdc5ea2e, 5e8d817d9; 3 by T666; 4a/4b 716999ebc, 0f7b29678; 5a c79b4516b; 5b 5618e63bc, 3e933cc04, 34a4e0f61, afb6a5eda; 4c 26535857f; 6 424a4be66; 7 1e924f612); slice 8 steps 1–3 done (the mini world through the real atlas + reach, acd561469, 4a7c92f10; deliver on invented inputs 1cb204a3f; the mini release r-0266d965cfb6 committed and held to a rebuild by content, c9f050557) and step 4's first batch (@app/data line.test.ts on the mini release, 1c1609e51); left (Claude): step 4's rest — the ~36 app test files on `openRegsFixture*` (ui, ui-native) one package per batch, the pipeline logic tests that build toy bundles, the page oracle on the mini release, shrinking the regs fixture to the D2 walks.
+Status: IN PROGRESS — slices 1–7 done (slices 1–2 9bdc5ea2e, 5e8d817d9; 3 by T666; 4a/4b 716999ebc, 0f7b29678; 5a c79b4516b; 5b 5618e63bc, 3e933cc04, 34a4e0f61, afb6a5eda; 4c 26535857f; 6 424a4be66; 7 1e924f612); slice 8 steps 1–3 done (the mini world through the real atlas + reach, acd561469, 4a7c92f10; deliver on invented inputs 1cb204a3f; the mini release r-0266d965cfb6 committed and held to a rebuild by content, c9f050557) and step 4's first two batches (@app/data line.test.ts, 1c1609e51; ui and data, 48f4af6eb); T1138 done (fe496ed34); left (Claude): step 4's rest — the ui-native test files on `openRegsFixture*`, the pipeline logic tests that build toy bundles, the page oracle on the mini release, shrinking the regs fixture to the D2 walks.
 
 Holds the scanner and test-anchor gaps family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T667 | Tests that grow with the app: fewer hand updates per release and per feature (audit and design first, Fable) | IN PROGRESS (slices 1–7 done; slice 8 steps 1–3 done: mini release r-0266d965cfb6 committed c9f050557, step 4 first batch 1c1609e51; left (Claude): step 4 rest — ~36 app test files on openRegsFixture*, toy-bundle pipeline tests, page oracle on the mini release, shrink the regs fixture) | 9bdc5ea2e, 5e8d817d9, 716999ebc, 0f7b29678, c79b4516b, fb91259ef, 5618e63bc, 3e933cc04, 34a4e0f61, afb6a5eda, 26535857f, 1e924f612, 424a4be66, acd561469, 4a7c92f10, 1cb204a3f, c9f050557, 1c1609e51 | owner 2026-11-11; closed-testing run; with T666; plus T1002, T1137, T1138 (merged) |
+| T667 | Tests that grow with the app: fewer hand updates per release and per feature (audit and design first, Fable) | IN PROGRESS (slices 1–7 done; slice 8 steps 1–3 done: mini release r-0266d965cfb6 committed c9f050557, step 4 first two batches 1c1609e51, 48f4af6eb; T1138 fe496ed34; left (Claude): step 4 rest — the ui-native test files on openRegsFixture*, T1137, toy-bundle pipeline tests, page oracle on the mini release, shrink the regs fixture) | 9bdc5ea2e, 5e8d817d9, 716999ebc, 0f7b29678, c79b4516b, fb91259ef, 5618e63bc, 3e933cc04, 34a4e0f61, afb6a5eda, 26535857f, 1e924f612, 424a4be66, acd561469, 4a7c92f10, 1cb204a3f, c9f050557, 1c1609e51, fe496ed34, 48f4af6eb | owner 2026-11-11; closed-testing run; with T666; plus T1002, T1137, T1138 (merged) |
 
 Release: next release
 Affects: repo only
@@ -37,7 +37,8 @@ Owner line (answered, carried verbatim):
 
 ### T1138 — The import scanner reads the word from before a quote inside a string as an import
 (from T1138-import-scanner-reads-from-in-a-string.md; OPEN 0.10.1, no commits; from the 0.10.0 chat 2026-11-25; Sonnet, S, severity low.)
-LEFT: `check-boundaries` (`app/tools/`) treats the word "from" followed by a quote inside a changelog string as an import and fails; make it parse imports (or at least skip string and template literals and comments), with a test using the sentence that tripped it.
+Done (fe496ed34): the gate reads imports with TypeScript's parser (`importsOf`), never by a pattern over the text; a file that
+does not parse fails by name. The sentence that tripped it was never committed, so the test uses a What's-new bullet of the same shape.
 
 ## Owner decisions 2026-11-11 (on the audit, git history, D1–D6)
 - D1: retire the page v36 reference suite by suite, after the inventory shows nothing is lost.
@@ -96,11 +97,16 @@ LEFT: `check-boundaries` (`app/tools/`) treats the word "from" followed by a quo
   mechanisms, 2 invented examples, both duties.
 - Step 4 first batch (1c1609e51): `packages/data/src/regs/line.test.ts` reads the mini release's `lines` file by stream
   key + metre (no more `openRegsFixtureWithLines`); mutations in `slotAt` / `hasLines` each red.
+- Step 4 second batch (48f4af6eb): ui `regs`, `regs.render`, `frameView` whole; `waterMap` for any water's rules; data
+  `sectionNames` (parts) and `reads.trout` (one tap). STAY on the real cut, because the mini world lacks the case: `waterMap`
+  walks (a river that goes on as another, split lake, tidal mouth, side channel, fork), `waterMap.render` and `accessPage.render`
+  (parts the salmon joins), `decidedStory` (a rule lifted by ANOTHER water's row, two own tables, a stream limit under the
+  region's), `twoRegions` (a closed row in two regions, a zone's name), `waterGroup` (the one content pin), `regs.fixture`.
 
 ## Work (left: slice 8 step 4's rest)
-1. Move the remaining ~36 app test files on `openRegsFixture*` that test LOGIC onto the mini release, one package per
-   batch, each with the mutation that proves it still bites: ui-native WaterMode / WaterMapView /
-   WaterScreen.unnamed, ui waterMap, regs-web states, waterGroup, decidedStory, twoRegions, the VM-fixture harness.
+1. Move the ui-native test files on `openRegsFixture*` that test LOGIC onto the mini release, each with the mutation that
+   proves it still bites: WaterMode / WaterMapView / WaterScreen.unnamed, regs-web states, the VM-fixture harness. The real
+   cases named above move only if the mini world gains them.
 2. The pipeline logic tests that today build their own toy bundle → `under_test.mini()`.
 3. The page oracle (page-oracle.mjs) cut on the mini too, so the settle / card / describe parities run on invented
    waters with no release on the machine.

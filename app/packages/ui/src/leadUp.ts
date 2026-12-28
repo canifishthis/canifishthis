@@ -6,13 +6,16 @@
  * the week was saved are said too, under their row, with the refresh that fills them (owner bug 2026-10-22).
  */
 import { LEAD_UP_WORDS, leadUpDayLabel, leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugePending, leadUpGaugeSentence,
-         leadUpGaugeTrend, leadUpPendingDays, leadUpQuantity, leadUpUnit, leadUpRainLine, leadUpWeatherCells,
+         leadUpGaugeTrend, leadUpPendingDays, leadUpQuantity, leadUpUnit, leadUpRainLine, leadUpRows, leadUpWeatherCells,
          leadUpWeatherPending, leadUpWeatherSentence, type LeadUp, type SkyIcon, type SpotReading } from "@app/data/spots";
+import type { Units } from "@app/core";
 
 export interface LeadUpView {
   heading: string;
   /** Seven columns, oldest first; each `label` is the day said whole (a screen reader, a test). */
   weather: {
+    /** (T1982) the rows' names with their units, the reader's own */
+    rows: ReturnType<typeof leadUpRows>;
     days: { label: string; day: string; weekday: string; date: string; sky: string; high: string; low: string;
             rain: string; wind: string; icon: SkyIcon | null; band: 0 | 1 | 2 | 3 }[];
     rain: string | null;
@@ -39,14 +42,17 @@ export interface LeadUpView {
 export function leadUpView(lu: LeadUp | null | undefined,
                            declared?: SpotReading | null,
                            /** (T819 item 7) the release's station names, so the gauge row names its station */
-                           names?: ReadonlyMap<string, string>): LeadUpView | null {
+                           names?: ReadonlyMap<string, string>,
+                           /** (T1982) the reader's units, as the visit's own table has them */
+                           units: Units = "metric"): LeadUpView | null {
   if (!lu) return null;
   const pending = leadUpPendingDays(lu);
   // "filled in afterwards" under the row a refresh filled; a week filled before `filledIn` existed: both, as it said
   const filled = (half: "weather" | "gauge") => (lu.filledIn ? !!lu.filledIn[half] : !!lu.backfilled);
   const weather = lu.weather ? {
-    days: lu.weather.map((d) => ({ label: leadUpWeatherSentence(d), ...leadUpWeatherCells(d) })),
-    rain: leadUpRainLine(lu.weather),
+    rows: leadUpRows(units),
+    days: lu.weather.map((d) => ({ label: leadUpWeatherSentence(d, units), ...leadUpWeatherCells(d, units) })),
+    rain: leadUpRainLine(lu.weather, units),
     source: filled("weather") ? LEAD_UP_WORDS.weatherFilledIn : LEAD_UP_WORDS.weatherSource,
     pending: pending.weather ? leadUpWeatherPending(pending.weather) : null,
   } : null;

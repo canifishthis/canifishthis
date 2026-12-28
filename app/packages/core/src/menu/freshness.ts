@@ -1,4 +1,6 @@
 /** How fresh each source is (the More tab's list), the regulations' lapse rule, and the forecasts' "when". */
+import { RULE_BOOK } from "../sourceNames";
+import { CREDITS } from "../sources.generated";
 import { agoWords } from "../freshness";
 import { localDate } from "../day";
 import { monthAbbr } from "../flow";
@@ -59,11 +61,27 @@ export function regsLapsed(validUntil: string | null | undefined, now: number): 
 
 /** The sentence a lapsed edition's Regulations page leads with; null while in force or with no stamp. */
 export const REGS_LAPSED_NOTE = (day: string) =>
-  `Out of date: these regulations were valid to ${day}. Check the current Synopsis and the Province's notices before ` +
+  `Out of date: these regulations were valid to ${day}. Check the current ${RULE_BOOK} and the Province's notices before ` +
   "you fish.";
 
 export function regsLapsedNote(validUntil: string | null | undefined, now: number): string | null {
   return regsLapsed(validUntil, now) ? REGS_LAPSED_NOTE(isoDayWords(validUntil)!) : null;
+}
+
+/** (T1652) the Rules map's own warning once the edition has lapsed: the page's fact, short enough to stand over a map */
+export const REGS_LAPSED_MAP = {
+  line: (day: string) => `Out of date: these rules were valid to ${day}.`,
+  link: "Check the Province's rules",
+  aloud: (line: string, link: string) => `${line} ${link}.`,
+} as const;
+/** `url`: the Province's fishing-regulations page, never the app's own copy of the ended book */
+export interface RegsLapsedMapVM { readonly line: string; readonly link: string; readonly aloud: string; readonly url: string }
+
+/** The map's warning; null while in force or with no stamp (`regsLapsed`, as the page's). */
+export function regsLapsedMap(validUntil: string | null | undefined, now: number): RegsLapsedMapVM | null {
+  if (!regsLapsed(validUntil, now)) return null;
+  const line = REGS_LAPSED_MAP.line(isoDayWords(validUntil)!), link = REGS_LAPSED_MAP.link;
+  return { line, link, aloud: REGS_LAPSED_MAP.aloud(line, link), url: CREDITS.synopsis.url };
 }
 
 /** The age in ms of an ISO day at `now` (from its start, UTC), or null when it is not one. */

@@ -1,6 +1,6 @@
 /** T51: what the "Days like your visit" strip draws (whole), and the hook: last fetched at once, fresh when online. */
-import { afterEach, describe, expect, it } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { spotOf, type LikeFetched, type LikeSources, type VisitSpot } from "@app/data/spots";
 import { likeVisitView, useLikeVisit, type LikeVisitView } from "./likeVisit";
 import type { Connectivity } from "./imagery";
@@ -34,7 +34,7 @@ const FETCHED: LikeFetched = {
 };
 
 describe("likeVisitView", () => {
-  it("draws the visit and five days whole: the tier order, the carried flow said, the closest day marked", () => {
+  it("draws the visit and five days whole: the tier order, a day with no flow forecast on the weather only, the closest day marked", () => {
     const v = likeVisitView(spot, FETCHED, false, NOW);
     expect([v.heading, v.intro, v.visit, v.age, v.note]).toEqual([
       "Days like your visit",
@@ -44,20 +44,18 @@ describe("likeVisitView", () => {
       "Forecast checked 2h ago.", null]);
     const ALL = ["Flow: the same", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
                  "Air temperature: the same", "Wind: the same"];
-    const CARRIED = "The app uses today's flow for this day. There is no river forecast for this day. The score for this day is less sure.";
+    const WEATHER = "No flow forecast for this day. The score uses weather only.";
     expect(v.days!.map((d) => [d.date, d.score, d.read, d.basis, d.best, d.reasons])).toEqual([
       ["2026-10-22", "100%", "Very similar", null, true, ALL],
-      // flow 25 points up and the air 6° down, each half-way to its span: 1 − 0.25×0.5 − 0.1×0.5 = 82.5 → 83
+      // flow 25 of 100 up and the air 6° down, each half-way to its span: 1 − 0.25×0.5 − 0.1×0.5 = 82.5 → 83
       ["2026-10-23", "83%", "Similar", null, false,
-        ["Flow: 25 points higher", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
+        ["Flow: More water for the time of year than on your visit", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
          "Air temperature: 6° cooler", "Wind: the same"]],
-      // no forecast reaches the 24th and 26th: today's reading carried forward, said, never "weather only"
-      ["2026-10-24", "100%", "Very similar", CARRIED, false, ALL],
+      // (T1989) no forecast reaches the 24th and 26th: the weather only, said; never today's flow again
+      ["2026-10-24", "100%", "Very similar", WEATHER, false, ALL.slice(1)],
       ["2026-10-25", "100%", "Very similar", null, false, ALL],
-      ["2026-10-26", "100%", "Very similar", CARRIED, false, ALL]]);
-    expect(v.days![2]!.why[0]).toBe(
-      "Flow: 6 in 10 days higher then, 6 in 10 days higher from today's reading. The same: 100% similar, 14% of the score.");
-    expect(v.days![2]!.why.at(-1)).toBe(CARRIED);
+      ["2026-10-26", "100%", "Very similar", WEATHER, false, ALL.slice(1)]]);
+    expect(v.days![2]!.why.slice(0, 2)).toEqual([WEATHER, "Flow: no flow forecast for this day. Not scored."]);
   });
 
   it("a station with no reading at all falls back to the weather only, said", () => {
@@ -77,7 +75,7 @@ describe("likeVisitView", () => {
       ["2026-10-22", "100%", null], ["2026-10-23", "83%", null], ["2026-10-24", "100%", null],
       ["2026-10-25", "100%", null], ["2026-10-26", "88%", "low-water model"]]);
     expect(v.days![4]!.why).toEqual([
-      "Flow: 6 in 10 days higher then, 8 in 10 days higher forecast by ELF. 25 points lower: 50% similar, 25% of the score.",
+      "Flow: less than 6 of 10 days then, less than 8 of 10 days forecast by ELF. Less water for the time of year than on your visit: 50% similar, 25% of the score.",
       "Rain in the 3 days before: 3 mm then, 3 mm forecast. The same: 100% similar, 25% of the score.",
       "Cloud: 40% then, 40% forecast at 09:00. The same: 100% similar, 15% of the score.",
       "Pressure: 1014 hPa then, 1014 hPa forecast at 09:00. The same: 100% similar, 15% of the score.",
@@ -91,7 +89,7 @@ describe("likeVisitView", () => {
     // fetched yesterday: yesterday's reading and its +1 forecast, which is today's value
     const stale: LikeFetched = { ...FETCHED, flow: { "2026-10-21": 0.42, "2026-10-22": 0.42 }, flowNow: "2026-10-21" };
     expect(likeVisitView(spot, stale, true, NOW).days![0]!.why[0])
-      .toBe("Flow: 6 in 10 days higher then, 6 in 10 days higher forecast. The same: 100% similar, 25% of the score.");
+      .toBe("Flow: less than 6 of 10 days then, less than 6 of 10 days forecast. The same: 100% similar, 25% of the score.");
   });
 
   it("a visit with nothing recorded says so, and draws no days", () => {
@@ -141,6 +139,23 @@ describe("useLikeVisit", () => {
     await act(async () => { tell(true); });
     await settle();
     expect(container.textContent).toBe("Forecast checked just now.|94%");
+  });
+
+  it("(T1701) left open past midnight: the days are named for the new day, and the forecast is asked for again", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(NOW);
+      let asked = 0;
+      const store = { read: () => null, write: () => {} };
+      const sources: LikeSources = { weather: { ahead: async () => { asked++; return FETCHED.weather; } } };
+      const { result } = renderHook(() => useLikeVisit(spot, sources, store));
+      await settle();
+      expect([result.current!.days![0]!.top, result.current!.days![0]!.date, asked]).toEqual(["Today", "2026-10-22", 1]);
+      vi.setSystemTime(NOW + 86_400_000);
+      await act(async () => { vi.advanceTimersByTime(60_000); });
+      await settle();
+      expect([result.current!.days![0]!.top, result.current!.days![0]!.date, asked]).toEqual(["Today", "2026-10-23", 2]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("offline: the last fetched, at once, and says offline with its age", async () => {

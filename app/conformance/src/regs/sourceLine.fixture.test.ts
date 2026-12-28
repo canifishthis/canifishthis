@@ -77,20 +77,22 @@ function drawnPerBlock(page: RegsPage): Record<string, number[]> {
   return out;
 }
 
-/** The base branch's pages per block (feat/T991-sources-per-tab 40b90ba94, `citedPerBlock` run there over the fixture release). */
+/** The base branch’s pages per block (feat/T991-sources-per-tab 40b90ba94, `citedPerBlock` run there over the fixture release).
+ *  (T1971) The Possession sheet has one line more before its Source line: its index is 7, its pages are the same.
+ *  (T1179) The December 2026 book: the bait and method rules run on to p.9, the licence duties are on p.7. */
 const PINNED: Record<string, Record<string, number[]>> = {
-  glenn_501: { "gear": [8, 34, 36], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  glenn_615: { "gear": [8, 34, 36], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  klwa_1010: { "gear": [8], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  klwa_1012: { "gear": [8], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  vedder_1010: { "gear": [8, 21, 22], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [21], "trout": [] },
-  vedder_515: { "gear": [8, 21, 22], "ways": [22], "reference": [8, 10], "sheet:pos:pos#6": [21], "trout": [] },
+  glenn_501: { "gear": [8, 34, 36], "ways": [8, 9], "reference": [8, 9, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  glenn_615: { "gear": [8, 34, 36], "ways": [8, 9], "reference": [8, 9, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  klwa_1010: { "gear": [8, 9], "ways": [8, 9], "reference": [8, 9, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  klwa_1012: { "gear": [8, 9], "ways": [8, 9], "reference": [8, 9, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  vedder_1010: { "gear": [8, 9, 21, 22], "ways": [8, 9], "reference": [8, 9, 10], "sheet:pos:pos#7": [21], "trout": [] },
+  vedder_515: { "gear": [8, 21, 22], "ways": [22], "reference": [8, 9, 10], "sheet:pos:pos#7": [21], "trout": [] },
   vedder_615: { "banner:0": [22] },
-  x15p2_1010: { "gear": [8, 21, 23], "ways": [8], "boats": [23], "reference": [8, 10], "sheet:pos:pos#6": [21], "trout": [] },
+  x15p2_1010: { "gear": [8, 9, 21, 23], "ways": [8, 9], "boats": [23], "reference": [8, 9, 10], "sheet:pos:pos#7": [21], "trout": [] },
   x31p_1010: {  },
   // (T1096, c0de1fa52) a way's Source line cites every rule behind what it prints: Bennett Lake's "Set lines" way prints
   // Region 6's set-lining lines (z6:set_lining r1-r3, printed p.49) beside the province's (p.8)
-  x35p_1010: { "gear": [8], "ways": [8, 49], "reference": [8, 10], "sheet:pos:pos#6": [49], "trout": [] },
+  x35p_1010: { "gear": [8, 9], "ways": [8, 9, 49], "reference": [8, 9, 10], "sheet:pos:pos#7": [49], "trout": [] },
 };
 
 /**
@@ -104,8 +106,8 @@ const PINNED: Record<string, Record<string, number[]>> = {
 const ROW_PAGES: Record<string, Record<string, number[]>> = {
   klwa_1010: { "sheet:tf:CT#9": [37, 34, 34], "sheet:tf:DV#9": [37, 37, 34], "sheet:tf:EB#8": [37, 34], "sheet:tf:GB#8": [37, 34], "sheet:tf:LT#8": [37, 34], "sheet:tf:RB#9": [37, 34, 34] },
   klwa_1012: { "sheet:tf:CT#9": [37, 34, 34], "sheet:tf:DV#9": [37, 37, 34], "sheet:tf:EB#8": [37, 34], "sheet:tf:GB#8": [37, 34], "sheet:tf:LT#8": [37, 34], "sheet:tf:RB#9": [37, 34, 34] },
-  vedder_1010: { "sheet:tf:CT#12": [21, 21, 21, 21, 21, 21], "sheet:tf:DV#13": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#12": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#12": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#13": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#10": [22, 21, 21, 21], "sheet:tf:ST#15": [21, 21, 6, 21, 6, 21, 21, 21, 21] },
-  vedder_515: { "sheet:tf:CT#7": [22, 21, 21], "sheet:tf:DV#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#7": [22, 21, 21], "sheet:tf:ST#14": [21, 21, 6, 21, 6, 21, 21, 21, 21] },
+  vedder_1010: { "sheet:tf:CT#12": [21, 21, 21, 21, 21, 21], "sheet:tf:DV#13": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#12": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#12": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#13": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#10": [22, 21, 21, 21], "sheet:tf:ST#15": [21, 21, 7, 21, 7, 21, 21, 21, 21] },
+  vedder_515: { "sheet:tf:CT#7": [22, 21, 21], "sheet:tf:DV#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#11": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#12": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#7": [22, 21, 21], "sheet:tf:ST#14": [21, 21, 7, 21, 7, 21, 21, 21, 21] },
   x15p2_1010: { "sheet:tf:CT#10": [21, 21, 21, 21, 21, 21], "sheet:tf:DV#11": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:EB#10": [21, 21, 21, 21, 21, 21], "sheet:tf:GB#10": [21, 21, 21, 21, 21, 21], "sheet:tf:LT#11": [21, 21, 21, 21, 21, 21, 21], "sheet:tf:RB#9": [21, 21, 21, 21, 21], "sheet:tf:ST#8": [23, 21] },
   x35p_1010: { "sheet:tf:CT#9": [49, 49, 49], "sheet:tf:DV#10": [49, 49, 49, 49], "sheet:tf:EB#9": [49, 49, 49], "sheet:tf:GB#9": [49, 49, 49], "sheet:tf:LT#12": [50, 50, 49, 49, 50, 50], "sheet:tf:RB#9": [49, 49, 49] },
 };

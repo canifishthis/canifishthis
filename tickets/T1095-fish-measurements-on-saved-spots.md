@@ -9,8 +9,8 @@ Status: OPEN.
 Release: future
 Affects: mobile app
 
-Source: in-app report `0a9136aec3e19ab9` (staging worker, kind "feature"), 2026-11-24 19:32Z, verbatim: "Add a field
-for fish measurements in locations. Make it so you can add multiple per location and edit even when you revisit."
+Source: in-app report `0a9136aec3e19ab9` (staging worker, kind "feature"), 2026-11-24 19:32Z, in short: a place to
+record fish measurements on a saved location, several per location, editable on a later visit.
 Read by `pipeline reports`, planning chat 2026-11-24 22:20 MST. Owner 2026-11-24 22:35 (multiple choice): sent by "A tester"; when:
 "0.10, pictures first". Related: saved spots (T603, T674), T714 (share a saved spot).
 

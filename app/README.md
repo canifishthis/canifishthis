@@ -27,7 +27,9 @@ layout wants to duplicate logic, the logic is in the wrong place.
 Where the platforms really differ, the difference is a FILE, never a branch: `foo.web.ts` + `foo.native.ts` typed by one
 `foo.d.ts`; callers import `./foo` and the bundler picks (vitest runs the `.web` half). A one-value difference may stay
 inline (`Platform.select`). `pnpm platform` (`tools/check-platform.mjs`) refuses an incomplete pair, a DOM API in shared
-code, and `Platform.OS` / `typeof window` outside its allow-list.
+code, and `Platform.OS` / `typeof window` outside its allow-list. `pnpm pair-types` (`tools/check-pair-types.mjs`) holds both
+files to the types of their `foo.d.ts`. The modules' own Kotlin and Swift are compiled by `tools/phone-code.sh`, on GitHub
+when they change.
 
 ## Commands (run in `app/`)
 

@@ -254,6 +254,16 @@ describe("the spots store and its photos (S1)", () => {
     expect(r).toEqual(["photos/s1-1.jpg"]);
   });
 
+  it("(T1658) a change made in place (`patch`, a visit's edit) that drops a photo deletes that photo too", async () => {
+    const fs = memFs(), { r, photos } = removed();
+    const store = openSpotsWith(fs, "s.json", Date.now, photos);
+    await store.put(spot("s1", ["photos/s1-1.jpg", "photos/s1-2.jpg"]));
+    await store.patch("s1", (s) => ({ ...s, title: "same photos" }));
+    expect(r).toEqual([]);
+    await store.patch("s1", () => spot("s1", ["photos/s1-2.jpg"]));
+    expect(r).toEqual(["photos/s1-1.jpg"]);
+  });
+
   it("a save that fails deletes nothing", async () => {
     const fs = memFs(), { r, photos } = removed();
     const store = openSpotsWith(fs, "s.json", Date.now, photos);

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { mainStem, ACCESS_CLUSTER_PROPERTIES, type AccessPoint } from "@app/core";
 import { encodeTile, type FixtureFeature } from "./mvt.fixture";
-import { ACCESS_CLUSTER, INFO_ACCESS_SCALE, INFO_NAME_TEXT, INFO_NAMES_FROM, INFO_NUMBER_SCALE, EMPTY_INFO, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData, infoData, infoLayers,
+import { ACCESS_CLUSTER, INFO_ACCESS_SIZE, INFO_NAME_TEXT, INFO_NAMES_FROM, INFO_NUMBER_SCALE, EMPTY_INFO, INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData, infoData, infoLayers,
          infoSections, type InfoMapProp } from "./info-marks";
 import { reachKeyColours, infoMarkColours } from "./info-colours";
 import { newTraceCache, project, readSections, type TileSource } from "./trace-geometry";
@@ -93,7 +93,7 @@ describe("the access marks (M2)", () => {
     expect(accessData(POINTS).features).toHaveLength(2);
     expect(accessData(null)).toEqual(EMPTY_INFO);
     expect(accessData([])).toEqual(EMPTY_INFO);
-    expect(ACCESS_CLUSTER).toEqual({ cluster: true, clusterRadius: 30, clusterMaxZoom: 16, clusterProperties: ACCESS_CLUSTER_PROPERTIES });
+    expect(ACCESS_CLUSTER).toEqual({ cluster: true, clusterRadius: 36, clusterMaxZoom: 16, clusterProperties: ACCESS_CLUSTER_PROPERTIES });
   });
 });
 
@@ -146,11 +146,14 @@ describe("(T1332, owner's C) a tap on a cluster", () => {
 describe("(T1536 A tuned, owner 2026-12-11) the Facts small map's marks", () => {
   const L = infoLayers("light");
   const layer = (id: string) => [...L.numbers, ...L.access].find((l) => l.id === id)!;
-  it("the river numbers 1.2 times their first size (1.5 was too big); the lake icons twice theirs (they were too small)", () => {
-    expect([INFO_NUMBER_SCALE, INFO_ACCESS_SCALE]).toEqual([1.2, 2]);
+  it("the river numbers 1.2 times their first size (1.5 was too big)", () => {
+    expect(INFO_NUMBER_SCALE).toBe(1.2);
     expect([layer("t1332-info-number-dot").paint["circle-radius"], layer("t1332-info-number-cluster").paint["circle-radius"]]).toEqual([13, 19]);
     expect(layer("t1332-info-number-text").layout!["text-size"]).toBe(16);
-    expect([layer("t1332-info-access-dot").layout!["icon-size"], layer("t1332-info-access-cluster").layout!["icon-size"]]).toEqual([2, 2]);
+  });
+  it("(T1744) the lake icons, alone and grouped, grow with the zoom: small on a long lake far out, large on a small lake close in", () => {
+    expect(INFO_ACCESS_SIZE).toEqual(["interpolate", ["linear"], ["zoom"], 7, 0.9, 10, 1.1, 13, 1.6]);
+    expect([layer("t1332-info-access-dot").layout!["icon-size"], layer("t1332-info-access-cluster").layout!["icon-size"]]).toEqual([INFO_ACCESS_SIZE, INFO_ACCESS_SIZE]);
   });
   it("each number is named beside it from zoom 13, ink on a thick paper halo, never under 12 px", () => {
     const name = layer("t1536-info-number-name");

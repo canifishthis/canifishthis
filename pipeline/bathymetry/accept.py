@@ -25,11 +25,10 @@ from typing import Dict, List, Optional, Sequence
 
 
 #: the proposal sets this command accepts from: (the domain, its proposals file under `GENERATED.<domain>`, its frozen
-#: file `CURATED.<domain>.<key>`). `contours` and `stocking` are built on "Access Only" records (owner says OGL,
-#: unconfirmed: T634); their rows carry the licence flag through.
+#: file `CURATED.<domain>.<key>`). `contours` is built on "Access Only" records (owner says OGL,
+#: unconfirmed: T634); its rows carry the licence flag through.
 SETS = {"charts": ("bathymetry", "proposals.json", "matches"),
-        "contours": ("bathymetry", "contour_proposals.json", "contour_matches"),
-        "stocking": ("stocking", "proposals.json", "matches")}
+        "contours": ("bathymetry", "contour_proposals.json", "contour_matches")}
 
 
 def frozen_path(which: str = "charts") -> Path:
@@ -96,7 +95,7 @@ def accept(frozen: dict, proposals: Sequence[dict], ids: Sequence[str], *, by: s
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="accept chart -> lake proposals into the frozen file (owner only)")
     ap.add_argument("--by", required=True)
-    ap.add_argument("--set", default="charts", choices=sorted(SETS), help="which proposals: charts | contours | stocking")
+    ap.add_argument("--set", default="charts", choices=sorted(SETS), help="which proposals: charts | contours")
     ap.add_argument("--ids", nargs="*", default=[])
     ap.add_argument("--rule", help="accept every proposal with this rule …")
     ap.add_argument("--evidence", help="… and this name evidence (equal, word_order, variant, contains)")

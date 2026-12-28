@@ -3,7 +3,7 @@
  * The hook itself is mounted in layout.render.test.tsx.
  */
 import { describe, expect, it } from "vitest";
-import { LAYOUT_BREAKPOINTS, layoutClassFor } from "./index";
+import { LAYOUT_BREAKPOINTS, layoutClassFor, lowWindow, twoSides } from "./index";
 
 describe("layoutClassFor (T45)", () => {
   it("phone below the tablet breakpoint, tablet below the desktop one, desktop from it", () => {
@@ -19,5 +19,15 @@ describe("layoutClassFor (T45)", () => {
 
   it("no width (not measured yet, a test with no provider) is a phone: the design, never a guess at a wide screen", () => {
     expect([null, undefined, 0, Number.NaN].map((w) => layoutClassFor(w))).toEqual(["phone", "phone", "phone", "phone"]);
+  });
+
+  it("(T1687) a phone browser held sideways is a low window; an upright one and one not measured yet are not", () => {
+    expect([360, 390, 430, 479, 480, 568, 0].map(lowWindow)).toEqual([true, true, true, true, false, false, false]);
+  });
+
+  it("(T2024) two sides from 900 wide, and from 640 where the window is wider than tall; not again inside a pane, nor in a window not measured", () => {
+    expect([[900, 1400], [1024, 500], [820, 500], [740, 360], [640, 639], [639, 360], [640, 640], [820, 1180], [390, 844], [820, 0]].map(([w, h]) => twoSides(w!, h!)))
+      .toEqual(["wide", "wide", "sideways", "sideways", "sideways", null, null, null, null, null]);
+    expect(twoSides(846, 625, true)).toBe(null);
   });
 });

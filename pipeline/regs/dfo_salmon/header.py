@@ -35,9 +35,9 @@ FORMAT = "dfo-header/3"     # T358: a note's length is `lengths` (LengthBand), w
 _SP = {"chinook": "CH", "coho": "CO", "sockeye": "SK", "pink": "PK", "chum": "CM"}
 _MONTHS = {m.lower(): i for i, m in enumerate(calendar_spec.MONTHS, 1)}
 _RE_STOP = re.compile(r"<h[1-6][^>]*>\s*(?:Related links|Salmon limits, openings and closures)|<(?:p|li)[^>]*>\s*(?:This table refers to"
-                      r"|Unless otherwise stated in the table|There is no fishing for salmon in [^<]* except for the opportunities)", re.I)
+                      r"|Unless otherwise stated in the table|There is no fishing for salmon in [^<]* except for the opportunities(?![^<]*\bIn addition:\s*<))", re.I)
 _DATE = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})"
-_RE_LEADIN = re.compile(r"\s*You must be aware of these [^:]*:\s*$", re.I)
+_RE_LEADIN = re.compile(r"\s*(?:You must be aware of these [^:]*:|There is no fishing for salmon in .*\bIn addition:)\s*$", re.I)
 _RE_MUS = re.compile(r"Management Units \d", re.I)
 _RE_WINDOW = re.compile(rf"\bfrom\s+{_DATE}\s+(?:to|-|–)\s+{_DATE}", re.I)
 

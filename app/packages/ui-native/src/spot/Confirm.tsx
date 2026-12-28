@@ -13,10 +13,12 @@ import { toneColour } from "../tone";
  * A destructive or lossy step, asked before it happens. `draft`: leaving a spot being added that holds what the reader
  * put in (SpotCapture — a back or Cancel), in `DRAFT_WORDS`.
  */
-export function Confirm({ palette, kind, onCancel, onConfirm, onSaveInstead }: {
+export function Confirm({ palette, kind, onCancel, onConfirm, onSaveInstead, saving = false }: {
   /** (T294) `visit`: remove one visit (T1317 E: the last one too, the spot stays). `skip`: "Skip: spot only" with a visit typed in */
   palette: Palette; kind: "delete" | "discard" | "draft" | "visit" | "skip";
   onCancel: () => void; onConfirm: () => void; onSaveInstead?: () => void;
+  /** the save is running already, or waits for a photo */
+  saving?: boolean;
 }) {
   if (kind === "draft")
     return (
@@ -52,7 +54,7 @@ export function Confirm({ palette, kind, onCancel, onConfirm, onSaveInstead }: {
             identically-named buttons on one screen is how somebody presses the wrong one.
             This one saves AND leaves, so it says so. */}
         {onSaveInstead && (
-          <Button palette={palette} label={SPOT_CONFIRM_WORDS.saveAndClose} onPress={onSaveInstead} />
+          <Button palette={palette} label={SPOT_CONFIRM_WORDS.saveAndClose} onPress={onSaveInstead} busy={saving} />
         )}
         <Button palette={palette} kind={del ? "danger" : "solid"}
                 label={w.go} onPress={onConfirm} />

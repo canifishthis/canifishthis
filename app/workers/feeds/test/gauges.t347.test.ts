@@ -1,6 +1,6 @@
 // T347 (owner 2026-11-02): the Forecast Centre issues on working days only, so a run is current to the next working
-// day's issue plus the grace — the port of pipeline/gauges/feed/change.py `due_by` / `bc_holidays`, held to the same
-// cases as test_forecast_change.py and to the holiday list the pipeline emits for the app (gauge-policy.generated.ts).
+// day's issue plus the grace — `dueBy` / `bcHolidays`, held to
+// the holiday list the pipeline emits for the app (gauge-policy.generated.ts).
 import { describe, expect, it } from "vitest";
 import { FORECAST_HOLIDAYS } from "../../../packages/core/src/gauge-policy.generated";
 import { bcHolidays, dueBy, stale } from "../src/gauges/change";

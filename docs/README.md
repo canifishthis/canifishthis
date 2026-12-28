@@ -11,6 +11,7 @@ skip them. Tickets are in `../tickets/` (`../tickets/README.md`). Rules for work
 | `runbooks/release.md` | the release command's flags |
 | `runbooks/release-gates-explained.md` | why a release stopped: every gate, in plain words |
 | `runbooks/annual-synopsis.md` | a new synopsis book: from the PDF to a staging release |
+| `runbooks/refresh-sources.md` | get newer source files, pin them, and keep their storage small |
 | `runbooks/secrets.md` | what the secrets are, where they live, how to replace them (names and places only) |
 | `release/PRODUCTION.md` | production releases: the site, the data bucket, the feeds worker, the Play app |
 

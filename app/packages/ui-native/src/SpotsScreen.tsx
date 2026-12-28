@@ -18,7 +18,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { SPOTS_MENU } from "@app/core";
 import type { PhotoStore } from "@app/data/spots";
-import type { FolderBook, FolderPageVM, SpotsMenuVM } from "@app/ui";
+import type { FolderBook, FolderPageVM, PlacedSpotsVM, SpotsMenuVM } from "@app/ui";
 import { Icon } from "./icons";
 import { TYPE } from "./type";
 import { SectionHead } from "./SectionHead";
@@ -29,9 +29,10 @@ import { arrowFocusProps } from "./arrowFocus";
 import { SpotRow } from "./SpotRow";
 import { FolderPage } from "./spot/FolderPage";
 import { FolderPick } from "./spot/FolderPick";
+import { PlacedPage } from "./spot/PlacedPage";
 import { FolderNameForm, FolderRowView } from "./spot/FolderParts";
 
-export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, photoStore, backupLine, contact, onReport, book, page }: {
+export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, photoStore, backupLine, contact, onReport, book, page, placed, onLeavePlaced }: {
   /** (T901) the web notice's "Join the test": the contact address, or the Report form */
   contact?: string | null; onReport?: (ask: string) => void;
   palette: Palette; vm: SpotsMenuVM;
@@ -48,7 +49,15 @@ export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, ref
   backupLine?: string | null;
   /** (T1334) the folders' book and the open folder's page (`folderPage`); absent: a plain list, no folders */
   book?: FolderBook | null; page?: FolderPageVM | null;
+  /** (T1838) the spots at one place a map mark stands for, and back from them to the list; absent or null: the list or a folder */
+  placed?: PlacedSpotsVM | null; onLeavePlaced?: () => void;
 }) {
+  if (placed && onLeavePlaced)
+    return (
+      <View testID="spots-screen" style={{ flex: 1, backgroundColor: palette.card }}>
+        <PlacedPage palette={palette} page={placed} onBack={onLeavePlaced} onOpen={onOpen} onShow={onShow} photoStore={photoStore} />
+      </View>
+    );
   return <SpotsBody palette={palette} vm={vm} onOpen={onOpen} onShow={onShow} onAdd={onAdd} onRefresh={onRefresh} refreshing={refreshing}
                     photoStore={photoStore} backupLine={backupLine} book={book ?? null} page={page ?? null} />;
 }

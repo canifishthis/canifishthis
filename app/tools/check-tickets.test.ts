@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { repoData } from "../conformance/src/repoData";
 // A plain .mjs gate (it runs under node as `pnpm tickets`), imported for its functions.
-import { CLOSED, LEGACY_RESTART, RESTART_DIR, RESTART_MAX, RUNBOOK_MAKES, START_HERE_MAX, LEFT_CELL_MAX, AFFECTS, RELEASES, checkDocs, checkLedger, citedPaths, idOfFile, ledgerRows, readDocs, readRepo, ruleIds, runbookPaths, statusKeyword } from "./check-tickets.mjs";
+import { CLOSED, LEGACY_RESTART, RESTART_DIR, RESTART_MAX, RUNBOOK_MAKES, START_HERE_MAX, LEFT_CELL_MAX, AFFECTS, RELEASES, checkDocs, checkLedger, citedPaths, idOfFile, ledgerRows, quotedReports, readDocs, readRepo, ruleIds, runbookPaths, statusKeyword } from "./check-tickets.mjs";
 import { LEDGER_POINTER, ROW_HEADER, ROW_SEP, ledgerViews, readWorkTree, setRow, stripRow, ticketRow } from "./ledger.mjs";
 
 type Legacy = { readme: string; doneLedger: string | null; retired: string[] };
@@ -511,6 +511,24 @@ describe("T628 the docs guard covers the runbooks", () => {
 // (T1493) Commit subjects past Node's 1 MiB default buffer: CI's ledger job died with `spawnSync git ENOBUFS` on
 // #730's merge group (2026-12-09, main at 1,046,341 bytes of subjects). A throwaway repo with one 1.2 MB subject must
 // still read; without readRepo's maxBuffer this throws ENOBUFS (checked by hand before the fix landed).
+describe("a user's report is never quoted (T1830)", () => {
+  // made-up words and ids
+  const REPORT = 'Source: production report `0123456789abcdef` (2026-01-02, bug)';
+  const told = (after: string) => `T84: quotes a user's report (after "${after}"): give the report id and a short summary in our words, never the user's (T1830; the repo is public)`;
+  it("a quote after a report's id, or after a tester's \"verbatim\", fails; through the ledger too", () => {
+    expect(quotedReports("T84", `${REPORT}: "these are five made up words".`)).toEqual([told("report `0123456789abcdef")]);
+    expect(quotedReports("T84", `${REPORT}, at "A Place". Verbatim: "these are five\nmade up words".`)).toEqual([told("report `0123456789abcdef")]);
+    expect(quotedReports("T84", 'Tester, verbatim: “these are five made up words”.')).toEqual([told("Tester, verbatim")]);
+    expect(checkLedger(withTicket(noGit, "T84", (t) => `${t}\n${REPORT}: "these are five made up words".\n`))).toEqual([told("report `0123456789abcdef")]);
+  });
+  it("a summary, a word of the screen, a crash install and the owner's own words pass", () => {
+    for (const text of [`${REPORT}: the list is cut off.`, `${REPORT}: "Done" does nothing.`, `${REPORT}. Owner: "these are five made up words".`,
+      `${REPORT}: the list is cut off.\n\nThe page says: "these are five made up words".`,
+      'Source: owner problem report 0123456789abcdef: "these are five made up words".',
+      'Source: crash report, install `0123456789abcdef`: "these are five made up words".']) expect(quotedReports("T84", text), text).toEqual([]);
+  });
+});
+
 describe("readRepo reads commit subjects past 1 MiB (T1493)", () => {
   it("a repo whose subjects pass 1 MiB is read, every subject whole", async () => {
     const { execFileSync } = await import("node:child_process");

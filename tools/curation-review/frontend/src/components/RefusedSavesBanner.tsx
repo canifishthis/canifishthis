@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { current, drop, subscribe, supersededBy, type Refusal } from "../refusals";
+import { current, drop, subscribe, itemsOf, supersededBy, type Refusal } from "../refusals";
 import { Notice } from "./NoticeStack";
 import { failed } from "../failures";
 
@@ -24,7 +24,8 @@ export function RefusedSavesBanner() {
   const [since, setSince] = useState<Record<string, ReturnType<typeof supersededBy>>>({});
   useEffect(() => {
     let live = true;
-    Promise.all(list.map((r) => api.marksOn(r.target, r.scope).then((ms) => [r.key, supersededBy(r, ms)] as const)))
+    // a batch names no one item, so no one saved mark takes its place
+    Promise.all(list.filter((r) => !r.mark.targets?.length).map((r) => api.marksOn(r.target, r.scope).then((ms) => [r.key, supersededBy(r, ms)] as const)))
       .then((got) => { if (live) setSince(Object.fromEntries(got)); })
       .catch(failed("the saved marks of the refused items"));
     return () => { live = false; };
@@ -48,7 +49,7 @@ export function RefusedSavesBanner() {
       <ul>
         {list.map((r) => (
           <li key={r.key} data-testid="refused-save" style={{ marginBottom: 4 }}>
-            <code>{r.scope}</code> <code>{r.target}</code>{r.mark.rule_id ? ` / ${r.mark.rule_id}` : ""}
+            <code>{r.scope}</code> <code>{itemsOf(r)}</code>{r.mark.rule_id ? ` / ${r.mark.rule_id}` : ""}
             <span style={{ opacity: 0.8 }}> · {new Date(r.at).toLocaleString()}</span>
             <div>{r.reasons.join(" · ")}</div>
             {since[r.key] && <div data-testid="refused-superseded" style={{ fontWeight: 700 }}>
@@ -66,7 +67,7 @@ export function RefusedSavesBanner() {
             </>}
             <button className={`btn${since[r.key] ? " primary" : ""}`} style={{ padding: "0 8px" }}
               data-testid="refused-drop" title="drop it from this list (you will redo it yourself)"
-              onClick={() => { if (window.confirm(`Drop the refused save of ${r.target}? It is not saved.`)) drop(r.key); }}>
+              onClick={() => { if (window.confirm(`Drop the refused save of ${itemsOf(r)}? It is not saved.`)) drop(r.key); }}>
               drop</button>
             {asN?.key === r.key && (
               <div style={{ marginTop: 4 }} data-testid="refused-as-n">

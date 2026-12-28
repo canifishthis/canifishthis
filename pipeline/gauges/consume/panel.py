@@ -540,8 +540,8 @@ def answering(target_area: float | None, contributions: list[Contribution],
               own_share: float = OWN_LEAD_SHARE) -> tuple[dict, frozenset[int]]:
     """THE APP'S ANSWER, IN PYTHON (T125 item 7): `answering` in app/packages/core/src/trust.ts, line for line — a
     panel plus today's readings -> `{"ok": True, "value": {percentile 0-1, plus_minus, trust, spread, donors,
-    shares}}` or `{"ok": False, "why": "no-station" | "no-record" | "too-uncertain"}`, and the contributions that
-    STOOD BACK (reserve members dropped, lowest weight first, while the answer is too uncertain and a core member
+    shares}}` or `{"ok": False, "why": "no-station" | "no-record" | "too-uncertain" | "poor-match"}`, and the
+    contributions that STOOD BACK (reserve members dropped, lowest weight first, while there is no answer and a core member
     reports). `shares` (extra to the app's `Estimate`) is each kept contribution's share of the answer, by index.
 
     The one combine every evaluation script imports (the app-data evaluation scripts, cut in T1081); app/tools/one-formula.test.ts
@@ -563,7 +563,7 @@ def answering(target_area: float | None, contributions: list[Contribution],
     answer = _combine_votes(votes, own_share)
     if not any(not v["reserve"] for v in votes):
         return answer, frozenset(stood)
-    while not answer["ok"] and answer["why"] == "too-uncertain":
+    while not answer["ok"] and answer["why"] in ("too-uncertain", "poor-match"):
         drop = -1
         for i, v in enumerate(votes):
             if v["reserve"] and (drop < 0 or v["w"] <= votes[drop]["w"]):
@@ -588,7 +588,7 @@ def _combine_votes(votes: list[dict], own_share: float = OWN_LEAD_SHARE) -> dict
     if not votes:
         return {"ok": False, "why": "no-record"}
     if sum(v["w"] for v in votes) < MIN_TOTAL_WEIGHT:
-        return {"ok": False, "why": "too-uncertain"}
+        return {"ok": False, "why": "poor-match"}
     # (T296) a vote through a lake counts for little while one with no lake on its path reports — AFTER the floor, which
     # asks how much the panel knows; this only says who among them is heard
     ws, leads = lake_damped([v["w"] for v in votes], [v.get("lake", False) for v in votes],
@@ -603,7 +603,7 @@ def _combine_votes(votes: list[dict], own_share: float = OWN_LEAD_SHARE) -> dict
     measured = any(v["same"] for v in votes) or leader is not None
     lo, hi = interval(value)
     if not measured and hi - lo > MAX_USEFUL_SPREAD:
-        return {"ok": False, "why": "too-uncertain"}
+        return {"ok": False, "why": "poor-match" if plus_minus >= spread * 100 / 2 else "too-uncertain"}
     return {"ok": True, "value": value}
 
 

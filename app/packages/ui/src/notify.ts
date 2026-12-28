@@ -17,21 +17,37 @@
  * by the system dialog's answer. Without a token our server cannot wake the phone: the app still finds new data itself
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
-import { createElement, useCallback, useContext, useEffect, useMemo, useState, createContext, type ReactNode } from "react";
-import { findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
-         type GaugeAlertRule } from "@app/core";
+import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
+import { NOTIFY_WORDS, environmentError, gaugeSearch, hasRecord, now as coreNow, normalRangeOf, readingCurrentNow, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
+         type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
-  dismissRefused, notifyActive, putRule as put, removeRule as drop, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
-  setRuleLines, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
+  dismissRefused, notifyActive, putRule as put, putStockAlert, removeRule as drop, removeStockAlert, setStockAlertOn, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
+  setRuleLines, setUpdateReady as setReady, type NotifyKind, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
 } from "@app/data";
-import { useSeries } from "./hooks/gauge";
+import { cardParameters } from "./answers";
+import { stationReading, useSeries, useStationReading } from "./hooks/gauge";
 import { useAsync, type Async } from "./async";
+import { useFeedVersion } from "./feedVersion";
 
-export type NotifyPermission = "granted" | "denied" | "undetermined";
+/** (T1764) `asks`: not allowed now, and the phone asks when something is turned on. Android 13+ answers so before it was ever
+ *  asked, after one refusal, and when notifications were turned off in its settings: it does not tell these apart. */
+export type NotifyPermission = "granted" | "denied" | "undetermined" | "asks";
+
+/** The phone's own answer (expo-notifications') as the app's. (T1764) Android says "denied" on a new install too, so a "denied"
+ *  that can still ask is `asks`; an iPhone says "undetermined" there, and never "denied" with a question left. */
+export const notifyPermissionOf = (p: { readonly status: string; readonly canAskAgain?: boolean }): NotifyPermission =>
+  (p.status === "granted" ? "granted" : p.status !== "denied" ? "undetermined" : p.canAskAgain ? "asks" : "denied");
+
+/** (T1764) What a screen says of it. Notifications on and none may come: the phone blocks them (its settings, or a refusal).
+ *  Off: nothing was turned on yet, and the phone asks when something is. */
+export const permissionShown = (p: NotifyPermission | null, on: boolean): Exclude<NotifyPermission, "asks"> | null =>
+  (p !== "asks" ? p : on ? "denied" : "undetermined");
 
 export interface NotifyPlatform {
   /** what the phone allows now (no dialog) */
   permission(): Promise<NotifyPermission>;
+  /** (T2041) the kinds turned off in the phone's settings, one by one (Android's channels); absent: the phone has no such switch */
+  kindsOff?(): Promise<readonly NotifyKind[]>;
   /** the system's dialog; resolves what was answered */
   ask(): Promise<NotifyPermission>;
   /** the phone's settings page for this app */
@@ -73,17 +89,26 @@ export const pushWanted = (state: NotifyState, permission: NotifyPermission | nu
 interface PermissionSource {
   get(): NotifyPermission | null;
   set(p: NotifyPermission): void;
+  /** (T2041) the kinds turned off in the phone's settings, as last read */
+  kindsOff(): readonly NotifyKind[];
   /** asks the phone again (no dialog) and keeps the answer; a failed read throws (the caller reports it) */
   read(): Promise<NotifyPermission>;
   subscribe(on: () => void): () => void;
 }
 function permissionSource(platform: NotifyPlatform): PermissionSource {
   let p: NotifyPermission | null = null;
+  let off: readonly NotifyKind[] = [];
   const subs = new Set<() => void>();
-  const set = (n: NotifyPermission) => { if (n === p) return; p = n; for (const f of [...subs]) f(); };
+  const keep = (n: NotifyPermission, k: readonly NotifyKind[]) => {
+    if (n === p && k.join() === off.join()) return;
+    p = n; off = k;
+    for (const f of [...subs]) f();
+  };
+  /** a failed read is reported and leaves what was known: the permission is not lost with it */
+  const readOff = async () => { try { return await platform.kindsOff?.() ?? []; } catch (e) { reportFailure(e); return off; } };
   return {
-    get: () => p, set,
-    read: async () => { const n = await platform.permission(); set(n); return n; },
+    get: () => p, set: (n) => keep(n, off), kindsOff: () => off,
+    read: async () => { const [n, k] = await Promise.all([platform.permission(), readOff()]); keep(n, k); return n; },
     subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
   };
 }
@@ -134,7 +159,9 @@ export function NotifyRoot({ controls, children }: { controls: NotifyControls | 
 export interface NotificationsVM {
   readonly state: NotifyState;
   /** null while it is read */
-  readonly permission: NotifyPermission | null;
+  readonly permission: ReturnType<typeof permissionShown>;
+  /** (T2041) the kinds the phone shows none of, while notifications are on and the app itself may notify; [] otherwise */
+  readonly kindsOff: readonly NotifyKind[];
   readonly asking: boolean;
   /** a setting that could not be saved, said */
   readonly error: string | null;
@@ -151,14 +178,27 @@ export interface NotificationsVM {
   setUpdateReady(on: boolean): Promise<void>;
   /** (v1.1) the new-app-version notice */
   setAppVersion(on: boolean): Promise<void>;
-  putRule(r: GaugeAlertRule): Promise<void>;
+  /** `seen`: (T1694) the reading the editor showed, which sets the side of the line the alert starts on */
+  putRule(r: GaugeAlertRule, seen?: AlertReading | null): Promise<void>;
   /** (v1.1) one alert's own switch */
   setRuleOn(id: string, on: boolean): Promise<void>;
   removeRule(id: string): void;
+  /** (T200) tell me when this lake is stocked; `feed`: what the page shows, which is not told */
+  putStockAlert(lake: { readonly item: string; readonly name: string }, feed: StockingFeed | null): Promise<void>;
+  /** its switch in the list */
+  setStockAlertOn(item: string, on: boolean): Promise<void>;
+  removeStockAlert(item: string): void;
   /** (T527) the note on saved alerts this version could not keep has been read */
   dismissRefused(): void;
   openSettings(): void;
+  /** (T1761) the question to put before a switch moves (core `NOTIFY_WORDS.ask`); null: none */
+  readonly ask: NotifyAsk | null;
+  /** its answer: yes does what was pressed, no leaves every switch as it was */
+  answer(yes: boolean): Promise<void>;
 }
+
+/** (T1761, owner 2026-12-22) `off`: everything is about to be turned off. `on`: one thing is turned on while everything is off. */
+export type NotifyAsk = "off" | "on";
 
 /** The notifications' state and actions; null where the app has none (the web, a screen mounted alone). */
 export function useNotifications(): NotificationsVM | null {
@@ -166,8 +206,13 @@ export function useNotifications(): NotificationsVM | null {
   const c = ctx?.controls ?? null;
   const [state, setState] = useState<NotifyState | null>(() => (c ? c.settings.read() : null));
   const [permission, setPermission] = useState<NotifyPermission | null>(() => ctx?.permission.get() ?? null);
+  const [kindsOff, setKindsOff] = useState<readonly NotifyKind[]>(() => ctx?.permission.kindsOff() ?? []);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ask, setAsk] = useState<NotifyAsk | null>(null);
+  // what yes does, once: a sheet still sliding out after its answer has nothing left to press
+  const pending = useRef<(() => Promise<void>) | null>(null);
+  const question = (q: NotifyAsk, go: () => Promise<void>) => { pending.current = go; setAsk(q); };
   useEffect(() => {
     if (!c) return;
     setState(c.settings.read());
@@ -183,8 +228,9 @@ export function useNotifications(): NotificationsVM | null {
   // (T1116) the app's one permission answer (NotifyRoot's), read again when the page opens
   useEffect(() => {
     if (!ctx) return;
-    setPermission(ctx.permission.get());
-    const undo = ctx.permission.subscribe(() => setPermission(ctx.permission.get()));
+    const take = () => { setPermission(ctx.permission.get()); setKindsOff(ctx.permission.kindsOff()); };
+    take();
+    const undo = ctx.permission.subscribe(take);
     ctx.permission.read().catch(reportFailure);
     return undo;
   }, [ctx]);
@@ -207,50 +253,90 @@ export function useNotifications(): NotificationsVM | null {
   }, [ctx]);
 
   if (!c || !state) return null;
+  /** One switch turned on. While all notifications are off it is asked first, but only on a phone that lets the app notify: else
+   *  the phone's own dialog is next, or the page says the phone blocks them. */
+  const turnOn = async (fn: (s: NotifyState) => NotifyState) => {
+    const go = async () => { write((s) => fn(setNotifyOn(true)(s))); await allow(); };
+    if (c.settings.read().on || (await ctx!.permission.read()) !== "granted") await go();
+    else question("on", go);
+  };
   return {
-    state, permission, asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
+    state, permission: permissionShown(permission, state.on), kindsOff: state.on && permission === "granted" ? kindsOff : [], asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
     // (re-review) the send that is pending or failed, again: the register while a notification is on (T1116: and the
     // phone's permission granted), else the unregister
     retryPush: () => { c.platform.push?.(pushWanted(state, permission)).catch(reportFailure); },
-    setOn: async (on) => { write(setNotifyOn(on)); if (on) await allow(); },
-    setUpdateReady: async (on) => { write((s) => (on ? setNotifyOn(true)(setReady(true)(s)) : setReady(false)(s))); if (on) await allow(); },
-    setAppVersion: async (on) => { write((s) => (on ? setNotifyOn(true)(setAppVersionNotice(true)(s)) : setAppVersionNotice(false)(s))); if (on) await allow(); },
-    putRule: async (r) => { write(put(r)); await allow(); },
-    setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on) await allow(); },
+    setOn: async (on) => {
+      if (on) { write(setNotifyOn(true)); await allow(); } else question("off", async () => write(setNotifyOn(false)));
+    },
+    setUpdateReady: async (on) => { if (on) await turnOn(setReady(true)); else write(setReady(false)); },
+    setAppVersion: async (on) => { if (on) await turnOn(setAppVersionNotice(true)); else write(setAppVersionNotice(false)); },
+    putRule: async (r, seen = null) => { write(put(r, seen)); await allow(); },
+    setRuleOn: async (id, on) => { if (on) await turnOn(ruleOn(id, true)); else write(ruleOn(id, false)); },
     removeRule: (id) => write(drop(id)),
+    putStockAlert: async (lake, feed) => { write(putStockAlert(lake, feed, coreNow())); await allow(); },
+    setStockAlertOn: async (item, on) => { const go = setStockAlertOn(item, on, coreNow()); if (on) await turnOn(go); else write(go); },
+    removeStockAlert: (item) => write(removeStockAlert(item)),
     dismissRefused: () => write(dismissRefused),
     openSettings: () => c.platform.openSettings(),
+    ask,
+    answer: async (yes) => {
+      const go = pending.current;
+      pending.current = null;
+      setAsk(null);
+      if (yes) await go?.();
+    },
   };
+}
+
+/** (T1694) Is the gauge's reading in this quantity on another zero than its record (T550, the card's own `offRecord`), so no
+ *  past year compares with it? Null while the reading is being read; one that could not be read says no (its record stands). */
+function useOffRecord(source: WaterSource, station: string, quantity: AlertQuantity): boolean | null {
+  const r = useStationReading(source, station as StationId);
+  return r.state === "loading" ? null : r.state === "ready" && !!r.value.offRecord?.includes(quantity);
 }
 
 /** (T234 v1.1) What the alert editor shows beside its value: the reading now (and when) and today's normal range. */
 export interface AlertContext {
   readonly loading: boolean;
   readonly current: AlertNow | null;
+  /** (T1963) the newest reading in hand when it is too old to be "now" (a silent gauge, no signal); null: `current` is one, or none at all */
+  readonly last: AlertNow | null;
   readonly normal: { readonly lo: number; readonly hi: number } | null;
+  /** (T1850) core's line where the tide moves this level (the alert goes by an average); null otherwise */
+  readonly tidal: string | null;
+  /** (T1999) the gauge is in ice (T1845): an alert on a level for the day waits */
+  readonly ice: boolean;
 }
 
 /**
  * THE EDITOR'S CONTEXT, ONE LOAD PATH: the gauge's 72 h series in the quantity (the same `useSeries` the gauge card
  * draws, so on the card it is already in hand), its live reading and today's band. A read that failed says nothing is
- * known ("No reading now"); the series' own failure is reported where it is read.
+ * known ("No reading now"); the series' own failure is reported where it is read. (T1694) No normal range for a reading on
+ * another zero than the gauge's record (`useOffRecord`), as the card draws none.
  */
 export function useAlertContext(source: WaterSource, station: string, quantity: AlertQuantity): AlertContext {
   const s = useSeries(source, station as StationId, "72h", quantity);
+  const off = useOffRecord(source, station, quantity) === true;
+  const reading = useStationReading(source, station as StationId);
+  const tidal = quantity === "level" && reading.state === "ready" && reading.value.tidal ? NOTIFY_WORDS.editor.tidal : null;
+  const ice = reading.state === "ready" && !!reading.value.ice;
   return useMemo(() => {
-    if (s.state !== "ready") return { loading: s.state === "loading", current: null, normal: null };
+    if (s.state !== "ready") return { loading: s.state === "loading", current: null, last: null, normal: null, tidal, ice };
     const v = s.value;
-    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, normal: null };
+    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, last: null, normal: null, tidal, ice };
     const at = v.at[v.now.index];
-    return { loading: false, current: at ? { value: v.now.value, at } : null,
-             normal: normalRangeOf(v.band[v.now.index] ?? null) };
-  }, [s, quantity]);
+    const read = at ? { value: v.now.value, at } : null;
+    // (T1963) the card's own rule for "now": by the clock, the last point of a silent gauge, or of a phone long without signal, is an old reading
+    const is = !!at && readingCurrentNow(at, coreNow());
+    return { loading: false, current: is ? read : null, last: is ? null : read,
+             normal: off ? null : normalRangeOf(v.band[v.now.index] ?? null), tidal, ice };
+  }, [s, quantity, off, tidal, ice]);
 }
 
 /**
  * (T581, T580 F7) THE EDITOR'S "NOW": the gauge card's own figure (`currentFigure`) where the editor is on the card's
- * quantity and the card has one, so the card and the editor never print two readings; the 72 h series' last point
- * otherwise (another quantity picked in the editor, or a card with no figure).
+ * quantity and the card has one, so the card and the editor never print two readings; the 72 h series' last point,
+ * while it is current (T1963), otherwise (another quantity picked in the editor, or a card with no figure).
  */
 export function alertNowValue(quantity: AlertQuantity, card: { quantity: AlertQuantity; current: number | null },
                               series: number | null): number | null {
@@ -258,7 +344,7 @@ export function alertNowValue(quantity: AlertQuantity, card: { quantity: AlertQu
 }
 
 /**
- * (T620 G11) THE ONE "NOW" OF THE ALERT EDITOR, as `alertSummary` wants it: the value `alertNowValue` chose and the
+ * (T620 G11) THE ONE "NOW" OF THE ALERT EDITOR, as `alertBrief` wants it: the value `alertNowValue` chose and the
  * time of the series' last point. The context line ("Now …"), the summary ("It is above that now …") and the value box's
  * prefill all read THIS, so no two of them can print two readings, and the editor opened from More (no card figure) and
  * from a gauge card agree once the series is in. Null: no reading at all.
@@ -272,7 +358,7 @@ export function alertNow(quantity: AlertQuantity, card: { quantity: AlertQuantit
 /**
  * (T527) THE GAUGE'S RECORD FOR A PERCENTILE ALERT: the per-day-of-year envelope the chart's YEAR view draws
  * (`Series.yearBand`, the release's climatology), through the same `useSeries` and answer store. `none`: the gauge has
- * no envelope in this quantity (the option is shown disabled with that reason, never a silent fallback); `failed`: the
+ * no envelope in this quantity, or (T1694) its reading is on another zero than that record (the option is shown disabled with that reason, never a silent fallback); `failed`: the
  * read failed, said with its error.
  */
 export type AlertRecord =
@@ -283,12 +369,14 @@ export type AlertRecord =
 
 export function useAlertRecord(source: WaterSource, station: string, quantity: AlertQuantity): AlertRecord {
   const s = useSeries(source, station as StationId, "year", quantity);
+  const off = useOffRecord(source, station, quantity);
   return useMemo((): AlertRecord => {
-    if (s.state === "loading") return { state: "loading" };
+    if (off) return { state: "none" };
+    if (s.state === "loading" || off === null) return { state: "loading" };
     if (s.state === "failed") return { state: "failed", error: s.error };
     const yb = s.value && s.value.parameter === quantity ? s.value.yearBand : null;
     return yb && hasRecord(yb) ? { state: "ready", yearBand: yb } : { state: "none" };
-  }, [s, quantity]);
+  }, [s, quantity, off]);
 }
 
 /** A gauge as "Add an alert" lists it. */
@@ -296,15 +384,50 @@ export interface AlertGauge { readonly station: string; readonly name: string }
 
 /**
  * (T527) "ADD AN ALERT", STEP 1: the release's gauges (`gaugePoints`, read once through the answer path `useAsync`
- * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed.
+ * keeps) that the words typed find (core `gaugeSearch`: the name or number, by the main search's name rules, T1993); under two letters nothing is listed. (T1769) Only
+ * those that report now: the release also holds every gauge that closed, and an alert on one can never ring. The feed's list
+ * not in hand is a failed read ("Try again"), never the whole list.
  */
-export function useAlertGauges(source: WaterSource, q: string): Async<readonly AlertGauge[]> {
-  const all = useAsync(() => source.gaugePoints(), "alert-gauge-points", true);
+export function useAlertGauges(source: WaterSource, q: string, /** "Try again" pressed this many times */ attempt = 0): Async<readonly AlertGauge[]> {
+  const all = useAsync(async () => {
+    const [points, live] = await Promise.all([source.gaugePoints(), source.liveGauges()]);
+    // the feed reports why it could not be read (offline is no defect), so this is not reported a second time
+    if (!live) throw environmentError(new Error("alert gauges: which gauges report now is not known"));
+    return points.filter((p) => live.has(p.station));
+  }, `alert-gauge-points#${attempt}`, true);
   const t = q.trim();
+  const find = useMemo(() => (all.state === "ready" ? gaugeSearch(all.value) : null), [all]);
   return useMemo((): Async<readonly AlertGauge[]> => {
-    if (all.state !== "ready") return all;
-    return { state: "ready", value: t.length >= 2 ? findGauges(all.value, t, 8) : [], error: null };
-  }, [all, t]);
+    if (all.state !== "ready" || !find) return all;
+    return { state: "ready", value: t.length >= 2 ? find(t, 8) : [], error: null };
+  }, [all, find, t]);
+}
+
+/**
+ * (T1769) STEP 2: THE QUANTITIES AN ALERT CAN WATCH at a picked gauge: the card's own choices (`cardParameters`) that the gauge
+ * sends now. A gauge with a past record of its level that sends only its flow offers Flow. [] is a gauge with neither a record nor
+ * a listed quantity; a reading not in hand is a failed read.
+ */
+export function useAlertQuantities(source: WaterSource, station: string, attempt = 0): Async<readonly AlertQuantity[]> {
+  return useAsync(async () => {
+    const [banded, now] = await Promise.all([source.gaugeParameters(station as StationId), stationReading(source, station as StationId)]);
+    const offered = cardParameters(banded, now.reports);
+    const sent = offered.filter((q) => now[q] !== null || now.reports?.includes(q));
+    if (!sent.length && (offered.length || !now.reports)) throw environmentError(new Error(`alert gauge ${station}: no reading in hand`));
+    return sent;
+  }, `alert-quantities:${station}#${attempt}`, true);
+}
+
+const NONE_CLOSED = (): boolean => false;
+/**
+ * (T1769) IS AN ALERT'S GAUGE CLOSED: off the feed's list of stations that may report. Not known (no list in hand yet, offline, a feed
+ * without one) is not closed: the row then says what the last check found.
+ */
+export function useClosedGauge(source: WaterSource | null, asked: boolean): (station: string) => boolean {
+  const v = useFeedVersion("gauges");
+  const got = useAsync(() => source!.realtimeGauges(), `alert-realtime-gauges#${v}`, !!source && asked, "alert-realtime-gauges");
+  const known = got.state === "ready" ? got.value : null;
+  return useMemo(() => (known ? (station: string) => !known.has(station) : NONE_CLOSED), [known]);
 }
 
 /**

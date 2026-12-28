@@ -1,7 +1,7 @@
 // (T994 #17, the worker side) ONLY a 404 is "not in season": a 5xx or a network failure throws out of fetchSeries, and
 // withSeries counts and says it in the log instead of reading an outage as a province with no forecasts.
 import { describe, expect, it } from "vitest";
-import { fetchSeries, MODELS, withSeries } from "../src/gauges/forecast";
+import { fetchSeries, MODELS, onBcClock, withSeries } from "../src/gauges/forecast";
 import type { Fetch } from "../src/io";
 
 const MODEL = Object.keys(MODELS)[0]!;
@@ -26,5 +26,18 @@ describe("forecast series: only a 404 is not in season", () => {
       expect(out["08MF005"]?.[MODEL]?.series).toBeUndefined();
       expect(lines.some((l) => l.includes("FAILED (not a 404"))).toBe(failed);
     }
+  });
+});
+
+describe("(T1854) the issue time is written with B.C.'s zone", () => {
+  it("adds the zone to a bare time, and leaves a zoned one, a bare day and no time as they are", () => {
+    expect(["2026-12-24T09:28:00", "2026-01-24T09:28:00", "2026-12-24T09:28:00-08:00", "2026-12-24T17:28:00+00:00", "2026-12-24", null].map(onBcClock)).toEqual(
+      ["2026-12-24T09:28:00-07:00", "2026-01-24T09:28:00-08:00", "2026-12-24T09:28:00-08:00", "2026-12-24T17:28:00+00:00", "2026-12-24", null]);
+  });
+  it("a series kept under the bare time of the same run is carried, not asked for again", async () => {
+    const kept = { step: "1h", at: ["2026-11-21T09:00:00-08:00"], mid: [1] };
+    const at = (issuedAt: string, series?: object) => ({ "08MF005": { [MODEL]: { issuedAt, ...(series ? { series } : {}) } } }) as any;
+    const out = await withSeries(down, at("2026-11-21T08:00:00-07:00"), null, at("2026-11-21T08:00:00", kept), null, () => {});
+    expect(out["08MF005"]![MODEL]!.series).toEqual(kept);
   });
 });

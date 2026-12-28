@@ -156,7 +156,7 @@ def test_q1_a_stream_under_the_regions_share(fx):
     its cutthroat and rainbow under one size band, the 2 said first)."""
     b = _box(fx.table("kaslo-jul15"))
     assert b["head"] == "Keep 2 in all" and set(_bands(b)) == {
-        "counts toward the 2", "counts toward the 2 · only 1 over 50 cm (20 in) between them"}
+        "counts toward the 2", "counts toward the 2 · only 1 over 50 cm (19.7 in) between them"}
 
 
 # ----------------------------------------------------------------------------------- Q2, Q3b, the slot and its possession
@@ -165,11 +165,12 @@ def test_q2_q3b_tagish(fx):
     fr = fx.table("tagish-jul15")
     b = _box(fr)
     assert "counts toward the 5 · only 3 between them" in _bands(b)
-    assert b["strip"] == "only 1 over 50 cm (20 in), not counting lake trout"
+    assert b["strip"] == "only 1 over 50 cm (19.7 in), not counting lake trout"
     lt = _row(fr, "LT")
-    assert lt["lines"][0] == "release over 60 cm (24 in) and under 90 cm (35 in)"
-    assert "only 1 over 90 cm (35 in)" in lt["lines"]
-    assert not any(x.startswith("in your possession") for x in lt["lines"])
+    assert lt["lines"][0] == "release over 60 cm (23.6 in) and under 90 cm (35.4 in)"
+    assert "only 1 over 90 cm (35.4 in)" in lt["lines"]
+    # (T1658, r3-gear-1) "only 2" a day, and the page's possession line is the province's "2 days' quota": the row says its 2
+    assert [x for x in lt["lines"] if x.startswith("in your possession")] == ["in your possession: no more than 2 lake trout"]
     for key in ("DV", "EB", "GB", "CT", "RB"):
         assert not any("counting any" in x for x in _row(fr, key)["lines"]), key
     T_ = _proof(fr)
@@ -178,20 +179,39 @@ def test_q2_q3b_tagish(fx):
 
 @pytest.mark.parametrize("flag,old", [
     ("A_SIZE_CAP_ONCE_WITH_ITS_EXCEPTION", lambda fr: any("counting any" in x for x in _row(fr, "RB")["lines"])),
-    ("A_SLOT_SAYS_WHAT_TO_RELEASE", lambda fr: _row(fr, "LT")["lines"][0] == "60 cm (24 in) or less, or 90 cm (35 in) or longer"),
-    ("A_ONE_FISH_SIZE_CAP_SAYS_ONLY", lambda fr: "up to 1 over 90 cm (35 in)" in _row(fr, "LT")["lines"]),
-    ("A_POSSESSION_EQUAL_TO_THE_DAY_UNSAID", lambda fr: any(x.startswith("in your possession") for x in _row(fr, "LT")["lines"])),
+    ("A_SLOT_SAYS_WHAT_TO_RELEASE", lambda fr: _row(fr, "LT")["lines"][0] == "60 cm (23.6 in) or less, or 90 cm (35.4 in) or longer"),
+    ("A_ONE_FISH_SIZE_CAP_SAYS_ONLY", lambda fr: "up to 1 over 90 cm (35.4 in)" in _row(fr, "LT")["lines"]),
 ])
 def test_tagish_mutations(fx, monkeypatch, flag, old):
     monkeypatch.setattr(T, flag, False)
     assert old(fx.table("tagish-jul15"))
 
 
+@pytest.mark.parametrize("per_daily,species,flag,said", [
+    (1, ["ALL_GAME_FISH"], True, []),                                    # the page: "1 day's quota", so it is said once
+    (1, ["LT"], True, []),
+    (1, ["LT"], False, ["in your possession: no more than 2 lake trout"]),
+    (1, ["RB"], True, ["in your possession: no more than 2 lake trout"]),  # the page's line is another fish's
+    (2, ["LT"], True, ["in your possession: no more than 2 lake trout"]),
+    (None, None, True, ["in your possession: no more than 2 lake trout"]),  # no possession line on the page
+])
+def test_a_possession_equal_to_the_day_is_unsaid_only_where_the_page_says_one_day(fx, monkeypatch, per_daily, species, flag, said):
+    """(T1658, r3-gear-1; owner "Yes to the bull trout one") the Liard River watershed's bull trout, "daily and possession
+    quotas = 1" (p.65), said "only 1" under the page's "2 days' quota": 2 in possession, to a reader."""
+    import types
+    from pipeline.deliver.answers import card as CD
+    lead = None if per_daily is None else types.SimpleNamespace(f={"per_daily": per_daily, "species": species})
+    monkeypatch.setattr(CD, "page_possession", lambda P, model: lead)
+    monkeypatch.setattr(T, "A_POSSESSION_EQUAL_TO_THE_DAY_UNSAID", flag)
+    lines = _row(fx.table("tagish-jul15"), "LT")["lines"]
+    assert [x for x in lines if x.startswith("in your possession")] == said
+
+
 def test_q3a_one_fish_cap_says_only(fx, monkeypatch):
     """Abrahamson Creek (Region 4, Jun 15 to Oct 31): the cutthroat's own cap."""
-    assert "only 1 over 50 cm (20 in)" in _row(fx.table("abrahamson-jul15"), "CT")["lines"]
+    assert "only 1 over 50 cm (19.7 in)" in _row(fx.table("abrahamson-jul15"), "CT")["lines"]
     monkeypatch.setattr(T, "A_ONE_FISH_SIZE_CAP_SAYS_ONLY", False)
-    assert "up to 1 cutthroat trout over 50 cm (20 in)" in _row(fx.table("abrahamson-jul15"), "CT")["lines"]
+    assert "up to 1 cutthroat trout over 50 cm (19.7 in)" in _row(fx.table("abrahamson-jul15"), "CT")["lines"]
 
 
 def test_q2_a_raised_boxs_first_number_is_any_of(fx, monkeypatch):
@@ -306,14 +326,14 @@ def test_q9_dodd_groups_the_wild_rows(fx):
     wild = next(x for x in b["bands"] if W.band_part(x["text"]) == "only 2 wild in all")
     assert (wild["from"], wild["to"], wild["kind"]) == (4, 7, "shared")
     assert "wild" not in (b["strip"] or "")
-    assert all(r["lines"][:1] == ("40 cm (16 in) or less",) for r in b["rows"][4:8])
+    assert all(r["lines"][:1] == ("40 cm (15.7 in) or less",) for r in b["rows"][4:8])
     _proof(fr)
 
 
 def test_q9_mutation(fx, monkeypatch):
     monkeypatch.setattr(T, "A_WILD_ROWS_GROUPED", False)
     b = _box(fx.table("dodd-jul15"))
-    assert "only 2 wild, each 40 cm (16 in) or less" in b["strip"]
+    assert "only 2 wild, each 40 cm (15.7 in) or less" in b["strip"]
 
 
 # --------------------------------------------------------------------------------------------- Q10: possession once
@@ -322,7 +342,7 @@ def test_q10_cunningham_says_possession_once(fx):
     fr = fx.table("cunningham-jul15")
     lt = _row(fr, "LT")
     assert not any(x.startswith("in your possession") for x in lt["lines"])
-    assert lt["quiet"][0] == "3 a day, but never more than 2 lake trout with you, and only 1 of them over 50 cm (20 in)"
+    assert lt["quiet"][0] == "3 a day, but never more than 2 lake trout with you, and only 1 of them over 50 cm (19.7 in)"
     b = _box(fr)
     assert "only 2 in your possession" in _bands(b)
 
@@ -330,7 +350,7 @@ def test_q10_cunningham_says_possession_once(fx):
 def test_q10_mutation(fx, monkeypatch):
     monkeypatch.setattr(T, "A_POSSESSION_SAID_ONCE", False)
     lt = _row(fx.table("cunningham-jul15"), "LT")
-    assert "in your possession: no more than 2 lake trout, only 1 over 50 cm (20 in)" in lt["lines"]
+    assert "in your possession: no more than 2 lake trout, only 1 over 50 cm (19.7 in)" in lt["lines"]
 
 
 if __name__ == "__main__":

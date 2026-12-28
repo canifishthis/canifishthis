@@ -35,7 +35,7 @@ describe("the trout fixture release", () => {
     expect(drawn.length).toBeGreaterThan(20);
     for (const c of drawn) {
       const on = dayOf(c), ord = (await st.itemOrd(c.item))!;
-      const m = (await waterModel(st, ord, on))!;
+      const m = (await waterModel(st, null, ord, on))!;
       const leads = m.parts.flatMap((p) => p.sections.filter((s) => s.title === TITLE).flatMap((s) => s.items.map((i) => i.text)));
       expect(leads, `${c.name}: the table's section`).toContain(c.composed.lead_today);
       expect(words(m).filter((t) => /[{}]/.test(t)), c.name).toEqual([]);
@@ -45,6 +45,20 @@ describe("the trout fixture release", () => {
       expect(verifyAgainstApp(m, pages), c.name).toEqual([]);
     }
   });
+
+  it("(T1881) a kept-elsewhere sentence that names a map page is held whole: a page without it is reported", async () => {
+    const c = V.cases.find((x) => x.name === "buckinghorse-jul15")!, on = dayOf(c), says = "Liard River watershed (map p.63)";
+    const m = (await waterModel(st, null, (await st.itemOrd(c.item))!, on))!;
+    const pages: RegsPage[] = await Promise.all(m.parts.map(async (p) => buildRegsPage(
+      await loadRegsInputs(st, { kind: "part", item: m.id, partIx: p.partIx }, on.day, on.weekday, on.year),
+      { today: on.day, who: { age: "adult", residency: "resident" } })));
+    expect(words(m).filter((t) => t.includes(says)).length).toBeGreaterThan(0);
+    const dropped = { ...m, parts: m.parts.map((p) => ({ ...p, sections: p.sections.map((s) => ({ ...s, items: s.items.filter((i) => !i.text.includes(says)) })) })) };
+    expect(verifyAgainstApp(dropped, pages).join("|")).toMatch(/the app's trout table says "Dolly Varden\/bull trout: Your own limit.*" and the page does not/);
+    // the fault itself: the page number lost out of the sentence
+    const cut = { ...m, parts: m.parts.map((p) => ({ ...p, sections: p.sections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, text: i.text.replace("(map p.63)", "(map )") })) })) })) };
+    expect(verifyAgainstApp(cut, pages).join("|")).toMatch(/the app's trout table says "Dolly Varden\/bull trout: Your own limit.*" and the page does not/);
+  });
 });
 
 describe("the regs fixture release (it carries the section since the cutover)", () => {
@@ -53,7 +67,7 @@ describe("the regs fixture release (it carries the section since the cutover)", 
     const on: BuildDay = { day: { month: 10, day: 27 }, weekday: "Tuesday", year: 2026, iso: "2026-10-27" };
     let drawn = 0;
     for (const ord of await listWaterOrds(store)) {
-      const m = await waterModel(store, ord, on);
+      const m = await waterModel(store, null, ord, on);
       if (!m) continue;
       if (m.parts.some((p) => p.sections.some((s) => s.title === TITLE))) drawn++;
       const pages: RegsPage[] = await Promise.all(m.parts.map(async (p) => buildRegsPage(
@@ -70,7 +84,7 @@ describe("(T810 L) the kept-elsewhere list on the site", () => {
     const MIXED = ["This lake's rule: 2 a day here. Trout and char other than steelhead you kept anywhere else count toward those 2.",
       "Kept 1 at a stream? Keep 1 more here.", "Kept 2 elsewhere? Keep 3 more here."];
     const c = V.cases.find((x) => x.frame !== null)!, on = dayOf(c), ord = (await st.itemOrd(c.item))!;
-    const m = (await waterModel(st, ord, on))!;
+    const m = (await waterModel(st, null, ord, on))!;
     const part = m.parts.find((p) => p.sections.some((x) => x.title === TITLE))!;
     const page = buildRegsPage(await loadRegsInputs(st, { kind: "part", item: m.id, partIx: part.partIx }, on.day, on.weekday, on.year),
       { today: on.day, who: { age: "adult", residency: "resident" } });

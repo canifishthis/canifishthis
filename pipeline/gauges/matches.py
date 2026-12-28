@@ -97,10 +97,12 @@ READS = ("", "below")
 #: against a completed build, commit the answer, and the NEXT build reads it. It has to be
 #: two-pass because matching compares a station's name against every name a node carries,
 #: and those include `name_variants.json`, which is applied during the build.
-MATCH_FILE = CURATED.gauges.matches
+#: Asked at the call, never kept as a constant (T1455): it follows the curated root.
+def match_path() -> Path:
+    return CURATED.gauges.matches
 
 
-#: How the committed `MATCH_FILE` is (re)made, for every error that names it (T94): the matcher
+#: How the committed file (`match_path`) is (re)made, for every error that names it (T94): the matcher
 #: writes the RAW match to `GENERATED.gauges.match` and only `promote` writes the curated pair.
 REGENERATE = ("python -m pipeline.gauges.generate.match --build <a completed build> && "
               "python -m pipeline.gauges.generate.promote --only <station ...>")
@@ -108,7 +110,8 @@ REGENERATE = ("python -m pipeline.gauges.generate.match --build <a completed bui
 
 #: The two files only `promote` writes (the curated matches.json and, T324, the review queue under data/generated);
 #: the raw match may land anywhere else.
-PROMOTE_FILES = (MATCH_FILE, GENERATED.gauges.candidates)
+def promote_paths() -> tuple[Path, Path]:
+    return match_path(), GENERATED.gauges.candidates
 
 
 def refuse_curated(path: Path) -> None:
@@ -116,7 +119,7 @@ def refuse_curated(path: Path) -> None:
     matcher before it loads a build and by `write_match` before it writes: the raw match written
     over `matches.json` drops every trust a person gave, and over `candidates.json` the queue."""
     path = Path(path)
-    for curated in PROMOTE_FILES:
+    for curated in promote_paths():
         same = path.resolve() == curated.resolve() or (
             path.exists() and curated.exists() and path.samefile(curated))
         if same:
@@ -151,7 +154,7 @@ TRUST_STATUS: dict[str, str] = {"auto": "matched", "reviewed": "matched", "bound
 def trust_disagreements(path: Path | None = None) -> list[str]:
     """(T550 item 6) Stations whose stored `status` disagrees with their `trust` (the reader goes by `trust`; any other
     reader keying on `status` would place a gauge a person marked wrong). `promote` writes them agreeing."""
-    path = path or MATCH_FILE
+    path = path or match_path()
     blob = json.loads(path.read_text(encoding="utf-8")).get("stations", [])
     rows = list(blob.values()) if isinstance(blob, dict) else blob
     return sorted(str(r.get("station")) for r in rows
@@ -171,9 +174,9 @@ def read_match(path: Path | None = None) -> list[StationMatch]:
     both the lake and the stream below it). The first is the match; the rest go to `also`,
     which nothing consumes yet.
     """
-    path = path or MATCH_FILE
+    path = path or match_path()
     if not path.exists():
-        committed = any(path.resolve() == c.resolve() for c in PROMOTE_FILES)
+        committed = any(path.resolve() == c.resolve() for c in promote_paths())
         raise FileNotFoundError(
             f"no gauge matches at {path} — "
             + (f"restore the committed file (git checkout -- {path}) or regenerate it: {REGENERATE}"
@@ -218,8 +221,8 @@ def read_match(path: Path | None = None) -> list[StationMatch]:
 # ---------------------------------------------------------------- the atlas's record (N8, audit F28)
 
 #: THE MATCHES AN ATLAS CUT AT, written into its build directory: `{"matches_sha256", "cut",
-#: "stamped_after_build"}`. The atlas cuts rivers at their gauges from MATCH_FILE; the bundle places
-#: every station from MATCH_FILE again, later. Two reads, so two versions could meet — a river cut
+#: "stamped_after_build"}`. The atlas cuts rivers at their gauges from `match_path()`; the bundle places
+#: every station from it again, later. Two reads, so two versions could meet — a river cut
 #: at a gauge the bundle no longer puts there — and nothing noticed. The bundle compares this record
 #: with the file it is about to read (`check_record`) and refuses a difference.
 RECORD = "gauge_matches.json"
@@ -228,7 +231,7 @@ RECORD = "gauge_matches.json"
 def matches_digest(path: Path | None = None) -> str:
     """sha256 of the matches file's bytes (16 hex), the identity the atlas records."""
     import hashlib
-    return hashlib.sha256(Path(path or MATCH_FILE).read_bytes()).hexdigest()[:16]
+    return hashlib.sha256(Path(path or match_path()).read_bytes()).hexdigest()[:16]
 
 
 #: The fields of a gauge cut that shape the graph: which boundary, where, scoped how. `label` and
@@ -272,7 +275,7 @@ def check_record(build_dir: Path, path: Path | None = None, stations_path: Path 
     """Refuse (SystemExit) unless the atlas at `build_dir` cut at the matches file now at `path` — the
     same bytes, or (T159) a file whose CUT SET is the one the atlas recorded: rows that are no cut
     (lake gauges, stations not transmitting) are the bundle's alone and cannot disagree with the graph."""
-    path = Path(path or MATCH_FILE)
+    path = Path(path or match_path())
     rec_path = Path(build_dir) / RECORD
     if not rec_path.exists():
         raise SystemExit(

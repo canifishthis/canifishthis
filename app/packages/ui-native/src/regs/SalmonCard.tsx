@@ -22,13 +22,13 @@ import { useState } from "react";
 import { Divider } from "../Divider";
 import { View } from "react-native";
 import { Text } from "../Text";
-import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type Line, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
+import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, timedLineText, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type Line, type CaveatItemVM, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
 import { TYPE } from "../type";
 import { RADIUS, SPACE, type Palette } from "../theme";
 import { WaterInset } from "../WaterFrame";
 import { RegsPress } from "./RegsPress";
 import { RegionRules } from "./RegionRules";
-import { NO_ACTIONS, type KeepActions } from "./LineText";
+import { LineText, NO_ACTIONS, type KeepActions } from "./LineText";
 import { KeepBox, ShutGroup, type KeepBandVM, type KeepRowVM } from "./KeepBox";
 import { CaveatBlock } from "./KeepBlocks";
 import type { FishImages } from "./types";
@@ -114,12 +114,22 @@ function Words({ head, rows, palette, strong, testID }: {
   );
 }
 
+/** (T1674) One line of the book's closed hours, laid out as the game fish's timed line (`TimedLines`), at the card's own margin. */
+function BookHours({ hours: x, palette, actions }: { hours: CaveatItemVM; palette: Palette; actions: KeepActions }) {
+  return (
+    <View testID="salmon-book-hours" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s2, paddingTop: 8 }}>
+      <Text selectable testID="salmon-book-hours-line" style={{ ...TYPE.metaSemi, color: palette.ink, flexShrink: 1 }}>{timedLineText(x)}</Text>
+      <LineText line={x.book} style={TYPE.metaBold} color={palette.accent} palette={palette} actions={actions} />
+    </View>
+  );
+}
+
 /**
  * (T318, owner 2026-10-31) THE TABLE: one row per species (its spawning picture (T394), today's status, sizes), the
  * blocks' gear lines. Core `salmonTable`'s. (T829) Laid out as the trout table: open species in the keep box, the others
  * in their groups under it by status. (T770) Another fish's closure (core `closures`) is a closed row, never a gear line.
  */
-function Table({ card, palette, actions, images }: { card: SalmonCardVM; palette: Palette; actions?: KeepActions; images?: FishImages }) {
+function Table({ card, bookHours, palette, actions, images }: { card: SalmonCardVM; bookHours: readonly CaveatItemVM[]; palette: Palette; actions?: KeepActions; images?: FishImages }) {
   const t = salmonTable(card);
   const open = t.species.filter((r) => r.status === "open");
   const release = t.species.filter((r) => r.status === "release");
@@ -155,6 +165,8 @@ function Table({ card, palette, actions, images }: { card: SalmonCardVM; palette
       )}
       {/* (T343, T482) the page's salmon hours, one line (the daylight note folds into it) */}
       {card.hours && <Text selectable testID="salmon-hours" style={{ ...TYPE.metaSemi, color: palette.ink, paddingTop: 8 }}>{card.hours}</Text>}
+      {/* (T1674) the rule book's closed hours, which hold for salmon too (core `salmonBookHours`), each opening its rule */}
+      {bookHours.map((x) => <BookHours key={x.rule} hours={x} palette={palette} actions={actions ?? NO_ACTIONS} />)}
       {/* (T828) DFO's rows as printed sit in the source fold; where every species is closed they ARE the card's one
           statement (the region's closure, the rule book's, "not opened"), so they stay here, said once */}
       {card.allClosed && <Says says={t.says} palette={palette} />}
@@ -269,10 +281,12 @@ function IssueBanners({ issues, palette }: { issues: readonly SalmonIssueVM[]; p
   );
 }
 
-export function SalmonCard({ card, palette, actions, images, stamps = [] }: {
+export function SalmonCard({ card, palette, actions, images, stamps = [], bookHours = [] }: {
   card: SalmonCardVM & { readonly checked?: string | null }; palette: Palette; actions?: KeepActions; images?: FishImages;
   /** (T1563) the group's licence lines (core `KeepVM.salmonStamps`): "You need <stamp ›> <when>", under the head */
-  stamps?: readonly Line[] }) {
+  stamps?: readonly Line[];
+  /** (T1674) the rule book's closed hours that hold for salmon too (core `salmonBookHours`), under the hours DFO gives */
+  bookHours?: readonly CaveatItemVM[] }) {
   const here = actions ?? NO_ACTIONS;
   // every outside picture is credited where shown (T43): the looks drawn here, once each
   const shown = [...new Set(salmonTable(card).species.flatMap((r) => { const l = spawningOf(r.code).look; return l ? [salmonCreditLine(l)] : []; }))];
@@ -295,7 +309,7 @@ export function SalmonCard({ card, palette, actions, images, stamps = [] }: {
         {card.dfoWords && card.dfoWords.changed.length > 0 && (
           <Words testID="salmon-wording-changed" head={card.dfoWords.changedHead} rows={card.dfoWords.changed} palette={palette} strong />
         )}
-        <Table card={card} palette={palette} actions={actions} images={images} />
+        <Table card={card} bookHours={bookHours} palette={palette} actions={actions} images={images} />
         {card.gearProvincial && (
           <Text testID="salmon-gear-provincial" style={{ ...TYPE.metaSemi, color: palette.ink, paddingTop: 8 }}>{card.gearProvincial}</Text>
         )}

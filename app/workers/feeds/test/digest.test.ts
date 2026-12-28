@@ -1,10 +1,10 @@
-// T627 (owner 2026-11-10/11): the daily digest reads easily — a line of counts, the feeds line, each problem report as
-// a short block with its words trimmed, each new error kind as one entry, repeats as a count — and drops nothing
-// unsaid. The layout is pinned whole on a fixture day (two reports, three error kinds, one failed run).
+// T627 (owner 2026-11-10/11), T1650: the daily digest reads easily — first the numbered list of what to do, then each
+// problem report as a short block with its words trimmed, each new error kind as one entry, last what needs nothing —
+// and drops nothing unsaid. The layout is pinned whole on a fixture day (two reports, three error kinds, one failed run).
 import { describe, expect, it } from "vitest";
 import { compose, type FeedEvent } from "../src/events";
 import { MAX_LINES_PER_KIND, type RenderCtx } from "../src/email";
-import { digestSummary, renderDigest, trimWords, WORDS_MAX } from "../src/digest";
+import { renderDigest, trimWords, WORDS_MAX } from "../src/digest";
 import { AT, badDay, errors, fixtureDay, notDefects, quietDay, repeats, reports } from "./digest.fixture";
 
 const ctx: RenderCtx = { env: "staging", worker: "bc-fishing-feeds-staging", statusUrl: "https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/status" };
@@ -14,19 +14,24 @@ const digest = (events: FeedEvent[]) => compose(events, true, ctx)[0]!;
 const flat = (s: string) => s.replace(/\s+/g, " ");
 
 describe("the daily digest (T627)", () => {
-  it("the fixture day, whole: counts, the feeds line, two short report blocks, three error entries, the failed run", () => {
+  it("the fixture day, whole: the to-do list, two short report blocks, three error entries, the failed run", () => {
     const m = digest(fixtureDay);
-    expect(m.subject).toBe("[staging] Daily digest: 2 problem reports from the app; 3 new app errors; Gauge feed failing");
+    expect(m.subject).toBe("ACTION [staging] 2 problem reports from the app; 3 new app errors; Gauge feed failing");
     for (const l of m.text.split("\n")) if (l.length > 78) expect(l, "a long line is a command or a URL").toMatch(/^\s{7}\S+ |https?:\/\//);
     expect(m.text).toMatchInlineSnapshot(`
-      "Daily digest — 3 items
+      "3 things for you to do
       ======================
 
-      In this digest: 2 problem reports · 3 new error kinds
-      Feeds: Gauge feed failing
+        1. Read 2 problem reports, then fix or dismiss each
+        2. Look at 3 new app errors, then fix or ignore each
+        3. Check this: Gauge feed failing
 
       Problem reports from the app: 2
       -------------------------------
+
+      What to do:
+        1. Review app → Reports (Sync): each report in full, then fix or dismiss
+           each.
 
         * Wrong rule: Vedder River (gnis:3062)
           “The spring closure shows as open on Nov 9. The book says closed Nov 1 to
@@ -44,14 +49,13 @@ describe("the daily digest (T627)", () => {
           Not shown here: 32 more words, gauge, map position, install id. Full
           report: Review app → Reports (Sync). Reply: no email · id a41f6c2d9e0b7735
 
-      What to do:
-        1. Review app → Reports (Sync): each report in full, then fix or dismiss
-           each.
-
       New app errors: 3
       -----------------
 
-      NEW
+      What to do:
+        1. Each error's stack and every report of it: GET /crashes (Bearer
+           RUN_TOKEN). Fix or ignore each.
+
         * TypeError: Cannot read properties of undefined (reading 'sid')
           → water screen · app 0.5.0+27, 0.5.0+26 · android 35 · 14 reports so far
             from 3 installs
@@ -68,16 +72,8 @@ describe("the daily digest (T627)", () => {
           Message cut: 9 more words · first Nov 9, 9:02 p.m. PT · staging · release
           r-0fa7927b16e5 · id 0c4d8e1f2a3b5c6d
 
-      What to do:
-        1. Each error's stack and every report of it: GET /crashes (Bearer
-           RUN_TOKEN). Fix or ignore each.
-
       Gauge feed failing
       ------------------
-
-        * Gauge feed
-          FAILED 2 run(s) in a row: Error: no station answered (asked 438)
-          → was ok
 
       What to do:
         1. Open the feed status:
@@ -85,10 +81,14 @@ describe("the daily digest (T627)", () => {
         2. Read the run's error in the worker's logs:
              npx --prefix app wrangler tail bc-fishing-feeds-staging
 
+        * Gauge feed
+          FAILED 2 run(s) in a row: Error: no station answered (asked 438)
+          → was ok
+
       -- 
       Feed status: https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/status
-      Why you got this: Everything that is not urgent (HYDAT, roster drift, feed
-      health) comes once a day, and only on a day with something to do.
+      Why you got this: Something here needs you. What needs you comes at most once
+      a day; news that needs nothing comes with it, or once a week.
       Environment: STAGING
       "
     `);
@@ -96,19 +96,14 @@ describe("the daily digest (T627)", () => {
     expect(m.keys).toEqual(fixtureDay.map((e) => e.key));
   });
 
-  it("opens with what this digest holds, and says nothing it does not know", () => {
-    const rest = (events: FeedEvent[]) => digestSummary(events, [], ctx);
-    expect(rest(fixtureDay)).toEqual(["In this digest: 2 problem reports · 3 new error kinds", "Feeds: Gauge feed failing"]);
-    expect(rest(quietDay)).toEqual(["In this digest: 1 problem report · no new error kinds", "Feeds: In-season check recovered"]);
-    expect(rest(badDay)).toEqual([
-      "In this digest: 3 problem reports · 4 new error kinds · 3 known error kinds seen again",
-      "Feeds: DFO salmon feed failing; Gauge feed failing; In-season check recovered",
-    ]);
-    // no health event is not "the feeds are fine": the digest only knows what changed
-    expect(rest([reports.short])[1]).toBe("Feeds: no change of state in this digest (the status page has the state now)");
-    // the other kinds are named in the opening lines by their own subject, so the top says everything that is below
-    expect(flat(digest(badDay).text)).toContain(
-      "Also: DFO: 1 place gone from DFO's page (Region 1); HYDAT 20261015 — the workflow did not finish (clim.json still on 20250715)");
+  it("opens with the numbered list of what to do, one line per section below, before anything else", () => {
+    const top = (events: FeedEvent[]) => flat(digest(events).text).split("Problem reports from the app:")[0]!.trim();
+    expect(top(fixtureDay)).toBe("3 things for you to do ====================== 1. Read 2 problem reports, then fix or dismiss each " +
+      "2. Look at 3 new app errors, then fix or ignore each 3. Check this: Gauge feed failing");
+    expect(top(quietDay)).toBe("1 thing for you to do ===================== 1. Read 1 problem report, then fix or dismiss it");
+    expect(top(badDay)).toBe("5 things for you to do ====================== 1. Read 3 problem reports, then fix or dismiss each " +
+      "2. Look at 4 new app errors, then fix or ignore each 3. Check this: DFO salmon feed failing; Gauge feed failing " +
+      "4. DFO: 1 place gone from DFO's page (Region 1) 5. HYDAT 20261015 — the workflow did not finish (clim.json still on 20250715)");
   });
 
   it("a report block keeps every fact of the report or names what it left out and where that is", () => {
@@ -143,9 +138,10 @@ describe("the daily digest (T627)", () => {
     expect(m.text).not.toContain("index.android.bundle");
     expect(text).toContain("Each error's stack and every report of it: GET /crashes (Bearer RUN_TOKEN).");
     // repeats are a count, and the kinds that are not defects keep their own line
-    expect(text).toContain("New app errors: 4, and 3 known kinds seen again");
-    expect(text).toContain("SEEN AGAIN * 3 error kinds already told were reported again on 2026-11-09 (UTC).");
-    expect(text).toContain("NOT DEFECTS * 6 error kinds first seen today or yesterday are not defects: 2 expected, 4 network.");
+    expect(text).toContain("New app errors: 4 -");
+    const news = text.split("News: nothing to do")[1]!;
+    expect(news).toContain("* App errors you already know, seen again 3 known error kinds were seen again on 2026-11-09");
+    expect(news).toContain("* App errors that are not faults (a lost connection, a crawler) 6 new error kinds that are not defects (2 expected, 4 network)");
     for (const e of [errors.sid, errors.range, errors.native, errors.render]) expect(m.html).toContain(`id ${e.data.hash}`);
   });
 
@@ -153,7 +149,7 @@ describe("the daily digest (T627)", () => {
     const many = Array.from({ length: MAX_LINES_PER_KIND + 3 }, (_, i) => ({ ...errors.range, key: `crash:${String(i).padStart(16, "0")}` }));
     const m = digest([...many, repeats]);
     expect(m.text).toContain("…and 3 more: GET /crashes (Bearer RUN_TOKEN).");
-    expect(m.text).toContain(`New app errors: ${MAX_LINES_PER_KIND + 3}, and 3 known kinds seen again`);
+    expect(m.text).toContain(`New app errors: ${MAX_LINES_PER_KIND + 3}\n`);
     expect(m.keys).toHaveLength(MAX_LINES_PER_KIND + 4);
   });
 
@@ -168,9 +164,10 @@ describe("the daily digest (T627)", () => {
     expect(text).toContain("Something a later kind says.");
     expect(text).toContain("* Wrong rule: Elk River The closure dates are a year out. Where: Elk River · map regs → told Nov 10, 8:05 a.m. PT id 00000000000000aa");
     expect(text).toContain("* TypeError: x is undefined (android 35, water) → told Nov 10, 8:05 a.m. PT · stack and counts: GET /crashes (Bearer RUN_TOKEN) · id 00000000000000bb");
-    expect(text).toContain("In this digest: 1 problem report · 1 new error kind");
+    // a kind nobody sorted is something to act on, never quiet news
+    expect(text).toContain("1. Read 1 problem report, then fix or dismiss it 2. Look at 1 new app error, then fix or ignore it 3. Gauge share cards not drawn: R2 put failed 4. An audit note");
     // outside a digest too: a card event has its own email (it was in none)
-    expect(compose([card], false, ctx).map((m) => m.subject)).toEqual(["[staging] Gauge share cards not drawn: R2 put failed"]);
+    expect(compose([card], false, ctx).map((m) => m.subject)).toEqual(["ACTION [staging] Gauge share cards not drawn: R2 put failed"]);
   });
 
   it("the HTML says what the text says and loads nothing: no image, font, stylesheet or script", () => {
@@ -178,7 +175,7 @@ describe("the daily digest (T627)", () => {
       const m = renderDigest(day, ctx);
       expect(m.html).not.toMatch(/<img|<link|<script|<style|@import|@font-face|url\(|\ssrc=/i);
       expect([...m.html.matchAll(/href="([^"]+)"/g)].map((x) => x[1])).toEqual([ctx.statusUrl]);
-      for (const s of digestSummary(day, [], ctx)) expect(m.html.replace(/<\/?b>/g, "")).toContain(htmlEsc(s));
+      for (const l of m.text.split("\n").filter((x) => /^  \d+\. (Read \d|Look|Check this)/.test(x))) expect(m.html).toContain(`<b>${htmlEsc(l.replace(/^  \d+\. /, ""))}`);
       for (const e of day.filter((x) => x.kind === "report")) expect(m.html).toContain(`id ${e.data.id}`);
     }
   });

@@ -15,6 +15,13 @@ import { reportFailure } from "@app/core";
 /** Where a kept copy lives (a cache: losing it costs one whole read). */
 export interface HeldCopy { read(): string | null; write(text: string): void }
 
+/** (T1694) Keep the copy; a phone with no free space cannot, and that costs one more whole read, never the answer in hand. */
+export function keepCopy(held: HeldCopy, what: string, text: string): void {
+  try { held.write(text); } catch (e) {
+    reportFailure(new Error(`${what}: its copy could not be kept (${e instanceof Error ? e.message : String(e)}); the next check reads it whole`));
+  }
+}
+
 export async function conditionalJson(url: string, fetchImpl: typeof fetch, held: HeldCopy,
                                       check: (value: unknown) => void = () => {}): Promise<unknown> {
   const kept = readKept(url, held, check);
@@ -25,9 +32,9 @@ export async function conditionalJson(url: string, fetchImpl: typeof fetch, held
   const value: unknown = await res.json();
   check(value);
   const etag = res.headers?.get?.("ETag") ?? null;
-  if (etag) held.write(JSON.stringify({ url, etag, value }));
+  if (etag) keepCopy(held, url, JSON.stringify({ url, etag, value }));
   else {
-    held.write("");
+    keepCopy(held, url, "");
     console.info(`[held] ${url}: no ETag in the answer; the next check reads the whole file again`);
   }
   return value;

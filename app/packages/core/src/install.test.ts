@@ -29,6 +29,7 @@ describe("the start-up stages", () => {
   });
   it("the words a failed start shows", () => {
     expect(INSTALL_WORDS.failed).toBe("The map data could not be loaded.");
+    expect(INSTALL_WORDS.slow).toBe("The connection is slow.");
     expect(INSTALL_WORDS.firstRunOffline)
       .toBe("The first start needs a connection: the map and regulations download once, then work offline.");
   });

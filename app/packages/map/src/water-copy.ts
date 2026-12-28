@@ -29,7 +29,9 @@
  * Pure apart from what the renderers hand in: `water-copy.test.ts` drives every rule as plain code.
  */
 import { LADDER_LAST_ZOOM, bboxOfGeometry, unionBbox, type Bbox, type SectionKey } from "@app/core";
+import type { TileSections } from "./colouring";
 import type { StateSink } from "./sections";
+import type { WaterPiece } from "./trace-geometry";
 import { SECTION_SOURCE_LAYERS, perSectionLayers, sectionIdOf, type PerSectionLayer } from "./sections";
 
 /** The copy's GeoJSON source, declared empty in the runtime style and filled by the map. */
@@ -83,9 +85,13 @@ interface Held {
    * zoom. Lowered by a shallower pass, never raised by a deeper one (a deeper pass may still replace the geometry).
    */
   until: number;
-  /** the pieces' extent, degrees² — a later pass that saw MORE of the section replaces a partial first one */
+  /** the pieces' extent, degrees² — a later pass that saw MORE of the section replaces a partial first one
+   *  ((T1742) Infinity: read from the archive, all of it, so no pass over the map's tiles replaces it) */
   extent: number;
 }
+
+/** (T1438) The zoom the map draws a feature from at least: one marked `lt` is in the top tiles and hidden until the last rung. */
+const shownFrom = (properties: Record<string, unknown>, z: number) => (properties.lt ? LADDER_LAST_ZOOM : z);
 
 /** The ids a map keeps a copy of: what it lights (`highlight`, `water`) and the water it is asked to hold, once each. */
 export function copyIds(...sets: (readonly SectionKey[] | null | undefined)[]): number[] {
@@ -121,6 +127,31 @@ export class WaterCopy {
     let n = 0;
     for (const id of ids) if (this.held.has(id)) n += 1;
     return n;
+  }
+  /** (T1742) The kept sections as a tile the colouring labels: a section no loaded tile holds is coloured by its own label. */
+  tile(): TileSections {
+    const out: Partial<Record<CopyLayer, number[]>> = {};
+    for (const [id, h] of this.held) (out[h.layer] ??= []).push(id);
+    return out;
+  }
+  /**
+   * (T1742) Keep the water as read from the archive (`readWater`): each section, and the zoom the map draws it from; `whole` false,
+   * a tile was lost and a later pass may see more of it. Only this water's ids. Returns the ids newly kept or changed, in order.
+   */
+  hold(pieces: readonly WaterPiece[], whole: boolean): number[] {
+    const fresh: number[] = [];
+    for (const p of pieces) {
+      const layer = COPY_SOURCE_LAYERS.find((l) => l === p.layer);
+      const parts: unknown[] = layer === "stream" ? p.lines : p.areas;
+      if (!layer || !parts.length || !this.ids_.has(p.id)) continue;
+      const was = this.held.get(p.id);
+      const until = Math.min(was?.until ?? Infinity, shownFrom(p.props, p.from));
+      const type = layer === "stream" ? "MultiLineString" : "MultiPolygon";
+      const extent = whole ? Infinity : areaOf(bboxOfGeometry({ type, coordinates: parts } as never));
+      this.held.set(p.id, { layer, pieces: parts, properties: p.props, zoom: p.z, until, extent });
+      fresh.push(p.id);
+    }
+    return fresh;
   }
   /** The source-layer a kept section came from (null: not kept). */
   layerOf(id: number): CopyLayer | null { return this.held.get(id)?.layer ?? null; }
@@ -195,7 +226,7 @@ export class WaterCopy {
       // (T411) one pass can hand back a section's pieces from tiles of MORE THAN ONE zoom (the source still holds another
       // zoom's tiles: Part 1's pass at z11.6 had Coquitlam pieces from z11 AND z7 tiles), so the ceiling also comes down
       // to the shallowest zoom a piece itself was cut at
-      const until = Math.min(was?.until ?? z, z, p.cut);
+      const until = Math.min(was?.until ?? Infinity, shownFrom(p.properties, Math.min(z, p.cut)));
       if (was && extent <= was.extent * 1.0001) {
         if (until < was.until) { was.until = until; fresh.push(id); }
         continue;

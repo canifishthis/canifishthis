@@ -15,6 +15,7 @@ import { openSpotsWith, type SpotsFs, type SpotsStore } from "./core";
 import { openFoldersWith, type FolderStore } from "./folders";
 import { done, keptConnection } from "./idbCleared";
 import { openPhotos } from "./photoStore.web";
+import { withRoom } from "./reportRoom";
 
 /** (T1317) The spots, a spot with its visits each. */
 const KEY = "canifishthis.spots.v2";
@@ -64,9 +65,10 @@ export function openLayerStore(): { read(): string | null; write(text: string): 
   return keyStore("canifishthis.layers.v1");
 }
 
+const LIKE_KEY = "canifishthis.likeVisit.v1";
 /** T51: the last fetched "Like your visit?" forecasts, one key of their own — a cache, never inside the spots. */
 export function openLikeStore(): { read(): string | null; write(text: string): void } {
-  return keyStore("canifishthis.likeVisit.v1");
+  return keyStore(LIKE_KEY);
 }
 
 /** (T211) The last captured DFO salmon feed (owner 2026-10-27: offline, the last feed captured) — a cache of its own. */
@@ -105,6 +107,14 @@ export function openGaugeHistoryStore(idb: IDBFactory | undefined = globalThis.i
 export function openInSeasonStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.inseasonFeed.v1");
 }
+/** (T200) the last captured stocking feed */
+export function openStockingStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.stockingFeed.v1");
+}
+/** (T1910) none on the web: the index is some 400 KB, more than the browser's small store should hold; its own cache keeps the file */
+export function openDepthChartStore(): { read(): string | null; write(text: string): void } | null {
+  return null;
+}
 export function openInSeasonSeenStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.inseasonSeen.v1");
 }
@@ -126,7 +136,9 @@ export function openUpdateLogStore(): { read(): string | null; write(text: strin
 
 /** (T237) Problem reports waiting to be sent (offline), as whole text (a JSON list). */
 export function openReportOutboxStore(): { read(): string | null; write(text: string): void } {
-  return keyStore("canifishthis.reportOutbox.v1");
+  const drop = (k: string) => () => globalThis.localStorage?.removeItem(k);
+  const ROOM = "canifishthis.reportRoom.v1";
+  return withRoom(keyStore("canifishthis.reportOutbox.v1"), { ...keyStore(ROOM), drop: drop(ROOM) }, [{ drop: drop(LIKE_KEY) }]);
 }
 
 /** (T558 item 4) Queued problem reports the endpoint refused for good, kept for the reader, one key of its own. */
@@ -144,9 +156,19 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return keyStore("canifishthis.zoomButtons.v1");
 }
 
+/** (T1695) The Settings "Colours" choice (a theme's name; nothing stored = the device's own light or dark), one key of its own. */
+export function openThemeStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.theme.v1");
+}
+
 /** (T1458) The "Units" choice ("metric" | "imperial"; nothing stored = metric), one key of its own: T1397's Depth units key, so an older "feet" reads as imperial. */
 export function openUnitsStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.depthUnit.v1");
+}
+
+/** (T2039) The unfinished spot kept when the app sends the reader to the phone's Settings (`@app/ui` `spotDraft`), one of its own. */
+export function openSpotDraftStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.spotDraft.v1");
 }
 
 /** (T1584) Which one-time clear of Mapbox's map cache ran (the web has no Mapbox cache: nothing reads it), one key of its own. */
@@ -220,6 +242,11 @@ export function openPushStore(): { read(): string | null; write(text: string): v
   return keyStore("canifishthis.pushToken.v1");
 }
 
+/** (T1603) Whether a new install has answered the first download's page ("pending" | "yes"), one key of its own. */
+export function openFirstStartStore(): { read(): string | null; write(text: string): void; hadInstall(): boolean } {
+  return { ...keyStore("canifishthis.firstStart.v1"), hadInstall: () => openInstallIdStore().read() !== null };
+}
+
 /** (T1386) The Mapbox usage switch's last answer (the web's map is MapLibre and is never held: kept for the identical export surface). */
 export function openMapGuardStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.mapGuard.v1");
@@ -232,8 +259,9 @@ export function openDataModeStore(): { read(): string | null; write(text: string
 
 /** (T741) The background check's last copy of a file and its ETag; the web runs no background check, so it is never
  *  written there — one key of its own per file, the same surface as the phone's. */
-export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void } {
-  return keyStore(`canifishthis.held.${what}.v1`);
+export function openHeldCopyStore(what: "obs" | "manifest" | "version" | "stocking"): { read(): string | null; write(text: string): void; drop(): void } {
+  const s = keyStore(`canifishthis.held.${what}.v1`);
+  return { ...s, drop: () => s.write("") };
 }
 
 function keyStore(LAYERS_KEY: string): { read(): string | null; write(text: string): void } {

@@ -367,7 +367,7 @@ describe("the rail's My location button (T303)", () => {
     expect(names({ ...base, on: true })[0]).toBe(MY_LOCATION.labelOn);
     expect(names({ ...base, on: true, following: true })[0]).toBe(MY_LOCATION.labelFollowing);
     render(<MapRail palette={LIGHT} onLayers={() => {}} me={{ ...base, notice: MY_LOCATION.denied }} />);
-    expect(screen.getByTestId("my-location-notice").textContent).toBe(MY_LOCATION.denied);
+    expect(screen.getByTestId("my-location-notice").textContent).toBe(MY_LOCATION.deniedWeb);   // (T2060) this is the website: the browser is named
     fireEvent.click(screen.getByLabelText(MY_LOCATION.label));
     expect(press).toHaveBeenCalledTimes(1);
     cleanup();

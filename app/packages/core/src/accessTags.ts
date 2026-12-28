@@ -128,7 +128,11 @@ export function decodeAccessTags(b: Uint8Array, expect: { handles: string; items
  */
 export type AccessDraw =
   | { readonly kind: "tags"; readonly frame: AccessFrame }
-  | { readonly kind: "failed" }
+  | { readonly kind: "failed";
+      /** (T1976) the file did not come (a lost line), so asking again can help; absent: it is here and holds no row for this page */
+      readonly lost?: boolean;
+      /** (T1976) the reader's "Try again", set by the page's read of a lost file */
+      readonly again?: () => void }
   | { readonly kind: "banner"; readonly notices: readonly import("./access").AccessNotice[] };
 
 /**
@@ -141,6 +145,8 @@ export const ACCESS_TAGS_FAILED = "Access information could not load.";
 export const NO_ACCESS_DRAW: AccessDraw = { kind: "tags", frame: NO_ACCESS_TAGS };
 /** The failure line. */
 export const ACCESS_FAILED_DRAW: AccessDraw = { kind: "failed" };
+/** (T1976) The same line where the file did not come: it can be asked for again. */
+export const ACCESS_LOST_DRAW: AccessDraw = { kind: "failed", lost: true };
 
 /**
  * A chip row's name for a screen reader: the chips, then the sentence (T1191 option A). The chips' own words, joined as

@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { BACKUP_HEADROOM_BYTES, BACKUP_QUOTA_BYTES, setFailureSink } from "@app/core";
-import { backupCopyName, spotPhotos, syncBackupSetWith, type BackupFiles } from "./backupSync";
+import { backupCopyName, spotPhotos, syncBackupSetWith as syncWith, type BackupFiles } from "./backupSync";
 import type { Spot } from "./model";
 
 const MB = 1024 * 1024;
@@ -44,6 +44,9 @@ function disk(init: { originals?: Record<string, number>; set?: Record<string, n
 /** A spot whose first visit (its id the spot's) holds `photos`, then `later` visits (T1317: every visit in `visits`). */
 const spot = (id: string, visitedAt: number, photos: string[], later: { id: string; visitedAt: number; photos: string[] }[] = []) =>
   ({ id, visits: [{ id, visitedAt, photos }, ...later] }) as unknown as Spot;
+
+/** the sync with the saved spots the same as it was handed */
+const syncBackupSetWith = (files: BackupFiles, spots: readonly Spot[]) => syncWith(files, spots, async () => true);
 
 let reported: unknown[] = [];
 const stop = setFailureSink((e) => { reported.push(e); });
@@ -139,5 +142,26 @@ describe("syncBackupSetWith (T732)", () => {
     expect(r.restored).toEqual([]);
     expect(reported.map((e) => (e as Error).message)).toEqual(["could not put back a-1.jpg"]);
     expect([...d.set.keys()]).toEqual(["a-1.jpg.webp"]);   // the only copy is kept for the next try
+  });
+
+  // MUTATION: make a copy for every photo that has none -> the ones left out are made and deleted at every save
+  it("(T1730) once the space is spent no more copies are made, and the photos left out are still said", async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `p-${String(i).padStart(2, "0")}.jpg`);
+    const d = disk({ originals: Object.fromEntries(names.map((n) => [n, 0])), records: MB, copyMb: 6 });
+    const spots = [spot("p", 1, names.map((n) => `photos/${n}`))];   // 19 MB: three copies fit, the fourth does not
+    const first = await syncBackupSetWith(d.files, spots);
+    const made = () => d.calls.filter((c) => c.startsWith("stage")).length;
+    expect([made(), d.set.size, first.line]).toEqual([6, 3,
+      "Your phone's backup holds your 1 spot and 3 of 12 photos, made smaller, the newest first. The other 9 photos are on this phone only."]);
+    await syncBackupSetWith(d.files, spots);
+    expect([made(), d.set.size]).toEqual([9, 3]);
+  });
+
+  it("(T1730) a photo deleted since the sync began is not put back, and its copy is gone after the next one", async () => {
+    const d = disk({ set: { "a-1.jpg.webp": MB, "b-1.jpg.webp": MB } });
+    const r = await syncWith(d.files, [spot("a", 2, ["photos/a-1.jpg"]), spot("b", 1, ["photos/b-1.jpg"])], async (ref) => ref === "photos/b-1.jpg");
+    expect([r.restored, [...d.originals.keys()]]).toEqual([["photos/b-1.jpg"], ["b-1.jpg"]]);
+    await syncBackupSetWith(d.files, [spot("b", 1, ["photos/b-1.jpg"])]);
+    expect([...d.set.keys()]).toEqual(["b-1.jpg.webp"]);
   });
 });

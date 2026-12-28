@@ -22,11 +22,11 @@ const MON: Record<string, number> = Object.fromEntries(
   "jan feb mar apr may jun jul aug sep oct nov dec".split(" ").map((m, i) => [m, i + 1]),
 );
 const RE_STOP = pyRe(
-  "<h[1-6][^>]*>\\s*(?:Related links|Salmon limits, openings and closures)|<(?:p|li)[^>]*>\\s*(?:This table refers to|Unless otherwise stated in the table|There is no fishing for salmon in [^<]* except for the opportunities)",
+  "<h[1-6][^>]*>\\s*(?:Related links|Salmon limits, openings and closures)|<(?:p|li)[^>]*>\\s*(?:This table refers to|Unless otherwise stated in the table|There is no fishing for salmon in [^<]* except for the opportunities(?![^<]*\\bIn addition:\\s*<))",
   "i",
 );
 const DATE = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?\\s+(\\d{1,2})";
-const RE_LEADIN = pyRe("\\s*You must be aware of these [^:]*:\\s*$", "i");
+const RE_LEADIN = pyRe("\\s*(?:You must be aware of these [^:]*:|There is no fishing for salmon in .*\\bIn addition:)\\s*$", "i");
 const RE_MUS = pyRe("Management Units \\d", "i");
 const RE_WINDOW = pyRe(`\\bfrom\\s+${DATE}\\s+(?:to|-|–)\\s+${DATE}`, "i");
 const RE_H1_ANY = pyRe("<h1\\b[^>]*>", "i");

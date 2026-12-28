@@ -2,13 +2,13 @@
  * (T1189) THE FORECAST ROW OVER A RECORDED REAL FEED: a trimmed copy of the public gauge feed of 2026-11-28 (`dev/feeds/
  * forecast-row-2026-11-28.json`, with the watershed groups' members from the release bundle). It pins the four groups
  * that sat near `FORECAST_SURE_COVER` (Harrison 0.05, Okanagan River 0.08, Duncan Lake 0.42, Comox 0.43-0.47) and the two
- * that straddle it (Campbell River 0.52 then 0.50, Toba Inlet 0.53), so a change to the threshold, the weights or the steady
- * set shows up here. The feed carries no level forecast: the Level row says so.
+ * that straddle it (Campbell River 0.52 then 0.50, Toba Inlet 0.53), so a change to the threshold, the weights or who
+ * votes shows up here. The feed carries no level forecast: the Level row says so.
  */
 import { describe, expect, it } from "vitest";
 import recorded from "../dev/feeds/forecast-row-2026-11-28.json";
 import { FORECAST_ROW_DAYS, FORECAST_SURE_COVER, forecastRowVM, type Horizon } from "@app/core";
-import { basinForecastDays } from "./standing";
+import { basinForecastDays, basinStandings } from "./standing";
 import type { BasinMember } from "./index";
 
 type Fixture = { groups: Record<string, { name: string; members: BasinMember[] }>; stations: Record<string, unknown> };
@@ -20,7 +20,7 @@ const row = (id: string, q: "discharge" | "level" = "discharge") => {
   const days = basinForecastDays(g.members, idx, q, FORECAST_ROW_DAYS)!;
   return { days, vm: forecastRowVM(g.name, days, 0 as Horizon, q, TODAY) };
 };
-const covers = (id: string) => row(id).days.slice(1).map((d) => Math.round(d.cover! * 100) / 100);
+const covers = (id: string) => row(id).days.slice(1).map((d) => Math.round(d.cover * 100) / 100);
 
 describe("the forecast row over the 2026-11-28 feed", () => {
   it("pins the coverage of the near-threshold groups", () => {
@@ -50,12 +50,18 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     expect(said("COWN")).toBe("Cowichan: high now, then goes up and down between normal and very high");   // its gauges flip between clamp values day to day (publisher side)
     expect(said("GUIC")).toBe("Guichon Creek: low all week");
   });
-  it("Toba Inlet: the group's Now (4 gauges) and the 2 that forecast fall in different bands; both are pinned", () => {
+  it("Toba Inlet: the group's Now is from its 4 gauges", () => {
     const { days, vm } = row("TOBA");
     expect(days[0]!.percentile).toBeCloseTo(0.855, 3);          // High
-    expect(days[0]!.steadyPercentile).toBeCloseTo(0.916, 3);    // Very high
     expect(vm.tiles[0]!.word).toBe("High");                      // the Now tile keeps the group's full Now
     expect(vm.tiles[1]!.move).toBeNull();                        // (T1299) this feed is from before the move: no arrow
+  });
+  it("(T1863) every day of the row is the map's own colour of that watershed on that day", () => {
+    for (const id of Object.keys(fx.groups)) for (const q of ["discharge", "level"] as const) {
+      const members = fx.groups[id]!.members;
+      const map = Array.from({ length: FORECAST_ROW_DAYS + 1 }, (_, d) => basinStandings(new Map([[id, members]]), idx, q, d as Horizon).get(id) ?? null);
+      expect(basinForecastDays(members, idx, q, FORECAST_ROW_DAYS)!.map((d) => d.percentile), `${id} ${q}`).toEqual(map);
+    }
   });
   it("(T1299) the feed's move reaches the tiles through the group: Flow only, an older feed none", () => {
     expect(row("COWN").vm.moves).toBe(false);

@@ -32,7 +32,7 @@ describe("dayFlowView", () => {
                                                percentile: 0.244, place: 0.244, source: "hydat", filledAt: SAVED } };
     expect(dayFlowView(s, "idle")).toEqual({
       heading: "Flow that day", status: null, action: null, error: null,
-      line: "19.6 m³/s, lower than 8 days in 10 for the date — filled in from the day's record (HYDAT daily mean, "
+      line: "19.6 m³/s, less water than on 8 of 10 days at this time of year — filled in from the day's record (HYDAT daily mean, "
         + "Thu 15 Aug 2024).",
     });
   });
@@ -85,6 +85,32 @@ describe("useDayFlow — offline waits, and asks again when back", () => {
     act(() => subs.forEach((f) => f(true)));
     await settle();
     expect([asked, out.v!.status]).toEqual([["s1"], null]);
+  });
+
+  it("(T1701) what is said of one visit is not said on the spot's other visits, nor by an answer that comes later", async () => {
+    let up = false, tell: (u: boolean) => void = () => {};
+    const conn: Connectivity = { watches: true, probeWhileUp: false, online: () => up, subscribe: (on) => { tell = on; return () => { tell = () => {}; }; } };
+    const out: { v?: DayFlowView | null; onAsk?: (() => void) | null } = {};
+    let answer: (a: DayFlowAnswer) => void = () => {};
+    const ask = () => new Promise<DayFlowAnswer>((r) => { answer = r; });
+    const v2 = { ...backdated, visitId: "v2" };
+    const { rerender } = render(<Probe spot={backdated} ask={ask} conn={conn} out={out} />);
+    await settle();
+    act(() => out.onAsk!());
+    await settle();
+    expect(out.v!.status).toBe("Offline: the flow for that day will be asked for when you are back online.");
+    rerender(<Probe spot={v2} ask={ask} conn={conn} out={out} />);
+    await settle();
+    expect(out.v!.status).toBeNull();
+    up = true;
+    act(() => tell(true));
+    act(() => out.onAsk!());
+    await settle();
+    expect(out.v!.status).toBe("Asking for the flow on that day…");
+    rerender(<Probe spot={backdated} ask={ask} conn={conn} out={out} />);
+    await act(async () => { answer({ kind: "pending" }); });
+    await settle();
+    expect(out.v!.status).toBeNull();
   });
 
   it("an answer that could not reach HYDAT is offline too; a day not over says try tomorrow", async () => {

@@ -115,7 +115,7 @@ export function readingAgeParts(f: Freshness, observed: string | null): string[]
 }
 
 /** (T585 F14) The line's lead when the reading is the phone's KEPT copy (offline) — the chart's "Offline — … saved on this phone", for the figure. */
-const READING_LEAD_KEPT = "Offline — reading saved on this phone";
+const READING_LEAD_KEPT = "Reading saved on this device";
 
 /** The whole line from a stamp already said: "This gauge's own reading · observed … · checked 7h ago". */
 export function readingAgeWords(f: Freshness, observed: string | null): string {

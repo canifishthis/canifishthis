@@ -346,7 +346,10 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
             # the map; its footprint joins the `tidal_water` area (`tiles/tidal.py`), and `undrawn.json`
             # names it (layer `tidal`) for the bundle's proof.
             dropped_tidal += 1
-            if tidal_geoms is not None:
+            # (T1808) a lake's geometry here is its route, and its polygon joins the area whole (`export_waterbodies`):
+            # the route's 25 m strip would paint the shore beside a narrow one
+            shape = wb_polys.get(sec) if wb_polys and _kind(node) != "stream" else None
+            if tidal_geoms is not None and (shape is None or shape.is_empty):
                 tidal_geoms.append(g)
             continue
         # OUTSIDE BC IS NOT DRAWN AT ALL.
@@ -814,7 +817,8 @@ def export_lake_names(out_dir: Path) -> dict:
 
 #: (T1394, T1396) THE AREA LABEL POINTS: {point layer: the polygon layer whose names it writes} (`layers.LABELS`). The tidal
 #: water is read as ONE area: its pieces (the DFO polygon and each removed stream piece's footprint, `tidal.py`) dissolved.
-AREA_LABELS: dict[str, str] = {"lake_label": "lake", "park_label": "park", "tidal_water_label": "tidal_water"}
+AREA_LABELS: dict[str, str] = {"lake_label": "lake", "park_label": "park", "tidal_water_label": "tidal_water",
+                               "hazard_area_label": "hazard_area"}
 _DISSOLVED = frozenset({"tidal_water_label"})
 #: A WIDE FEATURE IS NAMED ONCE PER WIDE TILE IT FILLS: beside the point in its biggest piece, one in its piece of each
 #: z`LABEL_CELL_ZOOM` tile (~100 km wide at 49 N; a phone at z9 shows about half of one) it covers at least
@@ -858,10 +862,21 @@ def _pole(poly) -> list[float]:
     return [round(pt.x / k, _ROUND), round(pt.y, _ROUND)]
 
 
+def _polygons(g) -> list:
+    """Every polygon of a geometry, however deep it is nested. `make_valid` answers a polygon that touches itself (six
+    parks do, once their corners are rounded) with a collection holding a multipolygon and a line; one level down there is
+    no polygon there, and Strathcona Park had no name on the map (T1858)."""
+    if g.is_empty:
+        return []
+    if g.geom_type == "Polygon":
+        return [g] if g.area > 0 else []
+    return [p for part in getattr(g, "geoms", ()) for p in _polygons(part)]
+
+
 def label_points(g) -> list[list[float]]:
     """Where one area's name is written (lon/lat): inside its biggest piece, and inside its biggest piece in each other
     z`LABEL_CELL_ZOOM` tile it covers `LABEL_CELL_SHARE` of. Pure: one geometry, one answer."""
-    parts = [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and not p.is_empty and p.area > 0]
+    parts = _polygons(g)
     if not parts:
         return []
     out = [_pole(max(parts, key=lambda p: (p.area, p.bounds)))]
@@ -878,8 +893,7 @@ def label_points(g) -> list[list[float]]:
             piece = g.intersection(cell)
             if piece.area < LABEL_CELL_SHARE * cell.area:
                 continue
-            best = max((p for p in getattr(piece, "geoms", [piece]) if p.geom_type == "Polygon"),
-                       key=lambda p: (p.area, p.bounds), default=None)
+            best = max(_polygons(piece), key=lambda p: (p.area, p.bounds), default=None)
             if best is not None:
                 out.append(_pole(best))
     return out
@@ -903,8 +917,7 @@ def deep_label_points(g, taken: list[list[float]]) -> list[list[float]]:
             piece = g.intersection(cell)
             if piece.area < DEEP_CELL_SHARE * cell.area:
                 continue
-            best = max((p for p in getattr(piece, "geoms", [piece]) if p.geom_type == "Polygon" and not p.is_empty),
-                       key=lambda p: (p.area, p.bounds), default=None)
+            best = max(_polygons(piece), key=lambda p: (p.area, p.bounds), default=None)
             if best is not None:
                 out.append(_pole(best))
     return out
@@ -919,6 +932,7 @@ def export_area_labels(out_dir: Path) -> dict:
     from shapely.geometry import shape
 
     counts = {}
+    nameless: list[str] = []
     for name, polys in AREA_LABELS.items():
         spec = BY_NAME[name]
         src = out_dir / f"{BY_NAME[polys].name}.geojsonl"
@@ -940,6 +954,8 @@ def export_area_labels(out_dir: Path) -> dict:
                         continue
                     props = {k: p[k] for k in spec.attrs if k in p}
                     here = label_points(g)
+                    if not here:
+                        nameless.append(f"{p['name']} ({polys})")
                     found += [(at, props, ladder_zoom_of(f)) for at in here]
                     found += [(at, props, max(ladder_zoom_of(f), DEEP_FROM_ZOOM)) for at in deep_label_points(g, here)]
         if dissolve:
@@ -953,6 +969,9 @@ def export_area_labels(out_dir: Path) -> dict:
         for at, props, z in sorted(found, key=lambda t: (t[0], json.dumps(t[1], sort_keys=True), t[2])):
             write({"type": "Point", "coordinates": at}, props, z)
         counts[name] = close()
+    if nameless:
+        raise ValueError(f"tile export: {len(nameless)} named area(s) have no point to write the name at, so the map would "
+                         f"not name them: {', '.join(sorted(nameless))}")
     return counts
 
 
@@ -1345,7 +1364,7 @@ def export_admin(out_dir: Path, source=None) -> dict:
             if lname == "region":
                 # P18: the region layer is keyed by `region_id` (the style's feature id and label). These nine came
                 # from areas.json with a name only; give them the id the dissolved units carry ("7A", not "7a").
-                props["region_id"] = region_id_of(name)
+                props |= {"region_id": region_id_of(name)}
             props.update({k: v for k, v in (extra.get(name) or {}).items() if v is not None})
             # A CLOSURE EARNS FEWER PIXELS BEFORE IT MUST BE SHOWN.
             #
@@ -1383,25 +1402,9 @@ def export_admin(out_dir: Path, source=None) -> dict:
               spec.minzoom)
     print(f"  {'mu':<16} <- {'units (geography)':<26} {len(gdf):>6,}")
 
-    # And the same fabric dissolved one level up. Eight regions, unioned from the units, so
-    # the low-zoom map has a shape a person can navigate by instead of 225 boundaries no
-    # tile can draw legibly -- and so the region is stated ONCE rather than on every unit.
-    spec = BY_NAME["region"]
-    write = writer_for("region")
-    rid = "REGION_RESPONSIBLE_ID"
-    rnm = "REGION_RESPONSIBLE_NAME"
-    n_reg = 0
-    if rid in gdf.columns:
-        for key, part in gdf.dissolve(by=rid).iterrows():
-            g = part.geometry
-            if g is None or g.is_empty:
-                continue
-            write(_to4326(g, tf),
-                  {"region_id": region_id_of(key),
-                   "name": display(str(part.get(rnm) or "").strip())},
-                  spec.minzoom)
-            n_reg += 1
-    print(f"  {'region':<16} <- {'units dissolved by region':<26} {n_reg:>6,}")
+    # The regions are areas (`areas.json`, `tile_layer: region`), written above with the curated unit changes (6-12 and 6-13 are
+    # Region 1). They were written here a second time from the units: every region twice, its tint twice as strong as the theme
+    # says, and Haida Gwaii in Region 6 in the second copy.
 
     # Private land: same reasoning as `mu`. Nothing regulates fishing by who holds title, so
     # it is not an area — but you still have to cross the ground to reach the water.

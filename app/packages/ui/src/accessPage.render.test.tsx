@@ -99,6 +99,15 @@ describe("the access tags follow what the map joins, and never blank", () => {
     expect(seen.slice(first).every((t) => t !== "")).toBe(true);
   });
 
+  // MUTATION: ask for the file with the subject alone -> 0 asks here, and the tag comes seconds after "Open"
+  it("(T1816) the file is asked for before the page knows its part, and its failure is left to the page's own read", async () => {
+    const asked: string[] = [];
+    const l = { accessTags: async () => { asked.push("access-tags"); throw new Error("offline"); } } as never;
+    const r = renderHook(() => useAccessNotices(l, pageStore, null));
+    await waitFor(() => expect(asked).toEqual(["access-tags"]));
+    expect(r.result.current).toMatchObject({ state: "loading" });
+  });
+
   it("the water's group cannot be read: no join is knowable, the part's row", async () => {
     reading.mode = "joins";
     const broken = { ...st, itemOrd: async () => { throw new Error("regs: group unreadable"); } } as unknown as RegsStore;

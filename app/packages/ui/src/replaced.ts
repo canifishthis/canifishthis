@@ -153,6 +153,34 @@ export function reloadOnce(o: { store: () => SessionStore; entry: string | null;
   return null;
 }
 
+/** The entry script of a page (Expo's web export: `/_expo/static/js/web/<entry>-<hash>.js`), or null (a dev server). */
+export function entryScript(doc: Pick<Document, "querySelectorAll">): string | null {
+  for (const s of Array.from(doc.querySelectorAll("script[src]"))) {
+    const src = (s as HTMLScriptElement).src;
+    if (/\/_expo\/static\/js\/web\/[^/]+\.js(\?|$)/.test(src)) return new URL(src).pathname;
+  }
+  return null;
+}
+
+/**
+ * (T1698) DOES THE SITE SERVE NEWER CODE THAN THIS OPEN PAGE: its own page, asked fresh, no longer names this page's `entry`.
+ * Asked before a reload is offered for data this page's code cannot read: while the data is out and the site is not, a reload
+ * gives the same code, which then refuses the data and has no map. `entry` null (a dev server): not known, so false. A page
+ * that cannot be read is thrown.
+ */
+export async function siteServesNewer(f: typeof fetch, entry: string | null, site: string, timeoutMs = LOOK_MS): Promise<boolean> {
+  if (!entry) return false;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), timeoutMs);
+  try {
+    const page = await f(site, { cache: "no-store", signal: stop.signal });
+    if (!page.ok) throw new Error(`the site's page could not be read to offer a reload: ${site}: HTTP ${page.status}`);
+    const html = await page.text();
+    // another program's page in its place (a sign-in page of a public Wi-Fi) names no entry of ours: nothing newer is known
+    return !html.includes(entry) && html.includes("/_expo/static/js/web/");
+  } finally { clearTimeout(timer); }
+}
+
 /** The web's look at the site: is a chunk that would not load gone because the site was deployed since this page opened? */
 export type SiteProbe = (chunkUrl: string | null) => Promise<"replaced" | "live" | "present" | "unknown">;
 

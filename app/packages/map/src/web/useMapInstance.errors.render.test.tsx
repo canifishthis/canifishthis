@@ -82,7 +82,7 @@ describe("T1252 the GL 6 map", () => {
   });
 
   it("GL's worker failing to load: the map says so in its own words' reason, reported through onError ONCE (a pool of 3), naming the worker's own error and module-worker support (T1375)", async () => {
-    const made = stubWorker(new ErrorEvent("error", { message: "SyntaxError: import.meta", filename: "https://x.example/maplibre-gl-6.19.0/maplibre-gl-worker.mjs", lineno: 7 }));
+    const made = stubWorker(new ErrorEvent("error", { message: "SyntaxError: import.meta", filename: "https://x.example/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs", lineno: 7 }));
     const errors: Error[] = [];
     const said: (string | null)[] = [];
     const m = mount((e) => { errors.push(e); }, said);
@@ -90,10 +90,10 @@ describe("T1252 the GL 6 map", () => {
     expect(said).toEqual([null, "worker", "worker", "worker"]);
     await vi.waitFor(() => expect(errors).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 20));
-    expect(made).toEqual(["/maplibre-gl-6.19.0/maplibre-gl-worker.mjs module"]);
+    expect(made).toEqual(["/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs module"]);
     expect(errors.map((e) => `${e.name}: ${e.message}`)).toEqual([
-      "MapWorkerMissing: GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): module workers read; " +
-      "worker error event \"SyntaxError: import.meta\" at /maplibre-gl-6.19.0/maplibre-gl-worker.mjs:7"]);
+      "MapWorkerMissing: GL's worker failed to load (/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs): module workers read; " +
+      "worker error event \"SyntaxError: import.meta\" at /maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs:7"]);
     expect(errors[0]!.cause).toBe(workerMissing.error);
   });
 
@@ -102,7 +102,7 @@ describe("T1252 the GL 6 map", () => {
     const errors: Error[] = [];
     mount((e) => { errors.push(e); }).fire("error", workerMissing);
     await vi.waitFor(() => expect(errors).toHaveLength(1));
-    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): module workers read; " +
+    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs): module workers read; " +
       "worker error event with no details: the file did not load or parse");
   });
 
@@ -110,7 +110,7 @@ describe("T1252 the GL 6 map", () => {
     const errors: Error[] = [];
     mount((e) => { errors.push(e); }).fire("error", workerMissing);   // jsdom has no Worker
     await vi.waitFor(() => expect(errors).toHaveLength(1));
-    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): this browser has no Worker");
+    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs): this browser has no Worker");
     vi.stubGlobal("Worker", class { constructor() { throw new TypeError("module workers unsupported"); } });
     vi.resetModules();
     ({ useMapInstance } = await import("./useMapInstance"));
@@ -150,5 +150,26 @@ describe("T1252 the GL 6 map", () => {
     const e = new Error("layers.x: bad");
     mount((x) => { errors.push(x); }).fire("error", { type: "error", error: e });
     expect(errors).toEqual([e]);
+  });
+
+  it("(T1825) a lost tile is told as one the map asks for again, and once it has come the map says it is whole; any other failure is not", () => {
+    vi.useFakeTimers();
+    const told: unknown[] = [];
+    renderHook(() => useMapInstance(refs(), { at, theme: "light", modes: undefined, gauges: undefined, bare: true, initial: { lon: -123, lat: 49, zoom: 6 },
+      onError: (e: Error, again?: boolean) => told.push([e.message, again]), onWhole: () => told.push("whole") } as never));
+    const m = gl! as unknown as Omit<FakeGl, "getSource"> & { getSource: () => unknown; refreshTiles: () => void };
+    m.getSource = () => ({ tiles: ["x"] });
+    m.refreshTiles = () => {};
+    m.fire("idle");
+    m.fire("error", { error: new Error("tile lost"), sourceId: "atlas", tile: { tileID: { canonical: { z: 9, x: 81, y: 175 } } } });
+    m.fire("idle");
+    expect(told).toEqual([["tile lost", true]]);
+    vi.advanceTimersByTime(1000);
+    m.fire("idle");
+    m.fire("idle");
+    m.fire("error", { error: new Error("bad paint") });
+    m.fire("idle");
+    expect(told).toEqual([["tile lost", true], "whole", ["bad paint", false]]);
+    vi.useRealTimers();
   });
 });

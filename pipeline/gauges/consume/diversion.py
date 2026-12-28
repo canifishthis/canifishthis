@@ -34,9 +34,11 @@ from pathlib import Path
 
 from pipeline.common.curated import CURATED
 
-#: The authored list, owned here like `tidal.TIDAL_FILE`: the bundle asks `diversion_stations` and never names a
-#: curated file itself (`test_one_data_flow`).
-DIVERSION_FILE = CURATED.gauges.diversion_stations
+#: The authored list, owned here like `tidal.tidal_path`: the bundle asks `diversion_stations` and never names a
+#: curated file itself (`test_one_data_flow`). Asked at the call (T1455): it follows the curated root.
+def diversion_path() -> Path:
+    return CURATED.gauges.diversion_stations
+
 
 _STATION = re.compile(r"^\d{2}[A-Z]{2}\d{3}$")
 _BLK = re.compile(r"^\d{9}$")
@@ -55,7 +57,7 @@ def load_diversions(path: Path | None = None) -> dict[str, Diversion]:
     """The authored rows, `station -> Diversion`. RAISES on a missing file (AGENTS 37) and on a row that is not exactly
     river_blk / in_place_of / owner / why, with a station id, a 9-digit blue line key, at least one station it speaks
     instead of (never itself), and the owner's words and a reason."""
-    path = Path(path or DIVERSION_FILE)
+    path = Path(path or diversion_path())
     blob = json.loads(path.read_text(encoding="utf-8"))
     out: dict[str, Diversion] = {}
     for st, row in sorted(blob["stations"].items()):

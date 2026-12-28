@@ -16,9 +16,11 @@ import { hitProps } from "../regs/hit";
 import { Block } from "./parts";
 import { PhotoViewer, measureWindow } from "./PhotoViewer";
 
-export function SpotPhotos({ photos, uris, pe, palette }: {
+export function SpotPhotos({ photos, uris, pe, palette, onSettings }: {
   photos: readonly string[]; uris: ReturnType<typeof import("@app/ui").usePhotoUris>; pe: PhotoEdit | undefined;
   palette: Palette;
+  /** (T2039) the reader goes to the phone's Settings from here */
+  onSettings?: () => void;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   // (T836) each thumbnail's cell, measured for the viewer to grow from and shrink back into
@@ -79,7 +81,7 @@ export function SpotPhotos({ photos, uris, pe, palette }: {
       {pe?.error ? (
         <ErrorState palette={palette} message={pe.error} />
       ) : null}
-      <OpenSettings palette={palette} line={pe?.error} inset={0} />
+      <OpenSettings palette={palette} line={pe?.error} inset={0} {...(onSettings ? { onOpen: onSettings } : {})} />
     </Block>
   );
 }

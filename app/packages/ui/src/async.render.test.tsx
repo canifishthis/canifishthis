@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { useState } from "react";
 import { setFailureSink } from "@app/core";
-import { useAsync, useKeptWhilePending } from "./async";
+import { answerFor, askedFor, useAsync, useKeptWhilePending, type Async } from "./async";
 
 afterEach(cleanup);
 
@@ -223,5 +223,18 @@ describe("useKeptWhilePending (T731: a step draws its bar in place, never a load
       rerender(<Kept value="loading" pending seen={seen} />);
       expect(seen.at(-1)).toBe("B (kept)");                              // a new read keeps again, its own limit
     } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("askedFor / answerFor: a failure is its own question's", () => {
+  const failed = (error: Error): Async<{ key: string; v: string }> => ({ state: "failed", value: null, error });
+  const failureOf = (ask: () => Promise<unknown>): Promise<Error> => ask().then(() => { throw new Error("it did not fail"); }, (e: Error) => e);
+
+  it("(T1972) two readers of one lost file share its error: each sees its own failure, a third question does not", async () => {
+    const lost = Promise.reject(new Error("the salmon file is lost"));
+    const [a, b] = await Promise.all(["closures", "card"].map((key) => failureOf(askedFor(key, () => lost))));
+    expect(a).toBe(b);
+    expect([answerFor(failed(a!), "closures").state, answerFor(failed(a!), "card").state, answerFor(failed(a!), "map").state])
+      .toEqual(["failed", "failed", "loading"]);
   });
 });

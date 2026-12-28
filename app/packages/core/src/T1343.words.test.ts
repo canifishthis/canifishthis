@@ -17,9 +17,9 @@ const est = (spread: number) => ({ percentile: 0.5, plusMinus: 10, donors: 2, sp
 describe("(T1343) Conditions words, whole", () => {
   it("the kept chart offline, with and without the time it was saved", () => {
     const t = Date.parse("2026-11-03T18:15:00Z");
-    expect(CONDITIONS_WORDS.keptAsOf(t)).toBe(`Offline. The line shows readings saved on this phone on ${localStamp(t)}.`);
+    expect(CONDITIONS_WORDS.keptAsOf(t)).toBe(`The app could not get new readings. The line shows readings saved on this device on ${localStamp(t)}.`);
     expect(CONDITIONS_WORDS.keptAsOf(null))
-      .toBe("Offline. The line shows readings saved on this phone. The app does not know when the readings were saved.");
+      .toBe("The app could not get new readings. The line shows readings saved on this device. The app does not know when the readings were saved.");
   });
   it("the chart key with no past-years range", () => {
     expect(CONDITIONS_WORDS.key.noEnvelope).toBe("no past-years range (too few years of data)");
@@ -53,11 +53,10 @@ describe("(T1343) More, alerts and updates words, whole", () => {
       + "ahead of time. Large files come only when you ask.");
   });
   it("the alerts' lines", () => {
-    expect(NOTIFY_WORDS.alerts.how).toBe("Each alert tells you one time when the gauge crosses its line. The alert is ready "
-      + "again after the reading crosses back.");
+    expect(NOTIFY_WORDS.alerts.how).toBe("An alert tells you when the gauge crosses its line. It is ready again after the reading "
+      + "crosses back. In the next 12 hours it tells you again only if the water rose a lot.");
     expect(NOTIFY_WORDS.add.noQuantity)
       .toBe("You cannot set an alert on this gauge. The app has no past flow or level data for this gauge.");
-    expect(NOTIFY_WORDS.editor.customLabel).toBe("Custom level, 10 to 90 (50 is the middle level for the day in past years)");
     expect(NOTIFY_WORDS.refused.note).toBe("The app could not keep these old alerts. This version only sends an alert when a "
       + "gauge crosses a line. Set them again if you still want them.");
   });

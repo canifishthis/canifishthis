@@ -16,6 +16,10 @@ THE LIST (`INPUTS`), every source read through `CURATED` / `SOURCE`:
     dfo-pairs         `pipeline.deliver.salmon_pairs` (the live release's two-region chains over the current typed
                       DFO feed: the Python's answer for two regions' openings, T668)
                                                                     -> private/feeds/dfo/pairs.json
+    dfo-notices       dfo_salmon/notices.json (checked: `pipeline.regs.dfo_salmon.notices`, T1645)
+                                                                    -> private/feeds/dfo/notices.json
+    stocking-lakes    `pipeline.stocking.matches` (stocking/matches.json: which lake each stocking record belongs to,
+                      checked against the live release, T200)       -> private/feeds/stocking/lakes.json
     roster            source bc_hydrometric_stations.json, slim [{station, realtime}] -> private/feeds/gauges/roster.json
     inseason-matches  `pipeline.regs.inseason.publish` (inseason/notice_waters.json + its generated resolution
                       data/generated/inseason/resolved.json, T679 #11: already resolved to FWA ranges
@@ -72,6 +76,28 @@ def _dfo_pairs(out: Path) -> list[str]:
     return [key]
 
 
+def _dfo_notices(out: Path) -> list[str]:
+    """(T1645) the approved fishery notices; one out of shape STOPS this input (said, the others still stage)."""
+    from pipeline.regs.dfo_salmon import notices
+    notices.load()
+    key = "private/feeds/dfo/notices.json"
+    _put(out, key).write_bytes(Path(CURATED.dfo_salmon.notices).read_bytes())
+    return [key]
+
+
+def _stocking_lakes(out: Path) -> list[str]:
+    """(T200) the reviewed stocked lakes; a lake the live release no longer has STOPS this input, naming it."""
+    from pipeline.regs.inseason.resolve import read_release, release_dir
+    from pipeline.stocking import matches
+    doc, rel = matches.load(), read_release(release_dir())
+    if bad := matches.release_problems(doc, rel.ord_of, rel.name):
+        raise SystemExit("stocking.matches: " + "; ".join(bad))
+    key = "private/feeds/stocking/lakes.json"
+    _put(out, key).write_text(json.dumps(matches.for_worker(doc), ensure_ascii=False, separators=(",", ":")) + "\n",
+                              encoding="utf-8")
+    return [key]
+
+
 def _roster(out: Path) -> list[str]:
     """The station roster cut to what the Worker reads — the bytes `jq -c '[.[] | {station, realtime}]'` wrote."""
     rows = json.loads((SOURCE.hydrometric_stations).read_text(encoding="utf-8"))
@@ -110,6 +136,8 @@ INPUTS = (
     Input("dfo-entries", _dfo_entries),
     Input("wording", _wording),
     Input("dfo-pairs", _dfo_pairs),
+    Input("dfo-notices", _dfo_notices),
+    Input("stocking-lakes", _stocking_lakes),
     Input("roster", _roster),
     Input("inseason-matches", _inseason, INSEASON_CACHE),
 )

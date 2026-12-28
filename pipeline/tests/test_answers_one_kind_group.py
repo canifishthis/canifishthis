@@ -520,6 +520,11 @@ def _beattie_trout(data, card):
             [(n["species"], n["n"], n.get("size_rule")) for n, _p in walk(g["tree"]) if n["node"] == "kind"])
 
 
+def _liard_roles(data, card) -> set:
+    """What the Liard's bull trout rule is to the bull trout's number on the card."""
+    return {r[1] for o in ("wild", "hatchery") for r in card["fish"]["DV"][o]["roles"] if data["rule_ids"][r[0]] == LIARD_DV}
+
+
 @pytest.mark.needs_bundle
 def test_beattie_lake_bull_trout_sits_inside_the_lakes_trout_quota(beattie):
     """OWNER 2026-10-28 (Q87, reverses T139's built default): the Liard River watershed's "bull trout 1 (30–50 cm)" sits
@@ -528,8 +533,8 @@ def test_beattie_lake_bull_trout_sits_inside_the_lakes_trout_quota(beattie):
     (`evaluate.A_NAMED_POOL_IS_INSIDE`): no bull trout row of its own, the bull trout a kind of the lake's row, kept
     only at 30–50 cm. Sep 1 (bull trout released): no bull trout kind. The card gate: 0 problems."""
     data, model = beattie
-    keep = "must be 30–50 cm (12–20 in); release any other size"
-    small = "must be 50 cm (20 in) or less; release any longer"
+    keep = "must be 30–50 cm (11.8–19.7 in); release any other size"
+    small = "must be 50 cm (19.7 in) or less; release any longer"
     # (T931 A) bull trout and lake trout are now a kind node each (the same words, the same 1): RULINGS P58 (owner
     # 2026-11-16 "Keep the page line", T805 part B 994941826) puts each fish's own possession on its row, and a fish whose
     # possession line differs stays a kind apart (T810 L, bfc3faba3, `card.possession_duty` in the kind's key). Checked
@@ -541,6 +546,7 @@ def test_beattie_lake_bull_trout_sits_inside_the_lakes_trout_quota(beattie):
         card = _card(model, BEATTIE, md)
         assert not any(r["pool"] is not None and data["rule_ids"][r["pool"]] == LIARD_DV for r in card["rows"]), md
         assert _beattie_trout(data, card) == ((None, Z7B_TOTAL, 5, kinds, "1 a day per angler"), tree), md
+        assert _liard_roles(data, card) == {"also"}, md              # inside the lake's 1, never a total around it
     sep = _card(model, BEATTIE, (9, 1))
     assert "DV" not in _beattie_trout(data, sep)[0][3]
     assert _gate(model, [BEATTIE]) == []
@@ -548,11 +554,15 @@ def test_beattie_lake_bull_trout_sits_inside_the_lakes_trout_quota(beattie):
 
 @pytest.mark.needs_bundle
 def test_mutation_without_the_named_pool_inside_beattie_bull_trout_loses_the_liards_floor(beattie, monkeypatch):
-    """MUTATION (`evaluate.A_NAMED_POOL_IS_INSIDE = False`): the Liard's 1 is read as the lake's OUTER total again and
-    its sizes are dropped — the bull trout is said "50 cm or less", without the Liard's 30 cm floor."""
+    """MUTATION (`evaluate.A_NAMED_POOL_IS_INSIDE = False`): the Liard's 1 is read as the lake's OUTER total again. With
+    T1675's `A_EVERY_QUOTA_BRINGS_ITS_SIZES` off too (it keeps the sizes by itself) they are dropped: the bull trout is
+    said "50 cm or less", without the Liard's 30 cm floor."""
     data, _ = beattie
     monkeypatch.setattr(RW.evaluate, "A_NAMED_POOL_IS_INSIDE", False)
     model = A.build(BUNDLE, EXPORT_DIR, workers=1, items=[BEATTIE], sections=["rows"], log=lambda *_: None)
+    assert _liard_roles(data, _card(model, BEATTIE, (10, 25))) == {"contains"}
+    monkeypatch.setattr(RW.evaluate, "A_EVERY_QUOTA_BRINGS_ITS_SIZES", False)
+    model = A.build(BUNDLE, EXPORT_DIR, workers=1, items=[BEATTIE], sections=["rows"], log=lambda *_: None)
     _head, tree = _beattie_trout(data, _card(model, BEATTIE, (10, 25)))
-    small = "must be 50 cm (20 in) or less; release any longer"
+    small = "must be 50 cm (19.7 in) or less; release any longer"
     assert tree == [(["EB", "GB", "CT", "RB"], 1, small), (["DV"], 1, small)]     # (T931 A) bull trout its own node

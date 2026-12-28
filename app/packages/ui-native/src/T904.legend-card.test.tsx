@@ -64,7 +64,7 @@ describe("(T904) the Conditions key at the desktop breakpoint", () => {
     cleanup();
     key(1279);
     expect([screen.queryByTestId("legend-card"), screen.queryByTestId("legend-strip")]).toEqual([null, null]);
-    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, "16px"]);
+    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, ""]);
   });
 
   it("Runs tab: the legend is a card at 1280, the bar at 1279", () => {

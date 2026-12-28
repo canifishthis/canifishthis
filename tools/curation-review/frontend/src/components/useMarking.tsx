@@ -1,3 +1,4 @@
+import { enterSaves, seenNow, type Seen } from "../keys";
 import { useEffect, useRef, useState } from "react";
 import { api, type EntryRefused } from "../api";
 import type { Check, MarkPost, MarkView } from "../types";
@@ -9,6 +10,8 @@ export interface MarkTarget {
   scope: "entry" | "rule";
   target: string;
   rule_id?: string | null;
+  /** the digest of the entry on screen (`EntryDetail.digest`) */
+  seen: string;
   checks: Check[];
   /** checks that cannot be answered now, and why */
   held: Partial<Record<Check, string>>;
@@ -45,7 +48,11 @@ export function useMarking({ key, mark, onRecorded, link, onToggleMap, resetOn, 
   // THE REVIEWER'S CLOCK (T136 pilot): from the target opening — or the last mark recorded on it
   // (a zone entry's rules) — to this mark; sent with it and kept in the store (`Mark.seconds`)
   const since = useRef(Date.now());
-  useEffect(() => { setStates({}); setErrors([]); setDone(""); since.current = Date.now(); }, [resetOn]);
+  // the entry these answers are on (`seenNow`): never the newer one a background refresh put on the screen
+  const seen = useRef<Seen | null>(null);
+  const work = JSON.stringify([states, extra ?? null]);
+  seen.current = seenNow(seen.current, mark.seen, work);
+  useEffect(() => { setStates({}); setErrors([]); setDone(""); since.current = Date.now(); seen.current = null; }, [resetOn]);
 
   const state = states[key] ?? blankChecklist(first);
   const setState = (s: ChecklistState) => setStates((m) => ({ ...m, [key]: s }));
@@ -61,7 +68,7 @@ export function useMarking({ key, mark, onRecorded, link, onToggleMap, resetOn, 
     const answers = Object.fromEntries(mark.checks.filter((c) => state.answers[c])
       .map((c) => [c, state.answers[c]!]));
     const body: MarkPost = {
-      scope: mark.scope, target: mark.target, rule_id: mark.rule_id ?? null, answers,
+      scope: mark.scope, target: mark.target, rule_id: mark.rule_id ?? null, entry_before: seen.current?.digest ?? mark.seen, answers,
       problem: state.problem || null, note: state.note, reviewer: reviewer.trim(),
       seconds: Math.round((Date.now() - since.current) / 100) / 10,
       ...(extra?.tributaries && Object.keys(extra.tributaries).length
@@ -75,6 +82,7 @@ export function useMarking({ key, mark, onRecorded, link, onToggleMap, resetOn, 
       const got = await api.postMark(body);
       setDone(`${mark.rule_id ? mark.rule_id + ": " : ""}${got.status}`);
       since.current = Date.now();
+      seen.current = { base: work, digest: mark.seen };        // saved: the next mark is on the entry as it is now
       onRecorded(got);
     } catch (e) {
       const fe = (e as EntryRefused).fieldErrors;
@@ -106,11 +114,7 @@ export function useMarking({ key, mark, onRecorded, link, onToggleMap, resetOn, 
         return;
       }
       if (ev.key === "Enter") {
-        // Enter on a focused button or link is that control's own click
-        if ((ev.target as HTMLElement | null)?.closest?.("button, a")) return;
-        if (ev.repeat) return;
-        void L.submit();
-        ev.preventDefault();
+        if (enterSaves(ev)) { void L.submit(); ev.preventDefault(); }
         return;
       }
       if (ev.key === "o" && L.link) { window.open(L.link, "_blank", "noopener"); ev.preventDefault(); return; }

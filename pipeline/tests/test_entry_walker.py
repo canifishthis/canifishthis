@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 
+from pipeline.common.curated_write import sha_of
 from pipeline.regs.parsing.catalogue_parts import walk
 from pipeline.regs.parsing.catalogue_parts.walk import (describe, iter_extent_lists, iter_extents,
                                                         iter_item_refs, ref_key)
@@ -177,8 +178,10 @@ def test_remap_writes_the_pick_with_its_split(tmp_path, monkeypatch):
     monkeypatch.setattr(R.io, "read_entryfile",
                         lambda path: {x["entry_id"]: x for x in json.loads(path.read_text())["entries"]})
     monkeypatch.setattr(R.io, "write_entryfile",
-                        lambda path, region, entries: written.update(entries=list(entries)))
+                        lambda path, region, entries, *, was: written.update(entries=list(entries), was=was))
+    read = sha_of(tmp_path / "region-3.json")
     R.apply_remap(tmp_path, {"s_lic": "s_lic_new"})
+    assert written["was"] == read               # (T1712) the version it read: a file changed since is refused
     got = written["entries"][0]
     assert got["licensing"][0]["extents"][0] == {"op": "upstream_of", "splits": ["s_lic_new"],
                                                  "item_id": "i:lic",

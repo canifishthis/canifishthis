@@ -8,10 +8,12 @@
 #
 #   `all`        parse then review, back to back — the usual full run.
 #   `parse`      parse the water-specific tables into the catalogue format (pipeline/docs/18).
-#   `parse-dry`  export batches only — NO dispatch, no credits. Read the prompt first.
+#   `parse-dry`  export batches only, into their OWN folder (the work dir's name plus "-dry") — NO dispatch, no credits.
+#                It leaves the last run's answers and findings as they are.
 #   `review`     an agent second pass over the last parse's batches (strict checklist). Findings
 #                are written to the work dir's reviews/ — never onto the entries.
 #   `repass`     re-parse ONLY the review-flagged entries, with the findings as hints.
+#                Run it again after a credit limit: it goes on where it stopped.
 #                `repass --replace-edited` also overwrites entries edited since ingest (read KEPT first).
 #   `ingest`     re-apply the work dir's responses — NO dispatch, no credits. `ingest --replace-edited`
 #                is how to act on a KEPT report without paying for the parse again.
@@ -78,9 +80,10 @@ case "$CMD" in
 
   parse-dry)  # export batches only — NO dispatch, no credits. Read the prompt first.
     echo "== catalogue export only (no credits spent) =="; _need_registry
-    "${EXPORT[@]}" --skip-existing
+    DRY="$(dirname "$RESP")-dry"
+    "${EXPORT[@]}" --skip-existing --out-dir "$DRY"
     echo "batches written. Read one before spending anything:"
-    echo "  less \"$RESP\"/../batches/batch_000.prompt.txt"
+    echo "  less \"$DRY/batches/batch_000.prompt.txt\""
     ;;
 
   all)  # parse, then review, in one go. The two most-used steps; repass stays separate because
@@ -106,13 +109,14 @@ case "$CMD" in
 
   repass)  # re-parse ONLY the review-flagged entries, with the reviewer's findings as hints
     # The export reads the findings from reviews/ BEFORE it replaces the batches (and exits
-    # non-zero, spending nothing, when there are none). The new batches ARE the flagged set, so
-    # `--force` re-parses every one of them. Ingest will not overwrite an entry a curator has
+    # non-zero, spending nothing, when there are none). A repass that stopped on a credit limit is resumed: the export
+    # leaves its batches as they are. The batches ARE the flagged set, so `--unanswered` sends each one that has no
+    # answer yet, though its rows are in the catalogue. Ingest will not overwrite an entry a curator has
     # edited since it was ingested: it reports it as KEPT (see ingest_catalogue --replace-edited).
     echo "== repass: preflight =="; _need_claude; _need_registry
     echo "  model=$ESCALATE_MODEL (flagged entries only)"
     "${EXPORT[@]}" --flagged
-    "${DISPATCH[@]}" --model "$ESCALATE_MODEL" --force
+    "${DISPATCH[@]}" --model "$ESCALATE_MODEL" --unanswered
     echo "== validate + apply ${REPLACE[*]:-} =="
     "${INGEST[@]}" --batch "$RESP"/../batches/batch_*.json --response "$RESP"/batch_*.json \
         ${REPLACE[@]+"${REPLACE[@]}"}
@@ -146,6 +150,14 @@ if states.get("failed"):
           "(dispatch --review --rereview --only <ids>)")
 if states.get("stale"):
     print("  ⚠ stale = the batch was re-parsed after its review; the finding is about another parse")
+waiting = sorted(set(io.read_unreviewed(work)) & set(by))
+if waiting:
+    print(f"  ⚠ {len(waiting)} parsed entr(y/ies) never had the second check: {', '.join(waiting[:10])}"
+          + (f" … (all in {work / io.UNREVIEWED})" if len(waiting) > 10 else ""))
+left, _ = io.repass_left(work)
+if left:
+    print(f"  ⚠ {len(left)} flagged entr(y/ies) wait for a repass (one that stopped, or a review before the last export; spends credits):")
+    print("     bash pipeline/regs/parsing/run_parse.sh repass")
 try:
     flagged = io.read_review_findings(work)
     print(f"  flagged entries (high/medium — repass candidates): {len(flagged)}")

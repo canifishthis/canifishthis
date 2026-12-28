@@ -26,7 +26,7 @@ function padAt(top: number | null, size = "full") {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 100, width: 390, height: 700,
     right: 390, bottom: 800, x: 0, y: 100, toJSON: () => ({}) } as DOMRect);
   render(<SearchSheet open top={0} palette={LIGHT} session={session(size)} pick={{ selected: null, town: null } as never}
-                      onAct={() => {}} onOpenWater={() => {}} onClose={() => {}} statusIndex={null} />);
+                      onAct={() => {}} onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
   const list = screen.getByTestId("search-list");
   const style = getComputedStyle(list.firstElementChild as Element).paddingBottom;
   return style;

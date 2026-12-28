@@ -1,0 +1,36 @@
+/*
+ * (T1818, owner 2026-12-23) WINDOWS HIGH CONTRAST (a contrast theme, `forced-colors`). The browser paints every box in the
+ * reader's few colours, so a map key said "Closed" with no colour beside it while the map kept its own, and all tabs looked
+ * chosen. Two things are handed back; every word stays in the reader's colours.
+ */
+@media (forced-colors: active) {
+  /* 1. A box with nothing in it is a colour and no more: a key's swatch, a depth band, a day bar's part, the flow bar. A
+     swatch made of pieces (striped, dashed) is named by its test id. */
+  div:empty,
+  [data-testid^="swatch-"] {
+    forced-color-adjust: none;
+  }
+
+  /* the knob of a switch: its own colour can be the page's */
+  [role="switch"] div:empty {
+    background-color: ButtonText !important;
+  }
+
+  /* 2. The chosen tab or choice has a box in the reader's own colour for "chosen". Drawn over what it holds: an
+     outline went behind the cell of a strip. */
+  [aria-selected="true"]::after,
+  [aria-checked="true"]:not([role="switch"])::after,
+  [aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 3px solid Highlight;
+    pointer-events: none;
+  }
+
+  /* a water's Rules / Conditions / Facts / Map: the words fill the tab, so the box stands off them */
+  [data-testid^="water-view-"]::after {
+    inset: 0 -6px;
+  }
+}

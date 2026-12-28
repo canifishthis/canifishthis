@@ -105,6 +105,13 @@ export function rowSources(row: HydRow, card: CardModel, settled: Settled, inp: 
 
 const winItem = (r: RuleView): LadderItem => ({ r, role: "governs", by: null, spp: new Set() });
 
+/** (T1673) `rowSources`, or the row's own rule where its fish have no stored answer ("Protected species"): never an empty list
+ *  for a row that a rule decides. */
+export function rowItems(row: HydRow, card: CardModel, settled: Settled, inp: RegsInputs): readonly LadderItem[] {
+  const items = rowSources(row, card, settled, inp);
+  return items.length || !row.win ? items : [winItem(row.win)];
+}
+
 /** (T892) A row's stored answers, one per fish × origin it covers (the rows frame's hatchery and wild answer of each of
  *  its fish, as rowSources reads them): what the table row's tributary line is checked against (flow.ts `DownScope`). */
 function rowScope(row: HydRow, card: CardModel, inp: RegsInputs): DownScope {
@@ -145,9 +152,8 @@ type StepLine = LadderStepVM["lines"][number];
 export function ladderOf(row: HydRow, env: LadderEnv, members?: readonly string[], res?: string): LadderVM {
   const { inp, card, settled, seams } = env;
   const title = seams.rowTitle(row, inp);
-  const items: LadderItem[] = rowSources(row, card, settled, inp)
+  const items: LadderItem[] = rowItems(row, card, settled, inp)
     .filter((it) => !members || !it.spp.size || [...it.spp].some((S) => members.includes(S)));
-  if (!items.length && row.win) items.push(winItem(row.win));
   // No role is re-classified here (owner rule 2026-10-21): page v36 moved a deciding record_retention rule to "duty"; the
   // pipeline stores it so since rows 31 (`rows.stored_role`), so it is read under "Other rules" as stored.
   // `fields.record_retention` only words the tag.
@@ -244,7 +250,9 @@ export class DecidedRailMissing extends Error {
  * (those the card answers) has Python's "How this was decided" on its answer (`Decided.decided`, the same on its hatchery
  * and wild answer). Fish whose rails are the same share one; a row whose fish were decided by different rules (bass by
  * "No fishing for bass", perch by "No fishing for yellow perch": 965 rows of the live release) draws one rail per set,
- * each named, in the row's fish order: never one fish's rail for another. The row's answer line (`today.result`, core's:
+ * each named, in the row's fish order: never one fish's rail for another. (T1673) A rule that changed nothing for one fish (`aside`:
+ * "No fishing for bass", which says the same) does not part them: the rules that did are the rail, and the shared rail
+ * lists every such rule once. The row's answer line (`today.result`, core's:
  * "So: 15 a day here, for all of Region 2 together.") goes under the last rail where every set has the same answer and core's
  * line agrees with it; else each rail ends with its own answer (below).
  * No fish answered (a row naming no fish): null, the sheet draws core's rail. A release with no Python rail on any answer
@@ -266,9 +274,12 @@ export function railsOf(row: HydRow, card: CardModel, inp: RegsInputs, today: Fl
   if (gone.length) { reportFailure(new DecidedRailMissing(`no Python rail (Decided.decided) for ${gone.join(", ")} (row of ${row.allMembers.join(", ")})`)); return null; }
   const sets = new Map<string, { fish: string[]; d: NonNullable<(typeof per)[number][1]> }>();
   for (const [S, d] of per) {
-    const k = JSON.stringify(d);
+    const k = JSON.stringify({ ...d!, aside: [] });
     const g = sets.get(k);
-    if (g) g.fish.push(S); else sets.set(k, { fish: [S], d: d! });
+    if (!g) { sets.set(k, { fish: [S], d: d! }); continue; }
+    g.fish.push(S);
+    const has = new Set(g.d.aside.map((x) => JSON.stringify(x))), more = d!.aside.filter((x) => !has.has(JSON.stringify(x)));
+    if (more.length) g.d = { ...g.d, aside: [...g.d.aside, ...more] };
   }
   const all = [...sets.values()], sp = inp.statics.exportSpecies;
   // THE ANSWER LINE (#1034 review HIGH). Core's row line ("So: 15 a day here, for all of Zone B together.") is drawn only for

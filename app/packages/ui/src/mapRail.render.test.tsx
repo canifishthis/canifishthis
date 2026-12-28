@@ -42,6 +42,14 @@ describe("spotsMenu", () => {
     });
   });
 
+  it("(T1732) a Refresh that got nothing is answered after the line that offers it", () => {
+    const line = (refreshNone: "offline" | "failed" | null) => spotsMenu([spot()], { canAdd: true, canRefresh: true, refreshNone }).stale;
+    const base = "1 spot is missing the weather or the flow from the day it was pinned, or the week before it.";
+    expect([line(null), line("offline"), line("failed")]).toEqual([base,
+      `${base} You have no connection now. The app gets it when you are back online.`,
+      `${base} The app could not get it now. Try again later.`]);
+  });
+
   it("(T1317 E) a spot with no visit: its water and \"No visit yet\", no day, no flow, no picture; not stale", () => {
     const bare = (over: Partial<VisitSpot>): Spot => ({ ...spot(over), visits: [] });
     const vm = spotsMenu([bare({ waterName: "Vedder River" }), bare({ id: "s2", title: "", waterName: "Vedder River" })],
@@ -58,7 +66,7 @@ describe("spotsMenu", () => {
             spotsMenu([spot()], { canAdd: false, canRefresh: false }).add]).toEqual([
       { title: "No spots yet",
         body: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your photos."
-          + "\nAdd one below, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
+          + "\nTap Add at the top, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
           + "They are not on the website yet." },
       { title: "Spots", error: "The saved spots could not be read.", empty: null, rows: [], count: 0, stale: null,
         add: { label: "Add", a11yLabel: "Add a spot" }, folders: null },
@@ -193,10 +201,28 @@ describe("useMapRail", () => {
      "water to it", () => {
     const water = reduce(HOME, { type: "openWater", item: "gnis:3062" as never, view: "map" });
     const onMap = rig(null, HOME), onWater = rig(null, water);
-    act(() => onMap.out.r!.listSpots());
-    act(() => onWater.out.r!.listSpots());
+    act(() => onMap.out.r!.listSpots(["s1", "s2"]));
+    act(() => onWater.out.r!.listSpots(["s1", "s2"]));
     expect([onMap.acts, onWater.acts, onWater.acts.reduce(reduce, water as Route)]).toEqual([
       [{ type: "tab", tab: "spots" }], [{ type: "close" }, { type: "tab", tab: "spots" }], SPOTS]);
+  });
+
+  it("(T1838) the spots that group names stay for the Spots tab: back from one of them they are still there; Back, or another tab, " +
+     "leaves them; a deleted one leaves the page, and one spot left is no place page", () => {
+    const { acts, out, at } = rig(null, HOME);
+    act(() => out.r!.listSpots(["s1", "s2"]));
+    at(acts.reduce(reduce, HOME as Route));
+    const listed = out.r!.placed;
+    const spot = reduce(SPOTS, { type: "openSpot", id: "s1" });
+    at(spot);
+    at(reduce(spot, { type: "back" }));
+    const back = out.r!.placed;
+    at(HOME);
+    at(SPOTS);
+    const away = out.r!.placed;
+    act(() => out.r!.listSpots(["s1", "s2"]));
+    act(() => out.r!.leavePlaced());
+    expect([listed, back, away, out.r!.placed]).toEqual([["s1", "s2"], ["s1", "s2"], null, null]);
   });
 
   it("(T145) THE MAP TAPPED OFF A SPOT clears the selected pin — the one opened from its pin, and the one Show " +

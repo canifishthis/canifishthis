@@ -69,7 +69,7 @@ describe("the every-source sheet lists what the drawn screen cites (T1036)", () 
   it("a day only salmon may be fished: the \"if fished\" gear's rules are listed, the closed day's gear's are not", () => {
     const p = page({ status: "closed", gear: gear(["h::1"], "Closed to fishing for game fish"), methods: null });
     const tabs = gearTabsFor(p as never, { gear: gear(["g::1"]) as never, methods: null }, { status: "open" } as never, null);
-    const sheet = withDrawnSources({ ...p, sheet: () => null } as unknown as RegsPage, drawnRegsOf(p as never, tabs, null, []), INDEX);
+    const sheet = withDrawnSources({ ...p, sheet: () => null } as unknown as RegsPage, drawnRegsOf(p as never, tabs, null, []), INDEX, "metric");
     expect(keysOf(sheet(ALL_SOURCES_KEY)!)).toEqual(["g::1"]);
   });
   it("(T1077) the bait list draws no Source line (T900: the Gear section's one line carries its rules): a rule only its own line names is not listed, nor is its sheet one tap away", () => {
@@ -104,7 +104,7 @@ describe("a cited rule the page's index lacks (T1036, W46)", () => {
       { rule: "yy::1", text: [{ t: "book", printed: 9, pdf: 11 }] }, { kind: "table", src: [0, 5] }];
     expect(drawnCitations(drawn, INDEX)).toEqual({ rules: [RULES["a::1"], RULES["t::1"]], missing: ["zz::9", "m::1", "yy::1", "#5"] });
     const host = { sheet: () => null, header: { name: "Lost Lagoon" }, day: { month: 7, day: 15 } } as unknown as RegsPage;
-    expect(keysOf(withDrawnSources(host, drawn, INDEX)(ALL_SOURCES_KEY)!)).toEqual(["a::1", "t::1"]);
+    expect(keysOf(withDrawnSources(host, drawn, INDEX, "metric")(ALL_SOURCES_KEY)!)).toEqual(["a::1", "t::1"]);
     expect(said()).toEqual([["AllSourcesRuleMissing", "zz::9", "line"], ["AllSourcesRuleMissing", "m::1", "line"], ["AllSourcesRuleMissing", "yy::1", "line"],
       ["AllSourcesRuleMissing", "#5", "line"]]);
   });
@@ -122,18 +122,18 @@ describe("the salmon card's book closures in the every-source sheet (T1036)", ()
   const host = { sheet: () => null, header: { name: "Skeena River" }, day: { month: 9, day: 10 } } as unknown as RegsPage;
   const closure = (r: string) => ({ rule: r, water: "Skeena River", words: "Closed to all fishing (all year)", pages: [{ printed: 77, pdf: 83 }, { printed: 78, pdf: null }] });
   it("a closure's rule is listed once, beside the drawn lines' rules", () => {
-    const sheet = withDrawnSources(host, [src(["a::1"])], INDEX, [closure("k::1"), closure("a::1")]);
+    const sheet = withDrawnSources(host, [src(["a::1"])], INDEX, "metric", [closure("k::1"), closure("a::1")]);
     expect([keysOf(sheet(ALL_SOURCES_KEY)!), reports]).toEqual([["a::1", "k::1"], []]);
   });
   it("a closure whose rule the page lacks is said as its card line says it, its pages linked, and reported (W46)", () => {
-    const g = rowsOf(withDrawnSources(host, [], INDEX, [closure("gone::1")])(ALL_SOURCES_KEY)!);
+    const g = rowsOf(withDrawnSources(host, [], INDEX, "metric", [closure("gone::1")])(ALL_SOURCES_KEY)!);
     expect(g).toEqual([{ where: ALL_SOURCES.BOOK, rows: [{ key: null, title: "Skeena River", quote: "Closed to all fishing (all year)", role: "",
       book: [{ t: "book", printed: 77, pdf: 83 }, { t: "text", s: " " }, { t: "book", printed: 78, pdf: null }] }] }]);
     expect(reports.map((e) => [(e as Error).name, (e as AllSourcesRuleMissing).rule, (e as AllSourcesRuleMissing).by])).toEqual([["AllSourcesRuleMissing", "gone::1", "closure"]]);
   });
   it("any other key is the page's own sheet", () => {
     const own = { key: "hatch", title: "t", sub: null, blocks: [] } as SheetVM;
-    expect(withDrawnSources({ ...host, sheet: (k: string) => (k === "hatch" ? own : null) } as unknown as RegsPage, [], INDEX)("hatch")).toBe(own);
+    expect(withDrawnSources({ ...host, sheet: (k: string) => (k === "hatch" ? own : null) } as unknown as RegsPage, [], INDEX, "metric")("hatch")).toBe(own);
   });
 });
 
@@ -170,7 +170,7 @@ describe("the every-source sheet's second group: what the sheets one tap away ci
   const p = page({ keep, methods: null });
   const sheetOfPage = (k: string) => (SHEETS[k] ?? null) as SheetVM | null;
   const built = () => withDrawnSources({ ...p, sheet: sheetOfPage } as unknown as RegsPage,
-    drawnRegsOf(p as never, gearTabsFor(p as never, null, null, null), null, []), INDEX)(ALL_SOURCES_KEY)!;
+    drawnRegsOf(p as never, gearTabsFor(p as never, null, null, null), null, []), INDEX, "metric")(ALL_SOURCES_KEY)!;
   const groupsOf = (b: unknown) => (b as { groups: Groups }).groups.map((g) => [g.where, g.rows.map((r) => r.key)]);
 
   it("below the drawn rules, under its head: each rule a reachable sheet cites that no drawn line does, by source", () => {
@@ -184,6 +184,17 @@ describe("the every-source sheet's second group: what the sheets one tap away ci
     // m::1, cited by Possession's sheet and not held by the index: reported, no row (W46)
     expect(reports.map((e) => [(e as Error).name, (e as AllSourcesRuleMissing).rule, (e as AllSourcesRuleMissing).by]))
       .toEqual([["AllSourcesRuleMissing", "m::1", "sheet"]]);
+  });
+  it("(T1945) under Imperial every length has its feet or inches, in both groups, as the page's own sheets; metric as printed", () => {
+    const FENCE = { ...rule("far::1"), export: { verbatim: "No fishing within 100 m of the fence" } }, SIZE = { ...rule("size::1"), export: { verbatim: "none over 50 cm" } };
+    const index = { byKey: (k: string) => ({ "far::1": FENCE, "size::1": SIZE } as Record<string, unknown>)[k] ?? null, get: () => null, has: () => false } as never;
+    const quotes = (units: "metric" | "imperial") => {
+      const vm = withDrawnSources({ ...page(), sheet: (k: string) => (k === "hatch" ? { key: "hatch", title: "t", sub: null, blocks: [rows(["size::1"])] } : null) } as unknown as RegsPage,
+        [src(["far::1"]), { open: "hatch" }], index, units)(ALL_SOURCES_KEY)!;
+      return vm.blocks.flatMap((b) => ("groups" in b ? (b as unknown as { groups: Groups }).groups.flatMap((g) => g.rows.map((r) => r.quote)) : []));
+    };
+    expect(quotes("metric")).toEqual(["No fishing within 100 m of the fence", "none over 50 cm"]);
+    expect(quotes("imperial")).toEqual(["No fishing within 100 m (328 ft) of the fence", "none over 50 cm (19.7 in)"]);
   });
   it("(review of PR 126) a sheet the screen opens from a key it BUILDS (OPEN): trout rows, hatchery, rule lines, terms, salmon rows", () => {
     const S: Record<string, unknown> = {
@@ -209,7 +220,7 @@ describe("the every-source sheet's second group: what the sheets one tap away ci
       { species: [{ code: "CO", statusLabel: "Open" }] },
     ];
     const vm = withDrawnSources({ ...page({ methods: null }), sheet: (k: string) => (S[k] ?? null) as SheetVM | null } as unknown as RegsPage,
-                                drawn, INDEX)(ALL_SOURCES_KEY)!;
+                                drawn, INDEX, "metric")(ALL_SOURCES_KEY)!;
     expect(vm.blocks.map((b) => b.k)).toEqual(["para", "head", "sources"]);
     expect(groupsOf(vm.blocks[2])).toEqual([[ALL_SOURCES.BOOK, ["e::1", "f::1", "n::1", "q::1", "u::1", "v::1", "x::1"]], [ALL_SOURCES.DFO, ["d::1"]]]);
     expect(reachableSheets(drawn)).toEqual(["tf:RB", "tf:RB|id", "hatch", "rule:n::1", "rule:q::1", "rule:u::1", "gl:bait_ban", "gl:fly_fishing", "sp:CO|src", "sp:CO"]);
@@ -231,7 +242,7 @@ describe("the every-source sheet's second group: what the sheets one tap away ci
   });
   it("nothing reachable cites more: no head, no second group; the in-season changes keep the second group after the first", () => {
     const none = withDrawnSources({ ...page({ methods: null }), sheet: () => null } as unknown as RegsPage,
-      drawnRegsOf(page({ methods: null }) as never, gearTabsFor(page({ methods: null }) as never, null, null, null), null, []), INDEX)(ALL_SOURCES_KEY)!;
+      drawnRegsOf(page({ methods: null }) as never, gearTabsFor(page({ methods: null }) as never, null, null, null), null, []), INDEX, "metric")(ALL_SOURCES_KEY)!;
     expect(none.blocks.map((b) => b.k)).toEqual(["sources"]);
     const vm = withInSeason(() => built(), [BANNER])(ALL_SOURCES_KEY)!;
     expect([vm.blocks.map((b) => b.k), groupsOf(vm.blocks[0]).map((g) => g[0])]).toEqual([["sources", "head", "sources"], [ALL_SOURCES.BOOK, ALL_SOURCES.INSEASON, ALL_SOURCES.DFO]]);
@@ -239,7 +250,7 @@ describe("the every-source sheet's second group: what the sheets one tap away ci
   it("a page whose drawn lines cite nothing still lists what its sheets cite, under the head", () => {
     const bare = page({ keep, gear: null, methods: null });
     const vm = withDrawnSources({ ...bare, sheet: sheetOfPage } as unknown as RegsPage,
-      drawnRegsOf(bare as never, gearTabsFor(bare as never, null, null, null), null, []), INDEX)(ALL_SOURCES_KEY)!;
+      drawnRegsOf(bare as never, gearTabsFor(bare as never, null, null, null), null, []), INDEX, "metric")(ALL_SOURCES_KEY)!;
     expect(vm.blocks.map((b) => b.k)).toEqual(["para", "head", "sources"]);
     expect(groupsOf(vm.blocks[2])).toEqual([[ALL_SOURCES.BOOK, ["g::1", "a::1", "x::1", "p::1"]], [ALL_SOURCES.DFO, ["d::1"]]]);
   });

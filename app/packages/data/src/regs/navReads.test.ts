@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { openInMemory } from "../sql/drivers/node";
 import { markLabel, partName } from "@app/core";
 import { makeReads, type ReadBase } from "./reads";
-import { loadRawWaterGroup, type GroupStore } from "./waterGroup";
+import { loadRawWaterGroup, outsideBc, partInBc, type GroupStore } from "./waterGroup";
 
 const core = openInMemory(`
   CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT NOT NULL UNIQUE, name TEXT NOT NULL, kind TEXT, part_of TEXT);
@@ -36,6 +36,26 @@ describe("the water map's reads", () => {
   it("siblingOrds: a closure area -> its lake's areas; the lake itself -> itself and its areas; a river -> itself", async () => {
     const r = reads();
     expect(await Promise.all([11, 12, 10, 1].map((o) => r.siblingOrds(o)))).toEqual([[11, 12], [11, 12], [10, 11, 12], [1]]);
+  });
+
+  it("(T1869) kmOutsideBc: the km core's meta names for the item; another water, or an older release: null", async () => {
+    const said = openInMemory("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT); CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);",
+      `INSERT INTO item VALUES (1, 'gnis:1'), (2, 'gnis:2'); INSERT INTO meta VALUES ('km_outside_bc', '{"gnis:1":44.8}');`);
+    const old = openInMemory("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT); CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);",
+      "INSERT INTO item VALUES (1, 'gnis:1');");
+    const r = makeReads({ core: async () => said } as unknown as ReadBase);
+    expect([await r.kmOutsideBc(1), await r.kmOutsideBc(2), await makeReads({ core: async () => old } as unknown as ReadBase).kmOutsideBc(1)])
+      .toEqual([44.8, null, null]);
+  });
+
+  it("(T1658) wholeWater: a closure area -> its lake, by name; a whole water -> null; a lake core does not hold: damaged", async () => {
+    const r = reads();
+    expect(await Promise.all([11, 12, 10, 1].map((o) => r.wholeWater(o)))).toEqual([
+      { ord: 10, item: "wbk:9", name: "Lake" }, { ord: 10, item: "wbk:9", name: "Lake" }, null, null]);
+    const torn = openInMemory("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT, name TEXT, part_of TEXT);",
+      "INSERT INTO item VALUES (11, 'wbk:-1', 'Lake — North', 'wbk:9');");
+    await expect(makeReads({ core: async () => torn } as unknown as ReadBase).wholeWater(11))
+      .rejects.toThrow("item 11 is a part of wbk:9, which core does not hold");
   });
 
   it("navRows: degrees in river order (`part_ix`), a part with no box, a mark's upper parts and confidence, the exit named from core", async () => {
@@ -110,9 +130,9 @@ describe("the water map's reads", () => {
   });
 });
 
-// (T1140, owner 2026-11-25: "\"<water> outside B.C.\" (Recommended)") the unkeyed part was said as its bare water
-describe("(T517, T1140) the group's rows: an UNKEYED part is '<water> outside B.C.'", () => {
-  it("a keyed part keeps its end tokens; an unkeyed one (no facts: outside B.C.) is '<water> outside B.C.'; a tidal piece is left out", async () => {
+// (T1922, owner 2026-12-24: "should have no outside bc lines or cards for them or way to select them") it was "<water> outside B.C."
+describe("(T517, T1922) the group's rows: an UNKEYED part is left out", () => {
+  it("a keyed part keeps its end tokens; an unkeyed one (no facts: outside B.C.) and a tidal piece are left out; the border keeps its mark", async () => {
     const facts = (lo: string, hi: string) => ({ order: 0, label: `${lo}-${hi}`, lo, hi, runs: "", place: null, km: 1,
                                                  closed_all_year: false, paper_licence: [] });
     const part = (partIx: number, f: ReturnType<typeof facts> | null, tidal = false) =>
@@ -129,8 +149,15 @@ describe("(T517, T1140) the group's rows: an UNKEYED part is '<water> outside B.
       statics: async () => ({ ends: { bc: ["B.C. border"], bc2: ["B.C. border (km 9)"] } }) as never,
     };
     const g = await loadRawWaterGroup(store, "gnis:1");
-    expect(g.parts.map((_, i) => partName(g, i))).toEqual(["Blanchard River outside B.C.", "B.C. border → B.C. border (km 9)"]);
-    expect(g.marks.map((m) => markLabel(g, m))).toEqual(["B.C. border"]);
+    expect(g.parts.map((_, i) => partName(g, i))).toEqual(["Blanchard River"]);
+    expect(g.marks.map((m) => [markLabel(g, m), m.down, m.up])).toEqual([["B.C. border", null, [0]]]);
+  });
+  it("(T1922) the part to open for a piece outside B.C. is the nearest in B.C., the one above it first", () => {
+    const p = (partIx: number, akey: number | null, tidal = false) => ({ partIx, akey, tidal });
+    const blanchard = [p(0, null), p(1, 5), p(2, null), p(3, 6), p(4, null, true), p(5, null)];
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => partInBc(blanchard, k))).toEqual([1, 1, 3, 3, 4, 3, null]);
+    expect(partInBc([p(0, null)], 0)).toBeNull();
+    expect(blanchard.map(outsideBc)).toEqual([true, false, true, false, false, true]);
   });
 });
 

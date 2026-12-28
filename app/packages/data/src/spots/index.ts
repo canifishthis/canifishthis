@@ -7,14 +7,14 @@
  */
 export type { Spot, SpotReading, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
 // T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
-export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
-         visitIdOf, visitSpot, withVisit } from "./visits";
+export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, withRereadRecord, spotOf, spotOnly, spotVisits,
+         visitIdOf, visitSpot, withVisit, withVisitOf } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
 export { captureSpot, type WeatherSource } from "./capture";
-export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
-         openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
-         openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore } from "./store";
+export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
+         openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openSpotDraftStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
+         openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore, openFirstStartStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
 export { createFolder, deleteFolderSaved, folderOf, moveSpot, renameFolder, type Folder, type FolderStore } from "./folders";
@@ -24,7 +24,7 @@ export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh, flowHoursFi
 export { visitReadings } from "./readings";
 export { observedLine, skyIcon, spotTraceLine, spotReadingFigure, spotRowLines, noVisitRowLines, LEAD_UP_WORDS, leadUpDayLabel,
          leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugeSentence, leadUpGaugeTrend, leadUpGaugePending, leadUpQuantity,
-         leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,
+         leadUpUnit, leadUpRainLine, leadUpRows, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,
          photoCounter, photoFailed, photoLabel, removePhotoLabel, staleSpotsLine } from "./words";
 export { DRAFT_WORDS } from "./words";
 // S1: the week before a visit, and a spot's photographs (the platform pair behind `./photoStore`)
@@ -37,10 +37,12 @@ export { syncBackupSet } from "./backupSet";
 export { comingConditions, fetchLike, NOTHING_FETCHED, readLike, visitConditions, visitHour, writeLike,
          type LikeFetched, type LikeSources, type LikeStore } from "./likeVisit";
 // T170: the visit day's flow from the day's record — the one read (`flowOnDay`), HYDAT from our data host, the fill
-export { dayFlowAskable, dayFlowStation, fillDayFlow, storedHydat, readingIsTheDays, visitDay, type DayFlowAnswer,
+export { dayFlowAskable, dayFlowOf, dayFlowStation, fillDayFlow, storedHydat, readingIsTheDays, visitDay, type DayFlowAnswer,
          type HydatDaily } from "./dayFlow";
 // Q161: the trip day's gauge panel for a spot added for an earlier day
 export { savedGauges } from "./dayFlow";
+// (T1927) a visit drawn with the flow of its own hour
+export { atItsHour } from "./hourFlow";
 export { DAY_FLOW_WORDS, DAY_PANEL_WORDS, dayFlowLine } from "./words";
 
 export type { SkyIcon } from "./words";

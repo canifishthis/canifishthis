@@ -8,7 +8,8 @@ import { troutGlance } from "../glance";
 import { keepOrder } from "./keep";
 import { listRows, looseRows, splitRows } from "./others";
 import { dayPhrase, isTodayOf } from "./strip";
-import { a11yOf, checkTrout, DAY_SLOT, TroutRefused, troutOf } from "./trout";
+import { DAY_SLOT } from "../dayWords";
+import { a11yOf, checkTrout, TroutRefused, troutOf } from "./trout";
 import type { Band, Stamp, TRow, TroutValue } from "../answers.generated";
 import type { RegsInputs } from "./inputs";
 import type { Line } from "./line";
@@ -165,6 +166,12 @@ describe("troutOf (trout 4): the sub, the nested bands and the row labels", () =
     expect(vm.card).toBe("Until May 31, then closed to all fishing");
     expect(vm.boxes[0]!.inner).toEqual([{ from: 2, to: 3, text: "only 1 between them", kind: "shared", date: null }]);
   });
+  it("(T2015) the list of fish says “release the fish” where every trout must go back, and the payload's words anywhere else", () => {
+    const f = vedder();
+    const said = (fold: TroutValue["table"]["fold"]) => (troutOf(inputs({ ...f, table: { ...f.table, fold } }), day, day) as TroutVM).fold.value;
+    expect([said({ value: "release", tone: "release" }), said({ value: "closed", tone: "closed" }), said({ value: "none to keep", tone: "none" })])
+      .toEqual(["release the fish", "closed", "none to keep"]);
+  });
   it("a row's label reads its band's words, then its nested band's (nested after outer), once each", () => {
     const vm = troutOf(inputs(vedder({ dates: { ...DATES, band: { "0:0": "until Apr 30, then release" } } })), day, day) as TroutVM;
     const a11y = vm.boxes[0]!.rows.map((r) => r.a11y);
@@ -177,6 +184,21 @@ describe("troutOf (trout 4): the sub, the nested bands and the row labels", () =
     ]);
     // the merged twin: origin null, nothing read for it
     expect(vm.boxes[0]!.rows[4]!.origin).toBeNull();
+  });
+  it("(T2013) a release or closed box: every row says its word right after the fish, and the box's date only where it has none of its own", () => {
+    for (const [kind, head] of [["release", "Release"], ["closed", "Closed"]] as const) {
+      const f = vedder({ dates: { ...DATES, box: { "0": "until Jun 30" }, row: { "0:2": "until Dec 31, then closed to all fishing" } } });
+      const b = f.table.boxes[0]!;
+      const vm = troutOf(inputs({ ...f, table: { ...f.table, hatch_link: false,
+        boxes: [{ ...b, kind, head, label: null, strip: null, possession: null, tag: null, bands: [], inner: [],
+                  rows: b.rows.slice(0, 3).map((r) => ({ ...r, origin: null, label: null, split: false, sub: null, lines: [], quiet: [] })) }] } }), day, day) as TroutVM;
+      expect(vm).toMatchObject({ kind: "table" });
+      expect(vm.boxes[0]!.rows.map((r) => r.a11y)).toEqual([
+        `Brook trout. ${head}. until Jun 30`,
+        `Cutthroat trout. ${head}. until Jun 30`,
+        `Dolly Varden/bull trout. ${head}. until Dec 31, then closed to all fishing`,
+      ]);
+    }
   });
 });
 

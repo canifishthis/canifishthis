@@ -7,5 +7,5 @@
 import type { Spot } from "./model";
 import type { BackupSync } from "./backupSync";
 
-/** Bring the backup set in step with these spots. Null: this platform has no phone backup. */
-export declare function syncBackupSet(spots: readonly Spot[]): Promise<BackupSync | null>;
+/** Bring the backup set in step with these spots; `saved` reads the store again before a photo is put back. Null: this platform has no phone backup. */
+export declare function syncBackupSet(spots: readonly Spot[], saved: () => Promise<readonly Spot[]>): Promise<BackupSync | null>;

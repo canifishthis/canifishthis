@@ -10,16 +10,7 @@
 import type { Manifest } from "@app/data";
 import { createReplacedProbe } from "@app/data/release";
 import { setFailureTriage } from "@app/core";
-import { reloadOnce, reloadOncePerRelease, replacedTriage, siteProbe, type ReplacedState } from "@app/ui";
-
-/** The entry script of this page (Expo's web export: `/_expo/static/js/web/<entry>-<hash>.js`), or null (a dev server). */
-function entryScript(doc: Pick<Document, "querySelectorAll">): string | null {
-  for (const s of Array.from(doc.querySelectorAll("script[src]"))) {
-    const src = (s as HTMLScriptElement).src;
-    if (/\/_expo\/static\/js\/web\/[^/]+\.js(\?|$)/.test(src)) return new URL(src).pathname;
-  }
-  return null;
-}
+import { entryScript, reloadOnce, reloadOncePerRelease, replacedTriage, siteProbe, type ReplacedState } from "@app/ui";
 
 export function installReplaced(o: { state: ReplacedState; manifestUrl: string; releaseBase: string;
                                      opened: () => readonly Manifest[]; fetch: typeof fetch }): () => void {

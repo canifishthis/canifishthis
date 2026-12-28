@@ -161,7 +161,7 @@ describe("<DayCalendar>", () => {
     const CUT = dayRange(NOW, "2026-11-20");
     mount(new Date(2026, 6, 4, 12), CUT);
     expect(screen.getByTestId("day-reason-room").firstElementChild!.textContent)
-      .toBe("You can choose only days in 2026. The regulations here are for one calendar year.");
+      .toBe("You cannot choose days after November 20. These regulations end on November 20.");
   });
 
   it("the keyboard (web): arrows move a day or a week, Page Up/Down a month, Home back to today", () => {

@@ -15,15 +15,15 @@ describe("reading a vector tile", () => {
     expect(decodeGeometry(commands([RING], true))).toEqual([RING]);
   });
 
-  it("returns only the asked-for layers and ids, each whole", () => {
+  it("returns only the asked-for layers and ids, each whole, with its properties", () => {
     const tile = encodeTile({
       stream: [{ id: 7, type: 2, parts: [LINE] }, { id: 8, type: 2, parts: [LINE] }],
       lake: [{ id: 9, type: 3, parts: [RING] }],
       park: [{ id: 7, type: 3, parts: [RING] }],
     }, 512);
     expect(decodeTile(tile, new Set(["stream", "lake"]), (id) => id !== 8)).toEqual([
-      { name: "stream", extent: 512, features: [{ id: 7, type: 2, rings: [LINE] }] },
-      { name: "lake", extent: 512, features: [{ id: 9, type: 3, rings: [RING] }] },
+      { name: "stream", extent: 512, features: [{ id: 7, type: 2, rings: [LINE], props: { section_id: -1 } }] },
+      { name: "lake", extent: 512, features: [{ id: 9, type: 3, rings: [RING], props: { section_id: -1 } }] },
     ]);
   });
 

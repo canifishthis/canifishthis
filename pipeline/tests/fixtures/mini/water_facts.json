@@ -22,6 +22,7 @@
   "access": [["wbk:800000001", 1, "concrete", "2wd", 12, 0, 1]],
   "access_osm": [["wbk:800000002", 1, "cartop", 0, 1]],
   "falls_osm": [["gnis:990002", 20, "Mock Creek Falls", null]],
-  "fishways": [["gnis:990001", 5, "Fixture Fishway"]]
+  "fishways": [["gnis:990001", 5, "Fixture Fishway"]],
+  "park_near": [["wbk:800000001", "Fixture Park"]]
  }
 }

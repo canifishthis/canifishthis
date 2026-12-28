@@ -40,6 +40,7 @@ export { Credits } from "./Credits";
 export { LoadingState, useDelayedShow, SPINNER_TIMING } from "./LoadingState";
 export { COHO_WIDTH, cohoHeight } from "./coho";
 export { StageBar } from "./StageBar";
+export { FirstDownload } from "./FirstDownload";
 export { ErrorState } from "./ErrorState";
 export { ScreenBoundary } from "./ScreenBoundary";
 // (T746) the curtain over the app while a downloaded data release is put in use
@@ -47,7 +48,10 @@ export { ScreenBoundary } from "./ScreenBoundary";
 export { UpdateToast } from "./UpdateToast";
 // (T1016) this page older than what the server serves: the line and its one action
 export { ReplacedBanner } from "./ReplacedBanner";
+export { KeptRulesBar } from "./KeptRulesBar";
+export { LinkFailedBar } from "./LinkFailedBar";
 export { connectivity } from "./connectivity";
+export { setNetworkCost, type NetworkCost } from "./networkCost";
 export { MenuContext } from "./menu/MenuContext";
 export type { MenuInfo } from "./menu/MenuHost";
 export type { UpdatesLogControls, UpdateChannelKey } from "./menu/UpdatesLogPage";
@@ -55,6 +59,7 @@ export { ReportLink, WaterReportLink } from "./menu/ReportLink";
 export * from "./theme";
 export { preloadParts } from "./part";
 export { openLinkShown, setLinkFailedSink } from "./openLink";
+export { setChartHasher } from "./info/chartHasher";
 export { setCorridorService } from "./corridors/corridorService";
 export type { DownloadService, ServiceNotice } from "./corridors/corridorService";
 export { platformLine } from "./platformLine";

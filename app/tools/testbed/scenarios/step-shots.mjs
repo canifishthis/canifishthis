@@ -90,6 +90,7 @@ export const stepShots = {
       flow('tap-id', { ID: 'water-map-parts-toggle' });
       await d.sleep(1500);
       flow('tap-text', { TEXT: '.*Landstrom Bar.*' });
+      flow('tap-id', { ID: 'water-map-parts-toggle' }); // (T1833) a pick leaves the list open: closed for the picture
       await d.sleep(6000);
       shot('t443', 'fraser-landstrom-bar.png');
       return part();
@@ -103,6 +104,7 @@ export const stepShots = {
         flow('tap-id', { ID: 'water-map-parts-toggle' });
         await d.sleep(1500);
         flow('tap-text', { TEXT: '.*hatchery fence.*' });
+        flow('tap-id', { ID: 'water-map-parts-toggle' }); // (T1833) a pick leaves the list open: closed for the picture
         await d.sleep(5000);
         shot('t443', 'step-bar-360dp-puntledge.png');
         return part();
@@ -123,7 +125,9 @@ export const stepShots = {
         await openMap(q, row);
         if (at.row) {
           flow('tap-id', { ID: 'water-map-parts-toggle' }); await d.sleep(1500);
-          flow('tap-text', { TEXT: at.row }); await d.sleep(5000);
+          flow('tap-text', { TEXT: at.row });
+          flow('tap-id', { ID: 'water-map-parts-toggle' }); // (T1833) a pick leaves the list open: closed for the picture
+          await d.sleep(5000);
         }
         if (at.lowest) for (let i = 0; i < 6 && !/Lowest part/.test(d.screenText().join(' ')); i++) {
           flow('tap-id', { ID: 'water-map-step-down' }); await d.sleep(4500);

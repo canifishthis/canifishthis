@@ -53,5 +53,10 @@ export async function releaseCache(name = "release-v1"): Promise<ByteCache> {
         return fallback.has!(url);
       }
     },
+    keeps: async (url) => !!(await cache.match(url)),
+    async keepOnly(urls) {
+      const keep = new Set(urls.map((u) => new Request(u).url));     // as the cache names its entries
+      for (const r of await cache.keys()) if (!keep.has(r.url)) await cache.delete(r);
+    },
   };
 }

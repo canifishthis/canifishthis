@@ -21,14 +21,17 @@
  * ("Salmon and game fish", tagged with the rule book) the Keep tab draws in place of the two; the screen only draws it. A page
  * that fails the gate has no `schedule`, so it draws its two blocks as before: it splits again by itself.
  */
-import type { SalmonCardVM } from "../salmon";
-import type { RuleIndex, RuleView } from "./inputs";
-import type { RegsPage } from "./model";
+import type { SalmonBarStatus, SalmonCardVM } from "../salmon";
+import { namesEveryGameFish } from "./caveats";
+import { closedGate } from "./describe";
+import type { RegsInputs, RuleIndex, RuleView } from "./inputs";
+import type { CaveatItemVM, Day, RegsPage } from "./model";
 import { SOURCE_WORDS } from "../glance";
-import { clean } from "./names";
+import { clean, gameFish } from "./names";
+import { text } from "./line";
 import { LOCAL_WORDS, WORDS } from "./words";
 import { localClosureLine } from "./banner";
-import { fmtDay } from "./strip";
+import { bookIndex, fmtDay } from "./strip";
 import { PLACE_WORDS } from "../place";
 
 /** A closure the banner cites that the part's rules do not hold: the page and its rules disagree (a programming error). */
@@ -102,6 +105,11 @@ export function closedWithSalmon(page: RegsPage, card: SalmonCardVM | null, rule
  * The gate is T1052's, but for the year: the page's salmon answer today by the rule book's closures alone (`todayBy`
  * "book"), those closures are exactly the ones the banner cites (no source dropped, none added), no DFO notice, finfish
  * closure, undrawn or one-bank DFO place, and no "unless opened" closure. Anything else keeps the two statements.
+ *
+ * (T1658, owner 2026-12-22: marked a bug) THE DAY IT NAMES IS THE GAME FISH'S, so the line says what the salmon are on that day,
+ * read from the card's own year: they may be fished for (open, or release only) and "salmon included" is true; they are still
+ * closed (Bugaboo Creek, DFO's closure all year) and the line says so; not one answer (check DFO, the part's sections differ,
+ * no year on the card) and the two statements stay.
  */
 function partYear(page: RegsPage, b: NonNullable<RegsPage["keep"]["banner"]>, card: SalmonCardVM, rules: RuleIndex): RegsPage {
   const reopen = b.reopen!;
@@ -114,5 +122,38 @@ function partYear(page: RegsPage, b: NonNullable<RegsPage["keep"]["banner"]>, ca
     if (!r) throw new OneClosureError(`closedWithSalmon: the banner's closure ${c.rule} is not one of the part's rules`);
     if (r.facts?.unless_opened) return page;
   }
-  return { ...page, keep: { ...page.keep, banner: { ...b, big: [WORDS.CLOSED_ALL_FISHING_UNTIL(fmtDay(reopen.day))], paras: [], salmon: true } } };
+  const then = salmonOn(card, reopen.day), day = fmtDay(reopen.day);
+  const big = then === "open" || then === "release" ? WORDS.CLOSED_ALL_FISHING_UNTIL(day)
+    : then === "closed" ? WORDS.CLOSED_ALL_UNTIL_SALMON_CLOSED(day) : null;
+  if (big === null) return page;
+  return { ...page, keep: { ...page.keep, banner: { ...b, big: [big], paras: b.dfoLine ? [b.dfoLine] : [], salmon: true } } };
+}
+
+/** (T1658) The page's salmon on a day of the book's year, as the card's year bar draws it; null: the card has no bar. */
+function salmonOn(card: SalmonCardVM, day: Day): SalmonBarStatus | null {
+  let left = bookIndex(day);
+  for (const r of card.year?.bars[0]?.runs ?? []) { if (left < r.days) return r.status; left -= r.days; }
+  return null;
+}
+
+/**
+ * (T1674, r6-combos-2) THE BOOK'S CLOSED HOURS HOLD FOR SALMON TOO. Campbell River in Surrey (book p.22, "No Fishing from
+ * 21:00 hours to 05:00 hours each day, Aug 1-Dec 31") stood under the game fish alone, while the salmon part gave DFO's
+ * "one hour after sunset", which is later on an August evening. Book p.77 (RULINGS L25): when fresh waters are closed to
+ * fishing, that applies to salmon as well.
+ *
+ * The lines are the page's own timed items (`timedOf`: the stored moments), only those of a closure of every game fish,
+ * none that another authority may lift. None on a day the salmon is closed (hours to fish under "Closed today" would read as
+ * open by day), and none where the book's hours are the
+ * ones DFO's own line already gives (one hour after sunset to one hour before sunrise).
+ */
+export function salmonBookHours(page: RegsPage, card: SalmonCardVM, inp: RegsInputs): readonly CaveatItemVM[] {
+  if (card.headlineStatus === "closed") return [];
+  const game = gameFish(inp.statics.exportSpecies);
+  return page.keep.caveats.filter((c) => c.kind === "timed").flatMap((c) => c.items).filter((x) => {
+    if (!x.rule || !x.where || (card.hours && x.daylight?.after === 60 && x.daylight.before === 60)) return false;
+    const r = inp.rules.byKey?.(x.rule) ?? null;
+    if (!r) throw new OneClosureError(`salmonBookHours: the timed item's rule ${x.rule} is not one of the part's rules`);
+    return closedGate(r) && namesEveryGameFish(r, game) && !r.facts?.unless_opened;
+  }).map((x) => ({ ...x, what: [text(WORDS.SALMON_BOOK_HOURS(x.where!))], where: null }));
 }

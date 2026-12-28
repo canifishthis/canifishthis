@@ -61,19 +61,23 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.name_variants": "build_graph / add_waters (`graph.names.load_name_variants`)",
     "curated:waters.found_names": "add_waters → registry labels (`registry.mined`)",
     "curated:waters.line_owners": "build_graph / add_waters (`graph.names.apply_line_owners`, T1259)",
+    "curated:waters.fwa_corrections": "load_fwa (`graph.blk_chains.load_stream_fids` → `graph.fwa_corrections`, T1807)",
     "curated:waters.added_lakes": "load_fwa (`waters.added_lakes.ingest.merge`)",
     "curated:waters.added_streams": "load_fwa (`waters.added_streams.build_dataset.to_graph_inputs`)",
     "curated:waters.areas": "cut_areas (`splits.area_splits.load_area_split_defs`) + outside_items",
     "curated:waters.added_areas": "cut_areas (the polygons an `areas.json` def names by `file`)",
+    "curated:waters.wildlife_areas": "cut_areas (T1722: the National Wildlife Areas, named by a def's `file` + `where`)",
     "curated:waters.slough_calls": "build_registry (`registry.flowing.fold_confirmed_sloughs`)",
     # owner 2026-11-13 (Gagnon Creek): ponds the owner keeps as lakes, left out of the widening fold
-    "curated:waters.pond_calls": "build_registry (`registry.flowing.fold_widening_ponds` kept_lakes)",
+    "curated:waters.pond_calls": "build_registry (`registry.flowing.fold_widening_ponds` kept_lakes, `fold_river_calls`)",
     # (T1333) one key per fetched source file the build reads (`SOURCE_KEYS`; `--source` moves them all)
     "source:fwa": "every FWA layer: streams, lakes, wetlands, manmade_waterbodies, named_watersheds (`--source`)",
     "source:wildlife_management_units": "the units: `mus`, the B.C. outline, the regions (`border`, `bc_boundary`)",
     "source:fishery_management_areas": "build_registry (`pfma_drainage.basin_areas`: DFO's Areas the basins drain to)",
     # T678 (recorded from the promotion of the first coast-cut atlas, full_t678b, 2026-11-12, by `--backfill`)
     "curated:waters.tidal_split_authority": "cut_shores (`splits.coast.load_authority`: which splits are DFO-written)",
+    "curated:waters.sea_shapes": "build_registry (`splits.sea_shapes`: the sea drawn as lakes, into the tidal record)",
+    "curated:waters.not_water": "add_waters (`waters.not_water`: polygons that are no water, left out)",
     "curated:waters.shore_held": "cut_shores (`splits.coast_held.load`: the owner's rulings on single lines)",
     # T1199 review: the owner's calls on edge water the closure cutter leaves open (cutter + area-cut gate G6)
     "curated:waters.area_edge_calls": "cut_closure_areas + mark_membership (`splits.area_edge_calls.load`)",
@@ -130,6 +134,8 @@ NOT_ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.added_stream_calls": "(T679 #13) read only by the added-streams GENERATOR (`added_streams.clean."
                                          "calls`), never by the atlas build: its reviewed output, added_streams.json, "
                                          "is the atlas input",
+    "curated:bathymetry.lake_surveys": "(T1648) read only by the facts stage (`atlas.water_facts.lakes`), which holds it in "
+                                       "its own key (`pipeline.build`, stage `facts`); the graph build never opens it",
     "curated:waters.manual_streams": "(T1382) the hand-drawn lines, read only by the added-streams GENERATOR "
                                      "(`added_streams.clean`), never by the atlas build: added_streams.json is the input",
 }

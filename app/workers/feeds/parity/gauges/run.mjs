@@ -1,5 +1,5 @@
-// T225: run a parity/timing entry (.ts) under node — bundled by app/node_modules' esbuild into a temp .mjs, then
-// imported. `node app/workers/feeds/parity/gauges/run.mjs parity/gauges/parity.ts [args...]`
+// T225: run a local entry (.ts: the dev feed, the timing) under node — bundled by app/node_modules' esbuild into a temp .mjs, then
+// imported. `node app/workers/feeds/parity/gauges/run.mjs parity/gauges/dev-feed.ts [args...]`
 import { createRequire } from "node:module";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

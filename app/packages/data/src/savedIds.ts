@@ -11,6 +11,7 @@
  * Recent searches hold the TEXT the reader typed, never an id (`@app/core` recentSearches): nothing to follow there.
  * An id that is gone with NO alias is left as it is: the spot keeps its coordinate and its name, and nothing is guessed.
  */
+import { now as clockNow } from "@app/core";
 import type { ItemId } from "./types";
 import type { WaterSource } from "./source";
 import type { Spot } from "./spots/model";
@@ -28,10 +29,13 @@ export async function savedItemRenames(source: Pick<WaterSource, "currentItem">,
   return out;
 }
 
-/** The spot with its water's id as this release names it — THE SAME OBJECT when nothing moved (`useSpots.refresh`'s rule). */
+/**
+ * The spot with its water's id as this release names it — THE SAME OBJECT when nothing moved (`useSpots.refresh`'s rule). A new
+ * `updatedAt` with a new id (T1701), so a refresh that began before it does not write its older copy, with the old id, over it.
+ */
 export function spotWithCurrentItem(spot: Spot, renames: ReadonlyMap<string, ItemId>): Spot {
-  const now = spot.item ? renames.get(spot.item) : undefined;
-  return now ? { ...spot, item: now } : spot;
+  const item = spot.item ? renames.get(spot.item) : undefined;
+  return item ? { ...spot, item, updatedAt: Math.max(clockNow(), spot.updatedAt + 1) } : spot;
 }
 
 /** The alert settings with every alert's water id as this release names it — the same object when nothing moved. */

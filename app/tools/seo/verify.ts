@@ -16,6 +16,9 @@ import type { RegsPage } from "@app/core";
 import type { PartModel, WaterModel, WaterStatus } from "./model";
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+/** (T1881) `troutAway` is the trout table's `elsewhere` sentences over again, a map page they name made a link: `troutStrings`
+ *  holds each of them whole to the page. Read as a Line here it lost the link's words: "(map )" for "(map p.63)" */
+const TWICE = new Set(["troutAway"]);
 /** sub-trees that explain how a rule was decided rather than state it */
 const EXPLAINS = new Set(["ladder", "worked", "more", "runs", "legend", "months", "sheet", "needs", "lostlist", "axes", "terms", "tabs"]);
 const RUN_TYPES = new Set(["text", "num", "term", "book", "link"]);
@@ -26,7 +29,7 @@ const isLine = (v: unknown): v is Run[] =>
 
 /** every `Line` (as the words it reads) and every string leaf under `v`, skipping the explaining sub-trees */
 function harvest(v: unknown, lines: Set<string>, leaves: Set<string>, key = ""): void {
-  if (EXPLAINS.has(key)) return;
+  if (EXPLAINS.has(key) || TWICE.has(key)) return;
   if (typeof v === "string") { leaves.add(squash(v)); leaves.add(v); return; }
   if (isLine(v)) {
     const w = squash(v.map((r) => (r.t === "text" || r.t === "num" ? r.s ?? "" : "")).join(""));

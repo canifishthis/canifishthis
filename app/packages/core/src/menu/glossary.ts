@@ -60,6 +60,19 @@ const byName = (terms: readonly GlossaryTerm[]): GlossaryTerm[] =>
 const plainRow = (t: GlossaryTerm): GlossaryRowVM =>
   ({ id: t.id, term: t.term, says: t.says, letter: letterOf(t.term), cite: citeOf(t.pages), termMarks: [], saysMarks: [] });
 
+/** The least height one letter of the A–Z strip is drawn at. */
+export const RAIL_LETTER_MIN = 14;
+
+/**
+ * (T1707) The letters a strip `room` px high draws: all of them, or every second, third … where they would not fit (a phone's browser
+ * held sideways), so each one drawn is on screen and a press reads against the letters as drawn. `room` null: not measured yet, all.
+ */
+export function railLetters<T>(rail: readonly T[], room: number | null): readonly T[] {
+  if (room === null || room <= 0) return rail;
+  const step = Math.max(1, Math.ceil((rail.length * RAIL_LETTER_MIN) / room));
+  return step === 1 ? rail : rail.filter((_, i) => i % step === 0);
+}
+
 /** Every term under its letter (A–Z order, "#" last), and the rail: all 26 letters, those with no term dimmed. */
 export function glossarySections(terms: readonly GlossaryTerm[]): { sections: GlossarySection[]; rail: GlossaryRailLetter[] } {
   const by = new Map<string, GlossaryRowVM[]>();

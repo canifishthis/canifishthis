@@ -12,6 +12,6 @@ export function startCamera(_link: StartLink | null): Camera | null { return nul
 
 /** (T369) Links are web-only: a phone has no start link to resolve, so being asked is a bug, said. */
 export function resolveStart(_link: StartLink, _store: RegsStore, _loader: ReleaseLoader,
-                             _itemFor: Pick<WaterSource, "itemForSection">): Promise<StartLink> {
+                             _source: Pick<WaterSource, "itemForSection" | "panelsFor" | "lakeStationsFor">): Promise<StartLink> {
   return Promise.reject(new Error("start link: native has no start link to resolve (links are web-only)"));
 }

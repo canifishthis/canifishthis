@@ -29,7 +29,7 @@ describe("T317 point marks", () => {
     // the anchor test: each label at its own mark, exactly — an off-screen mark's label stays off screen with it
     expect(labels.map((f) => [f.geometry.coordinates, f.properties.anchor]))
       .toEqual([[[-121.9, 49.1], "bottom"], [[-121.8, 49.0], "bottom-right"], [[-121.7, 49.2], "top-right"]]);
-    // a camera somewhere else changes no label's point (the tester's "they move around with you as you pan")
+    // a camera somewhere else changes no label's point (a tester saw them move as the map was panned)
     const panned = await labelAnchors(marks, 400, (lon) => [xs[lon]! - 350, 50]);
     expect((marksData(marks, panned).features as F[]).filter((f) => f.properties.kind === "label")
       .map((f) => f.geometry.coordinates)).toEqual(labels.map((f) => f.geometry.coordinates));

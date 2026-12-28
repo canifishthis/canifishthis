@@ -62,6 +62,13 @@ describe("the visit's day and hour, never ahead of now", () => {
     expect(shiftVisitDay(at(30, 9), -2, now)).toBe(at(28, 9));
   });
 
+  it("(T1982) moves to today at an hour still to come as now, and never past today", () => {
+    expect(shiftVisitDay(at(29, 19), 1, now)).toBe(now);
+    expect(shiftVisitDay(at(28, 19), 2, now)).toBe(now);
+    expect(shiftVisitDay(at(29, 19), 2, now)).toBe(at(29, 19));
+    expect(shiftVisitDay(now, 1, now)).toBe(now);
+  });
+
   it("clamps an hour past now to now", () => {
     expect(setVisitHour(at(30, 9), 16, now)).toBe(now);
     expect(setVisitHour(at(30, 9), 6, now)).toBe(at(30, 6));

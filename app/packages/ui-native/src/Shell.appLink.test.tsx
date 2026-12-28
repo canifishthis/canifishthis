@@ -10,10 +10,10 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { Horizon } from "@app/core";
 import type { ItemId } from "@app/data";
-import { HOME, waterFrame, type RegsStart, type Route } from "@app/ui";
+import { HOME, waterFrame, type NumberedAsk, type RegsStart, type Route } from "@app/ui";
 import { LIGHT } from "./theme";
 
-vi.mock("./MapScreen", () => ({ MapScreen: () => <Text testID="map">map</Text> }));
+vi.mock("./MapScreen", () => ({ MapScreen: (p: { onLayers?: () => void }) => <Text testID="map" onPress={p.onLayers}>map</Text> }));
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("./shell/WaterModeHost", () => ({
   WaterModeHost: (p: { start: RegsStart | null; mapDay: Date | null; frame: { item: string | null }; nav: { back: () => void } }) =>
@@ -22,7 +22,6 @@ vi.mock("./shell/WaterModeHost", () => ({
 const { Shell } = await import("./Shell");
 afterEach(cleanup);
 
-type Req = { item: string | null; home?: boolean; n: number; view?: "regs" | "map"; day?: Date | null; horizon?: Horizon; regs?: RegsStart; whole?: boolean };
 const CHIL = "gnis:8634" as ItemId;
 const XMAS = new Date(2026, 11, 24, 12);
 
@@ -30,39 +29,75 @@ describe("(T1038) a link's keys through the Shell's open request", () => {
   it("day, horizon, page start and whole land where the web's start props put them; a later tap without them leaves them", async () => {
     const routes: Route[] = [];
     const addresses: { day: Date | null; horizon: Horizon }[] = [];
-    const tree = (openRequest: Req | null) => (
+    const tree = (ask: NumberedAsk | null) => (
       <GestureHandlerRootView>
         <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} onRoute={(r: Route) => routes.push(r)}
-               onAddress={(a) => addresses.push(a)} openRequest={openRequest} />
+               onAddress={(a) => addresses.push(a)} ask={ask} />
       </GestureHandlerRootView>);
     const { rerender } = render(tree(null));
     await act(async () => {});
-    rerender(tree({ item: CHIL, n: 1, view: "map", day: XMAS, horizon: 3, regs: { tab: "gear", sheet: "pos:pos", scroll: 40 }, whole: true }));
+    rerender(tree({ to: "water", n: 1, water: { item: CHIL, view: "map", whole: true }, day: XMAS, horizon: 3, regs: { tab: "gear", sheet: "pos:pos", scroll: 40 } }));
     await act(async () => { await Promise.resolve(); });
     const frame = waterFrame(routes[routes.length - 1]!);
     expect([frame?.item, frame?.view, frame?.whole]).toEqual([CHIL, "map", true]);
     expect(addresses[addresses.length - 1]).toEqual({ day: XMAS, horizon: 3 });
     expect(JSON.parse(screen.getByTestId("host").textContent!)).toEqual({ item: CHIL, start: { tab: "gear", sheet: "pos:pos", scroll: 40 }, day: XMAS.toDateString() });
     // a notification's tap names no day, horizon or start: what the link set stands
-    rerender(tree({ item: CHIL, n: 2, view: "regs" }));
+    rerender(tree({ to: "water", n: 2, water: { item: CHIL, view: "regs" } }));
     await act(async () => { await Promise.resolve(); });
     expect(addresses[addresses.length - 1]).toEqual({ day: XMAS, horizon: 3 });
     // a link naming today and Now puts them back (the web's start on no `date` / `horizon`)
-    rerender(tree({ item: CHIL, n: 3, view: "regs", day: null, horizon: 0, regs: { tab: "keep", sheet: null, scroll: 0 } }));
+    rerender(tree({ to: "water", n: 3, water: { item: CHIL, view: "regs" }, day: null, horizon: 0, regs: { tab: "keep", sheet: null, scroll: 0 } }));
     await act(async () => { await Promise.resolve(); });
     expect(addresses[addresses.length - 1]).toEqual({ day: null, horizon: 0 });
+  });
+});
+
+/** a closed sheet is gone at the end of its animation, which jsdom never plays */
+const slidOut = () => act(() => {
+  for (const el of document.querySelectorAll("div"))
+    for (const type of ["animationend", "webkitAnimationEnd"]) el.dispatchEvent(new Event(type, { bubbles: true }));
+});
+describe("(T1964) a tapped alert opens in front of what is open", () => {
+  it("a page of More and the Layers sheet are closed; a shared spot's question leaves them", async () => {
+    const tree = (ask: NumberedAsk | null) => (
+      <GestureHandlerRootView>
+        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab: "more" }} ask={ask} />
+      </GestureHandlerRootView>);
+    const { rerender } = render(tree(null));
+    await act(async () => {});
+    const about = () => screen.queryByTestId("menu-page-about") !== null;
+    await act(async () => { fireEvent.click(screen.getByTestId("menu-item-about")); });
+    expect(about()).toBe(true);
+    rerender(tree({ to: "spot", n: 6, spot: null }));
+    await act(async () => { await Promise.resolve(); });
+    expect(about()).toBe(true);
+    rerender(tree({ to: "water", n: 7, water: { item: CHIL, view: "conditions" } }));
+    await act(async () => { await Promise.resolve(); });
+    slidOut();
+    expect([about(), JSON.parse(screen.getByTestId("host").textContent!).item]).toEqual([false, CHIL]);
+    rerender(tree({ to: "map", n: 8 }));
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { fireEvent.click(screen.getByTestId("map")); });
+    const layers = () => screen.queryByTestId("layer-overlay.spots") !== null;
+    expect(layers()).toBe(true);
+    rerender(tree({ to: "water", n: 9, water: { item: CHIL, view: "conditions" } }));
+    await act(async () => { await Promise.resolve(); });
+    slidOut();
+    expect([layers(), JSON.parse(screen.getByTestId("host").textContent!).item]).toEqual([false, CHIL]);
   });
 });
 
 describe("(T1038) the start is the linked water's, and a day-only link opens the map", () => {
   const VEDDER = "gnis:3062" as ItemId;
   const mount = (routes: Route[], addresses: { day: Date | null; horizon: Horizon }[]) => {
-    const tree = (openRequest: Req | null) => (
+    const tree = (ask: NumberedAsk | null) => (
       <GestureHandlerRootView>
         <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} onRoute={(r: Route) => routes.push(r)}
-               onAddress={(a) => addresses.push(a)} openRequest={openRequest} />
+               onAddress={(a) => addresses.push(a)} ask={ask} />
       </GestureHandlerRootView>);
     return tree;
   };
@@ -74,9 +109,9 @@ describe("(T1038) the start is the linked water's, and a day-only link opens the
     const tree = mount(routes, []);
     const { rerender } = render(tree(null));
     await act(async () => {});
-    rerender(tree({ item: VEDDER, n: 11, view: "regs" }));
+    rerender(tree({ to: "water", n: 11, water: { item: VEDDER, view: "regs" } }));
     await act(async () => { await Promise.resolve(); });
-    rerender(tree({ item: CHIL, n: 12, view: "regs", regs: { tab: "gear", sheet: null, scroll: 0 } }));
+    rerender(tree({ to: "water", n: 12, water: { item: CHIL, view: "regs" }, regs: { tab: "gear", sheet: null, scroll: 0 } }));
     await act(async () => { await Promise.resolve(); });
     expect(host()).toEqual({ item: CHIL, start: { tab: "gear", sheet: null, scroll: 0 }, day: null });
     await act(async () => { fireEvent.click(screen.getByTestId("host")); });   // back: Vedder's page, the start unapplied
@@ -88,9 +123,9 @@ describe("(T1038) the start is the linked water's, and a day-only link opens the
     const tree = mount(routes, addresses);
     const { rerender } = render(tree(null));
     await act(async () => {});
-    rerender(tree({ item: VEDDER, n: 21, view: "regs" }));
+    rerender(tree({ to: "water", n: 21, water: { item: VEDDER, view: "regs" } }));
     await act(async () => { await Promise.resolve(); });
-    rerender(tree({ item: null, home: true, n: 22, day: XMAS, horizon: 3 }));
+    rerender(tree({ to: "map", n: 22, day: XMAS, horizon: 3 }));
     await act(async () => { await Promise.resolve(); });
     expect([routes[routes.length - 1], addresses[addresses.length - 1]]).toEqual([HOME, { day: XMAS, horizon: 3 }]);
   });

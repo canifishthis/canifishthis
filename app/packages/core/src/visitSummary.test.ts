@@ -19,6 +19,12 @@ describe("visitSummary", () => {
     expect(s.tiles[1]!.said).toBe("Rain over the 3 days before: 10 mm");
   });
 
+  it("(T2036) the air and the wind are the table's own hour, so the box and the table say the same; without one, the visit's reading", () => {
+    const hour = { cloudPct: 80, pressureHpa: 1012, tempC: 9, windKph: 11 };
+    const tiles = (at: typeof hour | null) => visitSummary({ ...rec, weather: { ...rec.weather!, window: { before: null, at, after: null } } }).tiles;
+    expect([tiles(hour)[0]!.said, tiles(hour)[3]!.said, tiles(null)[0]!.said, tiles(null)[3]!.said])
+      .toEqual(["Air 9°, 80% cloud", "Wind 11 km/h", "Air 6°", "Wind 8 km/h"]);
+  });
   it("says what was not recorded and never fills it in", () => {
     const s = visitSummary({ visitedAt: AT, flow: null, flowBefore: null, weather: null, weekRain: null });
     expect(s.flow).toBeNull();

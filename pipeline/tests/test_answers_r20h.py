@@ -47,6 +47,32 @@ def test_an_allowance_names_the_ban_it_is_an_exception_to():
     assert all("excepted_from" not in x for x in c["bait"])
 
 
+def test_t1658_no_bait_is_allowed_on_fly_fishing_only_water():
+    """answers-6, the Stellako River between the two signs: "Fly fishing only", no bait ban printed. The page ticked worms, roe
+    and insects as allowed. Owner 2026-12-22: "Flyfishing implies artificial lure "; p.80: "a line to which only an artificial
+    fly is attached"."""
+    fly = GE.Rule("fly", 0, _x(type="gear_restriction", gear=[{"slot": "method", "only": ["fly_fishing"]}]))
+    fin = GE.Rule("fin", 3, _x(gear=[{"slot": "bait", "ban": ["fin_fish"], "except": ["roe"]}]))
+    bugs = GE.Rule("bugs", 3, _x(water="stream", gear=[{"slot": "bait", "allow": ["invertebrate"]}]))
+    a = GE.resolve([fly, fin, bugs], "stream", [])
+    assert a["fly"] == "fly_fishing_only"
+    # no "roe is still OK" note, no carry limit, no excepted_from: the whole row is the fly-only rule's
+    assert a["bait"] == [{"element": k, "ok": False, "by": ["fly", 0]} for k in ("worms", "roe", "invertebrate", "fin_fish")]
+    assert a["bait_ban"] is False                                        # the book prints no bait ban there
+    # a printed bait ban still says itself
+    ban = GE.Rule("ban", 0, _x(gear=[{"slot": "bait", "ban": ["any_bait"]}]))
+    b = GE.resolve([fly, fin, ban], "stream", [])
+    assert {(x["ok"], x["by"][0], x["why"]) for x in b["bait"]} == {(False, "ban", "bait_ban")} and b["bait_ban"] is True
+    # an allowance for one fish stands on other water, and is gone on fly-only water: a fly has no bait for any fish
+    sturgeon = GE.Rule("sturgeon", 3, _x(gear=[{"slot": "bait", "allow": ["fin_fish"]}], when_targeting=["WSG"]))
+    held = lambda rules: [x["clause"][0] for r in GE.resolve(rules, "stream", [])["bait"] if r["element"] == "fin_fish"      # noqa: E731
+                          for x in r.get("also_allowed", [])]
+    assert held([fin, sturgeon]) == ["sturgeon"]
+    assert held([fly, fin, sturgeon]) == []
+    # "artificial fly only" is another rule: it bans lures, and says nothing of bait here
+    assert GE.resolve([fin], "stream", [])["bait"][0]["ok"] is True
+
+
 # 2 -----------------------------------------------------------------------------------------------------------------
 def _doc(per_daily=2, total=5):
     return {"rules": {"z1:possession_quota::possession_quota.r1": {

@@ -217,7 +217,10 @@ export async function baseUnnamedStream(st: RegsStore): Promise<TapsFile["unname
     if (!u.name.startsWith("Unnamed stream")) continue;
     const inp = await loadRegsInputs(st, { kind: "section", handle: u.handle }, { month: 10, day: 10 }, "Saturday",
       tapsOnce().meta.year);
-    if (inp.ruleset !== null && inp.ruleset.trib.length === 0) return u;
+    // every rule a zone's (`z…`): an area's own rule (a national wildlife area's closure) is not the region's base, nor is the
+    // province's closure of its reserves and parks (taps.py `base_only`, the same rule)
+    if (inp.ruleset !== null && inp.ruleset.trib.length === 0
+      && inp.ruleset.reach.every((r) => /^z(?!p:(?:superior_closures|national_park_reserves)::)/.test(inp.rules.get(r).key))) return u;
   }
   throw new Error("taps.json samples no unnamed stream answered by its region's base alone — regenerate taps.py's sample");
 }

@@ -103,7 +103,7 @@ def test_a_wild_brook_trout_over_50_goes_back_a_hatchery_one_is_the_1_over_50(ca
     assert R1 not in [r for r, *_ in hatch["roles"]]
     assert _kinds(out)[("EB", "GB", "CT", "RB")] == (
         "Up to 4 brook, brown, cutthroat or rainbow trout combined, any size — no wild brook, brown, cutthroat or "
-        "rainbow trout over 50 cm (20 in)")
+        "rainbow trout over 50 cm (19.7 in)")
 
 
 def test_a_wild_lake_trout_goes_back_a_hatchery_one_60_or_over_is_the_1(card):
@@ -115,7 +115,7 @@ def test_a_wild_lake_trout_goes_back_a_hatchery_one_60_or_over_is_the_1(card):
     got = _lines(hatch)
     assert {"t": "subcap", "r": f"{Z2}.r5", "a": None, "b": None, "take": None} in got
     assert {"t": "rel", "r": f"{Z2}.r5b", "a": 0, "b": 60, "take": None} in got
-    assert _kinds(out)[("LT",)] == ("Up to 1 hatchery lake trout, 60 cm (24 in) or longer — no more than 1 counting "
+    assert _kinds(out)[("LT",)] == ("Up to 1 hatchery lake trout, 60 cm (23.6 in) or longer — no more than 1 counting "
                                    "any Dolly Varden/bull trout you keep")
 
 
@@ -126,7 +126,7 @@ def test_bull_trout_follow_their_own_line_as_before(card):
         assert (v["status"], v["win"], v["daily"]) == ("keep", R2, 1), o
         assert {"t": "rel", "r": R2, "a": 0, "b": 60, "take": None} in _lines(v)
         assert R1 not in [r for r, *_ in v["roles"]]
-    assert _kinds(out)[("DV",)] == ("Up to 1 Dolly Varden/bull trout, 60 cm (24 in) or longer — no more than 1 "
+    assert _kinds(out)[("DV",)] == ("Up to 1 Dolly Varden/bull trout, 60 cm (23.6 in) or longer — no more than 1 "
                                    "counting any lake trout you keep")
 
 
@@ -141,7 +141,7 @@ def test_mutation_the_old_reading_keeps_a_wild_brook_trout_and_lake_trout_over_5
     out, _P = _card(["CHAR"])
     assert R1 not in [l["r"] for l in out["fish"]["EB"]["wild"]["lines"]]
     assert out["fish"]["LT"]["wild"]["status"] == "keep"
-    assert _kinds(out)[("EB", "GB", "CT", "RB")].endswith("no wild brown, cutthroat or rainbow trout over 50 cm (20 in)")
+    assert _kinds(out)[("EB", "GB", "CT", "RB")].endswith("no wild brown, cutthroat or rainbow trout over 50 cm (19.7 in)")
 
 
 # --------------------------------------------------------------------------------------------- the validator

@@ -86,6 +86,56 @@ describe("background (T298): the system's downloader carries the big files", () 
     expect(log.slice(1)).toEqual(["claim 1"]);                     // the queued job was used: no second enqueue
   });
 
+  it("(T1697) a download of a release that was skipped is removed when the next one is queued; one the install is on is not", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const PATCH = "https://r2.test/a-to-b.patch", OLD = "https://r2.test/r-x/core.bin.gz";
+    const fs = memFs(), { dm, jobs, log } = fakeDm(fs, { [URL]: BODY, [OLD]: BODY, [PATCH]: BODY }, { still: () => still });
+    let still = true;                          // nothing moves until the list was queued
+    await dm.enqueue(OLD, "old", "t", "x", true);
+    const bg = background(dm, fs, { pollMs: 0 });
+    const item = { url: URL, file: "basemap", bytes: BODY.length, path: "release/basemap.pmtiles" };
+    const patch = bg.fill(PATCH, "release/p.part", 0, BODY.length);       // the install's own, in no list
+    await vi.waitFor(() => expect([...jobs.values()].map((j) => j.url)).toContain(PATCH));
+    await bg.queue([item], true);
+    expect(log.filter((l) => l.startsWith("remove"))).toEqual(["remove 1"]);
+    still = false;
+    await patch;
+    // (`remeter`) the same list again: what it names stays
+    await bg.queue([item], true);
+    expect(log.filter((l) => l.startsWith("remove"))).toEqual(["remove 1"]);
+  });
+
+  it("(T1697) the whole archive a patch fell back to is kept at the next launch, unless it would now use mobile data it may not", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const PATCH = "https://r2.test/a-to-b.patch";
+    const list = [{ url: PATCH, file: "tiles", bytes: BODY.length, path: "release/a-to-b.patch", instead: URL }];
+    const relaunch = async (metered: boolean, allow: boolean) => {
+      const { dm, jobs } = fakeDm(memFs(), { [URL]: BODY, [PATCH]: BODY }, { still: () => true });
+      await dm.enqueue(URL, "whole", "t", "x", metered);
+      await background(dm, memFs()).queue(list, allow);
+      return [...jobs.values()].map((j) => j.url);
+    };
+    expect([await relaunch(true, true), await relaunch(false, false), await relaunch(true, false)]).toEqual([[URL, PATCH], [URL, PATCH], [PATCH]]);
+  });
+
+  it("(T1697) mobile data allowed while a failed download waits for its next try: one download of the file, not two", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const fs = memFs(), { dm, jobs, log } = fakeDm(fs, { [URL]: BODY }, { failFirst: true });
+      const bg = background(dm, fs, { pollMs: 10 });
+      const item = { url: URL, file: "basemap", bytes: BODY.length, path: "release/basemap.pmtiles" };
+      await bg.queue([item], false);
+      const down = bg.fill(URL, "release/basemap.pmtiles.part", 0, BODY.length);
+      await vi.waitFor(() => expect(log).toContain("remove 1"));              // failed: it waits 1.5 s
+      await bg.queue([item], true);                                           // the reader allows mobile data meanwhile
+      await vi.advanceTimersByTimeAsync(5_000);
+      await down;
+      expect([log.filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[2]), log.at(-1), jobs.size]).toEqual([["wifi", "metered"], "claim 2", 0]);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("a relaunch keeps the job the closed app left (it went on downloading), and a file in place is not queued", async () => {
     const fs = memFs(), { dm, log } = fakeDm(fs, { [URL]: BODY });
     await background(dm, fs).queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "b" }], true);

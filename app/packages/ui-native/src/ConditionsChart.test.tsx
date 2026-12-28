@@ -241,7 +241,13 @@ describe("the chart zooms and reads out", () => {
 
   it("(T985 #4) the date bar has a handle: a drag scrubs, the arrows step, a hold-then-drag scrubs the body; the axis strip pans", async () => {
     await ready();
-    expect(screen.queryByTestId("chart-handle")).toBeNull();
+    // (T1684) there before anything is read, for the keyboard: outside the image, out of the finger's way, at the newest reading
+    const waiting = screen.getByTestId("chart-handle");
+    expect(waiting.closest("[role=img]")).toBeNull();
+    expect(getComputedStyle(waiting).pointerEvents).toBe("none");
+    expect(screen.queryByTestId("chart-readout-value")).toBeNull();
+    fireEvent.focus(waiting);
+    expect(screen.getByTestId("chart-readout-value").textContent).not.toBe("");
     act(() => { fireGestureHandler(getByGestureTestId("chart-tap"), [{ x: 200, y: 80 }, { x: 200, y: 80 }]); });
     const handle = await screen.findByTestId("chart-handle");
     expect(handle.getAttribute("role")).toBe("slider");
@@ -309,6 +315,21 @@ describe("the chart's toggles change the chart", () => {
     await waitFor(() => expect(drawnChart()).toEqual(recent));
   });
 
+  // (T1684) the Year chart's forecast began on its last day, not today; the owner's forecast is for 72 h and 1 week (T1206)
+  it("Year offers no forecast switches; they are back on 1 week", async () => {
+    await draw();
+    await waitFor(() => expect(screen.getByTestId("chart-model-off")).toBeTruthy());
+    const switches = () => document.querySelectorAll("[data-testid^=chart-model-]").length;
+    const had = switches();
+    expect(had).toBeGreaterThan(1);
+    fireEvent.click(radio("chart-span", "Year"));
+    await waitFor(() => expect(screen.getByLabelText(chartLabel("year"))).toBeTruthy());
+    await waitFor(() => expect(switches()).toBe(0));
+    fireEvent.click(radio("chart-span", "1 week"));
+    await waitFor(() => expect(switches()).toBe(had));
+    fireEvent.click(radio("chart-span", "72 h"));   // the choice is remembered: left as it was
+  });
+
   it("Level draws the level chart, in metres; Flow draws the flow chart again", async () => {
     await draw();
     await waitFor(() => expect(screen.getByLabelText(chartLabel("72h"))).toBeTruthy());
@@ -320,4 +341,18 @@ describe("the chart's toggles change the chart", () => {
     fireEvent.click(radio("chart-quantity", "Flow"));
     await waitFor(() => expect(drawnChart()).toEqual(flow));
   });
+});
+
+it("(T2001) Escape with the gauge list open closes the list; the next one is Back", async () => {
+  const { useEscapeBack } = await import("./escapeBack");
+  let backs = 0;
+  const Page = () => { useEscapeBack(() => { backs++; return true; }, true); return null; };
+  render(<Page />);
+  await draw();
+  openList();
+  const escape = () => act(() => { fireEvent.keyDown(document.body, { key: "Escape" }); });
+  escape();
+  expect([screen.queryByTestId("gauge-list"), backs]).toEqual([null, 0]);
+  escape();
+  expect(backs).toBe(1);
 });

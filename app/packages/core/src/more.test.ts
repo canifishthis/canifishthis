@@ -28,11 +28,21 @@ const rows = (d: DataInput) => dataVM(d).rows.map((r) => `${r.name} | ${r.shown}
 const row = (d: Partial<DataInput>, k: string) => dataVM({ ...LIVE, ...d }).rows.find((r) => r.k === k)!;
 const sum = (d: DataInput) => { const v = dataVM(d); return `${v.summary.kind}: ${v.summary.label}`; };
 
+describe("(T2044) a release the server named and this device does not use yet", () => {
+  const fresh = { ...LIVE, feedFetchedAt: new Date(NOW - H).toISOString() };
+  const at = (r: object) => sum({ ...fresh, updates: { sources: [], release: { phase: "current", progress: null, ...r } } });
+  it("the block says that newer data is available, also after its download failed; not once it is in use, and not before the server was asked", () => {
+    expect([at({ newest: false }), at({ newest: false, phase: "downloading" }), at({ newest: true }), at({})]).toEqual(
+      ["stale: Newer data is available", "stale: Newer data is available", sum(fresh), sum(fresh)]);
+    expect(sum(fresh)).not.toBe("stale: Newer data is available");
+  });
+});
+
 describe("the Data block: always on More, compact — every source, one row each (T167)", () => {
   it("every source the app reads, in the owner's names and order: the date or age, the state in words only when " +
      "stale", () => {
     expect(rows(LIVE)).toEqual([
-      "Synopsis | 2025–2027 edition",
+      "B.C. Synopsis | 2025–2027 edition",
       "In-season changes | 2h ago",
       "DFO salmon | 5h ago",
       "Freshwater Atlas | Jul 15, 2026",
@@ -42,13 +52,13 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings | 27h ago · Likely out of date",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
-      "Satellite imagery | Online only",
+      "Satellite imagery | Online, or saved areas",
     ]);
   });
 
   it("every row is said aloud whole: name, date, state — the state the dot draws", () => {
     expect(dataVM(LIVE).rows.map((r) => r.label)).toEqual([
-      "Synopsis: 2025–2027 edition. Unknown.",
+      "B.C. Synopsis: 2025–2027 edition. Unknown.",
       "In-season changes: 2h ago. Up to date.",
       "DFO salmon: 5h ago. Up to date.",
       "Freshwater Atlas: Jul 15, 2026.",
@@ -58,7 +68,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings: 27h ago. Likely out of date.",
       "River forecasts: Issued 9h ago. Up to date.",
       "Weather: Per saved spot. Live.",
-      "Satellite imagery: Online only. Live.",
+      "Satellite imagery: Online, or saved areas. Live.",
     ]);
   });
 
@@ -121,8 +131,8 @@ describe("the Data block: always on More, compact — every source, one row each
       return `${v.rows[0]!.name} | ${v.rows[0]!.shown} | ${v.summary.label}`;
     };
     expect([at(new Date(2027, 2, 31, 23, 59).getTime()), at(new Date(2027, 3, 1, 0, 1).getTime())]).toEqual([
-      "Synopsis | Valid to Mar 31, 2027 | All up to date",
-      "Synopsis | Valid to Mar 31, 2027 · Out of date | Regulations out of date",
+      "B.C. Synopsis | Valid to Mar 31, 2027 | All up to date",
+      "B.C. Synopsis | Valid to Mar 31, 2027 · Out of date | Regulations out of date",
     ]);
   });
 
@@ -170,7 +180,7 @@ describe("the Data block: always on More, compact — every source, one row each
   it("a newer release known: the synopsis and the map tiles are likely out of date; the flows keep their own hours", () => {
     const fresh: DataInput = { ...LIVE, validUntil: "2027-03-31", feedFetchedAt: new Date(NOW - H).toISOString() };
     expect(rows({ ...fresh, newRelease: "r-new" })).toEqual([
-      "Synopsis | Valid to Mar 31, 2027 · Likely out of date",
+      "B.C. Synopsis | Valid to Mar 31, 2027 · Likely out of date",
       "In-season changes | 2h ago",
       "DFO salmon | 5h ago",
       "Freshwater Atlas | Jul 15, 2026",
@@ -180,7 +190,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings | 1h ago",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
-      "Satellite imagery | Online only",
+      "Satellite imagery | Online, or saved areas",
     ]);
   });
 
@@ -227,6 +237,9 @@ describe("the Data block: always on More, compact — every source, one row each
     const fresh: DataInput = { ...LIVE, validUntil: "2027-03-31", feedFetchedAt: new Date(NOW - H).toISOString() };
     expect([
       sum({ ...LIVE, newRelease: "r-new" }),
+      // (T1698) newer data this app cannot use (a release; a live feed) is newer data all the same
+      sum({ ...fresh, updates: { sources: [], release: { phase: "app-too-old", progress: null } } }),
+      sum({ ...fresh, updates: { sources: [], release: null, needsApp: "9.9.9" } }),
       sum({ ...LIVE, tilesPaired: false }),
       sum(LIVE),
       // DFO past its cadence: a row like any other, so it counts (there is no second list to send the reader to)
@@ -235,6 +248,8 @@ describe("the Data block: always on More, compact — every source, one row each
       sum({ ...fresh, sources: { ...fresh.sources, fwa: undefined } }),
       sum(fresh),
     ]).toEqual([
+      "stale: Newer data is available",
+      "stale: Newer data is available",
       "stale: Newer data is available",
       "stale: 2 likely out of date",
       "stale: 1 likely out of date",
@@ -331,6 +346,9 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
                  now: Date.parse("2026-11-13T12:00:00Z") };
   it("fresh and just-checked say the name; a newer release, a feed not reached, checking say their words", () => {
     expect(syncRowWords(syncVM(base))).toBe(SYNC_WORDS.name);
+    // (T1698) newer data this app cannot use: said aloud, never "up to date"; the row stays quiet, the Data block says it
+    const old = [syncVM({ ...base, tooOld: true }), syncVM({ ...base, tooOld: true, update: { downloading: null, ready: false, waitingWifi: false, failed: [], done: true } })];
+    expect(old.map((v) => [v.label, syncRowWords(v)])).toEqual([["Refresh data: newer data is available", "Refresh data"], ["Refresh data: newer data is available", "Refresh data"]]);
     expect(syncRowWords(syncVM({ ...base, newRelease: "r-9" }))).toBe("Refresh data: newer data is available. Close the app and open it again to get the newer data");
     expect(syncRowWords(syncVM({ ...base, checkedAt: null }))).toBe("Refresh data: the app could not load the river flows");
     expect(syncRowWords(syncVM({ ...base, checking: true }))).toBe("Refresh data: checking now");
@@ -340,4 +358,9 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
     expect([vm.settings.label, vm.settings.hint, vm.settings.sections]).toEqual(
       ["Settings", "Downloads, crash reports and display", { data: "Data", privacy: "Privacy", display: "Display" }]);
   });
+});
+
+it("(T2001) satellite: the phone app can save areas, the website is online only", () => {
+  expect((["app", "web"] as const).map((surface) => dataVM({ ...LIVE, surface }).rows.find((r) => r.k === "imagery")!.shown))
+    .toEqual(["Online, or saved areas", "Online only"]);
 });

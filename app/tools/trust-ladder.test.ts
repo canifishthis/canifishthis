@@ -112,6 +112,13 @@ describe("combining a panel", () => {
     expect(got).toEqual({ ok: false, why: "too-uncertain" });
   });
 
+  it("(T1851) says a poor match, not a disagreement, where one gauge or an unlike river is all there is", () => {
+    const poor = { ok: false, why: "poor-match" };
+    expect(estimate(100, [near(0.5, { sameRiver: false, areaKm2: 5100, years: 3 })])).toEqual(poor);
+    // two that agree exactly
+    expect(estimate(100, [near(0.5, { sameRiver: false, areaKm2: 5100, years: 3 }), near(0.5, { sameRiver: false, areaKm2: 5100, years: 3 })])).toEqual(poor);
+  });
+
   it("does not refuse when a gauge is standing in this very river", () => {
     /*
      * THE SKEENA. Three of its own gauges at the 77th, 78th and 82nd percentile, plus the

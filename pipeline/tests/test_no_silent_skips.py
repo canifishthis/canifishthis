@@ -28,7 +28,6 @@ ALLOWLIST: dict[str, tuple[int, str]] = {
     "pipeline/tests/quarantine.py": (
         2, "T1493 quarantine (one site, counted as the mark and its call): a quarantine(\"Tnnn\") mark becomes a non-strict xfail naming its claimed, open ticket; "
            "refused for guard 14's tests (test_quarantine.py)"),
-    "pipeline/tests/test_stocking_match.py": (1, "optional tool: geopandas (importorskip)"),
     "pipeline/tests/test_trout_table.py": (
         1, "T810 L: the whole built release's trout check waits for a rows-34 (cutover) release as LATEST; a rows-33 "
            "release has no trout section to check (the re-review asked for a skip that names why)"),

@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_types_by_name_not_code():
     # `PD` is both "Private Dam" and "Persistent debris": mapped by name, one kept and one dropped
-    got = [O.fiss_type(n) for n in ("Falls", "Cascade or Chute", "Private Dam", "Persistent debris; present for several years",
+    got = [O.fiss_type(n) for n in ("Falls", "Cascade or Chute", "Cascade/Chute", "Private Dam", "Persistent debris; present for several years",
                                     "BEAVER DAM", "Log jam", "Rocks", "Velocity Barrier", "Culvert", "Weir", None)]
-    assert got == ["falls", "cascade", "dam", None, None, None, None, "velocity", "culvert", "dam", None]
+    assert got == ["falls", "cascade", "cascade", "dam", None, None, None, None, "velocity", "culvert", "dam", None]
     assert set(O.FISS_TYPES.values()) == set(O.OBSTACLE_TYPES)
 
 

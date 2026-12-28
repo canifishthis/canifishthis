@@ -19,6 +19,7 @@
 import { useMemo, useRef } from "react";
 import { dayNumber, type LakeFacts } from "@app/core";
 import type { WaterSource } from "@app/data";
+import { useAskAgain } from "./askAgain";
 import { useAsync } from "./async";
 import { sameFacts, sourceKey } from "./conditionsColour";
 
@@ -43,6 +44,8 @@ export interface LakeColour {
   /** What the map is handed; null until `ready`. */
   readonly feed: LakeFeedVM | null;
   readonly file: LakeFile;
+  /** (T1682) ask for a file that failed again (Try again) */
+  readonly again: () => void;
 }
 
 /**
@@ -54,13 +57,16 @@ export function useLakeColour(i: { source: WaterSource; paired: boolean; today: 
   const asked = useRef(false);
   if (i.wanted) asked.current = true;
   const on = i.paired && asked.current;
-  const facts = useAsync(() => i.source.lakeFacts(), `lakefacts:${sourceKey(i.source)}`, on, sameFacts("lakefacts", i.source));
+  const ask = useAskAgain();
+  const tries = ask.n ? `#${ask.n}` : "", same = sameFacts("lakefacts", i.source);
+  const facts = useAsync(() => i.source.lakeFacts(), `lakefacts:${sourceKey(i.source)}${tries}`, on, same && `${same}${tries}`);
+  ask.watch(facts.state === "failed");
   const f = on && facts.state === "ready" ? facts.value : null;
   const day = dayNumber(i.today);
   const feed = useMemo(() => (f ? { facts: f, day } : null), [f, day]);
   const file: LakeFile = !i.paired ? "unpaired" : !on ? "idle" : facts.state === "failed" ? "failed"
     : facts.state === "loading" ? "loading" : facts.value === null ? "none" : "ready";
-  return useMemo(() => ({ feed, file }), [feed, file]);
+  return useMemo(() => ({ feed, file, again: ask.again }), [feed, file, ask.again]);
 }
 
 /** What the layer registry is told about the file's state (`LayerFacts.lakeFile`): only the two that change the words. */
@@ -69,7 +75,7 @@ export function lakeFileState(file: LakeFile): "loading" | "failed" | undefined 
 }
 
 /** (T1269) "This release has depth tint data": the one plain selector the Info picker's Depth segment will read. */
-export function releaseHasDepthTint(c: LakeColour): boolean {
+export function releaseHasDepthTint(c: Pick<LakeColour, "feed">): boolean {
   return (c.feed?.facts.surveyed ?? 0) > 0;
 }
 

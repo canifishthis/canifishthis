@@ -35,7 +35,7 @@ afterEach(cleanup);
 
 describe("<WaterScreen> outside B.C. (T42)", () => {
   it("only the Keep tab: no Gear, Methods or Licence section", async () => {
-    const loader = { release: "r-x", manifest: {} } as unknown as ReleaseLoader;
+    const loader = { release: "r-x", manifest: {}, accessTags: async () => null } as unknown as ReleaseLoader;
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={loader}
                         day={new Date(2026, 9, 10, 12)} />);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy());
@@ -43,5 +43,16 @@ describe("<WaterScreen> outside B.C. (T42)", () => {
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid"))).toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
     expect(within(screen.getByRole("tablist", { name: "Section" })).getAllByRole("tab").map((t) => t.textContent))
       .toEqual(["Keep"]);
+  });
+  // MUTATION: ask salmon on it -> "Salmon DFO Closed" above "B.C. rules do not apply here" (Moyie River)
+  it("(T1671) asks no salmon: no card, no bar, no pending face", async () => {
+    const asked: string[] = [];
+    const loader = { release: "r-x", manifest: { files: { salmon: { url: "salmon.bin.gz" } } },
+                     salmon: async () => { asked.push("salmon"); return null; }, accessTags: async () => null } as unknown as ReleaseLoader;
+    render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={loader}
+                        day={new Date(2026, 9, 10, 12)} glance />);
+    await waitFor(() => expect(screen.getByTestId("keep-outside")).toBeTruthy());
+    expect(["salmon-block", "salmon-card", "salmon-pending", "glance:salmon"].map((t) => screen.queryByTestId(t))).toEqual([null, null, null, null]);
+    expect(asked).toEqual([]);
   });
 });

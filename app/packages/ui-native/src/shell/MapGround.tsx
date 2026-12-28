@@ -11,7 +11,7 @@ import { createContext, useContext, useEffect, useMemo } from "react";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { Camera, MapProps } from "@app/map";
 
-/** which entries the one Layers sheet holds: a browse map's own, a water's small maps and map (ground + shared switches), the picker's (ground alone) */
+/** which entries the one Layers sheet holds: a browse map's own, a water's small maps and map (ground alone, T1825), the picker's (ground alone, no Corridors row) */
 export type MapGroundKind = "browse" | "water" | "picker";
 
 export interface MapGround {

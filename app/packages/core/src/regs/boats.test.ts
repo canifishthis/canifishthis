@@ -94,6 +94,9 @@ describe("boats line", () => {
     // the powered-boat rule alone (the Horsefly below Woodjam Bridge: the page showed no boats line at all)
     expect(boatChips(frame([{ clause: [3, 0], while: ["in_powered_boat"] }]), { rules: index(rs) }).map((c) => c.text))
       .toEqual(["No angling (from a powered boat) — downstream of Woodjam Bridge"]);
+    // (T1722) a wildlife area's "from a non-motorized boat": no angling from shore is said here too, never dropped
+    expect(boatChips(frame([{ clause: [6, 0], while: ["from_shore"] }]), { rules: index([rule(6, "No angling (from shore)", "from_shore")]) }).map((c) => c.text))
+      .toEqual(["No angling (from shore)"]);
     // the two lists of circumstance tokens share nothing: a token is the boats line's or another part's, never both
     expect(BOAT_WHILE.filter((w) => OTHER_WHILE.includes(w))).toEqual([]);
   });

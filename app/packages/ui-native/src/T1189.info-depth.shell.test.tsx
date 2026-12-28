@@ -111,7 +111,8 @@ const creditsDepth = () => {
   const look = JSON.parse(screen.getByTestId("map-look").textContent!) as { modes: Record<string, string>; groups?: Record<string, boolean> };
   return look.groups?.depth === true || Object.values(look.modes).includes("surveyed");
 };
-const depthLines = () => (JSON.parse(screen.getByTestId("map-look").textContent!) as { groups?: Record<string, boolean> }).groups?.depth === true;
+/** The depth group as the map is handed it. (T1743) A look that leaves it out is `undefined`, not off: the web map would go on drawing it. */
+const depthLines = () => (JSON.parse(screen.getByTestId("map-look").textContent!) as { groups?: Record<string, boolean> }).groups?.depth;
 
 describe("the Info picker's Depth segment (T1189 lane ii)", () => {
   it("a fresh start asks for nothing; opening Info asks once; with the file the picker is Runs | Depth, Runs chosen", async () => {
@@ -124,7 +125,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     // the Depth cell is named "... Checking" until the file's read settles: wait for its plain name (a slow runner shows the gap)
     await waitFor(() => expect(cell("Depth: lakes with a depth survey")).toBeTruthy());
-    expect([cell("Runs: when fish are in the water").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
+    expect([cell("Runs: when fish come in from the sea").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
             screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
     // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1401)
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
@@ -140,18 +141,18 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });   // (T1401) the key is the card the Key chip opens
     const foot = screen.getByTestId("map-key-card").textContent!;
-    expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish are in the water").getAttribute("aria-checked")]).toEqual(["true", "false"]);
+    expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish come in from the sea").getAttribute("aria-checked")]).toEqual(["true", "false"]);
     // the key's few words (B: no "Chart only" row, there being no chart-only lake) and the lines' entries, whole
     expect(foot).toContain("Depth lines");
     expect(foot).toContain("No depth lines");
     expect(foot).not.toContain("Chart only");
-    expect(foot).toContain("Depth line, in metres");
+    expect(foot).not.toContain("Depth line, in metres");   // (T1856) the map draws no depth line
     // (T1289 joined, T1297) the colour bands' own key under the lines: 13 steps and the "Not charted" hatch
     expect([screen.getAllByTestId("legend-depth-band").length, !!screen.queryByTestId("legend-depth-uncharted")]).toEqual([13, true]);
     // "© only" (owner 2026-11-28): the foot carries no second copy of the credit; the map's © list does, while depth is drawn
     expect([!!screen.queryByTestId("info-depth-credit"), foot.includes("Province of British Columbia"), depthLines(), creditsDepth()]).toEqual([false, false, true, true]);
     expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);
-    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
@@ -183,7 +184,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
     expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), creditsDepth()]).toEqual(["true", true]);
     // Runs on Info does not overwrite anything either
-    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect([writes, kept.text === before, creditsDepth()]).toEqual([[], true, false]);
   });
@@ -196,7 +197,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
-    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect(kept.text).toBe(before);
   });
@@ -207,7 +208,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     await waitFor(() => expect(modes()).toBe("runs runs")); // the map follows the tab a tick later; a slow runner shows the gap
-    expect([modes(), cell("Runs: when fish are in the water").getAttribute("aria-checked"), depthLines()]).toEqual(["runs runs", "true", false]);
+    expect([modes(), cell("Runs: when fish come in from the sea").getAttribute("aria-checked"), depthLines()]).toEqual(["runs runs", "true", false]);
     goTab("Rules");
     await waitFor(() => expect(modes()).not.toContain("surveyed"));
     expect(depthLines()).toBe(false);

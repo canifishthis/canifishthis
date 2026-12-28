@@ -145,7 +145,7 @@ type M = { min?: number; fonts: string; clamps: string[]; cut: string[]; broken:
 const H = "d768d6e135e62b99";
 const INDEX = { handles: H, reachDigest: "", sections: 0, waters: 0, profiles: 0, codeOn: () => "base",
                 profileOf: () => null, profileCodeOn: () => "base", waterCodeOn: () => "base" } as unknown as StatusIndex;
-const FACTS = { handles: H, chains: 1, chainOf: () => 0, payload: { chains: [{ m: [0, 3] }] } } as unknown as SalmonFacts;
+const FACTS = { handles: H, chains: 1, chainOf: () => 0, payload: { verdicts: [{ s: "closed", t: "" }], chains: [{ sp: [[0, 0]], m: [0, 3] }] } } as unknown as SalmonFacts;
 const STATUS: StatusSource = { key: "t1203-status", load: async () => INDEX };
 const PAIRING: PairingInput = {
   kind: "release",

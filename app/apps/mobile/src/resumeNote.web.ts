@@ -14,3 +14,4 @@ export const resumeStore: ResumeStore = {
 
 /** The web's address bar reopens the page (its start link): the note keeps only the set in use. */
 export const RESUME_OPENS = false;
+export const resumePlace = () => Promise.resolve(null);

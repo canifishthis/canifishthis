@@ -63,9 +63,11 @@ export function ordinal(n: number): string {
  * both were right on their own and the pair was wrong. The panel's rule is the better one
  * and it is now the only one.
  */
-export function catchmentLabel(km2: number | null | undefined): string {
+export function catchmentLabel(km2: number | null | undefined, units: Units = DEFAULT_UNITS): string {
   if (km2 == null || !Number.isFinite(km2) || km2 <= 0) return "—";
-  return km2 < 10 ? `${km2.toFixed(1)} km²` : `${grouped(Math.round(km2))} km²`;
+  // (T2001) square miles with Imperial chosen, as on Facts
+  const [n, mark] = units === "imperial" ? [km2 / SQ_MILE_KM2, INFO_CARD_WORDS.more.sqMiles] : [km2, "km²"];
+  return `${n < 10 ? n.toFixed(1) : grouped(Math.round(n))} ${mark}`;
 }
 
 /**
@@ -146,7 +148,7 @@ export const PENTADS = 73;
  * are deliberately NOT stored this way — every worst case was the record maximum, which is one storm and does not
  * interpolate (82% error).
  *
- * ONE FORMULA WITH THE FEED (T107). This is a port of `pipeline/gauges/feed/publish.py` `band_for`, line for line:
+ * ONE FORMULA WITH THE FEED (T107). This is the feeds worker's `bandFor` (src/gauges/publish.ts), line for line:
  * the feed ranks today's reading against the band that function returns and the chart draws the band this one returns,
  * so two formulas put one reading in two places on one day. They did — this used pentad STARTS with no wrap, half a
  * pentad off every day (08MF005 day 109: 1,818 vs 2,058). `app/tools/one-formula.test.ts` runs both over 366 days.
@@ -190,13 +192,16 @@ export const ABOVE_BAND = 0.95;
 /**
  * Where a value ranks in one day's envelope, 0..1 — THE ranking, the one the feed publishes as `percentile`.
  *
- * A port of `pipeline/gauges/feed/publish.py` `percentile_of`, line for line (T107; parity in
+ * The feeds worker's `percentileOf`, line for line (T107; both run in
  * `app/tools/one-formula.test.ts`). Linear between the knots. AT OR PAST p10 it is 0.05 and at or past p90 it is 0.95 —
  * "at or beyond the bottom tenth", which is all the record supports: the envelope has no knot past either end to
  * measure by. Null with no value or no envelope.
  */
 export function percentileInBand(v: number | null, band: Band | null): number | null {
   if (v === null || !Number.isFinite(v) || !band) return null;
+  // (T1685) a value many past years share (a creek dry on this date in most of them) ranks in the middle of them
+  const first = band.indexOf(v), last = band.lastIndexOf(v);
+  if (last > first) return (KNOTS[first]! + KNOTS[last]!) / 2;
   if (v <= band[0]) return BELOW_BAND;
   if (v >= band[4]) return ABOVE_BAND;
   for (let i = 0; i < 4; i++) {
@@ -262,6 +267,8 @@ export { TRUST_FLOOR, type GaugeRel, type GaugeTrust } from "./gauge-policy.gene
 import type { GaugeTrust as Trust } from "./gauge-policy.generated";
 import { PERCENTILE_KNOTS } from "./gauge-policy.generated";
 import { grouped } from "./grouped";
+import { INFO_CARD_WORDS } from "./infoWords";
+import { DEFAULT_UNITS, SQ_MILE_KM2, type Units } from "./units";
 
 /**
  * What a band is called, in the two places the app says it.

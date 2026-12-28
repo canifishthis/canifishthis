@@ -57,13 +57,18 @@ def plan(files: tuple[str, ...], n: int, times: dict[str, float]) -> dict[str, i
 
 
 @lru_cache(maxsize=None)
-def _plan_for(root: str, n: int) -> dict[str, int]:
-    return plan(universe(Path(root)), n, load_times())
+def _plan_for(root: str, n: int, app_only: bool = False) -> dict[str, int]:
+    """(T1493) app_only: the plan of the files an app-only change runs (app_only.py), balanced among themselves"""
+    files = universe(Path(root))
+    if app_only:
+        from pipeline.tests import app_only
+        files = tuple(f for f in files if f in app_only.readers())
+    return plan(files, n, load_times())
 
 
-def shard_of(path: str, n: int, root: Path | None = None) -> int:
+def shard_of(path: str, n: int, root: Path | None = None, app_only: bool = False) -> int:
     """The shard (1..n) of a repo-relative posix path under root (default: this repo)."""
-    got = _plan_for(str(root or Path(__file__).resolve().parents[2]), n)
+    got = _plan_for(str(root or Path(__file__).resolve().parents[2]), n, app_only)
     return got[path] if path in got else zlib.crc32(path.encode("utf-8")) % n + 1
 
 
@@ -74,7 +79,8 @@ def ignored(collection_path, config) -> bool | None:
         return None
     i, n = parse(value)
     rel = collection_path.relative_to(config.rootpath).as_posix()
-    return True if shard_of(rel, n, Path(config.rootpath)) != i else None
+    only = bool(config.getoption("--app-only", default=False))
+    return True if shard_of(rel, n, Path(config.rootpath), only) != i else None
 
 
 def file_times(reports: list[Path], root: Path) -> dict[str, float]:
@@ -97,6 +103,12 @@ def main(argv: list[str]) -> int:
         print("usage: python -m pipeline.tests.shard --write <junit.xml>...", file=sys.stderr)
         return 2
     root = Path(__file__).resolve().parents[2]
+    each = [file_times([Path(a)], root) for a in argv[1:]]
+    twice = sorted(f for f in set().union(*each) if sum(f in e for e in each) > 1)
+    if twice:       # (T1493) an app-only run's reports beside a full run's: the times would be added up
+        print(f"shard: {len(twice)} test file(s) are in more than one report ({twice[0]}, ...): give one run's reports; "
+              "nothing written", file=sys.stderr)
+        return 1
     times = file_times([Path(a) for a in argv[1:]], root)
     if not times:
         print("shard: the reports name no test file under this repo: nothing written", file=sys.stderr)

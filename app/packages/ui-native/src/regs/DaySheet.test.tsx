@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Dimensions } from "react-native";
 import { dayRange, setFailureSink } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { DaySheet } from "./DaySheet";
@@ -42,6 +43,18 @@ describe("T915: the day calendar on the web", () => {
       expect([w, !!screen.queryByTestId("sheet-panel"), !!screen.queryByTestId("day-popover")]).toEqual([w, true, false]);
       cleanup();
     }
+  });
+
+  it("(T1707) a window too low for the whole sheet scrolls the calendar under its title row; a tall one does not", () => {
+    const scrolls = (h: number) => {
+      const win = vi.spyOn(Dimensions, "get").mockReturnValue({ width: 844, height: h, scale: 1, fontScale: 1 });
+      mount(844);
+      const body = screen.queryByTestId("sheet-scroll");
+      const said = [h, !!body, !!body?.querySelector('[data-testid="day-calendar"]'), !!body?.contains(screen.getByLabelText("Done"))];
+      cleanup(); win.mockRestore();
+      return said;
+    };
+    expect([390, 529, 530, 844].map(scrolls)).toEqual([[390, true, true, false], [529, true, true, false], [530, false, false, false], [844, false, false, false]]);
   });
 
   it("desktop: a square card under the button, its left edge on the button's, the app's lift; no scrim, no sheet", () => {

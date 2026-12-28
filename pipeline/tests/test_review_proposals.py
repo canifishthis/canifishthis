@@ -51,6 +51,14 @@ QUINSAM = {"anchor": "confluence", "name": "Quinsam River", "item_id": "gnis:278
            "measure": 4199.5}
 
 
+@pytest.fixture(autouse=True)
+def made_on_the_places_as_they_are(monkeypatch):
+    """These marks carry a stand-in print ("b"): they are made on the files as they stand (`proposals._edited_since`)."""
+    real = P._edited_since
+    monkeypatch.setattr(P, "_edited_since",
+                        lambda m, *a: False if m.prints.records[0].binding == "b" else real(m, *a))
+
+
 def _entry_prints(rules=()):
     return {"text": "t", "records": [{"key": "entry", "meaning": "m", "binding": "b"}]
             + [{"key": f"rule:{r}", "meaning": "m", "binding": "b"} for r in rules]}
@@ -318,6 +326,30 @@ def test_a_waiting_or_side_less_proposal_is_not_applied(src, monkeypatch):
 def _git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True,
                           check=True).stdout
+
+
+def test_an_edit_made_while_the_apply_runs_is_kept_and_the_proposal_refused(src, tmp_path, monkeypatch):
+    """common-8: the apply read the file, another program saved it, and the apply's write used to drop that save."""
+    repo = tmp_path
+    for args in (("init", "-q"), ("config", "user.email", "t@example.com"), ("config", "user.name", "t"),
+                 ("add", "data"), ("commit", "-qm", "base")):
+        _git(repo, *args)
+    store = tmp_path / "marks.jsonl"
+    store.write_text(M.line(owner_marks()[0]))
+    path = src.entries_dir / "region-2.json"
+
+    def saved_meanwhile(paths):
+        path.write_text(path.read_text() + "\n")
+        return []
+    monkeypatch.setattr(A, "_dirty", saved_meanwhile)
+    monkeypatch.setattr(P, "REPO", repo)
+    monkeypatch.setattr(P, "check", lambda ps, _s: [p.update(check={"cheap": True, "why": None, "rules": {}}) for p in ps])
+    monkeypatch.setattr(P.Sources, "live", classmethod(
+        lambda cls, build=None: P.Sources(src.entries_dir, src.dfo_dir, src.splits_path, src.build)))
+    before = path.read_text()
+    assert A.main(_decided_args(store)) == 1
+    assert path.read_text() == before + "\n"
+    assert _git(repo, "log", "--format=%s").split() == ["base"]
 
 
 def test_apply_lands_each_proposal_from_the_marks_as_its_own_commit(src, tmp_path, monkeypatch):

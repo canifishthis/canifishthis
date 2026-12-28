@@ -15,6 +15,8 @@ import type { RegsStore } from "@app/data/regs";
 import { LINE_OPEN, type LineReads } from "@app/data/regs/place";
 import { useMemo } from "react";
 import { useAsync, type Async } from "./async";
+import type { ItemFacts } from "./useWaterFacts";
+import { useUnits } from "./units";
 
 /** A store's identity within this session (a new release opens a new store): part of the read's key. */
 const ids = new WeakMap<object, number>();
@@ -64,21 +66,24 @@ export function useStreamMap(o: {
   store: Pick<RegsStore, "navRows" | "partLengths"> | null;
   lines: Pick<LineReads, "hasLines" | "sectionLine"> | null;
   ord: number | null;
-  facts: WaterFactsOf | null;
+  facts: ItemFacts | null;
   lakeName: (ord: number) => string | null;
+  /** (T1682) a new number asks again (`useAskAgain`) */
+  retry?: number;
 }): Async<StreamMapModel | null> {
   const { store, lines, ord, facts, lakeName } = o;
   const read = useAsync(async () => {
     const { sections, polys, box } = await stemSections(store!, lines ?? { hasLines: async () => false, sectionLine: async () => null }, ord!);
     return { stem: mainStem(sections, polys), box };
-  }, `stream-map:${store ? idOf(store) : ""}:${lines ? idOf(lines) : "none"}:${ord}`, ord !== null && store !== null && facts !== null);
+  }, `stream-map:${store ? idOf(store) : ""}:${lines ? idOf(lines) : "none"}:${ord}:${o.retry ?? 0}`, ord !== null && store !== null && facts !== null);
   const got = read.state === "ready" ? read.value : null;
+  const units = useUnits();   // (T2016) a fall's height in feet too
   const model = useMemo((): StreamMapModel | null => {
     if (!got || ord === null) return null;
-    const view = streamMapView(facts, { stem: got.stem, lakeName });
+    const view = streamMapView(facts, { stem: got.stem, lakeName, units, ...(facts?.outsideKm !== undefined ? { outsideKm: facts.outsideKm } : {}) });
     // the key names the release's store too: a new release while the card is up re-reads the marks
     return view ? { view, stem: got.stem, box: got.box, key: `${store ? idOf(store) : "-"}:${ord}:${got.stem?.blk ?? "-"}` } : null;
-  }, [got, facts, lakeName, ord, store]);
+  }, [got, facts, lakeName, ord, store, units]);
   if (ord === null || store === null || facts === null) return { state: "ready", value: null, error: null };
   if (read.state !== "ready") return read;
   return { state: "ready", value: model, error: null };
@@ -109,7 +114,8 @@ export function useWaterStreamMap(o: {
   store: Pick<RegsStore, "navRows" | "partLengths" | "itemOrd" | "item"> | null;
   lines: Pick<LineReads, "hasLines" | "sectionLine"> | null;
   item: string | null;
-  facts: WaterFactsOf | null;
+  facts: ItemFacts | null;
+  retry?: number;
 }): Async<StreamMapModel | null> {
   const { store, lines, item, facts } = o;
   const asked = store !== null && item !== null && facts !== null;
@@ -117,10 +123,10 @@ export function useWaterStreamMap(o: {
   const pre = useAsync(async () => {
     const ord = await store!.itemOrd(item!);
     return { ord, names: ord === null ? new Map<number, string>() : await stemLakeNames(store!, facts!) };
-  }, `stream-water:${store ? idOf(store) : ""}:${item}:${lakes}`, asked);
+  }, `stream-water:${store ? idOf(store) : ""}:${item}:${lakes}:${o.retry ?? 0}`, asked);
   const got = pre.state === "ready" ? pre.value : null;
   const lakeName = useMemo(() => lakeNameLookup(got?.names ?? new Map()), [got]);
-  const map = useStreamMap({ store, lines, ord: got?.ord ?? null, facts, lakeName });
+  const map = useStreamMap({ store, lines, ord: got?.ord ?? null, facts, lakeName, ...(o.retry !== undefined ? { retry: o.retry } : {}) });
   if (!asked) return { state: "ready", value: null, error: null };
   if (pre.state === "failed") return pre;
   if (pre.state === "loading") return pre;

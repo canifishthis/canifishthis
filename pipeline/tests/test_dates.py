@@ -40,3 +40,11 @@ def test_read_dates_reads_the_shapes_parse_date_window_refuses():
     assert read_dates("  ") == DateCell("empty")
     assert read_dates("Jun 31 to Jul 4") == DateCell("unparsed", raw="Jun 31 to Jul 4")   # never a guess
     assert read_dates("Jum 1 to Jul 4").kind == "unparsed"                               # 3-letter typo: ambiguous
+
+
+def test_a_misspelt_month_is_read_only_when_it_is_one_month():
+    """(T1677) "Jaun 1 to Mar 15" read as June 1: one slip from Jan and from Jun."""
+    from pipeline.regs.dfo_salmon.dates import month_of
+    assert {w: month_of(w) for w in ("Jaun", "Mary", "Juny", "Jule")} == dict.fromkeys(("Jaun", "Mary", "Juny", "Jule"))
+    clear = {"Spet": 9, "Aprl": 4, "Febuary": 2, "Setpember": 9, "Jully": 7, "Marh": 3, "Jnue": 6, "Augst": 8, "Jaunary": 1}
+    assert {w: month_of(w) for w in clear} == clear

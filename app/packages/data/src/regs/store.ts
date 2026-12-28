@@ -30,7 +30,7 @@
  * tiles drawn and to each other; `meta.store_digest` / `meta.counts` are not in the release files and are not read.
  */
 import {
-  BLOB_CODECS, KNOWN_VERSIONS, OPTIONAL_VERSIONS, REGS_FORMATS, SECTION_NAMES, type OptionalSectionName, type SectionName,
+  BLOB_CODECS, KNOWN_VERSIONS, OPTIONAL_VERSIONS, REGS_FORMATS, SECTION_NAMES, type OptionalSectionName, type SectionName, loadOnceFor,
 } from "@app/core";
 import { PACK_OPTIONAL_SECTION_TABLES } from "../pack.generated";
 import type { Cell, Db } from "../sql/db";
@@ -170,37 +170,31 @@ export async function openRegsStore(loader: RegsLoader, expect: RegsExpect = {})
 
   // the others, on first open: same build as water, or the whole store is refused
   let refusal: RegsStoreError | null = null;
-  const checked = new WeakMap<Db, Promise<Db>>();
+  const checked = loadOnceFor<Db, Db>();
   const hold = (name: string, d: Db, want: string, extra?: (meta: Map<string, string>) => string | null,
                 cellColumns?: readonly string[]): Promise<Db> => {
-    let p = checked.get(d);
-    if (!p) {
-      p = metaOf(d).then(async (fm) => {
-        const f = fm.get("format");
-        if (f !== want) throw new RegsStoreError("format", `regs store: ${name} is ${f ?? "unformatted"}, this app reads ${want} — refused`);
-        for (const [k, what] of DIGESTS) {
-          const mine = fm.get(k) ?? "absent", theirs = m.get(k)!;
-          if (mine !== theirs)
-            throw new RegsStoreError("digest", `regs store: ${name} is cut for ${what} ${mine}, water's are ${theirs} — refused`);
-        }
-        const bad = extra?.(fm);
-        if (bad) throw new RegsStoreError("damaged", `regs store: ${bad} — refused`);
-        if (cellColumns) {
-          // (T810 M0) all or nothing: a region file without a held optional section's column is another build's
-          const has = new Set((await d.all("SELECT name FROM pragma_table_info('cell')")).map((r) => String(r.name)));
-          const lacks = cellColumns.filter((c) => !has.has(c));
-          if (lacks.length)
-            throw new RegsStoreError("damaged", `regs store: ${name} has no cell.${lacks.join(", cell.")}, which water's sections hold — refused`);
-        }
-        return d;
-      }).catch((e) => {
-        if (e instanceof RegsStoreError) refusal ??= e;
-        checked.delete(d);                     // a read failure (not a refusal) is tried again
-        throw e;
-      });
-      checked.set(d, p);
-    }
-    return p;
+    return checked.get(d, () => metaOf(d).then(async (fm) => {
+      const f = fm.get("format");
+      if (f !== want) throw new RegsStoreError("format", `regs store: ${name} is ${f ?? "unformatted"}, this app reads ${want} — refused`);
+      for (const [k, what] of DIGESTS) {
+        const mine = fm.get(k) ?? "absent", theirs = m.get(k)!;
+        if (mine !== theirs)
+          throw new RegsStoreError("digest", `regs store: ${name} is cut for ${what} ${mine}, water's are ${theirs} — refused`);
+      }
+      const bad = extra?.(fm);
+      if (bad) throw new RegsStoreError("damaged", `regs store: ${bad} — refused`);
+      if (cellColumns) {
+        // (T810 M0) all or nothing: a region file without a held optional section's column is another build's
+        const has = new Set((await d.all("SELECT name FROM pragma_table_info('cell')")).map((r) => String(r.name)));
+        const lacks = cellColumns.filter((c) => !has.has(c));
+        if (lacks.length)
+          throw new RegsStoreError("damaged", `regs store: ${name} has no cell.${lacks.join(", cell.")}, which water's sections hold — refused`);
+      }
+      return d;
+    }).catch((e) => {
+      if (e instanceof RegsStoreError) refusal ??= e;   // a read failure (not a refusal) is tried again
+      throw e;
+    }));
   };
   const live = () => { if (refusal) throw refusal; };
   /** The loader's refusal of a file, as the store's (and it poisons the store); any other failure passes through. */

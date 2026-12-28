@@ -4,6 +4,7 @@ import type { DfoProgress, EntrySplits, CheckPlace, CheckProgress, CheckRow, Dfo
   PlaceCheck, WaterPlace, WaterReach, WaterView } from "../types";
 import { getReviewer, isTyping, setReviewer } from "../review";
 import { cleared, failed } from "../failures";
+import { latest } from "../latest";
 import { current as writeThrough, keyOf as wtKey, subscribe as onWriteThrough } from "../curatedSave";
 import { HOW_IT_WORKS, LEAVE_DRAFT, arrange, showsProposal, headline, closedCircles, closedPairs, nextAfterSave, nextWaterWithWork, placeState, waterLeft, checkBody, checkStatus, chipOf, hintWords, isDone, needWords, needsExtent, openRows,
   oldExtentWords, pinsFc, progressWords, sameAsOptions, step, where } from "../checklist";
@@ -101,14 +102,20 @@ export function CheckReview({ mode, source: initial }: { mode: Mode; source: Che
     return () => window.clearTimeout(t);
   }, [version]);
 
+  const [lists] = useState(latest);
   const loadQueue = useCallback((): Promise<CheckPlace[] | undefined> => {
-    const got = api.checksQueue(source, filter, q).then((rows) => { setQueue(rows); return rows; })
-      .catch((e): undefined => { setError(`the checklist queue: ${e}`); return undefined; });
-    api.checksProgress(source).then(setProgress).catch((e) => setError(`the checklist progress: ${e}`));
+    const still = lists.ask();              // T1719: the list of an earlier search or filter is dropped
+    const got = api.checksQueue(source, filter, q).then((rows) => { if (still()) setQueue(rows); return rows; })
+      .catch((e): undefined => { if (still()) setError(`the checklist queue: ${e}`); return undefined; });
+    api.checksProgress(source).then((p) => { if (still()) setProgress(p); })
+      .catch((e) => { if (still()) setError(`the checklist progress: ${e}`); });
     if (source !== "regs") api.dfoProgress().then(setDfoProgress).catch(failed("the DFO vintage check"));
     return got;
-  }, [source, filter, q]);
+  }, [source, filter, q, lists]);
   useEffect(() => { loadQueue(); }, [loadQueue]);
+  // T1719: a save that ends after he typed another search reads the list of THAT search, not of the one it began on
+  const listNow = useRef({ load: loadQueue, whole: true });
+  listNow.current = { load: loadQueue, whole: !filter && !q.trim() };
 
   // "Saved: …" after a save, kept until he moves on (`id`: the place it was saved on)
   const [savedNote, setSavedNote] = useState<{ id: string; what: "extent" | "confirm" | "problem" | "group" | "area"; text?: string } | null>(null);
@@ -236,11 +243,12 @@ export function CheckReview({ mode, source: initial }: { mode: Mode; source: Che
     setSavedNote({ id, what, text });
     setEditing(null);
     applying.current.add(id);
-    const fresh = loadQueue();
+    const { load, whole } = listNow.current;
+    const fresh = load();
     setVersion((v) => v + 1);
     if (what === "problem" || what === "group" || what === "area") return;      // stays on the place
     // the whole list of this source: the one `loadQueue` just read when no filter is on, else its own read
-    (!filter && !q.trim() ? fresh : api.checksQueue(source, "", "")).then((all) => {
+    (whole ? fresh : api.checksQueue(source, "", "")).then((all) => {
       if (!all) return;
       const t = nextAfterSave(all, id);
       // T742 E3 (perf): straight on to the next place (it waited a fixed 1.6 s); the "Saved: …" note says what was saved
@@ -368,7 +376,7 @@ export function CheckReview({ mode, source: initial }: { mode: Mode; source: Che
           <DfoLocation key={`${cur.id}|${version}`} detail={cur.dfo} mode={mode} initialCall="change"
             initialDraft={editing.draft} nav={{ pos: at.pos, total: at.total }} saving={false}
             onBack={() => setEditing(null)}
-            onMarked={() => { setEditing(null); loadQueue(); setVersion((v) => v + 1); }} />
+            onMarked={() => { setEditing(null); void listNow.current.load(); setVersion((v) => v + 1); }} />
         </div>
       ) : (
         <main className="ck-main">
@@ -402,7 +410,10 @@ export function CheckReview({ mode, source: initial }: { mode: Mode; source: Che
             ) : cur ? <CheckPanel key={`${cur.id}|${cur.check.digest}`} loaded={cur} top={stateLine} waterDone={waterDoneLine}
               water={waterView && waterView.places.some((p) => p.id === cur.id) ? waterView : null}
               onSaved={(what, text) => afterSave(cur.id, what, text)}
-              onEdit={cur.dfo && !cur.dfo.extent_now.cannot_change.length ? (draft) => setEditing({ draft }) : undefined} />
+              onEdit={cur.dfo && !cur.dfo.extent_now.cannot_change.length ? (draft) => {
+                // T1719: only on the place that is open (an extent read for the place before it came after the move)
+                if (shown.current === cur.id) setEditing({ draft });
+              } : undefined} />
               : <div className="empty-state">{queue && !list.length ? "Nothing matches." : "loading…"}</div>}
           </aside>
         </main>
@@ -637,6 +648,9 @@ function CheckPanel({ loaded, water, onSaved, onEdit, top, waterDone }: {
   const wLabel = (c: string) => water?.cut_labels[c] ?? cutLabel(c);
   const wName = (i: string) => water?.item_names[i] ?? itemName(i);
   const wordsOf = (p: WaterPlace) => partsText(piecesParts(p.extents, (x) => extentParts(x, wLabel, wName)));
+  // T1719: the panel is gone (another place, or the editor is open already): an extent still being read is dropped
+  const [reads] = useState(latest);
+  useEffect(() => () => reads.drop(), [reads]);
   async function useSameAs() {
     const o = options.find((x) => x.id === sameAs);
     if (!o || !onEdit) return;
@@ -644,7 +658,9 @@ function CheckPanel({ loaded, water, onSaved, onEdit, top, waterDone }: {
     setBusy(true);
     try {
       // the other place's extent AS THE EDITOR READS IT (`dfo.extent_now`): its pieces go into this place's draft
+      const still = reads.ask();
       const other = await api.dfoLocation(o.id);
+      if (!still()) return;
       if (other.extent_now.cannot_change.length || !other.extent_now.pieces.length) {
         setErrors([`Its extent cannot be given to this place here: ${other.extent_now.cannot_change.join("; ") || "it has none"}`]);
         return;

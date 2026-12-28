@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Text } from "react-native";
-import { buildRegsPage, daylightAt, type CaveatItemVM, type CaveatVM, type RegsInputs, type RegsPage, type SheetKey } from "@app/core";
+import { WORDS, buildRegsPage, daylightAt, type CaveatItemVM, type CaveatVM, type RegsInputs, type RegsPage, type SheetKey } from "@app/core";
 import { DARK, LIGHT } from "../theme";
 import { KeepTab } from "./KeepTab";
 import { CaveatBlock, TimedLines } from "./KeepBlocks";
@@ -100,6 +100,26 @@ describe("10. an unnamed section (D11 a)", () => {
     const place = { full: "Mouth → Tamihi Rapids Bridge", short: "Mouth → Tamihi Rapids Bridge" };
     const named = style({ ...asPage(glenn501).header, place }), none = style(h);
     expect([named, none]).toEqual(["16.22px", null]);
+  });
+});
+
+describe("(T1750) a water closed to adults: the red warning (Youth/Disabled Accompanied Water)", () => {
+  const page = asPage(glenn501), title = WORDS.ANGLER_TITLE;
+  const says = "Angling closed to anglers 16 and over, except disabled B.C. residents and companions of an authorized angler";
+  const keepWith = (hot: boolean) => ({ ...page.keep, order: ["strip", { caveat: 0 }, "otherFish"] as const, trout: null,
+    caveats: [{ kind: "angler", hot, title, calm: null, later: null, items: [{ what: [{ t: "text", s: says }], where: null, rule: null, fish: null, book: [] }] }] }) as unknown as RegsPage["keep"];
+  const draw = (hot: boolean) => {
+    render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepWith(hot)} palette={LIGHT} glance={{ salmon: null }} actions={{ ...NOOP, onTab() {} }} />);
+    const block = screen.getByTestId("keep-caveat"), fish = screen.getByTestId("keep-otherfish");
+    const out = { words: block.textContent, bar: getComputedStyle(block).borderLeftColor, head: getComputedStyle(screen.getByTestId("kicker:angler")).color,
+      above: !!(block.compareDocumentPosition(fish) & Node.DOCUMENT_POSITION_FOLLOWING) };
+    cleanup();
+    return out;
+  };
+  // MUTATION: leave the hot note in its place of the order -> an adult reads "Open" and the limits before the closure
+  it("stands above the fish list in the closed colour, once; a note on some other anglers stays below it and quiet", () => {
+    expect(draw(true)).toEqual({ words: title + says, bar: rgb(LIGHT.closed), head: rgb(LIGHT.closed), above: true });
+    expect(draw(false)).toEqual({ words: title + says, bar: rgb(LIGHT.restricted), head: rgb(LIGHT.sub), above: false });
   });
 });
 

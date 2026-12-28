@@ -82,6 +82,9 @@ _RE_DATE_MOD = re.compile(
     r'<time[^>]*property="dateModified"[^>]*>\s*([0-9]{4}-[0-9]{2}-[0-9]{2})', re.I
 )
 
+#: (T1677) the "Date modified" box, with its label (the pages of 2017 to 2020 close with it and no `pagedetails`)
+_RE_DATE_BOX = re.compile(r"<dl[^>]*\bid=[\"\']wb-dtmd", re.I)
+
 #: Opens a lettered section: "A. ...", "B(ii). ...", "B. Part (i): ...".
 #: The delimiter after the letter is REQUIRED and must be "." or ":" — without it
 #: "Colonial River - see Cayeghle River" parses as section C and "Dewdney Slough -
@@ -106,6 +109,11 @@ _RE_AREAS = re.compile(r"\bareas?\s+" r"(\d{1,2}(?:(?:\s*[,&]\s*|\s+and\s+)+\d{1
 
 #: "Dewdney Slough - See Nicomen Slough" / "Colonial River - see Cayeghle River"
 _RE_SEE_ALSO = re.compile(r"^(?P<name>.+?)\s*[-–—]?\s*see\s+(?P<target>.+?)\s*$", re.I)
+
+
+#: (T1677) the semicolons `_extract_cell` sets before a bullet: a space before, two that meet, one that opens the cell
+_RE_BULLETS = re.compile(r"\s*;\s*(?:;\s*)*")
+_RE_LEAD_BULLET = re.compile(r"^;\s*")
 
 
 def _norm(text: str) -> str:
@@ -234,11 +242,13 @@ class ParsedRegion:
 # ---------------------------------------------------------------------------
 
 
-def _extract_cell(td: Tag) -> Cell:
+def _extract_cell(td: Tag, keep_list: bool = True) -> Cell:
     """Pull text, `<li>` bullets and `<a>` links out of one cell.
 
-    Bullets are removed from the flat text so an exclusion list does not read as a
-    run-on sentence; they stay available as a list.
+    `keep_list` (the Specific-area column, where DFO lists closed areas): bullets are removed from the flat text so an
+    exclusion list does not read as a run-on sentence; they stay available as a list. In every other column (T1677)
+    nothing reads a list, so a bullet's words are part of the cell's text, set off by a semicolon: the wording check then sees
+    them (a dash would make two dates a range). They were dropped, and nobody was told.
     """
     clone = BeautifulSoup(str(td), "html.parser")
     # Malformed source can nest whole rows inside a cell (see _expand_grid). Those
@@ -248,19 +258,24 @@ def _extract_cell(td: Tag) -> Cell:
     bullets: List[str] = []
     for li in clone.find_all("li"):
         t = _norm(li.get_text(" ", strip=True))
-        if t:
+        if t and keep_list:
             bullets.append(t)
+        elif t:
+            li.insert(0, NavigableString("; "))
     links = [
         {"text": _norm(a.get_text(" ", strip=True)), "href": a.get("href", "")}
         for a in clone.find_all("a")
         if a.get("href")
     ]
-    for ul in clone.find_all(["ul", "ol"]):
-        ul.decompose()
+    if keep_list:
+        for ul in clone.find_all(["ul", "ol"]):
+            ul.decompose()
     for br in clone.find_all("br"):
         br.replace_with(NavigableString(" — "))
     text = _norm(clone.get_text(" ", strip=True))
     text = re.sub(r"(\s*—\s*)+$", "", text).strip()
+    if not keep_list and clone.find("li"):
+        text = _RE_LEAD_BULLET.sub("", _RE_BULLETS.sub("; ", text))
     return Cell(text=text, bullets=bullets, links=links)
 
 
@@ -316,7 +331,7 @@ def _expand_grid(table: Tag) -> List[List[Optional[Cell]]]:
         if len(cells) == 1 and not pending:
             span = int(cells[0].get("colspan", 1) or 1)
             if span >= N_COLS - 1:
-                grid.append([_extract_cell(cells[0])])
+                grid.append([_extract_cell(cells[0], False)])
                 continue
 
         # A short row with no rowspan carried in is a CONTINUATION the source forgot
@@ -363,7 +378,7 @@ def _expand_grid(table: Tag) -> List[List[Optional[Cell]]]:
                 break
             colspan = max(1, min(int(td.get("colspan", 1) or 1), N_COLS - col))
             rowspan = max(1, int(td.get("rowspan", 1) or 1))
-            value = _extract_cell(td)
+            value = _extract_cell(td, col <= 1 and col + colspan == 2)
             for k in range(colspan):
                 row[col + k] = value
                 if rowspan > 1:
@@ -502,6 +517,27 @@ def _content_slice(html: str, table_start: Optional[int]) -> str:
     for a, b in reversed(_site_spans(frag)):
         frag = frag[:a] + " " + frag[b:]
     return frag
+
+
+def text_outside(html: str) -> List[str]:
+    """(T1677) What DFO prints where no rule is read from: the table's caption, and everything between the table's end
+    and "Date modified" (or the footer) — a sentence, or a second table, each as its words. Empty on every page saved
+    from 2017 to 2026. Not read into rules: `live.page_texts` compares it, so a change is told."""
+    tm = _RE_TABLE.search(html)
+    if tm is None:
+        return []
+    ends = [m.start() for rx in (_RE_PAGE_TAIL, _RE_DATE_BOX, _RE_DATE_MOD) if (m := rx.search(html, tm.end()))]
+    below = _strip_comments(html[tm.end():min(ends) if ends else len(html)]).replace("-->", " ")
+    soup = BeautifulSoup(below, "html.parser")
+    for tag in soup.find_all(["script", "style"]):
+        tag.decompose()
+    tables = soup.find_all("table")
+    second = [_norm(t.get_text(" ", strip=True)) for t in tables if t.find_parent("table") is None]
+    for t in tables:
+        t.extract()
+    table = BeautifulSoup(_strip_comments(tm.group(0)), "html.parser").find("table")
+    captions = [_norm(c.get_text(" ", strip=True)) for c in table.find_all("caption")]
+    return [t for t in [*captions, _norm(soup.get_text(" ", strip=True)), *second] if t]
 
 
 def site_notices(html: str) -> List[str]:

@@ -22,6 +22,7 @@ describe("useMapModes", () => {
     expect(next.standingHorizon).toBe(3);
     expect(next.modes).toBe(first.modes);
     expect(next.activeGroups).toBe(first.activeGroups);
+    expect(next.waterModes).toBe(first.waterModes);   // (T1745) the water's own map
   });
 
   it("Change (T52) is a horizon like the days: the same `modes` and `activeGroups` objects, so no paint call", () => {
@@ -62,7 +63,7 @@ describe("useMapModes", () => {
     r.rerender({ ...base, groups: { water: true } });
     expect(r.result.current.activeGroups).toBe(first);
     r.rerender({ ...base, groups: { water: false } });
-    expect(r.result.current.activeGroups).toEqual({ water: false });
+    expect(r.result.current.activeGroups).toEqual({ water: false, depth: false });
   });
 
   it("losing the imagery moves only the ground: the same `modes` and `activeGroups`, the drawn map, the reason", () => {
@@ -75,5 +76,14 @@ describe("useMapModes", () => {
                                                                     after: "map" });
     r.rerender({ ...base, imageryUp: true });
     expect(r.result.current.basemap).toBe("satellite");
+  });
+
+  it("(T1688) the water is grey while its colours are read, through the hook the map is given, then the status", () => {
+    const tab = { ...base, tab: "map" as const, statusOk: false };
+    const r = renderHook((i: MapModeInput) => useMapModes(i), { initialProps: { ...tab, waiting: true } });
+    const seen = [r.result.current.modes.stream];
+    r.rerender({ ...tab, waiting: false }); seen.push(r.result.current.modes.stream);
+    r.rerender({ ...tab, statusOk: true, waiting: false }); seen.push(r.result.current.modes.stream);
+    expect(seen).toEqual(["waiting", "plain", "profile"]);
   });
 });

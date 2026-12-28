@@ -2,11 +2,9 @@
  "_about": "T134/T1383: where each synopsis row is on its PDF page (`box` [x0, top, x1, bottom] in points, origin top-left; `page_size`), keyed by the row's image key in synopsis_raw_data.json, cut from that extraction (`raw_data_sha256`) and the repo synopsis PDF (`pdf_sha256`). Machine-made: python -m pipeline.regs.extraction.row_boxes. Read by the release's book highlight (`rules[].book_box`, pipeline.deliver.answers.display.decided) and the review tool (tools/curation-review/backend/evidence.py).",
  "version": 1,
  "margin_pt": 5.0,
- "pdf_sha256": "08f58537261ffe51c513193013ba165754285719dec8d0332beaef1cbab8ecfa",
- "raw_data_sha256": "5786254f0e5ac8720827a02fe4cf97dab9a16aa1078ff33869f7e0e54bcdbbc6",
- "text_drift": [
-  "page_018_row_021.png"
- ],
+ "pdf_sha256": "bd6d926ed3c60fcc5a9b3fcabcb2baa8751e35665652468017da1446b3b1b37c",
+ "raw_data_sha256": "025c60828e1c88d33dcb373364ddae080f17b2e0bea695a7d4681e12f5c72125",
+ "text_drift": [],
  "rows": {
   "page_016_row_000.png": {
    "pdf_page": 16,
@@ -670,7 +668,7 @@
     36.0,
     175.68,
     540.0,
-    245.28
+    235.2
    ],
    "div_x": 173.16,
    "page_size": [
@@ -684,9 +682,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    245.28,
+    235.2,
     540.0,
-    254.4
+    244.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -700,9 +698,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    254.4,
+    244.8,
     540.0,
-    264.96
+    254.88
    ],
    "div_x": 173.16,
    "page_size": [
@@ -716,9 +714,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    264.96,
+    254.88,
     540.0,
-    274.08
+    264.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -732,9 +730,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    274.08,
+    264.48,
     540.0,
-    284.64
+    274.56
    ],
    "div_x": 173.16,
    "page_size": [
@@ -748,9 +746,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    284.64,
+    274.56,
     540.0,
-    293.76
+    284.16
    ],
    "div_x": 173.16,
    "page_size": [
@@ -764,9 +762,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    293.76,
+    284.16,
     540.0,
-    305.28
+    295.68
    ],
    "div_x": 173.16,
    "page_size": [
@@ -780,9 +778,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    305.28,
+    295.68,
     540.0,
-    314.88
+    304.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -796,9 +794,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    314.88,
+    304.8,
     540.0,
-    343.2
+    333.12
    ],
    "div_x": 173.16,
    "page_size": [
@@ -812,9 +810,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    343.2,
+    333.12,
     540.0,
-    352.32
+    342.72
    ],
    "div_x": 173.16,
    "page_size": [
@@ -828,9 +826,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    352.32,
+    342.72,
     540.0,
-    362.88
+    352.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -844,9 +842,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    362.88,
+    352.8,
     540.0,
-    372.48
+    362.4
    ],
    "div_x": 173.16,
    "page_size": [
@@ -860,9 +858,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    372.48,
+    362.4,
     540.0,
-    382.56
+    372.96
    ],
    "div_x": 173.16,
    "page_size": [
@@ -876,9 +874,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    382.56,
+    372.96,
     540.0,
-    392.16
+    382.08
    ],
    "div_x": 173.16,
    "page_size": [
@@ -892,9 +890,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    392.16,
+    382.08,
     540.0,
-    402.24
+    392.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -908,9 +906,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    402.24,
+    392.64,
     540.0,
-    411.84
+    401.76
    ],
    "div_x": 173.16,
    "page_size": [
@@ -924,9 +922,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    411.84,
+    401.76,
     540.0,
-    442.08
+    432.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -940,9 +938,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    442.08,
+    432.48,
     540.0,
-    459.36
+    449.76
    ],
    "div_x": 173.16,
    "page_size": [
@@ -956,9 +954,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    459.36,
+    449.76,
     540.0,
-    497.76
+    487.68
    ],
    "div_x": 173.16,
    "page_size": [
@@ -972,9 +970,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    497.76,
+    487.68,
     540.0,
-    506.88
+    496.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -988,9 +986,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    506.88,
+    496.8,
     540.0,
-    525.12
+    515.52
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1004,9 +1002,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    525.12,
+    515.52,
     540.0,
-    534.72
+    524.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1020,9 +1018,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    534.72,
+    524.64,
     540.0,
-    544.8
+    535.2
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1036,9 +1034,9 @@
    "pdf_page": 17,
    "box": [
     36.0,
-    544.8,
+    535.2,
     540.0,
-    554.52
+    544.32
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1048,29 +1046,29 @@
    "printed": 15,
    "water": "FICKLE LAKE"
   },
-  "page_018_row_000.png": {
-   "pdf_page": 18,
+  "page_017_row_030.png": {
+   "pdf_page": 17,
    "box": [
     36.0,
-    86.88,
+    544.32,
     540.0,
-    97.44
+    554.52
    ],
    "div_x": 173.16,
    "page_size": [
     576.0,
     756.0
    ],
-   "printed": 16,
+   "printed": 15,
    "water": "FORBUSH LAKE"
   },
-  "page_018_row_001.png": {
+  "page_018_row_000.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    97.44,
+    86.88,
     540.0,
-    106.56
+    96.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1080,13 +1078,13 @@
    "printed": 16,
    "water": "FRENCH CREEK"
   },
-  "page_018_row_002.png": {
+  "page_018_row_001.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    106.56,
+    96.48,
     540.0,
-    117.12
+    107.52
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1096,13 +1094,13 @@
    "printed": 16,
    "water": "FULLER LAKE"
   },
-  "page_018_row_003.png": {
+  "page_018_row_002.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    117.12,
+    107.52,
     540.0,
-    126.72
+    116.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1112,13 +1110,13 @@
    "printed": 16,
    "water": "GLEN LAKE"
   },
-  "page_018_row_004.png": {
+  "page_018_row_003.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    126.72,
+    116.64,
     540.0,
-    136.8
+    127.2
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1128,13 +1126,13 @@
    "printed": 16,
    "water": "GOLD LAKE"
   },
-  "page_018_row_005.png": {
+  "page_018_row_004.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    136.8,
+    127.2,
     540.0,
-    192.0
+    181.92
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1144,13 +1142,13 @@
    "printed": 16,
    "water": "GOLD RIVER"
   },
-  "page_018_row_006.png": {
+  "page_018_row_005.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    192.0,
+    181.92,
     540.0,
-    202.08
+    192.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1160,13 +1158,13 @@
    "printed": 16,
    "water": "GOLDSTREAM RIVER"
   },
-  "page_018_row_007.png": {
+  "page_018_row_006.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    202.08,
+    192.48,
     540.0,
-    221.28
+    211.68
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1176,13 +1174,13 @@
    "printed": 16,
    "water": "GORDON RIVER"
   },
-  "page_018_row_008.png": {
+  "page_018_row_007.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    221.28,
+    211.68,
     540.0,
-    231.84
+    221.76
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1192,13 +1190,13 @@
    "printed": 16,
    "water": "GRACIE LAKE"
   },
-  "page_018_row_009.png": {
+  "page_018_row_008.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    231.84,
+    221.76,
     540.0,
-    240.96
+    231.36
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1208,13 +1206,13 @@
    "printed": 16,
    "water": "GRAHAM LAKE"
   },
-  "page_018_row_010.png": {
+  "page_018_row_009.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    240.96,
+    231.36,
     540.0,
-    261.12
+    251.52
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1224,13 +1222,13 @@
    "printed": 16,
    "water": "GREAT CENTRAL LAKE"
   },
-  "page_018_row_011.png": {
+  "page_018_row_010.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    261.12,
+    251.52,
     540.0,
-    270.72
+    260.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1240,13 +1238,13 @@
    "printed": 16,
    "water": "GREEN LAKE"
   },
-  "page_018_row_012.png": {
+  "page_018_row_011.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    270.72,
+    260.64,
     540.0,
-    280.8
+    271.2
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1256,13 +1254,13 @@
    "printed": 16,
    "water": "GREENSTONE CREEK"
   },
-  "page_018_row_013.png": {
+  "page_018_row_012.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    280.8,
+    271.2,
     540.0,
-    290.4
+    280.32
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1272,13 +1270,13 @@
    "printed": 16,
    "water": "GUNFLINT LAKE"
   },
-  "page_018_row_014.png": {
+  "page_018_row_013.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    290.4,
+    280.32,
     540.0,
-    300.48
+    290.88
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1288,13 +1286,13 @@
    "printed": 16,
    "water": "HAGUE LAKE"
   },
-  "page_018_row_015.png": {
+  "page_018_row_014.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    300.48,
+    290.88,
     540.0,
-    310.08
+    300.0
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1304,13 +1302,13 @@
    "printed": 16,
    "water": "HARRIS CREEK"
   },
-  "page_018_row_016.png": {
+  "page_018_row_015.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    310.08,
+    300.0,
     540.0,
-    320.16
+    310.56
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1320,13 +1318,13 @@
    "printed": 16,
    "water": "HAREWOOD (Extension) LAKE"
   },
-  "page_018_row_017.png": {
+  "page_018_row_016.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    320.16,
+    310.56,
     540.0,
-    329.76
+    319.68
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1336,13 +1334,13 @@
    "printed": 16,
    "water": "HASLAM CREEK"
   },
-  "page_018_row_018.png": {
+  "page_018_row_017.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    329.76,
+    319.68,
     540.0,
-    339.84
+    330.24
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1351,6 +1349,22 @@
    ],
    "printed": 16,
    "water": "HAWARTH LAKE"
+  },
+  "page_018_row_018.png": {
+   "pdf_page": 18,
+   "box": [
+    36.0,
+    330.24,
+    540.0,
+    339.36
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 16,
+   "water": "HEALY (Panther) LAKE"
   },
   "page_018_row_019.png": {
    "pdf_page": 18,
@@ -1366,7 +1380,7 @@
     756.0
    ],
    "printed": 16,
-   "water": "HEALY (Panther) LAKE"
+   "water": "HEALY LAKE'S OUTLET STREAM"
   },
   "page_018_row_020.png": {
    "pdf_page": 18,
@@ -1374,23 +1388,7 @@
     36.0,
     349.92,
     540.0,
-    359.04
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 16,
-   "water": "HEALY LAKE'S OUTLET STREAM"
-  },
-  "page_018_row_021.png": {
-   "pdf_page": 18,
-   "box": [
-    36.0,
-    359.52,
-    540.0,
-    393.6
+    384.0
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1400,13 +1398,13 @@
    "printed": 16,
    "water": "HEBER RIVER"
   },
-  "page_018_row_022.png": {
+  "page_018_row_021.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    393.6,
+    384.0,
     540.0,
-    404.16
+    394.08
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1416,13 +1414,13 @@
    "printed": 16,
    "water": "HEMMINGSEN CREEK"
   },
-  "page_018_row_023.png": {
+  "page_018_row_022.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    404.16,
+    394.08,
     540.0,
-    413.28
+    403.68
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1432,13 +1430,13 @@
    "printed": 16,
    "water": "HENRY LAKE"
   },
-  "page_018_row_024.png": {
+  "page_018_row_023.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    413.28,
+    403.68,
     540.0,
-    423.84
+    414.24
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1448,13 +1446,13 @@
    "printed": 16,
    "water": "HIGGENS LAKE"
   },
-  "page_018_row_025.png": {
+  "page_018_row_024.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    423.84,
+    414.24,
     540.0,
-    433.44
+    423.36
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1464,13 +1462,13 @@
    "printed": 16,
    "water": "HOLLAND LAKE"
   },
-  "page_018_row_026.png": {
+  "page_018_row_025.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    433.44,
+    423.36,
     540.0,
-    453.6
+    443.52
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1480,13 +1478,13 @@
    "printed": 16,
    "water": "HONNA RIVER"
   },
-  "page_018_row_027.png": {
+  "page_018_row_026.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    453.6,
+    443.52,
     540.0,
-    462.72
+    453.12
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1496,13 +1494,13 @@
    "printed": 16,
    "water": "IDA LAKE"
   },
-  "page_018_row_028.png": {
+  "page_018_row_027.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    462.72,
+    453.12,
     540.0,
-    473.28
+    463.2
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1512,13 +1510,13 @@
    "printed": 16,
    "water": "ILLUSION LAKES"
   },
-  "page_018_row_029.png": {
+  "page_018_row_028.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    473.28,
+    463.2,
     540.0,
-    482.4
+    472.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1528,13 +1526,13 @@
    "printed": 16,
    "water": "JASPER LAKE"
   },
-  "page_018_row_030.png": {
+  "page_018_row_029.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    482.4,
+    472.8,
     540.0,
-    492.96
+    482.88
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1544,13 +1542,13 @@
    "printed": 16,
    "water": "JOHN HART LAKE'S TRIBUTARIES"
   },
-  "page_018_row_031.png": {
+  "page_018_row_030.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    492.96,
+    482.88,
     540.0,
-    502.08
+    492.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1560,13 +1558,13 @@
    "printed": 16,
    "water": "JUNE LAKE"
   },
-  "page_018_row_032.png": {
+  "page_018_row_031.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    502.08,
+    492.48,
     540.0,
-    512.64
+    502.56
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1576,13 +1574,13 @@
    "printed": 16,
    "water": "KAKWEIKEN LAKE"
   },
-  "page_018_row_033.png": {
+  "page_018_row_032.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    512.64,
+    502.56,
     540.0,
-    521.76
+    512.16
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1592,13 +1590,13 @@
    "printed": 16,
    "water": "KAKWEIKEN RIVER"
   },
-  "page_018_row_034.png": {
+  "page_018_row_033.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    521.76,
+    512.16,
     540.0,
-    532.32
+    522.24
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1608,13 +1606,13 @@
    "printed": 16,
    "water": "KEMP LAKE"
   },
-  "page_018_row_035.png": {
+  "page_018_row_034.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    532.32,
+    522.24,
     540.0,
-    551.52
+    541.44
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1624,13 +1622,13 @@
    "printed": 16,
    "water": "KEOGH RIVER"
   },
-  "page_018_row_036.png": {
+  "page_018_row_035.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    551.52,
+    541.44,
     540.0,
-    561.6
+    552.0
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1640,13 +1638,13 @@
    "printed": 16,
    "water": "KINGCOME RIVER"
   },
-  "page_018_row_037.png": {
+  "page_018_row_036.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    561.6,
+    552.0,
     540.0,
-    599.04
+    588.96
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1656,13 +1654,13 @@
    "printed": 16,
    "water": "KOKISH RIVER"
   },
-  "page_018_row_038.png": {
+  "page_018_row_037.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    599.04,
+    588.96,
     540.0,
-    609.12
+    599.52
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1672,13 +1670,13 @@
    "printed": 16,
    "water": "KOKSILAH RIVER"
   },
-  "page_018_row_039.png": {
+  "page_018_row_038.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    609.12,
+    599.52,
     540.0,
-    618.72
+    608.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1688,13 +1686,13 @@
    "printed": 16,
    "water": "LAKE WESTON (\"Weston Lake\")"
   },
-  "page_018_row_040.png": {
+  "page_018_row_039.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    618.72,
+    608.64,
     540.0,
-    638.88
+    628.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1704,13 +1702,13 @@
    "printed": 16,
    "water": "LANGFORD LAKE"
   },
-  "page_018_row_041.png": {
+  "page_018_row_040.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    638.88,
+    628.8,
     540.0,
-    648.0
+    638.4
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1720,13 +1718,13 @@
    "printed": 16,
    "water": "\"LINK\" RIVER"
   },
-  "page_018_row_042.png": {
+  "page_018_row_041.png": {
    "pdf_page": 18,
    "box": [
     36.0,
-    648.0,
+    638.4,
     540.0,
-    658.15
+    648.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1736,29 +1734,29 @@
    "printed": 16,
    "water": "LITTLE MAIN LAKE (Quadra Island)"
   },
-  "page_019_row_000.png": {
-   "pdf_page": 19,
+  "page_018_row_042.png": {
+   "pdf_page": 18,
    "box": [
     36.0,
-    81.12,
+    648.48,
     540.0,
-    128.16
+    695.7
    ],
    "div_x": 173.16,
    "page_size": [
     576.0,
     756.0
    ],
-   "printed": 17,
+   "printed": 16,
    "water": "LITTLE QUALICUM RIVER"
   },
-  "page_019_row_001.png": {
+  "page_019_row_000.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    128.16,
+    81.12,
     540.0,
-    138.72
+    91.2
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1768,13 +1766,13 @@
    "printed": 17,
    "water": "LIZARD LAKE"
   },
-  "page_019_row_002.png": {
+  "page_019_row_001.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    138.72,
+    91.2,
     540.0,
-    147.84
+    100.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1784,13 +1782,13 @@
    "printed": 17,
    "water": "LIZARD POND"
   },
-  "page_019_row_003.png": {
+  "page_019_row_002.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    147.84,
+    100.8,
     540.0,
-    158.4
+    110.88
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1800,13 +1798,13 @@
    "printed": 17,
    "water": "LOIS LAKE"
   },
-  "page_019_row_004.png": {
+  "page_019_row_003.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    158.4,
+    110.88,
     540.0,
-    168.0
+    120.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1816,13 +1814,13 @@
    "printed": 17,
    "water": "LONG LAKE (Nanaimo)"
   },
-  "page_019_row_005.png": {
+  "page_019_row_004.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    168.0,
+    120.48,
     540.0,
-    178.56
+    131.04
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1832,13 +1830,13 @@
    "printed": 17,
    "water": "LOON LAKE"
   },
-  "page_019_row_006.png": {
+  "page_019_row_005.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    178.56,
+    131.04,
     540.0,
-    187.68
+    140.16
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1848,13 +1846,13 @@
    "printed": 17,
    "water": "MACKTUSH CREEK"
   },
-  "page_019_row_007.png": {
+  "page_019_row_006.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    187.68,
+    140.16,
     540.0,
-    198.24
+    150.72
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1864,13 +1862,13 @@
    "printed": 17,
    "water": "MAGGIE LAKE"
   },
-  "page_019_row_008.png": {
+  "page_019_row_007.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    198.24,
+    150.72,
     540.0,
-    207.36
+    159.84
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1880,13 +1878,13 @@
    "printed": 17,
    "water": "MAHATTA RIVER"
   },
-  "page_019_row_009.png": {
+  "page_019_row_008.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    207.36,
+    159.84,
     540.0,
-    228.0
+    180.48
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1896,13 +1894,13 @@
    "printed": 17,
    "water": "MAIN LAKE (Quadra Island)"
   },
-  "page_019_row_010.png": {
+  "page_019_row_009.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    228.0,
+    180.48,
     540.0,
-    257.28
+    209.76
    ],
    "div_x": 173.16,
    "page_size": [
@@ -1912,7 +1910,71 @@
    "printed": 17,
    "water": "MAMIN RIVER"
   },
+  "page_019_row_010.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    209.76,
+    540.0,
+    220.32
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "MAPLE LAKE"
+  },
   "page_019_row_011.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    220.32,
+    540.0,
+    237.6
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "MARBLE (\"Link\") RIVER (only between Victoria and Alice lakes)"
+  },
+  "page_019_row_012.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    237.6,
+    540.0,
+    247.68
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "MARTHA LAKE"
+  },
+  "page_019_row_013.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    247.68,
+    540.0,
+    257.28
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "MATHESON LAKE"
+  },
+  "page_019_row_014.png": {
    "pdf_page": 19,
    "box": [
     36.0,
@@ -1926,79 +1988,15 @@
     756.0
    ],
    "printed": 17,
-   "water": "MAPLE LAKE"
-  },
-  "page_019_row_012.png": {
-   "pdf_page": 19,
-   "box": [
-    36.0,
-    267.36,
-    540.0,
-    284.64
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 17,
-   "water": "MARBLE (\"Link\") RIVER (only between Victoria and Alice lakes)"
-  },
-  "page_019_row_013.png": {
-   "pdf_page": 19,
-   "box": [
-    36.0,
-    284.64,
-    540.0,
-    295.2
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 17,
-   "water": "MARTHA LAKE"
-  },
-  "page_019_row_014.png": {
-   "pdf_page": 19,
-   "box": [
-    36.0,
-    295.2,
-    540.0,
-    304.32
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 17,
-   "water": "MATHESON LAKE"
+   "water": "\"MAXWELL LAKE\" (Lake Maxwell)"
   },
   "page_019_row_015.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    304.32,
+    267.36,
     540.0,
-    314.88
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 17,
-   "water": "\"MAXWELL LAKE\" (Lake Maxwell)"
-  },
-  "page_019_row_016.png": {
-   "pdf_page": 19,
-   "box": [
-    36.0,
-    314.88,
-    540.0,
-    324.48
+    276.96
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2008,13 +2006,13 @@
    "printed": 17,
    "water": "MAYO LAKE"
   },
-  "page_019_row_017.png": {
+  "page_019_row_016.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    324.48,
+    276.96,
     540.0,
-    334.56
+    287.04
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2024,13 +2022,13 @@
    "printed": 17,
    "water": "MCKENZIE LAKE"
   },
-  "page_019_row_018.png": {
+  "page_019_row_017.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    334.56,
+    287.04,
     540.0,
-    344.16
+    296.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2040,13 +2038,13 @@
    "printed": 17,
    "water": "MCNAIR LAKE"
   },
-  "page_019_row_019.png": {
+  "page_019_row_018.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    344.16,
+    296.64,
     540.0,
-    354.24
+    306.72
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2056,13 +2054,13 @@
    "printed": 17,
    "water": "MEGIN LAKE"
   },
-  "page_019_row_020.png": {
+  "page_019_row_019.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    354.24,
+    306.72,
     540.0,
-    363.84
+    316.32
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2072,13 +2070,13 @@
    "printed": 17,
    "water": "MICHAEL LAKE"
   },
-  "page_019_row_021.png": {
+  "page_019_row_020.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    363.84,
+    316.32,
     540.0,
-    373.92
+    326.4
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2088,13 +2086,13 @@
    "printed": 17,
    "water": "MILLER CREEK"
   },
-  "page_019_row_022.png": {
+  "page_019_row_021.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    373.92,
+    326.4,
     540.0,
-    383.52
+    336.0
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2104,13 +2102,13 @@
    "printed": 17,
    "water": "MINE LAKE"
   },
-  "page_019_row_023.png": {
+  "page_019_row_022.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    383.52,
+    336.0,
     540.0,
-    393.6
+    346.08
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2120,13 +2118,13 @@
    "printed": 17,
    "water": "MISTY LAKE"
   },
-  "page_019_row_024.png": {
+  "page_019_row_023.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    393.6,
+    346.08,
     540.0,
-    403.2
+    355.68
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2136,13 +2134,13 @@
    "printed": 17,
    "water": "MOHUN CREEK"
   },
-  "page_019_row_025.png": {
+  "page_019_row_024.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    403.2,
+    355.68,
     540.0,
-    413.28
+    365.76
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2152,13 +2150,13 @@
    "printed": 17,
    "water": "MORTE LAKE"
   },
-  "page_019_row_026.png": {
+  "page_019_row_025.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    413.28,
+    365.76,
     540.0,
-    422.88
+    375.36
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2168,13 +2166,13 @@
    "printed": 17,
    "water": "MUCHALAT RIVER"
   },
-  "page_019_row_027.png": {
+  "page_019_row_026.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    422.88,
+    375.36,
     540.0,
-    432.96
+    385.92
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2184,13 +2182,13 @@
    "printed": 17,
    "water": "MYRA LAKE"
   },
-  "page_019_row_028.png": {
+  "page_019_row_027.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    432.96,
+    385.92,
     540.0,
-    442.56
+    395.04
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2200,13 +2198,13 @@
    "printed": 17,
    "water": "NAHMINT LAKE"
   },
-  "page_019_row_029.png": {
+  "page_019_row_028.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    442.56,
+    395.04,
     540.0,
-    452.64
+    405.6
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2216,13 +2214,13 @@
    "printed": 17,
    "water": "NAHMINT RIVER"
   },
-  "page_019_row_030.png": {
+  "page_019_row_029.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    452.64,
+    405.6,
     540.0,
-    511.2
+    464.16
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2232,13 +2230,13 @@
    "printed": 17,
    "water": "NANAIMO RIVER"
   },
-  "page_019_row_031.png": {
+  "page_019_row_030.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    511.2,
+    464.16,
     540.0,
-    521.76
+    474.24
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2248,13 +2246,13 @@
    "printed": 17,
    "water": "NIMPKISH RIVER"
   },
-  "page_019_row_032.png": {
+  "page_019_row_031.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    521.76,
+    474.24,
     540.0,
-    530.88
+    483.84
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2264,13 +2262,13 @@
    "printed": 17,
    "water": "NITINAT LAKE"
   },
-  "page_019_row_033.png": {
+  "page_019_row_032.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    530.88,
+    483.84,
     540.0,
-    578.88
+    531.36
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2280,13 +2278,13 @@
    "printed": 17,
    "water": "NITINAT RIVER"
   },
-  "page_019_row_034.png": {
+  "page_019_row_033.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    578.88,
+    531.36,
     540.0,
-    588.48
+    540.96
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2296,13 +2294,13 @@
    "printed": 17,
    "water": "NOLA LAKE"
   },
-  "page_019_row_035.png": {
+  "page_019_row_034.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    588.48,
+    540.96,
     540.0,
-    598.56
+    551.52
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2312,13 +2310,13 @@
    "printed": 17,
    "water": "O'CONNELL LAKE"
   },
-  "page_019_row_036.png": {
+  "page_019_row_035.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    598.56,
+    551.52,
     540.0,
-    608.16
+    560.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2328,7 +2326,71 @@
    "printed": 17,
    "water": "OYSTER RIVER"
   },
+  "page_019_row_036.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    560.64,
+    540.0,
+    571.2
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "PALLANT CREEK"
+  },
   "page_019_row_037.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    571.2,
+    540.0,
+    580.32
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "PANTHER LAKE"
+  },
+  "page_019_row_038.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    580.32,
+    540.0,
+    590.88
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "PERRY LAKE"
+  },
+  "page_019_row_039.png": {
+   "pdf_page": 19,
+   "box": [
+    36.0,
+    590.88,
+    540.0,
+    608.16
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 17,
+   "water": "\"PETE'S POND\" Unnamed lake at the head of San Juan River"
+  },
+  "page_019_row_040.png": {
    "pdf_page": 19,
    "box": [
     36.0,
@@ -2342,9 +2404,9 @@
     756.0
    ],
    "printed": 17,
-   "water": "PALLANT CREEK"
+   "water": "PRIOR LAKE"
   },
-  "page_019_row_038.png": {
+  "page_019_row_041.png": {
    "pdf_page": 19,
    "box": [
     36.0,
@@ -2358,9 +2420,9 @@
     756.0
    ],
    "printed": 17,
-   "water": "PANTHER LAKE"
+   "water": "PROSPECT LAKE"
   },
-  "page_019_row_039.png": {
+  "page_019_row_042.png": {
    "pdf_page": 19,
    "box": [
     36.0,
@@ -2374,63 +2436,15 @@
     756.0
    ],
    "printed": 17,
-   "water": "PERRY LAKE"
-  },
-  "page_019_row_040.png": {
-   "pdf_page": 19,
-   "box": [
-    36.0,
-    637.92,
-    540.0,
-    655.68
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 17,
-   "water": "\"PETE'S POND\" Unnamed lake at the head of San Juan River"
-  },
-  "page_019_row_041.png": {
-   "pdf_page": 19,
-   "box": [
-    36.0,
-    655.68,
-    540.0,
-    665.76
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 17,
-   "water": "PRIOR LAKE"
-  },
-  "page_019_row_042.png": {
-   "pdf_page": 19,
-   "box": [
-    36.0,
-    665.76,
-    540.0,
-    675.36
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 17,
-   "water": "PROSPECT LAKE"
+   "water": "PROVOST DAM"
   },
   "page_019_row_043.png": {
    "pdf_page": 19,
    "box": [
     36.0,
-    675.36,
+    637.92,
     540.0,
-    685.25
+    715.61
    ],
    "div_x": 173.16,
    "page_size": [
@@ -2438,7 +2452,7 @@
     756.0
    ],
    "printed": 17,
-   "water": "PROVOST DAM"
+   "water": "PUNTLEDGE RIVER"
   },
   "page_020_row_000.png": {
    "pdf_page": 20,
@@ -4030,7 +4044,7 @@
     36.25,
     656.64,
     540.25,
-    720.0
+    721.91
    ],
    "div_x": 173.41,
    "page_size": [
@@ -8670,7 +8684,7 @@
     36.0,
     153.6,
     537.84,
-    164.16
+    174.24
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8684,9 +8698,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    164.16,
+    174.24,
     537.84,
-    173.76
+    183.36
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8700,9 +8714,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    173.76,
+    183.36,
     537.84,
-    206.88
+    216.48
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8716,9 +8730,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    206.88,
+    216.48,
     537.84,
-    216.0
+    226.08
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8732,9 +8746,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    216.0,
+    226.08,
     537.84,
-    226.56
+    236.16
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8748,9 +8762,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    226.56,
+    236.16,
     537.84,
-    354.72
+    364.32
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8764,9 +8778,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    354.72,
+    364.32,
     537.84,
-    364.8
+    374.88
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8780,9 +8794,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    364.8,
+    374.88,
     537.84,
-    384.0
+    394.08
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8796,9 +8810,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    384.0,
+    394.08,
     537.84,
-    394.56
+    404.16
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8812,9 +8826,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    394.56,
+    404.16,
     537.84,
-    403.68
+    413.76
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8828,9 +8842,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    403.68,
+    413.76,
     537.84,
-    414.24
+    423.84
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8844,9 +8858,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    414.24,
+    423.84,
     537.84,
-    423.36
+    433.44
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8860,9 +8874,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    423.36,
+    433.44,
     537.84,
-    433.92
+    443.52
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8876,9 +8890,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    433.92,
+    443.52,
     537.84,
-    443.04
+    453.12
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8892,9 +8906,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    443.04,
+    453.12,
     537.84,
-    453.6
+    463.2
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8908,9 +8922,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    453.6,
+    463.2,
     537.84,
-    472.8
+    482.4
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8924,9 +8938,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    472.8,
+    482.4,
     537.84,
-    540.48
+    550.08
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8940,9 +8954,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    540.48,
+    550.08,
     537.84,
-    549.6
+    559.68
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8956,9 +8970,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    549.6,
+    559.68,
     537.84,
-    560.16
+    569.76
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8972,9 +8986,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    560.16,
+    569.76,
     537.84,
-    569.28
+    579.36
    ],
    "div_x": 171.0,
    "page_size": [
@@ -8988,9 +9002,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    569.28,
+    579.36,
     537.84,
-    579.84
+    589.44
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9004,9 +9018,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    579.84,
+    589.44,
     537.84,
-    588.96
+    599.04
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9020,9 +9034,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    588.96,
+    599.04,
     537.84,
-    599.52
+    609.12
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9036,9 +9050,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    599.52,
+    609.12,
     537.84,
-    608.64
+    618.72
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9052,9 +9066,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    608.64,
+    618.72,
     537.84,
-    619.2
+    628.8
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9068,9 +9082,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    619.2,
+    628.8,
     537.84,
-    628.32
+    638.4
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9084,9 +9098,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    628.32,
+    638.4,
     537.84,
-    638.88
+    648.48
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9100,9 +9114,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    638.88,
+    648.48,
     537.84,
-    648.0
+    658.08
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9116,9 +9130,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    648.0,
+    658.08,
     537.84,
-    658.56
+    668.16
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9132,9 +9146,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    658.56,
+    668.16,
     537.84,
-    667.68
+    677.76
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9148,9 +9162,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    667.68,
+    677.76,
     537.84,
-    678.24
+    687.84
    ],
    "div_x": 171.0,
    "page_size": [
@@ -9164,9 +9178,9 @@
    "pdf_page": 34,
    "box": [
     36.0,
-    678.24,
+    687.84,
     537.84,
-    697.66
+    707.51
    ],
    "div_x": 171.0,
    "page_size": [
@@ -20638,7 +20652,23 @@
     36.15,
     136.32,
     540.15,
-    154.56
+    146.4
+   ],
+   "div_x": 173.31,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 69,
+   "water": "BESSETTE CREEK"
+  },
+  "page_075_row_006.png": {
+   "pdf_page": 75,
+   "box": [
+    36.15,
+    146.4,
+    540.15,
+    163.68
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20648,13 +20678,13 @@
    "printed": 69,
    "water": "BIGHORN RESERVOIR (Lakeview Irrigation District)"
   },
-  "page_075_row_006.png": {
+  "page_075_row_007.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    154.56,
+    163.68,
     540.15,
-    173.76
+    183.84
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20664,13 +20694,13 @@
    "printed": 69,
    "water": "\"BLUEY LAKE POTHOLES\""
   },
-  "page_075_row_007.png": {
+  "page_075_row_008.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    173.76,
+    183.84,
     540.15,
-    213.6
+    222.72
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20680,13 +20710,13 @@
    "printed": 69,
    "water": "BURNELL (Sawmill) LAKE"
   },
-  "page_075_row_008.png": {
+  "page_075_row_009.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    213.6,
+    222.72,
     540.15,
-    242.4
+    252.96
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20696,13 +20726,13 @@
    "printed": 69,
    "water": "BUTLER LAKE (east of Allison Lake)"
   },
-  "page_075_row_009.png": {
+  "page_075_row_010.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    242.4,
+    252.96,
     540.15,
-    272.64
+    282.24
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20712,27 +20742,11 @@
    "printed": 69,
    "water": "CHAIN LAKE"
   },
-  "page_075_row_010.png": {
-   "pdf_page": 75,
-   "box": [
-    36.15,
-    272.64,
-    540.15,
-    291.84
-   ],
-   "div_x": 173.31,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 69,
-   "water": "CHAPMAN LAKE"
-  },
   "page_075_row_011.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    291.84,
+    282.24,
     540.15,
     302.4
    ],
@@ -20742,7 +20756,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "CHRISTINA CREEK"
+   "water": "CHAPMAN LAKE"
   },
   "page_075_row_012.png": {
    "pdf_page": 75,
@@ -20750,7 +20764,7 @@
     36.15,
     302.4,
     540.15,
-    321.6
+    311.52
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20758,13 +20772,13 @@
     756.0
    ],
    "printed": 69,
-   "water": "CHRISTINA LAKE"
+   "water": "CHRISTINA CREEK"
   },
   "page_075_row_013.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    321.6,
+    311.52,
     540.15,
     331.68
    ],
@@ -20774,7 +20788,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "CHUTE LAKE"
+   "water": "CHRISTINA LAKE"
   },
   "page_075_row_014.png": {
    "pdf_page": 75,
@@ -20790,7 +20804,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "CLIFFORD (Cliff ) LAKE"
+   "water": "CHUTE LAKE"
   },
   "page_075_row_015.png": {
    "pdf_page": 75,
@@ -20806,7 +20820,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "CONKLE LAKE"
+   "water": "CLIFFORD (Cliff ) LAKE"
   },
   "page_075_row_016.png": {
    "pdf_page": 75,
@@ -20822,7 +20836,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "DOBBIN LAKE"
+   "water": "CONKLE LAKE"
   },
   "page_075_row_017.png": {
    "pdf_page": 75,
@@ -20838,7 +20852,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "DRY LAKE"
+   "water": "DOBBIN LAKE"
   },
   "page_075_row_018.png": {
    "pdf_page": 75,
@@ -20846,7 +20860,7 @@
     36.15,
     371.04,
     540.15,
-    409.92
+    380.64
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20854,13 +20868,13 @@
     756.0
    ],
    "printed": 69,
-   "water": "EASTMERE LAKE"
+   "water": "DRY LAKE"
   },
   "page_075_row_019.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    409.92,
+    380.64,
     540.15,
     420.48
    ],
@@ -20870,7 +20884,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "EHOLT CREEK"
+   "water": "EASTMERE LAKE"
   },
   "page_075_row_020.png": {
    "pdf_page": 75,
@@ -20886,7 +20900,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "ENEAS CREEK"
+   "water": "EHOLT CREEK"
   },
   "page_075_row_021.png": {
    "pdf_page": 75,
@@ -20902,7 +20916,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "ELLISON LAKE"
+   "water": "ENEAS CREEK"
   },
   "page_075_row_022.png": {
    "pdf_page": 75,
@@ -20910,7 +20924,7 @@
     36.15,
     440.16,
     540.15,
-    459.36
+    449.28
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20918,13 +20932,13 @@
     756.0
    ],
    "printed": 69,
-   "water": "FIVE O'CLOCK LAKE (approx. 800 m southeast of Cup Lake)"
+   "water": "ELLISON LAKE"
   },
   "page_075_row_023.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    459.36,
+    449.28,
     540.15,
     469.44
    ],
@@ -20934,7 +20948,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "FRAZER LAKE"
+   "water": "FIVE O'CLOCK LAKE (approx. 800 m southeast of Cup Lake)"
   },
   "page_075_row_024.png": {
    "pdf_page": 75,
@@ -20950,7 +20964,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "FRIDAY LAKE"
+   "water": "FRAZER LAKE"
   },
   "page_075_row_025.png": {
    "pdf_page": 75,
@@ -20966,7 +20980,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "GALLAGHER LAKE"
+   "water": "FRIDAY LAKE"
   },
   "page_075_row_026.png": {
    "pdf_page": 75,
@@ -20974,7 +20988,23 @@
     36.15,
     489.6,
     540.15,
-    518.4
+    498.72
+   ],
+   "div_x": 173.31,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 69,
+   "water": "GALLAGHER LAKE"
+  },
+  "page_075_row_027.png": {
+   "pdf_page": 75,
+   "box": [
+    36.15,
+    498.72,
+    540.15,
+    528.96
    ],
    "div_x": 173.31,
    "page_size": [
@@ -20984,27 +21014,11 @@
    "printed": 69,
    "water": "GARDOM LAKE"
   },
-  "page_075_row_027.png": {
-   "pdf_page": 75,
-   "box": [
-    36.15,
-    518.4,
-    540.15,
-    538.56
-   ],
-   "div_x": 173.31,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 69,
-   "water": "GARNET LAKE"
-  },
   "page_075_row_028.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    538.56,
+    528.96,
     540.15,
     548.16
    ],
@@ -21014,7 +21028,7 @@
     756.0
    ],
    "printed": 69,
-   "water": "GOOSE LAKE"
+   "water": "GARNET LAKE"
   },
   "page_075_row_029.png": {
    "pdf_page": 75,
@@ -21022,7 +21036,23 @@
     36.15,
     548.16,
     540.15,
-    568.32
+    558.24
+   ],
+   "div_x": 173.31,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 69,
+   "water": "GOOSE LAKE"
+  },
+  "page_075_row_030.png": {
+   "pdf_page": 75,
+   "box": [
+    36.15,
+    558.24,
+    540.15,
+    587.52
    ],
    "div_x": 173.31,
    "page_size": [
@@ -21032,59 +21062,11 @@
    "printed": 69,
    "water": "GRANBY RIVER"
   },
-  "page_075_row_030.png": {
-   "pdf_page": 75,
-   "box": [
-    36.15,
-    568.32,
-    540.15,
-    577.44
-   ],
-   "div_x": 173.31,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 69,
-   "water": "GRANBY RIVER'S TRIBUTARIES"
-  },
   "page_075_row_031.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    577.44,
-    540.15,
-    588.0
-   ],
-   "div_x": 173.31,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 69,
-   "water": "HALL ROAD (Mission) POND"
-  },
-  "page_075_row_032.png": {
-   "pdf_page": 75,
-   "box": [
-    36.15,
-    588.0,
-    540.15,
-    597.12
-   ],
-   "div_x": 173.31,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 69,
-   "water": "HARVEY HALL LAKE"
-  },
-  "page_075_row_033.png": {
-   "pdf_page": 75,
-   "box": [
-    36.15,
-    597.12,
+    587.52,
     540.15,
     607.68
    ],
@@ -21094,15 +21076,15 @@
     756.0
    ],
    "printed": 69,
-   "water": "HAYNES LAKE"
+   "water": "GRANBY RIVER'S TRIBUTARIES"
   },
-  "page_075_row_034.png": {
+  "page_075_row_032.png": {
    "pdf_page": 75,
    "box": [
     36.15,
     607.68,
     540.15,
-    617.28
+    616.8
    ],
    "div_x": 173.31,
    "page_size": [
@@ -21110,13 +21092,13 @@
     756.0
    ],
    "printed": 69,
-   "water": "HEADWATER LAKE #1"
+   "water": "HALL ROAD (Mission) POND"
   },
-  "page_075_row_035.png": {
+  "page_075_row_033.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    617.28,
+    616.8,
     540.15,
     627.36
    ],
@@ -21126,15 +21108,63 @@
     756.0
    ],
    "printed": 69,
-   "water": "HIDDEN LAKE"
+   "water": "HARVEY HALL LAKE"
   },
-  "page_075_row_036.png": {
+  "page_075_row_034.png": {
    "pdf_page": 75,
    "box": [
     36.15,
     627.36,
     540.15,
-    636.96
+    636.48
+   ],
+   "div_x": 173.31,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 69,
+   "water": "HAYNES LAKE"
+  },
+  "page_075_row_035.png": {
+   "pdf_page": 75,
+   "box": [
+    36.15,
+    636.48,
+    540.15,
+    647.04
+   ],
+   "div_x": 173.31,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 69,
+   "water": "HEADWATER LAKE #1"
+  },
+  "page_075_row_036.png": {
+   "pdf_page": 75,
+   "box": [
+    36.15,
+    647.04,
+    540.15,
+    656.64
+   ],
+   "div_x": 173.31,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 69,
+   "water": "HIDDEN LAKE"
+  },
+  "page_075_row_037.png": {
+   "pdf_page": 75,
+   "box": [
+    36.15,
+    656.64,
+    540.15,
+    666.72
    ],
    "div_x": 173.31,
    "page_size": [
@@ -21144,13 +21174,13 @@
    "printed": 69,
    "water": "HYDRAULIC LAKE"
   },
-  "page_075_row_037.png": {
+  "page_075_row_038.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    636.96,
+    666.72,
     540.15,
-    657.12
+    685.92
    ],
    "div_x": 173.31,
    "page_size": [
@@ -21160,13 +21190,13 @@
    "printed": 69,
    "water": "IDLEBACK LAKE"
   },
-  "page_075_row_038.png": {
+  "page_075_row_039.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    657.12,
+    685.92,
     540.15,
-    666.24
+    696.48
    ],
    "div_x": 173.31,
    "page_size": [
@@ -21176,13 +21206,13 @@
    "printed": 69,
    "water": "ISLAHT (Horseshoe) LAKE"
   },
-  "page_075_row_039.png": {
+  "page_075_row_040.png": {
    "pdf_page": 75,
    "box": [
     36.15,
-    666.24,
+    696.48,
     540.15,
-    676.8
+    706.07
    ],
    "div_x": 173.31,
    "page_size": [
@@ -21192,616 +21222,8 @@
    "printed": 69,
    "water": "JACKPINE LAKE"
   },
-  "page_075_row_040.png": {
-   "pdf_page": 75,
-   "box": [
-    36.15,
-    676.8,
-    540.15,
-    686.37
-   ],
-   "div_x": 173.31,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 69,
-   "water": "JEWEL CREEK"
-  },
   "page_076_row_000.png": {
    "pdf_page": 76,
-   "box": [
-    36.0,
-    87.36,
-    540.0,
-    107.04
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "JEWEL LAKE"
-  },
-  "page_076_row_001.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    107.04,
-    540.0,
-    116.64
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "JOHNNY LAKE"
-  },
-  "page_076_row_002.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    116.64,
-    540.0,
-    136.8
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "KALAMALKA LAKE"
-  },
-  "page_076_row_003.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    136.8,
-    540.0,
-    145.92
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "KENTUCKY LAKE"
-  },
-  "page_076_row_004.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    145.92,
-    540.0,
-    176.16
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "KETTLE RIVER"
-  },
-  "page_076_row_005.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    176.16,
-    540.0,
-    195.36
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "KETTLE RIVER'S TRIBUTARIES"
-  },
-  "page_076_row_006.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    195.36,
-    540.0,
-    235.2
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "KIDD LAKE"
-  },
-  "page_076_row_007.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    235.2,
-    540.0,
-    254.4
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "KUMP (Lost) LAKE"
-  },
-  "page_076_row_008.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    254.4,
-    540.0,
-    274.56
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "LAMBLY (Bear) LAKE"
-  },
-  "page_076_row_009.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    274.56,
-    540.0,
-    313.92
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "LARRY LAKE (unnamed lake located about 400 m west of Thalia Lake)"
-  },
-  "page_076_row_010.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    313.92,
-    540.0,
-    324.0
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "LINK LAKE"
-  },
-  "page_076_row_011.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    324.0,
-    540.0,
-    333.6
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "LITTLE PINAUS LAKE"
-  },
-  "page_076_row_012.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    333.6,
-    540.0,
-    353.76
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "LOCH DRINKIE"
-  },
-  "page_076_row_013.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    353.76,
-    540.0,
-    372.96
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "LOON LAKE"
-  },
-  "page_076_row_014.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    372.96,
-    540.0,
-    383.04
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "LOST LAKE"
-  },
-  "page_076_row_015.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    383.04,
-    540.0,
-    412.32
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MABEL LAKE"
-  },
-  "page_076_row_016.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    412.32,
-    540.0,
-    432.48
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MARA LAKE"
-  },
-  "page_076_row_017.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    432.48,
-    540.0,
-    451.68
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MARTIN LAKE"
-  },
-  "page_076_row_018.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    451.68,
-    540.0,
-    461.76
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MCCULLOCH RESERVOIR"
-  },
-  "page_076_row_019.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    461.76,
-    540.0,
-    471.36
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MCRAE CREEK"
-  },
-  "page_076_row_020.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    471.36,
-    540.0,
-    481.44
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MEADOW LAKE"
-  },
-  "page_076_row_021.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    481.44,
-    540.0,
-    491.04
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MINNOW LAKE"
-  },
-  "page_076_row_022.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    491.04,
-    540.0,
-    501.6
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "MISSION CREEK"
-  },
-  "page_076_row_023.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    501.6,
-    540.0,
-    520.8
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "OKANAGAN LAKE"
-  },
-  "page_076_row_024.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    520.8,
-    540.0,
-    558.72
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "OKANAGAN RIVER"
-  },
-  "page_076_row_025.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    558.72,
-    540.0,
-    576.0
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "OKANAGAN RIVER OXBOWS"
-  },
-  "page_076_row_026.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    576.0,
-    540.0,
-    606.24
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "OSOYOOS LAKE"
-  },
-  "page_076_row_027.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    606.24,
-    540.0,
-    615.36
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "OSPREY LAKE"
-  },
-  "page_076_row_028.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    615.36,
-    540.0,
-    625.92
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "PEACHLAND CREEK"
-  },
-  "page_076_row_029.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    625.92,
-    540.0,
-    635.04
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "PINAUS LAKE"
-  },
-  "page_076_row_030.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    635.04,
-    540.0,
-    645.6
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "POWERS CREEK"
-  },
-  "page_076_row_031.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    645.6,
-    540.0,
-    654.72
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "RICKEY LAKE"
-  },
-  "page_076_row_032.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    654.72,
-    540.0,
-    665.28
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "ROBERTSON LAKE"
-  },
-  "page_076_row_033.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    665.28,
-    540.0,
-    674.4
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "ROSEMOND LAKE"
-  },
-  "page_076_row_034.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    674.4,
-    540.0,
-    692.64
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "ROSE VALLEY RESERVOIR (Lakeview Irrigation District)"
-  },
-  "page_076_row_035.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    692.64,
-    540.0,
-    702.24
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "SANDNER CREEK"
-  },
-  "page_076_row_036.png": {
-   "pdf_page": 76,
-   "box": [
-    36.0,
-    702.24,
-    540.0,
-    712.28
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 70,
-   "water": "SATURDAY LAKE"
-  },
-  "page_077_row_000.png": {
-   "pdf_page": 77,
    "box": [
     36.0,
     86.88,
@@ -21813,16 +21235,624 @@
     576.0,
     756.0
    ],
+   "printed": 70,
+   "water": "JEWEL CREEK"
+  },
+  "page_076_row_001.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    96.48,
+    540.0,
+    117.12
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "JEWEL LAKE"
+  },
+  "page_076_row_002.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    117.12,
+    540.0,
+    126.24
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "JOHNNY LAKE"
+  },
+  "page_076_row_003.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    126.24,
+    540.0,
+    146.4
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "KALAMALKA LAKE"
+  },
+  "page_076_row_004.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    146.4,
+    540.0,
+    156.0
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "KENTUCKY LAKE"
+  },
+  "page_076_row_005.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    156.0,
+    540.0,
+    185.76
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "KETTLE RIVER"
+  },
+  "page_076_row_006.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    185.76,
+    540.0,
+    204.96
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "KETTLE RIVER'S TRIBUTARIES"
+  },
+  "page_076_row_007.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    204.96,
+    540.0,
+    244.8
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "KIDD LAKE"
+  },
+  "page_076_row_008.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    244.8,
+    540.0,
+    264.0
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "KUMP (Lost) LAKE"
+  },
+  "page_076_row_009.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    264.0,
+    540.0,
+    284.16
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "LAMBLY (Bear) LAKE"
+  },
+  "page_076_row_010.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    284.16,
+    540.0,
+    323.52
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "LARRY LAKE (unnamed lake located about 400 m west of Thalia Lake)"
+  },
+  "page_076_row_011.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    323.52,
+    540.0,
+    334.08
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "LINK LAKE"
+  },
+  "page_076_row_012.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    334.08,
+    540.0,
+    343.2
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "LITTLE PINAUS LAKE"
+  },
+  "page_076_row_013.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    343.2,
+    540.0,
+    363.36
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "LOCH DRINKIE"
+  },
+  "page_076_row_014.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    363.36,
+    540.0,
+    382.56
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "LOON LAKE"
+  },
+  "page_076_row_015.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    382.56,
+    540.0,
+    393.12
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "LOST LAKE"
+  },
+  "page_076_row_016.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    393.12,
+    540.0,
+    421.92
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MABEL LAKE"
+  },
+  "page_076_row_017.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    421.92,
+    540.0,
+    442.08
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MARA LAKE"
+  },
+  "page_076_row_018.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    442.08,
+    540.0,
+    461.28
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MARTIN LAKE"
+  },
+  "page_076_row_019.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    461.28,
+    540.0,
+    471.84
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MCCULLOCH RESERVOIR"
+  },
+  "page_076_row_020.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    471.84,
+    540.0,
+    480.96
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MCRAE CREEK"
+  },
+  "page_076_row_021.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    480.96,
+    540.0,
+    491.52
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MEADOW LAKE"
+  },
+  "page_076_row_022.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    491.52,
+    540.0,
+    500.64
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MINNOW LAKE"
+  },
+  "page_076_row_023.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    500.64,
+    540.0,
+    511.2
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "MISSION CREEK"
+  },
+  "page_076_row_024.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    511.2,
+    540.0,
+    530.4
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "OKANAGAN LAKE"
+  },
+  "page_076_row_025.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    530.4,
+    540.0,
+    578.4
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "OKANAGAN RIVER"
+  },
+  "page_076_row_026.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    578.4,
+    540.0,
+    605.76
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "OKANAGAN RIVER OXBOWS"
+  },
+  "page_076_row_027.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    605.76,
+    540.0,
+    635.52
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "OSOYOOS LAKE"
+  },
+  "page_076_row_028.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    635.52,
+    540.0,
+    645.12
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "OSPREY LAKE"
+  },
+  "page_076_row_029.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    645.12,
+    540.0,
+    655.2
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "PEACHLAND CREEK"
+  },
+  "page_076_row_030.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    655.2,
+    540.0,
+    664.8
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "PINAUS LAKE"
+  },
+  "page_076_row_031.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    664.8,
+    540.0,
+    674.88
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "POWERS CREEK"
+  },
+  "page_076_row_032.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    674.88,
+    540.0,
+    684.48
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "RICKEY LAKE"
+  },
+  "page_076_row_033.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    684.48,
+    540.0,
+    694.56
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "ROBERTSON LAKE"
+  },
+  "page_076_row_034.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    694.56,
+    540.0,
+    704.16
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "ROSEMOND LAKE"
+  },
+  "page_076_row_035.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    704.16,
+    540.0,
+    722.4
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "ROSE VALLEY RESERVOIR (Lakeview Irrigation District)"
+  },
+  "page_076_row_036.png": {
+   "pdf_page": 76,
+   "box": [
+    36.0,
+    722.4,
+    540.0,
+    731.98
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 70,
+   "water": "SANDNER CREEK"
+  },
+  "page_077_row_000.png": {
+   "pdf_page": 77,
+   "box": [
+    36.0,
+    87.36,
+    540.0,
+    97.44
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
    "printed": 71,
-   "water": "SAWMILL LAKE"
+   "water": "SATURDAY LAKE"
   },
   "page_077_row_001.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    96.48,
+    97.44,
     540.0,
-    107.04
+    106.56
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 71,
+   "water": "SAWMILL LAKE"
+  },
+  "page_077_row_002.png": {
+   "pdf_page": 77,
+   "box": [
+    36.0,
+    106.56,
+    540.0,
+    117.12
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21832,13 +21862,13 @@
    "printed": 71,
    "water": "SHANNON LAKE"
   },
-  "page_077_row_002.png": {
+  "page_077_row_003.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    107.04,
+    117.12,
     540.0,
-    132.48
+    142.08
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21848,13 +21878,13 @@
    "printed": 71,
    "water": "SHANNON LAKE (netted off portion on the south end of the lake)"
   },
-  "page_077_row_003.png": {
+  "page_077_row_004.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    132.48,
+    142.08,
     540.0,
-    142.56
+    152.64
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21864,13 +21894,13 @@
    "printed": 71,
    "water": "SHORTS CREEK"
   },
-  "page_077_row_004.png": {
+  "page_077_row_005.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    142.56,
+    152.64,
     540.0,
-    181.44
+    191.52
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21880,13 +21910,13 @@
    "printed": 71,
    "water": "SHUSWAP RIVER"
   },
-  "page_077_row_005.png": {
+  "page_077_row_006.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    181.44,
+    191.52,
     540.0,
-    192.0
+    202.08
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21896,13 +21926,13 @@
    "printed": 71,
    "water": "SILVER LAKE"
   },
-  "page_077_row_006.png": {
+  "page_077_row_007.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    192.0,
+    202.08,
     540.0,
-    211.2
+    230.88
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21912,13 +21942,13 @@
    "printed": 71,
    "water": "SIMILKAMEEN RIVER"
   },
-  "page_077_row_007.png": {
+  "page_077_row_008.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    211.2,
+    230.88,
     540.0,
-    221.76
+    241.44
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21928,13 +21958,13 @@
    "printed": 71,
    "water": "SITKUM CREEK"
   },
-  "page_077_row_008.png": {
+  "page_077_row_009.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    221.76,
+    241.44,
     540.0,
-    250.56
+    270.24
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21944,13 +21974,13 @@
    "printed": 71,
    "water": "SKAHA LAKE"
   },
-  "page_077_row_009.png": {
+  "page_077_row_010.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    250.56,
+    270.24,
     540.0,
-    272.64
+    292.32
    ],
    "div_x": 173.16,
    "page_size": [
@@ -21960,43 +21990,11 @@
    "printed": 71,
    "water": "SOUTH LAKE"
   },
-  "page_077_row_010.png": {
-   "pdf_page": 77,
-   "box": [
-    36.0,
-    272.64,
-    540.0,
-    291.84
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 71,
-   "water": "SQUARE LAKE"
-  },
   "page_077_row_011.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    291.84,
-    540.0,
-    301.92
-   ],
-   "div_x": 173.16,
-   "page_size": [
-    576.0,
-    756.0
-   ],
-   "printed": 71,
-   "water": "STONY LAKE"
-  },
-  "page_077_row_012.png": {
-   "pdf_page": 77,
-   "box": [
-    36.0,
-    301.92,
+    292.32,
     540.0,
     311.52
    ],
@@ -22006,9 +22004,9 @@
     756.0
    ],
    "printed": 71,
-   "water": "SUGAR LAKE"
+   "water": "SQUARE LAKE"
   },
-  "page_077_row_013.png": {
+  "page_077_row_012.png": {
    "pdf_page": 77,
    "box": [
     36.0,
@@ -22022,9 +22020,9 @@
     756.0
    ],
    "printed": 71,
-   "water": "SUNDAY LAKE"
+   "water": "STONY LAKE"
   },
-  "page_077_row_014.png": {
+  "page_077_row_013.png": {
    "pdf_page": 77,
    "box": [
     36.0,
@@ -22038,9 +22036,9 @@
     756.0
    ],
    "printed": 71,
-   "water": "SWAN LAKE"
+   "water": "SUGAR LAKE"
   },
-  "page_077_row_015.png": {
+  "page_077_row_014.png": {
    "pdf_page": 77,
    "box": [
     36.0,
@@ -22054,9 +22052,9 @@
     756.0
    ],
    "printed": 71,
-   "water": "TEE PEE LAKES"
+   "water": "SUNDAY LAKE"
   },
-  "page_077_row_016.png": {
+  "page_077_row_015.png": {
    "pdf_page": 77,
    "box": [
     36.0,
@@ -22070,9 +22068,9 @@
     756.0
    ],
    "printed": 71,
-   "water": "TOMMY LEE LAKE"
+   "water": "SWAN LAKE"
   },
-  "page_077_row_017.png": {
+  "page_077_row_016.png": {
    "pdf_page": 77,
    "box": [
     36.0,
@@ -22086,9 +22084,9 @@
     756.0
    ],
    "printed": 71,
-   "water": "THIRSK LAKE"
+   "water": "TEE PEE LAKES"
   },
-  "page_077_row_018.png": {
+  "page_077_row_017.png": {
    "pdf_page": 77,
    "box": [
     36.0,
@@ -22102,15 +22100,47 @@
     756.0
    ],
    "printed": 71,
-   "water": "TREPANIER RIVER"
+   "water": "TOMMY LEE LAKE"
   },
-  "page_077_row_019.png": {
+  "page_077_row_018.png": {
    "pdf_page": 77,
    "box": [
     36.0,
     370.56,
     540.0,
-    390.72
+    380.64
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 71,
+   "water": "THIRSK LAKE"
+  },
+  "page_077_row_019.png": {
+   "pdf_page": 77,
+   "box": [
+    36.0,
+    380.64,
+    540.0,
+    390.24
+   ],
+   "div_x": 173.16,
+   "page_size": [
+    576.0,
+    756.0
+   ],
+   "printed": 71,
+   "water": "TREPANIER RIVER"
+  },
+  "page_077_row_020.png": {
+   "pdf_page": 77,
+   "box": [
+    36.0,
+    390.24,
+    540.0,
+    410.4
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22120,13 +22150,13 @@
    "printed": 71,
    "water": "TROUT CREEK"
   },
-  "page_077_row_020.png": {
+  "page_077_row_021.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    390.72,
+    410.4,
     540.0,
-    409.92
+    429.6
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22136,13 +22166,13 @@
    "printed": 71,
    "water": "TROUT LAKE"
   },
-  "page_077_row_021.png": {
+  "page_077_row_022.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    409.92,
+    429.6,
     540.0,
-    430.08
+    449.76
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22152,13 +22182,13 @@
    "printed": 71,
    "water": "TUC-EL-NUIT LAKE"
   },
-  "page_077_row_022.png": {
+  "page_077_row_023.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    430.08,
+    449.76,
     540.0,
-    458.88
+    478.56
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22168,13 +22198,13 @@
    "printed": 71,
    "water": "TULAMEEN RIVER"
   },
-  "page_077_row_023.png": {
+  "page_077_row_024.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    458.88,
+    478.56,
     540.0,
-    479.04
+    498.72
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22184,13 +22214,13 @@
    "printed": 71,
    "water": "TWIN LAKES"
   },
-  "page_077_row_024.png": {
+  "page_077_row_025.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    479.04,
+    498.72,
     540.0,
-    504.48
+    524.16
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22200,13 +22230,13 @@
    "printed": 71,
    "water": "UNNAMED LAKES (located immediately north and south of Bluey Lake)"
   },
-  "page_077_row_025.png": {
+  "page_077_row_026.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    504.48,
+    524.16,
     540.0,
-    539.04
+    558.72
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22216,13 +22246,13 @@
    "printed": 71,
    "water": "VASEUX LAKE (including two lagoons on the west side of Okanagan River upstream of McIntyre Dam)"
   },
-  "page_077_row_026.png": {
+  "page_077_row_027.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    539.04,
+    558.72,
     540.0,
-    558.24
+    577.92
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22232,13 +22262,13 @@
    "printed": 71,
    "water": "WAP CREEK"
   },
-  "page_077_row_027.png": {
+  "page_077_row_028.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    558.24,
+    577.92,
     540.0,
-    588.0
+    607.68
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22248,13 +22278,13 @@
    "printed": 71,
    "water": "WEST KETTLE RIVER"
   },
-  "page_077_row_028.png": {
+  "page_077_row_029.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    588.0,
+    607.68,
     540.0,
-    607.2
+    626.88
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22264,13 +22294,13 @@
    "printed": 71,
    "water": "WEST KETTLE RIVER'S tributaries"
   },
-  "page_077_row_029.png": {
+  "page_077_row_030.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    607.2,
+    626.88,
     540.0,
-    657.12
+    676.8
    ],
    "div_x": 173.16,
    "page_size": [
@@ -22280,13 +22310,13 @@
    "printed": 71,
    "water": "WOOD LAKE"
   },
-  "page_077_row_030.png": {
+  "page_077_row_031.png": {
    "pdf_page": 77,
    "box": [
     36.0,
-    657.12,
+    676.8,
     540.0,
-    686.46
+    706.16
    ],
    "div_x": 173.16,
    "page_size": [

@@ -41,7 +41,7 @@ JUL15, JAN15 = (7, 15), (1, 15)
 #: shape -> (steelhead water, steelhead presence) as the side bundle keyed the piece
 FLAGS = {"fraser_3_5": (True, "known"), "big_bend_6_7a": (False, "possible"),
          "contact_6_7b": (False, "possible"), "west_road_5_6": (True, "known"),
-         "copper_2_8": (False, "possible"), "qualcho_5_6": (True, "known")}
+         "copper_2_8": (False, "possible"), "qualcho_5_6": (True, "known"), "arrow_4_8": (False, "possible")}
 
 
 class _B:
@@ -51,7 +51,9 @@ class _B:
 
 #: T678 (2026-11-12): a shape cut later, from a later bundle, sits in its own file (its rule records are of that vintage)
 QUALCHO = Path(__file__).parent / "fixtures" / "t678_qualcho_5_6.json"
-FILES = {"qualcho_5_6": (QUALCHO, "fixture:t678_qualcho_5_6")}
+#: T1717: the catch limits of a stream in Regions 4 and 8, where Region 8 counts its brook trout apart
+FILES = {"qualcho_5_6": (QUALCHO, "fixture:t678_qualcho_5_6"),
+         "arrow_4_8": (QUALCHO.parent / "t1717_regions_4_8.json", "fixture:t1717_regions_4_8")}
 
 
 def _load(shape=None):
@@ -236,7 +238,9 @@ def test_mutation_each_size_cap_alone_offers_a_second_steelhead(monkeypatch):
 
 
 def test_mutation_the_kind_rows_from_the_rows_number_say_2_rainbow_where_1_may_be_kept(monkeypatch):
-    from pipeline.deliver.answers.rows import conds
+    from pipeline.deliver.answers.rows import conds, evaluate
+    # (T1675) the other region's "1 trout from streams" is now the rainbow's own `narrow`, which says 1 by itself
+    monkeypatch.setattr(evaluate, "A_PEERS_CLAUSE_NARROWS", False)
     monkeypatch.setattr(conds, "A_KIND_NEVER_SAYS_MORE_THAN_ITS_OWN_ANSWER", False)
     out, P = _card("qualcho_5_6")
     assert any("kind ['RB'] says 2" in p for p in CC.check_card(P, out))     # (and the brook trout's kind)
@@ -250,6 +254,25 @@ def test_every_shape_draws_on_both_tables(shape):
     row, g = _trout(out)
     assert two_tables(g)
     assert row["scope"]["of"] != "region" or row["scope"]["both"].startswith("Regions ")
+
+
+def _bands(out, fish):
+    return [it["bands"] for r in out["rows"] if r["kind"] == "keep" for it in r["items"] if fish in it["members"]]
+
+
+def test_brook_trout_have_no_size_limit_in_regions_4_and_8(monkeypatch):
+    """T1717 (owner "Yes, a bug", 2026-12-22): Region 8's "And you may retain: 20 brook trout from streams" takes brook
+    trout out of its "1 over 50 cm", and the stored row said "1 over 50 cm" for them all the same."""
+    from pipeline.deliver.answers.rows import conds
+    out, P = _card("arrow_4_8")
+    assert _bands(out, "EB") == [[[0, None, 2]]]
+    assert _bands(out, "RB") == _bands(out, "LT") == [[[0, 50, 2], [50, None, 1]]]
+    (cap,) = [c for r in out["rows"] for c in r.get("conds") or () if c["c"] == "cap" and c.get("general")]
+    assert sorted(cap["except"]) == ["CT", "EB", "RB"]
+    assert CC.check_card(P, out) == []
+    # MUTATION: no fish is ever lifted out of a cap -> the wrong line comes back
+    monkeypatch.setattr(conds, "_lifted_out", lambda *a: [])
+    assert _bands(_card("arrow_4_8")[0], "EB") == [[[0, 50, 2], [50, None, 1]]]
 
 
 # ------------------------------------------------------------------------------------------- T623 F14: one voice
@@ -276,8 +299,8 @@ def test_f14_the_fraser_in_regions_3_and_5_speaks_of_both_regions_once():
                          "included. Every one you keep that day, at any stream or lake, counts toward the 5; no more "
                          "than 2 of them may come from streams.")
     assert v["share"] == ["Up to 2 a day between them — all streams in Regions 3 and 5 combined"]
-    assert v["elsewhere"] == ("Your own limit, counted across every water in Regions 3 and 5 you fish today, lakes and "
-                              "streams alike.")
+    # (T1675, r3-gear-6) the 2 is Region 5's "from streams": a fish kept at a lake does not count toward it
+    assert v["elsewhere"] == "Your own limit, counted across every stream in Regions 3 and 5 you fish today."
     assert v["gate"] == []
 
 
@@ -288,8 +311,7 @@ def test_f14_the_nechako_shape_in_regions_6_and_7a_never_says_zone_a_beside_regi
     v = _voice("big_bend_6_7a")
     assert v["total_line"] == "No more than 5 trout and char a day per angler across Regions 6 and 7A, lakes included."
     assert v["share"] == ["Up to 2 a day between them — all streams in Regions 6 and 7A combined"]
-    assert v["elsewhere"] == ("Your own limit, counted across every water in Regions 6 and 7A you fish today, lakes and "
-                              "streams alike.")
+    assert v["elsewhere"] == "Your own limit, counted across every stream in Regions 6 and 7A you fish today."
     out, _P = _card("big_bend_6_7a")
     _row, g = _trout(out)
     named = sorted({S for x, _p in walk(g["tree"]) if x.get("node") == "kind" for S in x["species"]})

@@ -8,7 +8,7 @@
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
-import { ACCESS_CLUSTER, CLUSTER_TAP, EMPTY_INFO, NUMBER_CLUSTER, INFO_ACCESS_SOURCE, INFO_CLUSTER_LAYERS, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData,
+import { ACCESS_CLUSTER, ACCESS_OVER_SCAN, CLUSTER_TAP, EMPTY_INFO, NUMBER_CLUSTER, INFO_ACCESS_SOURCE, INFO_CLUSTER_LAYERS, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE, accessData,
          clusterTap, infoLayers, infoOverlay, type InfoCollection } from "../info-marks";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
@@ -28,10 +28,11 @@ function put(m: maplibregl.Map, source: string, data: unknown, layers: readonly 
   }
 }
 
-export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<MapProps, "info" | "at" | "theme" | "onError">) {
+export function useInfo({ map }: WebMapRefs, { info, at, theme, onError, scan }: Pick<MapProps, "info" | "at" | "theme" | "onError" | "scan">) {
   const lines = useRef<{ reach: InfoCollection; numbers: InfoCollection }>({ reach: EMPTY_INFO, numbers: EMPTY_INFO });
   const infoNow = useRef(info);
   infoNow.current = info;
+  const small = !!scan;
   const accessKey = JSON.stringify(info?.access ?? null);
   // THE LINES: read when the marks change, and the previous water's gone the moment they do
   useEffect(() => {
@@ -98,7 +99,7 @@ export function useInfo({ map }: WebMapRefs, { info, at, theme, onError }: Pick<
     return afterLoad(m, () => {
       const data = accessData(infoNow.current?.access);
       if (!data.features.length && !m.getSource(INFO_ACCESS_SOURCE)) return;
-      put(m, INFO_ACCESS_SOURCE, data, infoLayers(theme).access, ACCESS_CLUSTER);
+      put(m, INFO_ACCESS_SOURCE, data, infoLayers(theme, "", small ? ACCESS_OVER_SCAN : 1).access, ACCESS_CLUSTER);
     });
-  }, [accessKey, theme, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accessKey, theme, small, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
 }

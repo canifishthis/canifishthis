@@ -9,7 +9,7 @@ gazetted names: core / word order / a curated variant whose source is not the ol
 "same name within 2,000 m" fallback, NO name-inside-a-name. A lake not yet in the frozen file is `first_time` and goes
 to the owner. Stores the lake's durable id (`wbk:`). Buckets, in order:
   no_code, no_lake, two_named, unnamed, name_disagrees, variant_circular, not_in_app (held), clean.
-`python -m pipeline.bathymetry.accept --set stocking` is the only writer of `data/curated/stocking/matches.json`.
+Evidence only: no program accepts a proposal into `data/curated/stocking/matches.json` (README.md).
 
     python -m pipeline.stocking.propose          # reads ~/data-offgit/bc-stocking-fidq/groups/*.json
 """
@@ -97,7 +97,7 @@ def propose(wbs: Sequence[dict], lakes_by_code: Mapping[str, List[dict]], var_wb
         rows.append(_done(row, rule, frozen_ids))
     counts = Counter(r["rule"] for r in rows)
     return {"_about": "FIDQ stocked waterbody -> lake PROPOSALS (pipeline.stocking.propose, T634 prototype). Nothing "
-                      "accepted; `python -m pipeline.bathymetry.accept --set stocking` writes the frozen file.",
+                      "accepted, and no program accepts them (pipeline/stocking/README.md).",
             "licence": LICENCE_FLAG, "counts": dict(sorted(counts.items())),
             "first_time": sum(1 for r in rows if r["first_time"]),
             "clean_by_name_evidence": dict(sorted(Counter(r["evidence"].get("name_evidence") for r in rows

@@ -25,6 +25,7 @@
  *   6a. (T1081) the `## Owner` blocks parse (`- [ ] YYYY-MM-DD — ask`, `- [x] …`; an open line without a date fails), so does
  *      `tickets/OWNER-UNFILED.md`, and a DONE / DROPPED ticket holds no open owner line (`ledger.mjs --archive` refuses it too).
  *   6b. (T540) a ledger row's last cell is at most `LEFT_CELL_MAX` characters; the detail lives in the ticket file.
+ *   6c. (T1830) a ticket quotes the words of a user's report (`quotedReports`): the repo is public.
  *   7. (T539) the docs guard, `checkDocs`: STATUS.md starts with its title; every repo path a backticked token cites in
  *      START-HERE and the restart pages exists, and every path a runbook (docs/runbooks/*.md) cites,
  *      in backticks or in a command block (T628); (T1081) START-HERE is at most `START_HERE_MAX` lines and links every page of
@@ -119,6 +120,29 @@ const HASH = /\b[0-9a-f]{7,40}\b/;
 // not after a word character or a hyphen: "Q-T57a" is an owner-question label, not ticket T57a
 const T_IN_SUBJECT = /(?<![\w-])T\d+[a-z]?\b/g;
 
+/**
+ * (T1830) A USER'S REPORT IS CITED BY ITS ID AND A SUMMARY, NEVER QUOTED: the repo is public and the privacy page says that
+ * reports are not published. Found: `: "…"` of `REPORT_QUOTE_WORDS` words or more, in the same paragraph, after a report's id
+ * or after "tester, verbatim" / "reporter, verbatim", with no "owner" between (his own words may be quoted). A guard for the
+ * usual form of a `Source:` line, not proof that no other wording holds a user's words.
+ */
+export const REPORT_QUOTE_WORDS = 5;
+const REPORT_SOURCE = /(?:\bowner(?:'s)? (?:\S+ )?)?\breports?\b[^"“]{0,40}?\b(?=[0-9a-f]*\d)[0-9a-f]{16}\b|\b(?:tester|reporter), verbatim\b/gi;
+export function quotedReports(id, text) {
+  const out = [];
+  for (const para of text.split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)|\n(?=\|)/)) {
+    for (const m of para.matchAll(REPORT_SOURCE)) {
+      if (/\b(?:owner|install|kind)\b/i.test(m[0])) continue;
+      const after = para.slice(m.index + m[0].length, m.index + m[0].length + 500);
+      const q = [...after.matchAll(/:\s*["“]([^"”]+)/g)].find((x) => x[1].trim().split(/\s+/).length >= REPORT_QUOTE_WORDS);
+      if (!q || /\bowner\b/i.test(after.slice(0, q.index))) continue;
+      out.push(`${id}: quotes a user's report (after "${m[0].replace(/\s+/g, " ")}"): give the report id and a short summary in our words, never the user's (T1830; the repo is public)`);
+      break;
+    }
+  }
+  return out;
+}
+
 /** (T998) The ticket ids a commit subject (or scope) names, by the guard's own rule (`T_IN_SUBJECT`). */
 export function ticketsIn(text) {
   return text.match(T_IN_SUBJECT) ?? [];
@@ -190,6 +214,7 @@ export function checkLedger({ tickets, subjects, unfiled = "", extraProblems = [
   for (const { name, text } of tickets) {
     const id = idOfFile(name);
     if (!id) { problems.push(`${name}: file name does not start with a ticket id (Tnn-slug.md)`); continue; }
+    problems.push(...quotedReports(id, text));
     if (MARKER.test(text)) problems.push(`${id}: ${name} holds a merge-conflict marker line (<<<<<<< / >>>>>>>): settle it`);
     const head = text.split("\n").slice(0, STATUS_WITHIN);
     const line = head.find((l) => /^Status:/.test(l));

@@ -27,6 +27,8 @@ export interface CorridorWater {
    *  (`@app/core/corridor-save` `corridorScope`) */
   readonly selected: readonly number[];
   readonly partBox: readonly [number, number, number, number] | null;
+  /** (T1958) the open part's name as the page gives it (`WaterMapVM.shown`): a saved part is told by it */
+  readonly partName?: string;
   /** the lowest part's own box (`WaterMapVM.lowBox`): where the mouth end is when `mouth` is null */
   readonly lowBox?: readonly [number, number, number, number] | null;
   /** the next part up's own box (`WaterMapVM.upBox`): the lowest part open, its km run away from it */

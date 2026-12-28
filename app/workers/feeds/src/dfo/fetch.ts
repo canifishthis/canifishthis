@@ -135,22 +135,18 @@ export async function fetchRegion(
     sleep(((retryAfter ?? BACKOFF_BASE_S * BACKOFF_FACTOR ** (attempt - 1)) + rnd() * 0.75) * 1000);
 
   for (attempt = 1; attempt <= max; attempt++) {
+    // (T1691) one limit for the headers AND the page's text: a page that stopped half way held the whole DFO run
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), o.timeoutMs ?? REQUEST_TIMEOUT_MS);
     try {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), o.timeoutMs ?? REQUEST_TIMEOUT_MS);
-      let resp: Response;
-      try {
-        resp = await fetch(url, {
-          headers: {
-            "User-Agent": USER_AGENT,
-            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-CA,en;q=0.9",
-          },
-          signal: ctl.signal,
-        });
-      } finally {
-        clearTimeout(timer);
-      }
+      const resp = await fetch(url, {
+        headers: {
+          "User-Agent": USER_AGENT,
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-CA,en;q=0.9",
+        },
+        signal: ctl.signal,
+      });
       status = resp.status;
       if ([429, 500, 502, 503, 504].includes(status)) {
         let retryAfter: number | null = null;
@@ -165,6 +161,7 @@ export async function fetchRegion(
       }
       if (status >= 400) throw new PyError("HTTPError", `HTTP Error ${status} for url: ${url}`);
       const candidate = await resp.text();
+      clearTimeout(timer);
       const reason = validate(candidate);
       if (reason) {
         warnings.push(`attempt ${attempt}: ${reason}`);
@@ -186,6 +183,8 @@ export async function fetchRegion(
       warnings.push(`attempt ${attempt}: ${name}: ${msg}`);
       if (attempt >= max) throw new FetchError(`region ${slug}: ${name}: ${msg}`);
       await backoff(attempt);
+    } finally {
+      clearTimeout(timer);
     }
   }
   if (body === null) throw new FetchError(`region ${slug}: no body`);

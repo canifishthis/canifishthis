@@ -4,6 +4,7 @@
     python -m pipeline.gauges.generate.promote --only 08KG001 08MH166 # splice just these stations in
     python -m pipeline.gauges.generate.promote                        # all of it; refused if anything demotes
     python -m pipeline.gauges.generate.promote --accept-demotions     # ...once a person has read the list
+    python -m pipeline.gauges.generate.promote --keep-confirmed       # ...keep the row of a confirmed gauge that moved
 
 It reads the matcher's RAW output (`--matches`, default `GENERATED.gauges.match`) and writes the curated
 `matches.json` + `candidates.json`. That curated pair is also the BASELINE: what is in it now is what a
@@ -18,6 +19,8 @@ matched lines move between builds: on 2026-10-10 a full match + promote demoted 
     a full promote  lists each demotion (station, trust before -> after) and REFUSES (exit 2,
                     nothing written) unless `--accept-demotions`. `--only` obeys the same rule for
                     the stations it names.
+    a CONFIRMED gauge whose new match is on another water, or on none, is refused the same way (T1713):
+                    record its water in the review, or `--keep-confirmed` keeps its stored row.
 
 WHAT PROMOTION IS. The matcher produces guesses. Most are obviously right, a few are
 obviously wrong, and a person has looked at the ones in between. Promotion is the step that
@@ -62,7 +65,7 @@ from pipeline.gauges.generate.match import (
     AREA_TOLERANCE_DECADES, KM2_PER_MAGNITUDE, _contains_word, waterbody_name,
 )
 from pipeline.gauges.generate.waterbody_type import load_types
-from pipeline.gauges.matches import MATCH_FILE, read_match
+from pipeline.gauges.matches import match_path, read_match
 from pipeline.common.safe_write import atomic_write
 from pipeline.deliver.tiles.names import normalise
 
@@ -213,6 +216,21 @@ def demotions(before: dict, promoted: dict, candidates: dict) -> list[tuple[str,
     return out
 
 
+def left_their_water(rows: dict, rev: dict) -> list[tuple[str, tuple, list]]:
+    """(T1713, r2-curate-2) `(station, confirmed keys, the row's keys)` for every row a person CONFIRMED whose match shares
+    no water with the one confirmed, or names none. The matcher marks such a drift and nothing read the mark: the row was
+    written on the new water and still called reviewed. Compared as `match.match_stations` does: any shared key is fine."""
+    out = []
+    for sid in sorted(rows):
+        d = rev.get(sid)
+        if d is None or d.verdict != "confirmed" or not d.keys:
+            continue
+        got = [k for k in [*(rows[sid].get("wbk") or []), *(rows[sid].get("wsc") or [])] if k]
+        if not set(got) & set(d.keys):
+            out.append((sid, tuple(d.keys), got))
+    return out
+
+
 def merge(before: dict, before_cand: dict, promoted: list[dict], candidates: list[dict],
           only: list[str] | None = None) -> tuple[dict, dict]:
     """The `(promoted, candidates)` station maps to write, sorted by station.
@@ -294,7 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="report (demotions too), write nothing")
     ap.add_argument("--matches", type=Path, default=GENERATED.gauges.match,
                     help="the matcher's raw output to promote from")
-    ap.add_argument("--out", type=Path, default=MATCH_FILE,
+    ap.add_argument("--out", type=Path, default=match_path(),
                     help="the promoted file (also the baseline)")
     ap.add_argument("--candidates", type=Path, default=GENERATED.gauges.candidates,
                     help="the review queue (also the baseline)")
@@ -302,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="change only these stations' rows; every other row is kept as it is")
     ap.add_argument("--accept-demotions", action="store_true",
                     help="write although rows would lose trust (once a person has read the list)")
+    ap.add_argument("--keep-confirmed", action="store_true",
+                    help="write the others, and keep the stored row of a confirmed gauge whose new match is on another water")
     a = ap.parse_args(argv)
 
     matches, stations, types, mags, rev = load_inputs(a.matches)
@@ -334,6 +354,18 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"--only needs the review queue at {a.candidates} and there is none")
     new_p, new_c = merge(before, before_cand or {}, promoted, candidates, a.only)
 
+    # asked of the rows this run brings, so a `--only` elsewhere is not stopped by them
+    ours = {s: r for s, r in new_p.items() if a.only is None or s in a.only}
+    moved = left_their_water(ours, rev)
+    if moved:
+        print(f"{len(moved)} CONFIRMED GAUGE(S) whose new match is on another water, or on none:")
+        for sid, was, now in moved:
+            print(f"  {sid}  confirmed on {', '.join(was)}; now {', '.join(now) or 'no water'}")
+        if a.keep_confirmed and (bare := [sid for sid, _w, _n in moved if sid not in before]):
+            raise SystemExit(f"--keep-confirmed: no stored row to keep for {', '.join(bare)}")
+        if a.keep_confirmed:
+            new_p.update({sid: before[sid] for sid, _w, _n in moved})
+            print("  their stored rows are kept as they are (--keep-confirmed)")
     changed = sorted(s for s in set(before) | set(new_p) if before.get(s) != new_p.get(s))
     head = ", ".join(changed[:8]) + (" ..." if len(changed) > 8 else "")
     print(f"\n{len(changed):,} promoted row(s) would change" + (f": {head}" if changed else ""))
@@ -345,6 +377,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.dry_run:
         print("\n--dry-run: nothing written")
         return 0
+    if moved and not a.keep_confirmed:
+        print("\nREFUSED, nothing written. Look at each gauge above on the map: record its water in the curated review, "
+              "or rerun with --keep-confirmed to keep its stored row and write the others.")
+        return 2
     if down and not a.accept_demotions:
         print("\nREFUSED, nothing written. Splice in what you meant with --only <station ...>, or rerun "
               "with --accept-demotions once a person has reviewed every line above.")

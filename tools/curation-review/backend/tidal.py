@@ -323,7 +323,8 @@ def detail(cid: str) -> dict | None:
         items.append({"id": iid, "name": it.name if it else iid, "kind": it.kind if it else None,
                       "mus": list(it.mus)[:4] if it else []})
     return reuse._json_safe({
-        "row": _row(r, m), "candidate": r, "items": items, "points": points(r), "alternates": alternates(r),
+        "row": _row(r, m, followups()[0].get(cid)), "candidate": r, "items": items, "points": points(r),
+        "alternates": alternates(r),
         "mark": ({**json.loads(m.model_dump_json()), **v} if m is not None else None),
     })
 

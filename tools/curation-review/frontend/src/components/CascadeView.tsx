@@ -84,15 +84,18 @@ function WatershedCascade({ name, setName }: { name: string; setName: (n: string
 
   useEffect(() => {
     setData(null); setError(""); setChainSel(null);
+    let live = true;                        // T1719: the answer to an earlier choice is dropped
     window.history.replaceState(null, "", `#${CASCADE_HASH}${name}`);
     fetch(`/api/dfo/cascade/${encodeURIComponent(name)}?min_order=${minOrder}`)
       .then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(`${r.status} ${t}`)))))
       .then((d: Cascade) => {
+        if (!live) return;
         setData(d);
         // default: hide the places under everything and the ones with no rules today (they never answer)
         setHidden(new Set(d.places.map((p, i) => (p.share >= BACKGROUND_SHARE || !p.has_rules ? i : -1)).filter((i) => i >= 0)));
       })
-      .catch((e) => setError(String(e)));
+      .catch((e) => { if (live) setError(String(e)); });
+    return () => { live = false; };
   }, [name, minOrder]);
 
   const colors = useMemo(() => (data ? data.places.map((p, i) => placeColor(i, p)) : []), [data]);

@@ -6,8 +6,10 @@
  * bank turns into an error screen where "we could not check" is the truth.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GAUGE_FEED_FORMAT } from "@app/core";
-import { httpFeed, lastReportAt } from "./http";
+import { changeKind, changeRatio, codedChange, GAUGE_FEED_FORMAT } from "@app/core";
+import { ageIndex, httpFeed, lastReportAt } from "./http";
+import { answerFrom, panelStanding } from "../panel";
+import { basinStandings } from "../standing";
 import { draftSeriesOf, seriesOf } from "../sql/shared";
 import type { StationId } from "../index";
 
@@ -90,6 +92,19 @@ describe("httpFeed", () => {
     expect(seen).toEqual(["http://x/feeds/gauge/index.json", "http://x/feeds/gauge/index.json"]);
   });
 
+  it("(T1762) an index read while the phone's clock was ahead is asked for again once the clock is put right", async () => {
+    const seen: string[] = [];
+    const f = httpFeed("http://x/feeds/gauge", server({ "index.json": INDEX }, (u) => seen.push(u)));
+    const right = Date.now(), clock = vi.spyOn(Date, "now").mockReturnValue(right + 26 * 3_600_000);
+    try {
+      await f.index();
+      clock.mockReturnValue(right);
+      await f.index();
+      await f.index();               // and then held as usual
+      expect(seen).toHaveLength(2);
+    } finally { clock.mockRestore(); }
+  });
+
   it("does not ask for a station the index does not list", async () => {
     /*
      * The bundle and the feed are built separately, so the bundle can name a station the
@@ -122,6 +137,14 @@ describe("httpFeed", () => {
   it("treats a 404 as 'not transmitting', not as an error", async () => {
     const f = httpFeed("http://x", server({}));
     expect(await f.now(S)).toBeNull();
+  });
+
+  it("(T1769) which stations may report: the listed ones, quiet or not, and those with a reading; no list is not known", async () => {
+    const of = (idx: object) => httpFeed("http://x", server({ "index.json": { fetchedAt: "2026-09-01T12:00:00Z", ...idx } })).realtime();
+    expect(await of({ stations: { A: {} }, listed: ["A", "QUIET"] })).toEqual(new Set(["A", "QUIET"]));
+    expect(await of({ stations: { B: {} }, listed: ["A"] })).toEqual(new Set(["A", "B"]));
+    expect(await of({ stations: { A: {} } })).toBeNull();
+    expect(await httpFeed("http://x", server({})).realtime()).toBeNull();
   });
 
   it("distinguishes 'could not check' from 'nobody is reporting'", async () => {
@@ -307,5 +330,110 @@ describe("httpFeed on a bad line (T254)", () => {
     expect(again?.fetchedAt).toBe(index.fetchedAt);          // the last good copy, not "could not check"
     expect(asked).toBe(3);                                    // the first read, then two tries
     expect(Date.now() - t0).toBeLessThan(5_000);
+  });
+});
+
+describe("(T1685) flow and level each with its own time", () => {
+  const NOW = Date.parse("2026-09-01T12:00:00Z"), H = 3_600_000;
+  const at = (hours: number) => new Date(NOW - hours * H).toISOString();
+  const file = (now: object) => ({ ...STATION, now: { ...STATION.now, at: at(0.5), parameter: "discharge", ...now } });
+  const row = (o: object) => ({ fetchedAt: at(0.2), stations: { "08MH001": {
+    percentile: 0.4, parameter: "discharge", reports: ["discharge", "level"], discharge: 0.4, level: 0.5, observedAt: at(0.5), ...o } } });
+
+  it("gives the flow its own time where it is older than the reading's", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ dischargeAt: at(3) }), "08MH001.json": file({ dischargeAt: at(3) }) }));
+    expect((await f.now(S))!.value).toMatchObject({ discharge: 15.7, dischargeAt: at(3), level: 1.487, at: at(0.5), percentile: 0.4, reports: ["discharge", "level"] });
+    expect((await f.now(S))!.value).not.toHaveProperty("levelAt");
+  });
+  it("drops the flow, and its rank, once its own time is past the line; the level is shown", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ dischargeAt: at(8.1) }), "08MH001.json": file({ dischargeAt: at(8.1) }) }));
+    expect((await f.index())!.stations["08MH001"]).toEqual({ percentile: 0.5, parameter: "level", reports: ["level"], level: 0.5, observedAt: at(0.5) });
+    const { value } = (await f.now(S))!;
+    expect(value).toMatchObject({ discharge: null, level: 1.487, parameter: "level", percentile: 0.5, reports: ["level"] });
+    expect(value).not.toHaveProperty("dischargeAt");
+  });
+  it("drops a flow the publisher has taken off the index, though the station's file still has it", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ discharge: undefined, percentile: null, reports: ["level"] }), "08MH001.json": file({ dischargeAt: at(7) }) }));
+    expect((await f.now(S))!.value).toMatchObject({ discharge: null, level: 1.487 });
+  });
+  it("an old water temperature goes and the reading stays; the same index is judged again as time passes", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ temperatureC: 9.1, temperatureAt: at(7.9), temperatureBand: "cool" }) }));
+    expect((await f.index())!.stations["08MH001"]).toMatchObject({ temperatureC: 9.1, percentile: 0.4 });
+    vi.setSystemTime(NOW + 0.2 * H);
+    const s = (await f.index())!.stations["08MH001"]!;
+    expect(s).toMatchObject({ percentile: 0.4, discharge: 0.4, level: 0.5 });
+    for (const k of ["temperatureC", "temperatureAt", "temperatureBand"]) expect(s).not.toHaveProperty(k);
+  });
+});
+
+// (T1689) the days ahead are keyed from the publisher's day: read on another B.C. day they are keyed again from today
+describe("the forecast days of an index read on a later day", () => {
+  const when = (iso: string) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.parse(iso)); };
+  afterEach(() => { vi.useRealTimers(); });
+  const AHEAD = { 1: { discharge: 0.9 }, 2: { discharge: 0.95, move: 1.2 }, 3: { discharge: 0.4 } };
+  /** published 10 PM on Dec 21 in B.C.: key "1" is the 22nd */
+  const index = (o: object, top: object = {}) => ({ format: GAUGE_FEED_FORMAT, fetchedAt: "2026-12-22T05:00:00Z", ...top, stations: {
+    "08MH001": { percentile: 0.5, parameter: "discharge", observedAt: "2026-12-22T04:55:00Z", ahead: AHEAD, ...o } } });
+  const read = async (body: object) => (await httpFeed("https://feed.test", (async () => new Response(JSON.stringify(body))) as typeof fetch)
+    .index())!.stations["08MH001"]!;
+  const DAYS = { from: "2026-12-22", discharge: [0.9, 0.95, 0.4], model: ["CLEVER", "CLEVER", "ELF"] };
+
+  it("the same B.C. day: as published", async () => {
+    when("2026-12-22T06:40:00Z");
+    expect((await read(index({ aheadDays: DAYS }))).ahead).toEqual(AHEAD);
+  });
+  it("after B.C. midnight the day that has begun is dropped, and tomorrow is tomorrow", async () => {
+    when("2026-12-22T07:30:00Z");
+    expect((await read(index({ aheadDays: DAYS }))).ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
+  });
+  it("a station with no list of dated days goes by when it was read, a carried one by when it was last answered", async () => {
+    when("2026-12-22T07:30:00Z");
+    expect((await read(index({}))).ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
+    expect((await read(index({ stale: true, staleSince: "2026-12-21T05:00:00Z" }))).ahead).toEqual({ 1: { discharge: 0.4 } });
+  });
+  it("(T1956) the change says which day it compares with once that is not today, and is gone when its day or its last day is past", async () => {
+    const rise = { ratio: 3, day: "2026-12-24", dir: "rise", ends: "2026-12-30" }, flat = { ...rise, ratio: 1.05, dir: "steady" };
+    const at = async (iso: string, change: object) => { when(iso); return (await read(index({ aheadDays: DAYS, change }))).change; };
+    expect([await at("2026-12-22T06:40:00Z", rise), await at("2026-12-23T20:00:00Z", rise), await at("2026-12-24T20:00:00Z", rise)])
+      .toEqual([rise, { ...rise, from: "2026-12-21" }, { ...rise, from: "2026-12-21" }]);
+    expect([await at("2026-12-25T20:00:00Z", rise), await at("2026-12-25T20:00:00Z", flat), await at("2026-12-31T20:00:00Z", flat)])
+      .toEqual([undefined, { ...flat, from: "2026-12-21" }, undefined]);
+  });
+  it("(T2022) the change does not go another way because the main gauge's day is past and small ones are left", async () => {
+    const m = (station: string, areaKm2: number) => ({ station, role: "up", areaKm2, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true });
+    const panel = { areaKm2: 100, members: [m("MAIN", 100), m("SMALL", 60)] } as never;
+    const c = (ratio: number, day: string, ends = "2026-12-30") => ({ ratio, discharge: codedChange(ratio), day, dir: changeKind(ratio), ends });
+    const say = async (iso: string, small: number, mainEnds?: string) => {
+      when(iso);
+      const one = index({ aheadDays: DAYS, change: c(0.3, "2026-12-24", mainEnds) }), row = one.stations["08MH001"]!;
+      const idx = ageIndex({ ...one, stations: { MAIN: row, SMALL: { ...row, change: c(small, "2026-12-28") } } } as never, Date.now());
+      const a = answerFrom(panel, idx, "discharge", "change").answer;
+      expect(panelStanding(panel, idx!, "discharge", "change")).toBe(a.ok ? a.value.percentile : -0.01);   // the map says the same
+      const group = basinStandings(new Map([["g", [m("MAIN", 100), m("SMALL", 60)]]]) as never, idx, "discharge", "change");
+      expect(group.has("g")).toBe(a.ok);                                                                    // and so does the watershed
+      return a.ok ? changeKind(changeRatio(a.value.percentile)).replace("big-", "") : a.why;
+    };
+    expect([await say("2026-12-22T06:40:00Z", 1), await say("2026-12-24T20:00:00Z", 1), await say("2026-12-26T20:00:00Z", 1)]).toEqual(["fall", "fall", "forecast-old"]);
+    expect(await say("2026-12-27T20:00:00Z", 1, "2026-12-26")).toBe("forecast-old");   // the main gauge's own forecast has ended too
+    expect(await say("2026-12-26T20:00:00Z", 0.5)).toBe("fall");      // what is left still falls
+    expect(await say("2026-12-31T20:00:00Z", 1)).toBe("forecast-old");
+  });
+  it("every day passed: an empty block, which is not a missing record", async () => {
+    when("2026-12-26T20:00:00Z");
+    expect((await read(index({ aheadDays: DAYS }))).ahead).toEqual({});
+  });
+  it("B.C. is an hour past the Centre all year: between its midnight and the Centre's, the Centre's tomorrow is today", async () => {
+    const july = { fetchedAt: "2026-07-02T06:30:00Z" }, of = { observedAt: "2026-07-02T06:25:00Z", aheadDays: { ...DAYS, from: "2026-07-02" } };
+    when("2026-07-02T06:40:00Z");   // 11:40 PM on the 1st
+    expect((await read(index(of, july))).ahead).toEqual(AHEAD);
+    when("2026-07-02T07:20:00Z");   // 12:20 AM on the 2nd
+    expect((await read(index(of, july))).ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
+  });
+  it("one feed held across midnight is judged again", async () => {
+    when("2026-12-22T06:59:00Z");
+    const f = httpFeed("https://feed.test", (async () => new Response(JSON.stringify(index({ aheadDays: DAYS })))) as typeof fetch);
+    expect((await f.index())!.stations["08MH001"]!.ahead).toEqual(AHEAD);
+    vi.setSystemTime(Date.parse("2026-12-22T07:00:30Z"));
+    expect((await f.index())!.stations["08MH001"]!.ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
   });
 });

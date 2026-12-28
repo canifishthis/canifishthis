@@ -24,6 +24,9 @@ describe("with-backup-rules", () => {
   <include domain="file" path="spots/notify.json"/>
   <include domain="file" path="spots/low-data.txt"/>
   <include domain="file" path="spots/crash-reports.txt"/>
+  <include domain="file" path="spots/depth-unit.txt"/>
+  <include domain="file" path="spots/zoom-buttons.txt"/>
+  <include domain="file" path="spots/theme.txt"/>
   <include domain="file" path="spots/run-species.json"/>
   <include domain="file" path="spots/first-run.txt"/>
   <include domain="file" path="spots/walkthrough.txt"/>
@@ -45,6 +48,9 @@ describe("with-backup-rules", () => {
     <include domain="file" path="spots/notify.json"/>
     <include domain="file" path="spots/low-data.txt"/>
     <include domain="file" path="spots/crash-reports.txt"/>
+    <include domain="file" path="spots/depth-unit.txt"/>
+    <include domain="file" path="spots/zoom-buttons.txt"/>
+    <include domain="file" path="spots/theme.txt"/>
     <include domain="file" path="spots/run-species.json"/>
     <include domain="file" path="spots/first-run.txt"/>
     <include domain="file" path="spots/walkthrough.txt"/>
@@ -59,6 +65,9 @@ describe("with-backup-rules", () => {
     <include domain="file" path="spots/notify.json"/>
     <include domain="file" path="spots/low-data.txt"/>
     <include domain="file" path="spots/crash-reports.txt"/>
+    <include domain="file" path="spots/depth-unit.txt"/>
+    <include domain="file" path="spots/zoom-buttons.txt"/>
+    <include domain="file" path="spots/theme.txt"/>
     <include domain="file" path="spots/run-species.json"/>
     <include domain="file" path="spots/first-run.txt"/>
     <include domain="file" path="spots/walkthrough.txt"/>

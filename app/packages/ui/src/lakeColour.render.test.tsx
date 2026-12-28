@@ -23,7 +23,7 @@ describe("useLakeColour", () => {
     const f = facts("a"), asked: string[] = [], src = source(f, asked);
     const { result } = renderHook(() => use(src));
     expect([result.current.feed, result.current.file]).toEqual([null, "loading"]);   // not asked yet is not "no lake is surveyed"
-    await waitFor(() => expect(result.current).toEqual({ feed: { facts: f, day: 46314 }, file: "ready" }));
+    await waitFor(() => expect(result.current).toMatchObject({ feed: { facts: f, day: 46314 }, file: "ready" }));
     expect(asked).toEqual(["lakeFacts"]);
   });
 
@@ -45,8 +45,8 @@ describe("useLakeColour", () => {
     const none = renderHook(() => use(source(null)));
     const bad = renderHook(() => use(source(new Error("lake facts: not a lakes/2 file"))));
     await waitFor(() => expect([none.result.current.file, bad.result.current.file]).toEqual(["none", "failed"]));
-    expect([off.result.current, none.result.current.feed, bad.result.current.feed, asked])
-      .toEqual([{ feed: null, file: "unpaired" }, null, null, []]);
+    expect([off.result.current.feed, off.result.current.file, none.result.current.feed, bad.result.current.feed, asked])
+      .toEqual([null, "unpaired", null, null, []]);
   });
 
   it("what the layer registry is told: idle and loading are 'loading', failed is 'failed', none and ready say nothing", () => {

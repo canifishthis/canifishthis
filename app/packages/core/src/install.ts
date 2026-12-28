@@ -13,6 +13,8 @@ export const INSTALL_WORDS = {
   /** (T262) a first start that failed for any other reason (the exception itself is a developer's, never shown) */
   again: "Check the connection and try again. What has downloaded is kept.",
   retry: "Try again",
+  /** (T1928) the start has waited long on a slow line; also under the website's opening picture (tools/web-shell.mjs `SLOW_WORDS`) */
+  slow: "The connection is slow.",
   /** (T180) under a failed start, for a developer: the local tile server serves the release */
   serve: "Run `pnpm tiles` to serve the release.",
   /** (T760) the first install's download has not moved for a minute, a network up (under the bar, gone when bytes move) */
@@ -128,13 +130,17 @@ const mb = (bytes: number) => {
 /** (T238) a size in words: "1.2 MB" */
 export const megabytes = (bytes: number): string => `${mb(bytes)} MB`;
 
+const NO_SPACE = "Not enough free space";
+/** (T1763) an error whose message is `spaceLine`'s: already in the reader's words, on every screen that shows one */
+export const isSpaceLine = (message: string): boolean => message.startsWith(`${NO_SPACE}: `);
+
 /**
  * (T722 F9) A RELEASE DOWNLOAD THAT WILL NOT FIT, said before anything downloads (both platforms, the first install and
  * an update): how much it still needs and how much the phone has free. Without it a full disk failed as "Check the
  * connection".
  */
 export function spaceLine(need: number, free: number): string {
-  return `Not enough free space: the download needs about ${megabytes(need)} and this phone has ${megabytes(free)} free. `
+  return `${NO_SPACE}: the download needs about ${megabytes(need)} and this phone has ${megabytes(free)} free. `
     + "Free up some space and try again.";
 }
 
@@ -216,7 +222,7 @@ export const SMALL_DOWNLOAD_BYTES = 5_000_000;
 
 export const MOBILE_DATA_WORDS = {
   label: "Download over mobile data",
-  hint: "The first download is about 500 MB; map and regulation updates can be hundreds of megabytes",
+  hint: "The first download is about 300 MB; map and regulation updates can be hundreds of megabytes",
   choices: { always: "Always", ask: "Ask", wifi: "Wi-Fi only" } as Record<MobileDataSetting, string>,
   /** the prompt before a large download on mobile data */
   prompt: (bytes: number) => `Download about ${megabytes(bytes)} using mobile data?`,

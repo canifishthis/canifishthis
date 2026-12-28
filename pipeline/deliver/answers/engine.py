@@ -165,6 +165,10 @@ class Engine:
                 return i, t
         return None
 
+    def _no_way_to_take(self, f: Fish) -> bool:
+        """RULINGS G12: crayfish on water that is fly fishing only today (no trap is allowed there)."""
+        return f[0] == "CRA" and f[3] == "here" and self.P.no_crayfish_by((self.P.ladder.get(f[0]) or {}).get(f[1]) or {}) is not None
+
     def can_keep(self, kept: Sequence[Fish], f: Fish) -> bool:
         if not kept:                               # (T1530 N2) an empty basket: asked once per fish, then remembered
             got = self._keep0.get(f)
@@ -175,6 +179,8 @@ class Engine:
 
     def _can_keep(self, kept: Sequence[Fish], f: Fish) -> bool:
         S, o, L, _place = f
+        if self._no_way_to_take(f):
+            return False
         for r in self.rules:
             if not self.checks(r, f):
                 continue
@@ -201,6 +207,9 @@ class Engine:
             return self._needs[f]
         mode = "here" if f[3] == "here" else "away"
         need = set()
+        if self._no_way_to_take(f):
+            self._needs[f] = None
+            return None
         for ri, r in enumerate(self.rules):
             if not self.checks(r, f):
                 continue

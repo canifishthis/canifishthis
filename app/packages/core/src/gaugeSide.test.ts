@@ -13,7 +13,7 @@
  *   - `gaugeCountLine` counting quiet own gauges as "on this water" fails "the count line, every shape".
  */
 import { describe, expect, it } from "vitest";
-import { gaugeCountLine, gaugeSide, gaugeSides, groupGauges, quietWord, stateAt, type GaugePlace,
+import { gaugeCountLine, gaugeElsewhereSentence, gaugeSide, gaugeSides, groupGauges, quietWord, stateAt, type GaugePlace,
          type GaugeSide } from "./gaugeSide";
 import type { DonorState } from "./conditions";
 
@@ -89,9 +89,9 @@ describe("groupGauges", () => {
       { side: "donor", heading: "ESTIMATE FROM OTHER WATERS",
         shown: ["08MF005", "08KA004", "08KB001", "08MF040", "08KA005"],
         folded: ["08ME019", "08MH024", "08MH126", "08MH044", "08MH071", "08MF035"],
-        fold: { label: "6 not reporting, or no past years to compare",
-                closed: "6 gauges from other waters not reporting, or no past years to compare. Show them",
-                open: "6 gauges from other waters not reporting, or no past years to compare. Hide them" } },
+        fold: { label: "6 not reporting, or not compared with past years",
+                closed: "6 gauges from other waters not reporting, or not compared with past years. Show them",
+                open: "6 gauges from other waters not reporting, or not compared with past years. Hide them" } },
     ]);
   });
 
@@ -119,7 +119,7 @@ describe("the count line, every shape", () => {
   it("Nicomen Slough today", () => {
     const sides = gaugeSides(STATIONS, { waters: [NICOMEN], section: SEC }, PLACES);
     expect(gaugeCountLine(ORDER.map((s) => ({ side: sides.get(s)!, state: STATE[s]! }))))
-      .toBe("No gauge on this water reporting · 5 on other waters, used for the estimate · 8 not reporting, or no past years to compare");
+      .toBe("No gauge on this water reporting · 5 on other waters, used for the estimate · 8 not reporting, or not compared with past years");
   });
 
   it("own and donors reporting, some silent", () => {
@@ -138,9 +138,33 @@ describe("the count line, every shape", () => {
     expect(gaugeCountLine([])).toBeNull();
   });
 
+  it("(T1851) an own gauge the estimate leaves out is on this water; a refused answer used no gauge", () => {
+    const donor = all([["donor", "reads"]]);
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "other-quantity", has: "level" }] }))
+      .toBe("The gauge on this water measures level only · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "other-quantity", has: "discharge" }, { kind: "other-quantity", has: "discharge" }] }))
+      .toBe("The gauges on this water measure flow only · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "unranked" }] }))
+      .toBe("No gauge on this water compared with past years · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "reads", percentile: 0.5 }] }))
+      .toBe("No gauge on this water used for the estimate · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { answered: false })).toBe("No gauge on this water · 1 on another water");
+  });
+
+  it("(T1851) a part no gauge may speak for, on a water that has one", () => {
+    expect(gaugeElsewhereSentence({ name: "Tsolum River", kind: "stream" }, 1))
+      .toBe("The app cannot show conditions here. This river has a gauge, but not one that fits this part.");
+    expect(gaugeElsewhereSentence({ name: "Lambly Creek", kind: "stream" }, 2))
+      .toBe("The app cannot show conditions here. This creek has 2 gauges, but none that fits this part.");
+    expect(gaugeElsewhereSentence({ name: "Kootenay Lake", kind: "lake" }, 1))
+      .toBe("The app cannot show conditions here. This lake has a gauge, but not one that fits this part.");
+    expect(gaugeElsewhereSentence({ name: null, kind: "stream" }, 1))
+      .toBe("The app cannot show conditions here. This water has a gauge, but not one that fits this part.");
+  });
+
   it("an own gauge reporting unranked is not called silent", () => {
     expect(gaugeCountLine(all([["own", "unranked"], ["donor", "reads"]])))
-      .toBe("No gauge on this water with past years to compare · 1 on another water, used for the estimate · 1 not reporting, or no past years to compare");
+      .toBe("No gauge on this water compared with past years · 1 on another water, used for the estimate · 1 not reporting, or not compared with past years");
   });
 
   it("ahead and under Change, in the horizon's words", () => {
@@ -154,7 +178,7 @@ describe("the count line, every shape", () => {
 describe("quietWord and stateAt", () => {
   it("say the fold's word and read the state through donorState", () => {
     expect(quietWord(["quiet", "not-realtime"])).toBe("not reporting");
-    expect(quietWord(["quiet", "unranked"])).toBe("not reporting, or no past years to compare");
+    expect(quietWord(["quiet", "unranked"])).toBe("not reporting, or not compared with past years");
     expect(stateAt({ percentile: 0.4 })).toBe("reads");
     expect(stateAt({ percentile: null, realtime: false })).toBe("not-realtime");
     expect(stateAt({ percentile: null }, { horizon: 3 })).toBe("no-forecast");

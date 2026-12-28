@@ -20,12 +20,14 @@ On a fresh clone, `bash scripts/bootstrap.sh` fetches the exact bytes the live r
 python data/fetch_data.py --help     # the BC Freshwater Atlas layers and the other upstream sources
 ```
 
-then re-pin what changed with `python -m pipeline.tools.source_pins pin PATH` (it uploads the bytes; the owner's step).
+then re-pin what changed with `python -m pipeline.tools.source_pins pin PATH` (it uploads the bytes, compressed when that
+saves room; the owner's step). The whole path, how often, and what to rebuild: `docs/runbooks/refresh-sources.md`.
 
 ## The layout of `source/` (T1333)
 
 One file per upstream dataset, in a folder per publisher and licence: `fwa/` the Freshwater Atlas and `bc/` the
-Province's other layers (OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC), `dfo/` DFO
+Province's other layers (OGL-BC), `nrcan/` Natural Resources Canada (the federal map of the reserves, OGL-Canada),
+`osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC), `dfo/` DFO
 (OGL-Canada), `cwf/` the Canadian Wildlife Federation (CC BY-NC-SA 4.0), `weller/` Weller et al. (CC0). Beside each
 file, `<stem>.source.json` holds each layer's upstream day, basis and rows, and the file's `_licence`. A layer name is
 snake_case, a plural noun for one feature, with no publisher or licence in it; a one-dataset file is named for its

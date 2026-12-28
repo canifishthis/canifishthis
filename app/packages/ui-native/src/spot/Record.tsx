@@ -4,7 +4,7 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { DAY_PANEL_WORDS, savedGauges, spotReadingFigure, visitDay, type VisitSpot } from "@app/data/spots";
+import { atItsHour, DAY_PANEL_WORDS, savedGauges, spotReadingFigure, visitDay, type VisitSpot } from "@app/data/spots";
 import { SPOT_RECORD_WORDS } from "@app/core";
 import { DonorPanel } from "../DonorPanel";
 import { TYPE, typeAt } from "../type";
@@ -12,11 +12,12 @@ import type { Palette } from "../theme";
 import { Block, Meta } from "./parts";
 
 /** "What the water was doing": the frozen donor panel, the day's own gauges, or the spot's own reading. */
-export function WaterRecord({ spot, palette, names }: {
+export function WaterRecord({ spot: visit, palette, names }: {
   spot: VisitSpot; palette: Palette;
   /** (T819 item 7) the release's station names: the reading's station is named, its code after it */
   names?: ReadonlyMap<string, string>;
 }) {
+  const spot = atItsHour(visit);   // (T1927)
   const r = spot.reading;
   const fig = spotReadingFigure(r);   // the quantity the reading shows (T106), never whichever value is present
   // Q161: a trip on an earlier day than the save shows that day's gauges, never the save day's (`savedGauges`)
@@ -45,7 +46,7 @@ export function WaterRecord({ spot, palette, names }: {
         <Text selectable testID="spot-gauges-flow" style={{ ...TYPE.small, color: palette.sub }}>
           {DAY_PANEL_WORDS.flowOnly}
         </Text>
-      ) : spot.panel ? (
+      ) : spot.panel && !spot.panelLate ? (
         <>
           <DonorPanel palette={palette} value={spot.panel}
                       day={new Date(spot.visitedAt)} />

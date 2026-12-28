@@ -102,8 +102,8 @@ export const SPOT_PAGE_WORDS = {
             wind: { label: "Wind", unit: "km/h" }, cloud: { label: "Cloud", unit: "%" },
             pressure: { label: "Pressure", unit: "hPa" } },
     /** the record on the page is of another day than the visit's (its day was changed and the readings could not be read again) */
-    staleDay: (day: string): string =>
-      `The readings below are for ${spotIsoDay(day)}, not for this visit's day. The app could not load the readings again. The app does not show the hours or the summary.`,
+    staleDay: (day: string, now?: number): string =>
+      `The readings below are for ${spotIsoDay(day, now)}, not for this visit's day. The app could not load the readings again. The app does not show the hours or the summary.`,
     readAgain: "Read the day again",
     blank: "—",
     notRecorded: "not recorded",

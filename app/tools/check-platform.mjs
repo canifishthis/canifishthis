@@ -209,7 +209,7 @@ const INLINE_ALLOWED = {
   "packages/ui-native/src/shell/BrowseHost.tsx": [2, "two flags: the mobile-data setting and the Map tab's regs read-ahead are the phone's"],
   "packages/ui-native/src/shell/ShellSheets.tsx": [1, "a word: the offline-maps page's platform (web / phone)"],
   "packages/ui-native/src/shell/useShellNav.ts": [1, "a value: the os handed to `useEdgeBack` (the iOS edge swipe)"],
-  "apps/mobile/src/App.tsx": [2, "a flag (`WEB`: version headers, the mobile-data gate, the release gate, the clipboard, the cache note; the Shell's `prefetch`); (T436) the platform line is ui-native's `platformLine`"],
+  "apps/mobile/src/App.tsx": [2, "a flag (`WEB`: version headers, the mobile-data gate, the release gate, the Updates log's levers (`updatesLogControls.ts`: the clipboard, the cache note); the Shell's `prefetch`); (T436) the platform line is ui-native's `platformLine`"],
   "apps/mobile/src/config.ts": [1, "a flag: `APP_ENV.web`, the one place config reads the platform"],
 };
 const INLINE = /Platform\.OS\b|typeof\s+(?:window|document|navigator)\b/g;

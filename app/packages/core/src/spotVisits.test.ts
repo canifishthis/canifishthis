@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { likeDay, type LikeConditions } from "./likeVisit";
-import { CLARITY, isClarity, isRating, PREDICT_POWER, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, RATING,
+import { bestDate, CLARITY, isClarity, isRating, PREDICT_POWER, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, RATING,
          ratingWord, VISIT_WORDS, visitDateText, type RatedLike } from "./spotVisits";
 
 const NOW = new Date(2026, 9, 22, 10).getTime();
@@ -48,6 +48,18 @@ describe("predictDay — similarity-weighted ratings", () => {
     expect(predictText(p)).toBe("4.0★");
   });
 
+  it("(T1989) a day with no flow forecast gets 4 stars at most, and a lower prediction stays; a day with one is not capped", () => {
+    const dry = (id: string, rating: number, flowThen: number | null, flowThat: number | null): RatedLike => ({ id, rating, visitedAt: OCT12,
+      day: likeDay({ ...THEN, flow: flowThen }, { date: DAY, ...THEN, flow: flowThat }) });
+    const of = (...v: RatedLike[]) => { const p = predictDay(DAY, v); return [p.value, p.note]; };
+    const CAP = "No flow forecast for this day. The score uses weather only, so it gives 4 stars at most.";
+    expect(of(dry("a", 5, 0.4, null))).toEqual([4, CAP]);
+    expect(of(dry("a", 5, null, null))).toEqual([4, CAP]);
+    expect(of(dry("a", 2, 0.4, null))).toEqual([2, CAP]);
+    expect(of(dry("a", 5, 0.4, 0.4))).toEqual([5, null]);
+    expect(of(dry("a", 5, null, 0.4))).toEqual([5, "No flow to compare. The score uses weather only."]);
+  });
+
   it("two equally alike visits predict their mean", () => {
     const p = predictDay(DAY, [rated("a", 5, OCT12), rated("b", 2, SEP3)]);
     expect(p.value).toBe(3.5);
@@ -74,7 +86,7 @@ describe("predictDay — similarity-weighted ratings", () => {
     const nothing: RatedLike = { id: "x", rating: 5, visitedAt: OCT12,
       day: likeDay({ flow: null, tempC: null, rainMm: null, windKph: null, cloudPct: null }, { date: DAY, ...THEN }) };
     const unrated = { ...rated("u", 3, OCT12), rating: null as unknown as number };
-    expect(predictDay(DAY, [nothing, unrated])).toEqual({ date: DAY, value: null, rests: 0, top: null, far: false });
+    expect(predictDay(DAY, [nothing, unrated])).toEqual({ date: DAY, value: null, rests: 0, top: null, far: false, note: null });
     expect(predictDay(DAY, [nothing, unrated, rated("a", 2, SEP3)]).rests).toBe(1);
     expect(predictText(predictDay(DAY, []))).toBe("—");
   });
@@ -90,6 +102,16 @@ describe("predictDay — similarity-weighted ratings", () => {
     const p = predictDay(DAY, [rated("a", 3, OCT12, { flow: 0.92, rainMm: 17, cloudPct: 100 })]);
     expect(p.top!.day.score! < 65).toBe(true);
     expect(p.far).toBe(true);
+  });
+});
+
+describe("(T2032) bestDate — the one day better than the others", () => {
+  const of = (...values: (number | null)[]) => bestDate(values.map((value, i) => ({ date: `day ${i}`, value })));
+  it("the single highest, from 3 stars up", () => {
+    expect([of(2, 4.1, 4), of(1, 3), of(null, 2, 3.4, null)]).toEqual(["day 1", "day 1", "day 2"]);
+  });
+  it("none: all equal, the highest shared, under 3 stars, or nothing to compare with", () => {
+    expect([of(1, 1, 1), of(5, 5), of(4.2, 4.2, 2), of(1, 2.9), of(5), of(5, null), of(null, null), of()]).toEqual(Array(8).fill(null));
   });
 });
 

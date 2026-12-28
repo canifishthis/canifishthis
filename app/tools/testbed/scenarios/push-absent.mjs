@@ -36,6 +36,8 @@ export const pushAbsent = {
       await ctx.step('"New regulations data" on: no token at the stub, the periodic intro, no wake-ups line', async () => {
         ctx.flow('scroll-to-id', { ID: 'notify-update-ready' });
         ctx.flow('tap-id', { ID: 'notify-update-ready' });
+        await ctx.settle({ ms: 1500 });
+        if (ctx.hasId('notify-ask-yes')) ctx.flow('tap-id', { ID: 'notify-ask-yes' });   // (T1761) a phone that already allowed it is asked by the app
         for (let i = 0; i < 5; i++) {
           if (ctx.device.screenText().some((x) => /send you notifications/i.test(x))) { ctx.flow('tap-text', { TEXT: 'Allow' }); break; }
           await ctx.device.sleep(1000);
@@ -54,6 +56,8 @@ export const pushAbsent = {
       await ctx.step('Notifications off again (the switch left as found)', async () => {
         ctx.flow('scroll-to-id', { ID: 'notify-master' });
         ctx.flow('tap-id', { ID: 'notify-master' });
+        await ctx.until(() => ctx.hasId('notify-ask-yes'), { ms: 10_000, what: 'the question before everything is turned off (T1761)' });
+        ctx.flow('tap-id', { ID: 'notify-ask-yes' });
         await ctx.settle({ ms: 2500 });
         return `stub tokens ${(await tokens()).length}`;
       });

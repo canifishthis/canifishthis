@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 
 import orjson
+import pytest
 from shapely.geometry import MultiPolygon, box, mapping
 
 from pipeline.deliver.tiles import export as E
@@ -58,9 +59,12 @@ def test_export_writes_one_point_per_feature_with_the_label_layers_attributes(tm
     (tmp_path / "tidal_water.geojsonl").write_bytes(
         _line("tidal_water", box(-123.3, 49.0, -123.1, 49.2), {"area_id": "tidal", "name": "Tidal water"}, 9)
         + _line("tidal_water", box(-123.1, 49.1, -123.0, 49.101), {"area_id": "tidal", "name": "Tidal water"}, 9))
+    (tmp_path / "hazard_area.geojsonl").write_bytes(
+        _line("hazard_area", box(-123.17, 49.94, -123.08, 50.03), {"area_id": "slide", "name": "Slide Area"}, 8))
     counts = E.export_area_labels(tmp_path)
     firsts = lambda layer: [f for f in _read(tmp_path / f"{layer}.geojsonl") if not f["properties"].get(LATE_ATTR) or f["properties"]["name"] == "Tiny Lake"]  # noqa: E731
-    assert (len(firsts("lake_label")), len(firsts("park_label")), len(firsts("tidal_water_label"))) == (2, 1, 1)
+    assert (len(firsts("lake_label")), len(firsts("park_label")), len(firsts("tidal_water_label")),
+            len(firsts("hazard_area_label"))) == (2, 1, 1, 1)
     assert all(counts[k] >= 1 for k in counts)
     lakes = {f["properties"]["name"]: f for f in firsts("lake_label")}
     assert set(lakes) == {"Stave Lake", "Tiny Lake"}                  # no stream polygon, no nameless lake
@@ -83,7 +87,8 @@ def test_the_label_layers_are_decorative_points_built_alone():
         assert s.geometry == "point" and s.decorative and s.alone and not s.mvt_id, name
     contract = json.loads((E.Path(E.__file__).parent / "tile-contract.json").read_text())["layers"]
     assert {n: contract[n]["attrs"] for n in E.AREA_LABELS} == {
-        "lake_label": ["name", "area_m2", "lt"], "park_label": ["name", "kind", "lt"], "tidal_water_label": ["name", "lt"]}
+        "lake_label": ["name", "area_m2", "lt"], "park_label": ["name", "kind", "lt"], "tidal_water_label": ["name", "lt"],
+        "hazard_area_label": ["name", "lt"]}
 
 
 def test_a_big_lake_is_also_named_in_each_z12_tile_it_fills_from_z13_never_in_a_tile_that_has_a_point():
@@ -111,3 +116,33 @@ def test_the_deep_points_are_written_from_z13_and_carry_the_same_attributes(tmp_
     assert zooms[0] == 8 and zooms[1:] == [12] * (n - 1)      # z13 is stamped z12 and late (`lt`)
     assert [f["properties"].get(LATE_ATTR, 0) for f in feats].count(1) == n - 1
     assert {f["properties"]["name"] for f in feats} == {"Long Lake"} and {f["properties"]["area_m2"] for f in feats} == {700000000}
+
+
+def _touches_itself(x, y):
+    """A park outline whose rounded corners touch: valid as published, and `make_valid` answers a collection holding a
+    multipolygon and a line, as it does for Strathcona and five more (T1858)."""
+    from shapely.geometry import Polygon
+    return Polygon([(x, y), (x + .4, y), (x + .4, y + .3), (x + .2, y + .3), (x + .2, y + .5), (x + .2, y + .3),
+                    (x + .1, y), (x, y + .3)])
+
+
+def test_a_park_whose_outline_touches_itself_is_named_too(tmp_path):
+    from shapely import make_valid
+    from shapely.geometry import shape
+    park = _touches_itself(-125.8, 49.5)
+    fixed = make_valid(park)
+    assert fixed.geom_type == "GeometryCollection" and any(p.geom_type == "MultiPolygon" for p in fixed.geoms)
+    (tmp_path / "park.geojsonl").write_bytes(
+        _line("park", park, {"area_id": "S", "name": "Strathcona Park", "kind": "provincial"}, 6))
+    assert E.export_area_labels(tmp_path)["park_label"] >= 1
+    first = min(_read(tmp_path / "park_label.geojsonl"), key=lambda f: f["tippecanoe"]["minzoom"])
+    assert first["properties"] == {"name": "Strathcona Park", "kind": "provincial"}
+    assert fixed.contains(shape(first["geometry"]))
+
+
+def test_a_named_area_with_no_place_for_its_name_stops_the_export(tmp_path):
+    from shapely.geometry import Polygon
+    flat = Polygon([(-125.8, 49.5), (-125.4, 49.5), (-125.6, 49.5)])
+    (tmp_path / "park.geojsonl").write_bytes(_line("park", flat, {"area_id": "F", "name": "Flat Park", "kind": "provincial"}, 6))
+    with pytest.raises(ValueError, match=r"1 named area\(s\) have no point to write the name at, .*: Flat Park \(park\)"):
+        E.export_area_labels(tmp_path)

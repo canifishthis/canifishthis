@@ -101,7 +101,7 @@ const look = () => {
       `${k}${screen.getByRole("tab", { name: k }).getAttribute("aria-selected") === "true" ? "*" : ""}`).join(" ")
     : "no bar";
   const title = screen.queryByText("Chilliwack River") ? "Chilliwack River" : "no title";
-  const body = regsShown() ? "regs page" : shownMap() ? "the map" : panel();
+  const body = regsShown() ? "regs page" : shownMap() ? "the map" : screen.queryByTestId("water-map-no-place") ? "no place for a map" : panel();   // (T2005) no release here: no part to frame
   return `${back} | ${views} | ${title} | ${body} | ${bar}`;
 };
 
@@ -182,7 +182,7 @@ describe("one water screen, whichever map you tapped", () => {
       "Conditions | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
       `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
       "Conditions | Rules · Conditions · Facts* · Map | Chilliwack River | no panel | no bar",
-      "Conditions | Rules · Conditions · Facts · Map* | Chilliwack River | the map | no bar",
+      "Conditions | Rules · Conditions · Facts · Map* | Chilliwack River | no place for a map | no bar",
       // back from any view leaves the water: the Conditions map, as it was
       "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
     ]);
@@ -405,16 +405,16 @@ describe("THE PARTS LIST IN THE MAP VIEW (T150, owner 2026-10-23: \"dont we want
       ["Hide the list of parts", "true", "Parts of this water",
         gc.parts.map((_, k) => [partRowAria(gc, k), String(k === 0)])]]);
     // the pick: part 3 of the list (a rule set of its own: the Regulations view names it by its own ends) — the map's
-    // bar says so, the list closes, and the Regulations view reads that part
+    // bar says so, the list stays open on that row (T1833), and the Regulations view reads that part
     const name2 = within(screen.getByTestId("water-map-parts-list")).getAllByRole("radio")[2]!.getAttribute("aria-label")!.split(", part ")[0];
     fireEvent.click(screen.getByTestId("water-map-part-2"));
     await waitFor(() => expect(screen.getByTestId("water-place").textContent).toBe(placeLine(partName(gc, 2))), { timeout: 20_000 });
-    const after = [screen.getByTestId("water-place").textContent, screen.queryByTestId("water-map-parts-list"),
+    const after = [screen.getByTestId("water-place").textContent, rows().map(([, on]) => on),
                    toggle().getAttribute("aria-label")];
     fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
     // (T369) load-proof: the place label itself is waited for (the page may hold its spinner a moment after the tab)
     await waitFor(() => expect(screen.getByTestId("regs-place")).toBeTruthy(), { timeout: 20_000 });
     expect([...after, screen.getByTestId("regs-place").getAttribute("aria-label")])
-      .toEqual([placeLine(name2!), null, `Show all ${gc.parts.length} parts`, expect.stringContaining(name2!.split(" → ")[0]!)]);
+      .toEqual([placeLine(name2!), gc.parts.map((_, k) => String(k === 2)), "Hide the list of parts", expect.stringContaining(name2!.split(" → ")[0]!)]);
   }, 60_000);
 });

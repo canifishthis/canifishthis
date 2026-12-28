@@ -12,10 +12,12 @@ import { OP_WORDS } from "./extentWords.ts";   // a runtime import: node runs th
 export type DfoCall = "keep" | "change" | "unsure" | "wrong";
 export type DfoEffect = "keep" | "replace" | "add";
 
-/** one piece as compared: its op, its cuts in order, the SET of waters it holds on, its area and tributary call */
+/** one piece as compared: its op, its cuts in order, the SET of waters it holds on, its area and tributary call, and for
+ *  a "rest of" its stretch and the SET of places it leaves out (null: every other live one) */
 const pieceKey = (f: ExtentFix) => JSON.stringify([f.op, f.points.map((p) => [p.kind, p.split_id ?? null, p.name ?? null,
   p.item_id ?? null, p.coord ?? null]), [...f.items].sort(), f.area ?? null, f.tributaries ?? null,
-  f.tributaries_only ?? null, f.tributary_excludes ? [...f.tributary_excludes].sort() : null]);
+  f.tributaries_only ?? null, f.tributary_excludes ? [...f.tributary_excludes].sort() : null,
+  f.bounds ?? null, f.siblings ? [...f.siblings].sort() : null]);
 
 /* (owner 2026-11-15, Bella Coola: "this one should be tributaries only?", "make sure this excludes atnarko") THE PLACE'S
    TRIBUTARY CALL IN PLAIN CONTROLS: one of four, and the tributaries it does not take. One call for the whole place
@@ -105,7 +107,18 @@ export function dropPiece(fixes: ExtentFix[], i: number): ExtentFix[] {
  *  changed) */
 export function addPiece(fixes: ExtentFix[], call: boolean | null): ExtentFix[] {
   return [...fixes, { scope: "entry", op: "downstream_of", points: [], items: [],
-                      tributaries: fixes.length ? fixes[0].tributaries ?? null : call }];
+                      ...(fixes.length ? tribCallOf(fixes[0]) : { tributaries: call }) }];
+}
+/** a piece's whole tributary call, for another piece of the same place: the walk, "tributaries only", the excepted ones */
+const tribCallOf = (f: ExtentFix): Pick<ExtentFix, "tributaries" | "tributaries_only" | "tributary_excludes"> => ({
+  tributaries: f.tributaries ?? null,
+  ...(f.tributaries_only != null ? { tributaries_only: f.tributaries_only } : {}),
+  ...(f.tributary_excludes != null ? { tributary_excludes: f.tributary_excludes } : {}) });
+/** TWO NEW CUTS off one reference ("100 m up and down of the weir"): the first piece between them, on the waters and
+ *  the whole tributary call it already holds */
+export function betweenCuts(fixes: ExtentFix[], refs: string[]): ExtentFix[] {
+  return withPiece(fixes, 0, { scope: "entry", op: "between", points: refs.map((r) => ({ kind: "new", split_id: r })),
+                               items: fixes[0]?.items ?? [], ...(fixes.length ? tribCallOf(fixes[0]) : { tributaries: null }) });
 }
 /** what a piece's "preview on map" resolves: the piece alone when it is the only one, else the place's UNION with it */
 export function previewOf(fixes: ExtentFix[], i: number, f: ExtentFix): ExtentFix | ExtentFix[] {
@@ -122,7 +135,8 @@ const pointSet = (p: FixPoint | undefined) => !!p && (p.kind === "split" || p.ki
  *  a piece is never saved half made (the server refuses one too, `marks.ExtentFix`). */
 export function incompletePieces(fixes: ExtentFix[], opPoints: Record<string, number>): string[] {
   return fixes.flatMap((f, i) => {
-    const want = opPoints[f.op];
+    // a "rest of" takes the points of its own stretch (T761)
+    const want = opPoints[f.op === "rest" && f.bounds ? f.bounds : f.op];
     const what = `piece ${i + 1} (${OP_WORDS[f.op] ?? f.op})`;
     if (want === undefined) return [`${what}: not an op the server knows`];
     const set = Array.from({ length: want }, (_x, j) => f.points[j]).filter(pointSet).length;

@@ -9,6 +9,8 @@ export const SPOT_DAY_WORDS = {
   tapWhy: "Tap a day to see why.",
   /** the best day's mark */
   best: "Best",
+  /** (T2035) the mark on a day the spot's water is closed to all fishing, in place of "Best" and of the day's word */
+  closed: "Closed",
   /** a day's spoken tile: "Fri 11 Dec, Good, 4.2 of 5, best day" */
   rowLabel: (day: string, word: string | null, score: string, best: boolean) =>
     `${day}, ${word ?? "no score"}, ${score}${best ? ", best day" : ""}`,
@@ -33,9 +35,9 @@ export function factorRow(line: string): { readonly label: string; readonly valu
   return at < 0 ? { label: line, value: "" } : { label: line.slice(0, at), value: line.slice(at + 2) };
 }
 
-/** Which way a factor's value goes, for its arrow: "32 points higher" up, "4 hPa lower" down, "the same" level. */
+/** Which way a factor's value goes, for its arrow: "More water for the time of year than on your visit" up, "4 hPa lower" down, "the same" level. */
 export function factorTrend(value: string): "up" | "down" | "same" {
-  if (/\b(higher|wetter|cloudier|warmer|windier|more)\b/.test(value)) return "up";
-  if (/\b(lower|drier|clearer|cooler|calmer|less)\b/.test(value)) return "down";
+  if (/\b(higher|wetter|warmer|windier|more)\b/i.test(value)) return "up";
+  if (/\b(lower|drier|cooler|calmer|less)\b/i.test(value)) return "down";
   return "same";
 }

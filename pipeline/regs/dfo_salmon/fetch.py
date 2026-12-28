@@ -347,7 +347,7 @@ def fetch_all(
         try:
             snap = fetch_region(region, cache_dir=cache_dir, force=force)
         except FetchError as exc:
-            logger.error("region %d FAILED: %s", region, exc)
+            logger.error("region %s FAILED: %s", region, exc)
             continue
         flag = "changed" if snap.changed else "same"
         logger.info(

@@ -30,10 +30,12 @@ const DRAWINGS: Record<string, string> = {
   "packages/ui-native/src/Hydrograph.tsx": "the flow chart",
   "packages/ui-native/src/DonorMap.tsx": "the route illustration under an estimate (gauges, reaches, the water)",
   "packages/ui-native/src/Chrome.tsx": "the Conditions legend's ramp: the flow standing gradient (data, not a glyph)",
+  "packages/ui-native/src/InkMark.tsx": "(T2060) today's line on a season bar and a gauge's mark on the flow bar",
   "packages/ui-native/src/ConditionsPanel.tsx": "a forecast run's days as a small line, its peak marked (T52: data)",
   "packages/ui-native/src/regs/YearStrip.tsx": "the regs year bar (open / closed spans, a hatch)",
   "packages/ui-native/src/regs/TroutYearBar.tsx": "(T810 O) the trout table's year bar (keep / release / closed runs, YearStrip's patterns)",
   "packages/ui-native/src/regs/KeepBlocks.tsx": "a fish's silhouette where it has no picture",
+  "packages/ui-native/src/info/StockedFish.tsx": "(T200) how big the fish were when a lake was stocked: the fish drawn bigger or smaller",
   "packages/ui-native/src/SyncRing.tsx": "(T231) how much of an update has downloaded, round the sync glyph",
 };
 

@@ -38,6 +38,7 @@ async function list(kind) {
       .filter((s) => Date.parse(s.attributes?.createdDate ?? 0) >= since);
   } catch (e) {
     console.error(`testflight-feedback: ${kind}: ${e.message}`);
+    process.exitCode = 1;   // (T1699) a list not read is a failed run: the report marks the source unread and asks these days again
     return [];
   }
 }

@@ -86,7 +86,7 @@ def section_prepare(scope, ctx):
         unless = unless_opened_here({st.rule_ids[r]: fs for r, fs in closing.items()}, words, sup)
         if unless:
             v["unless_opened"] = sorted(ctx.rule_index[r] for r in unless)
-        got = inherited_here(ctx, k, rd.ix, walked, ctx.B.sets[scope.set_id])
+        got = inherited_here(ctx, k, rd.ix, walked, ctx.B.sets[scope.set_id], scope.steelhead_rules)
         if got:
             v["inherited"] = got
         by_reading.append(v)
@@ -102,13 +102,15 @@ def section_prepare(scope, ctx):
     return [ix[r] for r in slots(st, k)], values
 
 
-def inherited_here(ctx, k: int, reading: int, walked: set, bound=None) -> List[dict]:
+def inherited_here(ctx, k: int, reading: int, walked: set, bound=None, steelhead_rules: bool = True) -> List[dict]:
     """RULINGS P12: the lifts the tributary walk carries here that THIS reading relies on — every rule
     the stored verdicts (origin none, every fish asked) say a walked rule `lifted` — each said by
     `inherited_line`: [{says, by, lifts, caution}] (rules by export index), in export order. A quota lifted
     (a T3a lift) is left to the card, which names it. RULINGS T15: `caution` where a
     NEARER water row binding this stream prints no such exemption (`nearer.silent_nearer`) — the lift still
-    holds; the caution names both rows (`inherited_caution`), else None."""
+    holds; the caution names both rows (`inherited_caution`), else None. (T1658) A day another closure holds is no
+    "Open" day: the line leaves it out, and is dropped where none is left (`shut_days`). (T1783) Nor does a line say "may be
+    kept" of a fish on a day it is closed or must be released (`no_keep_days`)."""
     if not walked:
         return []
     from pipeline.deliver import types as TY
@@ -123,12 +125,68 @@ def inherited_here(ctx, k: int, reading: int, walked: set, bound=None) -> List[d
                 got.setdefault(L, set()).add(st.rule_ids[r])
     out = []
     ix = ctx.rule_index
+    shut, no_keep = (shut_days(st, k), no_keep_days(st, k, ctx.by_id, steelhead_rules)) if got else (None, None)
     for L in sorted(got, key=ix.__getitem__):
         ts = sorted(got[L], key=ix.__getitem__)
-        out.append({"says": inherited_line(L, ts, {"rules": ctx.by_id}), "by": ix[L],
+        says = inherited_line(L, ts, {"rules": ctx.by_id}, shut, no_keep)
+        if says is None:
+            continue
+        out.append({"says": says, "by": ix[L],
                     "lifts": [ix[t] for t in ts],
                     "caution": inherited_caution(ctx.B, bound, L) if bound is not None else None})
     return out
+
+
+def shut_days(st, k: int):
+    """(T1658) `shut(species)` of a rule key: the days (1..366) the stored verdicts close the water on, at every moment of
+    the day — for any one of the fish named, or ([]) for every game fish (`Reading.closed`, the page's own status).
+    Asked of the verdicts, so a line can never say "Open" on a day the page's bar and status say closed."""
+    from pipeline.deliver.answers.common import expand
+    from pipeline.deliver.calendar import per_day
+    from pipeline.deliver.verdicts import project
+    moments = [per_day(st.runs(k, m)) for m in range(len(st.moments(k)))]
+    whole = {rd.ix for rd in st.readings(k) if rd.closed}
+    closed: Dict[int, set] = {}
+
+    def fish_closed(r: int) -> set:
+        if r not in closed:
+            by = project.closing(lambda f: st.rows(st.verdict_id(k, r, f, "none")), st.grade)
+            closed[r] = {f for fs in by.values() for f in fs}
+        return closed[r]
+
+    def shut(species: List[str]) -> set:
+        fish = set(expand(species))
+        return {d for d, rs in enumerate(zip(*moments), start=1)
+                if all(r in whole or fish & fish_closed(r) for r in rs)}
+    return shut
+
+
+def no_keep_days(st, k: int, by_id: Dict[str, dict], steelhead_rules: bool = True):
+    """(T1783) `no_keep(fish)` of a rule key: the days (1..366) the stored verdicts let nobody keep this fish, at every
+    moment of the day and of either origin — a gate speaks for it, a closure or a release (`rows.eval_sp`: a gate
+    governs before any number). None for steelhead where no steelhead rule applies: the page's fish list has none there. A
+    fish that must be released by its size only is not asked here: `inherited_check` holds the finished lines against
+    the fish list."""
+    from pipeline.deliver.answers.display.rule import kind_of
+    from pipeline.deliver.bundle import read
+    from pipeline.deliver.calendar import per_day
+    from pipeline.deliver.verdicts.project import SPEAKS
+    moments = [per_day(st.runs(k, m)) for m in range(len(st.moments(k)))]
+    seen: Dict[tuple, bool] = {}
+
+    def none_kept(r: int, fish: str) -> bool:
+        if (r, fish) not in seen:
+            seen[(r, fish)] = all(
+                any(row[1] == SPEAKS and kind_of(x) == "gate" and x.get("origin") in (None, o)
+                    for row in st.rows(st.verdict_id(k, r, fish, o)) for x in (by_id[st.rule_ids[row[0]]],))
+                for o in read.ASKABLE_ORIGINS)
+        return seen[(r, fish)]
+
+    def no_keep(fish: str) -> Optional[set]:
+        if fish == "ST" and not steelhead_rules:
+            return None
+        return {d for d, rs in enumerate(zip(*moments), start=1) if all(none_kept(r, fish) for r in rs)}
+    return no_keep
 
 
 def inherited_caution(B, bound, lifter: str) -> Optional[str]:
@@ -137,7 +195,7 @@ def inherited_caution(B, bound, lifter: str) -> Optional[str]:
     stream, prints no such exemption; the Duncan River’s is applied here because its row covers all its
     tributaries." (Glenn Creek); the stream's own row: "Wilkie Creek’s own row prints no such exemption; …".
     None where every nearer row prints it too."""
-    from pipeline.deliver.answers.common import the_name
+    from pipeline.deliver.answers.common import poss, the_name
     from pipeline.deliver.bundle import nearer as NR, read
     silent = NR.silent_nearer(bound, B.rules, read._nearer_of(B.path), lifter)
     if not silent:
@@ -150,8 +208,6 @@ def inherited_caution(B, bound, lifter: str) -> Optional[str]:
             n = " ".join(w[:1].upper() + w[1:] for w in n.lower().split())
         return the_name(n)
 
-    def poss(n: str) -> str:
-        return f"{n}’" if n.endswith("s") else f"{n}’s"
     owner = nm(lifter.split("::", 1)[0])
     rows = [f"{poss(nm(e))} {'own ' if how == 'own_row' else ''}row" for e, how in silent]
     near = join(rows)

@@ -4,7 +4,7 @@
  *
  *   - BODY: a pinch zooms; a tap reads a value (the bar jumps there); a double-tap shows the whole chart; touch and HOLD,
  *     then drag, scrubs the bar under the finger; a quick one-finger drag is NOT claimed, so the page scrolls.
- *   - HANDLE (on the bar): a drag scrubs the date. Its keys / screen-reader actions step it (`step`).
+ *   - HANDLE (on the bar): a drag scrubs the date. Its keys / screen-reader actions step it (the chart's own `step`).
  *   - AXIS STRIP (under the chart, shown while zoomed): a drag pans along the window.
  *
  * The recognisers are react-native-gesture-handler's on both targets; the browser's `touch-action` rides in each config
@@ -23,8 +23,6 @@ const OWN_WEB = { touchAction: "none" } as const;
 
 /** how long a finger rests before a drag on the body scrubs instead of scrolling (ms) */
 const HOLD_MS = 350;
-/** the plot's width divided by this is one keyboard / screen-reader step of the bar */
-const STEPS_ACROSS = 40;
 
 export function useChartGestures(view: ChartActions, plotX: number, plotWidth: number) {
   // The latest actions, read at event time: the gestures are rebuilt per state, not per render.
@@ -77,8 +75,5 @@ export function useChartGestures(view: ChartActions, plotX: number, plotWidth: n
   }, []);
   const axis = usePanGesture(axisConfig);
 
-  /** one step of the bar, left (-1) or right (1): the keyboard's arrows and a screen reader's increment / decrement */
-  const step = useMemo(() => (dir: -1 | 1) => live.current.probeAt(clamp(readX() + dir * (plotWidth / STEPS_ACROSS))),
-                       [plotX, plotWidth]);
-  return { body, handle, axis, step };
+  return { body, handle, axis };
 }

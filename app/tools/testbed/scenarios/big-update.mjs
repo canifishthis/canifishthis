@@ -75,10 +75,11 @@ export const bigUpdate = {
       await ctx.waitText(/Update the app to get new regulations/, 20_000);
       return logStatus(ctx).split('\n').find((l) => /Release/.test(l));
     });
-    await ctx.step('More says "Update the app to get new regulations"', async () => {
+    // (T1698) More says the bell's sentence (core APP_UPDATE_WORDS: with the store's offer, without it, or before it answered)
+    await ctx.step('More says that new data needs a newer app', async () => {
       await toMap(ctx);
       ctx.flow('tab', { TAB: 'More' });
-      return ctx.waitText(/Update the app to get new regulations/, 10_000);
+      return ctx.waitText(/New data needs (the latest|a newer) app\./, 10_000);
     });
     await ctx.step('a corrupt release → sha-mismatch, the set in use kept', async () => {
       ctx.updates('corrupt');

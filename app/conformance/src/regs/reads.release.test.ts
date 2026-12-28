@@ -97,7 +97,7 @@ describe.skipIf(!LIVE)(`T04 reads on the live release (${LIVE ?? "absent"})`, ()
     const r = await st.rows(VA, V515);
     expect(r.spp).toEqual(["RB", "CT", "LMB", "SMB", "BCB", "CRA", "KO", "LW", "MW", "WSG", "ST", "GB", "DV", "LT", "EB"]);
     expect(r.steelhead_line).toBe("known_with_rules");
-    expect(r.rows.map((x) => x.kind)).toEqual(["keep", "release", "keep", "keep", "keep", "release", "keep", "closed"]);
+    expect(r.rows.map((x) => x.kind)).toEqual(["keep", "release", "keep", "keep", "keep", "release", "closed", "closed"]);   // crayfish: closed on a fly-only day (T1751)
     expect({ pool: r.rows[0]!.pool, daily: r.rows[0]!.daily }).toEqual({ pool: rix("z2:daily_quotas::trout_char_quota.r1"), daily: 2 });
     const lmb = r.fish.LMB!.hatchery!;
     expect({ status: lmb.status, daily: lmb.daily, win: lmb.win })
@@ -109,7 +109,7 @@ describe.skipIf(!LIVE)(`T04 reads on the live release (${LIVE ?? "absent"})`, ()
       [["keep", 151], ["closed", 30], ["keep", 184]], [["release", 151], ["closed", 30], ["release", 184]],
       [["keep", 151], ["closed", 30], ["keep", 184]], [["keep", 151], ["closed", 30], ["keep", 184]],
       [["keep", 151], ["closed", 30], ["keep", 184]], [["release", 151], ["closed", 30], ["release", 184]],
-      [["keep", 151], ["closed", 30], ["keep", 184]], [["none", 365]]]);
+      [["keep", 120], ["closed", 61], ["keep", 184]], [["none", 365]]]);   // the crayfish: closed in the fly-only May too
   });
 
   it("8. ladder(vedder_515's frame): wire verdicts, fish codes from statics.fish", async () => {
@@ -190,8 +190,9 @@ describe.skipIf(!LIVE)(`T04 reads on the live release (${LIVE ?? "absent"})`, ()
     const states = Object.entries(T.states);
     const cut0100 = ["x16p1_1010", "x16p2_1010"].filter((s) => s in T.gone).length;
     expect([0, 2]).toContain(cut0100);
-    const cut0120 = "x27p2_1010" in T.gone;
-    expect([states.length, Object.keys(T.gone).length]).toEqual(cut0120 ? [115, 17] : cut0100 ? [116, 16] : [118, 14]);   // (T278) x15p3 + x37p1 tidal now (taps.json `tidal`): the tidal cuts took their whole parts   // (T228) x37p0 gone
+    // (T1493, the 1.1.0 re-cut) one more GONE, x16p0_1010 (Strathcona Dam stands where Upper Campbell Lake ends, T1800)
+    const cut0120 = "x27p2_1010" in T.gone, cut110 = "x16p0_1010" in T.gone;
+    expect([states.length, Object.keys(T.gone).length]).toEqual(cut110 ? [114, 18] : cut0120 ? [115, 17] : cut0100 ? [116, 16] : [118, 14]);   // (T278) x15p3 + x37p1 tidal now (taps.json `tidal`): the tidal cuts took their whole parts   // (T228) x37p0 gone
     const bad: string[] = [];
     for (const [id, t] of states) {
       const k = await st.akey(t.akey), part = (await st.parts(t.item_ord))[t.partIx]!;

@@ -18,22 +18,26 @@
 //                  stations; a run without it draws cards without the band and says so (an event).
 import { changeShort, runOffered, type SourceChange } from "../../../../../packages/core/src/change";
 import { CONDITIONS_WORDS } from "../../../../../packages/core/src/conditions";
+import { PERCENTILE_KNOTS } from "../../../../../packages/core/src/gauge-policy.generated";
 import { localDate, localStamp } from "../../../../../packages/core/src/day";
 import { standing } from "../../../../../packages/core/src/flow";
+import { readingHoles } from "../../../../../packages/core/src/readingHoles";
 import { freshness, MAY_BE_OLD, readingCurrent } from "../../../../../packages/core/src/freshness";
 import { figure, figureIn, standingLong } from "../../../../../packages/core/src/standing";
+import { ICE_LINE } from "../../../../../packages/core/src/ice";
 import { byWeekdays, forecastDueBy, STALE_AFTER } from "../../../../../packages/core/src/staleness";
-import { ATTRIBUTION } from "../forecast";
-import { bandFor, PCTILES } from "../publish";
+import { ATTRIBUTION, onBcClock } from "../forecast";
+import { bandFor } from "../publish";
 import type { FeedEvent } from "../../events";
 import type { Fetch, Store } from "../../io";
 import { pool } from "../py";
 import { StationShards } from "../shards";
 import { Canvas, fillBand, fit, hex, measure, png, stroke, text, wrap, type Pt, type Rgb } from "./raster";
+import type { FaceKey } from "./glyphs.generated";
 
 export const CARD_W = 1200, CARD_H = 630;
 /** bumped when the drawing changes without its inputs changing (every card is redrawn once) */
-export const CARD_REV = 4;
+export const CARD_REV = 6;
 export const CARDS_PREFIX = "feeds/cards/";
 export const MISSING_PREFIX = "private/cards-missing/";
 export const CARD_STATE = "private/feeds/cards/state.json";
@@ -53,7 +57,7 @@ export interface CardStation {
   station: string;
   /** when the feed wrote this file: the age of OUR copy, which is what the app judges a reading's staleness by (T622 G7) */
   fetchedAt?: string | null;
-  now?: { discharge: number | null; level: number | null; at: string | null; percentile: number | null; parameter?: "discharge" | "level" } | null;
+  now?: { discharge: number | null; level: number | null; at: string | null; percentile: number | null; parameter?: "discharge" | "level"; ice?: true } | null;
   recent?: Row[];
   daily?: Row[];
   forecasts?: Record<string, { model?: string; issuedAt?: string; horizonDays?: number; series?: Series | null }> | null;
@@ -82,6 +86,8 @@ export interface CardModel {
   stale: boolean;
   /** [epoch ms, value], the last 7 days */
   week: [number, number][];
+  /** (T2003) the index of the first reading in `week`: daily averages stand before it */
+  weekReadings: number;
   /** the run drawn: the station's own first model with a current run (T347 working-day line, `dueBy`) */
   forecast: { model: string; issuedAt: string; issued: string; dueBy: number; points: [number, number][] } | null;
   /** (T908, T1039) EVERY run the app offers in the card's quantity (core `runOffered`; old ones too, judged by `dueBy` where
@@ -97,7 +103,7 @@ export interface CardModel {
   normal: [number, number, number, number, number, number][] | null;
 }
 
-/** a station's climatology envelope (clim.json `stations[<station>]`): 73 pentads x PCTILES a parameter */
+/** a station's climatology envelope (clim.json `stations[<station>]`): 73 pentads x PERCENTILE_KNOTS a parameter */
 export type Bands = Record<string, Record<string, Array<number | null>> | undefined>;
 
 /** "Wed" within six days, "Nov 14" beyond is gone with the series-reading words: the forecast is worded by core's `changeShort` (T622 G9) */
@@ -108,7 +114,7 @@ export function normalRange(bands: Record<string, Array<number | null>> | undefi
   const out: NonNullable<CardModel["normal"]> = [];
   for (let t = t0; ; t += DAY) {
     const at = Math.min(t, t1), b = bandFor(bands, at);
-    if (b && b.length >= PCTILES.length && b.every((x) => typeof x === "number")) out.push([at, b[0]!, b[1]!, b[2]!, b[3]!, b[4]!]);
+    if (b && b.length >= PERCENTILE_KNOTS.length && b.every((x) => typeof x === "number")) out.push([at, b[0]!, b[1]!, b[2]!, b[3]!, b[4]!]);
     if (at >= t1) break;
   }
   return out.length >= 2 ? out : null;
@@ -129,6 +135,7 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
   const t = nowRow?.at ? Date.parse(nowRow.at) : NaN;
   const copyAt = f?.fetchedAt ? Date.parse(f.fetchedAt) : null;
   const week: [number, number][] = [];
+  let weekReadings = 0;
   if (parameter) {
     const recent = (f?.recent ?? []).map((r) => [Date.parse(r[0]), r[col]] as const).filter((r): r is readonly [number, number] => Number.isFinite(r[0]) && typeof r[1] === "number");
     const first = recent.length ? recent[0]![0] : Infinity;
@@ -136,6 +143,7 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
       const d = Date.parse(`${r[0]}T12:00:00-08:00`), x = r[col];
       if (Number.isFinite(d) && typeof x === "number" && d < first && d >= now - WEEK) week.push([d, x]);
     }
+    weekReadings = week.length;
     for (const r of recent) if (r[0] >= now - WEEK && r[0] <= now) week.push([r[0], r[1]]);
   }
   let forecast: CardModel["forecast"] = null, forecastOld: CardModel["forecastOld"] = null;
@@ -149,8 +157,8 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
       // (T1039, owner 2026-11-23) THE PAGE'S RUNS ARE THE ONES THE APP OFFERS (core `runOffered`): in the card's quantity, old
       // or not (a run past its working-day line is offered and said "likely out of date" by its `dueBy`, as the app says it)
       if (!run || !s?.at || !runOffered(s, parameter)) continue;
-      // the Centre's stamps are its own clock, a fixed UTC−8 (core staleness.ts CENTRE_OFFSET_MS)
-      const issued = run.issuedAt ? Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(run.issuedAt) ? run.issuedAt : `${run.issuedAt}-08:00`) : NaN;
+      // (T1854) B.C.'s own clock: the feed writes the zone, a file from before that has none
+      const issued = run.issuedAt ? Date.parse(onBcClock(run.issuedAt)!) : NaN;
       if (!Number.isFinite(issued)) continue;
       const mid = parameter === "level" ? s.level_mid : s.mid;
       // the whole run from the last measured point on (T1039: never cut at 10 days; ELF runs 30 to 60)
@@ -178,12 +186,12 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
     value: v === null ? null : `${figureIn(v, parameter ?? "discharge")} ${parameter === "level" ? "m" : "m³/s"}`,
     // the app's own line for a reading's standing (G28: the same words for "no record" too)
     // (T550) a reading past core's age line (`readingCurrent`) is not today's: no standing, the card's age line says when
-    standing: v === null || !readingCurrent(nowRow?.at, now) ? null : standingLong(nowRow?.percentile ?? null, nowRow?.percentile == null ? null : standing(nowRow.percentile)),
+    standing: v === null || !readingCurrent(nowRow?.at, now) ? null : nowRow?.ice ? ICE_LINE : standingLong(nowRow?.percentile ?? null, nowRow?.percentile == null ? null : standing(nowRow.percentile)),
     atMs: Number.isFinite(t) ? t : null,
     at: Number.isFinite(t) ? pacific(t) : null,
     fetchedAt: copyAt === null ? null : new Date(copyAt).toISOString(),
     stale: !Number.isFinite(t) || freshness(copyAt, now).state !== "live",
-    week, forecast, forecasts, forecastOld,
+    week, weekReadings, forecast, forecasts, forecastOld,
     percentile: v === null || !readingCurrent(nowRow?.at, now) ? null : (nowRow?.percentile ?? null),
     change: forecast && f?.change ? changeShort(f.change, localDate(now)) : null,
     normal: parameter && clim ? normalRange(clim[parameter], now - WEEK, Math.max(now, last)) : null,
@@ -203,7 +211,59 @@ export function niceTicks(lo: number, hi: number, n: number): number[] {
   return out;
 }
 
+/**
+ * (T2080, isbug-share-zero-1: "The scale of a flow never goes below 0, and it stays close to the reading") THE LOWEST AND HIGHEST VALUE OF THE
+ * PLOT, with a little room. A flow that did not change gets a tenth of itself each way (0 to 0.1 for a dry creek), a level a metre. Only a
+ * gauge whose own readings are below 0 (the tide turns the river) has a scale below 0.
+ */
+export function rangeOf(vals: number[], parameter: CardModel["parameter"]): [number, number] {
+  const least = Math.min(...vals), most = Math.max(...vals), flow = parameter === "discharge";
+  let lo = least, hi = most;
+  if (hi - lo < 1e-9) { const room = flow ? Math.abs(least) * 0.1 || 0.1 : 1; lo -= room; hi += room; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  return [flow && least >= 0 ? Math.max(0, lo) : lo, hi];
+}
+
+/** a scale's number as long as "0.0006" still leaves the words beside it their room */
+const SHORT = 6;
+/**
+ * (T2051, Dawson 2026-12-26, isbug-share-scale-1: "Each line of the scale has its own number") THE SCALE'S LINES AND NUMBERS, with the decimals
+ * its step needs: `figure` rounds a reading, and wrote 0.003, 0.0035 and 0.004 as "0.003", "0.004", "0.004". Two lines where three have long numbers.
+ */
+export function scaleOf(lo: number, hi: number, most: number): [number, string][] {
+  let out: [number, string][] = [];
+  for (let n = most; n >= 2; n--) {
+    const at = niceTicks(lo, hi, n), step = at.length > 1 ? at[1]! - at[0]! : hi - lo;
+    let d = 0;
+    while (d < 9 && at.some((v) => Math.abs(Number(v.toFixed(d)) - v) > step / 1000)) d++;
+    out = at.map((v) => [v, String(Number(v.toFixed(d))).includes("e") ? v.toFixed(d) : String(Number(v.toFixed(d)))]);
+    if (out.every(([, w]) => w.length <= SHORT)) break;
+  }
+  return out;
+}
+
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * t)) as unknown as Rgb;
+
+/** (T2003) the week's line, as runs of indexes into `week`: each ends where the app's own chart breaks (`readingHoles`); every reading is in one */
+export function weekRuns(m: Pick<CardModel, "week" | "weekReadings">): number[][] {
+  const hole = readingHoles(m.week.map((p) => p[0]), m.week.map((p) => p[1]), m.weekReadings);
+  const runs: number[][] = [];
+  for (let i = 0; i < m.week.length; i++) {
+    if (i === 0 || hole(i - 1, i)) runs.push([i]); else runs[runs.length - 1]!.push(i);
+  }
+  return runs;
+}
+
+const UNIT_GAP = 12;
+/**
+ * (T2028) A READING IS NEVER CUT: whole in the big figures where it fits; else its number in them with the unit beside it in the text's size ("0.0006 m³/s",
+ * "12345 m³/s"); a longer number is written whole in the title's face. The big face holds figures and units only: it has no "…" to cut with.
+ */
+export function valueFaces(value: string, max: number): [FaceKey, string][] {
+  if (measure("big", value) <= max) return [["big", value]];
+  const [number, unit] = value.split(" ") as [string, string];
+  return measure("big", number) + UNIT_GAP + measure("body", unit) <= max ? [["big", number], ["body", unit]] : [["title", value]];
+}
 
 /** the card as a PNG (1200 x 630, indexed colour); `missing` = characters no face holds (drawn as "?") */
 export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing: string[] }> {
@@ -217,41 +277,46 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   for (const [i, l] of title.entries()) await text(cv, "title", l, L, 138 + i * 64, ink);
   const top = 138 + (title.length - 1) * 64 + 40;
   // left: the reading
-  const colW = 490;
+  const GUT = 612, cy0 = top + 62, cy1 = CARD_H - 112;
+  const vals = [...m.week.map((p) => p[1]), ...(m.forecast?.points.map((p) => p[1]) ?? [])];
+  // the scale is the readings and the forecast alone, so the line uses the plot's height; the normal range is cut at its edges
+  const [lo, hi] = rangeOf(vals, m.parameter);
+  // a few ticks only: two or three round figures, each on a faint line, labelled in full ink
+  const scale = vals.length >= 2 ? scaleOf(lo, hi, cy1 - cy0 >= 200 ? 3 : 2) : [];
+  // the words end before the scale's numbers begin
+  const colW = Math.min(490, GUT - Math.max(0, ...scale.map(([, w]) => measure("body", w))) - 16 - L);
   if (m.value) {
     await text(cv, "body", m.parameter === "level" ? "Water level" : "Flow", L, top + 40, soft);
-    await text(cv, "big", fit("big", m.value, colW), L, top + 140, ink);
+    let pen = L;
+    for (const [face, part] of valueFaces(m.value, colW)) pen += await text(cv, face, part, pen, top + 140, ink) + UNIT_GAP;
     let y = top + 196;
-    const st = wrap("body", m.standing ?? "", colW, 2);
-    for (const [i, l] of st.entries()) await text(cv, "body", l, L, y + i * 42, ink);
-    y += st.length * 42 + 8;
     // the reading's own time, and (core's words) that it may be out of date when OUR copy is past its time; no age that would be wrong by the time the picture is seen
     const when = wrap("small", `Observed ${m.at}${m.stale ? ` · ${MAY_BE_OLD}` : ""}`, colW, 2);
-    for (const [i, l] of when.entries()) await text(cv, "small", l, L, y + i * 34, soft);
+    // (T2051, Dawson 2026-12-26, isbug-share-cut-1: "The sentence is whole") on as many lines as it takes; in the small letters where it and its
+    // time would run into the forecast at the foot (under a name of two lines)
+    const large = wrap("body", m.standing ?? "", colW, 9), fits = y + large.length * 42 + 8 + (when.length - 1) * 34 <= CARD_H - 64;
+    const [face, step, small] = fits ? ["body", 42, 34] as const : ["small", 30, 30] as const;
+    const st = fits ? large : wrap("small", m.standing ?? "", colW, 9);
+    for (const [i, l] of st.entries()) await text(cv, face, l, L, y + i * step, ink);
+    y += st.length * step + 8;
+    for (const [i, l] of when.entries()) await text(cv, "small", l, L, y + i * small, soft);
   } else {
     await text(cv, "title", "No current reading", L, top + 110, ink);
-    await text(cv, "small", fit("small", m.at ? `Last reading ${m.at}` : "The live feed has no reading for this gauge", colW), L, top + 160, soft);
+    // (T2080, isbug-r115-since-1: "The sentence is whole") on as many lines as it takes
+    for (const [i, l] of wrap("small", m.at ? `Last reading ${m.at}` : "The live feed has no reading for this gauge", colW, 3).entries()) await text(cv, "small", l, L, top + 160 + i * 34, soft);
   }
   // right: the last 7 days, the forecast's dashes, and the normal range for each day behind them. Text here is the body face
   // in full ink: a card is shown a third of this size in Messages / Facebook (T511).
-  const GUT = 612, cx0 = GUT + 14, cx1 = R, cy0 = top + 62, cy1 = CARD_H - 112;
+  const cx0 = GUT + 14, cx1 = R;
   const now = m.now;
   const t0 = now - WEEK, t1 = m.forecast ? Math.max(now, m.forecast.points[m.forecast.points.length - 1]![0]) : now;
-  const vals = [...m.week.map((p) => p[1]), ...(m.forecast?.points.map((p) => p[1]) ?? [])];
   const nr = m.normal;
   if (vals.length >= 2) {
-    // the scale is the readings and the forecast alone, so the line uses the plot's height; the normal range is cut at its edges
-    let lo = Math.min(...vals), hi = Math.max(...vals);
-    if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
-    const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
     const x = (t: number) => cx0 + ((t - t0) / (t1 - t0 || 1)) * (cx1 - cx0);
     const y = (v: number) => cy1 - ((v - lo) / (hi - lo)) * (cy1 - cy0);
-    // a few ticks only: two or three round figures, each on a faint line, labelled in full ink
-    const ticks = niceTicks(lo, hi, cy1 - cy0 >= 200 ? 3 : 2);
-    for (const v of ticks) {
+    for (const [v, label] of scale) {
       const ty = y(v);
       cv.fill(cx0, ty, cx1 - cx0, 2, faint);
-      const label = figure(v);
       await text(cv, "body", label, GUT - measure("body", label), ty + 12, ink);
     }
     if (nr) {
@@ -266,7 +331,9 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
       const fp: Pt[] = [...(obs.length ? [obs[obs.length - 1]!] : []), ...m.forecast.points.map((p) => [x(p[0]), y(p[1])] as Pt)];
       cv.composite(stroke(cv, fp, 4, undefined, [14, 10]), soft);
     }
-    const mask = stroke(cv, obs, 5);
+    // (T2003) the hours nobody measured are left empty, by the app's chart's own rule; a reading alone between two holes is a dot
+    const mask = new Float32Array(cv.w * cv.h);
+    for (const run of weekRuns(m)) stroke(cv, run.length > 1 ? run.map((i) => obs[i]!) : [obs[run[0]!]!, obs[run[0]!]!], run.length > 1 ? 5 : 8, mask);
     if (obs.length) stroke(cv, [obs[obs.length - 1]!, obs[obs.length - 1]!], 16, mask);
     cv.composite(mask, ink);
     if (m.forecast) cv.fill(x(now), cy0, 2, cy1 - cy0, faint);
@@ -413,6 +480,9 @@ export async function runCards(o: { fetch: Fetch; feed: Store; bucket: CardBucke
   return done();
 }
 
+/** (T1650) at most this share of the listed cards failing in one run is news, more is the owner's to act on */
+export const FEW_CARDS_SHARE = 0.1;
+
 /** a missing card the site's worker answered with the site card (written by the site worker, tools/seo legacy.ts) */
 interface Missing { station: string; first: string; last: string; count: number }
 
@@ -426,6 +496,8 @@ export async function cardEvents(bucket: CardBucket, run: CardRun | null, known:
   if (run && !run.ok) out.push({ key: `card-run:${day}:${run.error}`, kind: "card", title: `Gauge share cards not drawn: ${run.error}`,
     text: `The gauge run could not draw the share cards: ${run.error}. The cards already on R2 stay, older each run; a gauge without one shows the site card.`, at });
   if (run?.failed.length) out.push({ key: `card-failed:${day}:${run.failed.map((f) => f.station).join(",")}`, kind: "card",
+    // (T1650) a few: the next run tries them again. A large share is a fault of the drawing itself
+    ...(run.failed.length <= run.listed * FEW_CARDS_SHARE ? { need: "fyi" as const } : {}),
     title: `${run.failed.length} gauge share card(s) failed to draw`, text: run.failed.map((f) => `${f.station}: ${f.error}`).join("\n"), at });
   if (run?.climate?.error) out.push({ key: `card-clim:${day}:${run.climate.error}`, kind: "card", title: `Gauge share cards drawn without the normal range: ${run.climate.error}`,
     text: `The gauge run could not read the climatology (${run.climate.error}), so this run's cards show the readings and forecast but no normal-range band.`, at });
@@ -451,7 +523,7 @@ export async function cardEvents(bucket: CardBucket, run: CardRun | null, known:
     if (state[m.station] && state[m.station]!.t > m.last) { await bucket.delete(k); continue; }   // drawn since: cleared
     const key = `card-missing:${m.station}:${m.first}`;
     if (known(key)) continue;
-    out.push({ key, kind: "card", title: `Gauge card missing: ${m.station} (the site card was shown)`,
+    out.push({ key, kind: "card", need: "fyi", title: `Gauge card missing: ${m.station} (the site card was shown)`,
       text: `/gauge/${m.station}/card.png had no card on R2 (${CARDS_PREFIX}${m.station}.png); the site's fixed card was served. ` +
             `Seen ${m.count} time(s), first ${m.first}, last ${m.last}. The gauge run draws a card for every station in the site's ${STATIONS_PATH}.`, at });
   }

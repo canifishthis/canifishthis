@@ -80,14 +80,19 @@ DELAY_S = 1.0
 
 
 def _fetch_one(station: str, timeout: float = 30.0) -> str | None:
-    """The stated water-body type, or None if the page does not carry one."""
+    """The stated water-body type, or None if the page does not carry one (or there is no page: a 404).
+
+    (T1685) Any other failure RAISES: a time-out saved as null was never asked again, and read as "ECCC does not say".
+    """
     req = urllib.request.Request(_URL.format(station),
                                  headers={"User-Agent": _UA, "Cookie": _COOKIE})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as fh:
             html = fh.read().decode("utf-8", "replace")
-    except (urllib.error.URLError, OSError, TimeoutError):
-        return None
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
     for rx in (_FIELD, _FIELD_PLAIN):
         m = rx.search(html)
         if m:
@@ -148,12 +153,18 @@ def main() -> int:
     print(f"fetching {len(want)} of {len(roster)} ({len(have)} already on disk), "
           f"{a.delay}s apart -> {a.out.name}", flush=True)
 
+    failed: list[str] = []
     for n, station in enumerate(want, 1):
-        have[station] = _fetch_one(station)
+        try:
+            have[station] = _fetch_one(station)
+            said = have[station]
+        except OSError as e:                   # URLError, a refused or cut connection, a time-out
+            failed.append(station)
+            said = f"FAILED ({e})"
         if n % 25 == 0 or n == len(want):
             _save(have, a.out)
             done = sum(1 for v in have.values() if v)
-            print(f"  {n}/{len(want)}  {station} -> {have[station]}  "
+            print(f"  {n}/{len(want)}  {station} -> {said}  "
                   f"({done} typed so far)", flush=True)
         time.sleep(a.delay)
 
@@ -161,6 +172,10 @@ def main() -> int:
     import collections
     print("done. " + ", ".join(f"{n} {k}"
                                for k, n in collections.Counter(have.values()).most_common()))
+    if failed:
+        print(f"{len(failed)} of {len(want)} requests FAILED and nothing was saved for them: {', '.join(failed[:20])}"
+              f"{', ...' if len(failed) > 20 else ''}. Run this again: it asks for them.", file=sys.stderr)
+        return 1
     return 0
 
 

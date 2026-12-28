@@ -35,10 +35,12 @@ import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 
-/** The page's lines held to the reading measure, centred; a phone: the children as they are (nothing wraps them). */
+/**
+ * The page's lines held to the reading measure, centred; a phone: the whole width. (T1630) One view at every width, plain on a phone, so a
+ * window that changes class keeps what the reader opened on the page; its testID too, by which tools/seo matches the three layouts.
+ */
 export function ReadingColumn({ layout, testID, children }: { layout: LayoutClass; testID?: string; children: React.ReactNode }) {
-  if (layout === "phone") return <>{children}</>;
-  return <View testID={testID} style={{ width: "100%", maxWidth: REGS_WIDE.measure, alignSelf: "center" }}>{children}</View>;
+  return <View testID={testID} style={layout !== "phone" ? { width: "100%", maxWidth: REGS_WIDE.measure, alignSelf: "center" } : undefined}>{children}</View>;
 }
 
 /**

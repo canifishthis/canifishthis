@@ -52,7 +52,7 @@ export async function sendDue(
   }
   // (T994 #26) the sent keys: none ONLY when no state is stored. One that cannot be read, does not parse or holds no
   // `sent` list sends NOTHING this run and says so (`error`): read as "none sent", every notice went to the owner again.
-  // publish.py's twin (notify.send_due) does the same on the shared fixture (test/fixtures/state-reads.json).
+  // the Python twin (notify.send_due, the DFO feed's) does the same on the shared fixture (test/fixtures/state-reads.json).
   let done: string[];
   try {
     const t = await o.state.get(o.stateKey);
@@ -99,7 +99,7 @@ export async function sendDue(
 /**
  * (T994 #26, review) What every feed calls: `sendDue`, and a sent-keys state that did not read THROWS after the send was
  * skipped — the run fails and says why (its feed is already written), so the owner's reminders never stop with only a
- * log line. A failed send stays a `failed` key, retried next run. publish.py / live.py call notify.py's twin.
+ * log line. A failed send stays a `failed` key, retried next run. live.py calls notify.py's twin.
  */
 export async function sendDueChecked(notices: Notice[], o: SendDueOptions): Promise<{ sent: string[]; failed: string[]; off: boolean }> {
   const r = await sendDue(notices, o);

@@ -4,7 +4,7 @@
  *   - an `ActivityIndicator` anywhere in app code;
  *   - a `FishSpinner` used outside `LoadingState.tsx` (its own files and index export aside);
  *   - (T814) a `CohoLoader` the same way, and the coho asked of `LoadingState` anywhere but the start screen
- *     (apps/mobile `App.tsx` `BootScreen`; the applying curtain went with the in-session apply, T1330): owner 2026-11-17,
+ *     (apps/mobile `loadingScreen.tsx` `BootScreen`; the applying curtain went with the in-session apply, T1330): owner 2026-11-17,
  *     the coho "will replace the loading circle on the splash page or curtain (it will still be used for all other loading)";
  *     (T888) and one place the coho is a PICTURE, not a wait (`COHO_PICTURE`): the newer-version popup on opening, owner
  *     2026-11-18, "it should give a popup with the swimming fish and the new update list" — drawn there directly, hidden
@@ -40,7 +40,7 @@ const SPINNER_HOME = new Set(["packages/ui-native/src/LoadingState.tsx", "packag
                               "packages/ui-native/src/FishSpinner.native.tsx", "packages/ui-native/src/index.ts",
                               "packages/ui-native/src/CohoLoader.web.tsx", "packages/ui-native/src/CohoLoader.native.tsx"]);
 /** (T814) the only places the coho loader stands in for the circling fish */
-const COHO_HOME = ["apps/mobile/src/App.tsx"];
+const COHO_HOME = ["apps/mobile/src/loadingScreen.tsx"];
 /** (T888) the only place the coho is a picture rather than a wait: the newer-version popup (owner 2026-11-18) */
 const COHO_PICTURE = new Set(["packages/ui-native/src/AppUpdatePopup.tsx"]);
 

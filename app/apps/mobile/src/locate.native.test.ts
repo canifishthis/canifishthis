@@ -11,7 +11,7 @@ vi.mock("expo-location", () => ({
   getForegroundPermissionsAsync: async () => ({ granted: true }),
   enableNetworkProviderAsync: () => { mocks.calls.push("enable"); return mocks.enable(); },
   getLastKnownPositionAsync: () => { mocks.calls.push("last"); return mocks.last(); },
-  getCurrentPositionAsync: () => { mocks.calls.push("current"); return mocks.current(); },
+  getCurrentPositionAsync: (o: unknown) => { mocks.calls.push("current"); return mocks.current(o); },
   watchPositionAsync: mocks.watch,
 }));
 vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove: () => {} }) } }));
@@ -37,6 +37,17 @@ describe("locate.native, the phone's Location off (T1093)", () => {
     mocks.last.mockResolvedValueOnce(fix);
     await locate!.here();
     expect(mocks.calls).toEqual(["last"]);
+  });
+  // MUTATION: drop `mayShowUserSettingsDialog` -> Android asks to turn Location on at every open
+  it("(T1813) the position calls never raise Android's own question: only a press asks, through the one call above", async () => {
+    const { locate } = await import("./locate.native");
+    mocks.current.mockClear(); mocks.watch.mockClear();
+    mocks.last.mockResolvedValueOnce(null); mocks.current.mockResolvedValueOnce(fix);
+    await locate!.here();
+    mocks.watch.mockResolvedValueOnce({ remove: () => {} });
+    locate!.watch!(() => {}, () => {})();
+    expect([mocks.current.mock.calls[0]![0], mocks.watch.mock.calls[0]![0]]).toEqual([
+      { accuracy: 4, mayShowUserSettingsDialog: false }, { accuracy: 4, mayShowUserSettingsDialog: false, timeInterval: 2_000, distanceInterval: 2 }]);
   });
   it("here(): a refused last-known or current fix is the environment's", async () => {
     const { locate } = await import("./locate.native");

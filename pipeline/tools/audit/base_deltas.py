@@ -28,9 +28,11 @@ THE CHECK, per section, day and fish — both sides are the REFERENCE READER's a
   * NO CARVE-OUT, over EVERY section (`base_sets`, `peer_problems`): sections sharing a region place, a
     management-unit set, a water kind and tidal-ness carry ONE base. The attribution above cannot see a
     base line that binds neither answer; this sees it rule by rule wherever the section's peers carry it.
-    ONE NAMED EXCEPTION (`printed_exceptions`): a base line whose own extent names a water OUTSIDE it
-    (`outside_items`, the book's printed "except <water>" in the table itself: Zone B's "Kokanee: 10 (none
-    from streams, except Peace River)", p.64, T623 F6) counts as carried on that water's sections. The
+    TWO NAMED EXCEPTIONS (`printed_exceptions`), both written on the rule itself. A base line whose own
+    extent names a water OUTSIDE it (`outside_items`, the book's printed "except <water>" in the table itself: Zone B's "Kokanee: 10 (none
+    from streams, except Peace River)", p.64, T623 F6) counts as carried on that water's sections. And a base line
+    whose extent stops at a kind of area (`outside_area_kind`: the federal steelhead law of Region 1 outside the national
+    parks, T1947) counts as carried on the sections the parks' own row binds, in its region and kinds of water. The
     carve-out is printed and stated on the rule, never silent; any other missing line is still one.
 
 `sample` draws the stratified sample the test reads (per region: water-row bound by its own place,
@@ -192,20 +194,39 @@ def base_sets(db: sqlite3.Connection, rules: dict) -> BaseGroups:
 
 def printed_exceptions(db: sqlite3.Connection, rules: dict) -> Dict[str, FrozenSet[Tuple[str, str]]]:
     """The base lines a section counts as carrying though they do not bind it: a base rule whose own
-    extent names the section's water in `outside_items` (the table's printed "except <water>"). Fills the
+    extent names the section's water in `outside_items` (the table's printed "except <water>"), or (T1947)
+    whose extent stops at a kind of area (`outside_area_kind`, the federal steelhead law outside the national
+    parks), on the sections a rule of that very area kind binds: the parks' own row says which they are. Fills the
     connection's temp table `t623_excepted` (sid, rules key) and returns {rules key: the lines}."""
     by_item: Dict[str, set] = {}
+    by_area: List[Tuple[str, dict, Tuple[str, str]]] = []            # (area kind, the extent, the base line that stops there)
     for k, x in sorted(rules.items()):
         if not is_base(x):
             continue
         for ext in x.get("extents") or []:
             for item in (ext.get("outside_items") or []) if isinstance(ext, dict) else []:
                 by_item.setdefault(item, set()).add(k)
+            if isinstance(ext, dict) and ext.get("outside_area_kind"):
+                by_area.append((ext["outside_area_kind"], ext, k))
     per_sid: Dict[int, set] = {}
     for item, ks in sorted(by_item.items()):
         for (sid,) in db.execute("SELECT x.sid FROM item i JOIN item_section x ON x.ord = i.ord WHERE i.item_id = ?",
                                  (item,)):
             per_sid.setdefault(sid, set()).update(ks)
+    for kind, ext, k in by_area:
+        inside = [q for q, x in rules.items() if x.get("extents") and all(
+            isinstance(e, dict) and e.get("op") == "within" and (
+                e.get("area_kind") == kind or str(e.get("area_id", "")).startswith(f"area:{kind}:"))
+            for e in x["extents"])]
+        region, shapes = str(ext.get("area_id", "")).removeprefix("area:region:"), ext.get("feature_types")
+        for e, r in inside:
+            for sid, place, shape in db.execute(
+                    "SELECT s.sid, p.regions, k.kind FROM ruleset q JOIN section_ruleset s ON s.set_id = q.set_id "
+                    "JOIN region_place p ON p.place = s.place JOIN rule_key k ON k.key_ix = s.key_ix "
+                    "WHERE q.entry_id = ? AND q.rule_id = ? AND q.via = 'reach'", (e, r)):
+                # only where the line would bind: its own region and its own kind of water
+                if place == region and shape in (shapes or [shape]):
+                    per_sid.setdefault(sid, set()).add(k)
     db.execute("DROP TABLE IF EXISTS temp.t623_excepted")
     db.execute("CREATE TEMP TABLE t623_excepted (sid INTEGER PRIMARY KEY, rules TEXT)")
     keys: Dict[str, FrozenSet[Tuple[str, str]]] = {}

@@ -8,8 +8,8 @@ Two sources, one shape per run (T162, owner 2026-10-24):
         (`spawning`) and to every section the run swims through on its way there from the sea (`passage`).
   dfo   Fisheries and Oceans Canada's NuSEDS spawner surveys, one record per surveyed stream, species and run: the
         share of surveyed years fish were IN THAT STREAM in each pentad. Bound to the stream's own sections by its
-        FWA watershed code (`observed`). Better than a CU's river-entry curve on the stream it was measured in, so on
-        those sections it replaces that species' `spawning` runs; the runs passing through stay.
+        FWA watershed code (`observed`). Shown beside the CU's run on the stream it was measured in, never in
+        its place (Q180: "psf is primary").
 
 A CURVE is 73 pentads (5-day steps from Jan 1 on the common year, `gauge_clim`'s axis), integers 0..100: for psf the
 run's share of the pentad scaled to its own peak (100 = the peak pentad), for dfo the percent of surveyed years the

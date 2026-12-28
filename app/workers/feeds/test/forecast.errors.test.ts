@@ -1,4 +1,4 @@
-// T552 item 4 (worker half, the twin of pipeline/gauges/feed/forecast.py `_query`): an ArcGIS answer that is broken is a
+// T552 item 4 (the summary query): an ArcGIS answer that is broken is a
 // FAILED model, never "out of season". ArcGIS answers HTTP 200 with {"error": …} and no features; read as zero rows, every
 // run of the model was dropped with no failure recorded.
 import { describe, expect, it } from "vitest";

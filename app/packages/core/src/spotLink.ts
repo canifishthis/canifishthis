@@ -18,7 +18,7 @@
  * field checked for type, range and length, text free of control and direction-changing characters. A link that fails says why as a code and the
  * reader sees one plain line (`SPOT_LINK_WORDS.bad`). The page draws text as text. An older plain form (`#lat,lng,...`) never shipped and is not read.
  */
-import { isIsoDay } from "./day";
+import { isIsoDay, localDate } from "./day";
 import { monthAbbr } from "./flow";
 import { inflateSync, deflateSync, strFromU8, strToU8 } from "fflate";
 
@@ -60,8 +60,13 @@ export type SpotLinkProblem = "empty" | "too long" | "version" | "encoding" | "s
 const ITEM = /^[a-z]{2,12}:[A-Za-z0-9_.-]{1,95}$/;
 const itemOk = (i: string): boolean => i.length <= 100 && ITEM.test(i);
 const STATION = /^[0-9A-Za-z]{3,12}$/;
+/** What a reader refuses. (T1838) Not U+200C and U+200D, which people type: the half-space of Persian and the joiner that makes a family or a
+ *  man rowing one emoji. They change no direction and hide no words. */
 // eslint-disable-next-line no-control-regex -- the point of the check
-const BAD_TEXT = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2069\uFEFF]/;
+const BAD_TEXT = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B\u200E\u200F\u2028-\u202E\u2060-\u2069\uFEFF]/;
+/** What a sender still leaves out. (T1838) The two above as well, for one more release: the app of 1.0.0 refuses a link that holds one.
+ *  In the release after 1.1.0 this goes and `clean` reads `BAD_TEXT`. */
+const NOT_SENT = new RegExp(`${BAD_TEXT.source}|[\\u200C\\u200D]`, "gu");
 
 const chars = (s: string): number => Array.from(s).length;
 const cut = (s: string, n: number): string => (chars(s) <= n ? s : `${Array.from(s).slice(0, n - 1).join("")}…`);
@@ -100,7 +105,10 @@ function isDay(s: string): boolean {
 
 /** The text of a name or note as sent: a name is one line, both trimmed; control and direction characters are dropped. */
 const clean = (s: string, oneLine: boolean): string =>
-  s.replace(new RegExp(BAD_TEXT.source, "g"), "").replace(oneLine ? /\s+/g : /[^\S\n]+/g, " ").trim();
+  s.replace(NOT_SENT, "").replace(oneLine ? /\s+/g : /[^\S\n]+/g, " ").trim();
+
+/** (T1838) A spot's name as its link carries it: what a saved name is compared by, so your own link knows your spot. */
+export const sharedName = (name: string): string => cut(clean(name, true), SPOT_LINK_LIMITS.name);
 
 const rating = (v: number | null): number | null => (v !== null && Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 
@@ -109,7 +117,7 @@ const rating = (v: number | null): number | null => (v !== null && Number.isInte
  * newest). `date`: "YYYY-MM-DD" or "" (a bad day is left out). The caller checks `.length` against `LINK_WARN`.
  */
 export function mintSpotLink(origin: string, s: SharedSpot): string {
-  const o: Record<string, unknown> = { n: cut(clean(s.name, true), SPOT_LINK_LIMITS.name), la: rnd(s.lat), lo: rnd(s.lon),
+  const o: Record<string, unknown> = { n: sharedName(s.name), la: rnd(s.lat), lo: rnd(s.lon),
                                        a: cut(clean(s.note, false), SPOT_LINK_LIMITS.note), d: isDay(s.date) ? s.date : "" };
   if (s.parking) o.p = [rnd(s.parking.lat), rnd(s.parking.lon)];
   const item = s.item && itemOk(s.item) ? s.item : "";   // an id the reader would refuse is left out, never sent
@@ -189,8 +197,8 @@ export function spotLinkDay(date: string): string {
   return `${d} ${monthAbbr(m - 1)} ${y}`;
 }
 
-/** A visit's day as a reader sees it, on the B.C. clock (permanent daylight time, UTC-7): "14 Dec 2026". */
-export const spotLinkVisitDay = (at: number): string => spotLinkDay(new Date(at - 7 * 3600_000).toISOString().slice(0, 10));
+/** A visit's day as a reader sees it, on the app's one B.C. clock (`localDate`: UTC-8 in the winters before March 2026): "14 Dec 2026". */
+export const spotLinkVisitDay = (at: number): string => spotLinkDay(localDate(at));
 
 /** A place as a reader sees it: "49.38120, -121.94450" (the same five decimals the link holds). */
 export const spotLinkPlace = (s: Pick<SharedSpot, "lat" | "lon">): string => `${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`;

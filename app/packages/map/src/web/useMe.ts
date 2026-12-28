@@ -7,17 +7,17 @@
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
-import { cameraMs } from "../motion";
-import { ME_SOURCE, meData, mePaint } from "../me";
+import { now } from "@app/core";
+import { ME_SOURCE, meCamera, meData, mePaint } from "../me";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
 
-/** the zoom a centre goes in to when the map is further out than this: street scale */
-const CENTRE_ZOOM = 15;
-const ME_ACCURACY = "me-accuracy", ME_DOT = "me-dot";
+export const ME_ACCURACY = "me-accuracy";
+const ME_DOT = "me-dot";
 
 export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
-  const lastCentre = useRef(0);
+  const own = useRef(0);
+  const aim = useRef(meCamera());
   const release = useRef(me?.onRelease);
   release.current = me?.onRelease;
   const fix = me?.on ? me.fix : null;
@@ -40,25 +40,25 @@ export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
         else m.addLayer({ id, type: "circle", source: ME_SOURCE, paint: paint as never } as maplibregl.LayerSpecification);
       }
     });
-  }, [fix?.lat, fix?.lon, fix?.accuracy, theme, map.current]);
+  }, [fix?.lat, fix?.lon, fix?.accuracy, fix?.old, theme, map.current]);
 
   // centre on each press; while following, on each new reading
   useEffect(() => {
     const m = map.current;
     if (!m || !fix || !me) return;
-    const pressed = me.centre !== lastCentre.current;
-    lastCentre.current = me.centre;
-    if (!pressed && !me.following) return;
-    m.easeTo({ center: [fix.lon, fix.lat], zoom: pressed && me.zoom != null ? me.zoom : Math.max(m.getZoom(), CENTRE_ZOOM),
-               duration: pressed ? cameraMs(500) : cameraMs(300), essential: false });
+    const last = me.centred ?? own;
+    const pressed = me.centre !== last.current;
+    last.current = me.centre;
+    const to = aim.current(pressed, me.following, m.getZoom(), me.zoom, now(), m.isZooming());
+    if (to) m.easeTo({ center: [fix.lon, fix.lat], ...to, essential: false });
   }, [me?.centre, me?.following, fix?.lat, fix?.lon]);
 
-  // the reader's own drag stops following (a programmatic ease has no originalEvent)
+  // the reader's own drag stops following, and a better fix from moving the map (T1957) (a programmatic ease has no originalEvent)
   useEffect(() => {
     const m = map.current;
-    if (!m || !me?.following) return;
+    if (!m || !me?.on) return;
     const stop = (e: { originalEvent?: unknown }) => { if (e.originalEvent) release.current?.(); };
     m.on("dragstart", stop);
     return () => { m.off("dragstart", stop); };
-  }, [me?.following, map.current]);
+  }, [me?.on, map.current]);
 }

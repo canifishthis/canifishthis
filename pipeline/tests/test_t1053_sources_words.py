@@ -61,6 +61,24 @@ def test_tributaries_only_says_not_the_water_itself(extents, words):
                               "Eagle Creek") == words
 
 
+@pytest.mark.parametrize("row, extents, words", [
+    ("Lake Revelstoke's Tributaries", [{"op": "whole"}],
+     "Covers the streams that flow into Lake Revelstoke, not the lake itself."),
+    ("Little Slocan Lake’s Tributaries", [{"op": "whole"}],
+     "Covers the streams that flow into Little Slocan Lake, not the lake itself."),
+    ("Chilko Lake's tributary streams", [{"op": "whole"}],
+     "Covers the streams that flow into Chilko Lake, not the lake itself."),
+    ("Rancheria River's Tributaries", [{"op": "upstream_of", "splits": ["x"]}],
+     "Covers the streams that flow into the part it names of Rancheria River, not the river itself."),
+    ("Kinbasket Lake", [{"op": "whole"}], "Covers only the tributary streams, not Kinbasket Lake itself."),
+])
+def test_a_row_named_after_the_tributaries_leaves_out_the_water_they_reach(row, extents, words):
+    """r3-words-3: "Covers only the tributary streams, not Lake Revelstoke's Tributaries itself" said two opposite
+    things; what such a row leaves out is the lake."""
+    E = {**EAGLE, "symbols": [], "includes_tributaries": None}
+    assert covers_tributaries(_rule(tributaries_only=True, extents=extents), E, row) == words
+
+
 def test_an_undrawn_part_never_walks_and_says_nothing():
     """RULINGS T10: a rule held as a note on an undrawn part does not walk its row's tributaries."""
     assert covers_tributaries(_rule(undrawn_part="500 m below the dam"), EAGLE, "Eagle Creek") is None

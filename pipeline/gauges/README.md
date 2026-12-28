@@ -2,14 +2,14 @@
 
 Three halves, split by what each needs: `generate/` (needs the atlas; runs a few times a year by hand; writes candidates a
 human promotes), `consume/` (needs only the frozen matches and the flow graph; feeds the bundle's gauge tables) and
-`feed/` (needs only station ids; the live feed and the climatology).
+`feed/` (needs only station ids; the climatology and the live feed's policy numbers).
 
-- Entry: `feed/climatology.py` (the `clim` build stage: HYDAT to `clim.json`, the gauge envelope), `feed/publish.py` (the
-  live feed; its TypeScript twin is `app/workers/feeds/src/gauges/`), `generate/match.py` + `generate/promote.py` (matching), and
+- Entry: `feed/climatology.py` (the `clim` build stage: HYDAT to `clim.json`, the gauge envelope), `feed/policy.py` (the
+  live feed's thresholds and model weights; the feed itself is published by `app/workers/feeds/src/gauges/` alone), `generate/match.py` + `generate/promote.py` (matching), and
   `scripts/dev-build.sh` / `scripts/update-hydat.sh` for the feeds.
 - Reads: HYDAT and the station roster under `data/source/`, the accepted datum changes
   (`gauges/datum_change_stations.json`, `feed/datum.py`), the atlas (generate only).
-- Writes: `data/generated/gauges/feeds/clim.json`, the bundle's gauge tables (via `consume/`), feed files under R2 `feeds/live/`.
+- Writes: `data/generated/gauges/feeds/clim.json`, the bundle's gauge tables (via `consume/`).
 - The frozen match is ONE file, `data/curated/gauges/matches.json` (coordinates + wsc/wbk); the build and the bundle both read it,
   neither matches. Promote station by station: a rerun of match + promote demoted 25 stations once (AGENTS 38).
 - Representativeness (whether a gauge may speak for a water) is policy, `consume/` and `app/packages/core/src/gauge-policy.generated.ts`
@@ -19,4 +19,4 @@ Datum changes (a gauge's zero moved): [`pipeline/docs/GAUGE-DATUM-CHANGES.md`](.
 
 ## Tests
 
-`pipeline/tests/test_gauge*.py`, `test_clim*.py`, `test_feed_*.py`; the worker parity in `app/workers/feeds/parity/gauges/`.
+`pipeline/tests/test_gauge*.py`, `test_clim*.py`, `test_feed_*.py`; the live feed's in `app/workers/feeds/test/gauges.*.test.ts`.

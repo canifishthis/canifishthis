@@ -70,6 +70,7 @@ Actions.
 | File | What it does | How to replace |
 | --- | --- | --- |
 | `app/workers/feeds/.run-token` | The local copy of staging's `RUN_TOKEN` | `deploy/staging/rotate-run-token.sh` |
+| `app/workers/feeds/.run-token.prod` | The local copy of production's `RUN_TOKEN`; the review tool's Reports tab and `python -m pipeline reports` read real anglers' reports with it | The owner's step: `deploy/prod/feeds-placeholder.sh` asks for it |
 | `app/apps/mobile/android/app/debug.keystore` | Signs the staging sideload APK; the same key every build, so an update installs over the last one | Expo's standard debug keystore. If lost, any new debug keystore works, but every phone must uninstall the staging app once. Back it up |
 
 ## The shell environment (no `.env` is read, T1222)

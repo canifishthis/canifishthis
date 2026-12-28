@@ -26,7 +26,7 @@ const sheetCtx = (g: GroupTotal): SheetCtx => {
 describe("T481 the region's total, said once: \"Fishing more than one water today? ›\"", () => {
   it("under the region's total, opening the row's multi sheet", () => {
     const h = groupHeadOf(ctxOf(VEDDER()), { tot: "a" });
-    expect(h.multi).toEqual([{ t: "link", s: "Fishing more than one water today? ›", open: "multi:r0" }]);
+    expect(h.multi).toEqual([{ t: "link", s: "Fishing more than one water {day}? ›", open: "multi:r0" }]);
     expect(parseSheetKey("multi:r0")).toBe("multi:r0");
   });
   it("no link under a water's own total", () => {
@@ -35,7 +35,7 @@ describe("T481 the region's total, said once: \"Fishing more than one water toda
   });
   it("(T1407, owner 2026-12-07 'A: three lines') a one-region total: every water of the region together, the share inside it, Who says so ›", () => {
     const l = sheetLines(sheetOf(sheetCtx(VEDDER()), "multi:r0")!);
-    expect([l.title, l.lines]).toEqual(["Fishing more than one water today", [
+    expect([l.title, l.lines]).toEqual(["Fishing more than one water {day}", [
       "In one day, you may keep up to 4 trout and char from all waters in Region 2 together.",
       "No more than 2 of the 4 may come from streams.",
       "At each water, also keep to that water’s own daily limit.",

@@ -55,6 +55,7 @@ from pipeline.gauges.feed import datum as datum_file
 from pipeline.gauges.feed.datum import offset_before
 from pipeline.gauges.feed.record import MIN_RECORD_YEARS
 from pipeline.common.safe_write import atomic_write
+from pipeline.gauges.consume.tidal import tidal_stations
 
 MIN_OBS = 10
 PENTADS = 73                 # 365 / 5, with the 73rd absorbing day 366
@@ -125,15 +126,15 @@ def _sig4(v: float) -> float:
     return round(v, -int(floor(log10(abs(v)))) + 3)
 
 
-#: (T1047) A LEVEL PUT ON A NEW ZERO KEEPS THE RECORD'S MILLIMETRES. Four significant figures of 07FD001's ~95 m
-#: (+94.826 m) keep 1 cm; HYDAT records stage to the millimetre, so a moved station's levels are rounded to 3 decimals.
-#: Every other value is `_sig4` as before (no accepted change: clim.json byte-identical).
-MOVED_DECIMALS = 3
+#: A LEVEL KEEPS THE RECORD'S MILLIMETRES (T1047 for a station put on a new zero, T1686 for every level). A level is read
+#: from the gauge's own zero, so four significant figures keep 10 cm at Kootenay Lake (08NH067, 531.888 m) and "how high for
+#: the date" moved by several places in a hundred. HYDAT records stage to the millimetre.
+LEVEL_DECIMALS = 3
 
 
-def _lv(v: float, moved: bool) -> float:
-    """A level value as written: `_sig4`, or (a station whose record an accepted datum change moved) millimetres."""
-    return round(v, MOVED_DECIMALS) if moved else _sig4(v)
+def _lv(v: float) -> float:
+    """A level value as written: millimetres."""
+    return round(v, LEVEL_DECIMALS)
 
 
 def _quantile(xs: list[float], q: float) -> float:
@@ -162,6 +163,13 @@ def _quantile(xs: list[float], q: float) -> float:
 SHIFT_MIN_M = 0.5
 SHIFT_SPREAD_X = 5.0
 SHIFT_SIDE_YEARS = 2
+# (T1827) ONE ODD FIRST YEAR. A split needs two years a side, so a record of few years with ONE year on another zero in front was never
+# cut: 08HB017 (Somass) read 3 to 4 m higher in 2003 than in 2024-2026, and every flood of 2026 then ranked "Normal". A first year this far
+# off, where the years after it agree with each other to within half of the jump, is a shift too (`odd_first_year`).
+# With no flows to match, a season would read as a jump (a gauge put in for the freshet), so the first year must then be a whole one and the
+# others most of one.
+ODD_YEAR_MIN_M = 1.0
+ODD_YEAR_FIRST_DAYS, ODD_YEAR_REST_DAYS = 300, 180
 # a year needs this many mid-flow days (or level days, with no flow) to be a point of the test
 SHIFT_YEAR_DAYS = 20
 #
@@ -235,7 +243,17 @@ def level_shifts(points: list[tuple[int, float]]) -> list[int]:
     return level_shifts(pts[:k]) + [pts[k][0]] + level_shifts(pts[k:])
 
 
-def rating_of(pairs: list[tuple[float, float]], moved: bool = False) -> list[list[float]] | None:
+def odd_first_year(points: list[tuple[int, float]]) -> int | None:
+    """(T1827) The second year of the record, when the first stands alone on another zero (ODD_YEAR_MIN_M); else None."""
+    pts = sorted(points)
+    if len(pts) < 1 + SHIFT_SIDE_YEARS:
+        return None
+    rest = [v for _, v in pts[1:]]
+    jump = abs(pts[0][1] - _median(rest))
+    return pts[1][0] if jump >= ODD_YEAR_MIN_M and max(rest) - min(rest) <= jump / 2 else None
+
+
+def rating_of(pairs: list[tuple[float, float]]) -> list[list[float]] | None:
     """[[flow knot, level p1, level p99], ...] over flow deciles; None under RATING_MIN_PAIRS pairs. See RATING_PAD_M."""
     if len(pairs) < RATING_MIN_PAIRS:
         return None
@@ -248,7 +266,7 @@ def rating_of(pairs: list[tuple[float, float]], moved: bool = False) -> list[lis
         hs = sorted(h for q, h in pairs if lo <= q <= hi)
         if not hs:
             return None
-        out.append([_sig4(lo), _lv(_quantile(hs, 0.01), moved), _lv(_quantile(hs, 0.99), moved)])
+        out.append([_sig4(lo), _lv(_quantile(hs, 0.01)), _lv(_quantile(hs, 0.99))])
     out.append([_sig4(knots[-1]), out[-1][1], out[-1][2]])
     return out
 
@@ -269,15 +287,21 @@ def level_record(db, station: str, moves: list[tuple[date, float]] | None = None
             q = fl.get(d)
             if q is not None and lo <= q <= hi:
                 by_year[d.year].append(h)
-    if not fl or sum(1 for v in by_year.values() if len(v) >= SHIFT_YEAR_DAYS) < 2 * SHIFT_SIDE_YEARS:
+    same_flow = bool(fl) and sum(1 for v in by_year.values() if len(v) >= SHIFT_YEAR_DAYS) >= 2 * SHIFT_SIDE_YEARS
+    if not same_flow:
         by_year = defaultdict(list)
         for d, h in lv.items():
             by_year[d.year].append(h)
     points = [(y, _median(v)) for y, v in by_year.items() if len(v) >= SHIFT_YEAR_DAYS]
     shifts = level_shifts(points)
+    days = {y: len(v) for y, v in by_year.items()}
+    whole = same_flow or bool(points) and days[min(points)[0]] >= ODD_YEAR_FIRST_DAYS
+    tested = points if same_flow else [p for p in points if days[p[0]] >= ODD_YEAR_REST_DAYS]
+    if not shifts and whole and (odd := odd_first_year(tested)) is not None:
+        shifts = [odd]
     since = shifts[-1] if shifts else None
     pairs = [(fl[d], h) for d, h in lv.items() if d in fl and (since is None or d.year >= since)]
-    return {"since": since, "shifts": shifts, "rating": rating_of(pairs, bool(moves)) if fl else None}
+    return {"since": since, "shifts": shifts, "rating": rating_of(pairs) if fl else None}
 
 
 def _read(db, table: str, col: str, where: str, args: list, since: dict[str, int] | None = None,
@@ -324,12 +348,13 @@ def _read(db, table: str, col: str, where: str, args: list, since: dict[str, int
             days[st] += 1
             if yr in keep:
                 slot = recent[st].setdefault(yr, [None] * 366)
-                slot[yday - 1] = _lv(val, bool(moves and st in moves))
+                slot[yday - 1] = _lv(val) if col == "LEVEL" else _sig4(val)
     return pooled, years, days, recent
 
 
 def build(hydat: Path, stations: list[str] | None = None,
-          release: str | None = None, datum: dict[str, list[tuple[date, float]]] | None = None) -> dict:
+          release: str | None = None, datum: dict[str, list[tuple[date, float]]] | None = None,
+          tidal: list[str] | None = None, unsettled: dict[str, str] | None = None) -> dict:
     """Read HYDAT's daily record and return the envelope plus its statistics.
 
     BOTH ENVELOPES WHERE BOTH EXIST. A station is keyed by parameter — `{"discharge": {...},
@@ -351,6 +376,10 @@ def build(hydat: Path, stations: list[str] | None = None,
 
     `datum` (T1047): the ACCEPTED datum changes, `pipeline.gauges.feed.datum.accepted(...)`; levels before a change are
     put on today's zero. None or empty: the envelope is exactly what it was.
+
+    `tidal`, `unsettled` (T1827): what the publisher must know of a station's level and no record says, carried as given:
+    the stations the tide moves (a level is ranked by its average over a tidal day, never at one moment of the tide), and
+    those whose zero moved on a day the owner has not settled (`datum.unsettled`: no level is ranked from that day on).
     """
     db = sqlite3.connect(f"file:{hydat}?mode=ro", uri=True)
 
@@ -388,8 +417,8 @@ def build(hydat: Path, stations: list[str] | None = None,
                 if len(vals) < MIN_OBS:
                     continue      # absent, not guessed
                 vals.sort()
-                moved = param == "level" and st in moves
-                bands[str(p)] = [_lv(_quantile(vals, q / 100), moved) for q in PCTILES]
+                written = _lv if param == "level" else _sig4
+                bands[str(p)] = [written(_quantile(vals, q / 100)) for q in PCTILES]
             if not bands:
                 continue
             envelope.setdefault(st, {})[param] = bands
@@ -425,6 +454,8 @@ def build(hydat: Path, stations: list[str] | None = None,
         "ratings": ratings,
         "ratingPadM": RATING_PAD_M,
         "levelShifts": shifted,
+        "tidal": sorted(tidal or []),
+        "unsettledLevels": dict(sorted((unsettled or {}).items())),
     }
 
 
@@ -453,7 +484,7 @@ def main() -> None:
     datum_file.check_remarks(changes, args.hydat)
     moves = datum_file.accepted(changes)
 
-    out = build(args.hydat, ids, release, moves)
+    out = build(args.hydat, ids, release, moves, list(tidal_stations(args.hydat)), datum_file.unsettled(changes))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     atomic_write(args.out, json.dumps(out, separators=(",", ":")))
     n = len(out["stations"])

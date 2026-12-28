@@ -108,7 +108,9 @@ export function PondReview() {
   useEffect(() => {
     if (!selected) { setDetail(null); return; }
     setDetail(null);
-    get<PondDetail>(`/api/q154/ponds/${encodeURIComponent(selected)}`).then(setDetail).catch((e) => setErrors([String(e)]));
+    let live = true;                        // an answer that comes after the reviewer moved on is dropped
+    get<PondDetail>(`/api/q154/ponds/${encodeURIComponent(selected)}`).then((d) => { if (live) setDetail(d); }).catch((e) => setErrors([String(e)]));
+    return () => { live = false; };
   }, [selected]);
 
   const idx = rows.findIndex((r) => r.id === selected);

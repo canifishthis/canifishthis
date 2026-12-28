@@ -11,5 +11,8 @@ describe("the water's Map view and the main map's isolate", () => {
     const host = readFileSync(new URL("../packages/ui-native/src/shell/WaterModeHost.tsx", import.meta.url), "utf8");
     expect(host).toContain("status: waterMapStatus(mapStatus)");
     expect(host).not.toMatch(/status: mapStatus\b/);
+    // (T1746) and the salmon, which carries the Salmon map's isolate
+    expect(host).toContain("salmon: waterMapStatus(salmonFeed)");
+    expect(host).not.toMatch(/salmon: salmonFeed\b/);
   });
 });

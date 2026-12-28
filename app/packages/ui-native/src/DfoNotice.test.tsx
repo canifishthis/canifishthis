@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { dfoNoticeRows, type SalmonFeed } from "@app/core";
+import { DFO_GAP_WORDS, dfoNoticeRows, type SalmonFeed } from "@app/core";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { LIGHT } from "./theme";
 
@@ -35,5 +35,13 @@ describe("the bell's DFO section (T521)", () => {
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} dfo={dfoNoticeRows({ ...FEED, unplaced: 0, unplacedRows: [] })} />);
     expect(screen.queryByTestId("notice-dfo")).toBeNull();
     expect(screen.getByTestId("notice-empty")).toBeTruthy();
+  });
+
+  it("(T1820) a closed map line is in the bell while its fault stands, under its own head", () => {
+    render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} standing={[{ id: "gear", text: DFO_GAP_WORDS.map.gear }]} />);
+    expect(screen.getByTestId("notice-map").textContent)
+      .toBe("Missing from the mapBait ban and fly-only marks did not load. The app will try again soon.");
+    expect(screen.getByText("Notices")).toBeTruthy();
+    expect(screen.queryByTestId("notice-empty")).toBeNull();
   });
 });

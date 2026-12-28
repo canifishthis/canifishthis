@@ -22,12 +22,13 @@ atlas build: drop fwa_exclude fids, add the artifact's fids, attach_connectors, 
 ```
 PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.fetch_osm --bbox W S E N   # Overpass
 PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.harness                     # standalone check
-PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.build_dataset burnaby squamish port_moody
+PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.build_dataset      # every source of the current file
 PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.mapcheck burnaby --only package
 PYTHONPATH="$PWD" .venv/bin/python -m pytest pipeline/atlas/waters/added_streams/tests -q
 ```
 
-`build_dataset` resolves each source in its own bbox (a combined bbox cross-contaminates), merges with
+`build_dataset` writes the whole file from the sources it mints, so a source of the current file that is not named is
+refused; `--drop SOURCE` leaves one out on purpose. It resolves each source in its own bbox (a combined bbox cross-contaminates), merges with
 per-source blk offsets, then the verify maps (`data/generated/added_streams/verify_<source>.html`) are
 eyeballed and the artifact committed. The tests are synthetic (no gpkg, no network, no credits) and the root
 `pytest.ini` `testpaths` collects them with the main suite.
@@ -97,7 +98,7 @@ name label on it (a `duplicate` name variant). Only a named, real city stream wi
 minted (`build_dataset.addable`: unnamed, "(Unnamed)", drainage-typed and drainage-named pieces are not).
 A re-freeze keeps every blk it can (`_keep_previous_blks`: same source, name and src_id), since splits,
 overrides and gauge matches name them. A side channel the owner names (`SIDE_CHANNELS`, today Northrop
-Channel from the Stave River) carries edge type 1350 and an `intake`; `pipeline/tests/test_northrop_side_channel.py` pins it.
+Channel and Ruskin Channel, both from the Stave River) carries edge type 1350 and an `intake`; `pipeline/tests/test_northrop_side_channel.py` pins it.
 
 The artifact's keys: `streams` (blk, wsc, name, `segments` with under-lake `wbk`, `connector`, order,
 magnitude, receiver, `base_measure`), `fwa_exclude` (WSC prefixes to drop), `name_variants` (`added`,

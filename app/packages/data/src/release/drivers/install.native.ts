@@ -10,6 +10,7 @@
  * and resumed) and `big-update`.
  */
 import { Directory, DownloadTask, File, FileMode, Paths } from "expo-file-system";
+import { environmentError } from "@app/core";
 import { VerifyError } from "../../fetchVerified";
 import { fetchVerifiedResilient } from "../../net/verified";
 import { partDownload, type PartFill, type PartFs, type ReleaseFs } from "../install";
@@ -166,6 +167,50 @@ const nativeFill = (tries = 4): PartFill => async (url, part, _have, total, onBy
   throw last instanceof Error ? last : new Error(String(last));
 };
 
+/** (T1911) how much `piecesFill` asks for at a time: what a stop, a closed app or a lost line costs at most */
+const PIECE = 8 << 20;
+/**
+ * (T1911) A FILE THE READER MAY STOP (`Device.stoppable`): asked for a piece at a time, each appended to the `.part` when it is whole. An iPhone
+ * gives a download's file only at its end, and a piece cut short is not kept, so a whole file in one ask would start from nothing each time.
+ * A stop PAUSES the piece: on Android a cancelled download may never answer (its reader returns without a word), a paused one always does.
+ */
+const piecesFill = (signal: AbortSignal, tries = 4): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
+  ensureParent(part);
+  const f = fileAt(part), tail = fileAt(`${part}.tail`);
+  const stopped = () => new Error(`${url}: stopped`);
+  for (let failed = 0; ;) {
+    const have = f.exists ? f.size : 0;
+    if (have >= total) return;
+    if (signal.aborted) throw stopped();
+    if (tail.exists) tail.delete();
+    const end = Math.min(have + PIECE, total);
+    const task = new DownloadTask(url, tail, { headers: { Range: `bytes=${have}-${end - 1}` }, sessionType: "foreground",
+                                               onProgress: (p) => onBytes?.(Math.min(total, have + Number(p.bytesWritten))) });
+    const pause = () => { if (task.state === "active") task.pause(); };
+    signal.addEventListener("abort", pause);
+    try {
+      const done = await task.downloadAsync();
+      if (signal.aborted) throw stopped();
+      if (!done) throw new Error(`${url}: the download stopped`);
+      const got = tail.size;
+      if (got === total && have > 0) { onRewrite?.(); f.delete(); await tail.move(f); }            // the server sent it whole
+      else if (got === end - have) { if (have === 0) await tail.move(f); else appendFile(`${part}.tail`, part); }
+      else throw new Error(`${url}: ${got} bytes for ${end - have} after ${have}`);
+      failed = 0;
+    } catch (err) {
+      if (signal.aborted) throw stopped();
+      const e = err instanceof Error ? err : new Error(String(err));
+      // the server's refusal is a failure to report; a line that dropped is not the app's
+      if (++failed >= tries || /HTTP \d{3}/.test(e.message)) throw /HTTP \d{3}| bytes for /.test(e.message) ? e : environmentError(e);
+      console.warn(`[download] ${url}: from ${have}, try ${failed} failed: ${e.message}`);
+      await wait(1500 * 2 ** (failed - 1));
+    } finally {
+      signal.removeEventListener("abort", pause);
+      try { task.release(); } catch { /* already released */ }
+    }
+  }
+};
+
 /**
  * `bg`: (T298) the system's downloader (`apps/mobile/modules/bg-download`: Android's DownloadManager; (T722) iOS's
  * background URLSession) — every file of an install or an update downloads out of the app's process (on with the app
@@ -195,6 +240,8 @@ export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | 
       return Promise.all(files.map(async (f) => ({ file: await fs.size(f.path), part: await fs.size(`${f.path}.part`),
                                                     job: jobs.find((j) => j.url === f.url) ?? null })));
     },
+    // (T1911) in the app, never the system's downloader: that one is a release's (`background.queue` removes any other file)
+    stoppable: (signal) => partDownload(partFs, piecesFill(signal)),
     dirUri: (path) => dirAt(path).uri,
     fileUri: (path) => fileAt(path).uri,
     // (T722 F9) the volume's free bytes (iOS: systemFreeSize; Android: usableSpace; null when it will not say) and what

@@ -4,13 +4,14 @@
  * store cannot open: "Regulations unavailable" with the reason, never a blank or a guess. The committed fixture release
  * (T10): the Keep tab of the part named, with its header tabs; Gear / Methods / Licence keep a placeholder.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture } from "@app/data/release/node";
 import { WaterScreen } from "./WaterScreen";
+import { ERROR_LOG } from "@app/ui";
 import { LIGHT } from "./theme";
 
 /** (T369, T379) LOAD-PROOF: every wait has the same generous ceiling — a loaded machine is slow, never wrong. */
@@ -19,6 +20,10 @@ const LOADED = { timeout: 20_000 } as const;
 afterEach(cleanup);
 
 describe("<WaterScreen> regulations", () => {
+  // the fixture's book is in force on this day; past its last day the page leads with the out-of-date sentence (T1652)
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 1, 12) }); });
+  afterAll(() => { vi.useRealTimers(); });
+
   it("no loader: says the regulations are unavailable", async () => {
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} />);
     await waitFor(() => expect(screen.getByText("Chilliwack River")).toBeTruthy(), LOADED);
@@ -26,11 +31,13 @@ describe("<WaterScreen> regulations", () => {
     expect(screen.queryByTestId("keep-tab")).toBeNull();
   });
 
-  it("a loader whose files cannot be fetched: says the regulations are unavailable, and why", async () => {
-    const broken = { release: "r-x", manifest: {}, regionsOf: () => [], regionDb: () => Promise.reject(new Error("offline")),
+  it("a loader whose files cannot be fetched: says so in plain words with Try again, and keeps the error for the problem report (T1708)", async () => {
+    const broken = { release: "r-x", manifest: {}, regionsOf: () => [], regionDb: () => Promise.reject(new Error("https://data.example/regs-2.sqlite.gz: Failed to fetch")),
                      db: () => Promise.reject(new Error("offline")) } as unknown as ReleaseLoader;
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={broken} />);
-    await waitFor(() => expect(screen.getByText(/^Regulations unavailable: /)).toBeTruthy(), { timeout: 10_000 });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("The app could not load the regulations"), { timeout: 10_000 });
+    expect(screen.getByTestId("regs-retry").textContent).toBe("Try again");
+    expect(ERROR_LOG.recent().at(-1)).toMatch(/^\d\d:\d\d the regulations: .+/);
     expect(screen.queryByTestId("keep-tab")).toBeNull();
   });
 
@@ -62,7 +69,9 @@ describe("<WaterScreen> regulations", () => {
     expect(screen.getByTestId("keep-tab").textContent).toMatch(/p\.22/);
     // (#63 review) only what the drawn page cites — p.21 was a rule of the every-source sheet only, never on this screen —
     // and the water's own row (p.22) marked as such (owner: "Page 9 is not the water body page")
-    expect(screen.getByTestId("regs-sources").textContent).toBe("SourceB.C. Synopsis p.9 ↗p.22 (this water) ↗All sources ›");
+    // (T1179) the entry that closes the ecological reserve here (`zp:superior_closures`) covers p.9 and p.10 of the December 2026 book:
+    // reserves on p.9, national parks on p.10; its pages are the entry's, not each rule's
+    expect(screen.getByTestId("regs-sources").textContent).toBe("SourceB.C. Synopsis p.9 ↗p.10 ↗p.22 (this water) ↗All sources ›");
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid")))
       .toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
   }, 30_000);
@@ -75,7 +84,7 @@ describe("<WaterScreen> regulations", () => {
                         loader={lapsed} day={new Date(2026, 9, 10, 12)} part={0} />);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), { timeout: 20_000 });
     expect(screen.getByTestId("regs-lapsed").textContent).toBe("Out of date: these regulations were valid to Mar 31, " +
-      "2020. Check the current Synopsis and the Province's notices before you fish.");
+      "2020. Check the current B.C. Synopsis and the Province's notices before you fish.");
     expect(screen.getByRole("alert").textContent).toBe(screen.getByTestId("regs-lapsed").textContent);
   }, 30_000);
 

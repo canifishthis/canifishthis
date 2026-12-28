@@ -8,6 +8,7 @@
 //
 //   node app/tools/smoke-staging.mjs [--url https://staging.canifishthis.ca] [--shots <dir>] [--slug vedder-river]
 //                                    [--only http,noindex,browser,desktop,firsttap]   (firsttap is OPT-IN: slow networks, ~40 s)
+//   node app/tools/smoke-staging.mjs --chrome        (T1643: only that Chrome starts here; exit 1 when not)
 //   → prints one PASS/WARN/FAIL line per check; exit 1 on any FAIL, with the failing step's screenshot path.
 //   Screenshots of every browser step land in --shots (default: a fresh temp dir; the path is printed).
 //
@@ -19,9 +20,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { open } from './regs-web/cdp.mjs';
+import { CHROME, open } from './regs-web/cdp.mjs';
 import { project, TARGETS, HOME } from './map-tap.mjs';
 import { waitForRuleBook } from './smoke-rulebook.mjs';
+import { failedOf, notThereYet } from './smoke-missing.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -41,6 +43,12 @@ for (const u of [SITE, DATA, FEEDS])
       && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)) {
     console.error(`smoke-staging: ${u} is not a staging host — refusing`); process.exit(2);
   }
+
+// (T1643) `--chrome`: only whether this machine's Chrome starts; site-all.sh asks before the long page build
+if (args.includes('--chrome')) {
+  try { const b = await open('about:blank'); await b.close(); console.log(`smoke-staging: Chrome starts (${CHROME})`); process.exit(0); }
+  catch (e) { console.error(`smoke-staging: Chrome does not start, and the smoke after the deploy needs it (CHROME=<path>): ${e.message}`); process.exit(1); }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
@@ -98,7 +106,10 @@ async function http() {
   // release is a warning while the min app version is the same, a failure when it moved (the site's app could refuse
   // the data). Both ids are printed. Production's site has no stamp (deploy/prod/site.sh): there the check is skipped.
   if (!PROD) await check('site release matches the manifest release', async () => {
-    const st = await json(`${SITE}/site-release.json`);
+    // right after a deploy the edge still answers with the old site for a few seconds (2026-12-22: 3 s after it): asked again for a
+    // minute while it names another release, then judged as it stands
+    let st = await json(`${SITE}/site-release.json`);
+    for (let i = 0; i < 12 && st.release !== manifest.data_release; i++) { await sleep(5000); st = await json(`${SITE}/site-release.json`); }
     must(st.release, `${SITE}/site-release.json names no release`);
     // (2026-11-14) and the commit it was built from (site-all.sh refuses a dirty app/ unless SITE_DIRTY_OK): dirty warns
     const built = st.commit ? `built from ${st.commit.slice(0, 9)}${st.dirty ? ' + UNCOMMITTED app/ edits' : st.dirty === false ? ' (clean)' : ''}` : 'no commit stamp';
@@ -196,9 +207,9 @@ async function mapPaints(b, name) {
   const tiles = reqs.filter((r) => /\.pmtiles(\?|$)/.test(r.url));
   must(tiles.length > 0, 'no .pmtiles request');
   const badTiles = tiles.filter((r) => r.failed || (r.status && ![200, 206, 304].includes(r.status)));
-  must(!badTiles.length, `tile requests failed: ${badTiles.slice(0, 3).map((r) => `${r.url} ${r.status ?? r.failed}`).join(', ')}`);
+  must(!badTiles.length, `tile requests failed: ${badTiles.slice(0, 3).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
   const bad = reqs.filter((r) => (r.status >= 400 || r.failed) && !/favicon\.ico$/.test(r.url) && !/cdn-cgi|cloudflareinsights/.test(r.url));
-  must(!bad.length, `failed requests: ${bad.slice(0, 4).map((r) => `${r.url} ${r.status ?? r.failed}`).join(', ')}`);
+  must(!bad.length, `failed requests: ${bad.slice(0, 4).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
   return { shot: s, detail: `${p.colours} colours, ${tiles.length} tile requests, ${reqs.length} requests` };
 }
 const titleOf = (b) => b.evaluate(`${tidQ('water-title')}?.innerText ?? ''`);
@@ -244,13 +255,14 @@ async function browser() {
         await sleep(5000);
         await dismiss(b);
         const read = b.requests.slice(before).filter((r) => re.test(r.url));
-        const bad = b.requests.slice(before).filter((r) => r.status >= 400 || r.failed);
-        must(!bad.length, `failed requests: ${bad.slice(0, 3).map((r) => `${r.url} ${r.status ?? r.failed}`).join(', ')}`);
+        const asked = b.requests.slice(before), bad = failedOf(asked);
+        const none = asked.some(notThereYet) ? ', no stocking list yet (404)' : '';
+        must(!bad.length, `failed requests: ${bad.slice(0, 3).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
         const s = await shot(b, file);
         const p = await pixels(b, s.data, standard.data);
         must(p.colours >= 150, `the ${label} map looks blank (${p.colours} colours)`);
         must(p.diff > 0.003, `the ${label} map is the Standard map (${(p.diff * 100).toFixed(2)}% pixels differ)`);
-        return `${(p.diff * 100).toFixed(1)}% pixels changed, ${read.length} ${label.toLowerCase()} reads`;
+        return `${(p.diff * 100).toFixed(1)}% pixels changed, ${read.length} ${label.toLowerCase()} reads${none}`;
       });
     }
     must(await b.evaluate(`(() => { const e = [...document.querySelectorAll('[aria-label="Rules"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > innerHeight * 0.8; }).pop();
@@ -306,7 +318,7 @@ async function browser() {
     });
     await step('phone: rule book link opens the synopsis PDF', async () => {
       last = '08-pdf';
-      await navigate(b, `${SITE}/?regs=gnis:3062`);
+      await navigate(b, `${SITE}/?regs=gnis:3062&view=regs`);   // (T1140) a plain link to a water of several parts opens its Map
       await until(b, `!!${tidQ('regs-header')}`, 90000, 'the Vedder River regulations');
       await dismiss(b);
       const before = b.requests.length;

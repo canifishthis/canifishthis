@@ -773,6 +773,12 @@ def build(bundle: str, export_dir: Path, *, workers: int = 0, items: Optional[It
         lic_stamped = list(out["licence"])    # the licence answers the stamps above read (T810 L re-stamps split rows)
         for ki in range(len(keys)):
             out["licence"][ki] = drop_closed_steelhead_stamp(out["rows"][ki], out["licence"][ki])
+    # (T1874) THE METHODS AGREE WITH THE KEEP LIST: "Not for burbot here" where burbot go back, no crayfish traps where
+    # crayfish are closed (`gear.fit_the_keep_list`); before the composes, whose display frame reads the gear answer
+    if "rows" in out and "gear" in out:
+        from pipeline.deliver.answers.gear import fit_the_keep_list
+        for ki in range(len(keys)):
+            out["gear"][ki] = fit_the_keep_list(out["gear"][ki], out["rows"][ki])
     # a value finished from other sections' values at the same key and segment (answers 2.6)
     for s in chosen:
         if s.compose is None:
@@ -803,7 +809,9 @@ def build(bundle: str, export_dir: Path, *, workers: int = 0, items: Optional[It
                 out[s.name].append(s.compose_key({n: out[n][ki] for n in s.compose_from}, segs[ki], seg_moments[ki],
                                                  ctx))
             except AnswersError as e:
-                named = sorted(i for i, ks in parts.items() if ki in ks)
+                # (T1716) a water by its name and id, so a refused book row is found without a lookup
+                named = [f"{(data['waters'].get(i) or {}).get('name') or 'unnamed'} {i}"
+                         for i in sorted(i for i, ks in parts.items() if ki in ks)]
                 raise AnswersError(f"answers: section {s.name}, key {ki} (waters {named[:3]}"
                                    f"{' …' if len(named) > 3 else ''}): {e}") from e
     # T810 ticket L (contract Q-D9, the A0 amendment): THE CUTOVER — the rows frames as they ship beside the trout table:

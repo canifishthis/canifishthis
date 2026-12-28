@@ -12,9 +12,12 @@
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only   (no pages: only what the NEXT release is diffed against)
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only --keep-pages   (T490: upgrade a kept snapshot in place)
  *
+ *   node app/tools/build-seo.mjs --print-day   (T1643: the B.C. day a build started now is for)
+ *
  * The snapshot (each water's rules hash + each page's lastmod) is kept between releases in app/dist/seo-snapshots/
  * <release>.json; a build without `--previous` diffs against the newest kept snapshot of ANOTHER release (the /changes page
- * and sitemap lastmod need it). `--snapshot-only` writes one for a release that was never built (its pages map is empty, so
+ * and sitemap lastmod need it). (T1695) `--production` diffs against the release the PUBLIC site is on instead (`publicPrevious`):
+ * the newest kept one can be a staging release no reader ever had. `--snapshot-only` writes one for a release that was never built (its pages map is empty, so
  * no lastmod is carried from it).
  */
 import { createHash } from "node:crypto";
@@ -33,8 +36,10 @@ import { webFonts } from "./webFonts";
 import { BUDGET, chartJsProblems, checkBudget, lighthouseConfig, measure, type Measured } from "./budget";
 import { FACES_REQUIRED, fontFaceCss, paneCss as paneCss_, PaneRenderer, type PaneCssParts } from "./pane";
 import { PanePool } from "./panePool";
+import { bcNoon } from "./buildClock";
 import type { WaterModel } from "./model";
 import { appDocument } from "./prerender";
+import { FISH_FILE } from "./stillSign";
 
 /** (T1425 pick B) the composer's shared-name lines over the release's own search read and its item_place points. */
 async function sameNamesOf(source: WaterSource): Promise<{ readonly lines: ReadonlyMap<string, string> }> {
@@ -49,16 +54,23 @@ import { appSiteAssociationFile, assetLinksFile, headersFile, IOS_TEAM_ID_RE, ho
 import { descriptionHasFacts, type Site } from "./html";
 import { legacyRedirects, legacyWorker, type Crosswalk, type LegacyBuilt } from "./legacy";
 import { buildDayOf, type BuildDay } from "./model";
-import { buildSite, changesOf, rulesSha, type Snapshot, type SiteBuild, type WaterMade } from "./site";
+import { buildSite, changesOf, rulesSha, type BuildOpts, type Snapshot, type SiteBuild, type WaterMade } from "./site";
 import { listWaterOrds, rulesKey } from "./model";
 import { gzipSync } from "node:zlib";
-import { EMPTY_SLUG_MAP, type SlugMap } from "./slug";
+import { EMPTY_SLUG_MAP, type MovedSlugs, type SlugMap } from "./slug";
 import { readGaugeClim, readGaugeRows, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const DEFAULT_OUT = join(APP, "dist/seo");
 export const SLUG_MAP_FILE = join(APP, "seo/slug-map.json");
+/** (T1837) the addresses that open another water's page (slug.ts `MovedSlugs`) */
+export const MOVED_SLUGS_FILE = join(APP, "seo/moved-slugs.json");
+/** the moved addresses kept beside a slug map: the committed map always has them; another map (`--slug-map`) may have none */
+const movedBeside = (slugFile: string): MovedSlugs => {
+  const f = join(dirname(slugFile), "moved-slugs.json");
+  return f === MOVED_SLUGS_FILE || existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as MovedSlugs) : {};
+};
 export const CROSSWALK_FILE = join(APP, "seo/legacy-crosswalk.json");
 const SNAPSHOT_DIR = join(APP, "dist/seo-snapshots");
 
@@ -73,6 +85,30 @@ function previousSnapshot(dir: string, release: string): string | null {
   return kept[0]?.file ?? null;
 }
 
+const PUBLIC_POINTERS = [["https://canifishthis.ca/site-release.json", "release"], ["https://data.canifishthis.ca/release/manifest.previous.json", "data_release"]] as const;
+/**
+ * (T1695) The kept snapshot of the release readers have now, for a `--production` build: the one the public site was built
+ * on, or, when that is this release (the site built again), the one before it. A pointer that cannot be read, and a release
+ * with no kept snapshot, stop the build: compared with another release, /changes would leave out most of what changed.
+ */
+export async function publicPrevious(dir: string, release: string, read: (url: string) => Promise<unknown>): Promise<string> {
+  for (const [url, key] of PUBLIC_POINTERS) {
+    const id = ((await read(url)) as Record<string, unknown> | null)?.[key];
+    if (typeof id !== "string" || !/^r-[0-9a-f]+$/.test(id)) throw new Error(`seo: --production: ${url} names no release`);
+    if (id === release) continue;
+    const file = join(dir, `${id}.json`);
+    if (!existsSync(file)) throw new Error(`seo: --production: the public site is on ${id}, and ${file} is not kept, so /changes cannot say what changed. ` +
+      `Make it: node app/tools/build-seo.mjs --release-dir data/release/${id} --snapshot-only`);
+    return file;
+  }
+  throw new Error(`seo: --production: every public pointer names this release (${release}): give the one before it with --previous`);
+}
+const readPublic = async (url: string): Promise<unknown> => {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(`seo: --production: ${url} answered ${r.status}`);
+  return r.json();
+};
+
 export interface Config extends Site { readonly alsoHosts: readonly string[] }
 export const readConfig = (): Config => JSON.parse(readFileSync(join(APP, "seo/site.json"), "utf8")) as Config;
 
@@ -82,9 +118,13 @@ export interface BuildArgs {
   readonly loader: ReturnType<typeof openRegsFixture>;
   readonly config?: Config; readonly on: BuildDay;
   readonly slugMap?: SlugMap; readonly previous?: Snapshot | null;
+  /** (T1837) moved-slugs.json; none = no moved addresses */
+  readonly moved?: MovedSlugs;
   /** the v1 site's indexed paths and the items that hold them (legacy-crosswalk.json); none = no v1 redirects */
   readonly crosswalk?: Crosswalk;
   readonly hubSplitAt?: number;
+  /** (T1987) a topic's list with more waters than this has a page per letter; a test makes it small */
+  readonly listSplitAt?: number;
   /** (T269) the app the water pages are: its web export (template, faces, pictures); absent → a bare page (tests) */
   readonly app?: AppExport;
   readonly images?: { readonly fish: FishImages };
@@ -93,7 +133,7 @@ export interface BuildArgs {
    * and `jobs` job threads (compression, share cards), as `threadCounts` decided; absent → rendered here, kept in `files`
    * (a test's few)
    */
-  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string };
+  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly at: number; readonly gaps: boolean };
   readonly only?: ReadonlySet<string>;
   /** no water page is rendered (a stub stands in): for `--snapshot-only`, whose output is the snapshot alone */
   readonly bare?: boolean;
@@ -112,7 +152,7 @@ export const BARE_APP = `<!DOCTYPE html><html lang="en"><head><meta charset="utf
   `<body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>`;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 /** bumped when the pane stylesheet's makeup changes without its inputs changing */
-const PANE_CSS_VERSION = 2;   // 2 (T409): the faces as WOFF2
+const PANE_CSS_VERSION = 4;   // 2 (T409): the faces as WOFF2; 3 (T1739): the later days' classes, the ink; 4 (T1739): the checking sign
 /** (T279) the water pages as stored: raw, gzip and brotli totals (the upload is the two compressed sets) */
 function compressedTotals(b: SiteBuild): { pages: number; rawBytes: number; gzipBytes: number; brBytes: number } {
   let pages = 0, rawBytes = 0, gzipBytes = 0, brBytes = 0;
@@ -156,7 +196,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     waterPage = (m, head, file) => pool!.page(m.id, m.focus, head, file);
     cssParts = () => pool!.css();
   } else {
-    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader,
+    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader, gaps: true,
                                      ...(a.images ? { fishImages: a.images.fish } : {}) });
     // one render at a time: a render owns the hooks' answers (site.ts asks for every page at once)
     let chain: Promise<unknown> = Promise.resolve();
@@ -167,6 +207,24 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     };
     cssParts = async () => [panes.parts()];
   }
+  /** what the export, the chart's script and the gauges must hold, whatever the water pages are */
+  const siteProblems = (f: ReadonlyMap<string, string>, gauges: number): string[] => {
+    const noTtf = a.app ? FACES_REQUIRED.filter((x) => !a.app!.font(x)) : [];
+    return [
+      // (T1039) the gauge chart's script, gzip (the one page script that is not a few KB)
+      ...chartJsProblems(f),
+      ...(web ? web.problems : []),
+      // (T1011) the home page (the app's own index.html) links the site's pages: only pages this build made, every region's
+      ...(gaugeRows && !a.only && !gauges ? ["the release's conditions file names no gauge that serves a water with a page (no /gauge pages)"] : []),
+      ...(noTtf.length ? [`the app's web export has no file for the face(s) ${noTtf.join(", ")}`] : []),
+    ];
+  };
+  // (T1643) a real build asks these before it waits for the water pages, minutes in, and again at the end. The p95 page needs
+  // the water pages: left to the end
+  const early: NonNullable<BuildOpts["early"]> = ({ files: f, pages, gauges }) => {
+    const sizes = pages.map((p) => p.size);
+    return [...checkBudget({ ...measure(sizes, []), p95GzipBytes: 0 }, sizes), ...siteProblems(f, gauges.length)];
+  };
   let build: SiteBuild, parts: PaneCssParts[], files: Map<string, string>;
   // (T406) each water's card drawn as the PNG its head names; its SVG source is not shipped
   const binary = new Map<string, Uint8Array>(), toDraw: [string, string][] = [];
@@ -178,12 +236,13 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const gaugeSearch = a.gaugeSearch !== undefined ? a.gaugeSearch : a.gauges === undefined && gaugeRows ? await makeReleaseSource(a.loader).searchIndex() : null;
   // (T1425 pick B) the composer's shared-name lines, from the release's own search read and item_place points
   const sameNames = a.sameNames !== undefined ? a.sameNames : await sameNamesOf(makeReleaseSource(a.loader));
+  const access = await a.loader.accessTags();
   try {
     try {
       build = await buildSite({
-        store, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
-        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
-        waterPage, ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
+        store, access, salmon: a.loader, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
+        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}), ...(a.listSplitAt ? { listSplitAt: a.listSplitAt } : {}),
+        waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();
     } finally { await pool?.close(); }
@@ -205,15 +264,16 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   files.set("_headers", headersFile());
   files.set(".well-known/assetlinks.json", assetLinksFile());
   if (a.iosTeamId) files.set(".well-known/apple-app-site-association", appSiteAssociationFile(a.iosTeamId));
+  binary.set(FISH_FILE.path, FISH_FILE.bytes);
   withFavicon(files, binary);
   // (T1633) the stores' badges, the files the app draws, for the website's Get the app links (core's STORE_BADGES)
   for (const b of Object.values(STORE_BADGES)) binary.set(b.path.slice(1), readFileSync(join(APP, "packages/ui-native/src/store", b.file)));
   // (T1100) the open-source licence texts, served by us at /licences/<slug>.txt (the Sources page links them; `pnpm notices` keeps them current)
   const NOTICE_DIR = join(APP, "LICENSES/packages");
   for (const f of readdirSync(NOTICE_DIR)) files.set(`licences/${f}`, readFileSync(join(NOTICE_DIR, f), "utf8"));
-  files.set("_redirects", redirectsFile(build.removed, build.regions));
+  files.set("_redirects", redirectsFile(build.removed, build.regions, build.moved, build.noList));
   files.set("redirects.json", `${JSON.stringify(hostRules(config, config.alsoHosts), null, 1)}\n`);
-  files.set("host-worker.js", hostWorker(config, build.removed, build.regions));
+  files.set("host-worker.js", hostWorker(config, build.removed, build.regions, build.moved, build.noList));
   let legacy: LegacyBuilt | null = null;
   if (a.crosswalk) {
     const pathOfItem = new Map(build.models.map((m) => [m.id, `/water/${build.slugMap.waters[m.id]!.slug}`]));
@@ -227,13 +287,9 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const cards = [...binary].filter(([n]) => n.startsWith("share/")).map(([, b]) => b.length);
   const share = { files: cards.length, bytes: cards.reduce((x, y) => x + y, 0), largest: Math.max(0, ...cards) };
   if (share.largest > BUDGET.sharePngBytes) problems.push(`a share card is ${share.largest} B, over ${BUDGET.sharePngBytes}`);
-  // (T1039) the gauge chart's script, gzip (the one page script that is not a few KB)
-  problems.push(...chartJsProblems(files));
-  if (web) problems.push(...web.problems);
-  // (T1011) the home page (the app's own index.html) links the site's pages: only pages this build made, every region's
-  if (gaugeRows && !a.only && !build.gauges.length) problems.push("the release's conditions file names no gauge that serves a water with a page (no /gauge pages)");
-  const noTtf = a.app ? FACES_REQUIRED.filter((f) => !a.app!.font(f)) : [];
-  if (noTtf.length) problems.push(`the app's web export has no file for the face(s) ${noTtf.join(", ")}`);
+  problems.push(...siteProblems(files, build.gauges.length));
+  // (T1811) only the regs fixture ships neither gauges nor access tags: a whole release without them would say "Open" of closed land
+  if (a.gauges === undefined && gaugeRows && !access) problems.push("the release has no access-tags file, so the text for search engines cannot say who may not go there");
   if (unmerged.length) problems.push(`${unmerged.length} pane(s) whose light and dark renders differ beyond colour, shipped twice: ${unmerged.slice(0, 5).join(", ")}`);
   // the page count, the sitemap's count and the bundle's waters with rules are one number
   const listed = [...files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;   // minus the app's own "/"
@@ -303,13 +359,16 @@ export function readIosTeamId(env: NodeJS.ProcessEnv = process.env, file = `${ho
  */
 export async function main(args: readonly string[]): Promise<void> {
   const dir = opt(args, "--release-dir"), fixture = args.includes("--fixture"), appDir = opt(args, "--app");
+  // (T1643) the day a build started now is for: what the staging deploy keys a finished build by, then passes as `--date`
+  if (args.includes("--print-day")) return console.log(buildDayOf(bcNow()).iso);
   if (dir && args.includes("--snapshot-only")) return snapshotOnly(dir, args);
   if (dir && args.includes("--check-changes")) return void (await checkChanges(dir, opt(args, "--previous")));
-  if ((!dir && !fixture) || (dir && !appDir)) throw new Error("usage: build-seo.mjs --release-dir <folder> --app <web export> | --fixture [--app <web export>]  [--out DIR] [--slug-map FILE --update-slugs] [--previous snapshot.json] [--date YYYY-MM-DD]");
+  if ((!dir && !fixture) || (dir && !appDir)) throw new Error("usage: build-seo.mjs --release-dir <folder> --app <web export> | --fixture [--app <web export>]  [--out DIR] [--slug-map FILE --update-slugs] [--production | --previous snapshot.json] [--date YYYY-MM-DD]");
   const loader = fixture ? openRegsFixture() : openReleaseDir(resolve(dir!));
   const date = opt(args, "--date"), now = date ? new Date(`${date}T12:00:00`) : bcNow();   // (T551) the B.C. day, not the build machine's
   const slugFile = resolve(opt(args, "--slug-map") ?? SLUG_MAP_FILE);
-  const prevFile = opt(args, "--previous") ?? (fixture ? null : previousSnapshot(SNAPSHOT_DIR, loader.release));
+  const prevFile = opt(args, "--previous") ?? (fixture ? null : args.includes("--production")
+    ? await publicPrevious(SNAPSHOT_DIR, loader.release, readPublic) : previousSnapshot(SNAPSHOT_DIR, loader.release));
   // (T529) the /changes budget, checked in seconds before the ~15 min page build
   if (dir && prevFile) await checkChanges(dir, prevFile);
   const app = appDir ? readAppExport(appDir) : undefined;
@@ -320,7 +379,7 @@ export async function main(args: readonly string[]): Promise<void> {
   // many: `--threads N|auto` against the cores and the free memory (threads.ts), said here
   let counts: ThreadCounts | null = null;
   if (app) { counts = threadCounts(opt(args, "--threads") ?? "auto"); console.log(`seo: ${counts.said}`); }
-  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial } : undefined;
+  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now), gaps: fixture } : undefined;
   // (T724) no Team ID → no apple-app-site-association, said once; `--require-ios-links` (a production build) makes it an error
   const iosTeamId = readIosTeamId();
   if (!iosTeamId) {
@@ -331,6 +390,7 @@ export async function main(args: readonly string[]): Promise<void> {
   const built = await buildAll({
     loader, on: buildDayOf(now), iosTeamId,
     slugMap: existsSync(slugFile) ? (JSON.parse(readFileSync(slugFile, "utf8")) as SlugMap) : EMPTY_SLUG_MAP,
+    moved: movedBeside(slugFile),
     ...(existsSync(CROSSWALK_FILE) ? { crosswalk: JSON.parse(readFileSync(CROSSWALK_FILE, "utf8")) as Crosswalk } : {}),
     previous: prevFile ? (JSON.parse(readFileSync(resolve(prevFile), "utf8")) as Snapshot) : null,
     ...(app ? { app } : {}),
@@ -339,13 +399,18 @@ export async function main(args: readonly string[]): Promise<void> {
     ...(threads ? { threads } : {}),
   });
   if (built.problems.length) throw new Error(`seo: ${built.problems.length} budget/consistency problem(s):\n${built.problems.join("\n")}`);
-  for (const [name, text] of built.files) put(partial, name, text);
+  // (T1695) said in the site itself, for deploy/prod/site.sh: what /changes was compared with was chosen, not the newest kept
+  const chosen = args.includes("--production") || opt(args, "--previous") !== null;
+  for (const [name, text] of built.files)
+    put(partial, name, chosen && name === "snapshot.json" ? `${JSON.stringify({ forPublic: true, ...JSON.parse(text) }, null, 1)}\n` : text);
   for (const [name, bytes] of built.binary) put(partial, name, bytes);
   rmSync(out, { recursive: true, force: true });
   renameSync(partial, out);
   if (args.includes("--update-slugs") && !args.includes("--only")) writeFileSync(slugFile, built.files.get("slug-map.json")!);
   // kept for the next release's diff (a sample build is never kept)
   if (!fixture && !args.includes("--only")) put(SNAPSHOT_DIR, `${built.build.snapshot.release}.json`, built.files.get("snapshot.json")!);
+  if (built.build.misnamed.length)
+    console.warn(`seo: ${built.build.misnamed.length} address(es) hold the name of another water, not their own (move each in seo/moved-slugs.json): ${built.build.misnamed.join(", ")}`);
   console.log(`seo: ${built.build.pages.length} pages (${built.build.models.length} waters), largest ${built.measured.largest.gzipBytes} B gzip, ` +
     `p95 ${built.measured.p95GzipBytes} B gzip, css ${built.measured.cssGzipBytes} B gzip, ${Math.round((Date.now() - started) / 1000)} s` +
     (threads ? ` on ${threads.n} render + ${threads.jobs} job threads; stored ${JSON.stringify(JSON.parse(built.files.get("budget.json")!).compressed)}` : "") +
@@ -391,7 +456,8 @@ async function snapshotOnly(dir: string, args: readonly string[]): Promise<void>
   const date = opt(args, "--date"), now = date ? new Date(`${date}T12:00:00`) : bcNow();   // (T551) the B.C. day, not the build machine's
   const slugFile = resolve(opt(args, "--slug-map") ?? SLUG_MAP_FILE);
   const built = await buildAll({ loader: openReleaseDir(resolve(dir)), on: buildDayOf(now), bare: true,
-    slugMap: existsSync(slugFile) ? (JSON.parse(readFileSync(slugFile, "utf8")) as SlugMap) : EMPTY_SLUG_MAP });
+    slugMap: existsSync(slugFile) ? (JSON.parse(readFileSync(slugFile, "utf8")) as SlugMap) : EMPTY_SLUG_MAP,
+    moved: movedBeside(slugFile) });
   // (T490) `--keep-pages`: rewrite a kept snapshot with today's water hashes, carrying its as-of day and its pages' lastmods (an older snapshot
   // format, upgraded without losing when each page last moved)
   const kept = join(SNAPSHOT_DIR, `${built.build.snapshot.release}.json`);

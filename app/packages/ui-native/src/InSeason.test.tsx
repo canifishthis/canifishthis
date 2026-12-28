@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { appUpdateVM, bellLabel, inSeasonBanner, inboxDetail, inboxMerge, inboxObserve, inboxRead, inboxVM, joinInSeason, releaseNoticeVM,
          type InSeasonFeed, type InSeasonRow } from "@app/core";
 import { InSeasonInboxContext } from "@app/ui";
-import { InSeasonBanners } from "./regs/InSeasonBanner";
+import { InSeasonBanners, InSeasonMissing, InSeasonOtherDay } from "./regs/InSeasonBanner";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { TopBar } from "./TopBar";
 import { DARK, LIGHT } from "./theme";
@@ -37,6 +37,18 @@ describe("in-season", () => {
     cleanup();
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: null })]} palette={LIGHT} />);
     expect(screen.getAllByTestId("inseason-banner")).toHaveLength(1);
+  });
+  it("(T1767) on a side creek the river is named above the Province's words; on the river's own page it is not", () => {
+    const salmon = { ...change, water: "Salmon River", text: "No fishing July 30 to September 15, including tributaries." };
+    const note = "Shown as posted; the answers on this page do not include it yet.SourceB.C. in-season changes ↗";
+    const drawn = (page: string) => {
+      render(<InSeasonBanners banners={[inSeasonBanner(salmon, { where: null }, null, page)]} palette={LIGHT} />);
+      const text = screen.getByTestId("inseason-banner").textContent;
+      cleanup();
+      return text;
+    };
+    expect([drawn("Ivor Creek"), drawn("Salmon River")]).toEqual([
+      `Salmon River and its tributaries${salmon.text}${note}`, `${salmon.text}${note}`]);
   });
   it("(T1167, owner 2026-11-26) in force: the warning amber and the caution mark, hidden from a screen reader; upcoming: grey, no mark", () => {
     const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
@@ -74,6 +86,17 @@ describe("in-season", () => {
       "No fishing July 30 to September 15."
       + "Shown as posted; the answers on this page do not include it yet.SourceB.C. in-season changes ↗");
   });
+  it("(T1658) <InSeasonMissing>: the changes came without their waters: the page says it may miss one, with the province's page", () => {
+    render(<InSeasonMissing url={SRC} palette={LIGHT} />);
+    expect(screen.getByTestId("inseason-missing").textContent).toBe(
+      "⚠In-season changes did not load"
+      + "This page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗");
+    expect(screen.getByRole("alert").textContent).toBe("In-season changes did not load");
+  });
+  it("(T1967) <InSeasonOtherDay>: the line, whole", () => {
+    render(<InSeasonOtherDay line="This notice is for July 30 to September 15" palette={LIGHT} />);
+    expect(screen.getByTestId("inseason-other-day").textContent).toBe("This notice is for July 30 to September 15");
+  });
   it("(T518) <InSeasonBanners>: a change on part of the water says where, in its own ends", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: "From Hell's Gate to Spuzzum Creek confluence" })]} palette={LIGHT} />);
     expect(screen.getByTestId("inseason-where").textContent).toBe("Where: From Hell's Gate to Spuzzum Creek confluence");
@@ -101,10 +124,10 @@ describe("in-season", () => {
     let opened = 0;
     const bar = (count: number) => (
       <TopBar palette={LIGHT} placeholder="p" sync={null} open={false} query="" onQuery={() => {}} onOpen={() => {}}
-              onClose={() => {}} notices={{ count, label: `${count} unread in-season notices`, onPress: () => { opened++; } }} />);
+              onClose={() => {}} notices={{ count, label: `${count} unread notifications`, onPress: () => { opened++; } }} />);
     const { rerender } = render(bar(3));
     expect(screen.getByTestId("inseason-count").textContent).toBe("3");
-    fireEvent.click(screen.getByLabelText("3 unread in-season notices"));
+    fireEvent.click(screen.getByLabelText("3 unread notifications"));
     expect(opened).toBe(1);
     rerender(bar(0));
     expect(screen.getByTestId("inseason-bell")).toBeTruthy();
@@ -132,16 +155,21 @@ describe("in-season", () => {
 });
 
 describe("T263: the bell's Data update row", () => {
-  const MB = 1048576;
+  const MB = 1_000_000;
   const vm = (phase: "waiting-wifi" | "downloading" | "ready", progress: { bytes: number; of: number } | null = null, queued = true) =>
     releaseNoticeVM({ phase, progress, queued })!;
   const draw = (v: ReturnType<typeof vm>, onAction: (k: string) => void = () => {}) =>
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} release={{ vm: v, onAction }} />);
 
   it("words and counting, per state", () => {
-    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations waiting for Wi-Fi (120 MB). They download by themselves on Wi-Fi, even with the app closed.");
+    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations waiting for Wi-Fi (120.0 MB). They download by themselves on Wi-Fi, even with the app closed.");
+    // (T1992) an iPhone stops it when the app is swiped away; what is held in the app says the same on both
+    const ios = (queued: boolean) => releaseNoticeVM({ phase: "waiting-wifi", progress: { bytes: 0, of: 120 * MB }, queued }, true)!.text;
+    expect([ios(true), ios(false)]).toEqual([
+      "New regulations waiting for Wi-Fi (120.0 MB). They download by themselves on Wi-Fi, unless you swipe the app away from the list of open apps.",
+      "New regulations ready to download — waiting for Wi-Fi (120.0 MB)."]);
     // (T1310 review) HELD in the app (a slow line, no system downloader): nothing is queued, so it never says "by themselves"
-    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }, false).text).toBe("New regulations ready to download — waiting for Wi-Fi (120 MB).");
+    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }, false).text).toBe("New regulations ready to download — waiting for Wi-Fi (120.0 MB).");
     expect(vm("downloading", { bytes: 30, of: 100 }).text).toBe("Downloading new regulations… 30%");
     expect(vm("ready").text).toBe("New regulations are downloaded. The app uses the new regulations the next time you leave the app and come back.");
     expect([vm("waiting-wifi").counts, vm("downloading").counts, vm("ready").counts]).toEqual([true, false, true]);
@@ -154,12 +182,25 @@ describe("T263: the bell's Data update row", () => {
     const seen: string[] = [];
     draw(vm("waiting-wifi", { bytes: 0, of: 120 * MB }), (k) => seen.push(k));
     fireEvent.click(screen.getByLabelText("Download now"));
-    expect(screen.getByTestId("notice-release-text").textContent).toContain("Download 120 MB over mobile data?");
+    expect(screen.getByTestId("notice-release-text").textContent).toContain("Download 120.0 MB over mobile data?");
     fireEvent.click(screen.getByLabelText("Not now"));
     expect(seen).toEqual([]);
     fireEvent.click(screen.getByLabelText("Download now"));
     fireEvent.click(screen.getByLabelText("Download"));
     expect(seen).toEqual(["download"]);
+  });
+  it("(T1698) closed with the question unanswered, or the state moved on: the question is gone and the next state has its button", () => {
+    const at = (v: ReturnType<typeof vm>, open: boolean) =>
+      <InSeasonNotice open={open} palette={LIGHT} onClose={() => {}} release={{ vm: v, onAction: () => {} }} />;
+    const waiting = vm("waiting-wifi", { bytes: 0, of: 120 * MB });
+    const { rerender } = render(at(waiting, true));
+    fireEvent.click(screen.getByLabelText("Download now"));
+    rerender(at(waiting, false));
+    rerender(at(waiting, true));
+    expect(screen.getByTestId("notice-release-action").textContent).toBe("Download now");
+    fireEvent.click(screen.getByLabelText("Download now"));
+    rerender(at(vm("ready"), true));
+    expect(screen.getByTestId("notice-release-action").textContent).toBe("Apply now");
   });
   it("downloading: progress, no button; ready: Apply now", () => {
     const { unmount } = draw(vm("downloading", { bytes: 1, of: 4 }));
@@ -246,12 +287,12 @@ describe("T700: the bell's in-season inbox", () => {
   const TODAY = "2026-11-13";
   const row = (id: string, water: string, o: Partial<InSeasonRow> = {}): InSeasonRow =>
     ({ id, region: "4", water, effective: "", from: null, to: null, change: `No fishing on ${water}`, status: "unchanged",
-       firstSeen: "2026-11-12T00:00:00Z", ...o });
+       firstSeen: "2026-11-12T20:00:00Z", ...o });
   const feed = (rows: InSeasonRow[]): InSeasonFeed => ({ format: "inseason-feed/1", fetchedAt: "x", source: SRC, rows, removed: [] });
   const links = { format: "inseason-links/4" as const, notices: { "is-a": { waters: { "gnis:1": { all: true as const } } } } };
   const s0 = inboxMerge(null, feed([]), { matched: [], unmatched: [], ended: [] }, TODAY);
-  const f = feed([row("is-a", "Kaslo River"), row("is-b", "Okanagan River", { region: "8", firstSeen: "2026-11-13T00:00:00Z" }),
-                  row("is-c", "Slocan River", { firstSeen: "2026-11-01T00:00:00Z" })]);
+  const f = feed([row("is-a", "Kaslo River"), row("is-b", "Okanagan River", { region: "8", firstSeen: "2026-11-13T20:00:00Z" }),
+                  row("is-c", "Slocan River", { firstSeen: "2026-11-01T20:00:00Z" })]);
   const state = inboxRead(inboxMerge(s0, f, joinInSeason(f, links, TODAY), TODAY), ["is-c"]);
   const draw = (o: { detail?: string; failure?: string | null; vm?: ReturnType<typeof inboxVM> } = {}) => {
     const seen: string[] = [];

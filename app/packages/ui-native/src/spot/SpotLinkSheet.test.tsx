@@ -35,3 +35,11 @@ describe("<SpotLinkSheet> Add", () => {
     reset?.();
   });
 });
+
+describe("<SpotLinkSheet> on a small phone with the largest text (T1983)", () => {
+  it("the name is in the part that scrolls; both buttons are not", () => {
+    render(sheet(async () => {}));
+    const scroll = screen.getByTestId("spot-link-scroll");
+    expect(["spot-link-name", "spot-link-add", "spot-link-later"].map((id) => scroll.contains(screen.getByTestId(id)))).toEqual([true, false, false]);
+  });
+});

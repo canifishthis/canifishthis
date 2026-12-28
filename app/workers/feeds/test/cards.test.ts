@@ -5,14 +5,15 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PNG } from "pngjs";
 import { changeShort, CONDITIONS_WORDS, figure as coreFigure, localStamp, standing, standingLong, type SourceChange } from "../../../packages/core/src/index";
-import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards,
+import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, rangeOf, runCards, scaleOf, valueFaces, weekRuns,
          type CardBucket, type CardStation } from "../src/gauges/card/card";
 import { FACES, FONT_SHA256 } from "../src/gauges/card/glyphs.generated";
 import { bandFor, percentileOf } from "../src/gauges/publish";
-import { measure, wrap } from "../src/gauges/card/raster";
+import * as raster from "../src/gauges/card/raster";
+import { Canvas, measure, text, wrap } from "../src/gauges/card/raster";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FONTS = join(HERE, "../../../node_modules/@expo-google-fonts/archivo");
@@ -75,15 +76,15 @@ describe("the card's letters and colours are the app's", () => {
     const t = (meta as { themes: Record<string, Record<string, string>> }).themes.light!;
     expect([CARD_GROUND, CARD_INK]).toEqual([t["color.ui.accent"], t["color.ui.on-accent"]]);
   });
-  it("figures are core's figure; standing words are core's, whole: the app's own line, in days in 10 (T583, T622)", () => {
+  it("figures are core's figure; standing words are core's, whole: the app's own line, in days out of 10 (T583, T622)", () => {
     expect(figure).toBe(coreFigure);
     for (const v of [0, 0.123, 4.567, 22.24, 99.95, 100.4, 1060.4, -3.2]) expect(figure(v)).toBe(coreFigure(v));
     const st = cardModel("08MH001", "X", station(), NOW).standing;
     expect(st).toBe(standingLong(0.05, standing(0.05)));
-    expect(st).toBe("Far lower than normal · lower than almost every day on record for this date");
+    expect(st).toBe("Far lower than normal · less water than on almost every day on record for this time of year");
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: 0.2, parameter: "discharge" } }), NOW).standing)
       .toBe(standingLong(0.2, standing(0.2)));
-    expect(standingLong(0.2, standing(0.2))).toBe("Lower than normal · lower than 8 days in 10 for this date");
+    expect(standingLong(0.2, standing(0.2))).toBe("Lower than normal · less water than on 8 of 10 days at this time of year");
     expect(st).not.toMatch(/percentile/i);
     // G28: no record to rank by is the app's sentence, not a second wording
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: null, parameter: "discharge" } }), NOW).standing)
@@ -184,7 +185,7 @@ describe("the forecast in words: core's, from the publisher's change (T622 G9)",
     const m = cardModel("08MH001", "X", station(), NOW);
     expect(m.change).toBe("rises to 1.8× (Tue)");
     expect(m.change).toBe(changeShort(RISE, "2026-11-08"));
-    const steady = { ...RISE, dir: "steady" as const };
+    const steady = { ...RISE, dir: "steady" as const, peak: { ...RISE.peak, ratio: 1.1 } };
     expect(cardModel("08MH001", "X", station({ change: steady }), NOW).change).toBe("little change");
     const fall = { ...RISE, dir: "fall" as const, trough: { day: "2026-11-11", ratio: 0.6, value: 13, back: null } };
     expect(cardModel("08MH001", "X", station({ change: fall }), NOW).change).toBe("falls to 0.6× (Wed)");
@@ -257,6 +258,75 @@ describe("drawCard", () => {
     // the ground is the accent
     expect([...img.data.subarray(0, 3)]).toEqual([0x5f, 0x26, 0xe0]);
   });
+  it("(T2003) hours that nobody measured are left empty, and every reading stays: one alone between two holes is a dot", async () => {
+    // hourly readings; none for 33 hours but one, 15 hours into them
+    const all = Array.from({ length: 60 }, (_, i) => [iso(NOW - (60 - i) * H), 1.6, 20 + i / 30] as [string, number, number]);
+    const recent = all.filter((_, i) => i < 10 || i === 25 || i >= 43);
+    const m = cardModel("08MH001", "Chilliwack River", station({ recent, daily: [], forecasts: {}, change: undefined }), NOW);
+    expect(weekRuns(m).map((r) => [r[0], r.length])).toEqual([[0, 10], [10, 1], [11, 17]]);
+    // where the line is, looked for in the picture: a column is empty in a hole, and has ink at each reading
+    const { png } = await drawCard(m), picture = PNG.sync.read(Buffer.from(png));
+    const [x0, x1, y0, y1] = [626, 1144, 260, 500];   // inside the plot
+    const inked = new Set<number>();
+    const bg = (y: number) => [0, 1, 2].map((k) => picture.data[(y * CARD_W + x0 + 2) * 4 + k]).join();
+    for (let y = y0; y < y1; y++) { const ground = bg(y);
+      for (let x = x0 + 3; x < x1; x++) if ([0, 1, 2].map((k) => picture.data[(y * CARD_W + x) * 4 + k]).join() !== ground) inked.add(x); }
+    const xs = [...inked].sort((a, b) => a - b), pieces = xs.filter((x, i) => i === 0 || x - xs[i - 1]! > 3).length;
+    expect(pieces).toBe(3);
+  });
+
+  // MUTATION: the reading cut to its column by `fit` -> the big face has no "…", and six small creeks and rivers had no new picture
+  it("(T2028) a reading too long for the big figures is drawn whole, never cut", async () => {
+    const at = (discharge: number) => cardModel("08MH001", "Small Creek", station({ now: { ...station().now, discharge } as never }), NOW);
+    const seen = [22.2, 0.0006, 12345, 0.000004].map((v) => valueFaces(at(v).value!, 490));
+    expect(seen).toEqual([[["big", "22.2 m³/s"]], [["big", "0.0006"], ["body", "m³/s"]], [["big", "12345"], ["body", "m³/s"]], [["title", "0.000004 m³/s"]]]);
+    for (const v of [0.0006, 12345, 0.000004]) expect((await drawCard(at(v))).missing).toEqual([]);
+  });
+  // MUTATION: the scale written by `figure` -> "0.003 0.004 0.004"; `d` never raised -> "0 0 0"
+  it("(T2051) each line of the scale has its own number, and they are short", () => {
+    const said = ([[0.003, 0.004], [2.001, 2.009], [0.6, 0.61], [0.0005, 0.0006], [1.5, 2.5], [12_000, 25_000], [0.000004, 0.000008]] as const).map(([a, b]) => scaleOf(a, b, 3).map(([, w]) => w).join(" "));
+    expect(said).toEqual(["0.003 0.0035 0.004", "2.0025 2.005 2.0075", "0.6 0.605 0.61", "0.0005 0.0006", "1.5 2 2.5", "15000 20000 25000", "0.000005 0.0000075"]);
+  });
+  // MUTATION: the old metre each way for a flow -> "-0.5 0 0.5"; the floor at 0 taken away -> a line below 0
+  it("(T2080) a flow's scale never goes below 0 and stays close to a flow that did not change", () => {
+    const said = (vals: number[], p: "discharge" | "level") => scaleOf(...rangeOf(vals, p), 3).map(([, w]) => w).join(" ");
+    expect([[0, 0], [0.02, 0.02], [0.5, 0.5], [500, 500], [0, 0.002, 0.03]].map((v) => said(v, "discharge")))
+      .toEqual(["0 0.05 0.1", "0.018 0.02 0.022", "0.45 0.5 0.55", "450 500 550", "0 0.02"]);
+    expect(rangeOf([0, 0], "discharge")[0]).toBe(0);
+    // a level may stand below its own zero, and so may the flow of a river that the tide turns
+    expect([said([0.2, 0.2], "level"), said([-3, 4], "discharge")]).toEqual(["0 1", "-2.5 0 2.5"]);
+  });
+  // MUTATION: `fit` in place of `wrap` -> "The live feed has no reading for this…"
+  it("(T2080) a gauge with no reading says its whole sentence", async () => {
+    const drawn: string[] = [];
+    const spy = vi.spyOn(raster, "text").mockImplementation(async (_cv, face, s) => { drawn.push(s); return measure(face, s); });
+    await drawCard(cardModel("08XX001", "No Feed Creek", null, NOW));
+    spy.mockRestore();
+    const from = drawn.indexOf("No current reading");
+    expect(drawn.slice(from + 1, drawn.indexOf("No readings in the last 7 days")).join(" ")).toBe("The live feed has no reading for this gauge");
+  });
+  // MUTATION: the sentence back on two lines -> "less water than on almost every…"
+  it("(T2051) the sentence is whole and clear of the scale and of the forecast at the foot, under a name of one line or two", async () => {
+    const drawn: { face: string; s: string; x: number; y: number }[] = [];
+    const said = async (name: string) => {
+      drawn.length = 0;
+      const spy = vi.spyOn(raster, "text").mockImplementation(async (_cv, face, s, x, y) => { drawn.push({ face, s, x, y }); return measure(face, s); });
+      await drawCard(cardModel("08MH001", name, station({ now: { ...station().now, discharge: 0.0005, percentile: 0.01 } as never }), NOW));
+      spy.mockRestore();
+      const left = drawn.filter((d) => d.x === 64), from = left.findIndex((d) => d.s.startsWith("Far lower")), to = left.findIndex((d) => d.s.startsWith("Observed"));
+      const scale = Math.min(...drawn.filter((d) => /^[\d.]+$/.test(d.s) && d.face === "body").map((d) => d.x));
+      return [left.slice(from, to).map((d) => d.s).join(" "), left[to]!.y < 630 - 24 - 32, left.slice(from, to).every((d) => 64 + measure(d.face as "body", d.s) < scale), left[from]!.face];
+    };
+    const whole = "Far lower than normal · less water than on almost every day on record for this time of year";
+    expect([await said("Small Creek"), await said("Similkameen River Above Goodfellow Creek Near Princeton Bridge")]).toEqual([[whole, true, true, "body"], [whole, true, true, "small"]]);
+  });
+  // MUTATION: a letter of a face with no "?" read out of its boxes -> "undefined is not iterable", and no picture at all
+  it("(T2028) a letter the face of figures does not hold is left out and told, and the rest is drawn", async () => {
+    const cv = new Canvas(600, 120, [0, 0, 0]);
+    const wide = await text(cv, "big", "7…5", 0, 100, [255, 255, 255]);
+    expect([wide, [...cv.missing]]).toEqual([measure("big", "75"), ["…"]]);
+  });
+
   it("a letter no face holds is drawn as ? and reported", async () => {
     expect((await drawCard(cardModel("x", "Rivière Ŝtrange", null, NOW))).missing).toEqual(["Ŝ"]);
   });

@@ -65,7 +65,7 @@ _ROWS = {
                           "lengths": [{"min_cm": 40, "take": 0}], "verbatim": "no wild trout over 40 cm"})]),
 }
 _SETS = {LOIS: 1, DODD: 2}
-CHAR = "Up to 1 hatchery Dolly Varden/bull trout or lake trout combined, 60 cm (24 in) or longer"
+CHAR = "Up to 1 hatchery Dolly Varden/bull trout or lake trout combined, 60 cm (23.6 in) or longer"
 
 
 def _bundle():
@@ -112,11 +112,11 @@ def test_lois_says_the_wild_two_once_across_both_cards():
     trout, rb = k[("EB", "GB", "CT")], k[("RB",)]
     assert trout["sentence"] == (
         "Up to 4 brook, brown or cutthroat trout combined, any size — up to 2 wild brook, brown or cutthroat trout combined under "
-        "40 cm (16 in); no wild brook, brown or cutthroat trout 40 cm (16 in) or longer; no more than 2 wild trout and "
+        "40 cm (15.7 in); no wild brook, brown or cutthroat trout 40 cm (15.7 in) or longer; no more than 2 wild trout and "
         "char in all, counting any wild rainbow trout you keep")
     assert rb["sentence"] == (
-        "Up to 6 rainbow trout, any size — up to 2 wild rainbow trout under 40 cm (16 in); no wild rainbow trout 40 cm "
-        "(16 in) or longer; no more than 2 wild trout and char in all, counting any wild brook, brown or cutthroat trout you keep")
+        "Up to 6 rainbow trout, any size — up to 2 wild rainbow trout under 40 cm (15.7 in); no wild rainbow trout 40 cm "
+        "(15.7 in) or longer; no more than 2 wild trout and char in all, counting any wild brook, brown or cutthroat trout you keep")
     (a,) = rb["also_counts"]
     assert a == {"tier": None, "by": "r2:lois_shape_lake@2-12::lois_lake.r1", "n": 2, "over_cm": 0, "then": [],
                  "species": ["RB", "CT", "GB", "EB"],

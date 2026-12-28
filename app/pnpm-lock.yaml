@@ -30,6 +30,9 @@ patchedDependencies:
   '@rnmapbox/maps@10.3.19':
     hash: hhkylheuych77mg4irjf4dl3oy
     path: patches/@rnmapbox__maps@10.3.19.patch
+  expo-in-app-updates@0.13.0:
+    hash: uap4tjmzm5ew5ov224ydvjw76i
+    path: patches/expo-in-app-updates@0.13.0.patch
   react-native-pdf@7.0.5:
     hash: fqs6fwtwbkoye2u7ztmxdfju5m
     path: patches/react-native-pdf@7.0.5.patch
@@ -145,7 +148,7 @@ importers:
         version: 58.0.10(expo@58.0.19)
       expo-in-app-updates:
         specifier: 0.13.0
-        version: 0.13.0(expo@58.0.19)(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        version: 0.13.0(patch_hash=uap4tjmzm5ew5ov224ydvjw76i)(expo@58.0.19)(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       expo-location:
         specifier: 58.0.19
         version: 58.0.19(expo-task-manager@58.0.12(expo@58.0.19)(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0)))(expo@58.0.19)(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
@@ -6394,7 +6397,7 @@ snapshots:
       expo: 58.0.19(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.15)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
       expo-image-loader: 58.0.3(expo@58.0.19)
 
-  expo-in-app-updates@0.13.0(expo@58.0.19)(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  expo-in-app-updates@0.13.0(patch_hash=uap4tjmzm5ew5ov224ydvjw76i)(expo@58.0.19)(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       expo: 58.0.19(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.15)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native@0.88.0(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
       react: 19.3.0

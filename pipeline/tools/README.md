@@ -10,7 +10,7 @@ Utilities that are run on purpose and never by a build stage (apart from the che
 | `mini_release.py` | a whole release built by the real pipeline from an INVENTED world (no live data), for the app's logic tests | `--check` (CI) / `--write` (keeps `app/packages/data/dev/mini-release/`) |
 | `slough_calls.py`, `mined_names.py`, `tidal_limits.py` | the write-through writers: owner marks to `data/curated/waters/{slough_calls,found_names,tidal_limits}.json` (AGENTS 66, via `regs/review/apply.py`) | called by the review app |
 | `synopsis_book.py`, `synopsis_diff.py` | the annual synopsis update: carry unchanged rows, diff two books (runbook `annual-synopsis.md`) | `python -m pipeline.tools.synopsis_diff OLD NEW` |
-| `source_pins.py` | the pinned `data/source/` files mirrored to the build-assets bucket (`pins.json`) | `python -m pipeline.tools.source_pins pin PATH` (the owner's step) |
+| `source_pins.py` | the pinned `data/source/` files mirrored to the build-assets bucket (`pins.json`), compressed where that saves room (T1089; runbook `refresh-sources.md`) | `python -m pipeline.tools.source_pins pin PATH` (the owner's step); `fetch`, `check`, `unpinned` |
 | `one_book.py` | the guard (T1156): fails when a second full synopsis PDF is under `data/source/` besides `fishing_synopsis.pdf` and the dated archive copies (the book is `fishing_synopsis.pdf`; validate against nothing else; the region PDFs are not kept; rules in its docstring; CI checks the tracked files only); run by `pipeline/tests/test_one_book.py` (CI) | `python -m pipeline.tools.one_book` |
 | `electric_kw.py` | a one-off pass (T209) that stored the kW number of electric-motor rules | done; unclear whether it should stay |
 
@@ -29,6 +29,7 @@ Utilities that are run on purpose and never by a build stage (apart from the che
 | `unnamed_trib_sweep` | does every "and tributaries" rule reach the unnamed streams it should (T57) |
 | `datum_remarks` | every datum, relocation or gauge-zero remark HYDAT holds for the B.C. roster, as a proposal file (T1047) |
 | `trout_size`, `trout_table` | the trout table's size and three counts; the table builder over a built release (T810) |
+| `tide_check` | the live gauges that go up and down with the tide and are not on `tidal_stations.json` (T1959); run it when a gauge is added |
 | `water_map_export` | one chosen water drawn part by part, coloured by the status index |
 | `slough_fold_preview`, `slough_fold_gate` | the confirmed-slough fold's dry run, and its mechanical promote gate (T322) |
 | `tidal_candidates`, `tidal_pass2`, `tidal_preverify`, `tidal_preview`, `tidal_triage`, `tidal_words` | the tidal-boundary proposals and their checks (T166, T212): candidates, DFO's own words, a second method, what the owner's boundaries would take, where he edited the polygon, landmarks named in the words |

@@ -39,3 +39,5 @@ Owner: yes (the words of the question).
 ## Owner
 
 - [ ] 2026-11-25 — Pick the words of the question that asks before the first download uses mobile data (and again if Wi-Fi drops), from pictures. Proposed for 0.10.1.
+- [x] 2026-12-25 — isbug-r64-two-1, a new install that waits for Wi-Fi said "Downloading" after a moment without signal: "The app stops waiting only
+  when the phone has Wi-Fi. No new words." Yes. Done in the pull request of T1968 (`meteredNext`, netInfoConnectivity.ts); the rest is open.

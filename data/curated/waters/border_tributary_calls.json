@@ -1,9 +1,13 @@
 {
- "_about": "THE RIVERS WHOSE OUT-OF-PROVINCE FEEDERS ARE THEIR TRIBUTARIES (T1240, RULINGS T22): a stream FWA draws only to the B.C. border, whose code says it joins one of these rivers (or a water below it in its basin) outside B.C., is that river's tributary for the tributary walk (`graph.tributaries.border_mouths`). Every other river's such feeders are not (yet): the owner's pick 2026-11-28, \"b but then have ticket for next release to check all other examples\" (the others: T1279). A river is named by its FWA watershed code (the walk compares codes; a name is for people). Hand-written from a recorded owner answer; read by the reach run (`reach.border_rivers.load`). A missing file stops the run.",
+ "_about": "THE RIVERS WHOSE OUT-OF-PROVINCE FEEDERS ARE THEIR TRIBUTARIES (T1240, RULINGS T22): a stream FWA draws only to the B.C. border, whose code says it joins one of these rivers (or a water below it in its basin) outside B.C., is that river's tributary for the tributary walk (`graph.tributaries.border_mouths`). Every other river's such feeders are not (yet): the owner's pick 2026-11-28, \"b but then have ticket for next release to check all other examples\" (the others: T1279, a yes per basin). A river is named by its FWA watershed code (the walk compares codes; a name is for people). Hand-written from a recorded owner answer; read by the reach run (`reach.border_rivers.load`). A missing file stops the run.",
  "rivers": [
   {"id": "similkameen", "river": "Similkameen River", "wsc": "300-432687-380566",
    "why": "Snehumption Creek and its neighbours leave B.C. and join the Similkameen in Washington: 'The whole creek is a Similkameen tributary' (owner 2026-11-27); B.C. book list entry 42",
    "source": "owner 2026-11-28 (planning chat 09:36), verbatim: \"b but then have ticket for next release to check all other examples\"",
-   "added_by": "Claude (T1240), the owner's ruling", "added": "2026-11-28"}
+   "added_by": "Claude (T1240), the owner's ruling", "added": "2026-11-28"},
+  {"id": "flathead", "river": "Flathead River", "wsc": "300-602565-854327-993941-902282-132363",
+   "why": "Sage, Kishinena, Elder, Starvation and Calder creeks leave B.C. and join the Flathead in Montana; the book closes 'FLATHEAD RIVER'S TRIBUTARIES' Sept 1-Oct 31 (Region 4, printed p.36)",
+   "source": "owner 2026-12-23 (findings page, q-closures-flathead): yes, \"Yes, give them the rules\"; \"make sure these are handled using proper tributary methods. make sure this is robust using the fwa directly in build (gets built into graph and then we create the reaches properly \"",
+   "added_by": "Claude (T1800, T1279), the owner's yes", "added": "2026-12-23"}
  ]
 }

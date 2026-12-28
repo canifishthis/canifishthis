@@ -49,6 +49,15 @@ describe("spotPageView", () => {
   });
 });
 
+describe("(T1701) the card's trend", () => {
+  it("is from the day before the visit, never from the week of a day the visit no longer has", () => {
+    const gauge = (date: string) => [{ date, discharge: 80, level: null, dischargePlace: null, levelPlace: null }];
+    const reading = { station: "S", discharge: 42, level: null, percentile: 0.5, at: "2026-11-28T08:00" };
+    const trend = (date: string) => spotPageView(spot([day(28, { reading, leadUp: { weather: null, station: "S", gauge: gauge(date) } })]), null, NOW).cards[0]!.pill!.trend;
+    expect([trend("2026-11-27"), trend("2026-11-25")]).toEqual(["falling", null]);
+  });
+});
+
 describe("visitPageView", () => {
   it("counts the visit oldest first, titles it on the B.C. clock, and takes its stars and clarity", () => {
     const s = spot([day(28, { rating: 4, clarity: 3 }), day(14), day(7)]);

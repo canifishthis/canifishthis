@@ -22,17 +22,19 @@
  * on the map (`noteMapTap`, called by the map's own tap: a tap anywhere on the map, never only inside the foot, which on
  * Android cannot be hit outside its own bounds).
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { KEY_WORD_MIN_WIDTH, MAP_KEY } from "@app/core";
-import { useBackLayer } from "@app/ui";
+import { tabsAsRail, useBackLayer, useLayoutClass } from "@app/ui";
 import { useHeldStep } from "../heldMap";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
-import { useKeyMax } from "./FootLine";
+import { TAB_MARK } from "../PickRows";
+import { useAreaWidth, useSidePanel } from "../sidePanel";
+import { DESK_KEY_WIDTH, KeyRoomContext, useKeyMax } from "./FootLine";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
 export const RAIL_CLEAR = 76;
@@ -50,6 +52,10 @@ export const KEY_BAR = { w: 20, h: 4, gap: 3 } as const;
  * its contrast on the card in both themes.
  */
 export const keyBarColours = (palette: Palette): readonly [string, string, string] => [palette.ink, palette.accent, palette.live];
+/**
+ * (T1655, owner 2026-12-19 "for desktop map. could we not have key being skinnier on desktop then ?") A DESKTOP'S OPEN KEY IS A NARROW
+ * COLUMN at the bottom right: at most 320 px wide (its rows wrap), so it stands clear of the day tiles and the map's middle.
+ */
 /** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1401 Q1), the search field's, the rail's and the ©'s */
 const KEY_EDGE = MAP_EDGE;
 
@@ -63,17 +69,19 @@ export function noteMapTap(): void { for (const f of [...mapTapped]) f(); }
  * (`desktop`: the chip may still close and reopen it); there it is no overlay, so the one back and a tap on the map leave it be. On a
  * phone or a tablet it starts closed and is the transient card it was. The default is read when the foot mounts.
  */
-export function useMapKey(desktop = false): { open: boolean; toggle: () => void } {
+export function useMapKey(desktop = false, low = false): { open: boolean; toggle: () => void } {
   const held = useHeldStep() !== null;   // (T1386) a held map has no key
-  const [open, setOpen] = useState(desktop);
-  const close = useCallback(() => setOpen(false), []);
+  // (T2023) until a press says otherwise, a desktop's key is open where it has room (`KeyOver`'s `onLow`)
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? (desktop && !low);
+  const close = useCallback(() => setChosen(false), []);
   useBackLayer(open && !desktop, close);
   useEffect(() => {
     if (!open || desktop) return;
     mapTapped.add(close);
     return () => { mapTapped.delete(close); };
   }, [open, desktop, close]);
-  return { open: open && !held, toggle: () => setOpen((o) => !o) };
+  return { open: open && !held, toggle: () => setChosen(!open) };
 }
 
 /** What a class shown alone says on the chip (T377): its key words and colour; null while every class is drawn. */
@@ -93,9 +101,13 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   lines?: ReactNode;
 }) {
   const { width } = useWindowDimensions();
+  const desktop = tabsAsRail(useLayoutClass()), side = useSidePanel();
   // (T1532) the foot's room for the card (`keyCardMax`): past it the card keeps its frame and scrolls inside, so the words stay whole
   // and the credits row over it stays under the top controls
   const max = useKeyMax();
+  // (T2027) a small map gives the open key the room it needs
+  const { onNeed } = useContext(KeyRoomContext);
+  useEffect(() => (onNeed ? () => onNeed(null) : undefined), [onNeed]);
   const body = (
     <>
       {rows.length > 0 && <LegendRows rows={rows.filter((r) => r.length > 0)} />}
@@ -104,13 +116,13 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
     </>
   );
   const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
-                  maxWidth: Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
+                  maxWidth: side ? undefined : desktop ? DESK_KEY_WIDTH : Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
   if (max === undefined) {
     return <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, padding: SPACE.s3, rowGap: SPACE.s2 }}>{body}</View>;
   }
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, maxHeight: max }}>
-      <ScrollView testID="map-key-scroll" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
+      <ScrollView testID="map-key-scroll" onContentSizeChange={onNeed ? (_w, h) => onNeed(Math.ceil(h) + 2 * frame.borderWidth) : undefined} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
         {body}
       </ScrollView>
     </View>
@@ -131,7 +143,9 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   const held = useHeldStep() !== null;
   const colours = lead?.length === 3 ? lead : keyBarColours(palette);
   // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
-  const wide = useWindowDimensions().width >= KEY_WORD_MIN_WIDTH;
+  const wide = useAreaWidth() >= KEY_WORD_MIN_WIDTH;
+  // (T2007) in the bar it is a cell beside the tabs, lit along its top while open; on a desktop it stays a button on the map
+  const docked = !tabsAsRail(useLayoutClass());
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
   const ink = isolated ? palette.ink : palette.accent;
   // (T1386) the owner's Mapbox switch holds the map: the paused card is drawn, and it hides the Key
@@ -142,9 +156,9 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
                  accessibilityLabel={isolated ? MAP_KEY.chip.showingAloud(isolated.label) : MAP_KEY.chip.chipLabel}
                  accessibilityHint={open ? MAP_KEY.chip.hintClose : MAP_KEY.chip.hintOpen} aria-expanded={open}
                  onPress={onToggle}
-                 style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6,
-                          paddingHorizontal: open ? 8 : 10, borderRadius: palette.r.pill, borderWidth: open ? 3 : 1, borderColor: open ? palette.accent : palette.line2,
-                          backgroundColor: palette.card, ...palette.lift }}>
+                 style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6, backgroundColor: palette.card,
+                          ...(docked ? { paddingLeft: MAP_EDGE, paddingRight: SPACE.s3, borderTopWidth: TAB_MARK, borderTopColor: open ? palette.accent : palette.card, borderRightWidth: 1, borderRightColor: palette.line2 }
+                                     : { paddingHorizontal: open ? 8 : 10, borderWidth: open ? 3 : 1, borderColor: open ? palette.accent : palette.line2, ...palette.lift }) }}>
         <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
           {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
         </View>
@@ -162,8 +176,8 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
       {isolated && onShowAll && (
         <Pressable testID="map-key-show-all" accessibilityRole="button" accessibilityLabel={MAP_KEY.chip.showAll}
                    accessibilityHint={MAP_KEY.chip.showAllHint} onPress={onShowAll}
-                   style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, justifyContent: "center", paddingHorizontal: 14,
-                            borderRadius: palette.r.pill, borderWidth: 1, borderColor: palette.accent, backgroundColor: palette.card, ...palette.lift }}>
+                   style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, justifyContent: "center", paddingHorizontal: 14, backgroundColor: palette.card,
+                            ...(docked ? { borderRightWidth: 1, borderRightColor: palette.line2 } : { borderWidth: 1, borderColor: palette.accent, ...palette.lift }) }}>
           <Text {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: palette.accent }}>
             {MAP_KEY.chip.showAll}
           </Text>

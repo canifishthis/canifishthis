@@ -34,8 +34,8 @@ export interface WeatherSample {
   pressureHpa: number | null;
   humidityPct: number | null;
   /**
-   * (T1317 B) Millimetres in the hour ENDING at `at` (Open-Meteo's hourly `precipitation`, which is the sum of the
-   * preceding hour). 0 is a reading: a dry hour. Absent on a visit saved before 0.11.0 — never recorded, a blank cell
+   * (T1317 B) Millimetres in the hour ENDING at `at` of rain (Open-Meteo's hourly rain and showers, each the sum of
+   * the preceding hour; on a visit saved before T2036 `precipitation`, which counts melted snow too). 0 is a reading: a dry hour. Absent on a visit saved before 0.11.0 — never recorded, a blank cell
    * for ever (`./readings`); null: the service sent no value for the hour.
    */
   rainMm?: number | null;
@@ -118,6 +118,7 @@ export interface DailyWeather {
   date: string;
   maxC: number | null;
   minC: number | null;
+  /** Millimetres of rain, without snow (T2036); on a visit saved before, all precipitation, melted snow too. */
   precipMm: number | null;
   /** The day's strongest 10 m wind, km/h. */
   windMaxKph: number | null;
@@ -234,7 +235,9 @@ export type DayFlow =
       source: "feed" | "hydat";
       /** When it was filled (device time). */
       filledAt: number }
-  | { state: "none"; station: string; date: string; why: "no-discharge" | "no-record"; askedAt: number }
+  | { state: "none"; station: string; date: string; why: "no-discharge" | "no-record"; askedAt: number;
+      /** (T1701) stored since a day HYDAT has not reached yet is told apart from one with no record; absent: asked once more */
+      settled?: true }
   | { state: "not-published"; station: string; date: string; askedAt: number };
 
 /**
@@ -332,6 +335,8 @@ export interface Visit {
   flowHours?: FlowHours;
   /** WHICH DAY `panel` IS OF, for a visit recorded after its day (Q161). Absent: `panel` was read live on the day. */
   panelDay?: PanelDay | null;
+  /** (T1927) `panel` was read more than an hour after the visit and could not be read again: kept for its list of gauges, never shown. */
+  panelLate?: true;
   /** How good the day was: 1 … core `RATING.max`; null: not rated. */
   rating: number | null;
   /** (T1317 F) How clear the water was: 1 … core `CLARITY.max` (five drops, core's words); null: not said. */

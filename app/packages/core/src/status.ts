@@ -129,6 +129,13 @@ export function dayProfiles(index: StatusIndex, on: Date): DayProfiles {
   return out;
 }
 
+/** (T1671) The profiles that are no status on any day: tidal water and water outside B.C. (fixed for the file, `none` above). */
+export function statuslessProfiles(index: StatusIndex): ReadonlySet<number> {
+  const day = new Date(2026, 0, 1), out = new Set<number>();
+  for (let p = 0; p < index.profiles; p++) if (statusOfCode(index.profileCodeOn(p, day)) === null) out.add(p);
+  return out;
+}
+
 /**
  * A WATER'S STATUS ON A DAY — what a search row or a "water near a town" row wears. Its parts
  * rolled up by the pipeline: closed only when every part is, own when any part has a row of its

@@ -1,0 +1,1104 @@
+name,osm_line,osm_line_version,osm_line_km,metres_from_atlas_line,share_on_named_stream,share_of_stream_covered,verdict,osm_line_source_tag,gnis_id,fwa_blue_line_key,name_record,name_decided,older_names,checked
+Seymour River,way/357268750,1,10.77,5.4,1.0,0.152,ready to check by hand,Bing,21993,356361456,https://apps.gov.bc.ca/pub/bcgnws/names/15313.html,1939-12-12,,2026-12-22
+Seymour River,way/357268823,1,4.7,11.9,0.95,0.065,ready to check by hand,Bing,21993,356361456,https://apps.gov.bc.ca/pub/bcgnws/names/15313.html,1939-12-12,,2026-12-22
+Seymour River,way/357503529,1,5.97,10.3,0.9,0.082,ready to check by hand,Bing,21993,356361456,https://apps.gov.bc.ca/pub/bcgnws/names/15313.html,1939-12-12,,2026-12-22
+Seymour River,way/357275444,2,7.48,6.7,1.0,0.106,ready to check by hand,Bing,21993,356361456,https://apps.gov.bc.ca/pub/bcgnws/names/15313.html,1939-12-12,,2026-12-22
+Seymour River,way/357275424,1,14.91,5.4,1.0,0.21,ready to check by hand,Bing,21993,356361456,https://apps.gov.bc.ca/pub/bcgnws/names/15313.html,1939-12-12,,2026-12-22
+Seymour River,way/233519867,2,17.74,6.4,0.95,0.242,ready to check by hand,Bing,21993,356361456,https://apps.gov.bc.ca/pub/bcgnws/names/15313.html,1939-12-12,,2026-12-22
+Barrière River,way/231000633,3,22.55,6.0,1.0,0.304,ready to check by hand,Bing,5946,356364033,https://apps.gov.bc.ca/pub/bcgnws/names/11691.html,1955-03-03,Barriere River,2026-12-22
+Barrière River,way/359874815,1,14.24,4.0,1.0,0.19,ready to check by hand,Bing,5946,356364033,https://apps.gov.bc.ca/pub/bcgnws/names/11691.html,1955-03-03,Barriere River,2026-12-22
+Barrière River,way/354199618,2,5.05,5.8,1.0,0.068,ready to check by hand,Bing,5946,356364033,https://apps.gov.bc.ca/pub/bcgnws/names/11691.html,1955-03-03,Barriere River,2026-12-22
+Barrière River,way/354199609,1,8.13,5.9,1.0,0.106,ready to check by hand,Bing,5946,356364033,https://apps.gov.bc.ca/pub/bcgnws/names/11691.html,1955-03-03,Barriere River,2026-12-22
+Barrière River,way/354199602,2,2.72,4.2,1.0,0.037,ready to check by hand,Bing,5946,356364033,https://apps.gov.bc.ca/pub/bcgnws/names/11691.html,1955-03-03,Barriere River,2026-12-22
+Barrière River,way/354384805,1,4.25,8.6,0.95,0.06,ready to check by hand,Bing,5946,356364033,https://apps.gov.bc.ca/pub/bcgnws/names/11691.html,1955-03-03,Barriere River,2026-12-22
+Barrière River,way/354199606,1,1.04,4.6,1.0,0.014,ready to check by hand,Bing,5946,356364033,https://apps.gov.bc.ca/pub/bcgnws/names/11691.html,1955-03-03,Barriere River,2026-12-22
+Mann Creek,way/489366388,2,16.83,5.1,1.0,0.32,ready to check by hand,Bing,34257,356363387,https://apps.gov.bc.ca/pub/bcgnws/names/29826.html,1955-03-03,,2026-12-22
+Mann Creek,way/365225449,2,2.47,2.8,1.0,0.045,ready to check by hand,Bing,34257,356363387,https://apps.gov.bc.ca/pub/bcgnws/names/29826.html,1955-03-03,,2026-12-22
+Mann Creek,way/489366379,1,3.51,4.2,1.0,0.062,ready to check by hand,Bing,34257,356363387,https://apps.gov.bc.ca/pub/bcgnws/names/29826.html,1955-03-03,,2026-12-22
+Mann Creek,way/489366383,1,17.17,4.9,1.0,0.314,ready to check by hand,Mapbox,34257,356363387,https://apps.gov.bc.ca/pub/bcgnws/names/29826.html,1955-03-03,,2026-12-22
+Mann Creek,way/365225418,1,0.04,0.2,1.0,0.001,ready to check by hand,Mapbox,34257,356363387,https://apps.gov.bc.ca/pub/bcgnws/names/29826.html,1955-03-03,,2026-12-22
+Mann Creek,way/365225432,2,1.53,10.7,0.71,0.029,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,34257,356363387,https://apps.gov.bc.ca/pub/bcgnws/names/29826.html,1955-03-03,,2026-12-22
+Hugh Allan Creek,way/362851973,2,21.83,4.9,1.0,0.482,ready to check by hand,Bing; Mapbox,8087,356565960,https://apps.gov.bc.ca/pub/bcgnws/names/14899.html,1974-03-19,,2026-12-22
+Hugh Allan Creek,way/362851984,2,9.36,6.5,1.0,0.206,ready to check by hand,Bing,8087,356565960,https://apps.gov.bc.ca/pub/bcgnws/names/14899.html,1974-03-19,,2026-12-22
+Hugh Allan Creek,way/362851978,2,6.87,5.4,1.0,0.153,ready to check by hand,Bing,8087,356565960,https://apps.gov.bc.ca/pub/bcgnws/names/14899.html,1974-03-19,,2026-12-22
+Hugh Allan Creek,way/362851986,1,3.36,7.3,1.0,0.075,ready to check by hand,Bing,8087,356565960,https://apps.gov.bc.ca/pub/bcgnws/names/14899.html,1974-03-19,,2026-12-22
+Eagle Creek,way/353940871,1,0.24,7.8,1.0,0.004,ready to check by hand,Bing,5119,356362312,https://apps.gov.bc.ca/pub/bcgnws/names/40562.html,1982-09-30,Canim Creek,2026-12-22
+Eagle Creek,way/1457438425,2,3.78,8.5,1.0,0.065,ready to check by hand,,5119,356362312,https://apps.gov.bc.ca/pub/bcgnws/names/40562.html,1982-09-30,Canim Creek,2026-12-22
+Eagle Creek,way/353940845,1,7.12,5.9,1.0,0.108,ready to check by hand,Bing,5119,356362312,https://apps.gov.bc.ca/pub/bcgnws/names/40562.html,1982-09-30,Canim Creek,2026-12-22
+Eagle Creek,way/1457438435,1,4.15,7.3,0.95,0.069,ready to check by hand,,5119,356362312,https://apps.gov.bc.ca/pub/bcgnws/names/40562.html,1982-09-30,Canim Creek,2026-12-22
+Eagle Creek,way/353940850,1,8.6,4.7,1.0,0.132,ready to check by hand,Bing,5119,356362312,https://apps.gov.bc.ca/pub/bcgnws/names/40562.html,1982-09-30,Canim Creek,2026-12-22
+Eagle Creek,way/353940859,2,8.66,9.9,0.86,0.132,"likely the same stream, but the line is rough or goes on past it: look first",Bing,5119,356362312,https://apps.gov.bc.ca/pub/bcgnws/names/40562.html,1982-09-30,Canim Creek,2026-12-22
+Ratchford Creek,way/357275432,3,24.07,11.4,1.0,0.578,ready to check by hand,Bing,28764,356364322,https://apps.gov.bc.ca/pub/bcgnws/names/23320.html,1939-12-12,,2026-12-22
+Ratchford Creek,way/357275429,1,0.92,7.7,1.0,0.023,ready to check by hand,Bing,28764,356364322,https://apps.gov.bc.ca/pub/bcgnws/names/23320.html,1939-12-12,,2026-12-22
+Quinn (Queen) Creek,way/370209536,2,4.17,2.5,1.0,0.16,ready to check by hand,Bing,1961,356569143,https://apps.gov.bc.ca/pub/bcgnws/names/27258.html,1981-10-30,Queen Creek; Quinn Creek,2026-12-22
+Quinn (Queen) Creek,way/370209549,1,2.39,3.3,1.0,0.096,ready to check by hand,Bing,1961,356569143,https://apps.gov.bc.ca/pub/bcgnws/names/27258.html,1981-10-30,Queen Creek; Quinn Creek,2026-12-22
+Quinn (Queen) Creek,way/367843006,2,17.02,3.5,0.9,0.675,ready to check by hand,Bing,1961,356569143,https://apps.gov.bc.ca/pub/bcgnws/names/27258.html,1981-10-30,Queen Creek; Quinn Creek,2026-12-22
+Ptarmigan Creek,way/363000482,1,5.6,5.8,1.0,0.167,ready to check by hand,Bing,27022,356568050,https://apps.gov.bc.ca/pub/bcgnws/names/21302.html,1953-12-03,,2026-12-22
+Ptarmigan Creek,way/351461853,1,2.18,7.8,1.0,0.063,ready to check by hand,Bing,27022,356568050,https://apps.gov.bc.ca/pub/bcgnws/names/21302.html,1953-12-03,,2026-12-22
+Ptarmigan Creek,way/351461855,2,19.19,4.9,1.0,0.572,ready to check by hand,Bing,27022,356568050,https://apps.gov.bc.ca/pub/bcgnws/names/21302.html,1953-12-03,,2026-12-22
+Ptarmigan Creek,way/363000551,1,3.19,4.2,0.95,0.091,ready to check by hand,Bing,27022,356568050,https://apps.gov.bc.ca/pub/bcgnws/names/21302.html,1953-12-03,,2026-12-22
+Anstey River,way/268784205,1,2.94,8.5,0.95,0.095,ready to check by hand,Bing,10515,356351628,https://apps.gov.bc.ca/pub/bcgnws/names/2077.html,1939-12-12,,2026-12-22
+Anstey River,way/268784201,1,15.61,10.2,0.86,0.523,"likely the same stream, but the line is rough or goes on past it: look first",Bing,10515,356351628,https://apps.gov.bc.ca/pub/bcgnws/names/2077.html,1939-12-12,,2026-12-22
+Scrip Creek,way/508864285,1,9.39,8.1,1.0,0.315,ready to check by hand,Bing,8190,356566001,https://apps.gov.bc.ca/pub/bcgnws/names/18057.html,1987-03-19,,2026-12-22
+Scrip Creek,way/508864279,1,1.79,3.7,1.0,0.06,ready to check by hand,Bing,8190,356566001,https://apps.gov.bc.ca/pub/bcgnws/names/18057.html,1987-03-19,,2026-12-22
+Scrip Creek,way/508864286,1,6.94,5.9,1.0,0.227,ready to check by hand,Bing,8190,356566001,https://apps.gov.bc.ca/pub/bcgnws/names/18057.html,1987-03-19,,2026-12-22
+Scrip Creek,way/508864287,1,2.0,9.6,1.0,0.065,ready to check by hand,Bing,8190,356566001,https://apps.gov.bc.ca/pub/bcgnws/names/18057.html,1987-03-19,,2026-12-22
+Scrip Creek,way/508864297,1,1.67,6.0,1.0,0.056,ready to check by hand,Bing,8190,356566001,https://apps.gov.bc.ca/pub/bcgnws/names/18057.html,1987-03-19,,2026-12-22
+Scrip Creek,way/503646111,2,2.7,12.7,0.81,0.083,"likely the same stream, but the line is rough or goes on past it: look first",Bing,8190,356566001,https://apps.gov.bc.ca/pub/bcgnws/names/18057.html,1987-03-19,,2026-12-22
+French Creek,way/477977482,1,12.22,4.0,1.0,0.441,ready to check by hand,Mapbox,7695,356569658,https://apps.gov.bc.ca/pub/bcgnws/names/4415.html,1989-05-23,,2026-12-22
+French Creek,way/477906774,1,1.89,3.6,1.0,0.07,ready to check by hand,Bing,7695,356569658,https://apps.gov.bc.ca/pub/bcgnws/names/4415.html,1989-05-23,,2026-12-22
+French Creek,way/477906755,1,7.91,19.7,0.76,0.284,"likely the same stream, but the line is rough or goes on past it: look first",Bing,7695,356569658,https://apps.gov.bc.ca/pub/bcgnws/names/4415.html,1989-05-23,,2026-12-22
+Dunbar Creek,way/393908672,1,3.51,9.1,0.95,0.164,ready to check by hand,Mapbox,22243,356569323,https://apps.gov.bc.ca/pub/bcgnws/names/15593.html,1915-02-20,,2026-12-22
+Dunbar Creek,way/393908647,1,9.19,5.3,0.81,0.367,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,22243,356569323,https://apps.gov.bc.ca/pub/bcgnws/names/15593.html,1915-02-20,,2026-12-22
+Kingfisher Creek,way/358260581,1,9.77,6.9,1.0,0.337,ready to check by hand,Bing,12625,356361502,https://apps.gov.bc.ca/pub/bcgnws/names/4542.html,1932-09-30,,2026-12-22
+Kingfisher Creek,way/396255774,1,5.81,6.2,1.0,0.201,ready to check by hand,Bing,12625,356361502,https://apps.gov.bc.ca/pub/bcgnws/names/4542.html,1932-09-30,,2026-12-22
+Kingfisher Creek,way/396255778,1,7.67,4.1,1.0,0.272,ready to check by hand,Bing,12625,356361502,https://apps.gov.bc.ca/pub/bcgnws/names/4542.html,1932-09-30,,2026-12-22
+Kingfisher Creek,way/396255769,1,0.4,7.0,1.0,0.014,ready to check by hand,Bing,12625,356361502,https://apps.gov.bc.ca/pub/bcgnws/names/4542.html,1932-09-30,,2026-12-22
+Harper Creek,way/359874765,2,22.55,4.8,0.95,0.775,ready to check by hand,Bing,15304,356364334,https://apps.gov.bc.ca/pub/bcgnws/names/7673.html,1961-11-21,,2026-12-22
+Harper Creek,way/359874703,1,2.52,12.4,0.81,0.087,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,15304,356364334,https://apps.gov.bc.ca/pub/bcgnws/names/7673.html,1961-11-21,,2026-12-22
+Nagle Creek,way/142323368,5,17.54,4.3,1.0,0.62,ready to check by hand,,7889,356568599,https://apps.gov.bc.ca/pub/bcgnws/names/8996.html,1987-02-06,,2026-12-22
+Nagle Creek,way/363228133,1,6.0,5.6,1.0,0.22,ready to check by hand,Bing,7889,356568599,https://apps.gov.bc.ca/pub/bcgnws/names/8996.html,1987-02-06,,2026-12-22
+Nagle Creek,way/363228138,1,4.37,11.3,1.0,0.16,ready to check by hand,Bing,7889,356568599,https://apps.gov.bc.ca/pub/bcgnws/names/8996.html,1987-02-06,,2026-12-22
+111 Mile Creek,way/507414498,3,10.39,4.9,1.0,0.294,ready to check by hand,Bing,39412,356350610,https://apps.gov.bc.ca/pub/bcgnws/names/40757.html,1955-03-03,,2026-12-22
+111 Mile Creek,way/507414558,1,8.47,4.2,1.0,0.235,ready to check by hand,Bing,39412,356350610,https://apps.gov.bc.ca/pub/bcgnws/names/40757.html,1955-03-03,,2026-12-22
+111 Mile Creek,way/1575956187,1,3.28,8.1,0.95,0.099,ready to check by hand,,39412,356350610,https://apps.gov.bc.ca/pub/bcgnws/names/40757.html,1955-03-03,,2026-12-22
+111 Mile Creek,way/1575956189,1,1.58,9.0,1.0,0.05,ready to check by hand,,39412,356350610,https://apps.gov.bc.ca/pub/bcgnws/names/40757.html,1955-03-03,,2026-12-22
+111 Mile Creek,way/507414507,1,0.02,2.6,1.0,0.001,ready to check by hand,Bing,39412,356350610,https://apps.gov.bc.ca/pub/bcgnws/names/40757.html,1955-03-03,,2026-12-22
+111 Mile Creek,way/1575956193,1,1.4,9.9,0.86,0.041,"likely the same stream, but the line is rough or goes on past it: look first",,39412,356350610,https://apps.gov.bc.ca/pub/bcgnws/names/40757.html,1955-03-03,,2026-12-22
+Waterlily Creek,way/104218241,1,2.34,1.0,1.0,0.089,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218327,1,0.58,0.2,1.0,0.022,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218727,1,0.81,0.8,1.0,0.031,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104221775,1,1.14,0.3,1.0,0.043,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104222183,1,0.05,0.4,1.0,0.002,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104222259,1,1.14,0.1,1.0,0.043,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104217894,1,0.72,0.4,1.0,0.027,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104217954,1,0.22,1.0,1.0,0.008,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104217979,1,0.24,0.2,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104217993,1,0.92,0.5,1.0,0.035,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218043,1,0.31,0.1,1.0,0.012,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218172,1,0.27,0.3,1.0,0.01,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218301,1,0.0,0.0,1.0,0.0,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218363,1,0.62,0.3,1.0,0.023,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218393,1,0.34,0.2,1.0,0.013,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218422,1,0.08,0.1,1.0,0.003,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218461,1,0.08,0.3,1.0,0.003,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218484,1,0.17,0.4,1.0,0.006,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218560,1,0.96,0.4,1.0,0.036,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218622,1,0.19,0.2,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218791,1,0.0,0.5,1.0,0.0,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218842,1,0.51,0.7,1.0,0.019,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104221836,1,0.49,0.3,1.0,0.019,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104222360,1,0.17,0.2,1.0,0.006,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104223154,1,2.16,0.5,1.0,0.081,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104223304,1,1.83,0.4,1.0,0.069,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104221787,1,0.66,0.3,1.0,0.025,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104221788,1,0.09,0.6,1.0,0.003,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104221915,1,0.05,0.1,1.0,0.002,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104221928,1,0.19,0.5,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104221932,1,0.38,0.5,1.0,0.014,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104222102,1,0.72,0.4,1.0,0.027,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104222327,1,0.27,0.3,1.0,0.01,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104222428,1,0.81,0.6,1.0,0.031,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104222999,1,0.32,0.4,1.0,0.012,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104223329,1,0.11,0.3,1.0,0.004,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104223361,1,0.44,0.2,1.0,0.017,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104217819,1,1.95,0.3,1.0,0.074,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104217853,1,0.28,0.6,1.0,0.01,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218072,1,0.08,0.0,1.0,0.003,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218650,1,0.15,0.6,1.0,0.006,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218753,1,0.03,0.0,1.0,0.001,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218765,1,0.77,0.4,1.0,0.029,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+Waterlily Creek,way/104218788,1,0.24,0.3,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,58809,356356801,https://apps.gov.bc.ca/pub/bcgnws/names/75880.html,2022-12-19,,2026-12-22
+North Blue River,way/346620512,2,18.5,4.4,1.0,0.699,ready to check by hand,Bing,23413,356352099,https://apps.gov.bc.ca/pub/bcgnws/names/17056.html,1962-04-09,,2026-12-22
+Blackfoot Creek,way/370213141,2,3.86,4.7,1.0,0.151,ready to check by hand,Bing,13557,356559812,https://apps.gov.bc.ca/pub/bcgnws/names/5654.html,1960-03-03,,2026-12-22
+Blackfoot Creek,way/370239463,1,6.51,5.1,1.0,0.263,ready to check by hand,Bing,13557,356559812,https://apps.gov.bc.ca/pub/bcgnws/names/5654.html,1960-03-03,,2026-12-22
+Blackfoot Creek,way/370239497,1,3.39,7.6,1.0,0.133,ready to check by hand,Bing,13557,356559812,https://apps.gov.bc.ca/pub/bcgnws/names/5654.html,1960-03-03,,2026-12-22
+Blackfoot Creek,way/370211672,2,8.57,5.9,1.0,0.34,ready to check by hand,Bing,13557,356559812,https://apps.gov.bc.ca/pub/bcgnws/names/5654.html,1960-03-03,,2026-12-22
+South Fosthall Creek,way/1160305741,3,21.34,17.9,0.9,1.0,ready to check by hand,,26475,356570276,https://apps.gov.bc.ca/pub/bcgnws/names/20671.html,1956-06-07,,2026-12-22
+Cusson Creek,way/484298127,2,19.57,7.0,1.0,0.866,ready to check by hand,ESRI aerial image,14337,356567685,https://apps.gov.bc.ca/pub/bcgnws/names/6557.html,1956-03-01,,2026-12-22
+Bulldog Creek,way/376107197,1,3.68,7.8,1.0,0.168,ready to check by hand,Bing,10153,356570084,https://apps.gov.bc.ca/pub/bcgnws/names/1668.html,1954-02-03,,2026-12-22
+Bulldog Creek,way/376107204,1,11.6,4.1,1.0,0.553,ready to check by hand,Bing,10153,356570084,https://apps.gov.bc.ca/pub/bcgnws/names/1668.html,1954-02-03,,2026-12-22
+Bulldog Creek,way/376107218,1,6.41,12.1,0.86,0.263,"likely the same stream, but the line is rough or goes on past it: look first",Bing,10153,356570084,https://apps.gov.bc.ca/pub/bcgnws/names/1668.html,1954-02-03,,2026-12-22
+Soards Creek,way/358386992,3,10.41,4.8,0.95,0.429,ready to check by hand,Bing,8621,356561183,https://apps.gov.bc.ca/pub/bcgnws/names/38080.html,1987-02-06,,2026-12-22
+Soards Creek,way/362819122,1,11.88,4.0,1.0,0.507,ready to check by hand,Bing,8621,356561183,https://apps.gov.bc.ca/pub/bcgnws/names/38080.html,1987-02-06,,2026-12-22
+Spectrum Creek,way/357544693,3,13.69,7.3,0.81,1.0,"likely the same stream, but the line is rough or goes on past it: look first",Bing,1810,356356220,https://apps.gov.bc.ca/pub/bcgnws/names/16446.html,1932-09-30,Rainbow Creek,2026-12-22
+Skull Creek,way/541983808,1,16.38,9.6,0.95,0.784,ready to check by hand,,35376,356362338,https://apps.gov.bc.ca/pub/bcgnws/names/31149.html,1955-03-03,,2026-12-22
+Molson Creek,way/376268408,1,14.31,6.2,1.0,0.654,ready to check by hand,Bing,7801,356567590,https://apps.gov.bc.ca/pub/bcgnws/names/7042.html,1974-03-11,,2026-12-22
+Fishtrap Creek,way/541983807,2,16.68,8.1,0.9,0.833,ready to check by hand,,32994,356363080,https://apps.gov.bc.ca/pub/bcgnws/names/28360.html,1955-03-03,,2026-12-22
+Fishtrap Creek,way/541983810,1,0.04,3.3,1.0,0.002,ready to check by hand,,32994,356363080,https://apps.gov.bc.ca/pub/bcgnws/names/28360.html,1955-03-03,,2026-12-22
+West Raft River,way/388498745,1,7.29,7.3,1.0,0.397,ready to check by hand,Bing,26103,356363540,https://apps.gov.bc.ca/pub/bcgnws/names/20224.html,1963-10-15,,2026-12-22
+West Raft River,way/388503037,1,7.13,6.8,0.95,0.379,ready to check by hand,Bing,26103,356363540,https://apps.gov.bc.ca/pub/bcgnws/names/20224.html,1963-10-15,,2026-12-22
+West Raft River,way/369732862,1,1.46,26.6,0.81,0.071,"likely the same stream, but the line is rough or goes on past it: look first",Bing,26103,356363540,https://apps.gov.bc.ca/pub/bcgnws/names/20224.html,1963-10-15,,2026-12-22
+Machete Creek,way/541564400,1,8.17,8.2,1.0,0.269,ready to check by hand,,6907,356362361,https://apps.gov.bc.ca/pub/bcgnws/names/29665.html,1955-03-03,,2026-12-22
+Machete Creek,way/541566730,2,8.26,8.9,0.86,0.248,"likely the same stream, but the line is rough or goes on past it: look first",,6907,356362361,https://apps.gov.bc.ca/pub/bcgnws/names/29665.html,1955-03-03,,2026-12-22
+Punchaw Creek,way/107356485,1,0.05,0.6,1.0,0.002,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356551,1,0.81,0.4,1.0,0.039,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356581,1,0.53,0.2,1.0,0.025,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356890,1,0.04,0.2,1.0,0.002,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356891,1,0.02,0.0,1.0,0.001,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357162,1,0.64,0.4,1.0,0.03,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357164,1,0.81,0.5,1.0,0.038,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356177,1,0.79,0.2,1.0,0.038,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356276,1,0.15,0.1,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356320,1,0.37,0.1,1.0,0.017,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356335,1,0.16,0.0,1.0,0.008,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356353,1,0.13,0.0,1.0,0.006,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356406,1,0.28,0.2,1.0,0.014,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356571,1,0.27,0.3,1.0,0.013,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356862,2,0.87,0.4,1.0,0.041,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356877,1,1.15,0.2,1.0,0.055,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356905,1,0.28,0.1,1.0,0.013,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356982,1,0.1,0.4,1.0,0.005,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357096,1,0.08,0.8,1.0,0.004,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357134,1,0.15,0.2,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357198,1,0.14,0.1,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357274,1,0.91,0.4,1.0,0.044,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357508,1,0.99,0.7,1.0,0.047,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357675,1,0.11,0.0,1.0,0.005,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357818,1,0.21,0.5,1.0,0.01,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356226,1,0.01,0.0,1.0,0.0,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356293,1,0.08,0.0,1.0,0.004,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356349,1,0.14,0.4,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356359,1,0.08,0.6,1.0,0.004,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356530,1,0.69,0.2,1.0,0.033,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356533,1,0.18,0.0,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356567,1,0.14,0.6,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356577,1,0.64,0.5,1.0,0.03,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356647,1,1.55,0.3,1.0,0.074,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356852,1,0.04,0.5,1.0,0.002,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356971,1,0.31,0.2,1.0,0.015,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357024,1,0.36,0.2,1.0,0.017,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357140,1,0.24,0.2,1.0,0.011,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357265,1,0.36,0.4,1.0,0.017,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357671,1,0.54,0.0,1.0,0.025,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357730,1,0.33,0.7,1.0,0.016,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357851,1,0.27,0.3,1.0,0.013,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357930,1,1.74,0.4,1.0,0.083,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356570,1,0.22,0.0,1.0,0.011,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356623,1,0.18,0.2,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/1577544314,1,0.18,0.3,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/1577544315,1,0.05,1.4,1.0,0.003,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356453,1,0.34,0.4,1.0,0.016,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356545,1,0.23,0.5,1.0,0.011,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356778,1,0.12,0.6,1.0,0.006,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107356848,1,0.68,0.6,1.0,0.033,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+Punchaw Creek,way/107357347,1,0.5,0.2,1.0,0.024,ready to check by hand,NRCan-CanVec-7.0,58770,356349341,https://apps.gov.bc.ca/pub/bcgnws/names/75840.html,2022-11-28,,2026-12-22
+East Creek,way/653899538,1,7.56,10.4,0.9,0.408,ready to check by hand,,9758,356352387,https://apps.gov.bc.ca/pub/bcgnws/names/1212.html,1960-09-01,,2026-12-22
+Sunset Creek,way/360364730,2,1.09,4.1,1.0,0.098,ready to check by hand,Bing,20823,356360584,https://apps.gov.bc.ca/pub/bcgnws/names/13981.html,1962-05-15,,2026-12-22
+Sunset Creek,way/360391896,1,8.38,8.1,0.95,0.746,ready to check by hand,Bing,20823,356360584,https://apps.gov.bc.ca/pub/bcgnws/names/13981.html,1962-05-15,,2026-12-22
+Sunset Creek,way/360364722,2,0.93,8.6,1.0,0.079,ready to check by hand,Bing,20823,356360584,https://apps.gov.bc.ca/pub/bcgnws/names/13981.html,1962-05-15,,2026-12-22
+Skedans Creek,way/1430535291,1,0.61,0.1,1.0,0.045,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535491,1,0.31,0.0,1.0,0.023,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535677,1,0.78,0.2,1.0,0.058,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535722,1,0.57,0.1,1.0,0.042,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535867,1,0.39,0.2,1.0,0.028,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430536076,1,0.82,0.1,1.0,0.061,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430536276,1,0.7,0.1,1.0,0.051,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535371,1,0.12,0.1,1.0,0.009,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535514,1,0.08,0.0,1.0,0.006,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535624,1,0.05,0.1,1.0,0.003,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535812,1,0.23,0.2,1.0,0.017,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535358,1,0.07,0.3,1.0,0.005,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535359,1,0.14,0.2,1.0,0.01,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535414,1,1.26,0.2,1.0,0.093,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535469,1,0.17,0.2,1.0,0.012,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535542,1,0.19,0.0,1.0,0.014,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535546,1,1.2,0.1,1.0,0.088,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535613,1,0.12,0.1,1.0,0.009,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535702,1,0.31,0.1,1.0,0.023,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535705,1,1.02,0.1,1.0,0.075,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535730,1,0.29,0.1,1.0,0.021,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535834,1,0.09,0.1,1.0,0.007,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535883,1,1.12,0.1,1.0,0.083,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535924,1,0.58,0.2,1.0,0.043,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535938,1,0.26,0.0,1.0,0.019,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430535953,1,0.09,0.2,1.0,0.007,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430536015,1,0.23,0.1,1.0,0.017,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430536128,1,0.08,0.1,1.0,0.006,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430536156,1,0.15,0.0,1.0,0.011,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Skedans Creek,way/1430536258,1,0.13,0.1,1.0,0.009,ready to check by hand,,3446,360884883,https://apps.gov.bc.ca/pub/bcgnws/names/31124.html,1948-10-07,,2026-12-22
+Ledge Creek,way/357558244,6,15.31,14.9,1.0,1.0,ready to check by hand,Bing,9475,356551881,https://apps.gov.bc.ca/pub/bcgnws/names/894.html,1932-09-30,,2026-12-22
+Dawson Creek,way/376268401,1,4.74,4.9,1.0,0.224,ready to check by hand,Bing,7863,356549401,https://apps.gov.bc.ca/pub/bcgnws/names/8502.html,1974-03-19,,2026-12-22
+Dawson Creek,way/376268420,1,13.33,5.7,0.95,0.613,ready to check by hand,Bing,7863,356549401,https://apps.gov.bc.ca/pub/bcgnws/names/8502.html,1974-03-19,,2026-12-22
+Sulphur Creek,way/1346929537,1,8.96,7.1,0.95,0.469,ready to check by hand,,7884,356564086,https://apps.gov.bc.ca/pub/bcgnws/names/8820.html,1989-08-21,,2026-12-22
+Sulphur Creek,way/1346929538,1,0.41,4.5,1.0,0.021,ready to check by hand,,7884,356564086,https://apps.gov.bc.ca/pub/bcgnws/names/8820.html,1989-08-21,,2026-12-22
+Sulphur Creek,way/1346929544,1,0.78,2.0,1.0,0.039,ready to check by hand,,7884,356564086,https://apps.gov.bc.ca/pub/bcgnws/names/8820.html,1989-08-21,,2026-12-22
+Sulphur Creek,way/367843059,1,4.97,7.5,1.0,0.247,ready to check by hand,Bing,7884,356564086,https://apps.gov.bc.ca/pub/bcgnws/names/8820.html,1989-08-21,,2026-12-22
+Sulphur Creek,way/367843009,1,0.71,9.2,1.0,0.036,ready to check by hand,Bing,7884,356564086,https://apps.gov.bc.ca/pub/bcgnws/names/8820.html,1989-08-21,,2026-12-22
+Kirbyville Creek,way/273392106,2,17.77,15.5,0.9,0.994,ready to check by hand,Bing,7701,356565283,https://apps.gov.bc.ca/pub/bcgnws/names/4573.html,1987-03-19,Gaffney Creek,2026-12-22
+Fissure Creek,way/388566060,2,3.82,5.5,0.95,0.243,ready to check by hand,Bing,8022,356548258,https://apps.gov.bc.ca/pub/bcgnws/names/12816.html,1987-03-19,,2026-12-22
+Fissure Creek,way/388566069,1,11.71,9.0,0.9,0.757,ready to check by hand,Bing,8022,356548258,https://apps.gov.bc.ca/pub/bcgnws/names/12816.html,1987-03-19,,2026-12-22
+Ruth Redfern Creek,way/426008954,1,0.98,4.1,0.95,0.05,ready to check by hand,,28333,356363780,https://apps.gov.bc.ca/pub/bcgnws/names/22824.html,1960-09-01,,2026-12-22
+Ruth Redfern Creek,way/426008961,1,5.56,3.7,1.0,0.292,ready to check by hand,,28333,356363780,https://apps.gov.bc.ca/pub/bcgnws/names/22824.html,1960-09-01,,2026-12-22
+Ruth Redfern Creek,way/1471916285,1,7.2,11.0,0.95,0.458,ready to check by hand,,28333,356363780,https://apps.gov.bc.ca/pub/bcgnws/names/22824.html,1960-09-01,,2026-12-22
+Bews Creek,way/364401158,1,5.93,4.6,1.0,0.425,ready to check by hand,Bing,7689,356344242,https://apps.gov.bc.ca/pub/bcgnws/names/4293.html,1966-07-27,,2026-12-22
+Bews Creek,way/364401159,1,3.85,7.1,1.0,0.277,ready to check by hand,Bing,7689,356344242,https://apps.gov.bc.ca/pub/bcgnws/names/4293.html,1966-07-27,,2026-12-22
+Bews Creek,way/364401105,1,2.6,6.6,1.0,0.187,ready to check by hand,Bing,7689,356344242,https://apps.gov.bc.ca/pub/bcgnws/names/4293.html,1966-07-27,,2026-12-22
+Dunn Creek,way/359874709,1,4.48,10.3,0.9,0.225,ready to check by hand,Bing,22268,356357907,https://apps.gov.bc.ca/pub/bcgnws/names/15624.html,1955-03-03,,2026-12-22
+Dunn Creek,way/359874770,1,10.03,8.3,0.81,0.436,"likely the same stream, but the line is rough or goes on past it: look first",Bing,22268,356357907,https://apps.gov.bc.ca/pub/bcgnws/names/15624.html,1955-03-03,,2026-12-22
+Black Martin Creek,way/653965535,1,17.28,6.9,0.86,0.999,"likely the same stream, but the line is rough or goes on past it: look first",bing; Bing,13583,356343987,https://apps.gov.bc.ca/pub/bcgnws/names/5682.html,1963-02-22,,2026-12-22
+Philip Creek,way/388498700,3,11.68,7.1,0.76,0.616,"likely the same stream, but the line is rough or goes on past it: look first",Bing,20996,356351903,https://apps.gov.bc.ca/pub/bcgnws/names/14177.html,1963-10-15,,2026-12-22
+Philip Creek,way/388498740,1,2.19,16.4,0.67,0.13,"likely the same stream, but the line is rough or goes on past it: look first",Bing,20996,356351903,https://apps.gov.bc.ca/pub/bcgnws/names/14177.html,1963-10-15,,2026-12-22
+Birk Creek,way/359874847,1,10.28,5.5,0.86,0.681,"likely the same stream, but the line is rough or goes on past it: look first",Bing; Mapbox,13098,356327798,https://apps.gov.bc.ca/pub/bcgnws/names/5102.html,1972-11-20,,2026-12-22
+Moonbeam Creek,way/361806338,2,12.55,6.9,1.0,0.812,ready to check by hand,Bing,7804,356358961,https://apps.gov.bc.ca/pub/bcgnws/names/7121.html,1973-10-23,,2026-12-22
+Bergeron Creek,way/99431052,1,0.97,0.0,1.0,0.057,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99431091,1,0.18,0.0,1.0,0.011,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99431092,1,1.06,0.0,1.0,0.062,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99431156,1,1.66,0.0,1.0,0.097,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434059,1,0.32,0.0,1.0,0.018,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434229,1,0.45,0.0,1.0,0.026,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434384,1,0.32,0.0,1.0,0.018,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434581,1,0.93,0.0,1.0,0.054,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434653,1,0.47,0.0,1.0,0.027,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434712,1,0.17,0.0,1.0,0.01,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99450628,2,2.16,0.0,1.0,0.126,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99433986,1,0.66,0.0,1.0,0.038,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434107,1,0.74,0.0,1.0,0.043,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434118,1,1.01,0.0,1.0,0.059,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434215,2,0.41,0.0,1.0,0.024,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434269,1,0.5,0.0,1.0,0.029,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99450660,1,0.38,0.0,1.0,0.022,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99450693,1,1.5,0.0,1.0,0.087,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99431124,1,0.26,0.0,1.0,0.015,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434254,1,1.15,0.0,1.0,0.067,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434324,1,1.6,0.0,1.0,0.093,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Bergeron Creek,way/99434541,1,0.25,0.0,1.0,0.015,ready to check by hand,NRCan-CanVec-7.0,45301,359479989,https://apps.gov.bc.ca/pub/bcgnws/names/55917.html,2003-12-01,,2026-12-22
+Gollen Creek,way/354372093,2,5.36,9.1,1.0,0.36,ready to check by hand,Bing,1751,356313126,https://apps.gov.bc.ca/pub/bcgnws/names/10300.html,1966-07-27,Otter Creek,2026-12-22
+Gollen Creek,way/354372066,1,0.03,4.0,1.0,0.002,ready to check by hand,Bing,1751,356313126,https://apps.gov.bc.ca/pub/bcgnws/names/10300.html,1966-07-27,Otter Creek,2026-12-22
+Upright Creek,way/254230371,2,6.3,5.8,0.81,0.5,"likely the same stream, but the line is rough or goes on past it: look first",Bing,30286,356363882,https://apps.gov.bc.ca/pub/bcgnws/names/25110.html,1924-03-31,,2026-12-22
+Warren Creek,way/384902281,1,9.28,4.2,0.95,0.664,ready to check by hand,Mapbox,25195,356569021,https://apps.gov.bc.ca/pub/bcgnws/names/19149.html,1960-06-09,,2026-12-22
+Vachon Creek,way/479934760,1,4.48,6.0,1.0,0.364,ready to check by hand,Bing,28939,356345817,https://apps.gov.bc.ca/pub/bcgnws/names/23519.html,1963-02-22,,2026-12-22
+Vachon Creek,way/680463345,1,2.16,5.7,1.0,0.181,ready to check by hand,DigitalGlobe-Premium; Bing,28939,356345817,https://apps.gov.bc.ca/pub/bcgnws/names/23519.html,1963-02-22,,2026-12-22
+Vachon Creek,way/680463364,1,4.01,4.4,0.95,0.31,ready to check by hand,DigitalGlobe-Premium,28939,356345817,https://apps.gov.bc.ca/pub/bcgnws/names/23519.html,1963-02-22,,2026-12-22
+Harvey Creek,way/376268444,2,12.51,4.5,1.0,0.892,ready to check by hand,Bing,7834,356565300,https://apps.gov.bc.ca/pub/bcgnws/names/7736.html,1974-03-11,,2026-12-22
+Dudgeon Creek,way/360391840,1,1.92,8.5,1.0,0.152,ready to check by hand,Bing,8108,356333221,https://apps.gov.bc.ca/pub/bcgnws/names/15571.html,1962-05-15,,2026-12-22
+Dudgeon Creek,way/360391838,1,6.93,3.7,1.0,0.566,ready to check by hand,Bing,8108,356333221,https://apps.gov.bc.ca/pub/bcgnws/names/15571.html,1962-05-15,,2026-12-22
+Dudgeon Creek,way/360391892,1,0.04,2.4,1.0,0.003,ready to check by hand,Bing,8108,356333221,https://apps.gov.bc.ca/pub/bcgnws/names/15571.html,1962-05-15,,2026-12-22
+Dudgeon Creek,way/360391877,1,0.04,3.4,1.0,0.003,ready to check by hand,Bing,8108,356333221,https://apps.gov.bc.ca/pub/bcgnws/names/15571.html,1962-05-15,,2026-12-22
+Serpentine Creek,way/363212543,1,5.7,3.7,1.0,0.458,ready to check by hand,Bing,24973,356356096,https://apps.gov.bc.ca/pub/bcgnws/names/18893.html,1962-01-29,,2026-12-22
+Serpentine Creek,way/363212551,1,5.45,29.8,0.76,0.424,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,24973,356356096,https://apps.gov.bc.ca/pub/bcgnws/names/18893.html,1962-01-29,,2026-12-22
+McDonald Creek,way/542624868,1,0.71,4.3,0.95,0.06,ready to check by hand,,34589,356338458,https://apps.gov.bc.ca/pub/bcgnws/names/30212.html,1955-03-03,,2026-12-22
+McDonald Creek,way/542624869,1,5.45,17.6,0.76,0.466,"likely the same stream, but the line is rough or goes on past it: look first",,34589,356338458,https://apps.gov.bc.ca/pub/bcgnws/names/30212.html,1955-03-03,,2026-12-22
+Sibley Creek,way/357503446,2,9.48,12.1,0.86,0.987,"likely the same stream, but the line is rough or goes on past it: look first",Bing,8238,356565804,https://apps.gov.bc.ca/pub/bcgnws/names/19499.html,1987-03-19,,2026-12-22
+Crescent Spur Creek,way/157578150,1,0.33,0.3,1.0,0.022,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578479,1,0.77,0.6,1.0,0.051,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578824,1,0.06,0.7,1.0,0.004,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578838,1,1.22,0.3,1.0,0.081,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578902,1,0.73,0.2,1.0,0.048,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579838,2,2.93,0.4,1.0,0.192,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157576891,1,0.2,0.2,1.0,0.013,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157576996,1,0.33,0.4,1.0,0.022,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157577432,1,0.31,0.2,1.0,0.02,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157577955,1,0.45,0.5,1.0,0.03,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578113,1,0.7,0.4,1.0,0.046,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578184,1,0.61,0.4,1.0,0.041,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578292,1,0.98,0.4,1.0,0.065,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578859,1,1.28,0.3,1.0,0.085,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157578955,1,0.08,0.6,1.0,0.005,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579030,1,1.03,0.4,1.0,0.068,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579033,1,1.81,0.3,1.0,0.12,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579154,1,0.16,0.4,1.0,0.011,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579167,1,0.15,0.6,1.0,0.01,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579223,1,0.21,0.4,1.0,0.014,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579293,1,0.1,0.3,1.0,0.007,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579444,1,0.12,0.1,1.0,0.008,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579670,1,0.14,0.1,1.0,0.009,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Crescent Spur Creek,way/157579874,1,0.26,0.3,1.0,0.017,ready to check by hand,NRCan-CanVec-8.0,56005,356358915,https://apps.gov.bc.ca/pub/bcgnws/names/69923.html,2016-11-14,,2026-12-22
+Mars Creek,way/316476845,1,3.36,5.6,1.0,0.246,ready to check by hand,Bing,7817,356554889,https://apps.gov.bc.ca/pub/bcgnws/names/7412.html,1987-03-19,Five Mile Creek,2026-12-22
+Mars Creek,way/897737715,1,0.5,4.8,1.0,0.036,ready to check by hand,,7817,356554889,https://apps.gov.bc.ca/pub/bcgnws/names/7412.html,1987-03-19,Five Mile Creek,2026-12-22
+Mars Creek,way/367451088,2,9.79,8.3,0.86,0.677,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,7817,356554889,https://apps.gov.bc.ca/pub/bcgnws/names/7412.html,1987-03-19,Five Mile Creek,2026-12-22
+Liberty Creek,way/271380201,2,9.83,5.9,0.81,0.996,"likely the same stream, but the line is rough or goes on past it: look first",Bing,7588,356557007,https://apps.gov.bc.ca/pub/bcgnws/names/1369.html,1987-03-19,Seven Mile Creek,2026-12-22
+Bill Fraser Creek,way/1160309990,1,11.85,2.7,0.86,1.0,"likely the same stream, but the line is rough or goes on past it: look first",,13057,356357686,https://apps.gov.bc.ca/pub/bcgnws/names/5052.html,1966-09-02,,2026-12-22
+Kain Creek,way/384882309,2,2.86,5.2,1.0,0.264,ready to check by hand,Mapbox,11281,356562006,https://apps.gov.bc.ca/pub/bcgnws/names/2965.html,1960-06-09,,2026-12-22
+Kain Creek,way/481478104,1,0.03,2.4,1.0,0.003,ready to check by hand,Mapbox,11281,356562006,https://apps.gov.bc.ca/pub/bcgnws/names/2965.html,1960-06-09,,2026-12-22
+Kain Creek,way/481478112,1,0.04,0.5,1.0,0.003,ready to check by hand,Mapbox,11281,356562006,https://apps.gov.bc.ca/pub/bcgnws/names/2965.html,1960-06-09,,2026-12-22
+Kain Creek,way/481478123,1,1.3,4.9,1.0,0.124,ready to check by hand,Mapbox,11281,356562006,https://apps.gov.bc.ca/pub/bcgnws/names/2965.html,1960-06-09,,2026-12-22
+Kain Creek,way/481478101,1,7.95,10.3,0.81,0.605,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,11281,356562006,https://apps.gov.bc.ca/pub/bcgnws/names/2965.html,1960-06-09,,2026-12-22
+Thor Creek,way/367346723,1,4.04,4.4,1.0,0.412,ready to check by hand,Bing,22412,356555004,https://apps.gov.bc.ca/pub/bcgnws/names/15788.html,1932-09-30,,2026-12-22
+Thor Creek,way/367346648,3,2.58,4.3,1.0,0.262,ready to check by hand,Bing,22412,356555004,https://apps.gov.bc.ca/pub/bcgnws/names/15788.html,1932-09-30,,2026-12-22
+Grave Creek,way/484043113,1,4.53,5.7,1.0,0.355,ready to check by hand,Bing,19454,356569458,https://apps.gov.bc.ca/pub/bcgnws/names/12430.html,1960-03-03,,2026-12-22
+Grave Creek,way/484043082,2,3.41,5.0,1.0,0.264,ready to check by hand,Bing,19454,356569458,https://apps.gov.bc.ca/pub/bcgnws/names/12430.html,1960-03-03,,2026-12-22
+Grave Creek,way/484043128,1,5.05,5.8,0.71,0.337,"likely the same stream, but the line is rough or goes on past it: look first",Bing,19454,356569458,https://apps.gov.bc.ca/pub/bcgnws/names/12430.html,1960-03-03,,2026-12-22
+California Creek,way/179196487,1,0.45,0.6,1.0,0.037,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197177,2,0.37,2.6,1.0,0.028,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197434,1,1.19,0.8,1.0,0.097,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197583,1,0.02,0.0,1.0,0.002,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197728,1,0.04,0.0,1.0,0.003,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198485,2,0.08,5.2,1.0,0.004,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179199100,2,0.31,0.3,1.0,0.023,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179199473,1,0.36,0.3,1.0,0.029,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/499389109,1,0.72,1.2,1.0,0.058,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/499389110,1,0.03,2.7,1.0,0.002,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179196534,1,0.78,0.7,1.0,0.063,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179196570,1,0.78,0.7,1.0,0.063,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197438,1,1.18,1.0,1.0,0.095,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197547,1,0.18,1.4,1.0,0.014,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197626,1,0.11,1.0,1.0,0.009,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197827,1,0.17,0.5,1.0,0.014,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197926,1,0.14,0.8,1.0,0.012,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179197930,1,0.23,1.3,1.0,0.019,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198011,1,0.16,0.8,1.0,0.013,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198066,1,0.14,0.2,1.0,0.012,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198537,1,0.25,0.3,1.0,0.02,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198877,1,0.32,0.3,1.0,0.026,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198908,1,0.36,0.8,1.0,0.029,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198909,1,0.26,0.3,1.0,0.021,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179198920,1,0.58,0.5,1.0,0.047,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179199097,1,0.56,0.6,1.0,0.045,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+California Creek,way/179199728,1,0.64,0.4,1.0,0.051,ready to check by hand,NRCan-CanVec-10.0,44061,359572338,https://apps.gov.bc.ca/pub/bcgnws/names/54483.html,2016-09-12,,2026-12-22
+Craigellachie Creek,way/268525439,1,4.12,4.3,1.0,0.317,ready to check by hand,Bing,12816,356351609,https://apps.gov.bc.ca/pub/bcgnws/names/4771.html,1932-09-30,,2026-12-22
+Craigellachie Creek,way/357268841,1,7.62,12.2,0.81,0.517,"likely the same stream, but the line is rough or goes on past it: look first",Bing,12816,356351609,https://apps.gov.bc.ca/pub/bcgnws/names/4771.html,1932-09-30,,2026-12-22
+Harbour Creek,way/233444319,1,9.97,6.6,1.0,0.562,ready to check by hand,Bing,14442,356349425,https://apps.gov.bc.ca/pub/bcgnws/names/6673.html,1962-05-15,,2026-12-22
+Harbour Creek,way/233444340,1,1.52,2.7,1.0,0.085,ready to check by hand,Bing,14442,356349425,https://apps.gov.bc.ca/pub/bcgnws/names/6673.html,1962-05-15,,2026-12-22
+Hallam Glacier Creek,way/361921151,2,12.39,5.5,0.86,0.662,"likely the same stream, but the line is rough or goes on past it: look first",Bing,56262,356567125,https://apps.gov.bc.ca/pub/bcgnws/names/70221.html,2018-03-26,,2026-12-22
+Pallant Creek,way/1430395822,1,0.04,0.0,1.0,0.003,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430395823,1,0.08,0.0,1.0,0.006,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430395904,1,1.31,0.1,1.0,0.092,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430395961,1,0.55,0.1,1.0,0.039,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430395985,1,0.09,0.2,1.0,0.006,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396003,1,0.23,0.2,1.0,0.016,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396016,1,0.14,0.1,1.0,0.01,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396105,1,0.25,0.0,1.0,0.017,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396253,1,0.19,0.2,1.0,0.013,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396263,1,0.05,0.0,1.0,0.004,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396298,1,0.1,0.1,1.0,0.007,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396370,1,0.48,0.1,1.0,0.034,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396388,1,0.03,0.2,1.0,0.002,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396441,1,0.43,0.2,1.0,0.03,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396679,1,0.35,0.2,1.0,0.025,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396757,1,0.22,0.1,1.0,0.016,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396880,1,0.46,0.1,1.0,0.032,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430395861,1,0.54,0.0,1.0,0.038,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396512,1,2.0,0.1,1.0,0.141,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396262,1,0.37,0.1,1.0,0.026,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430396670,1,0.53,0.1,1.0,0.037,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Pallant Creek,way/1430520372,1,1.22,0.1,1.0,0.086,ready to check by hand,,8515,360874940,https://apps.gov.bc.ca/pub/bcgnws/names/30419.html,1954-12-02,,2026-12-22
+Gold Creek,way/489382128,1,8.7,5.0,1.0,0.821,ready to check by hand,Bing,17132,356363114,https://apps.gov.bc.ca/pub/bcgnws/names/9752.html,1962-05-15,,2026-12-22
+Lys Creek,way/491227957,2,9.03,18.7,0.71,0.994,"likely the same stream, but the line is rough or goes on past it: look first",Bing,19245,356362216,https://apps.gov.bc.ca/pub/bcgnws/names/12187.html,1963-02-22,,2026-12-22
+Odin Creek,way/357558229,2,2.43,6.9,1.0,0.257,ready to check by hand,Bing,24174,356569511,https://apps.gov.bc.ca/pub/bcgnws/names/17943.html,1932-09-30,,2026-12-22
+Tasu Creek,way/1430578945,1,0.42,0.1,1.0,0.042,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578953,1,0.71,0.2,1.0,0.071,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579025,1,0.66,0.2,1.0,0.066,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578988,1,0.29,0.0,1.0,0.029,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578990,1,0.43,0.0,1.0,0.043,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579091,1,0.03,0.0,1.0,0.003,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578943,1,0.06,0.1,1.0,0.006,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578956,1,0.44,0.0,1.0,0.044,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578962,1,0.85,0.1,1.0,0.085,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578965,1,0.31,0.3,1.0,0.03,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578968,1,0.15,0.0,1.0,0.015,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578981,1,0.04,0.0,1.0,0.004,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578986,1,0.03,9.6,1.0,0.002,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578989,1,0.18,0.2,1.0,0.017,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578993,1,0.05,0.1,1.0,0.005,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430578998,1,0.12,0.0,1.0,0.012,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579000,1,0.24,0.1,1.0,0.023,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579008,1,0.19,0.2,1.0,0.019,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579009,1,0.38,0.0,1.0,0.038,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579010,1,0.18,0.2,1.0,0.017,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579032,1,0.7,0.1,1.0,0.07,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579040,1,0.61,0.1,1.0,0.06,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579042,1,0.1,0.0,1.0,0.01,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579049,1,0.15,0.1,1.0,0.015,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579054,1,0.04,0.0,1.0,0.004,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579056,1,0.03,0.0,1.0,0.003,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579059,1,0.03,13.5,1.0,0.002,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579079,1,0.49,0.1,1.0,0.048,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579090,1,0.37,0.2,1.0,0.037,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579096,1,0.08,0.2,1.0,0.008,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579099,1,0.1,0.1,1.0,0.01,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579103,1,0.28,0.2,1.0,0.028,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579113,1,0.12,0.0,1.0,0.012,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579121,1,0.0,0.0,1.0,0.0,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579131,1,0.12,0.1,1.0,0.012,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579133,1,0.49,0.2,1.0,0.049,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579139,1,0.38,0.3,1.0,0.038,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Tasu Creek,way/1430579147,1,0.28,0.2,1.0,0.028,ready to check by hand,,35172,360886304,https://apps.gov.bc.ca/pub/bcgnws/names/30902.html,1946-10-05,,2026-12-22
+Dagg Creek,way/291704345,1,0.48,0.0,1.0,0.049,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207485,1,0.13,0.0,1.0,0.013,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207501,1,0.14,0.0,1.0,0.015,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207514,1,0.18,0.0,1.0,0.019,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207517,1,0.28,0.0,1.0,0.029,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207522,1,0.34,0.0,1.0,0.035,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207549,1,0.45,0.0,1.0,0.047,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207623,1,0.43,0.0,1.0,0.045,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207626,1,0.4,0.0,1.0,0.042,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207631,1,0.64,0.0,1.0,0.067,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207642,2,0.06,0.0,1.0,0.006,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207643,1,0.07,0.0,1.0,0.008,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207648,1,0.92,0.0,1.0,0.096,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Dagg Creek,way/292207609,1,4.19,0.0,0.95,0.424,ready to check by hand,NRCan-CanVec-10.0,7822,360865882,https://apps.gov.bc.ca/pub/bcgnws/names/7530.html,1981-02-27,,2026-12-22
+Kelly Creek,way/363233772,1,3.98,10.2,1.0,0.425,ready to check by hand,Bing,11433,356566175,https://apps.gov.bc.ca/pub/bcgnws/names/3146.html,1972-11-16,,2026-12-22
+Kelly Creek,way/363233758,1,5.34,4.8,0.95,0.571,ready to check by hand,Bing,11433,356566175,https://apps.gov.bc.ca/pub/bcgnws/names/3146.html,1972-11-16,,2026-12-22
+Lindmark Creek,way/1160594405,2,9.66,15.0,0.86,1.0,"likely the same stream, but the line is rough or goes on past it: look first",,10363,356344858,https://apps.gov.bc.ca/pub/bcgnws/names/1901.html,1932-09-30,,2026-12-22
+Storm Creek,way/362818201,1,2.42,5.9,1.0,0.287,ready to check by hand,Bing,38468,356345948,https://apps.gov.bc.ca/pub/bcgnws/names/39442.html,1987-03-19,,2026-12-22
+Storm Creek,way/362818182,1,7.54,4.3,0.76,0.712,"likely the same stream, but the line is rough or goes on past it: look first",Bing,38468,356345948,https://apps.gov.bc.ca/pub/bcgnws/names/39442.html,1987-03-19,,2026-12-22
+Park Creek,way/370653279,1,5.92,11.7,0.9,0.887,ready to check by hand,Mapbox,8126,356562396,https://apps.gov.bc.ca/pub/bcgnws/names/16000.html,1987-03-19,,2026-12-22
+Knutson Creek,way/491221673,1,4.25,12.6,0.9,0.341,ready to check by hand,Bing,13453,356335459,https://apps.gov.bc.ca/pub/bcgnws/names/5525.html,1963-02-22,,2026-12-22
+Knutson Creek,way/491227946,1,5.43,11.2,0.86,0.426,"likely the same stream, but the line is rough or goes on past it: look first",Bing,13453,356335459,https://apps.gov.bc.ca/pub/bcgnws/names/5525.html,1963-02-22,,2026-12-22
+Four Mile Creek,way/268530237,1,10.82,5.6,0.81,0.951,"likely the same stream, but the line is rough or goes on past it: look first",Bing,11870,356355214,https://apps.gov.bc.ca/pub/bcgnws/names/3659.html,1972-12-07,,2026-12-22
+Sweetwater Creek,way/99958081,1,1.06,0.0,1.0,0.093,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/99958094,1,0.15,0.0,1.0,0.013,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/99958593,2,0.35,0.0,1.0,0.03,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/99958618,1,2.14,0.0,1.0,0.187,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/99958743,1,0.12,0.0,1.0,0.01,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/99958893,1,1.67,0.0,1.0,0.146,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/99958949,3,0.88,0.0,1.0,0.078,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/1511658649,1,0.14,0.0,1.0,0.013,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/1511658650,1,0.01,1.2,1.0,0.001,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828392,1,0.09,0.0,1.0,0.008,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828428,1,0.7,0.0,1.0,0.062,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828563,1,0.73,0.0,1.0,0.064,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828600,1,0.91,0.0,1.0,0.08,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828630,1,0.48,0.0,1.0,0.042,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828389,1,0.19,0.0,1.0,0.017,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828534,1,0.29,0.0,1.0,0.025,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828664,1,0.25,0.0,1.0,0.022,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828666,1,0.22,0.0,1.0,0.02,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/98828699,1,0.66,0.0,1.0,0.058,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/1510344204,1,0.26,0.0,1.0,0.023,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Sweetwater Creek,way/1510344205,1,0.02,0.3,1.0,0.001,ready to check by hand,NRCan-CanVec-7.0,58303,380887770,https://apps.gov.bc.ca/pub/bcgnws/names/74898.html,2020-05-06,,2026-12-22
+Grouse Creek,way/362820141,1,5.6,9.2,1.0,0.622,ready to check by hand,Mapbox,7650,356568045,https://apps.gov.bc.ca/pub/bcgnws/names/3274.html,1974-03-19,,2026-12-22
+Braithwaite Creek,way/480504437,1,4.61,5.8,1.0,0.529,ready to check by hand,Bing,9204,356358304,https://apps.gov.bc.ca/pub/bcgnws/names/589.html,1963-02-22,,2026-12-22
+St. Julien Creek,way/491221675,1,3.21,10.2,1.0,0.361,ready to check by hand,Bing,20479,356364697,https://apps.gov.bc.ca/pub/bcgnws/names/13579.html,2009-03-10,,2026-12-22
+St. Julien Creek,way/491221691,1,4.05,5.4,1.0,0.476,ready to check by hand,Bing,20479,356364697,https://apps.gov.bc.ca/pub/bcgnws/names/13579.html,2009-03-10,,2026-12-22
+Munter Creek,way/491170509,1,0.69,5.7,1.0,0.069,ready to check by hand,Bing,15858,356360510,https://apps.gov.bc.ca/pub/bcgnws/names/8297.html,1965-04-07,,2026-12-22
+Munter Creek,way/158659060,2,4.27,8.9,0.81,0.441,"likely the same stream, but the line is rough or goes on past it: look first",,15858,356360510,https://apps.gov.bc.ca/pub/bcgnws/names/8297.html,1965-04-07,,2026-12-22
+Iroquois Creek,way/362851968,1,6.47,8.9,1.0,0.741,ready to check by hand,Bing,7614,356555822,https://apps.gov.bc.ca/pub/bcgnws/names/2356.html,1965-04-07,,2026-12-22
+Jensen Creek,way/1117729478,1,1.18,0.0,1.0,0.114,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117729562,1,0.12,0.0,1.0,0.012,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117729669,1,0.05,0.0,1.0,0.005,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728170,1,0.01,4.1,1.0,0.001,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728174,1,0.51,0.0,1.0,0.049,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728201,1,0.26,0.0,1.0,0.025,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728205,1,1.36,0.0,1.0,0.131,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728215,1,0.88,0.0,1.0,0.085,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728216,1,0.33,0.0,1.0,0.032,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728223,1,0.93,0.0,1.0,0.089,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728228,1,0.23,0.0,1.0,0.022,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728230,1,0.6,0.0,1.0,0.058,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728312,1,0.2,0.0,1.0,0.02,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728706,1,0.89,0.0,1.0,0.086,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728640,1,0.31,0.0,1.0,0.03,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728745,1,0.44,0.0,1.0,0.042,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728758,1,1.07,0.0,1.0,0.104,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117728856,1,0.1,0.0,1.0,0.009,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117729520,1,0.15,0.0,1.0,0.014,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117729604,1,0.4,0.0,1.0,0.039,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117729620,1,0.01,0.0,1.0,0.001,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Jensen Creek,way/1117729718,1,0.34,0.0,1.0,0.033,ready to check by hand,NRCan-CanVec-10.0,44936,359559946,https://apps.gov.bc.ca/pub/bcgnws/names/55472.html,1940-04-23,,2026-12-22
+Stormking Creek,way/491227951,1,9.77,9.2,1.0,0.882,ready to check by hand,Bing,15497,356345649,https://apps.gov.bc.ca/pub/bcgnws/names/7903.html,1963-02-22,,2026-12-22
+Malloy Creek,way/384882321,2,7.62,8.9,1.0,0.996,ready to check by hand,Mapbox,12729,356562096,https://apps.gov.bc.ca/pub/bcgnws/names/4674.html,1960-06-09,,2026-12-22
+The Fortynine Creek,way/388566058,1,9.15,14.9,0.81,0.777,"likely the same stream, but the line is rough or goes on past it: look first",Bing,7662,356522953,https://apps.gov.bc.ca/pub/bcgnws/names/3607.html,1987-03-19,,2026-12-22
+Kate Creek,way/357544690,1,0.12,7.4,1.0,0.009,ready to check by hand,Bing,11351,356331767,https://apps.gov.bc.ca/pub/bcgnws/names/3052.html,1956-03-01,,2026-12-22
+Kate Creek,way/357544726,2,2.05,11.3,0.9,0.211,ready to check by hand,Bing,11351,356331767,https://apps.gov.bc.ca/pub/bcgnws/names/3052.html,1956-03-01,,2026-12-22
+Kate Creek,way/1160307604,1,2.51,8.2,1.0,0.266,ready to check by hand,,11351,356331767,https://apps.gov.bc.ca/pub/bcgnws/names/3052.html,1956-03-01,,2026-12-22
+Kate Creek,way/1160307605,1,3.16,20.9,1.0,0.331,"likely the same stream, but the line is rough or goes on past it: look first",,11351,356331767,https://apps.gov.bc.ca/pub/bcgnws/names/3052.html,1956-03-01,,2026-12-22
+Braverman Creek,way/1430520121,1,0.07,0.0,1.0,0.013,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520122,1,0.02,0.0,1.0,0.004,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520127,1,0.46,0.1,1.0,0.086,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520132,1,0.31,0.1,1.0,0.058,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520169,1,0.5,0.2,1.0,0.094,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520182,1,0.11,0.1,1.0,0.02,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520216,1,0.95,0.2,1.0,0.178,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520217,1,0.37,0.1,1.0,0.068,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520250,1,0.14,0.1,1.0,0.026,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520276,1,0.03,0.0,1.0,0.006,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520297,1,0.21,0.2,1.0,0.039,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520313,1,0.56,0.1,1.0,0.105,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520315,1,0.07,0.2,1.0,0.012,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520326,1,0.61,0.1,1.0,0.114,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520343,1,0.38,0.2,1.0,0.071,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520350,1,0.46,0.2,1.0,0.086,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Braverman Creek,way/1430520361,1,0.1,0.0,1.0,0.019,ready to check by hand,,33276,360864804,https://apps.gov.bc.ca/pub/bcgnws/names/28697.html,1948-10-07,,2026-12-22
+Stanford Creek,way/394140488,1,5.75,7.6,0.95,0.592,ready to check by hand,Bing,14540,356328698,https://apps.gov.bc.ca/pub/bcgnws/names/6780.html,1951-05-03,,2026-12-22
+Conrad Creek,way/384870935,3,8.75,10.3,0.76,1.0,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,19310,356557837,https://apps.gov.bc.ca/pub/bcgnws/names/12267.html,1960-06-09,,2026-12-22
+Catbird Slough,way/72784594,2,0.01,0.0,1.0,0.004,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72786055,2,0.01,0.0,1.0,0.004,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72788396,2,0.01,0.0,1.0,0.004,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72804237,2,0.03,0.0,1.0,0.01,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72810596,2,0.16,0.0,1.0,0.047,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72812337,4,0.46,4.4,1.0,0.143,ready to check by hand,,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72816871,2,0.01,0.0,1.0,0.004,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72817689,2,0.3,0.0,1.0,0.093,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72821299,2,0.01,0.0,1.0,0.004,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72821628,2,0.34,0.0,1.0,0.103,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72822794,2,0.42,0.0,1.0,0.128,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72823046,2,0.04,0.0,1.0,0.012,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72824200,2,0.03,0.0,1.0,0.01,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72824251,2,0.36,0.0,1.0,0.11,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72824532,2,0.0,0.0,1.0,0.001,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72825487,4,0.06,0.0,1.0,0.019,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72826915,2,0.53,0.0,1.0,0.164,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/72829686,2,0.03,0.0,1.0,0.008,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/1557498968,1,0.02,1.2,1.0,0.007,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+Catbird Slough,way/1557498969,1,0.01,0.6,1.0,0.004,ready to check by hand,GeobaseNHN_Import_2009,37665,356352911,https://apps.gov.bc.ca/pub/bcgnws/names/38342.html,1983-05-31,,2026-12-22
+West Red Creek,way/101460544,1,0.99,0.4,1.0,0.108,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101460699,1,0.46,0.0,1.0,0.049,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101460720,1,0.08,0.7,1.0,0.008,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101460757,2,1.17,0.3,1.0,0.128,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101634601,1,0.55,0.3,1.0,0.06,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101634736,1,0.08,0.0,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101635122,1,0.81,0.5,1.0,0.088,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101635153,1,0.23,0.0,1.0,0.025,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101635219,1,0.55,0.2,1.0,0.06,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101635221,1,0.51,0.5,1.0,0.056,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101636099,1,0.07,0.0,1.0,0.008,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101635327,1,0.26,0.2,1.0,0.028,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101635452,1,1.46,0.3,1.0,0.159,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/101635829,1,1.35,0.7,1.0,0.147,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/739164945,1,0.24,0.9,1.0,0.025,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+West Red Creek,way/739164946,1,0.01,0.4,1.0,0.001,ready to check by hand,NRCan-CanVec-7.0,57182,359568343,https://apps.gov.bc.ca/pub/bcgnws/names/73421.html,2019-04-09,,2026-12-22
+Birch Creek,way/1297197157,1,6.53,5.5,1.0,0.74,ready to check by hand,,7726,356517834,https://apps.gov.bc.ca/pub/bcgnws/names/5083.html,1987-03-19,,2026-12-22
+Birch Creek,way/1297197158,1,0.03,6.2,1.0,0.003,ready to check by hand,,7726,356517834,https://apps.gov.bc.ca/pub/bcgnws/names/5083.html,1987-03-19,,2026-12-22
+Birch Creek,way/1297197159,1,0.1,7.4,1.0,0.012,ready to check by hand,,7726,356517834,https://apps.gov.bc.ca/pub/bcgnws/names/5083.html,1987-03-19,,2026-12-22
+Tloh K'et Koh Creek,way/159597375,1,1.05,0.3,1.0,0.113,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159598336,1,1.94,0.5,1.0,0.21,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159598534,2,0.55,13.8,1.0,0.06,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159598786,2,0.14,1.2,1.0,0.015,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/179348086,1,2.41,0.7,1.0,0.261,ready to check by hand,NRCan-CanVec-10.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/179348175,1,0.09,4.6,1.0,0.009,ready to check by hand,NRCan-CanVec-10.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/179348279,1,0.28,0.4,1.0,0.031,ready to check by hand,NRCan-CanVec-10.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/179348506,1,0.32,0.4,1.0,0.034,ready to check by hand,NRCan-CanVec-10.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/179348712,1,0.36,0.6,1.0,0.039,ready to check by hand,NRCan-CanVec-10.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159596192,1,0.2,0.2,1.0,0.022,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159596685,2,0.13,0.2,1.0,0.014,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159596909,1,0.65,0.2,1.0,0.07,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159597979,1,0.04,0.6,1.0,0.005,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/159599014,1,0.12,0.2,1.0,0.013,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/514880047,1,0.07,0.3,1.0,0.008,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+Tloh K'et Koh Creek,way/514880048,1,0.77,0.6,1.0,0.083,ready to check by hand,NRCan-CanVec-8.0,56382,356239208,https://apps.gov.bc.ca/pub/bcgnws/names/70621.html,2018-07-09,,2026-12-22
+McKinnon Creek,way/316476737,1,7.14,9.8,0.81,0.652,"likely the same stream, but the line is rough or goes on past it: look first",Bing,25598,356566595,https://apps.gov.bc.ca/pub/bcgnws/names/19624.html,1973-04-25,,2026-12-22
+Holdich Creek,way/363233765,1,0.05,16.0,1.0,0.005,ready to check by hand,Bing,8171,356569530,https://apps.gov.bc.ca/pub/bcgnws/names/17415.html,1987-03-19,,2026-12-22
+Holdich Creek,way/363233769,2,8.21,10.0,0.86,0.887,"likely the same stream, but the line is rough or goes on past it: look first",Bing,8171,356569530,https://apps.gov.bc.ca/pub/bcgnws/names/17415.html,1987-03-19,,2026-12-22
+Willis Creek,way/367478182,2,6.26,5.6,1.0,1.0,ready to check by hand,Bing,28519,356362868,https://apps.gov.bc.ca/pub/bcgnws/names/23032.html,1961-11-21,,2026-12-22
+Rockypoint Creek,way/481478099,1,0.04,7.6,1.0,0.007,ready to check by hand,Mapbox,26641,356561944,https://apps.gov.bc.ca/pub/bcgnws/names/20856.html,1962-11-15,,2026-12-22
+Rockypoint Creek,way/481478117,1,0.16,4.7,1.0,0.027,ready to check by hand,Mapbox,26641,356561944,https://apps.gov.bc.ca/pub/bcgnws/names/20856.html,1962-11-15,,2026-12-22
+Kitson Creek,way/357268825,1,3.94,15.5,0.81,0.993,"likely the same stream, but the line is rough or goes on past it: look first",Bing,12688,356350124,https://apps.gov.bc.ca/pub/bcgnws/names/4620.html,1963-02-20,,2026-12-22
+Lind Creek,way/548275957,1,4.17,2.0,1.0,0.794,ready to check by hand,,10353,356509488,https://apps.gov.bc.ca/pub/bcgnws/names/1889.html,1959-04-03,,2026-12-22
+Weneez Creek,way/1247405476,1,0.4,0.0,1.0,0.05,ready to check by hand,NRCan-CanVec-10.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/1247405617,1,0.36,0.0,1.0,0.046,ready to check by hand,NRCan-CanVec-10.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/1247405970,1,1.47,0.0,1.0,0.185,ready to check by hand,NRCan-CanVec-10.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/105565578,1,0.84,0.6,1.0,0.105,ready to check by hand,NRCan-CanVec-7.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/105565672,1,0.78,0.5,1.0,0.098,ready to check by hand,NRCan-CanVec-7.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/105567210,2,2.6,0.2,1.0,0.324,ready to check by hand,NRCan-CanVec-7.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/613452609,1,0.04,19.7,1.0,0.005,ready to check by hand,NRCan-CanVec-7.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/613452610,1,0.39,4.0,1.0,0.045,ready to check by hand,NRCan-CanVec-7.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/1247405430,1,0.59,0.0,1.0,0.074,ready to check by hand,NRCan-CanVec-10.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Weneez Creek,way/1247405702,1,0.18,0.0,1.0,0.022,ready to check by hand,NRCan-CanVec-10.0,56065,380887725,https://apps.gov.bc.ca/pub/bcgnws/names/70001.html,2017-05-09,,2026-12-22
+Argyle Creek,way/491174097,1,2.59,6.7,1.0,0.356,ready to check by hand,Bing,16642,356361533,https://apps.gov.bc.ca/pub/bcgnws/names/9196.html,1970-12-14,,2026-12-22
+Argyle Creek,way/491174103,1,4.23,8.6,0.81,0.571,"likely the same stream, but the line is rough or goes on past it: look first",Bing,16642,356361533,https://apps.gov.bc.ca/pub/bcgnws/names/9196.html,1970-12-14,,2026-12-22
+South Neuco Creek,way/105565838,1,4.76,0.3,1.0,0.625,ready to check by hand,NRCan-CanVec-7.0,59009,356356718,https://apps.gov.bc.ca/pub/bcgnws/names/76120.html,2023-08-02,,2026-12-22
+South Neuco Creek,way/105566139,1,0.09,0.5,1.0,0.012,ready to check by hand,NRCan-CanVec-7.0,59009,356356718,https://apps.gov.bc.ca/pub/bcgnws/names/76120.html,2023-08-02,,2026-12-22
+South Neuco Creek,way/105567189,1,2.25,0.5,1.0,0.295,ready to check by hand,NRCan-CanVec-7.0,59009,356356718,https://apps.gov.bc.ca/pub/bcgnws/names/76120.html,2023-08-02,,2026-12-22
+South Neuco Creek,way/105565630,1,0.52,0.4,1.0,0.068,ready to check by hand,NRCan-CanVec-7.0,59009,356356718,https://apps.gov.bc.ca/pub/bcgnws/names/76120.html,2023-08-02,,2026-12-22
+Flat Creek,way/1430643803,1,0.54,0.1,1.0,0.097,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430643806,1,0.22,0.2,1.0,0.04,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430643943,1,0.15,0.2,1.0,0.028,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430643958,1,0.05,0.1,1.0,0.009,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644145,1,0.51,0.2,1.0,0.092,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644207,1,0.56,0.1,1.0,0.101,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644280,1,0.47,0.2,1.0,0.084,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644357,1,0.19,0.1,1.0,0.035,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644557,1,0.59,0.1,1.0,0.106,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644583,1,0.8,0.1,1.0,0.144,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644642,1,0.29,0.2,1.0,0.052,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430643840,1,0.37,0.0,1.0,0.067,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Flat Creek,way/1430644668,1,0.81,0.0,1.0,0.146,ready to check by hand,,4405,360857973,https://apps.gov.bc.ca/pub/bcgnws/names/36670.html,1983-01-31,Duck Creek,2026-12-22
+Salmon River,way/1430685761,1,0.28,0.1,1.0,0.124,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430688401,1,0.18,0.2,1.0,0.08,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430688546,1,0.21,0.2,1.0,0.095,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430689327,1,0.11,0.2,1.0,0.049,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430690876,1,0.62,0.2,1.0,0.276,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430685953,1,0.05,0.2,1.0,0.023,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430686388,1,0.04,0.0,1.0,0.017,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430687062,1,0.25,0.2,1.0,0.111,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430689498,1,0.14,0.2,1.0,0.062,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Salmon River,way/1430689944,1,0.02,0.0,1.0,0.008,ready to check by hand,,8749,360878731,https://apps.gov.bc.ca/pub/bcgnws/names/84.html,1979-12-12,,2026-12-22
+Thorsen Creek,way/1430643888,1,0.18,0.2,1.0,0.03,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644081,1,0.57,0.1,1.0,0.096,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644172,1,0.13,0.1,1.0,0.021,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644470,1,0.48,0.2,1.0,0.081,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644517,1,1.31,0.0,1.0,0.219,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644588,1,0.41,0.2,1.0,0.068,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644647,1,0.15,0.1,1.0,0.026,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644659,1,0.59,0.3,1.0,0.099,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644663,1,0.07,0.0,1.0,0.012,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644089,1,0.09,0.1,1.0,0.015,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644189,1,0.37,0.1,1.0,0.062,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644270,1,0.25,0.1,1.0,0.042,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644380,1,0.29,0.2,1.0,0.049,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644553,1,0.07,0.1,1.0,0.012,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430643864,1,0.1,0.1,1.0,0.016,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644120,1,0.59,0.2,1.0,0.1,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Thorsen Creek,way/1430644390,1,0.31,0.1,1.0,0.052,ready to check by hand,,35465,360846693,https://apps.gov.bc.ca/pub/bcgnws/names/31244.html,1985-01-10,,2026-12-22
+Dug-da-myse Creek,way/1105094571,1,0.15,0.0,1.0,0.023,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105123869,1,1.13,0.0,1.0,0.171,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105093851,1,0.22,0.0,1.0,0.033,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105094656,1,0.56,0.0,1.0,0.085,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105094883,1,0.38,0.0,1.0,0.058,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105095116,1,0.38,0.0,1.0,0.058,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105095403,1,0.2,0.0,1.0,0.031,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105096112,2,0.61,0.0,1.0,0.092,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105096595,1,0.4,0.0,1.0,0.06,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105096887,1,0.15,0.0,1.0,0.023,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105096945,1,0.21,0.0,1.0,0.032,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105097449,1,0.62,0.0,1.0,0.093,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+Dug-da-myse Creek,way/1105097481,1,0.33,0.0,1.0,0.05,ready to check by hand,NRCan-CanVec-10.0,56025,360759689,https://apps.gov.bc.ca/pub/bcgnws/names/69942.html,2017-08-31,,2026-12-22
+West Twenty Mile Creek,way/1178478600,1,0.06,0.0,1.0,0.007,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178479084,1,0.04,0.0,1.0,0.005,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178479171,1,0.26,0.0,1.0,0.034,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178479553,1,0.11,0.0,1.0,0.014,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178479679,1,0.95,0.0,1.0,0.124,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480031,1,1.23,0.0,1.0,0.16,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480073,1,0.62,0.0,1.0,0.081,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480160,1,0.06,0.0,1.0,0.008,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480269,1,0.46,0.0,1.0,0.059,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480336,1,1.15,0.0,1.0,0.15,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480356,1,0.08,0.0,1.0,0.011,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480618,1,0.93,0.0,1.0,0.121,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480659,1,1.04,0.0,1.0,0.135,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+West Twenty Mile Creek,way/1178480685,1,0.06,0.0,1.0,0.008,ready to check by hand,NRCan-CanVec-10.0,58829,359391591,https://apps.gov.bc.ca/pub/bcgnws/names/75899.html,2022-12-19,,2026-12-22
+Windy Bay Creek,way/1430565534,1,1.0,0.2,1.0,0.139,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565535,1,0.3,0.2,1.0,0.041,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565622,1,0.15,0.2,1.0,0.021,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565643,1,0.9,0.3,1.0,0.125,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565788,1,1.94,0.2,1.0,0.27,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565943,1,1.25,0.2,1.0,0.174,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565098,1,0.05,17.5,1.0,0.004,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565099,1,0.4,0.3,1.0,0.056,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565102,1,1.02,0.1,1.0,0.141,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Windy Bay Creek,way/1430565113,1,0.23,0.1,1.0,0.031,ready to check by hand,,38389,360744625,https://apps.gov.bc.ca/pub/bcgnws/names/39336.html,1986-02-20,,2026-12-22
+Farms Creek,way/103081193,1,0.92,0.0,1.0,0.123,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235531,1,0.27,0.0,1.0,0.036,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235635,1,0.43,0.0,1.0,0.057,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235908,1,0.81,0.0,1.0,0.108,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235423,1,1.47,0.0,1.0,0.196,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235498,1,0.53,0.0,1.0,0.071,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235507,1,0.82,0.0,1.0,0.11,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235564,1,0.06,0.0,1.0,0.007,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103235985,1,0.4,0.0,1.0,0.054,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103236174,1,0.32,0.0,1.0,0.043,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Farms Creek,way/103236192,1,0.5,0.0,1.0,0.067,ready to check by hand,NRCan-CanVec-7.0,59030,356354096,https://apps.gov.bc.ca/pub/bcgnws/names/76140.html,2023-10-05,,2026-12-22
+Gate Creek,way/1430565497,1,0.43,0.1,1.0,0.075,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565501,1,0.59,0.2,1.0,0.103,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565506,1,0.06,0.1,1.0,0.011,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565509,1,0.52,0.1,1.0,0.09,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565511,1,0.07,0.2,1.0,0.013,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565512,1,0.21,0.1,1.0,0.036,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565517,1,0.29,0.3,1.0,0.051,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565518,1,0.15,0.2,1.0,0.026,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565523,1,0.19,0.1,1.0,0.033,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565526,1,0.18,0.2,1.0,0.032,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565527,1,0.1,0.3,1.0,0.017,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565529,1,0.18,0.1,1.0,0.031,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565531,1,0.41,0.2,1.0,0.071,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565575,1,0.37,0.1,1.0,0.064,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565948,1,0.17,0.0,1.0,0.029,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565063,1,0.39,0.2,1.0,0.068,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565069,1,0.26,0.1,1.0,0.046,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565081,1,0.37,0.1,1.0,0.064,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565087,1,0.23,0.1,1.0,0.039,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565088,1,0.56,0.2,1.0,0.097,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Gate Creek,way/1430565089,1,0.01,0.0,1.0,0.001,ready to check by hand,,35967,360848986,https://apps.gov.bc.ca/pub/bcgnws/names/34847.html,1978-10-04,,2026-12-22
+Little Haggith Creek,way/104447744,4,4.68,0.8,1.0,0.621,ready to check by hand,NRCan-CanVec-7.0,57222,356254053,https://apps.gov.bc.ca/pub/bcgnws/names/73481.html,2019-06-14,,2026-12-22
+Little Haggith Creek,way/104447769,1,0.02,0.0,1.0,0.003,ready to check by hand,NRCan-CanVec-7.0,57222,356254053,https://apps.gov.bc.ca/pub/bcgnws/names/73481.html,2019-06-14,,2026-12-22
+Little Haggith Creek,way/935460975,1,1.39,0.3,1.0,0.185,ready to check by hand,NRCan-CanVec-7.0,57222,356254053,https://apps.gov.bc.ca/pub/bcgnws/names/73481.html,2019-06-14,,2026-12-22
+Little Haggith Creek,way/935460976,1,0.1,0.2,1.0,0.013,ready to check by hand,NRCan-CanVec-7.0,57222,356254053,https://apps.gov.bc.ca/pub/bcgnws/names/73481.html,2019-06-14,,2026-12-22
+Little Haggith Creek,way/104556724,1,0.21,0.4,1.0,0.028,ready to check by hand,NRCan-CanVec-7.0,57222,356254053,https://apps.gov.bc.ca/pub/bcgnws/names/73481.html,2019-06-14,,2026-12-22
+Little Haggith Creek,way/104559503,1,0.59,0.7,1.0,0.079,ready to check by hand,NRCan-CanVec-7.0,57222,356254053,https://apps.gov.bc.ca/pub/bcgnws/names/73481.html,2019-06-14,,2026-12-22
+Little Haggith Creek,way/104561137,1,0.53,0.2,1.0,0.071,ready to check by hand,NRCan-CanVec-7.0,57222,356254053,https://apps.gov.bc.ca/pub/bcgnws/names/73481.html,2019-06-14,,2026-12-22
+Zillmer Creek,way/677354233,1,6.36,13.6,0.9,0.918,ready to check by hand,,30964,356564358,https://apps.gov.bc.ca/pub/bcgnws/names/25938.html,1963-09-05,,2026-12-22
+Fiddler Creek,way/372224277,1,5.35,7.5,0.86,1.0,"likely the same stream, but the line is rough or goes on past it: look first",Bing,19057,356536795,https://apps.gov.bc.ca/pub/bcgnws/names/11968.html,1950-07-16,,2026-12-22
+Burke Creek,way/363233759,1,5.36,9.1,0.81,1.0,"likely the same stream, but the line is rough or goes on past it: look first",Bing,44018,356565825,https://apps.gov.bc.ca/pub/bcgnws/names/54428.html,1972-11-06,,2026-12-22
+Egan Road Creek,way/1233093368,1,1.39,0.0,1.0,0.198,ready to check by hand,,56125,360680668,https://apps.gov.bc.ca/pub/bcgnws/names/70081.html,2017-11-06,,2026-12-22
+Egan Road Creek,way/1233093456,1,1.49,0.0,1.0,0.213,ready to check by hand,,56125,360680668,https://apps.gov.bc.ca/pub/bcgnws/names/70081.html,2017-11-06,,2026-12-22
+Egan Road Creek,way/1233093694,1,3.62,0.0,1.0,0.518,ready to check by hand,,56125,360680668,https://apps.gov.bc.ca/pub/bcgnws/names/70081.html,2017-11-06,,2026-12-22
+Egan Road Creek,way/1233128543,1,0.5,0.0,1.0,0.071,ready to check by hand,,56125,360680668,https://apps.gov.bc.ca/pub/bcgnws/names/70081.html,2017-11-06,,2026-12-22
+East Newcastle Creek,way/153306390,1,0.43,0.7,1.0,0.063,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153306590,1,0.75,0.3,1.0,0.11,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153289478,1,0.26,0.9,1.0,0.037,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153305757,1,0.25,0.2,1.0,0.036,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153305796,1,0.4,0.3,1.0,0.058,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153306691,1,0.05,0.3,1.0,0.007,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153306758,1,0.16,0.5,1.0,0.023,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153306920,1,0.38,0.5,1.0,0.055,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153288823,1,0.33,0.3,1.0,0.048,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153289068,1,0.06,0.2,1.0,0.009,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153289498,1,0.12,0.8,1.0,0.018,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153289505,1,0.11,0.7,1.0,0.016,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153289591,1,0.32,0.9,1.0,0.046,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153289629,1,0.13,0.7,1.0,0.019,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292895,1,0.56,0.4,1.0,0.081,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292926,1,0.03,0.4,1.0,0.005,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292928,1,0.02,8.0,1.0,0.002,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292933,1,1.08,0.5,1.0,0.157,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292940,1,0.22,0.3,1.0,0.032,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292942,1,0.28,0.6,1.0,0.041,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292944,1,0.39,0.4,1.0,0.056,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292950,1,0.25,0.8,1.0,0.036,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+East Newcastle Creek,way/153292956,1,0.27,0.2,1.0,0.039,ready to check by hand,NRCan-CanVec-8.0,57202,354149598,https://apps.gov.bc.ca/pub/bcgnws/names/73441.html,2019-04-09,,2026-12-22
+Dunster Creek,way/185875809,1,0.78,0.7,1.0,0.114,ready to check by hand,NRCan-CanVec-10.0,57322,356307418,https://apps.gov.bc.ca/pub/bcgnws/names/73661.html,2019-09-09,,2026-12-22
+Dunster Creek,way/185875985,1,0.71,0.6,1.0,0.104,ready to check by hand,NRCan-CanVec-10.0,57322,356307418,https://apps.gov.bc.ca/pub/bcgnws/names/73661.html,2019-09-09,,2026-12-22
+Dunster Creek,way/185876717,1,2.7,0.8,1.0,0.393,ready to check by hand,NRCan-CanVec-10.0,57322,356307418,https://apps.gov.bc.ca/pub/bcgnws/names/73661.html,2019-09-09,,2026-12-22
+Dunster Creek,way/185875247,1,0.33,0.9,1.0,0.048,ready to check by hand,NRCan-CanVec-10.0,57322,356307418,https://apps.gov.bc.ca/pub/bcgnws/names/73661.html,2019-09-09,,2026-12-22
+Dunster Creek,way/185877489,1,0.32,0.9,1.0,0.046,ready to check by hand,NRCan-CanVec-10.0,57322,356307418,https://apps.gov.bc.ca/pub/bcgnws/names/73661.html,2019-09-09,,2026-12-22
+Dunster Creek,way/185876142,1,1.55,0.5,1.0,0.225,ready to check by hand,NRCan-CanVec-10.0,57322,356307418,https://apps.gov.bc.ca/pub/bcgnws/names/73661.html,2019-09-09,,2026-12-22
+Dunster Creek,way/185877905,1,0.37,1.1,1.0,0.054,ready to check by hand,NRCan-CanVec-10.0,57322,356307418,https://apps.gov.bc.ca/pub/bcgnws/names/73661.html,2019-09-09,,2026-12-22
+Little Tate Creek,way/98568043,1,2.27,0.0,1.0,0.347,ready to check by hand,NRCan-CanVec-7.0,57242,359522465,https://apps.gov.bc.ca/pub/bcgnws/names/73501.html,2019-06-14,,2026-12-22
+Little Tate Creek,way/98563131,1,0.62,0.0,1.0,0.094,ready to check by hand,NRCan-CanVec-7.0,57242,359522465,https://apps.gov.bc.ca/pub/bcgnws/names/73501.html,2019-06-14,,2026-12-22
+Little Tate Creek,way/98568191,1,1.17,0.0,1.0,0.179,ready to check by hand,NRCan-CanVec-7.0,57242,359522465,https://apps.gov.bc.ca/pub/bcgnws/names/73501.html,2019-06-14,,2026-12-22
+Little Tate Creek,way/98568213,2,1.69,0.0,1.0,0.258,ready to check by hand,NRCan-CanVec-7.0,57242,359522465,https://apps.gov.bc.ca/pub/bcgnws/names/73501.html,2019-06-14,,2026-12-22
+Little Tate Creek,way/98571641,2,0.74,0.0,1.0,0.113,ready to check by hand,NRCan-CanVec-7.0,57242,359522465,https://apps.gov.bc.ca/pub/bcgnws/names/73501.html,2019-06-14,,2026-12-22
+South Waterlily Creek,way/104217808,1,1.03,0.5,1.0,0.159,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218681,1,0.55,0.5,1.0,0.085,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218685,1,0.31,0.1,1.0,0.048,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218900,1,0.15,0.5,1.0,0.023,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218905,1,0.2,0.6,1.0,0.031,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104217899,1,0.24,0.4,1.0,0.037,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218256,1,0.44,1.0,1.0,0.069,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218373,1,1.64,0.5,1.0,0.253,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218409,1,0.13,0.9,1.0,0.02,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218687,1,0.25,0.8,1.0,0.038,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218841,1,0.11,0.3,1.0,0.016,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104217823,1,0.21,0.2,1.0,0.032,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104217959,1,0.47,0.2,1.0,0.072,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218154,1,0.29,1.2,1.0,0.044,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+South Waterlily Creek,way/104218387,1,0.25,0.6,1.0,0.039,ready to check by hand,NRCan-CanVec-7.0,59010,356294090,https://apps.gov.bc.ca/pub/bcgnws/names/76122.html,2023-08-02,,2026-12-22
+Albreda Creek,way/321154259,1,0.0,0.0,1.0,0.0,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+Albreda Creek,way/321154279,1,2.69,0.0,1.0,0.412,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+Albreda Creek,way/321154318,1,0.46,0.0,1.0,0.07,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+Albreda Creek,way/321154262,2,0.47,0.0,1.0,0.071,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+Albreda Creek,way/321156740,1,1.14,0.0,1.0,0.175,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+Albreda Creek,way/321156745,1,1.07,0.0,1.0,0.164,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+Albreda Creek,way/321156763,1,0.1,0.0,1.0,0.015,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+Albreda Creek,way/321156774,1,0.15,0.0,1.0,0.022,ready to check by hand,NRCan-CanVec-10.0,55965,356280913,https://apps.gov.bc.ca/pub/bcgnws/names/69802.html,2016-05-10,,2026-12-22
+West Gorge Creek,way/352387740,1,3.15,13.6,1.0,0.502,ready to check by hand,Bing,26068,356279522,https://apps.gov.bc.ca/pub/bcgnws/names/20179.html,1974-03-26,,2026-12-22
+Peekaboo Creek,way/680463361,1,1.42,8.5,1.0,0.211,ready to check by hand,DigitalGlobe-Premium,38153,356336165,https://apps.gov.bc.ca/pub/bcgnws/names/39066.html,1985-04-17,,2026-12-22
+Peekaboo Creek,way/680463335,1,1.46,6.2,1.0,0.217,ready to check by hand,DigitalGlobe-Premium,38153,356336165,https://apps.gov.bc.ca/pub/bcgnws/names/39066.html,1985-04-17,,2026-12-22
+Peekaboo Creek,way/680463337,1,0.37,9.5,1.0,0.055,ready to check by hand,DigitalGlobe-Premium,38153,356336165,https://apps.gov.bc.ca/pub/bcgnws/names/39066.html,1985-04-17,,2026-12-22
+Peekaboo Creek,way/680463349,1,0.26,4.0,1.0,0.04,ready to check by hand,DigitalGlobe-Premium,38153,356336165,https://apps.gov.bc.ca/pub/bcgnws/names/39066.html,1985-04-17,,2026-12-22
+Chilako Creek,way/106584538,1,0.43,0.7,1.0,0.068,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/106584588,1,0.35,0.2,1.0,0.055,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/106586615,1,1.07,0.4,1.0,0.168,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/106586772,1,1.75,0.4,1.0,0.274,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/106587009,1,0.65,0.3,1.0,0.102,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/106587129,1,0.73,0.3,1.0,0.114,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/105217794,1,0.05,0.9,1.0,0.008,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/105218425,1,0.82,0.5,1.0,0.128,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/106583469,1,0.2,1.0,1.0,0.031,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Chilako Creek,way/106586431,1,0.33,0.6,1.0,0.051,ready to check by hand,NRCan-CanVec-7.0,58508,380887768,https://apps.gov.bc.ca/pub/bcgnws/names/75161.html,2021-07-06,,2026-12-22
+Ogilvie Creek,way/204963759,2,0.11,0.3,1.0,0.017,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/204971559,1,0.27,0.5,1.0,0.042,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/204963760,1,0.24,1.0,1.0,0.036,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/204963767,1,0.16,0.6,1.0,0.024,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/1253110313,1,0.5,0.0,1.0,0.077,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/1253110129,1,0.94,0.0,1.0,0.146,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/1253110149,1,0.65,0.0,1.0,0.1,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/1253110298,1,0.2,0.0,1.0,0.031,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Ogilvie Creek,way/1253110551,1,0.48,0.0,1.0,0.074,ready to check by hand,NRCan-CanVec-10.0,52505,380877715,https://apps.gov.bc.ca/pub/bcgnws/names/66081.html,2012-06-13,,2026-12-22
+Big Goose Creek,way/1430643999,1,0.4,0.1,1.0,0.09,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644543,1,0.72,0.1,1.0,0.162,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430643871,1,0.09,0.0,1.0,0.019,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430643886,1,0.26,0.2,1.0,0.058,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430643931,1,0.21,0.0,1.0,0.048,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430643946,1,0.11,0.2,1.0,0.025,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430643966,1,0.38,0.1,1.0,0.085,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644193,1,0.03,0.1,1.0,0.006,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644211,1,0.09,0.0,1.0,0.02,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644226,1,0.32,0.2,1.0,0.072,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644260,1,0.19,0.1,1.0,0.042,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644310,1,0.12,0.3,1.0,0.027,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644343,1,0.21,0.1,1.0,0.048,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644437,1,0.28,0.1,1.0,0.062,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644438,1,0.09,0.0,1.0,0.02,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644630,1,0.06,0.2,1.0,0.014,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644636,1,0.3,0.2,1.0,0.068,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430643926,1,0.14,0.1,1.0,0.03,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644014,1,0.18,0.0,1.0,0.04,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644153,1,0.13,0.1,1.0,0.029,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Big Goose Creek,way/1430644518,1,0.16,0.0,1.0,0.036,ready to check by hand,,8684,360771559,https://apps.gov.bc.ca/pub/bcgnws/names/6.html,1979-12-12,,2026-12-22
+Nipakoo Creek,way/484416674,1,5.57,10.4,0.81,0.983,"likely the same stream, but the line is rough or goes on past it: look first",Bing,21165,356567957,https://apps.gov.bc.ca/pub/bcgnws/names/14374.html,1960-03-03,,2026-12-22
+Clearwater Creek,way/96019275,1,4.0,3.6,1.0,0.501,ready to check by hand,,4638,360763220,https://apps.gov.bc.ca/pub/bcgnws/names/37058.html,1951-10-04,,2026-12-22
+Little Beaverly Creek,way/104403880,1,0.48,0.3,1.0,0.087,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104404036,1,0.05,0.0,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104404081,1,0.03,0.0,1.0,0.005,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104404312,1,0.05,0.8,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104406290,1,0.05,1.2,1.0,0.009,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104406676,1,1.52,0.5,1.0,0.275,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104406714,1,0.27,0.8,1.0,0.048,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104407037,1,0.84,0.5,1.0,0.152,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104417318,1,0.59,0.3,1.0,0.106,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104417403,1,0.07,0.0,1.0,0.012,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104417793,1,0.03,0.6,1.0,0.006,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104417838,1,0.36,0.4,1.0,0.065,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Little Beaverly Creek,way/104404015,1,0.42,0.0,1.0,0.075,ready to check by hand,NRCan-CanVec-7.0,56422,356267742,https://apps.gov.bc.ca/pub/bcgnws/names/70981.html,2018-09-11,,2026-12-22
+Edwards Creek,way/1430643813,1,0.37,0.1,1.0,0.087,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644440,1,0.42,0.1,1.0,0.1,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430643850,1,0.47,0.1,1.0,0.111,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430643920,1,0.67,0.1,1.0,0.16,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430643928,1,0.13,0.2,1.0,0.031,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644034,1,0.12,0.2,1.0,0.028,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644044,1,0.03,0.0,1.0,0.007,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644140,1,0.27,0.1,1.0,0.065,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644223,1,0.13,0.1,1.0,0.031,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644325,1,0.2,0.2,1.0,0.047,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644374,1,0.17,0.0,1.0,0.04,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644448,1,0.96,0.1,1.0,0.227,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644494,1,0.09,0.1,1.0,0.022,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644507,1,0.08,0.2,1.0,0.02,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Edwards Creek,way/1430644548,1,0.1,0.0,1.0,0.024,ready to check by hand,,32766,360816123,https://apps.gov.bc.ca/pub/bcgnws/names/28095.html,1946-09-30,,2026-12-22
+Pacofi Creek,way/1430643885,1,1.25,0.2,1.0,0.219,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644008,1,0.05,0.0,1.0,0.008,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644033,1,1.32,0.0,1.0,0.231,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644035,1,0.46,0.1,1.0,0.081,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644264,1,0.72,0.1,1.0,0.127,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644308,1,0.34,0.2,1.0,0.06,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644429,1,0.13,0.2,1.0,0.023,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644492,1,0.07,0.1,1.0,0.012,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644496,1,0.67,0.2,1.0,0.117,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644523,1,0.26,0.1,1.0,0.046,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644542,1,0.32,0.0,1.0,0.056,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Pacofi Creek,way/1430644657,1,0.11,0.0,1.0,0.019,ready to check by hand,,21891,360874689,https://apps.gov.bc.ca/pub/bcgnws/names/15193.html,1979-01-19,,2026-12-22
+Blackstone Creek,way/682162075,1,5.01,8.2,1.0,0.859,ready to check by hand,Bing,8042,356333576,https://apps.gov.bc.ca/pub/bcgnws/names/13379.html,1965-04-07,,2026-12-22
+Upper Arrow Creek,way/1137964856,2,1.63,0.0,1.0,0.249,ready to check by hand,NRCan-CanVec-10.0,56362,356538336,https://apps.gov.bc.ca/pub/bcgnws/names/70602.html,2018-05-16,,2026-12-22
+Upper Arrow Creek,way/1135858177,2,0.83,0.0,1.0,0.127,ready to check by hand,NRCan-CanVec-10.0,56362,356538336,https://apps.gov.bc.ca/pub/bcgnws/names/70602.html,2018-05-16,,2026-12-22
+Upper Arrow Creek,way/1135858318,2,3.55,0.0,1.0,0.541,ready to check by hand,NRCan-CanVec-10.0,56362,356538336,https://apps.gov.bc.ca/pub/bcgnws/names/70602.html,2018-05-16,,2026-12-22
+Upper Arrow Creek,way/1137964841,1,0.37,0.0,1.0,0.057,ready to check by hand,NRCan-CanVec-10.0,56362,356538336,https://apps.gov.bc.ca/pub/bcgnws/names/70602.html,2018-05-16,,2026-12-22
+Upper Arrow Creek,way/1137964858,1,0.07,0.0,1.0,0.011,ready to check by hand,NRCan-CanVec-10.0,56362,356538336,https://apps.gov.bc.ca/pub/bcgnws/names/70602.html,2018-05-16,,2026-12-22
+Emar Creek,way/489471179,2,2.96,9.2,0.81,0.997,"likely the same stream, but the line is rough or goes on past it: look first",,32789,356324669,https://apps.gov.bc.ca/pub/bcgnws/names/28122.html,1955-03-03,,2026-12-22
+Belcher Creek,way/370653304,1,0.19,13.5,0.9,0.031,ready to check by hand,Mapbox,11595,356543981,https://apps.gov.bc.ca/pub/bcgnws/names/3332.html,1972-11-16,,2026-12-22
+Belcher Creek,way/370653309,1,0.03,3.6,1.0,0.005,ready to check by hand,Mapbox,11595,356543981,https://apps.gov.bc.ca/pub/bcgnws/names/3332.html,1972-11-16,,2026-12-22
+Belcher Creek,way/370653280,1,4.06,10.5,0.86,0.73,"likely the same stream, but the line is rough or goes on past it: look first",Mapbox,11595,356543981,https://apps.gov.bc.ca/pub/bcgnws/names/3332.html,1972-11-16,,2026-12-22
+Mitikan Creek,way/367346729,1,3.05,10.6,0.9,0.559,ready to check by hand,Bing,29964,356289385,https://apps.gov.bc.ca/pub/bcgnws/names/24718.html,1950-09-07,,2026-12-22
+First Canyon Creek,way/232701200,1,3.14,7.1,1.0,0.589,ready to check by hand,Bing,19755,356160940,https://apps.gov.bc.ca/pub/bcgnws/names/12764.html,1976-02-03,,2026-12-22
+Waterfall Creek,way/1430575727,1,0.06,0.2,1.0,0.014,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575739,1,0.47,0.1,1.0,0.115,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575758,1,0.02,0.0,1.0,0.004,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575776,1,0.63,0.1,1.0,0.157,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575810,1,0.05,0.0,1.0,0.013,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575851,1,0.32,0.2,1.0,0.078,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575875,1,0.37,0.1,1.0,0.091,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575921,1,0.25,0.1,1.0,0.063,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575922,1,0.63,0.2,1.0,0.157,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575998,1,0.34,0.1,1.0,0.084,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430576087,1,0.14,0.3,1.0,0.035,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430576096,1,0.14,0.1,1.0,0.036,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430575918,1,0.48,0.1,1.0,0.119,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Waterfall Creek,way/1430576112,1,0.14,0.1,1.0,0.034,ready to check by hand,,8772,360821607,https://apps.gov.bc.ca/pub/bcgnws/names/111.html,1979-12-12,,2026-12-22
+Iron Creek,way/331804108,2,4.63,2.8,1.0,1.0,ready to check by hand,Freshwater Atlas,17272,356535660,https://apps.gov.bc.ca/pub/bcgnws/names/9914.html,1959-04-03,,2026-12-22
+T'iitsk'in Creek,way/152379584,1,0.61,0.8,1.0,0.109,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152379587,1,0.79,0.4,1.0,0.142,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152379633,1,0.74,0.6,1.0,0.133,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152379671,1,0.68,0.4,1.0,0.122,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152379747,1,0.76,0.3,1.0,0.135,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152379872,1,0.06,0.9,1.0,0.011,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152379897,1,0.11,0.2,1.0,0.019,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152380145,1,0.17,0.7,1.0,0.03,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152380188,1,0.24,0.4,1.0,0.043,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+T'iitsk'in Creek,way/152380388,1,0.74,0.8,1.0,0.133,ready to check by hand,NRCan-CanVec-8.0,50905,354153877,https://apps.gov.bc.ca/pub/bcgnws/names/62161.html,2011-04-01,,2026-12-22
+Porter Creek,way/1430390810,1,0.37,0.1,1.0,0.191,ready to check by hand,,37997,360707564,https://apps.gov.bc.ca/pub/bcgnws/names/38894.html,1985-01-10,,2026-12-22
+Porter Creek,way/1430391101,1,0.26,0.1,1.0,0.133,ready to check by hand,,37997,360707564,https://apps.gov.bc.ca/pub/bcgnws/names/38894.html,1985-01-10,,2026-12-22
+Porter Creek,way/1430391208,1,0.19,0.1,1.0,0.097,ready to check by hand,,37997,360707564,https://apps.gov.bc.ca/pub/bcgnws/names/38894.html,1985-01-10,,2026-12-22
+Porter Creek,way/1430396288,1,0.33,0.1,1.0,0.174,ready to check by hand,,37997,360707564,https://apps.gov.bc.ca/pub/bcgnws/names/38894.html,1985-01-10,,2026-12-22
+Porter Creek,way/1430396490,1,0.14,0.1,1.0,0.074,ready to check by hand,,37997,360707564,https://apps.gov.bc.ca/pub/bcgnws/names/38894.html,1985-01-10,,2026-12-22
+Porter Creek,way/1430396533,1,0.63,0.2,1.0,0.331,ready to check by hand,,37997,360707564,https://apps.gov.bc.ca/pub/bcgnws/names/38894.html,1985-01-10,,2026-12-22
+Sewell Inlet Creek,way/1430643880,1,0.0,0.0,1.0,0.0,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Sewell Inlet Creek,way/1430644292,1,0.16,0.0,1.0,0.036,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Sewell Inlet Creek,way/1430644344,1,0.06,0.0,1.0,0.014,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Sewell Inlet Creek,way/1430644405,1,0.19,0.1,1.0,0.042,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Sewell Inlet Creek,way/1430644457,1,0.06,0.0,1.0,0.013,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Sewell Inlet Creek,way/1430644522,1,0.6,0.1,1.0,0.134,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Sewell Inlet Creek,way/1430643947,1,0.04,0.3,1.0,0.009,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Sewell Inlet Creek,way/1430644382,1,2.17,0.1,1.0,0.481,ready to check by hand,,37611,360715548,https://apps.gov.bc.ca/pub/bcgnws/names/38260.html,1982-11-30,,2026-12-22
+Jimmy Wilson Creek,way/1430535335,1,1.04,0.1,1.0,0.426,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Jimmy Wilson Creek,way/1430535421,1,0.1,0.0,1.0,0.039,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Jimmy Wilson Creek,way/1430535641,1,0.16,0.1,1.0,0.066,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Jimmy Wilson Creek,way/1430536162,1,0.27,0.2,1.0,0.108,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Jimmy Wilson Creek,way/1430535415,1,0.28,0.0,1.0,0.113,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Jimmy Wilson Creek,way/1430535893,1,0.16,0.2,1.0,0.064,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Jimmy Wilson Creek,way/1430536003,1,0.39,0.2,1.0,0.161,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Jimmy Wilson Creek,way/1430536209,1,0.06,0.1,1.0,0.023,ready to check by hand,,38364,360879253,https://apps.gov.bc.ca/pub/bcgnws/names/39305.html,1986-02-24,,2026-12-22
+Delta Creek,way/1258909525,1,0.71,0.0,1.0,0.153,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909563,1,0.0,0.0,1.0,0.0,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909771,1,0.27,0.0,1.0,0.059,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909803,1,0.82,0.0,1.0,0.177,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909829,1,0.28,0.0,1.0,0.06,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/183878754,1,0.02,0.3,1.0,0.005,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/183878768,1,0.08,0.1,1.0,0.017,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/183882615,1,0.25,0.5,1.0,0.055,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/183883334,1,0.71,0.5,1.0,0.154,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909554,1,0.21,0.0,1.0,0.046,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909606,1,0.09,0.0,1.0,0.02,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909659,1,0.15,0.0,1.0,0.032,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909696,1,0.06,0.0,1.0,0.012,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909720,1,0.05,0.0,1.0,0.01,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909735,1,0.04,0.0,1.0,0.009,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909785,1,0.07,0.0,1.0,0.014,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909798,1,0.14,0.0,1.0,0.03,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909805,1,0.12,0.0,1.0,0.027,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909817,1,0.09,0.0,1.0,0.019,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258909915,1,0.09,0.0,1.0,0.019,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258910002,1,0.02,0.0,1.0,0.005,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258910033,1,0.0,0.0,1.0,0.0,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258910044,1,0.04,0.0,1.0,0.009,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258910070,1,0.09,0.0,1.0,0.019,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258910117,1,0.01,0.0,1.0,0.003,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Delta Creek,way/1258910180,1,0.03,0.0,1.0,0.007,ready to check by hand,NRCan-CanVec-10.0,44736,360848307,https://apps.gov.bc.ca/pub/bcgnws/names/55252.html,2003-05-05,,2026-12-22
+Fairfax Creek,way/1430646678,1,0.13,0.2,1.0,0.037,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646691,1,0.08,0.2,1.0,0.023,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646704,1,0.22,0.2,1.0,0.063,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646710,1,0.03,0.1,1.0,0.009,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646742,1,0.23,0.2,1.0,0.067,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646744,1,0.08,0.1,1.0,0.024,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646752,1,0.75,0.1,1.0,0.22,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646772,1,0.37,0.1,1.0,0.107,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646777,2,0.06,0.5,1.0,0.017,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646780,1,0.16,0.2,1.0,0.048,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Fairfax Creek,way/1430646788,1,0.11,0.4,1.0,0.033,ready to check by hand,,38515,360863847,https://apps.gov.bc.ca/pub/bcgnws/names/39504.html,1988-02-04,,2026-12-22
+Andalas Creek,way/96019281,1,3.41,4.2,0.9,0.663,ready to check by hand,,4009,360850669,https://apps.gov.bc.ca/pub/bcgnws/names/36010.html,1950-06-02,,2026-12-22
+Traynor Creek,way/1430535429,1,0.77,0.2,1.0,0.242,ready to check by hand,,3463,360818277,https://apps.gov.bc.ca/pub/bcgnws/names/31412.html,1948-10-07,,2026-12-22
+Traynor Creek,way/1430535541,1,0.38,0.1,1.0,0.12,ready to check by hand,,3463,360818277,https://apps.gov.bc.ca/pub/bcgnws/names/31412.html,1948-10-07,,2026-12-22
+Traynor Creek,way/1430535747,1,0.11,0.0,1.0,0.034,ready to check by hand,,3463,360818277,https://apps.gov.bc.ca/pub/bcgnws/names/31412.html,1948-10-07,,2026-12-22
+Traynor Creek,way/1430535795,1,0.55,0.1,1.0,0.174,ready to check by hand,,3463,360818277,https://apps.gov.bc.ca/pub/bcgnws/names/31412.html,1948-10-07,,2026-12-22
+Traynor Creek,way/1430535955,1,0.7,0.1,1.0,0.219,ready to check by hand,,3463,360818277,https://apps.gov.bc.ca/pub/bcgnws/names/31412.html,1948-10-07,,2026-12-22
+Traynor Creek,way/1430535476,1,0.67,0.3,1.0,0.211,ready to check by hand,,3463,360818277,https://apps.gov.bc.ca/pub/bcgnws/names/31412.html,1948-10-07,,2026-12-22
+Hammer Creek,way/543160365,1,0.59,9.4,0.95,0.1,ready to check by hand,,33620,356351897,https://apps.gov.bc.ca/pub/bcgnws/names/29101.html,1955-03-03,,2026-12-22
+Hammer Creek,way/543160366,1,1.35,7.5,1.0,0.26,ready to check by hand,,33620,356351897,https://apps.gov.bc.ca/pub/bcgnws/names/29101.html,1955-03-03,,2026-12-22
+Hammer Creek,way/543160367,1,1.78,3.8,1.0,0.342,ready to check by hand,,33620,356351897,https://apps.gov.bc.ca/pub/bcgnws/names/29101.html,1955-03-03,,2026-12-22
+Hays Creek,way/1394480380,2,0.72,2.4,1.0,0.176,ready to check by hand,,4152,360659433,https://apps.gov.bc.ca/pub/bcgnws/names/36239.html,1948-02-06,,2026-12-22
+Hays Creek,way/1424890305,1,0.62,1.6,1.0,0.142,ready to check by hand,,4152,360659433,https://apps.gov.bc.ca/pub/bcgnws/names/36239.html,1948-02-06,,2026-12-22
+Hays Creek,way/992662938,3,0.45,5.0,1.0,0.102,ready to check by hand,,4152,360659433,https://apps.gov.bc.ca/pub/bcgnws/names/36239.html,1948-02-06,,2026-12-22
+Hays Creek,way/1227174865,2,0.38,3.0,1.0,0.088,ready to check by hand,,4152,360659433,https://apps.gov.bc.ca/pub/bcgnws/names/36239.html,1948-02-06,,2026-12-22
+Hays Creek,way/1394480378,1,0.86,3.9,1.0,0.198,ready to check by hand,,4152,360659433,https://apps.gov.bc.ca/pub/bcgnws/names/36239.html,1948-02-06,,2026-12-22
+Sandy Creek,way/1430565357,1,0.76,0.1,1.0,0.247,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565358,1,0.12,0.2,1.0,0.039,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565711,1,0.14,0.1,1.0,0.046,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565715,1,0.32,0.3,1.0,0.103,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565719,1,0.25,0.3,1.0,0.08,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565720,1,0.37,0.2,1.0,0.121,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565727,1,0.09,0.2,1.0,0.031,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565733,1,0.54,0.3,1.0,0.176,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565734,1,0.19,0.2,1.0,0.061,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565736,1,0.12,0.1,1.0,0.039,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565740,1,0.01,0.0,1.0,0.004,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565743,1,0.03,0.0,1.0,0.01,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Sandy Creek,way/1430565815,1,0.13,0.1,1.0,0.043,ready to check by hand,,21190,360808538,https://apps.gov.bc.ca/pub/bcgnws/names/14400.html,1979-01-19,,2026-12-22
+Oxalis Creek,way/1430656442,1,0.9,0.1,1.0,0.246,ready to check by hand,,34683,360634746,https://apps.gov.bc.ca/pub/bcgnws/names/30329.html,1976-09-30,,2026-12-22
+Oxalis Creek,way/1430656503,1,1.83,0.1,1.0,0.501,ready to check by hand,,34683,360634746,https://apps.gov.bc.ca/pub/bcgnws/names/30329.html,1976-09-30,,2026-12-22
+Oxalis Creek,way/1430656448,1,0.5,0.1,1.0,0.137,ready to check by hand,,34683,360634746,https://apps.gov.bc.ca/pub/bcgnws/names/30329.html,1976-09-30,,2026-12-22
+Oxalis Creek,way/1430656484,1,0.26,0.1,1.0,0.071,ready to check by hand,,34683,360634746,https://apps.gov.bc.ca/pub/bcgnws/names/30329.html,1976-09-30,,2026-12-22
+Oxalis Creek,way/1430656507,1,0.17,0.2,1.0,0.046,ready to check by hand,,34683,360634746,https://apps.gov.bc.ca/pub/bcgnws/names/30329.html,1976-09-30,,2026-12-22
+Crazy Creek,way/1430644192,1,1.14,0.1,1.0,0.331,ready to check by hand,,34136,360662555,https://apps.gov.bc.ca/pub/bcgnws/names/29691.html,1954-12-02,,2026-12-22
+Crazy Creek,way/1430644335,1,0.57,0.1,1.0,0.164,ready to check by hand,,34136,360662555,https://apps.gov.bc.ca/pub/bcgnws/names/29691.html,1954-12-02,,2026-12-22
+Crazy Creek,way/1430644403,1,0.92,0.1,1.0,0.266,ready to check by hand,,34136,360662555,https://apps.gov.bc.ca/pub/bcgnws/names/29691.html,1954-12-02,,2026-12-22
+Crazy Creek,way/1430644593,1,0.24,0.2,1.0,0.07,ready to check by hand,,34136,360662555,https://apps.gov.bc.ca/pub/bcgnws/names/29691.html,1954-12-02,,2026-12-22
+Crazy Creek,way/1430643812,1,0.11,0.2,1.0,0.032,ready to check by hand,,34136,360662555,https://apps.gov.bc.ca/pub/bcgnws/names/29691.html,1954-12-02,,2026-12-22
+Crazy Creek,way/1430644320,1,0.23,0.2,1.0,0.066,ready to check by hand,,34136,360662555,https://apps.gov.bc.ca/pub/bcgnws/names/29691.html,1954-12-02,,2026-12-22
+Crazy Creek,way/1430644346,1,0.25,0.1,1.0,0.071,ready to check by hand,,34136,360662555,https://apps.gov.bc.ca/pub/bcgnws/names/29691.html,1954-12-02,,2026-12-22
+Slim Creek,way/1430578946,1,0.51,0.1,1.0,0.162,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430578976,1,1.05,0.2,1.0,0.335,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430578985,1,0.19,0.1,1.0,0.06,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579011,1,0.2,0.1,1.0,0.064,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579026,1,0.46,0.2,1.0,0.147,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579031,1,0.08,0.2,1.0,0.027,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579034,1,0.07,0.1,1.0,0.021,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579057,1,0.25,0.1,1.0,0.079,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579092,1,0.06,0.0,1.0,0.018,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579098,1,0.07,0.2,1.0,0.024,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Slim Creek,way/1430579125,1,0.2,0.3,1.0,0.064,ready to check by hand,,35386,360879013,https://apps.gov.bc.ca/pub/bcgnws/names/31160.html,1982-01-29,,2026-12-22
+Arrow Creek,way/1430690101,1,0.71,0.1,1.0,0.233,ready to check by hand,,8682,360727798,https://apps.gov.bc.ca/pub/bcgnws/names/4.html,1979-12-12,,2026-12-22
+Arrow Creek,way/1430685597,1,0.24,0.2,1.0,0.078,ready to check by hand,,8682,360727798,https://apps.gov.bc.ca/pub/bcgnws/names/4.html,1979-12-12,,2026-12-22
+Arrow Creek,way/1430689700,1,0.12,0.3,1.0,0.038,ready to check by hand,,8682,360727798,https://apps.gov.bc.ca/pub/bcgnws/names/4.html,1979-12-12,,2026-12-22
+Arrow Creek,way/1430690343,1,1.01,0.2,1.0,0.331,ready to check by hand,,8682,360727798,https://apps.gov.bc.ca/pub/bcgnws/names/4.html,1979-12-12,,2026-12-22
+Arrow Creek,way/1430687771,1,0.98,0.1,1.0,0.319,ready to check by hand,,8682,360727798,https://apps.gov.bc.ca/pub/bcgnws/names/4.html,1979-12-12,,2026-12-22
+Kwun Yótasi Creek,way/1178484147,1,0.83,0.0,1.0,0.167,ready to check by hand,NRCan-CanVec-10.0,58851,359318231,https://apps.gov.bc.ca/pub/bcgnws/names/75921.html,2023-02-13,,2026-12-22
+Kwun Yótasi Creek,way/1178485599,1,1.59,0.0,1.0,0.32,ready to check by hand,NRCan-CanVec-10.0,58851,359318231,https://apps.gov.bc.ca/pub/bcgnws/names/75921.html,2023-02-13,,2026-12-22
+Kwun Yótasi Creek,way/1178484177,1,0.24,0.0,1.0,0.049,ready to check by hand,NRCan-CanVec-10.0,58851,359318231,https://apps.gov.bc.ca/pub/bcgnws/names/75921.html,2023-02-13,,2026-12-22
+Kwun Yótasi Creek,way/1178485516,1,1.02,0.0,1.0,0.204,ready to check by hand,NRCan-CanVec-10.0,58851,359318231,https://apps.gov.bc.ca/pub/bcgnws/names/75921.html,2023-02-13,,2026-12-22
+Kwun Yótasi Creek,way/1178485609,1,0.22,0.0,1.0,0.044,ready to check by hand,NRCan-CanVec-10.0,58851,359318231,https://apps.gov.bc.ca/pub/bcgnws/names/75921.html,2023-02-13,,2026-12-22
+Oatsoalis Creek,way/480951778,3,3.94,0.0,1.0,1.0,ready to check by hand,,31604,360791360,https://apps.gov.bc.ca/pub/bcgnws/names/26666.html,1947-06-03,,2026-12-22
+Crystal Creek,way/1430395846,1,0.57,0.1,1.0,0.123,ready to check by hand,,38722,360804104,https://apps.gov.bc.ca/pub/bcgnws/names/39735.html,1987-02-26,,2026-12-22
+Crystal Creek,way/1430396087,1,0.36,0.1,1.0,0.078,ready to check by hand,,38722,360804104,https://apps.gov.bc.ca/pub/bcgnws/names/39735.html,1987-02-26,,2026-12-22
+Crystal Creek,way/1430396752,1,0.74,0.2,1.0,0.16,ready to check by hand,,38722,360804104,https://apps.gov.bc.ca/pub/bcgnws/names/39735.html,1987-02-26,,2026-12-22
+Crystal Creek,way/1430396448,1,0.64,0.1,1.0,0.139,ready to check by hand,,38722,360804104,https://apps.gov.bc.ca/pub/bcgnws/names/39735.html,1987-02-26,,2026-12-22
+Clint Creek,way/1430644092,1,0.46,0.1,1.0,0.18,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644167,1,0.03,0.5,1.0,0.012,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644196,1,0.07,0.1,1.0,0.025,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644213,1,0.17,0.0,1.0,0.067,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644383,1,0.11,0.3,1.0,0.041,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644451,1,0.44,0.1,1.0,0.172,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430643906,1,1.01,0.1,1.0,0.392,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644113,1,0.09,0.3,1.0,0.034,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644200,1,0.06,0.0,1.0,0.023,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644338,1,0.01,0.0,1.0,0.002,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Clint Creek,way/1430644673,1,0.13,0.2,1.0,0.051,ready to check by hand,,33938,360786687,https://apps.gov.bc.ca/pub/bcgnws/names/29467.html,1985-01-10,,2026-12-22
+Little Goose Creek,way/1430643856,1,0.13,0.2,1.0,0.035,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430643887,1,0.45,0.1,1.0,0.124,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430643954,1,0.59,0.2,1.0,0.163,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644009,1,0.22,0.2,1.0,0.062,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644095,1,0.23,0.2,1.0,0.064,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644149,1,0.03,0.1,1.0,0.008,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644216,1,0.57,0.1,1.0,0.159,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644277,1,0.26,0.1,1.0,0.073,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644407,1,0.32,0.1,1.0,0.089,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644476,1,0.1,0.1,1.0,0.027,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644641,1,0.57,0.1,1.0,0.158,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Little Goose Creek,way/1430644669,1,0.14,0.1,1.0,0.038,ready to check by hand,,8732,360860065,https://apps.gov.bc.ca/pub/bcgnws/names/62.html,1979-11-13,,2026-12-22
+Basin Creek,way/370209557,1,3.14,9.3,0.9,0.972,ready to check by hand,Bing,18848,356546338,https://apps.gov.bc.ca/pub/bcgnws/names/11723.html,1950-04-06,,2026-12-22
+Ikeda Creek,way/1430571137,1,0.02,0.1,1.0,0.007,ready to check by hand,,8720,360663338,https://apps.gov.bc.ca/pub/bcgnws/names/50.html,1979-12-12,,2026-12-22
+Ikeda Creek,way/1430571141,1,0.19,0.2,1.0,0.088,ready to check by hand,,8720,360663338,https://apps.gov.bc.ca/pub/bcgnws/names/50.html,1979-12-12,,2026-12-22
+Ikeda Creek,way/1430571168,1,1.99,0.2,1.0,0.905,ready to check by hand,,8720,360663338,https://apps.gov.bc.ca/pub/bcgnws/names/50.html,1979-12-12,,2026-12-22
+Takakia Creek,way/1430544574,1,0.03,0.1,1.0,0.01,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Takakia Creek,way/1430544575,1,0.09,0.1,1.0,0.034,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Takakia Creek,way/1430544577,1,0.35,0.1,1.0,0.132,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Takakia Creek,way/1430544578,1,0.76,0.1,1.0,0.283,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Takakia Creek,way/1430544586,1,0.36,0.2,1.0,0.136,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Takakia Creek,way/1430544602,1,0.22,0.2,1.0,0.082,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Takakia Creek,way/1430544616,1,0.4,0.2,1.0,0.151,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Takakia Creek,way/1430544617,1,0.46,0.2,1.0,0.172,ready to check by hand,,43997,360632230,https://apps.gov.bc.ca/pub/bcgnws/names/54405.html,1999-03-02,,2026-12-22
+Akinkoom Creek,way/482287355,1,0.04,4.1,1.0,0.012,ready to check by hand,Bing,9135,356553752,https://apps.gov.bc.ca/pub/bcgnws/names/514.html,1964-09-02,,2026-12-22
+Akinkoom Creek,way/482287394,2,1.49,9.5,1.0,0.479,ready to check by hand,Bing,9135,356553752,https://apps.gov.bc.ca/pub/bcgnws/names/514.html,1964-09-02,,2026-12-22
+Dass Creek,way/1430575878,1,0.56,0.0,1.0,0.223,ready to check by hand,,34194,360873753,https://apps.gov.bc.ca/pub/bcgnws/names/29756.html,1954-12-02,,2026-12-22
+Dass Creek,way/1430575996,1,0.88,0.1,1.0,0.355,ready to check by hand,,34194,360873753,https://apps.gov.bc.ca/pub/bcgnws/names/29756.html,1954-12-02,,2026-12-22
+Dass Creek,way/1430575708,1,0.87,0.2,1.0,0.348,ready to check by hand,,34194,360873753,https://apps.gov.bc.ca/pub/bcgnws/names/29756.html,1954-12-02,,2026-12-22
+Dass Creek,way/1430575780,1,0.01,0.0,1.0,0.003,ready to check by hand,,34194,360873753,https://apps.gov.bc.ca/pub/bcgnws/names/29756.html,1954-12-02,,2026-12-22
+Dass Creek,way/1430575869,1,0.05,0.2,1.0,0.02,ready to check by hand,,34194,360873753,https://apps.gov.bc.ca/pub/bcgnws/names/29756.html,1954-12-02,,2026-12-22
+Dass Creek,way/1430575893,1,0.13,0.2,1.0,0.05,ready to check by hand,,34194,360873753,https://apps.gov.bc.ca/pub/bcgnws/names/29756.html,1954-12-02,,2026-12-22
+Marker Creek,way/1430569228,1,0.25,0.3,1.0,0.108,ready to check by hand,,8734,360482036,https://apps.gov.bc.ca/pub/bcgnws/names/65.html,1979-12-12,,2026-12-22
+Marker Creek,way/1430569236,1,0.66,0.2,1.0,0.286,ready to check by hand,,8734,360482036,https://apps.gov.bc.ca/pub/bcgnws/names/65.html,1979-12-12,,2026-12-22
+Marker Creek,way/1430569231,1,1.39,0.2,1.0,0.606,ready to check by hand,,8734,360482036,https://apps.gov.bc.ca/pub/bcgnws/names/65.html,1979-12-12,,2026-12-22
+T'iitsk'in qiniix Creek,way/152379682,1,0.62,0.6,1.0,0.223,ready to check by hand,NRCan-CanVec-8.0,51526,354115906,https://apps.gov.bc.ca/pub/bcgnws/names/63002.html,2011-04-01,,2026-12-22
+T'iitsk'in qiniix Creek,way/152379846,1,1.35,0.5,1.0,0.483,ready to check by hand,NRCan-CanVec-8.0,51526,354115906,https://apps.gov.bc.ca/pub/bcgnws/names/63002.html,2011-04-01,,2026-12-22
+T'iitsk'in qiniix Creek,way/152379911,1,0.07,0.3,1.0,0.025,ready to check by hand,NRCan-CanVec-8.0,51526,354115906,https://apps.gov.bc.ca/pub/bcgnws/names/63002.html,2011-04-01,,2026-12-22
+T'iitsk'in qiniix Creek,way/152380274,1,0.25,0.2,1.0,0.091,ready to check by hand,NRCan-CanVec-8.0,51526,354115906,https://apps.gov.bc.ca/pub/bcgnws/names/63002.html,2011-04-01,,2026-12-22
+Harriet Creek,way/1430571142,1,0.33,0.2,1.0,0.223,ready to check by hand,,33650,360584976,https://apps.gov.bc.ca/pub/bcgnws/names/29133.html,1978-11-07,,2026-12-22
+Harriet Creek,way/1430571153,1,0.68,0.2,1.0,0.457,ready to check by hand,,33650,360584976,https://apps.gov.bc.ca/pub/bcgnws/names/29133.html,1978-11-07,,2026-12-22
+Harriet Creek,way/1430571155,1,0.17,0.1,1.0,0.112,ready to check by hand,,33650,360584976,https://apps.gov.bc.ca/pub/bcgnws/names/29133.html,1978-11-07,,2026-12-22
+Harriet Creek,way/1430571162,1,0.31,0.0,1.0,0.208,ready to check by hand,,33650,360584976,https://apps.gov.bc.ca/pub/bcgnws/names/29133.html,1978-11-07,,2026-12-22
+Beulah Creek,way/1470424483,1,0.56,4.1,1.0,0.196,ready to check by hand,,12401,354095781,https://apps.gov.bc.ca/pub/bcgnws/names/4282.html,1975-06-17,,2026-12-22
+Beulah Creek,way/1470424484,1,1.99,18.6,0.95,0.73,ready to check by hand,,12401,354095781,https://apps.gov.bc.ca/pub/bcgnws/names/4282.html,1975-06-17,,2026-12-22
+Beulah Creek,way/1470424485,1,0.03,1.4,1.0,0.015,ready to check by hand,,12401,354095781,https://apps.gov.bc.ca/pub/bcgnws/names/4282.html,1975-06-17,,2026-12-22
+Ford Creek,way/1466632225,1,0.05,13.5,1.0,0.023,ready to check by hand,,19948,354099032,https://apps.gov.bc.ca/pub/bcgnws/names/12983.html,1955-02-02,,2026-12-22
+Forgotten Creek,way/1430688197,1,1.75,0.2,1.0,0.827,ready to check by hand,,11804,360630317,https://apps.gov.bc.ca/pub/bcgnws/names/3573.html,1979-01-19,,2026-12-22
+Forgotten Creek,way/1430689064,1,0.37,0.1,1.0,0.173,ready to check by hand,,11804,360630317,https://apps.gov.bc.ca/pub/bcgnws/names/3573.html,1979-01-19,,2026-12-22
+Longfellow Creek,way/1430648756,1,0.09,0.2,1.0,0.047,ready to check by hand,,35968,360791680,https://apps.gov.bc.ca/pub/bcgnws/names/34848.html,1966-12-31,,2026-12-22
+Longfellow Creek,way/1430648826,1,0.08,0.2,1.0,0.042,ready to check by hand,,35968,360791680,https://apps.gov.bc.ca/pub/bcgnws/names/34848.html,1966-12-31,,2026-12-22
+Longfellow Creek,way/1430648847,1,0.43,0.1,1.0,0.236,ready to check by hand,,35968,360791680,https://apps.gov.bc.ca/pub/bcgnws/names/34848.html,1966-12-31,,2026-12-22
+Longfellow Creek,way/1430648885,1,0.1,0.2,1.0,0.055,ready to check by hand,,35968,360791680,https://apps.gov.bc.ca/pub/bcgnws/names/34848.html,1966-12-31,,2026-12-22
+Longfellow Creek,way/1430648933,1,0.11,0.3,1.0,0.06,ready to check by hand,,35968,360791680,https://apps.gov.bc.ca/pub/bcgnws/names/34848.html,1966-12-31,,2026-12-22
+Longfellow Creek,way/1430649046,1,1.03,0.3,1.0,0.56,ready to check by hand,,35968,360791680,https://apps.gov.bc.ca/pub/bcgnws/names/34848.html,1966-12-31,,2026-12-22
+First Chance Creek,way/192318393,1,1.79,0.6,1.0,1.0,ready to check by hand,NRCan-CanVec-10.0,19757,356347660,https://apps.gov.bc.ca/pub/bcgnws/names/12766.html,2012-06-13,,2026-12-22
+De Roy Creek,way/146061582,2,1.45,0.2,1.0,1.0,ready to check by hand,NRCan-CanVec-8.0,34543,356201475,https://apps.gov.bc.ca/pub/bcgnws/names/30162.html,1953-12-31,,2026-12-22
+Standard Creek,way/1430571193,1,0.17,0.1,1.0,0.103,ready to check by hand,,35779,360720506,https://apps.gov.bc.ca/pub/bcgnws/names/31623.html,1978-11-07,,2026-12-22
+Standard Creek,way/1430571210,1,1.43,0.3,1.0,0.897,ready to check by hand,,35779,360720506,https://apps.gov.bc.ca/pub/bcgnws/names/31623.html,1978-11-07,,2026-12-22
+Jedway Creek,way/1430571172,1,1.63,0.1,1.0,1.0,ready to check by hand,,8722,360361330,https://apps.gov.bc.ca/pub/bcgnws/names/52.html,1979-12-12,,2026-12-22
+Proud Creek,way/1458613342,1,0.74,6.4,1.0,0.438,ready to check by hand,,27001,356027067,https://apps.gov.bc.ca/pub/bcgnws/names/21279.html,1956-10-04,,2026-12-22
+Proud Creek,way/1458613345,1,0.02,4.9,1.0,0.013,ready to check by hand,,27001,356027067,https://apps.gov.bc.ca/pub/bcgnws/names/21279.html,1956-10-04,,2026-12-22
+Proud Creek,way/1458613346,1,0.01,6.6,1.0,0.007,ready to check by hand,,27001,356027067,https://apps.gov.bc.ca/pub/bcgnws/names/21279.html,1956-10-04,,2026-12-22
+Proud Creek,way/1458613347,1,0.43,13.8,1.0,0.251,ready to check by hand,,27001,356027067,https://apps.gov.bc.ca/pub/bcgnws/names/21279.html,1956-10-04,,2026-12-22
+Proud Creek,way/1458613348,1,0.13,1.8,1.0,0.085,ready to check by hand,,27001,356027067,https://apps.gov.bc.ca/pub/bcgnws/names/21279.html,1956-10-04,,2026-12-22
+McLellan Gulch,way/192014584,1,1.08,0.4,1.0,1.0,ready to check by hand,NRCan-CanVec-10.0,44387,356317816,https://apps.gov.bc.ca/pub/bcgnws/names/54864.html,1936-03-24,,2026-12-22
+Morse Creek,way/1412946001,1,0.6,4.5,0.9,0.43,ready to check by hand,,4510,360814435,https://apps.gov.bc.ca/pub/bcgnws/names/36840.html,1948-02-06,,2026-12-22
+Morse Creek,way/1412946005,1,0.01,19.4,1.0,0.004,ready to check by hand,,4510,360814435,https://apps.gov.bc.ca/pub/bcgnws/names/36840.html,1948-02-06,,2026-12-22
+Hinder Creek,way/938607572,1,0.59,0.6,1.0,1.0,ready to check by hand,,36004,360877408,https://apps.gov.bc.ca/pub/bcgnws/names/34899.html,1980-09-25,,2026-12-22

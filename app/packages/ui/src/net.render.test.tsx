@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { createNet, type Net, type NetMeter } from "@app/data";
 import type { Connectivity } from "./imagery";
-import { connectionHints, NetContext, readDataSetting, useNetQuiet, useNetState, type NetState } from "./net";
+import { connectionHints, LOW_RECHECK_MS, NetContext, readDataSetting, useNetQuiet, useNetState, type NetState } from "./net";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -75,6 +75,17 @@ describe("useNetState", () => {
     act(() => { out.s!.setSetting("off"); meter.set(1000); });
     expect(out.s!.mode.low).toBe(false);
   });
+  it("(T1706) a slow mode ends by itself when its measured rate runs out, though the meter says nothing", () => {
+    vi.useFakeTimers();
+    let rate: number | null = 50_000;
+    const out: { s?: NetState } = {};
+    render(<Probe net={createNet({ meter: { ...fakeMeter(), bps: () => rate } })} c={fakeConnectivity({ effectiveType: "4g" }).c} store={{ read: () => null, write: () => {} }} out={out} />);
+    expect(out.s!.mode.why).toBe("measured");
+    rate = null;
+    act(() => { vi.advanceTimersByTime(LOW_RECHECK_MS); });
+    expect(out.s!.mode).toEqual({ low: false, why: null, offline: false });
+    vi.useRealTimers();
+  });
   it("nothing measured: the platform's word decides", () => {
     const net = createNet({ meter: fakeMeter() });
     const conn = fakeConnectivity({ effectiveType: "4g" });
@@ -83,8 +94,19 @@ describe("useNetState", () => {
     expect(out.s!.mode.low).toBe(false);
     act(() => conn.hint({ cellularGeneration: "3g" }));
     expect(out.s!.mode).toEqual({ low: true, why: "cellular", offline: false });
-    act(() => conn.hint({ saveData: true }));
+    act(() => conn.hint({ saveData: true, cellularGeneration: "4g" }));
     expect(out.s!.mode.why).toBe("save-data");
+  });
+  it("(T2042) Data Saver on a line of 1.6 Mbit/s: never called slow, though a line that was slow stays so up to 2", () => {
+    vi.useFakeTimers();
+    let rate: number | null = null;
+    const out: { s?: NetState } = {};
+    render(<Probe net={createNet({ meter: { ...fakeMeter(), bps: () => rate } })} c={fakeConnectivity({ saveData: true }).c} store={{ read: () => null, write: () => {} }} out={out} />);
+    expect(out.s!.mode.why).toBe("save-data");
+    rate = 200_000;
+    act(() => { vi.advanceTimersByTime(LOW_RECHECK_MS); });
+    expect(out.s!.mode.why).toBe("save-data");
+    vi.useRealTimers();
   });
   it("the stored setting is where it starts", () => {
     const out: { s?: NetState } = {};

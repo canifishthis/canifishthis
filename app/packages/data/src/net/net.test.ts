@@ -7,6 +7,7 @@ import {
   backoffMs, createFetchGate, createNet, createNetMeter, DEFERRAL_ORDER, ENGINE_WASM_KEY, etaSeconds, fetchResilient, fetchVerifiedVia,
   HIGH_BPS, isAnswerFile, LOW_BPS, NetError, netMode, NO_HINTS, PRIORITY, priorityOf, timeoutsFor, type NetHints,
 } from "./index";
+import { RATE_FRESH_MS } from "./meter";
 
 const hints = (h: Partial<NetHints>): NetHints => ({ ...NO_HINTS, ...h });
 
@@ -17,6 +18,9 @@ describe("mode selection (netMode)", () => {
   });
   it("automatic: Save-Data is low", () => {
     expect(netMode("auto", hints({ saveData: true })).why).toBe("save-data");
+    // (T2042) Data Saver does not hide that the line is slow, and does not make a good one slow
+    expect([netMode("auto", hints({ saveData: true, measuredBps: 50_000 })).why, netMode("auto", hints({ saveData: true, effectiveType: "3g" })).why,
+            netMode("auto", hints({ saveData: true, measuredBps: 2_000_000 })).why]).toEqual(["measured", "browser", "save-data"]);
   });
   it("automatic: a measured rate beats what the platform says", () => {
     // Chrome says 4g on a throttled line; the meter says 50 kB/s
@@ -48,8 +52,8 @@ describe("mode selection (netMode)", () => {
 
 describe("the deferral order", () => {
   it("the answer files, then the extras, then ahead", () => {
-    for (const f of ["paint", "core", "water", "regs-2", "regs-7a", "regs-sid", "down"] as const) expect(priorityOf(f)).toBe(PRIORITY.answer);
-    for (const f of ["salmon", "salmon-2", "access", "method", "lake-facts", "flow-area", "geo", "near", "climate", "conditions"] as const)
+    for (const f of ["paint", "core", "water", "regs-2", "regs-7a", "regs-sid", "down", "cw-through", "age-closed", "salmon", "salmon-2"] as const) expect(priorityOf(f)).toBe(PRIORITY.answer);
+    for (const f of ["access", "method", "lake-facts", "flow-area", "geo", "near", "climate", "conditions"] as const)
       expect(priorityOf(f)).toBe(PRIORITY.extra);
     expect(isAnswerFile("regs-x" as never)).toBe(true);
     expect(DEFERRAL_ORDER.map((d) => d.priority)).toEqual([0, 1, 2]);
@@ -181,6 +185,29 @@ describe("the meter", () => {
     const a = m.start(), b = m.start();
     for (let i = 0; i < 4; i++) { t += 1000; m.chunk(a, 25_000); m.chunk(b, 25_000); }
     expect(m.bps()).toBe(50_000);
+  });
+  it("(T1706) a slow spell ends: a fast file counts though it is in before MIN_BUSY_MS", () => {
+    let t = 0;
+    const m = createNetMeter({ now: () => t, notifyEveryMs: 0 });
+    const file = (bytes: number, ms: number) => { const h = m.start(); t += ms; m.chunk(h, bytes); m.end(h); };
+    for (let i = 0; i < 4; i++) file(40_000, 1000);
+    expect(m.bps()).toBe(40_000);
+    t += 10_000; file(300_000, 1500);           // 200 kB/s for too short a time: it says nothing
+    expect(m.bps()).toBe(40_000);
+    t += 10_000; file(1_000_000, 300);
+    expect(Math.round(m.bps()!)).toBe(3_333_333);
+  });
+  it("(T1706) a rate is forgotten a minute after it was measured, with nothing measured since", () => {
+    let t = 0;
+    const m = createNetMeter({ now: () => t, notifyEveryMs: 0 });
+    const h = m.start();
+    for (let i = 0; i < 4; i++) { t += 1000; m.chunk(h, 40_000); }
+    m.end(h);
+    expect(m.bps()).toBe(40_000);
+    t += RATE_FRESH_MS - 1;
+    expect(m.bps()).toBe(40_000);
+    t += 1;
+    expect(m.bps()).toBeNull();
   });
   it("a stall reads as next to nothing", () => {
     let t = 0;
@@ -372,6 +399,27 @@ describe("a release file through the gate, the download and the check (fetchVeri
 });
 
 describe("the web source through the net (T254)", () => {
+  it("(T1706) two releases asked for the same file at once: each is handed its own", async () => {
+    const { releaseSource } = await import("../release/drivers/source.web");
+    const { parseManifest } = await import("../manifest");
+    const net = createNet(), asked: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const source = (id: string) => {
+      const raw = new TextEncoder().encode(`core of ${id}`);
+      const m = parseManifest({ format: "app-manifest/2", data_release: id, published: "2026-10-29",
+        regulations: { valid_until: null, versions: {} }, tiles: { compatible: [], current: null, assets: null, mask: null },
+        files: { core: { url: `${id}/core-x.sqlite.gz`, bytes: raw.length, sha256: sha256Hex(raw), format: "core/1", section_handles: "h" } } });
+      return releaseSource(m, { base: "https://r2.test/release/", held: null, net, cache: { kind: "memory", get: async () => null, put: async () => {} },
+        fetch: (async (url: string) => { asked.push(url); await gate; return new Response(gzipSync(raw) as BodyInit); }) as typeof fetch });
+    };
+    // MUTATION: the gate keyed by the file's name joins them, and both read release 2's core
+    const staged = source("r-2").bytes("core", { ahead: true }), page = source("r-1").bytes("core");
+    await new Promise((r) => setTimeout(r, 0));
+    release();
+    expect([await staged, await page].map((b) => new TextDecoder().decode(b))).toEqual(["core of r-2", "core of r-1"]);
+    expect(asked.sort()).toEqual(["https://r2.test/release/r-1/core-x.sqlite.gz", "https://r2.test/release/r-2/core-x.sqlite.gz"]);
+  });
   it("a file prefetched ahead that the reader then asks for is the reader's: raised in the gate and in the activity", async () => {
     const { releaseSource } = await import("../release/drivers/source.web");
     const { parseManifest } = await import("../manifest");
@@ -394,5 +442,26 @@ describe("the web source through the net (T254)", () => {
     release();
     expect(await now).toEqual(raw);
     expect(await ahead).toEqual(raw);
+  });
+  it("(T1747) a salmon file the map asked for takes an extra's turn; a page that asks for it raises it to an answer", async () => {
+    const { releaseSource } = await import("../release/drivers/source.web");
+    const { parseManifest } = await import("../manifest");
+    const raw = new TextEncoder().encode("salmon-bytes");
+    const m = parseManifest({ format: "app-manifest/2", data_release: "r-1", published: "2026-10-29",
+      regulations: { valid_until: null, versions: {} }, tiles: { compatible: [], current: null, assets: null, mask: null },
+      files: { "salmon-1": { url: "r-1/salmon-1.bin.gz", bytes: raw.length, sha256: sha256Hex(raw), format: "salmon/4", section_handles: "h" } } });
+    const net = createNet(), asked: string[] = [];
+    let tap!: () => void;
+    const answer = net.gate.run("a tap's file", PRIORITY.answer, () => new Promise<void>((r) => { tap = r; }));
+    const src = releaseSource(m, { base: "https://r2.test/release/", held: null, net,
+      cache: { kind: "memory", get: async () => null, put: async () => {} },
+      fetch: (async (url: string) => { asked.push(url); return new Response(gzipSync(raw) as BodyInit); }) as typeof fetch });
+    const map = src.bytes("salmon-1", { extra: true });
+    await new Promise((r) => setTimeout(r, 0));
+    const waiting = [asked.length, net.activity.snapshot().downloads.map((d) => [d.key, d.priority])];
+    const page = src.bytes("salmon-1");
+    expect([await page, await map]).toEqual([raw, raw]);     // with the tap's own file still on its way
+    expect([waiting, asked.length]).toEqual([[0, [["salmon-1", 1]]], 1]);
+    tap(); await answer;
   });
 });

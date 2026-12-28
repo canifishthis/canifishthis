@@ -16,12 +16,12 @@ from pipeline.runtiming.timing import PENTADS, write_timing
 # a river (sids 1, 2: mouth then upper, one blue line), its tributary (3) and a first-order creek (4) inside the CU, a
 # lake (6) draining into the tributary, and a second river (5) whose mouth lies beside the first's — never walked into
 ROWS = {  # sid: (k, order, wsc, blk, m0, m1, names, down, item, x, y)
-    1: (0, 5, "100-000001", "B1", 0, 1000, ["big river"], [], "gnis:1", -122.0, 49.0),
-    2: (0, 5, "100-000001", "B1", 1000, 2000, ["big river"], [1], "gnis:1", -122.0, 49.1),
-    3: (0, 3, "100-000001-000100", "B2", 0, 500, ["test creek"], [2], "gnis:3", -122.0, 49.5),
-    4: (0, 1, "100-000001-000100-000200", "B4", 0, 100, ["tiny creek"], [3], "gnis:4", -122.01, 49.51),
-    5: (0, 5, "200-000001", "B5", 0, 1000, ["other river"], [], "gnis:5", -122.1, 49.0),
-    6: (1, 0, "100-000001-000100", "", 0, 0, ["test lake"], [3], "gnis:6", -122.02, 49.52),
+    1: (0, 5, "100", "B1", 0, 1000, ["big river"], [], "gnis:1", -122.0, 49.0),
+    2: (0, 5, "100", "B1", 1000, 2000, ["big river"], [1], "gnis:1", -122.0, 49.1),
+    3: (0, 3, "100-000100", "B2", 0, 500, ["test creek"], [2], "gnis:3", -122.0, 49.5),
+    4: (0, 1, "100-000100-000200", "B4", 0, 100, ["tiny creek"], [3], "gnis:4", -122.01, 49.51),
+    5: (0, 5, "200", "B5", 0, 1000, ["other river"], [], "gnis:5", -122.1, 49.0),
+    6: (1, 0, "100-000100", "", 0, 0, ["test lake"], [3], "gnis:6", -122.02, 49.52),
 }
 
 
@@ -61,7 +61,7 @@ def make_inputs(tmp_path):
             "label": "summer", "curve": curve([6, 7]), "peak": "Jul 20", "window": ["Jul 1", "Aug 30"], "cuid": 7}]
     dfo = [{"key": "dfo:9:Coho:-", "source": "dfo", "species": "Coho", "slot": "Coho", "name": "Test Creek",
             "label": None, "curve": curve([9]), "peak": "Oct 10", "window": ["Oct 1", "Oct 30"], "years": 10,
-            "first_year": 2010, "last_year": 2024, "wsc": "100-000001-000100", "lon": -122.0, "lat": 49.5,
+            "first_year": 2010, "last_year": 2024, "wsc": "100-000100", "lon": -122.0, "lat": 49.5,
             "site_kind": "Stream", "counts": [[2023, 40], [2024, 0]], "adults": [[2023, 30], [2024, 0]]}]
     sources = {"psf": {"title": "t", "dataset": "d", "updated": "2024-09-10", "fetched": "2026-10-28"},
                "dfo": {"title": "t", "dataset": "d", "updated": "20260601", "fetched": "2026-10-28",
@@ -320,7 +320,7 @@ def test_t552_a_dfo_survey_is_beside_the_psf_curve_never_instead(tmp_path):
             "curve": curve([9, 10]), "peak": "Oct 20", "window": ["Oct 1", "Nov 30"], "cuid": 7}]
     old = {"key": "dfo:9:Coho:-", "source": "dfo", "species": "Coho", "slot": "Coho", "name": "Test Creek",
            "label": None, "curve": curve([9]), "peak": "Oct 10", "window": ["Oct 1", "Oct 30"], "years": 5,
-           "first_year": 1940, "last_year": 1948, "wsc": "100-000001-000100", "lon": -122.0, "lat": 49.5,
+           "first_year": 1940, "last_year": 1948, "wsc": "100-000100", "lon": -122.0, "lat": 49.5,
            "site_kind": "Stream"}
     write_timing(timing, psf, [old], t.sources)
     files, _index, report = B.build(timing, poly, make_base(tmp_path))

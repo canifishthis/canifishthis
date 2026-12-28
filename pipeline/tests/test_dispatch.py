@@ -9,6 +9,8 @@ run_state with all batches done; a CreditExhausted stops cleanly and cancels the
 import json
 from pathlib import Path
 
+import pytest
+
 import pipeline.regs.parsing.dispatch as d
 
 
@@ -128,3 +130,74 @@ def test_dispatch_credit_stop_halts_and_records(tmp_path, monkeypatch):
     state = json.loads((work / "run_state.json").read_text())
     assert state["credit_stop"] is True
     assert state["done"] == 0                              # no response written on a credit stop
+
+
+def test_a_row_is_ingested_only_when_the_catalogue_holds_its_words(tmp_path):
+    """parsing-1: the yearly update keeps an entry's id when its words change. By id alone its batch was "already ingested",
+    and the changed rule was never read."""
+    batches, entries = tmp_path / "batches", tmp_path / "entries"
+    batches.mkdir()
+    entries.mkdir()
+    manifest = {"batches": [{"id": i, "indices": [i]} for i in range(3)]}
+    for i, (regs, marks) in enumerate((("Bait\nban.", []), ("Bait ban. No Fishing", []), ("Bait ban.", ["Incl. Tribs"]))):
+        (batches / f"batch_{i:03d}.json").write_text(json.dumps({"items": [
+            {"index": i, "entry_id": f"e{i}", "raw_regs": regs, "symbols": marks}]}))
+    (entries / "region-1.json").write_text(json.dumps({"region": "1", "entries": [
+        {"entry_id": f"e{i}", "regs_verbatim": "Bait ban."} for i in range(3)]}))
+    assert d._covered_batch_ids(manifest, batches, entries) == {0}
+
+
+def test_unanswered_sends_a_batch_that_is_in_the_catalogue_and_has_no_answer(tmp_path, monkeypatch):
+    work = _work(tmp_path, 2)
+    for b in (0, 1):
+        (work / "batches" / f"batch_{b:03d}.json").write_text(json.dumps({"items": [{"index": b, "entry_id": f"e{b}"}]}))
+    entries = tmp_path / "entries"
+    entries.mkdir()
+    (entries / "region-1.json").write_text(json.dumps({"region": "1", "entries": [{"entry_id": "e0"}, {"entry_id": "e1"}]}))
+    (work / "responses").mkdir()
+    (work / "responses" / "batch_000.json").write_text("[]")
+    sent = []
+
+    def fake(prompt_path, response_path, **kw):
+        sent.append(prompt_path.name)
+        response_path.write_text("[]")
+        return []
+    monkeypatch.setattr(d, "dispatch_prompt", fake)
+    monkeypatch.setattr("sys.argv", ["dispatch", "--work-dir", str(work), "--entries-dir", str(entries), "--unanswered"])
+    d.main()
+    assert sent == ["batch_001.prompt.txt"]
+
+
+def test_an_answer_of_another_shape_is_refused_when_it_arrives_and_kept_aside(tmp_path, monkeypatch):
+    """parsing-6: it was saved as the batch's response, stopped the whole ingest, and the next parse deleted every answer."""
+    prompt = tmp_path / "batches" / "batch_003.prompt.txt"
+    prompt.parent.mkdir()
+    prompt.write_text("p")
+    said = json.dumps([{"index": "5", "entry": {}}])
+    monkeypatch.setattr(d.subprocess, "run", lambda *a, **k: d.subprocess.CompletedProcess(a, 0, said, ""))
+    with pytest.raises(ValueError) as e:
+        d.dispatch_prompt(prompt, tmp_path / "responses" / "batch_003.json", claude_bin="x", cli_flags=[], cwd=tmp_path,
+                          timeout=1)
+    assert str(e.value) == ("batch_003.json: every row must be {\"index\": int, \"entry\": {...}} — got "
+                            "\"{'index': '5', 'entry': {}}\"")
+    assert not (tmp_path / "responses").exists()
+    assert (tmp_path / "rejected" / "batch_003.txt").read_text() == said
+
+
+def test_a_review_takes_its_entries_off_the_list_of_unchecked_ones(tmp_path, monkeypatch):
+    """parsing-3: only the last run's batches are ever reviewed; the others are counted now."""
+    from pipeline.regs.parsing import io
+    work = _work(tmp_path, 1)
+    (work / "batches" / "batch_000.json").write_text(json.dumps({"items": [{"index": 0, "entry_id": "seen"}]}))
+    (work / "responses").mkdir()
+    (work / "responses" / "batch_000.json").write_text("[]")
+    io.note_unreviewed(work, add=["seen", "from_an_earlier_run"])
+    monkeypatch.setattr("pipeline.regs.parsing.review_exporter.render_from_files", lambda *a: "p")
+
+    def answer(text):
+        monkeypatch.setattr(d.subprocess, "run", lambda *a, **k: d.subprocess.CompletedProcess(a, 0, text, ""))
+        d._dispatch_reviews(work / "batches", work / "responses", work / "reviews", [0], claude_bin="x", cli_flags=[],
+                            cwd=tmp_path, timeout=1, concurrency=1, force=True)
+        return sorted(io.read_unreviewed(work))
+    assert answer("not a verdict") == ["from_an_earlier_run", "seen"]
+    assert answer('{"verdict": "pass", "issues": []}') == ["from_an_earlier_run"]

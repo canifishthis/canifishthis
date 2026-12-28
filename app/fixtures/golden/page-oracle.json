@@ -219,10 +219,10 @@
       ]
      },
      {
-      "kind": "keep",
-      "pool": "z2:daily_quotas::species_quotas.r3",
-      "win": null,
-      "daily": 25,
+      "kind": "closed",
+      "pool": null,
+      "win": "r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r4",
+      "daily": null,
       "narrow": null,
       "members": [
        "CRA"
@@ -310,15 +310,15 @@
      },
      "CRA": {
       "H": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z2:daily_quotas::species_quotas.r3",
+       "status": "closed",
+       "daily": null,
+       "win": "r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r4",
        "narrow": null
       },
       "W": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z2:daily_quotas::species_quotas.r3",
+       "status": "closed",
+       "daily": null,
+       "win": "r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r4",
        "narrow": null
       }
      },
@@ -538,11 +538,11 @@
     [
      [
       "keep",
-      151
+      120
      ],
      [
       "closed",
-      30
+      61
      ],
      [
       "keep",
@@ -1525,11 +1525,11 @@
     [
      [
       "keep",
-      151
+      120
      ],
      [
       "closed",
-      30
+      61
      ],
      [
       "keep",
@@ -1644,6 +1644,8 @@
      "zp:quota_defaults::quota_defaults.r3",
      "zp:quota_defaults::quota_defaults.r4",
      "zp:white_sturgeon_licence::white_sturgeon_licence.r3",
+     "r4:hall_street_pier_local@4-7::hall_street_pier_local.r1",
+     "r4:lakeside_park_wharf_local@4-7::lakeside_park_wharf_local.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
@@ -1670,6 +1672,8 @@
     "timed": [],
     "side": [],
     "standing": [
+     "r4:hall_street_pier_local@4-7::hall_street_pier_local.r1",
+     "r4:lakeside_park_wharf_local@4-7::lakeside_park_wharf_local.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r2"
     ],
@@ -2209,6 +2213,8 @@
      "zp:quota_defaults::quota_defaults.r3",
      "zp:quota_defaults::quota_defaults.r4",
      "zp:white_sturgeon_licence::white_sturgeon_licence.r3",
+     "r4:hall_street_pier_local@4-7::hall_street_pier_local.r1",
+     "r4:lakeside_park_wharf_local@4-7::lakeside_park_wharf_local.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
@@ -2235,6 +2241,8 @@
     "timed": [],
     "side": [],
     "standing": [
+     "r4:hall_street_pier_local@4-7::hall_street_pier_local.r1",
+     "r4:lakeside_park_wharf_local@4-7::lakeside_park_wharf_local.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r1",
      "zp:no_fishing_buffers::no_fishing_buffers.r2"
     ],
@@ -2677,7 +2685,7 @@
    ]
   },
   "cow0_1010": {
-   "s": 3,
+   "s": 2,
    "via": {},
    "ranks": {},
    "settle": {
@@ -2744,6 +2752,7 @@
      "zp:protected_species::protected_species.r3",
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r4",
      "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
     ],
@@ -3027,11 +3036,11 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      135
+      124
      ],
      [
       "keep",
@@ -3047,7 +3056,7 @@
    ]
   },
   "cow1_1010": {
-   "s": 3,
+   "s": 2,
    "via": {},
    "ranks": {},
    "settle": {
@@ -3120,6 +3129,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -3250,10 +3260,10 @@
       ]
      },
      {
-      "kind": "keep",
-      "pool": "z1:daily_quotas::species_quotas.r2",
-      "win": null,
-      "daily": 25,
+      "kind": "closed",
+      "pool": null,
+      "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
+      "daily": null,
       "narrow": null,
       "members": [
        "CRA"
@@ -3299,15 +3309,15 @@
      },
      "CRA": {
       "H": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
        "narrow": null
       },
       "W": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
        "narrow": null
       }
      },
@@ -3457,11 +3467,11 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -3471,11 +3481,11 @@
     [
      [
       "release",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "release",
@@ -3485,11 +3495,11 @@
     [
      [
       "release",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "release",
@@ -3499,11 +3509,11 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -3513,11 +3523,11 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -3533,15 +3543,15 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      59
+      124
      ],
      [
       "keep",
-      122
+      46
      ]
     ],
     [
@@ -3553,7 +3563,7 @@
    ]
   },
   "cow2_1010": {
-   "s": 3,
+   "s": 2,
    "via": {},
    "ranks": {},
    "settle": {
@@ -3627,6 +3637,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -3757,10 +3768,10 @@
       ]
      },
      {
-      "kind": "keep",
-      "pool": "z1:daily_quotas::species_quotas.r2",
-      "win": null,
-      "daily": 25,
+      "kind": "closed",
+      "pool": null,
+      "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
+      "daily": null,
       "narrow": null,
       "members": [
        "CRA"
@@ -3806,15 +3817,15 @@
      },
      "CRA": {
       "H": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
        "narrow": null
       },
       "W": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
        "narrow": null
       }
      },
@@ -3964,11 +3975,11 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -3978,11 +3989,11 @@
     [
      [
       "release",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "release",
@@ -3992,11 +4003,11 @@
     [
      [
       "release",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "release",
@@ -4006,11 +4017,11 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -4020,11 +4031,11 @@
     [
      [
       "keep",
-      184
+      195
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -4039,16 +4050,8 @@
     ],
     [
      [
-      "keep",
-      184
-     ],
-     [
       "closed",
-      59
-     ],
-     [
-      "keep",
-      122
+      365
      ]
     ],
     [
@@ -4060,7 +4063,7 @@
    ]
   },
   "cow3_1010": {
-   "s": 4,
+   "s": 3,
    "via": {},
    "ranks": {},
    "settle": {
@@ -4133,6 +4136,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -4263,10 +4267,10 @@
       ]
      },
      {
-      "kind": "keep",
-      "pool": "z1:daily_quotas::species_quotas.r2",
-      "win": null,
-      "daily": 25,
+      "kind": "closed",
+      "pool": null,
+      "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
+      "daily": null,
       "narrow": null,
       "members": [
        "CRA"
@@ -4312,15 +4316,15 @@
      },
      "CRA": {
       "H": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
        "narrow": null
       },
       "W": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:cowichan_river_see_map_below@1-4::cowichan_river.r5",
        "narrow": null
       }
      },
@@ -4474,11 +4478,11 @@
      ],
      [
       "keep",
-      79
+      90
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -4496,11 +4500,11 @@
      ],
      [
       "release",
-      79
+      90
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "release",
@@ -4518,11 +4522,11 @@
      ],
      [
       "release",
-      79
+      90
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "release",
@@ -4540,11 +4544,11 @@
      ],
      [
       "keep",
-      79
+      90
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -4562,11 +4566,11 @@
      ],
      [
       "keep",
-      79
+      90
      ],
      [
       "closed",
-      59
+      48
      ],
      [
       "keep",
@@ -4590,19 +4594,11 @@
      ],
      [
       "keep",
-      79
+      90
      ],
      [
       "closed",
-      59
-     ],
-     [
-      "keep",
-      75
-     ],
-     [
-      "closed",
-      47
+      170
      ]
     ],
     [
@@ -6210,7 +6206,12 @@
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
     ],
-    "inpart": [],
+    "inpart": [
+     [
+      "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r8",
+      true
+     ]
+    ],
     "lifted": [
      [
       "zp:allowable_methods::allowable_methods.r4",
@@ -13145,6 +13146,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -13661,6 +13663,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -15204,7 +15207,7 @@
    ]
   },
   "x4p_1010": {
-   "s": 4,
+   "s": 6,
    "via": {},
    "ranks": {},
    "settle": {
@@ -18965,11 +18968,11 @@
    ]
   },
   "x9p0_1010": {
-   "s": 2,
+   "s": 4,
    "via": {},
    "ranks": {},
    "settle": {
-    "status": "base",
+    "status": "own",
     "broad": [
      "z4:invasive_species_notice::invasive_species_notice.r1",
      "z4:daily_quotas::species_quotas.r1",
@@ -18980,13 +18983,13 @@
      "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
     ],
     "speaks": [
+     "r4:koocanusa_reservoir@4-2+4-22+4-3::koocanusa_reservoir.r3",
      "z4:single_barbless_hook::single_barbless_hook.r1",
      "zp:allowable_methods::allowable_methods.r1",
      "zp:allowable_methods::allowable_methods.r2",
      "zp:allowable_methods::allowable_methods.r2b",
      "zp:allowable_methods::allowable_methods.r3",
      "zp:bait::bait.r1",
-     "zp:bait::bait.r4",
      "zp:bait::bait.r6",
      "zp:barbless_single_hook_streams::barbless_single_hook_streams.r1",
      "zp:barbless_single_hook_streams::barbless_single_hook_streams.r3",
@@ -19022,7 +19025,7 @@
      "zp:transporting_catch::transporting_catch.r4",
      "zp:transporting_catch::transporting_catch.r5",
      "zp:transporting_catch::transporting_catch.r6",
-     "z4:daily_quotas::species_quotas.r2",
+     "r4:koocanusa_reservoir@4-2+4-22+4-3::koocanusa_reservoir.r4",
      "z4:possession_quota::possession_quota.r1",
      "zp:conduct::conduct.r5",
      "zp:crayfish_trapping::crayfish_trapping.r2",
@@ -19036,6 +19039,7 @@
      "z4:daily_quotas::trout_char_quota.r3",
      "zp:protected_species::protected_species.r1",
      "zp:protected_species::protected_species.r3",
+     "r4:koocanusa_reservoir@4-2+4-22+4-3::koocanusa_reservoir.r2",
      "z4:daily_quotas::trout_char_quota.r4",
      "z4:daily_quotas::species_quotas.r5",
      "z4:daily_quotas::species_quotas.r1",
@@ -19049,6 +19053,7 @@
     ],
     "beside": [],
     "shown": [
+     "r4:koocanusa_reservoir@4-2+4-22+4-3::koocanusa_reservoir.r5",
      "z4:tributaries_of_lakes::tributaries_of_lakes.r1",
      "zp:bait::bait.r7",
      "zp:conduct::conduct.r11",
@@ -19086,12 +19091,13 @@
    },
    "model": {
     "spp": [
+     "DV",
+     "BB",
      "LMB",
      "SMB",
      "LW",
      "MW",
      "YP",
-     "BB",
      "CRA",
      "KO",
      "NP",
@@ -19100,13 +19106,12 @@
      "RB",
      "CT",
      "GB",
-     "DV",
      "LT",
      "EB"
     ],
     "line": null,
     "missingRows": false,
-    "status": "base",
+    "status": "own",
     "broad": [],
     "rows": [
      {
@@ -19146,10 +19151,10 @@
       ]
      },
      {
-      "kind": "keep",
-      "pool": "z4:daily_quotas::species_quotas.r2",
-      "win": null,
-      "daily": 2,
+      "kind": "release",
+      "pool": null,
+      "win": "r4:koocanusa_reservoir@4-2+4-22+4-3::koocanusa_reservoir.r4",
+      "daily": null,
       "narrow": null,
       "members": [
        "BB"
@@ -19199,6 +19204,34 @@
      }
     ],
     "R": {
+     "DV": {
+      "H": {
+       "status": "keep",
+       "daily": 2,
+       "win": "z4:daily_quotas::trout_char_quota.r1",
+       "narrow": "z4:daily_quotas::trout_char_quota.r3"
+      },
+      "W": {
+       "status": "keep",
+       "daily": 2,
+       "win": "z4:daily_quotas::trout_char_quota.r1",
+       "narrow": "z4:daily_quotas::trout_char_quota.r3"
+      }
+     },
+     "BB": {
+      "H": {
+       "status": "release",
+       "daily": null,
+       "win": "r4:koocanusa_reservoir@4-2+4-22+4-3::koocanusa_reservoir.r4",
+       "narrow": null
+      },
+      "W": {
+       "status": "release",
+       "daily": null,
+       "win": "r4:koocanusa_reservoir@4-2+4-22+4-3::koocanusa_reservoir.r4",
+       "narrow": null
+      }
+     },
      "LMB": {
       "H": {
        "status": "closed",
@@ -19266,20 +19299,6 @@
        "status": "closed",
        "daily": null,
        "win": "z4:invasive_species_notice::invasive_species_notice.r1",
-       "narrow": null
-      }
-     },
-     "BB": {
-      "H": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z4:daily_quotas::species_quotas.r2",
-       "narrow": null
-      },
-      "W": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z4:daily_quotas::species_quotas.r2",
        "narrow": null
       }
      },
@@ -19395,20 +19414,6 @@
        "narrow": "z4:daily_quotas::trout_char_quota.r3"
       }
      },
-     "DV": {
-      "H": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z4:daily_quotas::trout_char_quota.r1",
-       "narrow": "z4:daily_quotas::trout_char_quota.r3"
-      },
-      "W": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z4:daily_quotas::trout_char_quota.r1",
-       "narrow": "z4:daily_quotas::trout_char_quota.r3"
-      }
-     },
      "LT": {
       "H": {
        "status": "keep",
@@ -19488,7 +19493,7 @@
     ],
     [
      [
-      "keep",
+      "release",
       90
      ],
      [
@@ -19496,7 +19501,7 @@
       75
      ],
      [
-      "keep",
+      "release",
       200
      ]
     ],
@@ -20643,7 +20648,7 @@
    ]
   },
   "x10p0_1010": {
-   "s": 3,
+   "s": 5,
    "via": {},
    "ranks": {},
    "settle": {
@@ -21086,7 +21091,15 @@
      ],
      [
       "keep",
-      92
+      29
+     ],
+     [
+      "closed",
+      48
+     ],
+     [
+      "keep",
+      15
      ],
      [
       "closed",
@@ -21106,7 +21119,7 @@
    ]
   },
   "x10p1_1010": {
-   "s": 3,
+   "s": 5,
    "via": {},
    "ranks": {},
    "settle": {
@@ -21541,7 +21554,15 @@
     [
      [
       "keep",
-      273
+      210
+     ],
+     [
+      "closed",
+      48
+     ],
+     [
+      "keep",
+      15
      ],
      [
       "closed",
@@ -33398,6 +33419,7 @@
      "zp:protected_species::protected_species.r3",
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r4",
      "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
     ],
@@ -33771,6 +33793,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -34275,6 +34298,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -34405,10 +34429,10 @@
       ]
      },
      {
-      "kind": "keep",
-      "pool": "z1:daily_quotas::species_quotas.r2",
-      "win": null,
-      "daily": 25,
+      "kind": "closed",
+      "pool": null,
+      "win": "r1:campbell_river@1-10::campbell_river.r5",
+      "daily": null,
       "narrow": null,
       "members": [
        "CRA"
@@ -34454,15 +34478,15 @@
      },
      "CRA": {
       "H": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:campbell_river@1-10::campbell_river.r5",
        "narrow": null
       },
       "W": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
+       "status": "closed",
+       "daily": null,
+       "win": "r1:campbell_river@1-10::campbell_river.r5",
        "narrow": null
       }
      },
@@ -34687,16 +34711,8 @@
     ],
     [
      [
-      "keep",
-      195
-     ],
-     [
       "closed",
-      48
-     ],
-     [
-      "keep",
-      122
+      365
      ]
     ],
     [
@@ -34782,6 +34798,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -35291,515 +35308,7 @@
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::species_quotas.r1",
      "z1:daily_quotas::trout_quota.r5",
-     "zp:steelhead::steelhead.r1",
-     "zp:steelhead::steelhead.r4",
-     "z1:daily_quotas::species_quotas.r5",
-     "zp:white_sturgeon_licence::white_sturgeon_licence.r4",
-     "z1:daily_quotas::species_quotas.r6"
-    ],
-    "beside": [],
-    "shown": [
-     "z1:daily_quotas::trout_quota.r8",
-     "zp:bait::bait.r7",
-     "zp:conduct::conduct.r11",
-     "zp:crayfish_trapping::crayfish_trapping.r3",
-     "zp:fluctuating_levels::fluctuating_levels.r1",
-     "zp:licence_administration::licence_administration.r1",
-     "zp:licence_fees::licence_fees.r1",
-     "zp:measuring_and_possession::measuring_and_possession.r1",
-     "zp:measuring_and_possession::measuring_and_possession.r2",
-     "zp:no_fishing_buffers::no_fishing_buffers.r3",
-     "zp:no_fishing_scope::no_fishing_scope.r1",
-     "zp:prohibited_methods::prohibited_methods.r5",
-     "zp:quota_defaults::quota_defaults.r2",
-     "zp:quota_defaults::quota_defaults.r3",
-     "zp:quota_defaults::quota_defaults.r4",
-     "zp:white_sturgeon_licence::white_sturgeon_licence.r3",
-     "zp:no_fishing_buffers::no_fishing_buffers.r1",
-     "zp:no_fishing_buffers::no_fishing_buffers.r2"
-    ],
-    "inpart": [],
-    "lifted": [
-     [
-      "zp:allowable_methods::allowable_methods.r4",
-      "zp:spear_fishing::spear_fishing.r3"
-     ]
-    ],
-    "timed": [],
-    "side": [],
-    "standing": [
-     "zp:no_fishing_buffers::no_fishing_buffers.r1",
-     "zp:no_fishing_buffers::no_fishing_buffers.r2"
-    ],
-    "anglerclosed": []
-   },
-   "model": {
-    "spp": [
-     "LMB",
-     "SMB",
-     "CRA",
-     "KO",
-     "WSG",
-     "YP",
-     "RB",
-     "ST",
-     "CT",
-     "GB",
-     "DV",
-     "LT",
-     "EB"
-    ],
-    "line": "known_with_rules",
-    "missingRows": false,
-    "status": "own",
-    "broad": [],
-    "rows": [
-     {
-      "kind": "keep",
-      "pool": "z1:daily_quotas::trout_quota.r1",
-      "win": null,
-      "daily": 2,
-      "narrow": "z1:daily_quotas::trout_quota.r4",
-      "members": [
-       "GB",
-       "CT",
-       "RB",
-       "ST"
-      ]
-     },
-     {
-      "kind": "release",
-      "pool": null,
-      "win": "z1:daily_quotas::trout_quota.r7",
-      "daily": null,
-      "narrow": null,
-      "members": [
-       "EB",
-       "DV",
-       "LT"
-      ]
-     },
-     {
-      "kind": "release",
-      "pool": null,
-      "win": "z1:daily_quotas::species_quotas.r4",
-      "daily": null,
-      "narrow": null,
-      "members": [
-       "KO"
-      ]
-     },
-     {
-      "kind": "nolimit",
-      "pool": "z1:daily_quotas::species_quotas.r1",
-      "win": null,
-      "daily": "Infinity",
-      "narrow": null,
-      "members": [
-       "LMB",
-       "SMB"
-      ]
-     },
-     {
-      "kind": "nolimit",
-      "pool": "z1:daily_quotas::species_quotas.r6",
-      "win": null,
-      "daily": "Infinity",
-      "narrow": null,
-      "members": [
-       "YP"
-      ]
-     },
-     {
-      "kind": "closed",
-      "pool": null,
-      "win": "zp:white_sturgeon_licence::white_sturgeon_licence.r4",
-      "daily": null,
-      "narrow": null,
-      "members": [
-       "WSG"
-      ]
-     },
-     {
-      "kind": "keep",
-      "pool": "z1:daily_quotas::species_quotas.r2",
-      "win": null,
-      "daily": 25,
-      "narrow": null,
-      "members": [
-       "CRA"
-      ]
-     },
-     {
-      "kind": "closed",
-      "pool": null,
-      "win": "zp:protected_species::protected_species.r1",
-      "daily": null,
-      "narrow": null,
-      "members": []
-     }
-    ],
-    "R": {
-     "LMB": {
-      "H": {
-       "status": "nolimit",
-       "daily": "Infinity",
-       "win": "z1:daily_quotas::species_quotas.r1",
-       "narrow": null
-      },
-      "W": {
-       "status": "nolimit",
-       "daily": "Infinity",
-       "win": "z1:daily_quotas::species_quotas.r1",
-       "narrow": null
-      }
-     },
-     "SMB": {
-      "H": {
-       "status": "nolimit",
-       "daily": "Infinity",
-       "win": "z1:daily_quotas::species_quotas.r1",
-       "narrow": null
-      },
-      "W": {
-       "status": "nolimit",
-       "daily": "Infinity",
-       "win": "z1:daily_quotas::species_quotas.r1",
-       "narrow": null
-      }
-     },
-     "CRA": {
-      "H": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
-       "narrow": null
-      },
-      "W": {
-       "status": "keep",
-       "daily": 25,
-       "win": "z1:daily_quotas::species_quotas.r2",
-       "narrow": null
-      }
-     },
-     "KO": {
-      "H": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::species_quotas.r4",
-       "narrow": null
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::species_quotas.r4",
-       "narrow": null
-      }
-     },
-     "WSG": {
-      "H": {
-       "status": "closed",
-       "daily": null,
-       "win": "zp:white_sturgeon_licence::white_sturgeon_licence.r4",
-       "narrow": null
-      },
-      "W": {
-       "status": "closed",
-       "daily": null,
-       "win": "zp:white_sturgeon_licence::white_sturgeon_licence.r4",
-       "narrow": null
-      }
-     },
-     "YP": {
-      "H": {
-       "status": "nolimit",
-       "daily": "Infinity",
-       "win": "z1:daily_quotas::species_quotas.r6",
-       "narrow": null
-      },
-      "W": {
-       "status": "nolimit",
-       "daily": "Infinity",
-       "win": "z1:daily_quotas::species_quotas.r6",
-       "narrow": null
-      }
-     },
-     "RB": {
-      "H": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z1:daily_quotas::trout_quota.r1",
-       "narrow": "z1:daily_quotas::trout_quota.r4"
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r6",
-       "narrow": null
-      }
-     },
-     "ST": {
-      "H": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z1:daily_quotas::trout_quota.r1",
-       "narrow": "z1:daily_quotas::trout_quota.r4"
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r5",
-       "narrow": null
-      }
-     },
-     "CT": {
-      "H": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z1:daily_quotas::trout_quota.r1",
-       "narrow": "z1:daily_quotas::trout_quota.r4"
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r6",
-       "narrow": null
-      }
-     },
-     "GB": {
-      "H": {
-       "status": "keep",
-       "daily": 2,
-       "win": "z1:daily_quotas::trout_quota.r1",
-       "narrow": "z1:daily_quotas::trout_quota.r4"
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r6",
-       "narrow": null
-      }
-     },
-     "DV": {
-      "H": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r7",
-       "narrow": null
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r7",
-       "narrow": null
-      }
-     },
-     "LT": {
-      "H": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r7",
-       "narrow": null
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r7",
-       "narrow": null
-      }
-     },
-     "EB": {
-      "H": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r7",
-       "narrow": null
-      },
-      "W": {
-       "status": "release",
-       "daily": null,
-       "win": "z1:daily_quotas::trout_quota.r7",
-       "narrow": null
-      }
-     }
-    }
-   },
-   "dayStatus": [
-    [
-     [
-      "keep",
-      31
-     ],
-     [
-      "closed",
-      212
-     ],
-     [
-      "keep",
-      122
-     ]
-    ],
-    [
-     [
-      "release",
-      31
-     ],
-     [
-      "closed",
-      212
-     ],
-     [
-      "release",
-      122
-     ]
-    ],
-    [
-     [
-      "release",
-      31
-     ],
-     [
-      "closed",
-      212
-     ],
-     [
-      "release",
-      122
-     ]
-    ],
-    [
-     [
-      "keep",
-      31
-     ],
-     [
-      "closed",
-      212
-     ],
-     [
-      "keep",
-      122
-     ]
-    ],
-    [
-     [
-      "keep",
-      31
-     ],
-     [
-      "closed",
-      212
-     ],
-     [
-      "keep",
-      122
-     ]
-    ],
-    [
-     [
-      "closed",
-      365
-     ]
-    ],
-    [
-     [
-      "keep",
-      31
-     ],
-     [
-      "closed",
-      212
-     ],
-     [
-      "keep",
-      122
-     ]
-    ],
-    [
-     [
-      "none",
-      365
-     ]
-    ]
-   ]
-  },
-  "x16p0_1010": {
-   "s": 5,
-   "via": {
-    "r1:john_hart_lake_s_tributaries@1-10::john_hart_lake_s_tributaries.r1": "trib",
-    "r1:lower_campbell_lake_s_tributaries@1-6::campbell_lake_s_tributaries.r1": "trib"
-   },
-   "ranks": {
-    "r1:john_hart_lake_s_tributaries@1-10::john_hart_lake_s_tributaries.r1": 1,
-    "r1:lower_campbell_lake_s_tributaries@1-6::campbell_lake_s_tributaries.r1": 1
-   },
-   "settle": {
-    "status": "own",
-    "broad": [
-     "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
-    ],
-    "speaks": [
-     "z1:bait_ban_streams::bait_ban_streams.r1",
-     "z1:single_barbless_hook::single_barbless_hook.r1",
-     "zp:allowable_methods::allowable_methods.r1",
-     "zp:allowable_methods::allowable_methods.r2",
-     "zp:allowable_methods::allowable_methods.r2b",
-     "zp:allowable_methods::allowable_methods.r3",
-     "zp:bait::bait.r1",
-     "zp:bait::bait.r6",
-     "zp:barbless_single_hook_streams::barbless_single_hook_streams.r1",
-     "zp:barbless_single_hook_streams::barbless_single_hook_streams.r3",
-     "zp:conduct::conduct.r1",
-     "zp:conduct::conduct.r10",
-     "zp:conduct::conduct.r2",
-     "zp:conduct::conduct.r3",
-     "zp:conduct::conduct.r4",
-     "zp:conduct::conduct.r6",
-     "zp:conduct::conduct.r7",
-     "zp:conduct::conduct.r8",
-     "zp:conduct::conduct.r9",
-     "zp:crayfish_trapping::crayfish_trapping.r1",
-     "zp:further_prohibitions::further_prohibitions.r1",
-     "zp:further_prohibitions::further_prohibitions.r2",
-     "zp:further_prohibitions::further_prohibitions.r3",
-     "zp:prohibited_methods::prohibited_methods.r1",
-     "zp:prohibited_methods::prohibited_methods.r2",
-     "zp:prohibited_methods::prohibited_methods.r4",
-     "zp:set_lining::set_lining.r1b",
-     "zp:spear_fishing::spear_fishing.r1",
-     "zp:spear_fishing::spear_fishing.r3",
-     "zp:spear_fishing::spear_fishing.r4",
-     "zp:terminal_tackle::terminal_tackle.r1",
-     "zp:terminal_tackle::terminal_tackle.r3",
-     "zp:terminal_tackle::terminal_tackle.r4",
-     "zp:terminal_tackle::terminal_tackle.r5",
-     "zp:terminal_tackle::terminal_tackle.r6",
-     "zp:terminal_tackle::terminal_tackle.r7",
-     "zp:transporting_catch::transporting_catch.r1",
-     "zp:transporting_catch::transporting_catch.r2",
-     "zp:transporting_catch::transporting_catch.r3",
-     "zp:transporting_catch::transporting_catch.r4",
-     "zp:transporting_catch::transporting_catch.r5",
-     "zp:transporting_catch::transporting_catch.r6",
-     "z1:possession_quota::possession_quota.r1",
-     "zp:conduct::conduct.r5",
-     "zp:crayfish_trapping::crayfish_trapping.r2",
-     "zp:preparing_catch::preparing_catch.r1",
-     "zp:preparing_catch::preparing_catch.r2",
-     "zp:prohibited_methods::prohibited_methods.r3",
-     "zp:salmon_stamp::salmon_stamp.r1",
-     "z1:daily_quotas::species_quotas.r2",
-     "z1:daily_quotas::trout_quota.r1",
-     "z1:daily_quotas::trout_quota.r2",
-     "z1:daily_quotas::trout_quota.r2b",
-     "z1:daily_quotas::trout_quota.r4",
-     "z1:daily_quotas::trout_quota.r6",
-     "zp:protected_species::protected_species.r1",
-     "zp:protected_species::protected_species.r3",
-     "z1:daily_quotas::trout_quota.r7",
-     "z1:daily_quotas::species_quotas.r4",
-     "z1:daily_quotas::species_quotas.r1",
-     "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r1",
      "zp:steelhead::steelhead.r4",
      "z1:daily_quotas::species_quotas.r5",
@@ -36304,6 +35813,7 @@
      "zp:protected_species::protected_species.r3",
      "z1:daily_quotas::species_quotas.r4",
      "z1:daily_quotas::trout_quota.r5",
+     "z1:steelhead_stop_law::steelhead_stop_law.r1",
      "zp:steelhead::steelhead.r4",
      "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
     ],
@@ -40350,12 +39860,7 @@
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
     ],
-    "inpart": [
-     [
-      "r4:columbia_river@4-15+4-26+4-34+4-38+4-8::columbia_river.r12",
-      true
-     ]
-    ],
+    "inpart": [],
     "lifted": [
      [
       "zp:allowable_methods::allowable_methods.r4",
@@ -40940,12 +40445,7 @@
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
     ],
-    "inpart": [
-     [
-      "r4:columbia_river@4-15+4-26+4-34+4-38+4-8::columbia_river.r12",
-      true
-     ]
-    ],
+    "inpart": [],
     "lifted": [
      [
       "zp:allowable_methods::allowable_methods.r4",
@@ -41595,12 +41095,7 @@
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
     ],
-    "inpart": [
-     [
-      "r4:columbia_river@4-15+4-26+4-34+4-38+4-8::columbia_river.r12",
-      true
-     ]
-    ],
+    "inpart": [],
     "lifted": [
      [
       "zp:allowable_methods::allowable_methods.r4",
@@ -42746,12 +42241,7 @@
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
     ],
-    "inpart": [
-     [
-      "r4:columbia_river@4-15+4-26+4-34+4-38+4-8::columbia_river.r12",
-      true
-     ]
-    ],
+    "inpart": [],
     "lifted": [
      [
       "zp:allowable_methods::allowable_methods.r4",
@@ -43208,12 +42698,7 @@
      "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "z4:report_lake_trout::report_lake_trout.r1"
     ],
-    "inpart": [
-     [
-      "r4:columbia_river@4-15+4-26+4-34+4-38+4-8::columbia_river.r12",
-      true
-     ]
-    ],
+    "inpart": [],
     "lifted": [
      [
       "zp:allowable_methods::allowable_methods.r4",
@@ -54232,6 +53717,10 @@
      "z5:daily_quotas::species_quotas.r1",
      "z5:daily_quotas::trout_char_quota.r7",
      "z5:daily_quotas::species_quotas.r5",
+     "z5:daily_quotas::trout_char_quota.r6b",
+     "zp:steelhead::steelhead.r1b",
+     "zp:steelhead::steelhead.r2b",
+     "zp:steelhead::steelhead.r4b",
      "zp:white_sturgeon_licence::white_sturgeon_licence.r4"
     ],
     "beside": [],
@@ -54277,6 +53766,7 @@
      "LW",
      "MW",
      "RB",
+     "ST",
      "CT",
      "GB",
      "DV",
@@ -54284,7 +53774,7 @@
      "EB",
      "WSG"
     ],
-    "line": null,
+    "line": "known_with_rules",
     "missingRows": false,
     "status": "own",
     "broad": [],
@@ -54460,6 +53950,20 @@
        "status": "keep",
        "daily": 5,
        "win": "z5:daily_quotas::trout_char_quota.r1",
+       "narrow": null
+      }
+     },
+     "ST": {
+      "H": {
+       "status": "release",
+       "daily": null,
+       "win": "z5:daily_quotas::trout_char_quota.r6b",
+       "narrow": null
+      },
+      "W": {
+       "status": "release",
+       "daily": null,
+       "win": "z5:daily_quotas::trout_char_quota.r6b",
        "narrow": null
       }
      },

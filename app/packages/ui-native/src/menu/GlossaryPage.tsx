@@ -17,9 +17,9 @@ import { useMemo, useRef, useState } from "react";
 import { FlatList, ScrollView, TextInput, View, type GestureResponderEvent, type LayoutChangeEvent, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { glossaryRows, glossarySections, glossBlocks, markedRuns, MENU_WORDS, type GlossaryRowVM,
+import { glossaryRows, glossarySections, glossBlocks, imperialDeep, markedRuns, MENU_WORDS, RAIL_LETTER_MIN, railLetters, type GlossaryRowVM,
          type GlossaryMark, type SheetKey } from "@app/core";
-import { useBackLayer, type Async, type Glossary } from "@app/ui";
+import { useBackLayer, useUnits, type Async, type Glossary } from "@app/ui";
 import { LoadingState } from "../LoadingState";
 import { ErrorState } from "../ErrorState";
 import { SheetBlockView } from "../regs/SheetBody";
@@ -37,7 +37,11 @@ export function GlossaryPage({ glossary, term, onTerm, onCloseTerm, palette }: {
   palette: Palette;
 }) {
   const [q, setQ] = useState("");
-  const g = glossary.value;
+  // (T1673) how far the A–Z list was scrolled: an open term takes the list's place, and Back lands where the reader was
+  const kept = useRef(0);
+  // (T2016) the fish sizes in the entries with their inches where Imperial is chosen, as the rules' own sheets say them
+  const units = useUnits();
+  const g = useMemo(() => (glossary.value ? { ...glossary.value, terms: imperialDeep(glossary.value.terms, units) } : null), [glossary.value, units]);
   const searching = q.trim().length > 0;
   const rows = useMemo(() => (g && searching ? glossaryRows(g.terms, q) : []), [g, q, searching]);
   const lettered = useMemo(() => (g ? glossarySections(g.terms) : { sections: [], rail: [] }), [g]);
@@ -79,7 +83,7 @@ export function GlossaryPage({ glossary, term, onTerm, onCloseTerm, palette }: {
             contentContainerStyle={{ paddingBottom: 40 }}
             ListEmptyComponent={<Note palette={palette} text={MENU_WORDS.glossary.none(q.trim())} />}
             renderItem={({ item, index }) => <TermRow r={item} first={index === 0} palette={palette} onTerm={onTerm} />} />
-        : <Lettered sections={lettered.sections} rail={lettered.rail} palette={palette} onTerm={onTerm} />}
+        : <Lettered sections={lettered.sections} rail={lettered.rail} palette={palette} onTerm={onTerm} kept={kept} />}
     </View>
   );
 }
@@ -113,11 +117,14 @@ function SearchBox({ q, setQ, palette }: { q: string; setQ: (s: string) => void;
 }
 
 /** The A–Z list: a sticky letter head over each letter's terms, the rail beside it. */
-function Lettered({ sections, rail, palette, onTerm }: {
+function Lettered({ sections, rail, palette, onTerm, kept }: {
   sections: readonly { letter: string; rows: readonly GlossaryRowVM[] }[];
   rail: readonly { letter: string; has: boolean }[]; palette: Palette; onTerm: (id: string) => void;
+  kept: { current: number };
 }) {
   const scroll = useRef<ScrollViewInstance>(null);
+  // where the list starts, put back once its rows are laid out (before that there is nothing to scroll)
+  const back = useRef(kept.current);
   const at = useRef<Record<string, number>>({});
   const head = useRef(0);
   const [showing, setShowing] = useState<string | null>(null);
@@ -156,6 +163,8 @@ function Lettered({ sections, rail, palette, onTerm }: {
     <View style={{ flex: 1, flexDirection: "row" }}>
       <ScrollView ref={scroll} testID="glossary-list" focusable style={{ flex: 1 }} stickyHeaderIndices={sticky}
                   keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}
+                  onScroll={(e) => { if (!back.current) kept.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={100}
+                  onContentSizeChange={() => { const y = back.current; back.current = 0; if (y) scroll.current?.scrollTo({ y, animated: false }); }}
                   onScrollBeginDrag={() => setShowing(null)}>
         {children}
       </ScrollView>
@@ -177,31 +186,33 @@ function Rail({ rail, palette, onLetter, onEnd }: {
   rail: readonly { letter: string; has: boolean }[]; palette: Palette; onLetter: (l: string) => void; onEnd: () => void;
 }) {
   const box = useRef({ top: 0, height: 1 });
+  const [room, setRoom] = useState<number | null>(null);
+  const drawn = railLetters(rail, room);
   const strip = useRef<ViewInstance>(null);
   const last = useRef<string | null>(null);
   const pick = (e: GestureResponderEvent) => {
     const { pageY } = e.nativeEvent;
-    const i = Math.max(0, Math.min(rail.length - 1, Math.floor(((pageY - box.current.top) / box.current.height) * rail.length)));
-    const l = rail[i]!.letter;
+    const i = Math.max(0, Math.min(drawn.length - 1, Math.floor(((pageY - box.current.top) / box.current.height) * drawn.length)));
+    const l = drawn[i]!.letter;
     if (l !== last.current) { last.current = l; onLetter(l); }
   };
-  const measure = () => strip.current?.measure?.((_x, _y, _w, h, _px, py) => { box.current = { top: py, height: h || 1 }; });
-  const h = `${100 / rail.length}%` as const;
+  const measure = () => strip.current?.measure?.((_x, _y, _w, h, _px, py) => { box.current = { top: py + SPACE.s2, height: Math.max(1, h - 2 * SPACE.s2) }; });
+  const h = `${100 / drawn.length}%` as const;
   return (
     <View ref={strip} testID="glossary-rail" accessibilityRole="toolbar" accessibilityLabel={MENU_WORDS.glossary.rail}
-          onLayout={measure}
+          onLayout={(e: LayoutChangeEvent) => { setRoom(e.nativeEvent.layout.height - 2 * SPACE.s2); measure(); }}
           // the strip answers every touch on it: a tap or a drag picks the letter under the finger
           onStartShouldSetResponderCapture={() => true} onMoveShouldSetResponderCapture={() => true}
           onResponderGrant={(e) => { measure(); last.current = null; pick(e); }} onResponderMove={pick}
           onResponderRelease={() => { last.current = null; onEnd(); }} onResponderTerminate={() => { last.current = null; onEnd(); }}
           style={{ width: RAIL_W, paddingVertical: SPACE.s2, borderLeftWidth: 1, borderLeftColor: palette.line,
                    backgroundColor: palette.card, userSelect: "none" } as object}>
-      {rail.map((r) => (
+      {drawn.map((r) => (
         <Pressable key={r.letter} testID={`glossary-rail-${r.letter}`} {...hitProps({ w: RAIL_W, h: 18 })}
                    accessibilityRole="button" accessibilityLabel={MENU_WORDS.glossary.jump(r.letter)}
                    aria-disabled={!r.has} disabled={!r.has}
                    onPress={() => { onLetter(r.letter); onEnd(); }}
-                   style={{ height: h, minHeight: 14, alignItems: "center", justifyContent: "center" }}>
+                   style={{ height: h, minHeight: RAIL_LETTER_MIN, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ ...TYPE.micro, color: r.has ? palette.accent : palette.faint,
                          opacity: r.has ? 1 : 0.55 }}>{r.letter}</Text>
         </Pressable>
@@ -229,20 +240,22 @@ function TermRow({ r, first, palette, onTerm }: {
                         style={{ ...TYPE.caption, color: palette.faint }}>{r.cite}</Text> : null}
       </View>
       <Text selectable numberOfLines={3} style={{ ...TYPE.body, color: palette.sub }}>
-        <Marked s={r.says} marks={r.saysMarks} palette={palette} />
+        <Marked s={r.says} marks={r.saysMarks} palette={palette} selectable />
       </Text>
     </Pressable>
   );
 }
 
-function Marked({ s, marks, palette }: { s: string; marks: readonly GlossaryMark[]; palette: Palette }) {
-  if (!marks.length) return <>{s}</>;
+/** `selectable`: the row is a button, which turns selecting off for all inside it, so each piece says it again (T2061) */
+function Marked({ s, marks, palette, selectable }: { s: string; marks: readonly GlossaryMark[]; palette: Palette; selectable?: boolean }) {
+  const pick = selectable ? { selectable } : {};
+  if (!marks.length) return <Text {...pick}>{s}</Text>;   // (T2034) never loose words: a page being translated could not take them away again
   return (
     <>
       {markedRuns(s, marks).map(([t, on], i) => (on
-        ? <Text key={i} testID="glossary-mark" style={{ backgroundColor: palette.tint, color: palette.ink,
+        ? <Text key={i} {...pick} testID="glossary-mark" style={{ backgroundColor: palette.tint, color: palette.ink,
                                                        textDecorationLine: "underline", textDecorationColor: palette.accent }}>{t}</Text>
-        : <Text key={i}>{t}</Text>))}
+        : <Text key={i} {...pick}>{t}</Text>))}
     </>
   );
 }

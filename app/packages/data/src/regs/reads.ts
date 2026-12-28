@@ -26,11 +26,11 @@
  * `store/common.py` `BLOCK_BITS = 12`.
  */
 import type {
-  AkeyRow, AnswersPlace, CellIds, Confidence, ContinueRow, DateSet, DisplayFrame, ExportRule, FishSheet, GearValue,
+  AkeyRow, AnswersPlace, ByLaw, CellIds, Confidence, ContinueRow, DateSet, DisplayFrame, ExportRule, FishSheet, GearValue,
   LadderFrameWire, LicenceValue, Moment, OptionalSectionName, PartFacts, Picker, RowsValue, RuleFacts, RuleWhen, Statics, TroutFrameWire,
   TroutTableWire, TroutValue, VerdictWire,
 } from "@app/core";
-import { CELL_COLUMNS, CELL_NULLABLE, CELL_SECTIONS, isConfidence } from "@app/core";
+import { CELL_COLUMNS, CELL_NULLABLE, CELL_SECTIONS, isConfidence, loadOnceBy, type OnceBy } from "@app/core";
 import { PACK_OPTIONAL_SECTION_TABLES } from "../pack.generated";
 import type { Cell, Db, Row } from "../sql/db";
 import { CROSS } from "../release/queries";
@@ -131,6 +131,9 @@ export interface RegsReads {
    *  read whole once. Empty: none — or a release without the file (OPTIONAL: said by the manifest, never by a failed
    *  read). Sections sharing a note share one object. */
   carriedUnits(): Promise<ReadonlyMap<number, CarriedNote>>;
+  /** (T1940) Every section whose class is the law's word, not its own book line's (release `cw-through` `section_law`,
+   *  T1876), read whole once. Empty: none, or a release cut before the tables. Sections sharing a note share one object. */
+  lawNotes(): Promise<ReadonlyMap<number, ByLaw>>;
   /** An unnamed section's whole name ("Unnamed stream · Region 5"); null outside B.C. */
   unnamedName(handle: number): Promise<string | null>;
   /** The part of item `itemOrd` section `sid` belongs to (water `part_section`, P09; its `ord` is the item_ord);
@@ -173,6 +176,12 @@ export interface RegsReads {
    * the split lake itself (it owns no part), itself and its closure areas.
    */
   siblingOrds(itemOrd: number): Promise<readonly number[]>;
+  /** (T1658) The water `itemOrd` is a part of (a split lake's closure area -> the lake), its ord and name; null: it is a
+   *  whole water. The lake a part names and core does not hold: damaged. */
+  wholeWater(itemOrd: number): Promise<{ readonly ord: number; readonly item: string; readonly name: string } | null>;
+  /** (T1869) The km of the stream `itemOrd` below the B.C. border, when its mouth is outside B.C. (core `meta.km_outside_bc`,
+   *  JSON {item id: km}); null: its mouth is in B.C. A release cut before it names none. ADDITIVE in core/1. */
+  kmOutsideBc(itemOrd: number): Promise<number | null>;
 }
 
 /** `navRows`: what the water map reads of one item beyond its `item` / `part` rows. */
@@ -280,18 +289,12 @@ const mouthAt = (ord: number, r: Row): { at?: readonly [number, number] } => {
 };
 
 export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
-  const caches = new Map<string, Map<string | number, Promise<unknown>>>();
+  const caches = new Map<string, OnceBy<string | number, unknown>>();
   /** The promise for `key` in cache `name`, made once; a failure is not cached (the next ask tries again). */
   const once = <T>(name: string, key: string | number, make: () => Promise<T>): Promise<T> => {
     let c = caches.get(name);
-    if (!c) caches.set(name, c = new Map());
-    let p = c.get(key) as Promise<T> | undefined;
-    if (!p) {
-      p = make();
-      c.set(key, p);
-      p.catch(() => c!.delete(key));
-    }
-    return p;
+    if (!c) caches.set(name, c = loadOnceBy());
+    return c.get(key, make);
   };
   const row = async (d: Promise<Db>, sql: string, key: number | string, what: string): Promise<Row> => {
     const r = await (await d).get(sql, key);
@@ -677,6 +680,23 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
       }));
     }),
 
+    lawNotes: () => once("lawNotes", 0, async () => {
+      const d = base.cw ? await base.cw() : null;
+      if (!d || !(await d.get(CROSS.HAS_SECTION_LAW.sql))) return new Map<number, ByLaw>();
+      const notes = new Map<number, ByLaw>();
+      for (const r of await d.all("SELECT lx, unit_name, through FROM law_note ORDER BY lx")) {
+        const through = json<[string, string][]>(r.through);
+        if (typeof r.unit_name !== "string" || !r.unit_name || !Array.isArray(through) || through.some((w) => !w[0] || !w[1]))
+          throw damaged(`cw-through law note ${String(r.lx)} is incomplete`);
+        notes.set(n(r.lx), { unitName: r.unit_name, through });
+      }
+      return new Map((await d.all("SELECT sid, lx FROM section_law ORDER BY sid")).map((r) => {
+        const note = notes.get(n(r.lx));
+        if (!note) throw damaged(`cw-through section ${String(r.sid)} names no law note ${String(r.lx)}`);
+        return [n(r.sid), note] as const;
+      }));
+    }),
+
     sectionPart: (ord, sid) => once("sectionPart", `${ord}:${sid}`, async () => {
       const r = await (await base.water()).get("SELECT part_ix FROM part_section WHERE ord = ? AND sid = ?", ord, sid);
       return r ? n(r.part_ix) : null;
@@ -763,6 +783,26 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
         ord);
       const out = rs.map((r) => n(r.ord));
       return out.includes(ord) ? out : [ord, ...out];
+    }),
+
+    wholeWater: (ord) => once("wholeWater", ord, async () => {
+      // two keyed reads, not a join: on the web a region's slice holds the part and not its lake, and the router
+      // (`release/focus.ts`) sends the second read to the whole core
+      const core = await base.core();
+      const part = await core.get("SELECT part_of FROM item WHERE ord = ?", ord);
+      if (!part || part.part_of === null || part.part_of === undefined) return null;
+      const lake = await core.get("SELECT ord, name FROM item WHERE item_id = ?", String(part.part_of));
+      if (!lake) throw damaged(`item ${ord} is a part of ${part.part_of}, which core does not hold`);
+      return { ord: n(lake.ord), item: String(part.part_of), name: String(lake.name) };
+    }),
+
+    kmOutsideBc: (ord) => once("kmOutsideBc", ord, async () => {
+      const core = await base.core();
+      const all = await core.get("SELECT v FROM meta WHERE k = 'km_outside_bc'");
+      if (!all) return null;
+      const it = await core.get("SELECT item_id FROM item WHERE ord = ?", ord);
+      const km = it ? (JSON.parse(String(all.v)) as Readonly<Record<string, number>>)[String(it.item_id)] : undefined;
+      return km ?? null;
     }),
 
     async unnamedName(h) {

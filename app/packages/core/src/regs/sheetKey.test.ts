@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { appKeyOf, goldenKeyOf, parseSheetKey } from "./sheetKey";
 
 describe("parseSheetKey", () => {
+  it("a rule key is an entry, \"::\" and a rule with no space; a very long bad one is refused at once", () => {
+    for (const k of ["rule:a::b", "rule:zp:conduct::r1", "rule:::::b", "rule:a::b::c"]) expect(parseSheetKey(k), k).toBe(k);
+    for (const k of ["rule:a::", "rule:::b", "rule:a:b", "rule:a::b c", "rule: a::b", "xrule:a::b"]) expect(parseSheetKey(k), k).toBeNull();
+    const t = performance.now();
+    expect(parseSheetKey("rule:!::" + "!::".repeat(100_000) + " ")).toBeNull();
+    expect(performance.now() - t).toBeLessThan(500);
+  });
   it.each([
     "hatch", "pos:pos", "rule:zp:conduct::conduct.r1", "rule:r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r8",
     "gl:bait_ban", "gl:bait_ban,single_barbless_hook", "sp:RB", "srcs:bait", "srcs:ways", "srcs:always", "srcs:boats", "srcs:gl|mode",

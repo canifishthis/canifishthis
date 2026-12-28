@@ -3,9 +3,10 @@
  * 429 queue it; a 4xx refuses it for good; flush sends the queue oldest first and stops at the first that cannot go; the
  * queue survives a restart; and the update service flushes it on a check and when the network comes back.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ReportPayload } from "@app/core";
 import { createUpdateService } from "../update/service";
+import { FEED_READ_MS } from "../net/timeout";
 import { createReportOutbox, reportId } from "./outbox";
 
 const URL_ = "https://feeds.example/report";
@@ -39,7 +40,7 @@ describe("the report outbox (T237)", () => {
     let online = false;
     const store = mem();
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store, online: () => online });
-    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true });
+    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true, kept: true });
     expect(e.got).toEqual([]);
     online = true;
     e.set("offline");
@@ -59,6 +60,40 @@ describe("the report outbox (T237)", () => {
     expect(JSON.parse(store.text!)).toEqual([]);
   });
 
+  it("(T1926) a device that will not store the report says so, and stores it at the first flush that can", async () => {
+    const store = mem(); let full = true;
+    const e = endpoint(); e.set("offline");
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch,
+      store: { read: store.read, write: (t) => { if (full) throw new Error("QuotaExceededError"); store.write(t); } } });
+    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true, kept: false });
+    expect([store.text, box.unsaved()]).toEqual([null, true]);
+    full = false;
+    await box.flush();
+    expect((JSON.parse(store.text!) as { id: string }[]).map((x) => x.id)).toEqual(["a"]);
+    expect(box.unsaved()).toBe(false);
+    e.set("ok");
+    await box.flush();
+    expect([e.got.map((x) => x.id), store.text]).toEqual([["a"], "[]"]);
+  });
+
+  it("(T1961) on a line that never answers the report is on the device from the press, and the wait ends; it goes later, once", async () => {
+    vi.useFakeTimers();
+    try {
+      const store = mem(), never = (() => new Promise(() => {})) as unknown as typeof fetch;
+      const said: unknown[] = [];
+      const kept = () => (JSON.parse(store.text ?? "[]") as { id: string }[]).map((x) => x.id);
+      const box = createReportOutbox({ url: URL_, fetch: never, store, online: () => true });
+      void box.send(p("a")).then((r) => said.push(r));
+      expect(kept()).toEqual(["a"]);                       // the app closed here loses nothing
+      await vi.advanceTimersByTimeAsync(FEED_READ_MS - 1);
+      expect(said).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect([said, kept()]).toEqual([[{ kind: "queued", offline: true, kept: true }], ["a"]]);
+      const e = endpoint(), again = createReportOutbox({ url: URL_, fetch: e.fetch, store, online: () => true });
+      expect([await again.flush(), e.got.map((x) => x.id), kept()]).toEqual([1, ["a"], []]);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("a 4xx refuses the report for good, saying why; it is never queued", async () => {
     const e = endpoint();
     e.set(400);
@@ -72,7 +107,7 @@ describe("the report outbox (T237)", () => {
     for (const code of [401, 403, 404]) {
       e.set(code);
       const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem() });
-      expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: false });
+      expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: false, kept: true });
       expect(box.pending()).toBe(1);
     }
     const html = (async () => new Response("<html>Bad Request</html>", { status: 400 })) as unknown as typeof fetch;
@@ -96,7 +131,7 @@ describe("the report outbox (T237)", () => {
     e.set("offline");
     const refusedStore = mem();
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), refusedStore });
-    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true });
+    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true, kept: true });
     let told = 0;
     box.subscribe(() => { told++; });
     e.set(400);
@@ -128,7 +163,7 @@ describe("the report outbox (T237)", () => {
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), online: () => true });
     await box.send(p("a"));
     e.set(503);
-    expect(await box.send(p("b"))).toEqual({ kind: "queued", offline: false });
+    expect(await box.send(p("b"))).toEqual({ kind: "queued", offline: false, kept: true });
     expect(box.pending()).toBe(2);
     expect(box.refused()).toEqual([]);
   });
@@ -206,6 +241,71 @@ describe("the report outbox (T237)", () => {
     e.set("ok");
     expect(await box.send(p("b"))).toEqual({ kind: "sent" });
     expect(e.got.map((x) => x.id)).toEqual(["a", "b"]);
+  });
+
+  describe("(T1695) two tabs over one store", () => {
+    const two = () => {
+      const e = endpoint(), store = mem(), refusedStore = mem();
+      const tab = () => createReportOutbox({ url: URL_, fetch: e.fetch, store, refusedStore });
+      return { e, store, refusedStore, tab, a: tab(), b: tab(), ids: () => (JSON.parse(store.text!) as { id: string }[]).map((x) => x.id) };
+    };
+    it("each keeps the other's queued report; one the other sent does not come back", async () => {
+      const t = two();
+      t.e.set("offline");
+      await t.a.send(p("a"));
+      await t.b.send(p("b"));
+      expect(t.ids()).toEqual(["a", "b"]);
+      t.e.set("ok");
+      expect(await t.b.flush()).toBe(2);
+      expect([t.ids(), t.a.pending()]).toEqual([[], 1]);
+      t.e.set("offline");
+      await t.a.send(p("c"));
+      expect(t.ids()).toEqual(["c"]);
+      t.e.set("ok");
+      expect(await t.tab().flush()).toBe(1);
+      expect(t.e.got.map((x) => x.id)).toEqual(["a", "b", "c"]);
+    });
+    it("the refused list is shared the same way: one dismissed in a tab stays dismissed", async () => {
+      const t = two();
+      t.e.set("offline");
+      await t.a.send(p("a"));
+      t.e.set(400);
+      await t.a.flush();
+      const b = t.tab();                       // opened now: it holds the refusal of a
+      t.e.set("offline");
+      await b.send(p("b"));
+      t.a.dismiss("a");
+      t.e.set(400);
+      await b.flush();
+      expect(JSON.parse(t.refusedStore.text!)).toEqual([{ report: p("b"), error: "nope 400" }]);
+      expect(b.refused()).toEqual([{ report: p("b"), error: "nope 400" }]);
+    });
+    it("a report the other tab POSTed and had refused is answered as refused, not as sent", async () => {
+      const t = two();
+      t.e.set("offline");
+      await t.a.send(p("a"));
+      t.e.set(400);
+      let letGo = () => {};
+      const held = new Promise<void>((r) => { letGo = r; });
+      const slow = createReportOutbox({ url: URL_, store: t.store, refusedStore: t.refusedStore,
+        fetch: async (u, i) => { const r = await t.e.fetch(u, i); await held; return r; } });
+      const mine = slow.send(p("b"));           // behind a, which this tab is POSTing
+      await t.tab().flush();                    // the other tab POSTs both: refused, kept
+      letGo();
+      expect(await mine).toEqual({ kind: "refused", error: "nope 400" });   // MUTATION PIN: { kind: "sent" }
+      expect((JSON.parse(t.refusedStore.text!) as { report: { id: string } }[]).map((x) => x.report.id)).toEqual(["a"]);
+    });
+    it("a store that stops taking writes: what was queued stays for this run, and what was sent is not sent again", async () => {
+      const e = endpoint(), kept = mem();
+      const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: { read: kept.read, write: (x) => { if (kept.text !== null) throw new Error("full"); kept.write(x); } } });
+      e.set("offline");
+      await box.send(p("a"));
+      await box.send(p("b"));
+      expect(box.pending()).toBe(2);
+      e.set("ok");
+      expect(await box.flush()).toBe(2);
+      expect([e.got.map((x) => x.id), box.pending()]).toEqual([["a", "b"], 0]);
+    });
   });
 
   it("makes 16-hex ids", () => {

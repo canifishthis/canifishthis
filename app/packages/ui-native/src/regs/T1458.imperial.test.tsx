@@ -29,7 +29,7 @@ describe("(T1458) the Regulations page under Imperial", () => {
     render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={imperialDeep(PAGE, "imperial")} palette={LIGHT}
                        actions={{ onSheet() {}, onBook() {} }} onDate={() => {}} />);
     const text = document.body.textContent!;
-    expect(text).toContain("50 cm (20 in)");
+    expect(text).toContain("50 cm (19.7 in)");
     expect(text).not.toMatch(/\(20 in\) \(/);
     expect(text).toMatch(/\d+ (?:cm|m) \(\d+(?:\.\d+)? (?:in|ft)\)/);
     expect(screen.getAllByText(/cm/).length).toBeGreaterThan(0);

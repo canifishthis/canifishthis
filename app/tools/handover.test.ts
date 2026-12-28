@@ -264,8 +264,8 @@ describe("the basin/river handover", () => {
  * neighbours do not share an edge: 3,552 slivers open between them and 3,694 overlap, up to ~700 m across
  * (measured on data/generated/tiles/layers/basin.geojsonl). Overzoomed from z8 to z10 those are white and black wedges a
  * valley long, and with the field at 0.55 every overlap was a darker seam and the basemap's lakes and the Fraser showed
- * through it. So the field is painted OPAQUE, each colour pre-mixed on the paper at `opacity.basin` (the same colour the
- * translucent field had on blank paper), and a seam of the basin's own colour is drawn UNDER it, wide enough to close the
+ * through it. So the field is painted OPAQUE, each colour pre-mixed on the paper at `opacity.basin` (1 since T1826: the
+ * key's own colours), and a seam of the basin's own colour is drawn UNDER it, wide enough to close the
  * widest gap at every zoom it is drawn.
  */
 describe("the field is one solid sheet", () => {
@@ -310,6 +310,13 @@ describe("the field is one solid sheet", () => {
       const want = colours(plainly["fill-color"]).map((c) => over(c, paper, k));
       expect(colours(solid["fill-color"])).toEqual(want);
       expect(want.length).toBeGreaterThan(5);
+    });
+
+    it(`(T1826) an area wears the very colours of the rivers and the key, never a paler one (${theme})`, () => {
+      const t = resolveTheme(theme);
+      for (const [mode, tokens] of [["standing", ["color.flow.f1", "color.flow.f2", "color.flow.f4", "color.flow.f5", "color.flow.f7"]],
+                                    ["runs", ["color.run.spawn", "color.run.pass", "color.run.off", "color.run.none"]]] as const)
+        expect(colours(paintFor("basin", mode, t)["fill-color"]), mode).toEqual(expect.arrayContaining(tokens.map((k) => String(t[k]).toUpperCase())));
     });
 
     it(`draws a seam under the field in the field's own colour (${theme})`, () => {

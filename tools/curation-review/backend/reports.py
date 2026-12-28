@@ -1,10 +1,18 @@
 """T237: THE REPORTS TAB — problem reports the app sent (`POST /report` on the feeds worker), read back for review.
 
-The reports live in the staging bucket's PRIVATE part (`private/reports/<day>/<id>.json`); the feeds worker serves them
+(T558 item 7, T609 W18) TWO workers hold reports: PRODUCTION's (the live app, so real anglers) and STAGING's (test
+builds). Each has its own address and its own token file, the ones `python -m pipeline reports` reads
+(`pipeline.reports.WORKERS`: production `app/workers/feeds/.run-token.prod`, staging `.run-token`, both git-ignored).
+Each is asked on its own, so one that fails says why and never hides the other.
+
+The reports live in the worker's bucket's PRIVATE part (`private/reports/<day>/<id>.json`); the worker serves them
 to the run token only (`GET /reports?since=`). This module fetches them (no process is started: an HTTPS GET) and
 says, for each, which water and which piece of it the report was about on THIS review app's build:
 
-    fetch(since)            the worker's reports, newest first (raises ReportsUnavailable with the reason)
+    fetch(source, since)    one worker's reports, newest first, and whether the list is WHOLE: `truncated` (the worker
+                            has more than it sent) and `skipped` (records it could not read) (W10). Raises
+                            ReportsUnavailable with the reason.
+    fetch_crashes(source, since)   the same worker's crash kinds (`GET /crashes`: the defects), read only
     enrich(report)          + `item` (the water's name / kind from the registry), and, when the report's map tiles are
                             this build's vintage (the tiles id starts with the section-handle digest), the tapped
                             section's node id and the water(s) it belongs to. A report from another vintage says so:
@@ -16,66 +24,82 @@ says, for each, which water and which piece of it the report was about on THIS r
 
 READ ONLY: nothing is written here. The reviewer's status (new / looking / fixed / won't fix) is kept in the browser
 (localStorage), per viewer — it is a to-do list, never a mark (AGENTS 66).
-
-Config: CURATION_REPORTS_URL (default: the staging feeds worker), CURATION_REPORTS_TOKEN (default: the run token in
-app/workers/feeds/.run-token, git-ignored).
 """
 from __future__ import annotations
 
-import json
-import os
 import sqlite3
-import urllib.error
 import urllib.parse
-import urllib.request
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
 import reuse
+from pipeline.reports import WORKERS, SourceError, http_get_json
 
-DEFAULT_URL = "https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/reports"
-_TOKEN_FILE = Path(__file__).resolve().parents[3] / "app" / "workers" / "feeds" / ".run-token"
+#: what the screen asks for -> `pipeline.reports.WORKERS`' name for it
+SOURCES = {"production": "prod", "staging": "staging"}
+#: how far back a list goes: as long as the worker keeps a report (`RETENTION_DAYS`, app/workers/feeds/src/reports.ts;
+#: pinned to it by test_curation_review_reports). It was 90, so a report older than that was never shown.
+KEPT_DAYS = 180
+#: the most reports the worker sends (the `max` index.ts passes; pinned by the same test)
+SENT_MAX = 500
+#: seconds to wait for a worker. One from before T558 item 7's worker half reads 180 days day by day, which took longer
+#: than the 30 s this waited on staging (the Mac, 2026-12-22), so its list never came.
+WAIT_S = 180
 
 
 class ReportsUnavailable(Exception):
     """The worker could not be asked (no token, offline, refused)."""
 
 
-def _url() -> str:
-    return os.environ.get("CURATION_REPORTS_URL") or DEFAULT_URL
-
-
-def _token() -> str | None:
-    t = os.environ.get("CURATION_REPORTS_TOKEN")
-    if t:
-        return t.strip()
+def _token(source: str) -> str:
+    path = WORKERS[SOURCES[source]][1]
     try:
-        return _TOKEN_FILE.read_text(encoding="utf-8").strip() or None
-    except OSError:
-        return None
+        token = path.read_text(encoding="utf-8").strip()
+    except FileNotFoundError as e:
+        raise ReportsUnavailable(f"no {source} run token: {path} is missing") from e
+    except (OSError, UnicodeDecodeError) as e:
+        raise ReportsUnavailable(f"the {source} run token {path} could not be read ({e})") from e
+    if not token:
+        raise ReportsUnavailable(f"no {source} run token: {path} is empty")
+    if len(token.split()) != 1:                                # (urllib would refuse it and print it: never on a screen)
+        raise ReportsUnavailable(f"the {source} run token {path} must hold one word, the token")
+    return token
 
 
-def fetch(since: str | None = None, opener=None) -> list[dict]:
-    """Every report the worker holds since `since` (YYYY-MM-DD; default 90 days back), newest first. (T291) Reports a tool sent come
-    back too, flagged `test: true`: the Reports tab hides them by default and a toggle shows them."""
-    since = since or (date.today() - timedelta(days=90)).isoformat()
-    tok = _token()
-    if not tok:
-        raise ReportsUnavailable(f"no run token (set CURATION_REPORTS_TOKEN or write {_TOKEN_FILE})")
-    req = urllib.request.Request(f"{_url()}?since={since}&test=1", headers={"Authorization": f"Bearer {tok}",
-                                                                     "User-Agent": "curation-review/reports"})
+def _ask(source: str, what: str, since: str | None, opener, **query: str) -> dict:
+    """One worker's `GET /<what>`: {<what>: [...], since, truncated, skipped, ...}. A worker that does not say
+    whether its list is whole (older than T609 W10) leaves them None: not known, never "whole"."""
+    since = since or (date.today() - timedelta(days=KEPT_DAYS)).isoformat()
+    token = _token(source)
+    url = f"{WORKERS[SOURCES[source]][0]}/{what}?{urllib.parse.urlencode({'since': since, **query})}"
     try:
-        with (opener or urllib.request.urlopen)(req, timeout=30) as r:
-            body = json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise ReportsUnavailable(f"the worker answered HTTP {e.code}") from e
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise ReportsUnavailable(f"the worker could not be reached ({e})") from e
-    reps = body.get("reports") if isinstance(body, dict) else None
-    if not isinstance(reps, list):
-        raise ReportsUnavailable("the worker's answer holds no report list")
-    return reps
+        body = http_get_json(url, token, opener, timeout=WAIT_S)
+    except SourceError as e:
+        raise ReportsUnavailable(f"the {source} worker: {e}") from e
+    if not isinstance(body, dict) or not isinstance(body.get(what), list):
+        raise ReportsUnavailable(f"the {source} worker's answer holds no list of {what}")
+    return {**body, "source": source, "since": since, "truncated": body.get("truncated"),
+            "skipped": body.get("skipped")}
+
+
+def fetch(source: str, since: str | None = None, opener=None) -> dict:
+    """Every report the `source` worker holds since `since` (YYYY-MM-DD; default KEPT_DAYS back), newest first. (T291)
+    Reports a tool sent come back too, flagged `test: true`: the Reports tab hides them by default and a toggle shows
+    them. A FULL list the worker calls whole is "not known" (None): one from before T558
+    item 7's worker half stops reading days at SENT_MAX, so it can hold exactly that many, have older ones, and still say
+    `truncated: false`."""
+    got = _ask(source, "reports", since, opener, test="1")
+    if got["truncated"] is False and len(got["reports"]) + (got["skipped"] or 0) >= SENT_MAX:
+        got["truncated"] = None
+    return got
+
+
+def fetch_crashes(source: str, since: str | None = None, opener=None) -> dict:
+    """The `source` worker's crash kinds last seen since `since`, newest first: the DEFECTS (the worker's default);
+    `counts` says how many kinds of the other classes it left out. Background closes and test crashes are never in the
+    answer nor in `counts` (the screen says so)."""
+    return _ask(source, "crashes", since, opener)
 
 
 # ── the build this app serves: its section-handle vintage, and the bundle beside it ──────────────────────────────────

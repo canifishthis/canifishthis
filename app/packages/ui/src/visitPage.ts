@@ -5,16 +5,17 @@
  * RECORD only. The visit's flow is the reading taken on the day, else the day's mean (`dayFlow`), else none: a flow of
  * another day never stands in for it.
  */
-import { localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
+import { isNight, leadUpDays, localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_DAY_WORDS, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
          flowSummary, type VisitSummary, type VisitTable } from "@app/core";
 import { type Units, type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
 import type { ForecastRowState } from "./forecastRow";
 import type { LikeDayVM, LikeVisitView } from "./likeVisit";
-import { readingIsTheDays, skyIcon, spotLabel, spotReadingFigure, spotVisits, visitReadings, visitSpot, type SkyIcon, type Spot,
+import { atItsHour, readingIsTheDays, skyIcon, spotLabel, spotReadingFigure, spotVisits, visitReadings, visitSpot, type SkyIcon, type Spot,
          type VisitSpot } from "@app/data/spots";
 
 /** The visit's flow in m³/s with its place for the time of year: the reading when it was taken on the day, else the day's mean. */
-export function visitFlow(v: VisitSpot): { discharge: number; percentile: number | null; atHour: boolean } | null {
+export function visitFlow(visit: VisitSpot): { discharge: number; percentile: number | null; atHour: boolean } | null {
+  const v = atItsHour(visit);   // (T1927) a reading of another hour never stands in for the hour the record holds
   // (review) a day's mean read for ANOTHER day than the visit's (its day was changed) is not this visit's flow
   if (v.dayFlow?.state === "filled" && v.dayFlow.date !== localDate(v.visitedAt)) return null;
   const fig = spotReadingFigure(v.reading);
@@ -26,8 +27,9 @@ export function visitFlow(v: VisitSpot): { discharge: number; percentile: number
   return null;
 }
 
-/** Yesterday's mean flow (the week's last day), the trend's anchor; null: none recorded. */
-const flowBefore = (v: VisitSpot): number | null => v.leadUp?.gauge?.at(-1)?.discharge ?? null;
+/** Yesterday's mean flow (the day before the visit), the trend's anchor; null: none recorded, or (T1701) the week is of another day. */
+const flowBefore = (v: VisitSpot): number | null =>
+  v.leadUp?.gauge?.find((d) => d.date === leadUpDays(v.visitedAt).at(-1))?.discharge ?? null;
 
 export interface StarsVM { value: number | null; max: number; label: string; stars: { n: number; on: boolean }[] }
 export interface ClarityVM { value: number | null; max: number; label: string; word: string | null; drops: { n: number; on: boolean }[] }
@@ -121,8 +123,8 @@ export function visitPageView(spot: Spot, id: string, now: number, /** (T1458) t
     title: visitTitle(v.visitedAt, now),
     subtitle: SPOT_PAGE_WORDS.visit.subtitle(spot.waterName, n, all.length),
     stars: starsOf(v.rating), clarity: clarityOf(v.clarity),
-    stale: other === null ? null : SPOT_PAGE_WORDS.visit.staleDay(other),
-    summary: { ...summary, tileIcons: { air: skyIcon(v.weather?.code ?? null) } },
+    stale: other === null ? null : SPOT_PAGE_WORDS.visit.staleDay(other, now),
+    summary: { ...summary, tileIcons: { air: skyIcon(v.weather?.code ?? null, isNight(v.lat, v.lon, v.visitedAt)) } },
     table: visitTable({ visitedAt: v.visitedAt, weather: v.weather, leadUp: v.leadUp ?? null,
                         flowAt: flow?.atHour ? flow.discharge : null,
                         readings: visitReadings(v) }, { hours: other === null, units }),
@@ -141,8 +143,8 @@ export function nextDaysState(view: LikeVisitView | null, water: string, picked:
   if (!view.days) return { state: "none", line: view.note ?? SPOT_PAGE_WORDS.nextDaysNone };
   const chip = (d: LikeDayVM): string => (d.top === "Today" ? d.top : weekdayAbbr(new Date(`${d.date}T12:00:00`).getDay()));
   const tiles: ForecastTile[] = view.days.map((d, i) => {
-    const p = d.fraction ?? null;
-    return { day: i as DayHorizon, chip: chip(d), state: p === null ? "missing" : "sure", standing: p === null ? null : standing(p),
+    const p = d.closed ? null : d.fraction ?? null;   // (T2035) a closed day has no colour, and says "Closed"
+    return { day: i as DayHorizon, chip: chip(d), state: p === null ? "missing" : "sure", ...(d.closed ? { said: SPOT_DAY_WORDS.closed } : {}), standing: p === null ? null : standing(p),
              percentile: p, word: d.read, move: null, elsewhere: false, unweighed: false, label: d.label, on: picked === null ? d.best : i === picked };
   });
   const best = view.days.find((d) => d.best);

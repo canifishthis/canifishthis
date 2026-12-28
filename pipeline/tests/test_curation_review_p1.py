@@ -32,3 +32,17 @@ def test_each_disagreement_is_named():
         "pre-check unquoted_text"]
     assert p1.why_not_quick(ROW, [], [PROP, {"kind": "unplaced", "pick": None}]) == [
         "an open proposal other than a cut pick"]
+
+
+def test_a_quick_card_carries_the_digest_its_confirm_sends_back(monkeypatch):
+    """a mark names the entry it was made on (`entry_before`): without it every quick confirm would be refused"""
+    from pipeline.regs.parsing import io
+    entry = {"entry_id": "r1:x@1-1", "rules": [], "regs_verbatim": "No fishing"}
+    row = {**ROW, "entry_id": entry["entry_id"], "risks": []}
+    for name, got in {"queue": [row], "_all_entries": [("1", entry)], "run_facts": None, "splits_to_verify": None,
+                      "low_cuts_of": None, "entry_prechecks": []}.items():
+        monkeypatch.setattr(p1.reuse, name, lambda *a, got=got, **k: got)
+    monkeypatch.setattr(p1.preverify, "entry", lambda _id: {"status": "pre-verified"})
+    monkeypatch.setattr(p1.awaiting_water, "flag", lambda _id: None)
+    monkeypatch.setattr(p1, "_proposals", lambda _id: [])
+    assert [c["digest"] for c in p1.view()["quick"]] == [io.entry_digest(entry)]

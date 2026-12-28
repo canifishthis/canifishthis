@@ -1,0 +1,73 @@
+# T1649 — Check again: falls and dams of side creeks listed on the main river
+
+Status: OPEN — checked again 2026-12-22, it holds for most rows; no fix before the owner decides
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1649 | Check again: falls and dams of side creeks listed on the main river | OPEN | — | the owner decides if a rule is worth a data build |
+
+Release: future
+Affects: data
+
+Source: accuracy audit of launches, depth charts and obstacles, 2026-12-22, on staging release r-82fc4a03690c (report:
+https://claude.ai/artifact/XmXM15m1UDwWGhmraoiAr4). Owner, 2026-12-22, verbatim: "these should at least become tickets to check
+again. like reserves might be wrong."
+
+## What the audit found
+"Along the river" on the Facts page gives each FISS falls or dam to the nearest FWA line within `SNAP_M` (100 m,
+`pipeline/atlas/water_facts/barriers_fwa.py`). The FISS record carries its own stream code (`NEW_WATERSHED_CODE`), which is not
+read. Near a mouth the nearest line is often the big river. 89 rows disagree with their code:
+[the list](T1649-files/obstacles-on-wrong-stream.csv). About 69 are well supported, 15 rest on the code alone, and 5 have a
+survey name equal to the app's river (Inwood, Red Canyon, John Brown, Cow, Yellowlake), so those may be right.
+
+| River page | Listed | FISS says |
+|---|---|---|
+| Chilliwack River km 9.4 | 40 m falls | 19636, an unnamed side creek |
+| Fraser River km 329 | 10 m dam | 33535, Seton River |
+| Quesnel River km 23 | 20 m falls | 31625, Deacon Creek |
+| Clearwater River km 13.9 | 60 m falls | 33483, Spahats Creek |
+| Bulkley River km 194.6 | dam, 10 m falls | 33353 and 32884, Aitken Creek |
+
+A wrong dam also brings the line "There is a dam on this river. Fish may not get past the dam." (Bulkley).
+
+Beside it, other causes:
+- Fraser River km 11 dam: FISS 32711 names the Fraser, but the point is on Tilbury Slough. Perhaps a flood gate.
+- Helmcken Falls says 14 m (FISS 23526: 13.7 m). Published height: 141 m.
+- Allendale Lake Dam (D220102-00) and Clark Meadows dam (D220121-00) are "Decommissioned" in the live dam layer now.
+
+## Result of the check (2026-12-22, by a second agent that went row by row)
+It holds for most rows, but 89 was not the right number. **70 are on the wrong river (43 sure, 27 likely), 16 are right, 3 are
+unclear** ([one verdict per row](T1649-files/obstacles-on-wrong-stream.csv)). After taking out four the app does not list (20041, 21241,
+21607, 29170) and one double (19108 and 29051 are one row), 84 rows are left, **65 of them wrong**.
+- The right ones: an old code for the same stream (Ryan, Wasp, Goose, Bird), a wrong survey code (Mission Creek dam 33777,
+  Hamilton Creek dam 27630, Seven Mile 25622, Hibbard 26051), falls mapped on the river itself (Framstead, Nanaimo, Trent), and the
+  five with the same name.
+- The list missed some: 19636 (Chilliwack, in the table above) and 19 others that differ from their code. Those 19 have no verdict.
+- Map marks: all 89 stand within 2 m of the surveyed place. Three labels name the wrong river (27630, 25622, 33777).
+- "There is a dam on this river" shows on 18 of the 23 dam rows' pages, 16 of them for a wrong dam. Taking that dam away
+  clears the sentence on 7: Hope Slough, Chilliwack Creek, Coldwater, Salmon, Alouette, Saar and Bulkley.
+
+The rule tried on paper, on all 6,447 falls and dams:
+
+| | Look within 300 m | Within 100 m only |
+|---|---|---|
+| Moves to another line | 725 | 459 |
+| Moves to or from another water in the app | 429 | 311 |
+| Wrong rows it moves (of 70) | 59 | 46 |
+| Known wrong moves | 6 | 5 |
+| Doubtful moves | 15 | 7 |
+
+Of 35 moves picked at random, 32 were right, 2 wrong and 1 unclear. 100 m is safer, 300 m repairs more. Either one needs two
+guards, not tested yet: keep the river when its name already matches the survey, and refuse a river that drops less than the
+falls. Points at a creek mouth can still get a wrong km (Seton Dam is 3.8 km up the Seton River).
+
+## Check (done, except where the result says so)
+1. Go through the 89 rows on a map; 16 were matched by name and height only and may be another point.
+2. Check the mark on the map as well: it stands at the surveyed place, so only the river list should be wrong.
+3. Test a rule on paper: take the line whose `WATERSHED_CODE_50K` matches the FISS code within 300 m, else the nearest.
+   Count what moves, and what moves wrongly.
+
+## Acceptance
+A verdict per row and the count for the rule, shown to the owner before any build.
+
+Depends: —. Size: S for the check, M for a fix (needs a data build). Owner: yes. Default: nothing changes until he answers.

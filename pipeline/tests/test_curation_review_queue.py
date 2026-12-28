@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.tests import under_test
-from pipeline.tests.conftest import ATLAS_HINT, curated_root, need
+from pipeline.tests.conftest import ATLAS_HINT, curated_root, entry_seen, need
 
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "tools" / "curation-review" / "backend"
@@ -72,7 +72,9 @@ def test_one_queue_across_every_region_in_the_review_order(env, queue):
     # whose only high/medium findings are lake-area ones; hidden by default, owner 2026-10-28) on the live run: 48 at the
     # 10-28 pin, the corpus still 1515 — two lake entries' findings moved with the rebuilds since (not attributed to one
     # change); 1525 before the zone daily-quota merge (6335f73d)
-    assert len(queue) == 1469
+    # (1.1.0) 1516 less 48: Bessette Creek has a row of its own (r8:bessette_creek@8-22), and two more lake
+    # entries have only lake-area findings left (46 -> 48, not attributed to one change)
+    assert len(queue) == 1468
     assert len({r["region"] for r in queue}) > 5
     # owner 2026-10-26: severity first (one chip per entry), then the tier order, each tier led by its most urgent risk
     from pipeline.regs.review import severity as S
@@ -126,7 +128,7 @@ def test_a_split_added_mid_review_is_checked_through_its_entries(env, queue):
     marks_before = store.read_text()
     c = env["client"]
     for target in (ADAM, ASH):
-        r = c.post("/api/marks", json={"scope": "entry", "target": target,
+        r = c.post("/api/marks", json={"scope": "entry", "target": target, "entry_before": entry_seen(c, target),
                                        "answers": {"T": "y", "R": "n"}, "problem": "dates",
                                        "note": "before the split was added", "reviewer": "tester"})
         assert r.status_code == 200, r.text
@@ -164,7 +166,8 @@ def test_a_split_added_mid_review_is_checked_through_its_entries(env, queue):
 def test_a_wrong_mark_becomes_a_ticket_that_says_what_the_reviewer_said(env):
     from pipeline.regs.review.tickets import SEPARATOR, parse_ticket
     c = env["client"]
-    body = {"scope": "entry", "target": ASH, "answers": {"T": "y", "R": "n"}, "problem": "dates",
+    body = {"scope": "entry", "target": ASH, "entry_before": entry_seen(c, ASH),
+            "answers": {"T": "y", "R": "n"}, "problem": "dates",
             "note": "the row says Jun 15,\nwe store Jun 1", "reviewer": "tester"}
     r = c.post("/api/marks", json=body)
     assert r.status_code == 200 and r.json()["verdict"] == "wrong", r.text
@@ -188,8 +191,8 @@ def test_a_refused_mark_is_said_in_the_reviewer_s_words(env):
     c = env["client"]
 
     def refused(**kw):
-        body = {"scope": "entry", "target": ASH, "answers": {"T": "y", "R": "n"},
-                "reviewer": "tester", **kw}
+        body = {"scope": "entry", "target": ASH, "entry_before": entry_seen(c, ASH),
+                "answers": {"T": "y", "R": "n"}, "reviewer": "tester", **kw}
         r = c.post("/api/marks", json=body)
         assert r.status_code == 422, r.text
         return r.json()["detail"]
@@ -232,7 +235,8 @@ def test_a_ticket_says_what_changed_since_and_the_cli_says_the_same(env):
     store = Path(reuse.marks_path())
     marks_before = store.read_text()
     try:
-        r = c.post("/api/marks", json={"scope": "entry", "target": FROG, "answers": {"T": "y", "R": "n"},
+        r = c.post("/api/marks", json={"scope": "entry", "target": FROG, "entry_before": entry_seen(c, FROG),
+                                       "answers": {"T": "y", "R": "n"},
                                        "problem": "dates", "note": "frog", "reviewer": "tester"})
         assert r.status_code == 200, r.text
         data = json.loads(original)

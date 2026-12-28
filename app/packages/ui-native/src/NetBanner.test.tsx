@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NET_WORDS, type DataInput } from "@app/core";
 import { createNet, type Net } from "@app/data";
-import { installCrashHandlers, NetContext, resetOfflineBanner, type NetState } from "@app/ui";
+import { installCrashHandlers, NetContext, resetNetBanner, type NetState } from "@app/ui";
 import { NetBanner } from "./NetBanner";
 import { LIGHT } from "./theme";
 import { hitArea } from "./regs/hit";
@@ -19,7 +19,7 @@ import { getSynopsisLoad, cancelSynopsisLoad, declineSynopsisOffer } from "./reg
 import { setSynopsisNet, setSynopsisSource } from "./regs/synopsisSource";
 import { hintsFrom, netInfoConnectivity, type NetInfoLike, type NetInfoStateLike } from "./netInfoConnectivity";
 
-afterEach(() => { cleanup(); resetOfflineBanner(); vi.restoreAllMocks(); setSynopsisNet(null); setSynopsisSource(null); declineSynopsisOffer(); cancelSynopsisLoad(); });
+afterEach(() => { cleanup(); resetNetBanner(); vi.restoreAllMocks(); setSynopsisNet(null); setSynopsisSource(null); declineSynopsisOffer(); cancelSynopsisLoad(); });
 
 const state = (net: Net | null, mode: NetState["mode"], over: Partial<NetState> = {}): NetState =>
   ({ net, mode, setting: "auto", setSetting: () => {}, ...over });
@@ -60,11 +60,21 @@ describe("<NetBanner> close while offline (T1470)", () => {
     rerender(view(state(null, OFFLINE)));
     expect(screen.getByTestId("net-status")).toBeTruthy();
   });
-  it("a slow line has no Close button; the settings link still opens More", () => {
+  it("(T1655, owner 2026-12-19 \"the slow connection banner needs a way to dismiss too\") a slow line's bar closes too, until the line is good", () => {
+    const { rerender } = render(view(state(null, SLOW)));
+    expect(screen.getByTestId("net-status-close").getAttribute("aria-label")).toBe(NET_WORDS.banner.close);
+    fireEvent.click(screen.getByTestId("net-status-close"));
+    expect(screen.queryByTestId("net-status")).toBeNull();
+    rerender(view(state(null, { ...SLOW })));                 // still slow: still closed
+    expect(screen.queryByTestId("net-status")).toBeNull();
+    rerender(view(state(null, OFFLINE)));                     // a new state (offline): said
+    expect(screen.getByTestId("net-status").textContent).toContain(NET_WORDS.banner.offline);
+    rerender(view(state(null, GOOD)));                        // good, then slow again: said once more
+    rerender(view(state(null, SLOW)));
+    expect(screen.getByTestId("net-status").textContent).toContain(NET_WORDS.banner.slow);
+  });
+  it("the settings link still opens More", () => {
     const press = vi.fn();
-    const { unmount } = render(<NetContext.Provider value={state(null, SLOW)}><NetBanner palette={LIGHT} onPress={press} /></NetContext.Provider>);
-    expect(screen.queryByTestId("net-status-close")).toBeNull();
-    unmount();
     render(<NetContext.Provider value={state(null, OFFLINE)}><NetBanner palette={LIGHT} onPress={press} /></NetContext.Provider>);
     fireEvent.click(screen.getByTestId("net-status"));
     expect(press).toHaveBeenCalled();
@@ -118,12 +128,12 @@ describe("waiting, and a missing part", () => {
   it("a part still coming / failed offline / failed online with Try again", () => {
     const retry = vi.fn();
     const part = (st: "loading" | "failed", m: NetState["mode"]) => render(
-      <NetContext.Provider value={state(null, m)}><PartPending palette={LIGHT} what="Salmon rules" state={st} onRetry={retry} testID="salmon-pending" /></NetContext.Provider>);
+      <NetContext.Provider value={state(null, m)}><PartPending palette={LIGHT} what="the salmon rules" state={st} onRetry={retry} testID="salmon-pending" /></NetContext.Provider>);
     part("loading", SLOW);
-    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app is still loading Salmon rules (slow connection)");
+    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app is still loading the salmon rules (slow connection)");
     cleanup();
     part("failed", OFFLINE);
-    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app cannot show Salmon rules offline");
+    expect(screen.getByTestId("salmon-pending").textContent).toBe("The app cannot show the salmon rules offline");
     expect(screen.queryByText(NET_WORDS.part.retry)).toBeNull();
     cleanup();
     part("failed", GOOD);
@@ -185,7 +195,7 @@ describe("the failed synopsis card closes without opening anything (T285)", () =
     const err = new Error("synopsis: this release ships no page index (synopsis.append)");
     await act(async () => { await openBook(5, [], "android", vi.fn().mockRejectedValue(err)); });
     expect(getSynopsisLoad()).toMatchObject({ phase: "error" });
-    expect(screen.getByTestId("synopsis-loading").textContent).toContain("Couldn’t load the synopsis.");
+    expect(screen.getByTestId("synopsis-loading").textContent).toContain("Couldn’t load the B.C. Synopsis.");
     expect(reported).toEqual([err]);
     expect(screen.getByTestId("synopsis-fallback")).toBeTruthy();
     fireEvent.click(screen.getByTestId("synopsis-close"));

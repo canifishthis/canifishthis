@@ -100,8 +100,8 @@ describe("T44 house: the water frame owns the layout every view shares", () => {
       ...views,
       "WaterViews.tsx": views["WaterViews.tsx"]!.replace("<WaterFrame palette={palette} face=\"conditions\"",
         "<View style={{ paddingHorizontal: GUTTER, maxWidth: 1280 }}><WaterFrame palette={palette} face=\"conditions\""),
-      "regs/RegsScreen.tsx": views["regs/RegsScreen.tsx"]!.replace("const head = <RegsHeader",
-        "const bar = <FaceBar palette={palette} face=\"regulations\" onFace={() => {}} />;\n  const head = <RegsHeader"),
+      "regs/RegsScreen.tsx": views["regs/RegsScreen.tsx"]!.replace("const headOf = (",
+        "const bar = <FaceBar palette={palette} face=\"regulations\" onFace={() => {}} />;\n  const headOf = ("),
     };
     expect(mutant["WaterViews.tsx"]).not.toBe(views["WaterViews.tsx"]);
     expect(mutant["regs/RegsScreen.tsx"]).not.toBe(views["regs/RegsScreen.tsx"]);

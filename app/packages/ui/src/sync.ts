@@ -27,7 +27,7 @@ import { failedSources, hydatNotice as noticeOf, UPDATE_WORDS, type HydatNotice,
          type MobileDataSetting, type UpdateSourceKey, now as clockNow, reportFailure } from "@app/core";
 import { FEED_TTL_MS, type GaugeFeed, type UpdateService, type UpdateSnapshot } from "@app/data";
 import { usePoll } from "./async";
-import { feedMoved } from "./feedVersion";
+import { feedMoved, handFeedChecker } from "./feedVersion";
 
 /**
  * (T68) The index's word on forecasts: the stamp, null when it says none is held, undefined when it does not say (an
@@ -90,7 +90,8 @@ export function sourcesOf(u: UpdateSnapshot | null): UpdateSourceInput[] {
   return all.map((s) => ({ k: s.id as UpdateSourceKey, checkedAt: s.checkedAt, updatedAt: s.updatedAt, error: s.error,
                            failedAt: s.failedAt, offline: s.offline,
                            // (T676 item 2) a feed's need (the release says its own by phase)
-                           ...(s.id !== "release" && s.needsApp ? { needsApp: s.needsApp } : {}) }));
+                           ...(s.id !== "release" && s.needsApp ? { needsApp: s.needsApp } : {}),
+                           ...(s.id === "release" && u.release?.newest === false ? { newer: true } : {}) }));
 }
 
 export function useSync({ feed, release, checkRelease, named = null, updates = null }: {
@@ -123,6 +124,8 @@ export function useSync({ feed, release, checkRelease, named = null, updates = n
     feedMoved(id);
     if (id === "inseason") setInSeasonEpoch((e) => e + 1); else setEpoch((e) => e + 1);
   }), [updates]);
+  // (T1820) and a page's Try again asks this service
+  useEffect(() => (updates ? handFeedChecker(() => updates.check({ manual: true })) : undefined), [updates]);
   // the brief check after a clean manual check: shown, then cleared by a re-render when its time is up
   const [, setDoneTick] = useState(0);
   const manualAt = snap?.manual?.at ?? null;
@@ -178,6 +181,7 @@ export function useSync({ feed, release, checkRelease, named = null, updates = n
     downloading: r?.phase === "downloading" ? (r.progress && r.progress.of > 0 ? r.progress.bytes / r.progress.of : 0) : null,
     ready: r?.phase === "ready", waitingWifi: r?.phase === "waiting-wifi", failed: failed.map((f) => UPDATE_WORDS.inline[f.k]),
     done: !!snap.manual?.ok && clockNow() - snap.manual.at < SYNC_DONE_MS,
+    newer: r?.newest !== false ? null : r.refused ? "refused" : "waits",
   };
   // the gauge feed's age on this device: when the service last reached it (a 304 is a reach)
   const gauges = snap.feeds.find((f) => f.id === "gauges");

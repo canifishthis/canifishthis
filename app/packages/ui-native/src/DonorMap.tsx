@@ -29,7 +29,7 @@ import { Text } from "./Text";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import type { SectionKey } from "@app/core";
 import type { MapProps, TileEndpoints, TraceProp } from "@app/map";
-import { useLayoutClass, type DonorMapVM } from "@app/ui";
+import { useWindowClass, type DonorMapVM } from "@app/ui";
 import { MiniMap } from "./MiniMap";
 import { zoomButtonsShown } from "./MapRail";
 import { TYPE } from "./type";
@@ -86,7 +86,7 @@ export function DonorMap({ vm, at, theme, palette, toneOf, height,
                                      tone: toneOf(p.row), label: p.label, rank: p.rank, share: p.share, ...(p.name ? { name: p.name } : {}) }));
   const trace: TraceProp = { key: routeKey, routes, pins };
   // (T1510; owner T1212 "definitely drop +/-") the same small-map rule as Facts: no + / - on a phone-wide window, pinch stays
-  const zoomControls = zoomButtonsShown(useLayoutClass());
+  const zoomControls = zoomButtonsShown(useWindowClass());
 
   return (
     <View style={{ gap: SPACE.s2 }}>

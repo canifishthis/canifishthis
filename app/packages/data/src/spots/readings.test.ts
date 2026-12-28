@@ -146,6 +146,11 @@ describe("flowHoursIn: the hour before, at and after, only inside the feed's win
     expect([late.at?.at, late.after]).toEqual([stamp(VISITED - 10 * 60_000), null]);
   });
 
+  it("(T1684) a day's average before the readings is no hour's flow", () => {
+    const s = series(VISITED - 3 * HOUR, VISITED + 2 * HOUR), day = VISITED - 20 * HOUR;
+    expect(flowHoursIn({ ...s, at: [stamp(day), ...s.at], values: [9, ...s.values], fineFrom: 1 }, "S", day)).toBeNull();
+  });
+
   it("a backdated visit older than the window: nothing at all", () => {
     expect(flowHoursIn(series(VISITED - 72 * HOUR, VISITED), "S", VISITED - 80 * HOUR)).toBeNull();
     // its last hour inside: that hour alone
@@ -294,7 +299,8 @@ describe("a new visit carries the new readings, through the store, and reads the
   it("(W46) a series that misses the deadline is reported, not a silent null", async () => {
     const never = source(null, { gaugeSeries: () => new Promise<never>(() => {}) });
     const fast = fastPorts({ source: never }, () => true, 5).source;
-    expect(await fast.gaugeSeries("08MH001" as never, "72h", "discharge")).toBeNull();
+    // (T1956) refused, as a line that is down is: a null read as "no record for that day"
+    await expect(fast.gaugeSeries("08MH001" as never, "72h", "discharge")).rejects.toThrow("offline");
     expect(reported).toEqual(["The gauge series for 08MH001 did not answer in 5 ms"]);
     // offline: not asked, and nothing to report
     reported = [];

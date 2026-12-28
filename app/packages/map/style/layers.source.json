@@ -632,12 +632,18 @@
         }
       },
       "filter": [
-        "==",
+        "in",
         [
           "get",
           "kind"
         ],
-        "provincial"
+        [
+          "literal",
+          [
+            "provincial",
+            "wildlife"
+          ]
+        ]
       ],
       "opacity": {
         "token": "opacity.park"
@@ -724,7 +730,8 @@
           "literal",
           [
             "national",
-            "historic"
+            "historic",
+            "wildlife_closed"
           ]
         ]
       ],
@@ -1144,6 +1151,99 @@
       }
     },
     {
+      "id": "hazard_area",
+      "group": "access",
+      "source": "atlas",
+      "sourceLayer": "hazard_area",
+      "geometry": "polygon",
+      "featureIdProperty": "area_id",
+      "highlightable": false,
+      "colorModes": {
+        "plain": {
+          "label": "Slide danger",
+          "scale": "static",
+          "color": {
+            "token": "color.ui.warning"
+          }
+        }
+      },
+      "opacity": {
+        "token": "opacity.closure",
+        "ramp": [[6, 0.45], [9, 0.7], [12, 1.0], [16, 0.8]]
+      },
+      "pattern": {
+        "token": "color.ui.warning",
+        "ground": 0,
+        "stripe": 0.6,
+        "darken": 0,
+        "spacing": 8,
+        "weight": 1.2,
+        "cross": false
+      },
+      "outline": {
+        "color": {
+          "token": "color.ui.warning"
+        },
+        "width": {
+          "token": "width.closure.edge",
+          "mode": "zoom",
+          "ramp": [
+            [
+              8,
+              1.0
+            ],
+            [
+              13,
+              1.8
+            ],
+            [
+              16,
+              2.4
+            ]
+          ]
+        },
+        "opacity": {
+          "token": "opacity.closure.edge"
+        }
+      },
+      "label": {
+        "field": "name",
+        "sourceLayer": "hazard_area_label",
+        "placement": "point",
+        "minzoom": 9,
+        "priority": 2,
+        "font": [
+          "Noto Sans Regular"
+        ],
+        "size": [
+          [
+            9,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            15,
+            13
+          ]
+        ],
+        "maxWidth": 9,
+        "letterSpacing": 0.03,
+        "color": {
+          "token": "color.label.place"
+        },
+        "halo": {
+          "token": "color.outside"
+        },
+        "haloWidth": 1.4,
+        "anchors": ["center", "bottom", "top", "right", "left"],
+        "away": 3
+      },
+      "$comment": "AN AREA THE BOOK WARNS ABOUT (T1802, owner 2026-12-23: \"i just want the poolygon on th emap with a label\"): the Rubble Creek Landslide Hazard Area. The page's warning amber, slanted stripes and a solid edge (his pick: B), never the closure's crimson: fishing there is allowed. Under the water, so no river or lake changes colour. Not tapped, like every other area."
+    },
+    {
       "id": "wetland",
       "group": "water",
       "source": "atlas",
@@ -1201,6 +1301,13 @@
           "scale": "static",
           "color": {
             "token": "color.water.mapped"
+          }
+        },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
           }
         },
         "standing": {
@@ -1381,7 +1488,7 @@
               "token": "color.run.spawn"
             },
             "pass": {
-              "token": "color.run.none"
+              "token": "color.run.pass"
             },
             "off": {
               "token": "color.run.off"
@@ -1416,6 +1523,13 @@
           "scale": "static",
           "color": {
             "token": "color.lake.fill"
+          }
+        },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
           }
         },
         "standing": {
@@ -1652,7 +1766,7 @@
               "token": "color.run.spawn"
             },
             "pass": {
-              "token": "color.run.none"
+              "token": "color.run.pass"
             },
             "off": {
               "token": "color.run.off"
@@ -1812,6 +1926,13 @@
           "scale": "static",
           "color": {
             "token": "color.water.mapped"
+          }
+        },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
           }
         },
         "standing": {
@@ -1992,7 +2113,7 @@
               "token": "color.run.spawn"
             },
             "pass": {
-              "token": "color.run.none"
+              "token": "color.run.pass"
             },
             "off": {
               "token": "color.run.off"
@@ -2678,6 +2799,13 @@
             "token": "color.water.mapped"
           }
         },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
+          }
+        },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -3094,6 +3222,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain"
       },
@@ -3133,6 +3262,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain"
       },
@@ -3165,6 +3295,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain"
       }
@@ -3197,6 +3328,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain"
       },

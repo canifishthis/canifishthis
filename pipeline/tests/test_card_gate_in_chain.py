@@ -60,17 +60,18 @@ def test_a_failing_card_gate_stops_the_chain_before_store(monkeypatch, tmp_path)
 
 # ---- the stamp: the store packages only bytes the gate proved -------------------------------------------------
 
-def _stamp(dirpath: Path, raw: bytes, problems=0, parts=10, sha=None):
+def _stamp(dirpath: Path, raw: bytes, problems=0, parts=10, sha=None, lines=1):
     st = {"card_check": {"problems": problems, "parts_checked": parts, "keys_checked": 3,
                          "answers_sha256": sha or hashlib.sha256(raw).hexdigest(), "code_sha": "x",
                          # T810 J/L: every answers file holds the trout section, so every stamp carries its proof
-                         "trout_check": {"tables_checked": 0, "cells": 0, "problems": 0}}}
+                         "trout_check": {"tables_checked": 0, "cells": 0, "problems": 0}, "inherited_checked": lines}}
     (dirpath / CC.STAMP_NAME).write_text(json.dumps(st))
 
 
 def test_answers_without_a_passing_stamp_for_their_bytes_are_refused(tmp_path):
     ans = tmp_path / "ui-rules-answers.json"
-    raw = b'{"about": {}, "sections": {"trout": {"at": [[null]]}}}'      # T810 L: the trout section, no table
+    # T810 L: the trout section, no table; T1783: a display section with one inherited line
+    raw = b'{"about": {}, "sections": {"trout": {"at": [[null]]}, "display": {"at": [[0]], "frames": [{"inherited": [{}]}]}}}'
     ans.write_bytes(raw)
     assert any("no card-gate stamp" in p for p in CC.stamp_problems(ans, raw))
     _stamp(tmp_path, raw, problems=2)
@@ -81,10 +82,16 @@ def test_answers_without_a_passing_stamp_for_their_bytes_are_refused(tmp_path):
     assert any("not a whole-file run" in p for p in CC.stamp_problems(ans, raw))
     _stamp(tmp_path, raw)
     assert CC.stamp_problems(ans, raw) == []
+    # T1783: a gate that read fewer inherited lines than the file holds (or none: a stamp from before it) proves nothing
+    for lines in (0, None):
+        _stamp(tmp_path, raw, lines=lines)
+        assert CC.stamp_problems(ans, raw) == [f"{ans.with_name(CC.STAMP_NAME)}: the gate read {lines} inherited lines; the "
+                                               "answers hold 1 (the floor)"]
+    _stamp(tmp_path, raw)
     # one byte changed after the gate ran: refused
     assert CC.stamp_problems(ans, raw + b" ")
     # (T810 L) answers from before the cutover (no trout section) are refused, a passing stamp or not
-    old = b'{"about": {}}'
+    old = b'{"about": {}, "sections": {"display": {"at": [], "frames": []}}}'
     _stamp(tmp_path, old)
     assert any("holds no trout section" in p for p in CC.stamp_problems(ans, old))
 

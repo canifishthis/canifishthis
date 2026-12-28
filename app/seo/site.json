@@ -2,7 +2,7 @@
  "origin": "https://canifishthis.ca",
  "name": "Can I Fish This?",
  "alsoHosts": ["canifishthis.com"],
- "contact": null,
+ "contact": "support@canifishthis.ca",
  "verification": { "google": null, "bing": null },
- "$comment": "contact: the owner's public email (About page; Organization JSON-LD) - null until set (T86 names it), and the About page then says nothing rather than invent one. verification: the Search Console / Bing meta tokens the owner pastes (T198); a null token renders nothing."
+ "$comment": "contact: the owner's public email (About page; Organization JSON-LD), the same as core STORE_CONTACT. The App Store's Support URL is the About page, and Apple's rule 1.5 wants a way to contact us there. null = the About page says nothing. verification: the Search Console / Bing meta tokens the owner pastes (T198); a null token renders nothing."
 }

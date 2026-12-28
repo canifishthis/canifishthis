@@ -6,11 +6,12 @@
  * the colours the palette's and the map's own ramps (`palette.band`, `palette.temp`, `changeRampStops`). The day tiles stay in the foot: they
  * are a control, and the lines about them ("Tap a day", the pale days) stay under them, once (T1401: the card no longer repeats them).
  */
-import { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, MOVE_KEY_WORDS, TEMP_LEGEND } from "@app/core";
+import { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, MOVE_KEY_WORDS, NO_ESTIMATE_KEY, TEMP_LEGEND } from "@app/core";
+import { useUnits } from "@app/ui";
 import { View } from "react-native";
 import { LegendRow, MarkSwatch, Swatch } from "../Legend";
 import { Text } from "../Text";
-import { changeRampStops, rampColour, SPACE, type Palette, type StandingBand } from "../theme";
+import { changeRampStops, rampColour, SPACE, ungaugedColour, type Palette, type StandingBand } from "../theme";
 import { LEGEND_TEXT, typeAt } from "../type";
 import type { GaugeNote } from "./ForecastRow";
 
@@ -29,6 +30,7 @@ export interface ConditionsKeyFor {
 const BANDS_HIGH_TO_LOW: readonly StandingBand[] = [...BAND_SHORT_ORDER].reverse();
 
 export function ConditionsKeyGroups({ palette, theme, f }: { palette: Palette; theme: string; f: ConditionsKeyFor }) {
+  const units = useUnits();
   const stops = changeRampStops(theme);
   const sentence = { ...typeAt("small", LEGEND_TEXT), color: palette.ink } as const;
   return (
@@ -42,12 +44,14 @@ export function ConditionsKeyGroups({ palette, theme, f }: { palette: Palette; t
       ) : (
         <View testID="conditions-key-bands" style={{ rowGap: SPACE.s1 }}>
           {f.temperature
-            ? TEMP_LEGEND.map((b) => <LegendRow key={b.band} palette={palette} swatch={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</LegendRow>)
+            ? TEMP_LEGEND[units].map((b) => <LegendRow key={b.band} palette={palette} swatch={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</LegendRow>)
             : BANDS_HIGH_TO_LOW.map((b) => (
                 <LegendRow key={b} palette={palette} swatch={<Swatch kind="area" colour={palette.band[b]} />}>{bandShort(b) ?? b}</LegendRow>
               ))}
         </View>
       )}
+      {/* (T2001, owner 2026-10-21: "an uncovered feature draws neutral and the legend says so") under every quantity */}
+      <LegendRow testID="conditions-key-none" palette={palette} swatch={<Swatch kind="area" colour={ungaugedColour(theme)} />}>{NO_ESTIMATE_KEY}</LegendRow>
       {f.moves && !f.change && (
         <View testID="conditions-key-moves" style={{ rowGap: SPACE.s1 }}>
           <Text style={{ ...sentence, color: palette.sub }}>{MOVE_KEY_WORDS.lead}</Text>

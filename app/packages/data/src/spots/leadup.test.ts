@@ -319,6 +319,15 @@ describe("the refresh fills the week before (owner bug 2026-10-22)", () => {
   const feedWith = (...stations: string[]) => ({ index: async () => ({ stations: Object.fromEntries(
     stations.map((s) => [s, { percentile: null }])) }) as never });
 
+  it("(T1701) the phone's kept copy of the feed is not a read: no day is settled from it, and a refresh asks again", async () => {
+    const kept = source({ gaugeParameters: async () => ["discharge"],
+      gaugeSeries: async () => ({ ...series("discharge", { "2026-08-29": 90 }), kept: true }) as never });
+    const s = { ...await captureSpot({ ...base, source: kept, weather: fullWeather() }), weather: { at: "x" } as never };
+    expect([s.leadUp!.gauge, needsRefresh(s)]).toEqual([null, true]);
+    const got = await refreshSpot(s, fullWeather(), later);
+    expect(got.leadUp!.gauge!.map((d) => d.discharge)).toEqual([51, 41, 31, 26, 10, 120, 20]);
+  });
+
   it("keeps the days the feed had not published yet as still to come, and offers a refresh for them", async () => {
     const s = await captureSpot({ ...base, source: early, weather: fullWeather() });
     expect(s.leadUp!.gauge!.map((d) => d.discharge)).toEqual([50, 40, 30, 25, null, null, null]);

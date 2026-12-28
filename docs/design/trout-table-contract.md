@@ -82,7 +82,7 @@ pipeline.tools.emit.trout_vectors`, held by `emit --check`) is decoded from the 
 and metre (or `wbk`), a day, the app's segment `s`, the decoded frame and `composed` (the `{day}` slot filled both
 ways). `app/fixtures/trout/trout-hand.json` holds the edge cases BOTH sides must refuse, one file, never a copy per
 side. Only `scripts/trout-refresh.sh` moves these files and the goldens. **The screen-reader label** is a row's payload texts in
-payload order (name, origin, label, tag, sub, `lines`, `quiet`, the band text that covers it, then a nested band's,
+payload order (name, origin, label, tag, in a release or closed box its head, and its date where the row has none of its own (T2013), sub, `lines`, `quiet`, the band text that covers it, then a nested band's,
 then its date), joined by ". " (no ". " after a text that ends in ".", "!" or "?"). Python writes no composer for it;
 the app pins its output in `app/fixtures/golden/trout-a11y.json`.
 
@@ -105,7 +105,7 @@ only). A table row has a possession line exactly where its fish's differs from t
   store lacks and a `covers` index past the rows frame, through `reportFailure`, and then no table is drawn.
 - **Compose** two things only: the `{day}` slot and the screen-reader label (2.8). **Draw** every text unchanged (fight
   list #5: a test holds each drawn string to the frame), each date where the frame names, the year bar only when set;
-  the folded entry shows `fold.value` with its arrow (it replaces "Details" on the salmon and trout folds only).
+  the folded entry shows `fold.value` with its arrow ((T2015) with the tone `release`, the app's "release the fish"; it replaces "Details" on the salmon and trout folds only).
 - **Split:** other fish are the rows NOT in `covers`, each drawn once; the page's timed caveats skip covered fish.
 - **Never in the app:** a word that states a rule, a count, a comparison of numbers, a sort / union / cut of rule refs,
   a choice of which date to show or whether the year bar shows, a hand-typed payload type.

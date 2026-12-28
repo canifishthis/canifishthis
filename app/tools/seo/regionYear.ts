@@ -16,44 +16,48 @@ const MONTH_START = CORE_MONTHS.map((_, m) => Math.round((Date.UTC(2001, m, 1) -
 const dayWord = (day: number) => { const d = new Date(Date.UTC(2001, 0, 1 + day)); return `${CORE_MONTHS[d.getUTCMonth()]!.slice(0, 3)} ${d.getUTCDate()}`; };
 const weekOf = (day: number) => Math.min(WEEKS - 1, Math.floor(day / 7));
 
-/** One row of the bar: per week, open and closed part-days (days with no frame are neither). */
-export interface YearRow { readonly label: string; readonly parts: number; readonly open: readonly number[]; readonly closed: readonly number[] }
+/** One row of the bar: per week, open and closed water-days (days with no frame are neither). (T1920, r45-website-3, Dawson 2026-12-24: "yes") A
+ *  water counts once: a river of three parts, one of them closed, is two thirds of an open water that day. */
+export interface YearRow { readonly label: string; /** the waters, each once (T1920) */ readonly waters: number; readonly open: readonly number[]; readonly closed: readonly number[] }
 
-/** The region's rows: streams, then lakes; a row with no part that has a strip is left out. */
-export function regionYear(ws: readonly WaterModel[]): YearRow[] {
+/** The region's rows: streams, then lakes; a row with no part that has a strip is left out. (T1705) Of a water that runs
+ *  through several regions, only the parts in this one count. */
+export function regionYear(ws: readonly WaterModel[], region: number): YearRow[] {
   const rows: YearRow[] = [];
   for (const [label, kinds] of [["Streams", ["stream"]], ["Lakes", ["lake", "wetland"]]] as const) {
     const open = new Array<number>(WEEKS).fill(0), closed = new Array<number>(WEEKS).fill(0);
-    let parts = 0;
+    let waters = 0;
     for (const m of ws) {
       if (!(kinds as readonly string[]).includes(m.kind)) continue;
-      for (const p of m.parts) {
-        if (!p.year) continue;
+      const here = m.parts.filter((p) => p.year && p.regions.includes(region)), share = 1 / here.length;
+      for (const p of here) {
         let day = 0;
-        for (const r of p.year) {
+        for (const r of p.year!) {
           for (let k = 0; k < r.days && day < YEAR; k++, day++) {
-            if (r.closed === true) closed[weekOf(day)]!++; else if (r.closed === false) open[weekOf(day)]!++;
+            if (r.closed === true) closed[weekOf(day)]! += share; else if (r.closed === false) open[weekOf(day)]! += share;
           }
         }
         if (day !== YEAR) throw new Error(`regionYear: ${m.id} part ${p.partIx}'s strip covers ${day} days, not ${YEAR}`);
-        parts++;
       }
+      if (here.length) waters++;
     }
-    if (parts) rows.push({ label, parts, open, closed });
+    if (waters) rows.push({ label, waters, open, closed });
   }
   return rows;
 }
 
-const pct = (o: number, c: number) => (o + c ? Math.round((100 * o) / (o + c)) : null);
+/** the open share in whole percent; 100 and 0 only where they are exact: 1 closed lake in 300 is not "every one open" */
+const pct = (o: number, c: number) => (!(o + c) ? null : !c ? 100 : !o ? 0 : Math.min(99, Math.max(1, Math.round((100 * o) / (o + c)))));
 
-/** A row in words: open in every week, or its lowest week. */
+/** A row in words: open in every week, the same share all year (r45-website-4), or its lowest week. */
 export function rowWords(r: YearRow): string {
   const shares = r.open.map((o, w) => pct(o, r.closed[w]!));
   const known = shares.filter((s): s is number => s !== null);
   if (!known.length) return `${r.label}: no season on record.`;
   const low = Math.min(...known), at = shares.indexOf(low), high = Math.max(...known);
-  if (low === 100) return `${r.label} (${r.parts}): every one open all year.`;
-  return `${r.label} (${r.parts}): ${high}% open at most; fewest open in the week of ${dayWord(at * 7)}, ${low}%.`;
+  if (low === 100) return `${r.label} (${r.waters}): every one open all year.`;
+  if (low === high) return `${r.label} (${r.waters}): ${high}% open all year.`;
+  return `${r.label} (${r.waters}): ${high}% open at most; fewest open in the week of ${dayWord(at * 7)}, ${low}%.`;
 }
 
 const ROW_H = 28, GAP = 18, W = 364;

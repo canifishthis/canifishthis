@@ -79,6 +79,24 @@ describe("(T1205) the chart's Today mark is the last point only while it is curr
   it("absent for a last point nine hours old (the line and its dates stay)", async () => { expect(await markAt(LAST + 9 * H)).toEqual([false, false]); });
 });
 
+describe("(T1854) a forecast of whole days on a chart of hours", () => {
+  const run = (step: "1h" | "1d", at: string[]) => ({ gaugeSeries: async () => ({ fetchedAt: 0, value: { ...SERIES, forecast: {
+    model: "ELF", series: { step, at, mid: at.map((_, i) => 18 + i), lo: [], hi: [] } } } }) }) as unknown as WaterSource;
+  const lastOf = async (src: WaterSource) => {
+    const { result } = renderHook(() => useChartView(src, ST, "72h", undefined, "ELF", 600));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    const v = () => (result.current.state === "ready" ? result.current.value! : null)!;
+    act(() => v().probeAt(596));
+    return [v().readout!.said.what, v().readout!.said.when, new Date(v().shape.full!.t1).toISOString()];
+  };
+  it("names the forecast's own day and no hour, and stands at midday of it in B.C.; an hourly run keeps its hours", async () => {
+    expect(await lastOf(run("1d", ["2026-10-22", "2026-10-23"]))).toEqual(["19 m³/s forecast", "2026-10-23", "2026-10-23T19:00:00.000Z"]);
+    // COFFEE's days carry the Centre's midnight
+    expect(await lastOf(run("1d", ["2026-10-22T00:00:00-08:00", "2026-10-23T00:00:00-08:00"]))).toEqual(["19 m³/s forecast", "2026-10-23", "2026-10-23T19:00:00.000Z"]);
+    expect(await lastOf(run("1h", ["2026-10-22T00:00:00-08:00", "2026-10-22T01:00:00-08:00"]))).toEqual(["19 m³/s forecast", "2026-10-22 at 02:00 PT", "2026-10-22T09:00:00.000Z"]);
+  });
+});
+
 describe("useChartView", () => {
   const draw = (width = 600) => renderHook(({ w }) => useChartView(source, ST, "72h", undefined, undefined, w),
                                            { initialProps: { w: width } });
@@ -310,5 +328,33 @@ describe("(T1043) a bandless 72 h chart is scaled to its year", () => {
     await until("the band scale", () => scaleOf(result) === "band");
     await flush();
     expect(peekAnswer(banded, YKEY)).toBeNull();           // the year's key was never asked
+  });
+});
+
+describe("(T1684) the date bar by keyboard", () => {
+  // a week: five days' averages, then readings each half hour
+  const day = 24 * H, fine = T0 + 5 * day;
+  const at = [...[0, 1, 2, 3, 4].map((d) => T0 + d * day), ...Array.from({ length: 96 }, (_, i) => fine + i * H / 2)];
+  const WEEK: Series = { ...SERIES, at: at.map((t) => new Date(t).toISOString()), values: at.map((_, i) => 4 + i / 100), fineFrom: 5,
+                         now: { index: at.length - 1, value: 5 } };
+  const week = { gaugeSeries: async () => ({ fetchedAt: 0, value: WEEK }) } as unknown as WaterSource;
+
+  it("starts at the newest reading, and every press lands on another value", async () => {
+    const h = renderHook(() => useChartView(week, "WEEK1" as StationId, "week", "discharge", undefined, 358));
+    await waitFor(() => expect(h.result.current.state).toBe("ready"));
+    const v = () => h.result.current.value!;
+    expect([v().readout, v().rest!.said]).toEqual([null, chartReadout({ t: at.at(-1)!, value: 5, unit: "m³/s", quantity: "discharge", kind: "reading",
+                                                                       daily: false, median: 6 })]);
+    act(() => v().step(0));
+    expect(v().readout!.said).toEqual(v().rest!.said);
+    act(() => v().step(1));                       // nothing newer: it stays
+    expect(v().readout!.said).toEqual(v().rest!.said);
+    const seen = new Set<string>([v().readout!.said.when]);
+    let presses = 0;
+    while (v().readout!.x > v().shape.plot.x + 1 && presses < 60) { act(() => v().step(-1)); seen.add(v().readout!.said.when); presses += 1; }
+    expect(seen.size).toBe(presses + 1);          // never the same value twice
+    expect(presses).toBeLessThan(30);             // and not one half hour a press
+    act(() => v().step(1));
+    expect(v().readout!.said.when).toBe(chartReadout({ t: at[1]!, value: 4, unit: "m³/s", quantity: "discharge", kind: "reading", daily: true, median: 6 }).when);
   });
 });

@@ -57,7 +57,7 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
   const done = q.get("done") === null ? null : Number(q.get("done"));
   if (done !== null && !(done >= 0 && done <= 1)) { reportFailure(new Error(`corridor seed: done "${q.get("done")}" (0-1)`)); return true; }
   corridorLines(w.at, w.sections, w.box).then((lines) => {
-    const got = corridorPiece(lines);
+    const got = corridorPiece(lines, { lake: w.kind !== "stream" });
     if (!got) throw new Error(`corridor seed: ${w.item} has no line in the tiles`);
     const c = corridorOf(got, { id: w.item, item: w.item, name: w.name, kind: w.kind, part: "whole", detail });
     CORRIDORS.put({ ...c, state, bytes: done === null || c.of === null ? null : Math.round(c.of * done), progress: done });
@@ -75,7 +75,7 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
  * needed, had, bytes), then deleted. The module wraps any geometry but a point pair in a GeometryCollection.
  */
 async function probe(w: CorridorWater): Promise<void> {
-  const got = corridorPiece(await corridorLines(w.at, w.sections, w.box));
+  const got = corridorPiece(await corridorLines(w.at, w.sections, w.box), { lake: w.kind !== "stream" });
   if (!got) throw new Error(`corridor probe: ${w.item} has no line in the tiles`);
   const mod = NativeModules.RNMBXOfflineModule as {
     createPack(o: Record<string, unknown>): Promise<unknown>; getPacks(): Promise<Record<string, unknown>[]>;
@@ -115,7 +115,7 @@ async function probe(w: CorridorWater): Promise<void> {
  * z8-16, to see which zoom the engine's packs are cut at.
  */
 async function probeZooms(w: CorridorWater): Promise<void> {
-  const got = corridorPiece(await corridorLines(w.at, w.sections, w.box));
+  const got = corridorPiece(await corridorLines(w.at, w.sections, w.box), { lake: w.kind !== "stream" });
   if (!got) throw new Error(`corridor probe: ${w.item} has no line in the tiles`);
   const cover: Record<number, number> = {};
   for (let z = 8; z <= 16; z++) cover[z] = corridorCover(got, z);

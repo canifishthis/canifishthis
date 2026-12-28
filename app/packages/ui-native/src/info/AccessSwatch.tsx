@@ -12,7 +12,7 @@ import { SWATCH_CELL } from "../Legend";
 /**
  * (T1555, owner 2026-12-13 "the legend should be smaller icons") THE KEY'S SIZE FOR AN ACCESS MARK: the map's own image at
  * 0.7 of its size, so one icon's box is the key's 24 px cell (`SWATCH_CELL`, the same cell the other keys' swatches stand in).
- * The map draws the mark twice its image size (`INFO_ACCESS_SCALE`) so a thumb finds it; a key sample is a reminder of the
+ * The map draws the mark larger the closer in it is (`INFO_ACCESS_SIZE`); a key sample is a reminder of the
  * mark, not the mark. Nothing here decides a colour or a shape: the image is the map's.
  */
 export const KEY_ICON_SCALE = 0.7;

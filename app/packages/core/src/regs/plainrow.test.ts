@@ -122,6 +122,18 @@ describe("runSentence (page v36 summaryHtml, !pool)", () => {
     expect(runSentence(row({ kind: "closed", year: year(["closed", 365]) }), inputs(), D(10, 10), seams()))
       .toBe("Don’t fish for them. If one bites, carefully release it. All year.");
   });
+  it("(T1751) crayfish closed by the fly fishing only rule: the traps, never a bite; a real closure keeps its sentence", () => {
+    const win = (family: string) => ({ export: { family }, wins: [] }) as unknown as HydRow["win"];
+    const cra = (family: string, members = ["CRA"], yr = year(["closed", 365])) =>
+      runSentence(row({ kind: "closed", members, win: win(family), year: yr }), inputs(), D(10, 10), seams());
+    expect(cra("gear_and_method")).toBe("Crayfish traps are not allowed on fly-fishing-only water. All year.");
+    expect(cra("retention")).toBe("Don’t fish for them. If one bites, carefully release it. All year.");
+    expect(cra("gear_and_method", ["RB"])).toBe("Don’t fish for them. If one bites, carefully release it. All year.");
+    const may = seams([{ now: "closed", all: false, from: D(5, 1), until: D(5, 31), next: D(6, 1), then: "keep" },
+      { now: "closed", all: false, from: D(5, 1), until: D(5, 31), next: D(6, 1), then: "keep" }]);
+    expect(runSentence(row({ kind: "closed", members: ["CRA"], win: win("gear_and_method"), year: year(["keep", 120], ["closed", 31], ["keep", 214]) }),
+      inputs(), D(5, 15), may)).toBe("Crayfish traps are not allowed on fly-fishing-only water. You can keep them from Jun 1.");
+  });
   it("a row that keeps later: 'until' its run's end, then the tail", () => {
     const s = seams([{ now: "release", all: false, from: D(1, 1), until: D(10, 15), next: D(10, 16), then: "keep" },
       { now: "release", all: false, from: D(1, 1), until: D(10, 15), next: D(10, 16), then: "keep" }]);
@@ -166,7 +178,7 @@ describe("plainRowOf: the VM", () => {
     const v = plainRowOf(0, env(r));
     expect([v.sum, v.week && { ...v.week, parts: v.week.parts.map((p) => [p.days, p.says, p.today, plain(p.book)]), notes: v.week.notes.map(plain) },
       v.ladder.sections.map((s) => s.result)]).toEqual([null, { status: "Weekends only", says: "Keep on weekends.",
-      parts: [["Sat–Sun", "keep 2 (today)", true, "B.C. Synopsis p.6 ↗"], ["Mon–Fri", "release", false, ""]], notes: ["Zone B also prints this. B.C. Synopsis p.6 ↗"] }, [null]]);
+      parts: [["Sat–Sun", "keep 2 ({day})", true, "B.C. Synopsis p.6 ↗"], ["Mon–Fri", "release", false, ""]], notes: ["Zone B also prints this. B.C. Synopsis p.6 ↗"] }, [null]]);
   });
   it("isPlainRow: no pool and no group headline", () => {
     expect([isPlainRow(row()), isPlainRow(row({ pool: rule(1, "p") })), isPlainRow(row({ raw: { group: { headline: { n: 2 } } } }))]).toEqual([true, false, false]);

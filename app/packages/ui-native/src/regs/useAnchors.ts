@@ -47,7 +47,9 @@ export function sectionsOf(boxes: Boxes): TabSections {
  * The anchor sink and the section wrappers' ref + layout handler. `contentRef` wraps every
  * anchored element (measureLayout against a non-ancestor fails on native).
  */
-export function useAnchors(page: RegsPage, contentRef: React.RefObject<ViewInstance | null>, store: TabStore): {
+export function useAnchors(page: RegsPage, contentRef: React.RefObject<ViewInstance | null>, store: TabStore,
+  /** (T2014) what stands above the content in the same scroll, px (a low window's header); a section's top is that much further down */
+  lead?: React.RefObject<number>): {
   sink: AnchorSink;
   section: (tab: SectionTab) => { ref: (node: ViewInstance | null) => void; onLayout: (e: LayoutChangeEvent) => void };
   remeasure: () => void;
@@ -75,11 +77,11 @@ export function useAnchors(page: RegsPage, contentRef: React.RefObject<ViewInsta
     for (const [id, node] of all) {
       const key = keys.get(id)!;
       try {
-        node.measureLayout(content as never, (_x, y, _w, h) => { boxes.set(id, { key, box: { top: y, height: h } }); done(); },
+        node.measureLayout(content as never, (_x, y, _w, h) => { boxes.set(id, { key, box: { top: y + (lead?.current ?? 0), height: h } }); done(); },
           () => done());
       } catch { done(); }
     }
-  }, [contentRef, nodes, store]);
+  }, [contentRef, nodes, keys, store, lead]);
 
   const changed = useCallback(() => {
     if (timer.current === null) timer.current = setTimeout(measure, 16);

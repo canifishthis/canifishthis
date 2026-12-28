@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { BackLayerContext, type BackLayers } from "@app/ui";
 import { useState } from "react";
 import type { Folder, FolderStore, Spot, Visit } from "@app/data/spots";
-import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, type ReportWhere } from "@app/core";
+import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, SPOT_WORDS, type ReportWhere } from "@app/core";
 import { LIGHT } from "../theme";
 import { SpotHost } from "./SpotHost";
 import { useSpotEdit } from "./useSpotEdit";
@@ -33,8 +33,10 @@ function mount(over: Partial<React.ComponentProps<typeof SpotHost>> = {}) {
                                back: () => { stack.at(-1)?.(); return stack.length > 0; } };
   const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn() } as never;
   const onSaveSpot = vi.fn(async (_s: Spot) => {});
+  const gate: { ask?: (go: () => void) => boolean } = {};
   function Harness() {
     const spotEdit = useSpotEdit(over.photos, SPOT.id);
+    gate.ask = (go) => spotEdit.leaveGate.current?.(go) ?? false;
     return (
       <BackLayerContext.Provider value={layers}>
         <SpotHost viewing={SPOT} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
@@ -42,8 +44,38 @@ function mount(over: Partial<React.ComponentProps<typeof SpotHost>> = {}) {
       </BackLayerContext.Provider>);
   }
   render(<Harness />);
-  return { systemBack: () => act(() => { stack.at(-1)?.(); }), onSaveSpot, nav: nav as unknown as { back: ReturnType<typeof vi.fn> } };
+  /** an alert or a link tapped while the spot is open, as the Shell asks: true when its open is held */
+  const tapped = (go: () => void) => { let held = false; act(() => { held = gate.ask!(go); }); return held; };
+  return { tapped, systemBack: () => act(() => { stack.at(-1)?.(); }), onSaveSpot, nav: nav as unknown as { back: ReturnType<typeof vi.fn> } };
 }
+
+describe("(T1709) an alert or a link tapped over a spot", () => {
+  const typed = async (over: Partial<React.ComponentProps<typeof SpotHost>> = {}) => {
+    const m = mount(over);
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    fireEvent.change(name()!, { target: { value: "Half typed" } });
+    return m;
+  };
+  const question = () => screen.queryByText("You have unsaved changes.") !== null;
+  const name = () => screen.queryByLabelText(SPOT_WORDS.name) as HTMLInputElement | null;
+
+  it("nothing unsaved: it opens at once, nothing asked", () => {
+    const { tapped } = mount();
+    expect([tapped(() => {}), question()]).toEqual([false, false]);
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    expect([tapped(() => {}), question()]).toEqual([false, false]);
+  });
+
+  it("an unsaved edit: asked first; Keep editing drops the tap, Discard opens it", async () => {
+    const go = vi.fn(), { tapped } = await typed();
+    expect([tapped(go), question()]).toEqual([true, true]);
+    fireEvent.click(screen.getByText("Keep editing"));
+    expect([go.mock.calls.length, question(), name()!.value]).toEqual([0, false, "Half typed"]);
+    expect(tapped(go)).toBe(true);
+    fireEvent.click(screen.getByText("Discard"));
+    expect([go.mock.calls.length, name()]).toEqual([1, null]);
+  });
+});
 
 describe("<SpotHost> the spot's page and a visit's page", () => {
   it("opens a visit's page from its card, and the SYSTEM BACK returns to the spot's page", () => {
@@ -141,18 +173,20 @@ function mountState(over: Partial<React.ComponentProps<typeof SpotHost>> = {}, s
   const toTab = vi.fn();
   const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab } as never;
   const saved: Spot[] = [];
+  const held: { spot: Spot } = { spot: over.viewing ?? RICH };   // what the store holds: a patch changes this, never a copy
   function Harness() {
-    const [spot, setSpot] = useState<Spot>(RICH);
-    const spotEdit = useSpotEdit(undefined, RICH.id);
+    const [spot, setSpot] = useState<Spot>(held.spot);
+    const spotEdit = useSpotEdit(over.photos, RICH.id);
     return (
       <BackLayerContext.Provider value={layers}>
         <SpotHost viewing={spot} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
                   dayFlow={{ view: null, onAsk: null }} show={() => {}} theme="light"
-                  onSaveSpot={async (s) => { await save?.(s); saved.push(s); setSpot(s); }} {...over} />
+                  onSaveSpot={async (s) => { await save?.(s); saved.push(s); held.spot = s; setSpot(s); }}
+                  onPatchSpot={async (_id, change) => { const s = change(held.spot); await save?.(s); saved.push(s); held.spot = s; setSpot(s); }} {...over} />
       </BackLayerContext.Provider>);
   }
   render(<Harness />);
-  return { saved, toTab };
+  return { saved, toTab, held };
 }
 const openEditAgain = () => fireEvent.click(screen.getByLabelText("Edit visit"));
 const openEdit = () => { fireEvent.click(screen.getByTestId("visit-card-v2")); fireEvent.click(screen.getByLabelText("Edit visit")); };
@@ -209,7 +243,7 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
     expect(rereadVisit).toHaveBeenCalledTimes(1);
     expect(rereadVisit.mock.calls[0]![2]).toBe(RICH.visits[1]!.visitedAt - 86_400_000);
-    expect(saved[0]).toBe(reread);
+    expect(saved[0]!.visits).toEqual(reread.visits);
   });
 
   it("a day moved and the read FAILS: the old record is kept, the failure reported, and the page says its readings are of the old day and hides the hours, tiles and band", async () => {
@@ -224,6 +258,58 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     expect(screen.queryByTestId("visit-summary")).toBeNull();
     expect(screen.queryByTestId("legend-ramp")).toBeNull();
     expect(screen.queryByTestId("visit-cell-flow-at")).toBeNull();
+  });
+
+  // the visit v2 moved to the day before with its readings still of the old day: the page offers "Read the day again"
+  const DAY = 86_400_000;
+  const MOVED: Spot = { ...RICH, visits: [RICH.visits[0]!, { ...RICH.visits[1]!, visitedAt: RICH.visits[1]!.visitedAt - DAY }] };
+  const NEW_SKY = { ...RICH.visits[1]!.weather!, tempC: 11, at: "2026-11-02T08:00" };
+  /** the read begins from the spot as it was handed, and ends when `end` is called */
+  const slowRead = () => {
+    let end!: (ok?: boolean) => void;
+    rereadVisit.mockImplementation((spot: Spot, id: string) => new Promise((done) => {
+      end = (ok = true) => done({ ok, spot: { ...spot, visits: spot.visits.map((v) => (v.id === id && ok ? { ...v, weather: NEW_SKY, reading: null } : v)) } });
+    }));
+    return { end: (ok?: boolean) => act(async () => { end(ok); }) };
+  };
+  const pressReadAgain = async () => { await act(async () => { fireEvent.click(screen.getByText("Read the day again")); }); };
+
+  // MUTATION: save the read's whole spot (as before T1658) -> the notes and the photo saved meanwhile are gone
+  it("(T1658) \"Read the day again\": notes and photos saved while it reads stay, and the day's new readings go in", async () => {
+    const read = slowRead();
+    const { held } = mountState({ viewing: MOVED, visitSources: { source: {} as never } });
+    fireEvent.click(screen.getByTestId("visit-card-v2"));
+    await pressReadAgain();
+    expect(screen.getByRole("button", { name: "Read the day again" }).getAttribute("aria-busy")).toBe("true");
+    held.spot = { ...held.spot, about: "New gate", visits: held.spot.visits.map((v) => (v.id === "v2" ? { ...v, notes: "Two fish", photos: [...v.photos, "photos/v2-3.jpg"] } : v)) };
+    await read.end();
+    const v2 = held.spot.visits.find((v) => v.id === "v2")!;
+    expect([held.spot.about, v2.notes, v2.photos, v2.weather, v2.reading, v2.visitedAt])
+      .toEqual(["New gate", "Two fish", ["photos/v2-1.jpg", "photos/v2-2.jpg", "photos/v2-3.jpg"], NEW_SKY, null, MOVED.visits[1]!.visitedAt]);
+  });
+
+  // MUTATION: save the whole spot the read began with (as before T1658) -> visit 1's new notes and photo are gone, its file deleted
+  it("(T1658) Save with the day moved: another visit's notes and photo saved while it reads stay", async () => {
+    const read = slowRead();
+    const { held } = mountState({ visitSources: { source: {} as never } });
+    openEdit();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    held.spot = { ...held.spot, about: "New gate", visits: held.spot.visits.map((v) => (v.id === "v1" ? { ...v, notes: "NEW NOTES", photos: ["photos/v1-1-s.jpg"] } : v)) };
+    await read.end();
+    const at = (id: string) => held.spot.visits.find((v) => v.id === id)!;
+    expect([held.spot.about, at("v1").notes, at("v1").photos, at("v2").weather, at("v2").visitedAt])
+      .toEqual(["New gate", "NEW NOTES", ["photos/v1-1-s.jpg"], NEW_SKY, RICH.visits[1]!.visitedAt - DAY]);
+  });
+
+  it("(T1658) nothing read: nothing is written, and the button can be pressed again", async () => {
+    const read = slowRead();
+    const { held } = mountState({ viewing: MOVED, visitSources: { source: {} as never } });
+    fireEvent.click(screen.getByTestId("visit-card-v2"));
+    await pressReadAgain();
+    await read.end(false);
+    expect(held.spot).toBe(MOVED);
+    expect(screen.getByRole("button", { name: "Read the day again" }).getAttribute("aria-busy")).toBeNull();
   });
 
   it("removing a visit goes back to the spot only when the save worked; a failed save stays on the visit and says so", async () => {
@@ -265,6 +351,126 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
   });
 });
 
+describe("<SpotHost> (T1700) what an edit saves, and when it is over", () => {
+  const ask = () => screen.queryByLabelText("Unsaved changes");
+  const answer = (name: string) => act(async () => { fireEvent.click(ask()!.querySelector(`button[aria-label='${name}']`)!); });
+
+  // MUTATION: `onSaveInstead={p.onSave}` alone -> the question is still there
+  it("\"Save and close\" saves and closes the question, on the visit's page and on the spot's", async () => {
+    const { saved } = mountState();
+    openEdit();
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "x" } });
+    fireEvent.click(screen.getByText("Cancel"));
+    await answer("Save and close");
+    expect([saved.length, ask()]).toEqual([1, null]);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    fireEvent.change(screen.getByLabelText("Name this spot"), { target: { value: "New name" } });
+    fireEvent.click(screen.getByText("Cancel"));
+    await answer("Save and close");
+    expect([saved.length, saved[1]!.title, ask()]).toEqual([2, "New name", null]);
+  });
+
+  /** photos whose picker answers at once, and what was deleted */
+  const quickPhotos = () => {
+    const removed: string[] = [];
+    return { removed, photos: { store: { add: async () => "photos/v2-3.jpg", remove: async (r: string) => { removed.push(r); }, uri: async () => null },
+                                sources: ["library"], pick: async () => ({ uri: "a" }) } as never };
+  };
+  const slowDay = () => {
+    let end!: () => void;
+    rereadVisit.mockImplementation((spot: Spot) => new Promise((done) => { end = () => done({ ok: true, spot }); }));
+    return () => act(async () => { end(); });
+  };
+
+  // MUTATION: drop the `writing` guard in `dropVisitEdit` -> the saved visit's new photo is deleted
+  it("left while the save is being WRITTEN: the visit is saved and its new photo's file stays", async () => {
+    const { photos, removed } = quickPhotos();
+    let written!: () => void;
+    const { saved } = mountState({ photos }, () => new Promise((done) => { written = done; }));
+    openEdit();
+    await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    fireEvent.click(screen.getByLabelText("Conditions"));
+    await answer("Discard");
+    await act(async () => { written(); });
+    expect([saved[0]!.visits.find((v) => v.id === "v2")!.photos.at(-1), removed]).toEqual(["photos/v2-3.jpg", []]);
+  });
+
+  it("the question asked while a save runs goes when the save ends; a tab asked for meanwhile is then gone to", async () => {
+    let end = slowDay();
+    const { saved, toTab } = mountState({ visitSources: { source: {} as never } });
+    openEdit();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(ask()).toBeTruthy();
+    await end();
+    expect([saved.length, ask()]).toEqual([1, null]);
+    end = slowDay();
+    openEditAgain();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    fireEvent.click(screen.getByLabelText("Conditions"));
+    await end();
+    expect([saved.length, toTab.mock.calls, ask()]).toEqual([2, [["conditions"]], null]);
+  });
+
+  // MUTATION: drop `if (!run.live) return` -> the discarded visit is saved
+  it("Discard while the save reads the new day: nothing is saved, and the photo added in that edit is deleted", async () => {
+    let end!: () => void;
+    rereadVisit.mockImplementation((spot: Spot) => new Promise((done) => { end = () => done({ ok: true, spot }); }));
+    const { photos, removed } = quickPhotos();
+    const { saved } = mountState({ photos, visitSources: { source: {} as never } });
+    openEdit();
+    await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(screen.getByTestId("page-save").getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(screen.getByLabelText("Conditions"));       // a tab: asks first
+    await answer("Discard");
+    await act(async () => { end(); });
+    expect([saved, removed]).toEqual([[], ["photos/v2-3.jpg"]]);
+  });
+
+  it("Save waits for a photo that is on its way, then saves it with the visit", async () => {
+    let picked!: () => void;
+    const photos = { store: { add: async () => "photos/v2-3.jpg", remove: async () => {}, uri: async () => null }, sources: ["library"],
+                     pick: () => new Promise((done) => { picked = () => done({ uri: "a" }); }) } as never;
+    const { saved } = mountState({ photos });
+    openEdit();
+    await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved).toEqual([]);
+    await act(async () => { picked(); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved[0]!.visits.find((v) => v.id === "v2")!.photos).toEqual(["photos/v2-1.jpg", "photos/v2-2.jpg", "photos/v2-3.jpg"]);
+  });
+
+  it("a folders file that cannot be read does not stop a new name from being saved: the folder is left as it was", async () => {
+    const store: FolderStore = { load: () => { throw new Error("unreadable"); }, save: () => {} };
+    const { saved } = mountState({ viewing: { ...RICH, folder: "f1" }, folders: store });
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    fireEvent.change(screen.getByLabelText("Name this spot"), { target: { value: "New name" } });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved.map((s) => [s.title, s.folder])).toEqual([["New name", "f1"]]);
+  });
+
+  it("a location that comes after its edit was cancelled is not the parking of the next edit", async () => {
+    let end!: () => void;
+    const locate = { here: () => new Promise((done) => { end = () => done({ lat: 49.5, lon: -122.5, accuracy: 10 }); }) } as never;
+    const { saved } = mountState({ locate });
+    const edit = () => fireEvent.click(screen.getByLabelText("Edit spot"));
+    edit();
+    fireEvent.click(screen.getByText("Use my location"));
+    fireEvent.click(screen.getByText("Cancel"));
+    edit();
+    await act(async () => { end(); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved.map((s) => s.parking)).toEqual([undefined]);
+  });
+});
+
 describe("<SpotHost> the spot's name (T1317 review)", () => {
   it.each([["  Name  ", "Name"], ["   ", ""], ["", ""]])("saves %j as %j: trimmed, and a cleared name is untitled", async (typed, saved) => {
     const { saved: out } = mountState();
@@ -281,7 +487,7 @@ describe("<SpotHost> what the pages say where something fails (T1317)", () => {
     const off = setFailureSink((e) => { sunk.push(e); });
     const photos = { store: { add: async () => { throw new Error("disk full"); }, remove: async () => {}, uri: async () => null },
                      sources: ["library"], pick: async () => ({ uri: "file:///cache/a.jpg" }) } as never;
-    mount({ photos });
+    mount({ photos, onPatchSpot: async () => {} });
     fireEvent.click(screen.getByTestId("visit-card-v1"));
     fireEvent.click(screen.getByLabelText("Edit visit"));
     await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });

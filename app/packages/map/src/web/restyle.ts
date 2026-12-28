@@ -55,6 +55,9 @@ export function restyleForTheme(m: maplibregl.Map, at: TileEndpoints, theme: str
     const before = after.slice(i + 1).find((id) => m.getLayer(id));
     m.addLayer(l as never, before);
   });
+  // (T1900) and one that only the old theme draws (the light map's land cover) goes: it kept a pale ground under a dark app
+  const nextIds = new Set(after);
+  for (const id of prevIds) if (!nextIds.has(id) && m.getLayer(id)) m.removeLayer(id);
   if (sprite !== undefined) m.setSprite(sprite);
   styledIn.set(m, theme);
 }

@@ -1,0 +1,78 @@
+{
+ "_about": "MINI FIXTURE (T1722): two INVENTED wildlife areas, the shape of the live data/curated/waters/wildlife_areas.geojson; see pipeline/tests/fixtures/mini/README.md.",
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "mini_heron",
+    "name": "Mini Heron National Wildlife Area",
+    "unit": "Mini Heron National Wildlife Area",
+    "fishing": "listed"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -125.86061,
+       52.251004
+      ],
+      [
+       -125.845938,
+       52.250986
+      ],
+      [
+       -125.845858,
+       52.273407
+      ],
+      [
+       -125.860538,
+       52.273426
+      ],
+      [
+       -125.86061,
+       52.251004
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "mini_plover",
+    "name": "Mini Plover National Wildlife Area",
+    "unit": "Mini Plover National Wildlife Area",
+    "fishing": "none"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -125.44876,
+       52.330494
+      ],
+      [
+       -125.434061,
+       52.330424
+      ],
+      [
+       -125.433908,
+       52.342082
+      ],
+      [
+       -125.448611,
+       52.342153
+      ],
+      [
+       -125.44876,
+       52.330494
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

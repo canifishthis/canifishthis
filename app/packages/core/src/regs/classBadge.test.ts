@@ -67,6 +67,42 @@ describe("look A (in period only)", () => {
   });
 });
 
+describe("(T1940, owner 2026-12-24: \"Why does this creek not have a cw license badge at top??\") a class that is the law's word", () => {
+  it("the line under the name, as on every classified water: the creek holds its river's designation plainly", () => {
+    const law = { byLaw: { unitName: "Stellako River", through: [["gnis:1", "Endako River"]] } };
+    expect(classBadgeOf({ ...inputs([77], [77, 89]), ...law } as unknown as RegsInputs)?.line).toBe("Class II water · Classified Waters Licence · Jul 1–Dec 31");
+  });
+});
+
+describe("(T1879) a licence that is not needed until steelhead fishing reopens (the Bella Coola, p.43)", () => {
+  const NOTE = "NOTE: Classified Waters Licence or Steelhead Stamp not required until reopened to steelhead fishing";
+  const sleeper = { ...dated("II", "Atnarko/Bella Coola Rivers", 3, 1, 5, 31),
+    fields: { classified: "II", unit_name: "Atnarko/Bella Coola Rivers", suspended_while: [{ rule_id: "r13", verbatim: NOTE }] } };
+  const LINE = "Class II water · Mar 1–May 31 · no Classified Waters Licence needed until steelhead fishing reopens";
+  /** Apr 1 or Dec 24; `closure`: the dates of the row's steelhead closure (none: all year), null: the store has no such rule */
+  const page = (designations: number[], day: { month: number; day: number }, closure: readonly (readonly [number, number])[] | null = [],
+    extra: readonly [number, unknown][] = []): RegsInputs => ({
+    ...inputs(designations, [46, ...extra.map(([ix]) => ix), 89]), day, lics: new Map([...LICS, [46, sleeper], ...extra]),
+    rules: { byKey: (k: string) => (closure && k === "Atnarko/Bella Coola Rivers::r13" ? { missing: false, wins: closure } : null) },
+  } as unknown as RegsInputs);
+  const APR1 = { month: 4, day: 1 }, DEC24 = { month: 12, day: 24 };
+  it("the line says it is not needed, with the season's dates beside the class, in and out of those dates", () => {
+    for (const day of [APR1, DEC24]) expect(classBadgeOf(page([], day)))
+      .toEqual({ cls: "II", label: "Class II", period: "Mar 1–May 31", inForce: false, notNow: true, term: "classified_waters", line: LINE, aria: LINE });
+  });
+  it("steelhead fishing open again: the licence is in force and the line asks for it", () => {
+    expect(classBadgeOf(page([46], APR1))).toMatchObject({ inForce: true, line: "Class II water · Classified Waters Licence · Mar 1–May 31" });
+    expect(classBadgeOf(page([46], APR1))).not.toHaveProperty("notNow");
+  });
+  it("out of its dates, under a closure that has dates of its own: nothing is promised, the usual line", () => {
+    expect(classBadgeOf(page([], DEC24, [[401, 531]]))).toMatchObject({ line: "Class II water · Classified Waters Licence · Mar 1–May 31" });
+    expect(classBadgeOf(page([], DEC24, null))).toMatchObject({ line: "Class II water · Classified Waters Licence · Mar 1–May 31" });
+  });
+  it("beside another licence of the same class that is only out of its season: the usual line", () => {
+    expect(classBadgeOf(page([], APR1, [], [[77, LICS.get(77)]]))).not.toHaveProperty("notNow");
+  });
+});
+
 describe("look B (year round, with the period)", () => {
   it("in period: the class with the book's dates, in force", () => {
     expect(classBadgeOf(inputs([77], [77, 89]), "year_round"))

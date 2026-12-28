@@ -13,6 +13,14 @@ import { corridorService } from "../corridorService";
 
 export const CORRIDORS = corridorStore();
 
+/** (T1696) How often freeing removed pictures has ended this run: Offline maps reads the phone's folders again then. */
+let freed = 0;
+const freedSubs = new Set<() => void>();
+export const FREED = {
+  get: (): number => freed,
+  subscribe(f: () => void): () => void { freedSubs.add(f); return () => { freedSubs.delete(f); }; },
+};
+
 let one: CorridorSaver | null = null;
 /** The phone's corridor downloads, made on first use (the Maps SDK's module is asked for then: a build without it throws,
  *  named). A connection that cannot say whether it is metered is not metered (`Connectivity.metered`). */
@@ -20,5 +28,6 @@ export const saver = (): CorridorSaver => one ??= corridorSaver({
   packs: corridorPacks(), store: CORRIDORS,
   net: { metered: () => connectivity.metered?.() ?? false, watchMetered: (f) => connectivity.watchMetered?.(f) ?? (() => {}) },
   service: corridorService,
+  freed: () => { freed += 1; for (const f of freedSubs) f(); },
   sweep: openSatelliteSweepStore(),   // (T1584 step 2) the pictures removed areas left before T1581, freed once
 });

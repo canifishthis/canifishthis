@@ -1,14 +1,13 @@
 """ONE STATION LIVENESS (T122, owner 2026-10-22: "unify checks that decide the same thing"). "May this station speak at
 all, and is it speaking now?" is answered by `pipeline.gauges.liveness` alone: `may_speak` (ECCC's Active status) and
 `speaks_now` (ECCC's real-time list — this run's, else the roster's snapshot of it). The bundle's shed filter, the
-shed's tie-break, the atlas's gauge cuts, the feed's stations to ask and the transmitting counts each read one of
-them; nothing else reads `active`, `realtime` or the list.
+shed's tie-break, the atlas's gauge cuts and the transmitting counts each read one of them; nothing else in Python reads
+`active`, `realtime` or the list. (The feed's own list of stations to ask is the feeds worker's, src/gauges/liveness.ts.)
 
 No data, no network. Mutations each test catches (run by hand, T122):
   * `may_speak` reading `realtime` (the traffic, not the status): `test_may_speak_is_ecccs_status_not_todays_traffic`.
   * `speaks_now` ignoring the feed (the roster's snapshot always): `test_speaks_now_is_todays_list_else_the_snapshot`.
-  * `speaks_now` gated on `may_speak`: `test_speaks_now_is_todays_list_else_the_snapshot` (a listed inactive row),
-    `test_the_feed_asks_todays_list_and_says_how_far_the_roster_drifted` (X leaves the drift).
+  * `speaks_now` gated on `may_speak`: `test_speaks_now_is_todays_list_else_the_snapshot` (a listed inactive row).
   * `listed_stations` returning an empty set for a bad answer: `test_the_list_is_none_not_empty_when_it_says_nothing`.
   * a reader spelling `s.get("realtime")` / `s.get("active")` or parsing the list again (e.g. in `shed.py`, `cuts.py`,
     `build.py`, `fetch_data.py`): `test_nothing_else_reads_liveness`.
@@ -55,17 +54,7 @@ def test_the_list_is_none_not_empty_when_it_says_nothing():
                                             "ID,Name / Nom,Latitude,Longitude,Prov/Terr\n")] == [None] * 4
 
 
-def test_the_feed_asks_todays_list_and_says_how_far_the_roster_drifted():
-    feed = LV.listed_stations(LIST)
-    assert (LV.stations_to_ask(ROWS, feed), LV.roster_drift(ROWS, feed)) == (
-        (["A", "N", "S"], "eccc"), {"joined": ["N", "S"], "left": ["X"], "unknown": ["N"]})
-    assert (LV.stations_to_ask(ROWS, None), LV.roster_drift(ROWS, None)) == ((["A", "X"], "roster"), None)
-
-
-def test_the_feed_and_the_roster_writer_use_this_list():
-    from pipeline.gauges.feed import publish as pub
-    assert (pub.STATION_LIST, pub.listed_stations, pub.stations_to_ask, pub.roster_drift) == (
-        LV.STATION_LIST, LV.listed_stations, LV.stations_to_ask, LV.roster_drift)
+def test_the_roster_writer_uses_this_list():
     assert "from pipeline.gauges.liveness import STATION_LIST, listed_stations, speaks_now" in (
         ROOT / "data" / "fetch_data.py").read_text(encoding="utf-8")
 

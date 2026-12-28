@@ -5,7 +5,7 @@
  * so the Sources tab never names fewer places than the row.
  */
 import { describe, expect, it } from "vitest";
-import { SOURCE_AUTHORITIES, SOURCE_LINE, SPECIES_SHEET, salmonCard, setFailureSink, speciesTabs, salmonTable, withSalmonSheets, type SalmonFacts, type SalmonSpecies, type SheetKey, type SheetVM } from "@app/core";
+import { SOURCE_AUTHORITIES, SOURCE_LINE, SPECIES_SHEET, salmonCard, sayDay, setFailureSink, speciesTabs, salmonTable, withSalmonSheets, type SalmonFacts, type SalmonSpecies, type SheetKey, type SheetVM } from "@app/core";
 import { liveRelease, openReleaseDir } from "../fixtureRelease";
 
 const LIVE = liveRelease();
@@ -68,7 +68,7 @@ describe.skipIf(!LIVE)(`T1031 each salmon species' sources (${LIVE ?? "no live r
       [`${SPECIES_SHEET.ID}=sp:${code}`, `${SPECIES_SHEET.SRC}=sp:${code}|src*`], `Fish ${code}`]);
     const drawn = src.blocks.flatMap((b) => (b.k === "head" ? [`# ${b.text}`] : b.k === "value" || b.k === "para" ? [b.text.map((x) => ("s" in x ? x.s : "")).join("")]
       : b.k === "sources" ? b.groups.flatMap((g) => [`## ${g.where}`, ...g.rows.map((r) => `${r.title} | ${r.quote} | ${r.book.map((x) => (x.t === "book" ? `p.${x.printed}${x.box ? "[hl]" : ""}` : "s" in x ? x.s : "")).join(" ")}`)]) : []));
-    expect(drawn).toEqual([`# ${SPECIES_SHEET.HERE}`, row.statusLabel,
+    expect(drawn).toEqual([`# ${sayDay(SPECIES_SHEET.HERE, card.when)}`, row.statusLabel,
       ...[row.quotaRuns ? row.quotaRuns.map((x) => ("s" in x ? x.s : "")).join("") : row.quota, row.window, row.limit].filter((x): x is string => !!x),
       `# ${SPECIES_SHEET.BREAKDOWN}`,
       // (#69's Source line) a book closure titled by its book row, its pages "B.C. Synopsis p.N"; a DFO place linked to its region's page

@@ -27,11 +27,27 @@ export function useLayerChoice(store?: LayerStore):
   const set = useCallback((change: (c: LayerChoice) => LayerChoice) => {
     setChoice((c) => {
       const next = change(c);
-      if (next !== c && store) { try { store.write(saveLayers(next)); } catch { /* a preference: see above */ } }
+      if (next !== c && store) { try { store.write(saveLayers(onto(restoreLayers(store.read()), c, next))); } catch { /* a preference: see above */ } }
       return next;
     });
   }, [store]);
   return [choice, set] as const;
+}
+
+/**
+ * (T1703) ONE CHANGE, PUT ONTO WHAT IS STORED NOW: only the values this change moved (`was` to `next`) are written over `held`.
+ * Another tab of the site may have written since this one read the store, and writing this tab's whole choice undid that.
+ */
+function onto<T>(held: T, was: T, next: T): T {
+  if (Object.is(was, next)) return held;
+  const fields = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  if (!fields(held) || !fields(was) || !fields(next)) return next;
+  const out: Record<string, unknown> = { ...held };
+  for (const k of new Set([...Object.keys(was), ...Object.keys(next)])) {
+    if (k in next) out[k] = onto(held[k], was[k], next[k]);
+    else delete out[k];
+  }
+  return out as T;
 }
 
 /**

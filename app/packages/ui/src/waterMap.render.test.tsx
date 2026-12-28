@@ -15,6 +15,19 @@ afterEach(cleanup);
 const C = "gnis:8634" as ItemId;                     // the Chilliwack: four parts, boundary marks
 const st: RegsStore = await openRegsStore(openRegsFixtureWithLines());
 
+describe("(T1687) the frame's ask for the list of parts", () => {
+  it("each new ask opens it, also after the reader has closed it", async () => {
+    const r = renderHook(({ n }) => useWaterMap(st, C, 1, null, undefined, false, null, undefined, null, n), { initialProps: { n: 1 } });
+    const open = () => !!r.result.current.value?.vm.list?.open;
+    await waitFor(() => expect(open()).toBe(true), { timeout: 20_000 });
+    act(() => { r.result.current.value!.act({ type: "list" }); });
+    expect(open()).toBe(false);
+    r.rerender({ n: 2 });
+    await act(async () => {});
+    expect(open()).toBe(true);
+  }, 30_000);
+});
+
 describe("(T508) the water map keeps an open mark and the parts list through a feed taken", () => {
   it("a new salmon reading that groups the pieces alike keeps them open; one that groups them anew starts again", async () => {
     const same1 = () => "run", same2 = () => "run";

@@ -73,6 +73,33 @@ def test_a_sub_limit_larger_than_its_parent_is_refused():
     assert errors == [] or all("cannot exceed" not in e for e in errors)
 
 
+BIG_KOKANEE = "No more than 2 kokanee over 30 cm"
+
+
+def test_a_daily_count_of_big_fish_alone_is_refused():
+    """r5-mutate-3: alone, it read "keep 2 a day, and put back every kokanee under 30 cm"; the book means 2 of the region's
+    15 may be big. Said as a quota whose small fish go back, or as a clause of the row's own quota, it passes."""
+    big = _quota(verbatim=BIG_KOKANEE, species=["KO"], take=2, lengths=[{"min_cm": 30}])
+    _, errors = _gated(_entry([big], regs=BIG_KOKANEE), BIG_KOKANEE)
+    assert [e for e in errors if "names only fish of 30 cm and over" in e], errors
+    floor = {**big, "verbatim": "Kokanee daily quota = 2 (none under 30 cm)",
+             "lengths": [{"min_cm": 30}, {"max_cm": 30, "take": 0}]}
+    assert _gated(_entry([floor], regs=floor["verbatim"]), floor["verbatim"])[1] == []
+    row = f"Kokanee daily quota = 5. {BIG_KOKANEE}"
+    clause = [_quota(verbatim="Kokanee daily quota = 5", species=["KO"], take=5), {**big, "rule_id": "t.r2", "within": "t.r1"}]
+    assert _gated(_entry(clause, regs=row), row)[1] == []
+
+
+@pytest.mark.parametrize("place, bad", [("every non-tidal water; lifted on the licensed Fraser watershed (r4x)", "r4x"),
+                                        ("as white_sturgeon_licence.r4x says", "white_sturgeon_licence.r4x"),
+                                        ("every non-tidal water outside the licensed Fraser watershed", None)])
+def test_a_place_in_words_never_holds_a_rule_id(place, bad):
+    """r3-words-2: the sturgeon closure's title ended in "(r4x)"."""
+    _, errors = _gated(_entry([_quota(extent_text=place)]), SOURCE)
+    assert [e for e in errors if "extent_text holds the rule id" in e] == ([e for e in errors if repr(bad) in e] if bad else [])
+    assert bool(errors) is bool(bad)
+
+
 def test_within_must_name_a_rule_in_the_same_entry():
     _, errors = _gated(_entry([_quota(within="nope.r9")]), SOURCE)
     assert any("names no rule in this entry" in e for e in errors)
@@ -300,7 +327,7 @@ def test_the_post_model_gate_addresses_each_refusal_to_its_field():
     paths = {tuple(p) for p, _ in got}
     assert ("rules", 0, "take") in paths and ("rules", 0, "lengths", 0, "min_cm") in paths
     _, errors = _gated(e, SOURCE)
-    assert [m for _, m in got] == [x for x in errors if "does not appear" in x]
+    assert [m for _, m in got] == [x for x in errors if "does not appear" in x or "names only fish of" in x]
 
 
 def test_no_catalogue_rule_names_a_split_parent():
@@ -481,7 +508,7 @@ def test_every_curated_entry_passes_the_ingest_gate():
         errors = [x for x in errors if not x.startswith("ADVISORY")]
         if errors:
             refused[e["entry_id"]] = errors
-    assert (len(entries), refused) == (1515, {})   # 1525 - 10: the zone daily-quota merge (2026-10-26)
+    assert (len(entries), refused) == (1516, {})   # 1525 - 10 (the zone daily-quota merge, 2026-10-26) + 1 (Bessette Creek, December 2026 copy, T1179)
 
 
 @pytest.mark.parametrize("lift,target,mine,theirs", [
@@ -551,3 +578,50 @@ def test_a_season_not_on_the_rules_line_is_an_advisory():
     far = dates_off_their_line(ent("Bait ban"))
     assert len(far) == 1 and far[0].startswith("ADVISORY: t.r1") and "Apr 1-Jun 30" in far[0]
     assert dates_off_their_line(ent("Trout catch and release")) == []        # the next line prints it
+
+
+@pytest.mark.parametrize("quote, band, said", [
+    ("Rainbow trout daily quota = 8 (only 1 over 50 cm)", {"min_cm": 50, "take": 1}, None),
+    ("Rainbow trout daily quota = 8 (only one over 50 cm)", {"min_cm": 50, "take": 1}, None),
+    ("Rainbow trout daily quota = 8 (only 1 over 50 cm)", {"min_cm": 50, "take": 8},
+     "lengths[0] says 8 over 50 cm and the sentence prints 1"),
+    ("Rainbow trout daily quota = 8, none over 50 cm", {"min_cm": 50, "take": 0}, None),
+    ("Rainbow trout daily quota = 8, none over 50 cm", {"max_cm": 50, "take": 0},
+     "lengths[0] says 0 under 50 cm and the sentence prints that count for over 50 cm"),
+    ("Rainbow trout daily quota = 8, none under 30 cm or over 50 cm", {"min_cm": 50, "take": 0}, None),
+    ("Rainbow trout daily quota = 8, none\nunder 30 cm", {"min_cm": 30, "take": 0},
+     "lengths[0] says 0 over 30 cm and the sentence prints that count for under 30 cm"),
+])
+def test_a_count_over_or_under_a_size_must_be_the_sentences_own(quote, band, said):
+    """parsing-7: a reversed size limit and a wrong count for a size were accepted without a word."""
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=None, lengths=[band])], regs=quote), quote)
+    want = [] if said is None else [f"t.r1: {said} ({quote[:70]!r})"]
+    assert [e.split(": ", 1)[1] if e.startswith("rules") else e for e in errors if "lengths" in e] == want
+
+
+@pytest.mark.parametrize("quote, ok", [("Rainbow trout daily quota = 2", False), ("Rainbow trout: no daily limit", True),
+                                       ("Unlimited rainbow trout", True)])
+def test_no_limit_must_be_printed(quote, ok):
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=None, unlimited=True)], regs=quote), quote)
+    assert any("prints no \"unlimited\"" in e for e in errors) is not ok
+
+
+@pytest.mark.parametrize("quote, take, bands, bad", [
+    # a band with no count of its own has the rule's
+    ("Daily quota = 5 (only 1 over 50 cm)", 5, [{"min_cm": 50}], True),
+    ("Daily quota = 5, none over 50 cm", 5, [{"min_cm": 50}], True),
+    ("Daily quota = 5, none over 50 cm", 5, [{"max_cm": 50}], False),
+    ("1 over 50 cm (2 hatchery steelhead over 50 cm allowed)", None, [{"min_cm": 50, "take": 2}], False),
+    ("Daily quota = 2, only 1 over 50 cm and the other 1 must be 50 cm or less", None,
+     [{"min_cm": 50, "take": 1}, {"max_cm": 50, "take": 1}], False),
+    ("Daily quota = 2, only 1 over 50 cm", None, [{"max_cm": 50, "take": 1}], True),
+])
+def test_a_band_reads_the_rules_count_and_the_other_side_of_a_size(quote, take, bands, bad):
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=take, lengths=bands)], regs=quote), quote)
+    assert any("and the sentence prints" in e for e in errors) is bad, errors
+
+
+@pytest.mark.parametrize("quote", ["No rainbow trout over 50 cm, daily quota = 2", "No more than 2 per day, daily limit"])
+def test_a_no_before_another_word_is_not_no_limit(quote):
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=None, unlimited=True)], regs=quote), quote)
+    assert any("prints no \"unlimited\"" in e for e in errors)

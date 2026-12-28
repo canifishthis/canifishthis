@@ -7,11 +7,12 @@
  * page's closure by its rule, as a release's places do (T796 A5; Nelson Creek's `r2:nelson_creek@2-8::nelson_creek.r1`).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { inSeasonBanner, type SalmonFacts } from "@app/core";
 import type { ItemId } from "@app/data";
 import { makeReleaseSource, type ReleaseLoader } from "@app/data/release";
 import { openRegsFixture, sectionNames } from "@app/data/release/node";
+import { FINFISH_FEED_MS, UnitsRoot } from "@app/ui";
 import type { RegsScreenProps } from "./regs/RegsScreen";
 
 /** (the in-season case) a B.C. notice the screen is handed for the water, drawn first on the page */
@@ -30,7 +31,7 @@ vi.mock("./regs/RegsScreen", async (orig) => {
 /** (T1207) conditions the fixture release cannot hold, handed to the REAL gate through the screen: each arrives at `closedWithSalmon`
  *  as the page / the card / the rules would carry it (a park's "unless opened" rule, a merged "N stretches" banner, a DFO issue or
  *  finfish closure on the card); the screen then draws what core decides */
-const inject = vi.hoisted(() => ({ unless: false, stretches: false, issue: false, finfish: false }));
+const inject = vi.hoisted(() => ({ metres: false, unless: false, stretches: false, issue: false, finfish: false }));
 vi.mock("@app/core", async (orig) => {
   const m = await orig<typeof import("@app/core")>();
   const closedWithSalmon: typeof m.closedWithSalmon = (page, card, rules) => {
@@ -40,6 +41,8 @@ vi.mock("@app/core", async (orig) => {
       ? { ...card, issues: inject.issue ? [{} as never] : card.issues, finfish: inject.finfish ? ["Finfish closure"] : card.finfish } : card;
     const r = inject.unless ? Object.assign(Object.create(rules), { byKey: (k: string) => {
       const x = rules.byKey?.(k); return x ? { ...x, facts: { ...x.facts, unless_opened: "Closed unless opened by Parks Canada." } } : x ?? null;
+    } }) : inject.metres ? Object.assign(Object.create(rules), { byKey: (k: string) => {
+      const x = rules.byKey?.(k); return x ? { ...x, export: { ...x.export, verbatim: "No Fishing 100 m downstream of the dam" } } : x ?? null;
     } }) : rules;
     return m.closedWithSalmon(p, c, r);
   };
@@ -48,15 +51,16 @@ vi.mock("@app/core", async (orig) => {
 const { WaterScreen } = await import("./WaterScreen");
 const { LIGHT } = await import("./theme");
 
-afterEach(() => { cleanup(); notice.on = false; inject.unless = inject.stretches = inject.issue = inject.finfish = false; drawnBanners.length = 0; });
+afterEach(() => { cleanup(); notice.on = false; inject.metres = inject.unless = inject.stretches = inject.issue = inject.finfish = false; drawnBanners.length = 0; });
 const LOADED = { timeout: 20_000 } as const;
 const NOV_24 = new Date(2026, 10, 24, 12);
 const all = (v: number) => [[0, v], [0, v], [0, v], [0, v], [0, v]];
 const NOT_OPENED = { s: "closed", t: "Not opened by DFO: closed to salmon fishing", d: 1 };
 
 /** The salmon file: chain 0 the unlisted water, chain 1 every section of the page, first place the book's closure by
- *  `rule` (`entry::rule`), its year `year` (per species runs: 1 the book's closed verdict, -1 says nothing). */
-function bookFacts(rule: string, water: string, page: number, year: readonly number[] = [0, 1]): SalmonFacts {
+ *  `rule` (`entry::rule`), its year `year` (per species runs: 1 the book's closed verdict, -1 says nothing), the page's
+ *  salmon year `m` (map codes: 1 open, 3 closed). */
+function bookFacts(rule: string, water: string, page: number, year: readonly number[] = [0, 1], m: readonly number[] = [0, 3]): SalmonFacts {
   const BOOK = `book:${rule}`;
   return {
     handles: "0".repeat(16), chains: 2, chainOf: () => 1, loaded: [],
@@ -66,7 +70,7 @@ function bookFacts(rule: string, water: string, page: number, year: readonly num
       scopes: {}, unmapped: [], gears: [],
       verdicts: [NOT_OPENED, { s: "closed", t: `Closed to all fishing by the B.C. Synopsis (p.${page}): No Fishing` }],
       chains: [{ r: [], w: "", l: [], sp: all(0), g: [0, -1], m: [0, 3] },
-               { r: ["4"], w: water, l: [BOOK], sp: all(1), g: [0, -1], m: [0, 3], a: all(0) }],
+               { r: ["4"], w: water, l: [BOOK], sp: all(1), g: [0, -1], m, a: all(0) }],
       p: { [BOOK]: { r: "4", water, static: 1, book: { rule, pages: [page] } } },
       static: { [BOOK]: { sp: [year, year, year, year, year], g: [0, -1] } },
     },
@@ -93,7 +97,7 @@ async function open(item: string, part: number, facts: SalmonFacts | null, glanc
                       loader={loader} day={NOV_24} />);
   await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
   // the card is in: a Salmon block, or (T1207) the one block for both fish where the card makes it one closure
-  if (facts) await waitFor(() => expect(screen.queryByTestId("salmon-block") ?? screen.queryByTestId("keep-banner")?.textContent?.includes("salmon included") ?? null).toBeTruthy(), LOADED);
+  if (facts) await waitFor(() => expect(screen.queryByTestId("salmon-block") ?? screen.queryByTestId("keep-banner")?.textContent?.includes("Closed to all fishing") ?? null).toBeTruthy(), LOADED);
 }
 /** what the page says: the closed banner's words (null: none), whether a Salmon row is in the species list, the strips */
 const said = () => ({
@@ -121,6 +125,34 @@ function bookAndDfoDays(rule: string, water: string, page: number): SalmonFacts 
   return f;
 }
 const JUN_15 = new Date(2027, 5, 15, 12);
+
+/**
+ * (T1949, owner 2026-12-25: "The page comes after 3 seconds.") A CLOSED RIVER ON A WEAK LINE: DFO's live file is asked and does not
+ * answer. The page waits for its Salmon card, which stands on the closures saved on the device after three seconds.
+ * MUTATIONS: no saved card (the page stays empty); the saved card asked at once, or kept over the live one.
+ */
+describe("(T1949) a closed river while DFO's live file does not answer", () => {
+  it("is drawn after three seconds from the saved closures, said once, and the live answer takes over", async () => {
+    let answer: (f: SalmonFacts) => void = () => {}, askedAt = 0, savedAt = 0;
+    const live = new Promise<SalmonFacts>((ok) => { answer = ok; }), loader = Object.assign(withSalmon(DFO_ONLY), {
+      salmon: () => { askedAt ||= Date.now(); return live; },
+      salmonOnDevice: async () => { savedAt ||= Date.now(); return bookFacts(WILKIE, "Wilkie Creek", 40); } });
+    const source = makeReleaseSource(openRegsFixture());
+    const page = (day: Date) => <WaterScreen source={source} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={day} />;
+    const { rerender } = render(page(NOV_24));
+    await waitFor(() => expect(screen.getByTestId("keep-banner")).toBeTruthy(), LOADED);
+    expect([savedAt - askedAt >= FINFISH_FEED_MS - 50, [...new Set(drawnBanners)], said().block]).toEqual([true, [true], ONE_SCHEDULE]);
+    // the next day, the feed still out: no second wait
+    const stepped = Date.now(), before = drawnBanners.length;
+    rerender(page(new Date(2026, 10, 25, 12)));
+    await waitFor(() => expect(drawnBanners.length > before && said().block).toEqual(ONE_SCHEDULE), LOADED);
+    await waitFor(() => expect(screen.getByTestId("regs-date").textContent).toContain("Nov 25"), LOADED);
+    const waitedAgain = Date.now() - stepped > FINFISH_FEED_MS - 500;
+    expect([waitedAgain, [...new Set(drawnBanners)]]).toEqual([false, [true]]);
+    await act(async () => { answer(DFO_ONLY); await live; });
+    await waitFor(() => expect(said().calendars).toEqual([true, true]), LOADED);
+  }, 30_000);
+});
 
 describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () => {
   it("one closure, all year, salmon included (Wilkie Creek, its own row \"No Fishing\"): one block, no Salmon row, ONE schedule (one status block, one bar)", async () => {
@@ -166,12 +198,19 @@ describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () 
 
   it("(T1126) closed to all fishing for part of the year (the Cowichan, Nov 15–Apr 15, the same rule): one line, two calendars", async () => {
     // the book place's year: closed Jan 1–Apr 15 and Nov 15–Dec 31 (file days), the rule's own dates
-    await open("gnis:12227", await partOf("gnis:12227", "cowichan_river__greendale_trestle", "lake_outlet:wbk:329101302"), bookFacts("r1:cowichan_river_see_map_below@1-4::cowichan_river.r3", "Cowichan River", 15, [0, 1, 106, -1, 319, 1]));
+    const cowichan = await partOf("gnis:12227", "cowichan_river__greendale_trestle", "lake_outlet:wbk:329101302");
+    const facts = (m?: readonly number[]) => bookFacts("r1:cowichan_river_see_map_below@1-4::cowichan_river.r3", "Cowichan River", 15, [0, 1, 106, -1, 319, 1], m);
+    await open("gnis:12227", cowichan, facts([0, 3, 106, 1, 319, 3]));   // the salmon open on Apr 16 too
     // (owner 2026-12-16 "C: one line, 2 blocks (Rec.)") the whole banner: one headline line, the closure's own line and source
     expect(said().banner).toBe("Closed to all fishing until Apr 16, salmon includedNov 15–Apr 15. This waterSourceB.C. Synopsis p.15 ↗Who says so ›");
     expect(said().salmonRow).toBe(false);
     expect([said().calendars, said().block[0]]).toEqual([[true, true], "Game fish"]);   // (T1207) part-year: two blocks
-  }, 40_000);
+    cleanup();
+    // (T1658) the salmon still closed on Apr 16: the line never names that day for them
+    await open("gnis:12227", cowichan, facts());
+    expect(said()).toEqual({ banner: "Closed to all fishing until Apr 16. Salmon stays closed.Nov 15–Apr 15. This waterSourceB.C. Synopsis p.15 ↗Who says so ›",
+                             salmonRow: false, calendars: [true, true], block: ["Game fish", expect.any(String)] });
+  }, 60_000);
 
   it("a live in-season notice on top: drawn first, as always; the one block under the calendars as without it", async () => {
     notice.on = true;
@@ -270,5 +309,16 @@ describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () 
   it("a screen reader hears one header for the one block: both fish and the status", async () => {
     await open("gnis:27735", 0, bookFacts(WILKIE, "Wilkie Creek", 40));
     expect(screen.getByTestId("keep-strip-title").getAttribute("aria-label")).toBe("Salmon and game fish: closed all year");
+  }, 40_000);
+
+  // MUTATION: leave `imperialDeep` out of the screen's joined page -> metres only
+  it.each([["metric", "100 m"], ["imperial", "100 m (328 ft)"]] as const)("(T2016) %s: the closed stretch it names", async (units, said100) => {
+    inject.metres = true;
+    const loader = withSalmon(bookFacts(WILKIE, "Wilkie Creek", 40));
+    render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}>
+             <WaterScreen source={makeReleaseSource(loader)} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={NOV_24} />
+           </UnitsRoot>);
+    await waitFor(() => expect(screen.getByTestId("keep-banner").textContent)
+      .toBe(ONE_BLOCK(`The B.C. Synopsis row for Wilkie Creek reads “No Fishing ${said100} downstream of the dam”.`, "This water", 40)), LOADED);
   }, 40_000);
 });

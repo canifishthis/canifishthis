@@ -34,7 +34,7 @@ import pytest
 
 from pipeline.tests import shard, smoke, tiers
 
-pytest_plugins = ("pipeline.tests.machine_state", "pipeline.tests.quarantine")
+pytest_plugins = ("pipeline.tests.machine_state", "pipeline.tests.quarantine", "pipeline.tests.app_only")
 
 _NO_DATA: list[bool] = []
 #: (T1193) the no-data expression this run applies itself (no `-m` given), else "" (the run's `-m` decides)

@@ -146,6 +146,20 @@ def test_an_issue_naming_a_row_not_in_its_batch_is_an_error(tmp_path):
         io.read_review_findings(work)
 
 
+def test_an_export_that_meets_such_a_review_stops_with_one_line_naming_it(tmp_path):
+    """(bug hunt, round 10) it stopped every later export with a traceback and no way out."""
+    from pipeline.regs.parsing import batch_exporter as B
+    work = _work(tmp_path)
+    review = _review(work, {"verdict": "changes_requested",
+                            "issues": [{"index": 99, "severity": "high", "problem": "x"}]})
+    with pytest.raises(SystemExit) as e:
+        B.findings_or_stop(work)
+    assert str(e.value) == (
+        f"export: a review names a row its batch does not have: {review.name}: issue index 99 is not a row of "
+        f"batch_000.json. Nothing was exported. Delete that file in {work / 'reviews'} (its findings are lost; "
+        "`run_parse.sh review` makes it again), then export again.")
+
+
 # --- batch_exporter --flagged -----------------------------------------------------------------
 
 def _run_exporter(monkeypatch, work: Path) -> dict:
@@ -160,7 +174,7 @@ def _run_exporter(monkeypatch, work: Path) -> dict:
         for f in (out_dir / "reviews").glob("*"):          # what the real export does to them
             f.unlink()
         return {"pending_count": len(only_ids or ()), "batches": [], "no_registry_count": 0,
-                "unmatched": [], "excluded_empty": [], "skipped_existing": []}
+                "unmatched": [], "excluded_empty": [], "skipped_existing": [], "printed_twice": {}}
 
     monkeypatch.setattr(be, "load_synopsis_rows", lambda *_: [])
     monkeypatch.setattr(be, "load_registry", lambda *_: {})
@@ -195,11 +209,106 @@ def test_flagged_with_nothing_flagged_exports_nothing(tmp_path, monkeypatch):
     assert not (work / "repass.json").exists()
 
 
+def _repass_work(tmp_path, monkeypatch):
+    """A work dir with two flagged rows, one batch each, and `main(--flagged / plain)` over the real export."""
+    import pipeline.regs.parsing.batch_exporter as be
+    rows = [{"water": f"{n} Creek", "region": "REGION 5", "mu": "5-4", "raw_regs": "Closed.", "symbols": []}
+            for n in ("Alpha", "Beta")]
+    work = tmp_path / "parse"
+    monkeypatch.setattr(be, "load_synopsis_rows", lambda *_: rows)
+    monkeypatch.setattr(be, "load_registry", lambda *_: {})
+    monkeypatch.setattr(be, "load_overrides", lambda *_: {})
+
+    def main(*flags):
+        monkeypatch.setattr("sys.argv", ["batch_exporter", "--registry", "x", "--batch-size", "1", "--out-dir", str(work),
+                                         "--entries-dir", str(tmp_path / "none"), *flags])
+        be.main()
+    main("--force")
+    for sub, text in (("responses", "[]"), ("reviews", None)):
+        (work / sub).mkdir()
+        for b in (0, 1):
+            name = f"batch_{b:03d}" + (".json" if text else ".review.json")
+            (work / sub / name).write_text(text or json.dumps({"verdict": "changes_requested", "issues": [
+                {"index": b, "severity": "high", "problem": f"wrong {b}"}]}))
+    return work, main
+
+
+def test_a_repass_that_ran_out_of_credits_goes_on_where_it_stopped(tmp_path, monkeypatch, capsys):
+    """parsing-2: the export deletes the reviews, so the rerun said "nothing to re-parse" and the flagged rows kept their
+    faults."""
+    work, main = _repass_work(tmp_path, monkeypatch)
+    main("--flagged")
+    a, b = "r5:alpha_creek@5-4", "r5:beta_creek@5-4"
+    assert io.repass_left(work) == ({a: ["[high] wrong 0"], b: ["[high] wrong 1"]}, True)
+    # parsing-9: a row with no matched water carries its findings too
+    assert "wrong 1" in (work / "batches" / "batch_001.prompt.txt").read_text()
+    (work / "responses" / "batch_000.json").write_text("[]")        # then the credits ran out
+    before = (work / "batches" / "batch_001.json").read_bytes()
+    capsys.readouterr()
+    main("--flagged")
+    assert "RESUMING the repass that stopped: 1 flagged" in capsys.readouterr().out
+    assert (work / "batches" / "batch_001.json").read_bytes() == before
+    assert (work / "responses" / "batch_000.json").exists()
+    # another export in between replaces the batches: the findings not reached yet are still there for the next repass
+    main("--force")
+    assert io.repass_left(work) == ({b: ["[high] wrong 1"]}, False)
+    main("--flagged")
+    assert io.repass_left(work) == ({b: ["[high] wrong 1"]}, True)
+    (work / "responses" / "batch_000.json").write_text("[]")
+    assert io.repass_left(work) == ({}, True)
+    with pytest.raises(SystemExit, match="nothing to re-parse"):
+        main("--flagged")
+
+
+def test_an_export_between_a_review_and_its_repass_keeps_the_findings(tmp_path, monkeypatch, capsys):
+    work, main = _repass_work(tmp_path, monkeypatch)
+    main("--force")                                                  # a plain parse: it deletes the reviews
+    assert not list((work / "reviews").glob("*.json"))
+    assert "the review findings on 2 entr(y/ies) that no repass has reached are kept" in capsys.readouterr().out
+    main("--flagged")
+    assert sorted(io.repass_left(work)[0]) == ["r5:alpha_creek@5-4", "r5:beta_creek@5-4"]
+
+
+def test_a_repass_of_another_extraction_is_exported_again_not_resumed(tmp_path, monkeypatch, capsys):
+    work, main = _repass_work(tmp_path, monkeypatch)
+    main("--flagged")
+    m = json.loads((work / "manifest.json").read_text())
+    (work / "manifest.json").write_text(json.dumps({**m, "rows_digest": "another"}))
+    capsys.readouterr()
+    main("--flagged")
+    assert "RESUMING" not in capsys.readouterr().out
+    assert json.loads((work / "manifest.json").read_text())["rows_digest"] == m["rows_digest"]
+
+
+def test_a_repass_stopped_inside_its_export_keeps_its_findings(tmp_path, monkeypatch):
+    import pipeline.regs.parsing.batch_exporter as be
+    work, main = _repass_work(tmp_path, monkeypatch)
+    real = be.export
+
+    def dies(*a, **k):
+        real(*a, **k)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(be, "export", dies)
+    monkeypatch.setattr(be, "render_batch_prompt", lambda ctxs: "p")
+    with pytest.raises(KeyboardInterrupt):
+        main("--flagged")
+    m = json.loads((work / "manifest.json").read_text())
+    (work / "manifest.json").write_text(json.dumps({**m, "repass": ""}))      # as if it had died before its manifest
+    assert len(io.repass_left(work)[0]) == 2
+
+
+def test_a_dry_export_has_its_own_folder():
+    """parsing-11: `parse-dry`, "safe for anyone to run", deleted the last run's answers and findings."""
+    script = Path("pipeline/regs/parsing/run_parse.sh").read_text(encoding="utf-8")
+    block = script[script.index("  parse-dry)"):script.index("  all)")]
+    assert '"${EXPORT[@]}" --skip-existing --out-dir "$DRY"' in block and 'DRY="$(dirname "$RESP")-dry"' in block
+
+
 def test_run_parse_repass_passes_flags_the_scripts_accept():
     """`repass` passed `--only-flagged`, which argparse rejects, AFTER the preflight."""
     script = Path("pipeline/regs/parsing/run_parse.sh").read_text(encoding="utf-8")
     block = script[script.index("  repass)"):script.index("  status)")]
     assert '"${EXPORT[@]}" --flagged' in block
-    assert '"${DISPATCH[@]}" --model "$ESCALATE_MODEL" --force' in block
+    assert '"${DISPATCH[@]}" --model "$ESCALATE_MODEL" --unanswered' in block
     assert "parse_review" not in script and "prune" not in script
     assert subprocess.run(["bash", "-n", "pipeline/regs/parsing/run_parse.sh"]).returncode == 0

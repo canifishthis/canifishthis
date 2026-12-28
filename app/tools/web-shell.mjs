@@ -4,7 +4,7 @@
  * OPENING IS THE COHO. A web export's index.html is an empty `#root` until the app's script (3.8 MB, ~1 MB on the wire)
  * has arrived and run: on a slow line the page sat white for seconds, then the start screen's words without their coho
  * while its sheet (0.9 MB) came down. This puts the coho's frame 0 into the HTML itself, at the start screen's size and
- * place (`COHO_WIDTH` wide, `COHO_GROUND_PAD` of ground, the window's centre: App.tsx `BootScreen`), so the coho is the
+ * place (`COHO_WIDTH` wide, `COHO_GROUND_PAD` of ground, the window's centre: loadingScreen.tsx `BootScreen`), so the coho is the
  * first thing painted — as the phone's launch picture is frame 0 (T843) — and the app's own coho takes over where it stands.
  *
  *   node tools/web-shell.mjs <export dir>     (chained after `expo export --platform web` in apps/mobile's export:web*)
@@ -66,10 +66,51 @@ export function cohoFacts() {
   return {
     frame: { width: num(gen, /frame:\s*\{\s*width:\s*(\d+)/, "frame width"), height: num(gen, /frame:\s*\{[^}]*height:\s*(\d+)/, "frame height") },
     width: num(ts, /COHO_WIDTH\s*=\s*(\d+)/, "COHO_WIDTH"), pad: num(ts, /COHO_GROUND_PAD\s*=\s*(\d+)/, "COHO_GROUND_PAD"),
+    ink: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.ink")])),
     card: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.card")])),
+    accent: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.accent")])),
+    onAccent: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.on-accent")])),
+    shadow: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.shadow")])),
     ground: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.coho.ground")])),
   };
 }
+
+/**
+ * (T1708, bug r5-browsers-2) A BROWSER THAT CANNOT READ THE APP'S SCRIPT sat on the picture for good, with no word why. A script it cannot
+ * parse is a SyntaxError on the window, before the app has drawn anything: then this line takes the picture's place. `nomodule`: a
+ * browser older than module scripts, where the app is never even asked for. Plain old script, so such a browser can run it.
+ */
+export const TOO_OLD_WORDS = "This browser is too old for this site. Update it, or open the site on a newer phone or computer.";
+const tooOld = (f) => ({
+  css: `#too-old{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:3;padding:40vh 24px 0;text-align:center;` +
+    `font:18px/1.5 sans-serif;color:${f.ink.light};background:${f.card.light}}` +
+    `@media (prefers-color-scheme:dark){#too-old{color:${f.ink.dark};background:${f.card.dark}}}`,
+  body: `<p id="too-old" role="alert"></p>` +
+    `<script>function tooOld(){var p=document.getElementById("too-old");p.style.display="block";p.innerHTML=${JSON.stringify(TOO_OLD_WORDS)}}` +
+    `window.addEventListener("error",function(e){if(/SyntaxError/.test(e.message)&&!document.querySelector("#root [data-testid]"))tooOld()})</script>` +
+    `<script nomodule>tooOld()</script>`,
+});
+
+/**
+ * (T1928, Dawson 2026-12-25 "yes": "After about 10 seconds the page says that the connection is slow. When the file is lost, the website asks
+ * for it again by itself, and shows the button “Try again”.") THE LINE UNDER THE PICTURE, up only while the app has drawn nothing. A script
+ * that is lost brings the button (it asks again at once, `afterPaint`); one that is still on its way after a minute brings it too, and there
+ * it loads the page again: a second tag beside a waiting one would run the app twice. The words are core's `INSTALL_WORDS`.
+ */
+export const SLOW_WORDS = { slow: "The connection is slow.", offline: "No connection", retry: "Try again" };
+export const SLOW_MS = 10_000, HUNG_MS = 60_000;
+const slowStart = (f, below) => ({
+  css: `#boot-slow{position:fixed;left:0;right:0;top:calc(50% + ${below}px);z-index:2;text-align:center;font:16px/24px sans-serif;color:${f.ink.light}}#boot-slow[hidden],#boot-slow [hidden]{display:none}` +
+    `#boot-slow button{display:block;min-height:44px;margin:12px auto 0;padding:0 20px;font:600 16px/24px sans-serif;color:${f.onAccent.light};background:${f.accent.light};border:0;border-radius:0;box-shadow:3px 3px 0 ${f.shadow.light}}` +
+    `@media (prefers-color-scheme:dark){#boot-slow{color:${f.ink.dark}}#boot-slow button{color:${f.onAccent.dark};background:${f.accent.dark};box-shadow:3px 3px 0 ${f.shadow.dark}}}`,
+  body: `<div id="boot-slow" hidden><span role="status"></span><button type="button" hidden>${SLOW_WORDS.retry}</button></div>` +
+    `<script type="module">{const b=document.getElementById("boot-slow"),[s,k]=b.children,r=document.getElementById("root");let lost=false;` +
+    `const say=again=>{if(document.getElementById("too-old").style.display)return;b.hidden=false;s.textContent=navigator.onLine===false?${JSON.stringify(SLOW_WORDS.offline)}:${JSON.stringify(SLOW_WORDS.slow)};k.hidden=!again};` +
+    `const T=[setTimeout(()=>say(!k.hidden),${SLOW_MS}),setTimeout(()=>say(true),${HUNG_MS})];` +
+    `addEventListener("cift:no-app",()=>{if(!b.isConnected)return;lost=true;say(true)});` +
+    `k.onclick=()=>{if(!lost)return location.reload();lost=false;k.hidden=true;T.push(setTimeout(()=>say(true),${HUNG_MS}));dispatchEvent(new Event("cift:ask-app"))};` +
+    `const o=new MutationObserver(()=>{if(!r.querySelector("[data-testid]"))return;o.disconnect();T.forEach(clearTimeout);b.remove()});o.observe(r,{childList:true,subtree:true})}</script>`,
+});
 
 /**
  * The shell: `head` (its style) and `body` (the picture and its watcher, placed right after `#root`), each between the
@@ -85,6 +126,7 @@ export function bootCoho(f, { frame0 }) {
     `#boot-coho .g{position:absolute;inset:${-f.pad}px}` +
     `#boot-coho .f0{position:absolute;inset:0;background-size:100% 100%}` +
     theme("light") + `@media (prefers-color-scheme:dark){${theme("dark")}}`;
+  const old = tooOld(f), slow = slowStart(f, Math.round(h / 2) + f.pad + 8);
   // A module script: it never holds the page's parse up (a classic one waits for the map's stylesheet first), and runs
   // before the app's deferred script (document order), so it watches from the app's first commit. The app's coho is
   // in when its Image's <img> (react-native-web draws one from the start of the load) is complete.
@@ -98,9 +140,9 @@ export function bootCoho(f, { frame0 }) {
     `if(d.getAttribute("data-boot-coho")!=="over")d.setAttribute("data-boot-coho","over")};` +
     `const o=new MutationObserver(look);o.observe(r,{childList:true,subtree:true});look()}</script>`;
   return {
-    head: `${MARK.open}<style id="boot-coho-css">${css}</style><noscript><style>#boot-coho{display:none}</style></noscript>${MARK.close}`,
+    head: `${MARK.open}<style id="boot-coho-css">${css}</style><style>${old.css}${slow.css}</style><noscript><style>#boot-coho{display:none}</style></noscript>${MARK.close}`,
     body: `${MARK.open}<div id="boot-coho" aria-hidden="true"><div class="b"><div class="g"></div><div class="f0"></div></div></div>` +
-      `${watch}${MARK.close}`,
+      `${old.body}${watch}${slow.body}${MARK.close}`,
   };
 }
 
@@ -122,12 +164,21 @@ export function frame0Uri(t) {
 /**
  * (T910) The app's script after the first frame: a module script that adds it once a frame is up (at once in a hidden
  * tab). The SAME text as the water pages' (tools/seo/prerender.ts `afterPaint`; web-shell.test holds the two equal), so
- * a water page made from this index.html is the page it was.
+ * a water page made from this index.html is the page it was. (T1739) The two events are the water pages' checking sign's
+ * (tools/seo/stillSign.ts): on the home page the opening picture's line and its button (`slowStart`)
+ * use them. (T1928) A script that was lost is asked for again after 5, 15 and 45 seconds, then every minute, and as soon as the device is
+ * back online; the tag of a lost one is taken out first, so the app never runs twice.
  */
 export const afterPaint = (src) => `<script type="module">` +
-  `const g=()=>{if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";document.body.append(s)};` +
+  `const W=[5,15,45,60];let n=0,t;` +
+  `const g=()=>{clearTimeout(t);if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";` +
+  `s.onerror=()=>{s.remove();t=setTimeout(()=>dispatchEvent(new Event("cift:ask-app")),W[Math.min(n++,3)]*1e3);dispatchEvent(new Event("cift:no-app"))};document.body.append(s)};` +
+  `addEventListener("cift:ask-app",g);addEventListener("online",g);` +
   `document.visibilityState==="hidden"?g():requestAnimationFrame(()=>setTimeout(g))` +
   `</script>`;
+
+/** (T1928) A stylesheet that was lost is asked for again every 15 seconds: without it the map's own buttons have no shape. */
+export const CSS_AGAIN = `onerror="setTimeout(this.replaceWith.bind(this,this.cloneNode()),15e3)"`;
 
 /**
  * (T910) The export's head and script made not to hold the first paint: each stylesheet applied when in (its preload
@@ -137,7 +188,7 @@ export const afterPaint = (src) => `<script type="module">` +
 export function paintFirst(html) {
   const scripts = [...html.matchAll(/<script src="([^"]+)" defer><\/script>/g)];
   if (scripts.length > 1) throw new Error(`web-shell: the export's index.html has ${scripts.length} app scripts, expected one`);
-  let t = html.replace(/<link rel="stylesheet" href="([^"]+\.css)">/g, `<link rel="stylesheet" href="$1" media="print" onload="this.media='all'">`);
+  let t = html.replace(/<link rel="stylesheet" href="([^"]+\.css)">/g, `<link rel="stylesheet" href="$1" media="print" onload="this.media='all'" ${CSS_AGAIN}>`);
   if (scripts.length) {
     const [tag, src] = scripts[0];
     if (!/<\/head>/.test(t)) throw new Error("web-shell: the export's index.html has no </head>");
@@ -177,10 +228,10 @@ export function shellFonts(root) {
 /**
  * (T1252) THE WEB MAP'S GL WORKER, checked in the export: maplibre-gl 6 starts its worker from a file of its own, which
  * Metro copies into `public/maplibre-gl-<version>/` (apps/mobile/gl-worker.js) and the export carries at the site's root.
- * Refused: an export without it, or with files not the installed GL's byte for byte. Without them the map draws no tile.
+ * Refused: an export without it, or with files that are not the installed GL's as gl-worker.js writes them, byte for byte. Without them the map draws no tile.
  */
 export function shellGlWorker(root) {
-  const { glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js");
+  const { forOldBrowsers, glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js");
   // the GL the web map's package resolves (`packages/map` declares maplibre-gl)
   const pkg = createRequire(here("../packages/map/package.json")).resolve("maplibre-gl/package.json");
   const { version } = JSON.parse(readFileSync(pkg, "utf8"));
@@ -189,7 +240,7 @@ export function shellGlWorker(root) {
   for (const f of glWorkerFiles(dist)) {
     const got = join(root, dir, f);
     if (!existsSync(got)) throw new Error(`web-shell: the export has no ${dir}/${f}: the web map would draw no tile (apps/mobile/gl-worker.js runs when Metro starts)`);
-    if (!readFileSync(got).equals(readFileSync(join(dist, f)))) throw new Error(`web-shell: ${dir}/${f} is not maplibre-gl ${version}'s own: export again`);
+    if (readFileSync(got, "utf8") !== forOldBrowsers(f, readFileSync(join(dist, f), "utf8"))) throw new Error(`web-shell: ${dir}/${f} is not maplibre-gl ${version}'s own, as gl-worker.js writes it: export again`);
   }
   return `/${dir}/maplibre-gl-worker.mjs`;
 }
@@ -216,8 +267,8 @@ export function shellZstdWasm(root) {
  * 92). The owner's store words (app/store-listing/listing.json, `websiteHomeDescription`: the one source of the store words, T1072), under 155 characters as the site's pages are.
  * The water pages take it out: their own description is the page's (tools/seo `appDocument`).
  */
-export const HOME_DESCRIPTION = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../store-listing/listing.json", import.meta.url)), "utf8")).websiteHomeDescription;
+const LISTING = JSON.parse(readFileSync(fileURLToPath(new URL("../store-listing/listing.json", import.meta.url)), "utf8"));
+export const HOME_DESCRIPTION = LISTING.websiteHomeDescription;
 export const HOME_DESCRIPTION_TAG = `<meta name="description" content="${HOME_DESCRIPTION}">`;
 
 /**
@@ -228,11 +279,15 @@ export const HOME_DESCRIPTION_TAG = `<meta name="description" content="${HOME_DE
  */
 export const HOME_CANONICAL_TAG = `<link rel="canonical" href="https://canifishthis.ca/">`;
 
-/** The export's index.html with the home description and canonical after its title (a second run: the same page). */
+/** (T1812, owner 2026-12-23) THE HOME PAGE'S TITLE, from the same file: what the site is, then the app's name. The export's own
+ *  title is the app's name alone, and that name stays everywhere else. A water page has its own title, which starts with the water's name. */
+export const HOME_TITLE_TAG = `<title>${LISTING.websiteHomeTitle}</title>`;
+
+/** The export's index.html with the home title, and the description and canonical after it (a second run: the same page). */
 export function withHomeHead(html) {
-  if (!/<\/title>/.test(html)) throw new Error("web-shell: the export's index.html has no <title>");
+  if (!/<title>[^<]*<\/title>/.test(html)) throw new Error("web-shell: the export's index.html has no <title>");
   return html.replace(HOME_DESCRIPTION_TAG, "").replace(HOME_CANONICAL_TAG, "")
-    .replace(/<\/title>/, `</title>${HOME_DESCRIPTION_TAG}${HOME_CANONICAL_TAG}`);
+    .replace(/<title>[^<]*<\/title>/, `${HOME_TITLE_TAG}${HOME_DESCRIPTION_TAG}${HOME_CANONICAL_TAG}`);
 }
 
 /** Put the shell into a web export in place: frame 0 inlined, the paint first, the faces, GL's worker checked. (T1011's home link row was dropped, T1045: Google's hidden-links policy.) */

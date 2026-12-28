@@ -24,7 +24,7 @@ describe("readingCurrent", () => {
     expect(readingCurrent(AT, T + 72 * HOUR)).toBe(false);
   });
 
-  it("leaves a naive, missing or unreadable stamp unjudged, as the Python publisher does", () => {
+  it("leaves a naive, missing or unreadable stamp unjudged, as the feed's publisher does", () => {
     expect(readingCurrent("2026-11-08T04:40:00", T + 72 * HOUR)).toBe(true);
     expect(readingCurrent(null, T)).toBe(true);
     expect(readingCurrent("nope", T + 72 * HOUR)).toBe(true);

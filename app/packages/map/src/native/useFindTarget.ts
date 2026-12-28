@@ -27,7 +27,7 @@ export function useFindTarget(live: Live, p: {
    * reason to skip: a lake is all still water (`isTapTarget`).
    */
   live.findTarget.current = async () => {
-    const STILL_WATER = TAP_GROUPS.find((g) => g.as === "lake")!.layers;
+    const STILL_WATER = TAP_GROUPS.filter((g) => g.as === "lake").flatMap((g) => g.layers);
     const ids = new Set((lit.current ?? []).map(Number).filter(Number.isFinite));
     const { width: w, height: h } = live.size.current;
     if (!ids.size || !w || !h || !live.rendered.current) return;

@@ -5,6 +5,6 @@
 import type { Spot } from "./model";
 import type { BackupSync } from "./backupSync";
 
-export function syncBackupSet(_spots: readonly Spot[]): Promise<BackupSync | null> {
+export function syncBackupSet(_spots: readonly Spot[], _saved: () => Promise<readonly Spot[]>): Promise<BackupSync | null> {
   return Promise.resolve(null);
 }

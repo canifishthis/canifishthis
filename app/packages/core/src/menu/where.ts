@@ -23,7 +23,7 @@ export type Surface = "app" | "web";
 export const showsOn = (where: Where, surface: Surface): boolean => where === "both" || where === surface;
 
 /** the Data block's parts other than a source's own row */
-export type DataPart = "sync" | "inseason" | "updates";
+export type DataPart = "sync" | "inseason" | "updates" | "reload";
 export type SettingsRow = "mobileData" | "lowData" | "crash" | "colours" | "zoomButtons" | "units";
 export type HelpPart = "bell" | "offlineButton" | "walkthrough";
 /** (T1633) More's own blocks other than Data and Contact */
@@ -45,12 +45,14 @@ export const MORE_WHERE = {
     // reached from About, never a row of More's list
     changelog: "both",
   } satisfies Record<MenuPageKey | "settings", Where>,
-  /** the Data block: the refresh button, the Province's warning, what the update service says (the website draws no offline line: owner 2026-12-17, "Web shouldn't have offline stuff..") */
+  /** the Data block: the refresh button, the Province's warning, what the update service says, the website's reload line (the website draws no offline line: owner 2026-12-17, "Web shouldn't have offline stuff..") */
   data: {
     sync: "both",
     inseason: "both",
     // the update service (a release download, a failed source) runs on a phone only
     updates: "app",
+    // (T1465, T1413) this page's code is too old for the data: a browser fixes it by reloading (a phone's `updates` says "update the app")
+    reload: "web",
   } satisfies Record<DataPart, Where>,
   /** one row per source the app reads: every source is said on both (a browser reads them all too) */
   sources: {

@@ -9,7 +9,7 @@
   * a failed fetch keeps the last answers and counts `failures`; the region is `stale` (and the owner told, once) only
     when its last good read is older than STALE_AFTER_HOURS (T851); the in-run backoff waits 5, 15, 45 s; a page that
     does not parse holds the region;
-  * the golden the app's `withSalmonFeed` test reads is current.
+  * the golden the app's `withSalmonFeed` test reads is made here (`golden`); test_dfo_live_golden.py checks it is current.
 """
 from __future__ import annotations
 
@@ -401,12 +401,6 @@ def golden() -> dict:
                                    (["6"], None, 274), (["6"], "gnis:5", 1), ([], "gnis:4674", 274))]
     return {"release": payload, "sections": sections, "feed": feed, "expect": expect, "notes": notes,
             "closedFeed": closed_feed, "closedExpect": closed_expect}
-
-
-def test_the_apps_golden_is_current():
-    assert GOLDEN.read_text(encoding="utf-8") == golden_text(), \
-        "regenerate: python -c 'from pipeline.tests.test_dfo_live import golden_text, GOLDEN; GOLDEN.write_text(golden_text())'"
-
 
 
 def test_queue_puts_the_held_places_in_the_dfo_mode_queue(tmp_path, monkeypatch):
@@ -829,16 +823,16 @@ def test_t759_a_reworded_closed_area_is_closed_area_unbound(tmp_path):
     assert i["piece"].startswith("6:babine-lake#closed:") and i["piece"] in ix["locs"]
     assert i["piece"] not in base["locs"] and i["key"] == f"closed_area_unbound:{i['piece']}"
     assert sorted(set(base["locs"]) - set(ix["locs"])) != [] and len(set(base["locs"]) - set(ix["locs"])) == 1
-    assert any("a closed area no curated wording names" in t and "Pierre Ck." in t for t in s.sent)
+    assert any("a closed area no curated wording in use names" in t and "Pierre Ck." in t for t in s.sent)
     s2 = Sender()
     L.run(tmp_path / "a", fetcher=_pages({"6": page6.replace("<li>Pierre Creek</li>", "<li>Pierre Ck.</li>", 1)}),
           regions=["6"], now=AT, notify_url="http://n", sender=s2)
     assert not any("Pierre Ck." in t for t in s2.sent)          # told once
 
 
-def test_t759_a_region_not_read_carries_no_issues_and_says_why(tmp_path):
-    """A held page, a failed fetch, or a region not asked: no issues for it (none carried) — `issues.unread` says
-    why; the regions read this run list theirs."""
+def test_t759_a_region_held_or_failed_has_no_issues_and_says_why(tmp_path):
+    """A held page or a failed fetch: no issues for it (none carried) — `issues.unread` says why; the regions read this
+    run list theirs. (T1658) A region not asked keeps what the last feed said of it: its issues, or why it has none."""
     row = ('<tr><td>Quatse River</td><td>within signed boundaries at the hatchery fence</td><td>Coho</td>'
            '<td>Sep 1 to Oct 31</td><td>No fishing</td></tr>\n')
     html = (FIX / "region1-eng.html").read_text(encoding="utf-8")
@@ -851,8 +845,24 @@ def test_t759_a_region_not_read_carries_no_issues_and_says_why(tmp_path):
     assert held["regions"]["1"]["held"] and held["issues"]["unread"] == {"1": "held", "6": "stale"}
     assert not any(v["r"] in ("1", "6") for v in held["issues"]["waters"].values())
     one = L.run(tmp_path, fetcher=_pages(), regions=["2"], now=AT, notify_url="http://n", sender=Sender())["index"]
-    assert set(one["issues"]["unread"]) == {s for s in one["regions"] if s != "2"}
-    assert set(one["issues"]["unread"].values()) == {"not asked"}
+    assert one["issues"]["unread"] == {"1": "held", "6": "stale"}
+    assert one["issues"]["waters"] == held["issues"]["waters"] != {}
+
+
+def test_t1658_a_retry_of_one_region_keeps_the_other_regions_issues(tmp_path):
+    """The hourly retry asks only the region that failed: every other region keeps its issues in that feed. An index from
+    before issues has none to keep: the region is named, never read as one with nothing to say."""
+    first = L.run(tmp_path, fetcher=_pages({"6": OSError("down")}), now=AT, notify_url="http://n", sender=Sender())["index"]
+    assert first["issues"]["unread"] == {"6": "stale"}
+    whole = L.run(tmp_path, fetcher=_pages(), regions=["6"], now=AT, notify_url="http://n", sender=Sender())["index"]
+    assert whole["issues"]["unread"] == {}
+    assert {k: v for k, v in whole["issues"]["waters"].items() if v["r"] != "6"} == first["issues"]["waters"] != {}
+    p = tmp_path / "index.json"
+    old = json.loads(p.read_text(encoding="utf-8"))
+    del old["issues"]
+    p.write_text(json.dumps(old), encoding="utf-8")
+    one = L.run(tmp_path, fetcher=_pages(), regions=["6"], now=AT, notify_url="http://n", sender=Sender())["index"]
+    assert one["issues"]["unread"] == {s: "not asked" for s in one["regions"] if s != "6"}
 
 
 # ── the Campbell River "Maple Street to the cement block" closure, in each way DFO could reword it ──────────────────

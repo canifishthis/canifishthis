@@ -142,8 +142,8 @@ def _row_bound(doc: dict, p: dict, srows: set[str], w: dict | None = None) -> li
     steelhead row's OWN water is the book's too, where no rule of it may bind: the Kingcome's row
     prints none. Such a part is known by "regulations" and, flowing, carries
     `anadromous_rainbow` — `_book`.) On a LAKE (`w` not a stream) only the lake's OWN rows count
-    (user ruling 2026-10-06, `steelhead.LAKES_ONLY_BY_OWN_ROW`): the Atnarko's closure on Tenas
-    Lake does not make it steelhead water."""
+    (user ruling 2026-10-06, `steelhead.LAKES_ONLY_BY_OWN_ROW`): another row's closure
+    does not make a lake steelhead water."""
     R = doc["rules"]
     if not p["ruleset"]:
         return []
@@ -166,7 +166,7 @@ def steelhead_lake_problems(doc: dict) -> list[str]:
     rulings 2026-10-01, 2026-10-02). Big lake rainbow fall under the rainbow size quota, not the
     steelhead quota, so every provincial and zone steelhead rule binds streams — and the
     provincial set and the zone's wild release reach a lake only where its OWN row is a steelhead
-    row (Khartoum, Lois — not Tenas, 2026-10-06; never by the curated list, which binds no rule).
+    row (Khartoum, Lois, Tenas; never by the curated list, which binds no rule).
     Refused:
       - a lake part carrying a steelhead rule or stamp record (`is_steelhead_rule`,
         `is_steelhead_record`) — the wild release included — when no steelhead row binds it;

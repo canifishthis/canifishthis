@@ -155,7 +155,10 @@ class WriteThrough:
             got, err = {"rc": 1, "events": [], "files": []}, f"{type(ex).__name__}: {ex}"
         took = round(time.monotonic() - t0, 2)
         events = got.get("events") or []
-        whole = err or next((e["why"] for e in events if e.get("status") == "refused" and not e.get("marks")), None)
+        # a refusal that names no mark is its own domain's; one of no domain this run asked for (the marks' decisions
+        # conflict: "export") stopped the whole run, as a crash does
+        bare = {e.get("domain"): e["why"] for e in reversed(events) if e.get("status") == "refused" and not e.get("marks")}
+        whole = err or next((why for d, why in bare.items() if d not in domains), None)
         at = _now()
         # what became of each mark the run names (older marks too: a proposal still waiting on its side rebuild)
         for e in events:
@@ -169,8 +172,8 @@ class WriteThrough:
         shas = {e.get("domain"): e["sha"] for e in events if e.get("status") == "written" and e.get("sha")}
         for dom, keys in marked.items():
             for k in keys:
-                if whole:
-                    self.outcomes[k] = {"state": "refused", "why": whole, "domain": dom, "at": at}
+                if whole or (dom in bare and k not in named):
+                    self.outcomes[k] = {"state": "refused", "why": whole or bare[dom], "domain": dom, "at": at}
                 elif k not in named:                       # nothing to land, or landed by a file writer
                     self.outcomes[k] = {"state": "saved", "why": None, "domain": dom, "at": at,
                                         **({"sha": shas[dom]} if dom in shas else {})}
@@ -178,7 +181,7 @@ class WriteThrough:
         files = [AP._rel(Path(f)) for f in got.get("files") or ()]
         for dom in domains:
             mine = [e for e in refused if e.get("domain") == dom]
-            bad = whole or any(self.outcomes.get(k, {}).get("state") == "refused" for k in marked.get(dom, ()))
+            bad = whole or dom in bare or any(self.outcomes.get(k, {}).get("state") == "refused" for k in marked.get(dom, ()))
             self.domains[dom] = {"state": "refused" if bad else "done", "at": at, "took_s": took, "files": files,
                                  "why": whole or "; ".join(e["why"] for e in mine)[:2000] or None,
                                  "sha": shas.get(dom),

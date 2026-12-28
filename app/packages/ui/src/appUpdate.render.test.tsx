@@ -6,17 +6,18 @@
  * the Shell says so, never without a platform way (the web); the strong prompt every opening.
  * Mounted (jsdom) because it is a hook.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { environmentError, setFailureSink, wallIso } from "@app/core";
-import { useAppUpdate, type AppUpdateControl, type AppUpdatePort } from "./appUpdate";
+import { APP_UPDATE_WORDS, duringExternalFlow, EXTERNAL_FLOW_GRACE_MS, environmentError, setFailureSink, wallIso } from "@app/core";
+import { RESTART_LOOK_MS, useAppUpdate, type AppUpdateControl, type AppUpdateNews, type AppUpdatePort } from "./appUpdate";
+import { useDraft } from "./drafts";
 
 afterEach(cleanup);
 const mem = (t: string | null = null) => ({ read: () => t, write: (x: string) => { t = x; } });
 const today = wallIso(new Date());
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-function port(o: { check?: () => Promise<{ available: boolean; version: string | null }>;
+function port(o: { check?: () => Promise<{ available: boolean; version: string | null; resuming?: boolean }>;
                    start?: (x: { immediate: boolean }) => Promise<"downloading" | "opened" | "listing" | "none">;
                    installed?: string; channel?: AppUpdatePort["channel"] } = {}) {
   const calls = { check: 0, start: [] as boolean[] };
@@ -28,10 +29,10 @@ function port(o: { check?: () => Promise<{ available: boolean; version: string |
   return { p, calls };
 }
 
-function Probe({ p, store, offline = false, tooOld = false, resume = 0, held = false, bell = false, out }: {
-  p: AppUpdatePort | null; store: ReturnType<typeof mem>; offline?: boolean; tooOld?: boolean; resume?: number;
-  held?: boolean; bell?: boolean; out: { c?: AppUpdateControl | null } }) {
-  out.c = useAppUpdate(p, store, { offline, tooOld, resume, held, bell });
+function Probe({ p, store, offline = false, tooOld = false, needs = null, resume = 0, held = false, bell = false, onStarted, out }: {
+  p: AppUpdatePort | null; store: ReturnType<typeof mem>; offline?: boolean; tooOld?: boolean; needs?: string | null; resume?: number;
+  held?: boolean; bell?: boolean; onStarted?: () => void; out: { c?: AppUpdateControl | null } }) {
+  out.c = useAppUpdate(p, store, { offline, tooOld, needs, resume, held, bell, onStarted });
   return null;
 }
 
@@ -94,6 +95,32 @@ describe("useAppUpdate", () => {
       expect(out.c!.vm).toMatchObject({ text: "This phone has no Google Play to ask, so the app cannot check for a newer version.",
                                        failed: false, button: null });
       expect(got).toEqual([]);
+    } finally { undo(); }
+  });
+  it("(T1763) Play's own no to this phone (-10, -6) says nothing and is not reported; another Play error is", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      const says = (n: number, words: string) => new Error(`Failed to check for updates: ${n}: Install Error(${n}): ${words}`);
+      for (const e of [says(-10, "The app is not owned by any user on this device."), says(-6, "The download/install is not allowed, due to the current device state")]) {
+        const out: { c?: AppUpdateControl | null } = {};
+        const r = render(<Probe p={port({ check: () => Promise.reject(e) }).p} store={mem()} out={out} />);
+        await flush();
+        expect([out.c!.vm, got]).toEqual([null, []]);
+        r.unmount();
+      }
+      render(<Probe p={port({ check: () => Promise.reject(says(-100, "An internal error occurred.")) }).p} store={mem()} out={{}} />);
+      await flush();
+      expect(got).toHaveLength(1);
+      // the same no to the button: said, and not reported
+      const out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={port({ check: () => Promise.resolve({ available: true, version: null }),
+        start: () => Promise.reject(says(-6, "The download/install is not allowed, due to the current device state")) }).p} store={mem()} out={out} />);
+      await flush();
+      act(() => out.c!.update());
+      await flush();
+      expect(out.c!.vm).toMatchObject({ said: "The update could not start.", failed: true });
+      expect(got).toHaveLength(1);
     } finally { undo(); }
   });
   it("the strong prompt: Update starts the immediate flow; a failed start is said and reported", async () => {
@@ -282,6 +309,47 @@ describe("(T888) the popup on opening", () => {
     await flush();
     expect(out.c!.popup).toMatchObject({ key: "needed", title: "New data needs the latest app", button: { label: "Update", immediate: true } });
   });
+  it("(T1175) a kept 'current' from version X, now running Y: never 'not available for your phone yet' before the fresh check", async () => {
+    const kept = JSON.stringify({ day: today, available: false, version: null, notes: null, popped: null, installed: "0.8.1" });
+    const waiting = (installed: string) => port({ installed, check: () => new Promise(() => {}) }).p;
+    const out: { c?: AppUpdateControl | null } = {};
+    render(<Probe p={waiting("0.8.2")} store={mem(kept)} tooOld needs="0.8.3" out={out} />);
+    await flush();
+    expect([out.c!.vm?.text, out.c!.popup]).toEqual(["New data needs a newer app.", null]);
+    cleanup();
+    // a failed first start: the way to update comes after the first render, and the old answer is still dropped
+    const store = mem(kept), late = waiting("0.8.2");
+    const r = render(<Probe p={null} store={store} out={out} />);
+    r.rerender(<Probe p={late} store={store} tooOld needs="0.8.3" out={out} />);
+    expect(out.c!.vm?.text).toBe("New data needs a newer app.");
+    cleanup();
+    // the same file on the version that asked is shown at once
+    render(<Probe p={waiting("0.8.1")} store={mem(kept)} tooOld needs="0.8.3" out={out} />);
+    expect(out.c!.vm?.text).toBe("New data needs a newer app. It is not available for your phone yet.");
+  });
+  it("(T1175) Update waits for the store build that reads the data; Not now before it does not hide it", async () => {
+    let version = "0.8.2";
+    const { p } = port({ installed: "0.8.1", check: () => Promise.resolve({ available: true, version }) });
+    const out: { c?: AppUpdateControl | null } = {}, store = mem();
+    const r = render(<Probe p={p} store={store} tooOld needs="0.8.3" out={out} />);
+    await flush();
+    expect(out.c!.popup).toMatchObject({ key: "needed-wait", button: null, whatsNew: null });
+    act(() => out.c!.dismiss());
+    version = "0.8.3";
+    r.rerender(<Probe p={p} store={store} tooOld needs="0.8.3" resume={1} out={out} />);
+    await flush();
+    expect(out.c!.popup).toMatchObject({ key: "needed", button: { label: "Update", immediate: true } });
+  });
+  it("(T1175) an interrupted update keeps its button, now and from the kept answer on the next opening", async () => {
+    const store = mem(), out: { c?: AppUpdateControl | null } = {};
+    render(<Probe p={port({ check: () => Promise.resolve({ available: true, version: null, resuming: true }) }).p}
+                  store={store} tooOld needs="0.8.3" out={out} />);
+    await flush();
+    expect(out.c!.vm?.button).toEqual({ label: "Update", immediate: true });
+    cleanup();
+    render(<Probe p={port({ check: () => new Promise(() => {}) }).p} store={store} tooOld needs="0.8.3" out={out} />);
+    expect(out.c!.vm?.button).toEqual({ label: "Update", immediate: true });
+  });
   it("(T1073) the staging APK's failed check is still said and reported; a store's is not said", async () => {
     const got: unknown[] = [];
     const undo = setFailureSink((e) => got.push(e));
@@ -317,5 +385,137 @@ describe("(T888) the popup on opening", () => {
     expect(out.c!.popup).toBeNull();
     expect(out.c!.vm).toMatchObject({ counts: true, text: "Version 0.8.2 of the app is available." });
     expect(JSON.parse(store.read()!).popped).toBeNull();
+  });
+});
+
+describe("(T2046) the popup's Update says what comes next, once the popup has gone", () => {
+  afterEach(cleanup);
+  const pressed = async (press: (c: AppUpdateControl) => void, answer: "downloading" | "opened") => {
+    const onStarted = vi.fn(), out: { c?: AppUpdateControl | null } = {};
+    const p: AppUpdatePort = { channel: "play", installed: "0.5.0", check: async () => ({ available: true, version: "0.6.0" }), start: async () => answer };
+    render(<Probe p={p} store={mem()} onStarted={onStarted} out={out} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    await act(async () => { press(out.c!); await new Promise((r) => setTimeout(r, 0)); });
+    const got = [out.c!.popup === null, onStarted.mock.calls.length];
+    cleanup();
+    return got;
+  };
+  it("a download from the popup; not a store page, and not the bell's own button, which says it under itself", async () => {
+    expect([await pressed((c) => c.popupUpdate(), "downloading"), await pressed((c) => c.popupUpdate(), "opened"),
+            await pressed((c) => c.update(), "downloading")]).toEqual([[true, 1], [true, 0], [false, 0]]);
+  });
+});
+
+describe("(T1765) what Play tells after the button", () => {
+  // each test an hour after the one before: a phone's own flow is over for the next (`EXTERNAL_FLOW_GRACE_MS`)
+  let clock = Date.now();
+  beforeEach(() => { vi.useFakeTimers({ now: clock += 3_600_000 }); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  /** the Play port with a store that a test speaks for; `finished` counts the restarts */
+  function followed(o: { finish?: () => Promise<void> } = {}) {
+    let tell: ((n: AppUpdateNews) => void) | null = null;
+    const n = { finished: 0 };
+    const p: AppUpdatePort = {
+      channel: "play", installed: "0.5.0",
+      check: () => Promise.resolve({ available: true, version: "0.6.0" }),
+      start: () => Promise.resolve("downloading"),
+      follow: (on) => { tell = on; return () => { tell = null; }; },
+      finish: () => { n.finished++; return o.finish ? o.finish() : Promise.resolve(); },
+    };
+    return { p, n, tell: (x: AppUpdateNews) => act(() => { tell?.(x); }), heard: () => tell !== null };
+  }
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  function Writing({ on }: { on: boolean }) { useDraft(on); return null; }
+
+  it("'No thanks' on Google's screen, or a failed download: the Update button comes back, and nothing is said to download", async () => {
+    const f = followed(), store = mem(), out: { c?: AppUpdateControl | null } = {};
+    const r = render(<Probe p={f.p} store={store} out={out} />);
+    await pass(0);
+    act(() => out.c!.update());
+    await pass(0);
+    expect([out.c!.vm!.said, out.c!.vm!.button]).toEqual([APP_UPDATE_WORDS.downloading, null]);
+    f.tell("stopped");
+    expect([out.c!.vm!.said, out.c!.vm!.button?.label, f.n.finished]).toEqual([null, "Update", 0]);
+    r.unmount();
+    expect(f.heard()).toBe(false);
+  });
+
+  it("downloaded while nothing is being written: installed at once, one time", async () => {
+    const f = followed();
+    render(<Probe p={f.p} store={mem()} out={{}} />);
+    await pass(0);
+    f.tell("downloaded");
+    expect(f.n.finished).toBe(1);
+    await pass(10 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(1);
+  });
+
+  it("downloaded while a visit is typed: waits for as long as that takes, then a moment more for the save", async () => {
+    const f = followed();
+    const page = (on: boolean) => <><Probe p={f.p} store={store} out={out} /><Writing on={on} /></>;
+    const store = mem(), out = {};
+    const r = render(page(true));
+    await pass(0);
+    f.tell("downloaded");
+    await pass(600 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(0);
+    r.rerender(page(false));
+    await pass(RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(0);
+    await pass(2 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(1);
+  });
+
+  it("nor from under one of the phone's own flows (the camera, a permission)", async () => {
+    const f = followed();
+    render(<Probe p={f.p} store={mem()} out={{}} />);
+    await pass(0);
+    let end = () => {};
+    const flow = duringExternalFlow(() => new Promise<void>((res) => { end = res; }));
+    f.tell("downloaded");
+    await pass(60 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(0);
+    end(); await flow;
+    await pass(EXTERNAL_FLOW_GRACE_MS + 4 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(1);
+  });
+
+  it("Play took the install and the app still stands: the button is back, not 'Downloading' for good", async () => {
+    const f = followed(), out: { c?: AppUpdateControl | null } = {};
+    render(<Probe p={f.p} store={mem()} out={out} />);
+    await pass(0);
+    act(() => out.c!.update());
+    await pass(0);
+    f.tell("downloaded");
+    await pass(0);
+    expect([out.c!.vm!.said, out.c!.vm!.button?.label, f.n.finished]).toEqual([null, "Update", 1]);
+  });
+
+  it("an install Play refuses now (a low battery) is said, and is no error report", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      const f = followed({ finish: () => Promise.reject(new Error("-6: Install Error(-6): not allowed")) });
+      const out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={f.p} store={mem()} out={out} />);
+      await pass(0);
+      f.tell("downloaded");
+      await pass(0);
+      expect([out.c!.vm!.said, got.length]).toEqual([APP_UPDATE_WORDS.startFailed, 0]);
+    } finally { undo(); }
+  });
+
+  it("an install that fails is said and reported, and the button is back", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      const f = followed({ finish: () => Promise.reject(new Error("no")) }), out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={f.p} store={mem()} out={out} />);
+      await pass(0);
+      f.tell("downloaded");
+      await pass(5 * RESTART_LOOK_MS);
+      expect([out.c!.vm!.said, out.c!.vm!.button?.label, got.length, f.n.finished]).toEqual([APP_UPDATE_WORDS.startFailed, "Update", 1, 1]);
+    } finally { undo(); }
   });
 });

@@ -23,6 +23,7 @@ import { TEST_TROUT_SOURCES } from "./testing/sources";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
 const keepOf = (f: unknown) => (f as RegsPage).keep as KeepVM;
 const TEST_ID = { strip: "keep-strip", inherited: "keep-inherited", banner: "keep-banner", otherFish: "keep-otherfish",
   possession: "keep-possession", whereNot: "keep-wherenot", outside: "keep-outside", trout: "keep-trout" } as const;
@@ -46,6 +47,21 @@ describe("<KeepTab> over the frozen pages", () => {
     expect(screen.getByTestId("keep-possession").textContent).toBe("Possession2 days’ quota");
   });
 
+  it("(T1722) an area's own rules stand right under the season bar, above the fish, once", () => {
+    const base = keepOf(vedder1010), at = base.caveats.length;
+    const keep: KeepVM = { ...base, order: [...base.order, { caveat: at }], caveats: [...base.caveats, {
+      kind: "place", hot: false, title: "Rules in Widgeon Valley National Wildlife Area", calm: null, later: null,
+      items: [{ what: [{ t: "text", s: "No angling (from shore)" }], where: null, rule: null, fish: null, book: [{ t: "web", s: "gazette.gc.ca", url: "https://gazette.gc.ca/x" }] }] }] };
+    expect(mount(keep).drawn).toEqual(["keep-strip", "keep-caveat", "keep-trout", "keep-otherfish", "keep-possession", "keep-wherenot"]);
+    expect(screen.getByTestId("keep-caveat").textContent).toBe("Rules in Widgeon Valley National Wildlife AreaNo angling (from shore)gazette.gc.ca ↗");
+    // its bar is the green of the area's tag and of the map (owner 2026-12-22); without `land` it is the colour of any rule of one place
+    const bar = () => (screen.getByTestId("keep-caveat") as HTMLElement).style.borderLeftColor;
+    const plain = bar();
+    cleanup();
+    mount({ ...keep, caveats: keep.caveats.map((c, i) => (i === at ? { ...c, land: "park" as const } : c)) });
+    expect([plain, bar()]).toEqual([rgb(LIGHT.restricted), rgb(LIGHT.park)]);
+  });
+
   it("(T1418) the possession value beside its label up to 1.3x; past it under the label, at the right (\"Possessio\" / \"n\" at 2x)", () => {
     const at = (scale: number) => {
       vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
@@ -56,6 +72,25 @@ describe("<KeepTab> over the frozen pages", () => {
       return out;
     };
     expect([at(1), at(1.3), at(2)]).toEqual([["row", "-"], ["row", "-"], ["column", "right"]]);
+  });
+
+  it("(T1946) in a window as narrow as a phone's at 200 % page zoom: the picture gives way, the possession value goes under its label", () => {
+    const at = (width: number) => {
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+      fireEvent(window, new Event("resize"));
+      mount(keepOf(vedder1010));
+      const line = screen.getByTestId("keep-possession-line") as HTMLElement;
+      const pictures = [...new Set([...document.querySelectorAll<HTMLElement>("[data-testid='species-rows'] [data-testid^='pic:']")].map((e) => e.style.width))];
+      const out = [line.style.flexDirection || "column", pictures];
+      cleanup();
+      return out;
+    };
+    try {
+      expect([at(195), at(320), at(390)]).toEqual([["column", ["44px"]], ["row", ["64px"]], ["row", ["64px"]]]);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+      fireEvent(window, new Event("resize"));
+    }
   });
 
   it("vedder_1010 (rows 32): the white sturgeon row's stored stamp drawn under it, its document a link to the Licence tab", () => {
@@ -387,8 +422,8 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     tab(withTrout());
     const press = within(screen.getByTestId("glance:trout")).getByRole("button");
     expect([press.getAttribute("aria-label"), press.getAttribute("aria-expanded"), hitArea(press.getAttribute("data-hitslop")!)!.h >= 44])
-      .toEqual(["Trout and char 2 a day", "false", true]);   // (T907) no tag on the row
-    expect(press.textContent).toBe("Trout and char2 a day");
+      .toEqual(["Trout and char 2 a day, hatchery\u00a0only", "false", true]);   // (T907) no tag on the row
+    expect(press.textContent).toBe("Trout and char2 a day, hatchery\u00a0only");
     fireEvent.click(press);
     expect(press.getAttribute("aria-expanded")).toBe("true");
     expect(within(screen.getByTestId("glance-body:trout")).getByTestId("keep-trout")).toBeTruthy();
@@ -397,7 +432,7 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     // a fold's date (the Elk in winter) is a visible word, so in the name too
     tab(withTrout("elk-nov15"));
     const elk = within(screen.getByTestId("glance:trout")).getByRole("button");
-    expect(elk.getAttribute("aria-label")).toBe("Trout and char Release until Mar 31, then closed to all fishing");
+    expect(elk.getAttribute("aria-label")).toBe("Trout and char release the fish until Mar 31, then closed to all fishing");
     expect(within(elk).getByTestId("glance-date").textContent).toBe("until Mar 31, then closed to all fishing");
     const s = within(screen.getByTestId("glance:salmon")).getByRole("button");
     expect([s.getAttribute("aria-label"), s.getAttribute("aria-expanded")]).toEqual(["Salmon closed", "false"]);   // (T907) no tag on the row
@@ -407,7 +442,7 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
     tab(withTrout());
     const press = within(screen.getByTestId("glance:trout")).getByRole("button");
-    expect(within(press).getByTestId("glance-value").parentElement!.textContent).toBe("Trout and char2 a day");   // the name's column
+    expect(within(press).getByTestId("glance-value").parentElement!.textContent).toBe("Trout and char2 a day, hatchery\u00a0only");   // the name's column
     expect(press.lastElementChild!.getAttribute("data-testid")).toBe("row-end");          // (T907) the one end slot …
     expect(within(press.lastElementChild as HTMLElement).getByTestId("glance-arrow")).toBeTruthy();   // … holding the arrow
   });

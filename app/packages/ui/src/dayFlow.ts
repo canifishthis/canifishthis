@@ -8,7 +8,7 @@
  * itself the moment the device says it is back online.
  */
 import { useEffect, useState } from "react";
-import { DAY_FLOW_WORDS, dayFlowAskable, dayFlowLine, dayFlowStation, readingIsTheDays, type DayFlowAnswer,
+import { DAY_FLOW_WORDS, dayFlowAskable, dayFlowLine, dayFlowOf, dayFlowStation, readingIsTheDays, type DayFlowAnswer,
          type VisitSpot } from "@app/data/spots";
 import { isEnvironment, reportFailure } from "@app/core";
 import type { Connectivity } from "./imagery";
@@ -37,12 +37,15 @@ export function dayFlowView(spot: VisitSpot, phase: Phase): DayFlowView | null {
   const askable = dayFlowAskable(spot);
   return {
     heading: DAY_FLOW_WORDS.heading,
-    line: dayFlowLine(spot.dayFlow),
+    line: dayFlowLine(dayFlowOf(spot)),
     action: askable ? { label: DAY_FLOW_WORDS.action, busy: phase === "asking" } : null,
     status: STATUS[phase],
     error: phase === "failed" ? DAY_FLOW_WORDS.failed : null,
   };
 }
+
+/** Which visit of which spot. */
+const visitKey = (s: VisitSpot): string => `${s.id}/${s.visitId}`;
 
 /**
  * The block for one open spot, with its action. `ask` fills and saves the spot, resolving to what it learned (null:
@@ -50,11 +53,21 @@ export function dayFlowView(spot: VisitSpot, phase: Phase): DayFlowView | null {
  */
 export function useDayFlow(spot: VisitSpot | null, ask?: (spot: VisitSpot) => Promise<DayFlowAnswer | null>,
                            connectivity?: Connectivity): { view: DayFlowView | null; onAsk: (() => void) | null } {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const id = spot?.id ?? null;
-  useEffect(() => { setPhase("idle"); }, [id]);
+  // (T1701) what was asked for one visit is said on that visit alone: kept with whose it is, and read only by it
+  const [state, setState] = useState<{ of: string | null; phase: Phase }>({ of: null, phase: "idle" });
+  const id = spot ? visitKey(spot) : null;
+  const phase: Phase = state.of === id ? state.phase : "idle";
+  useEffect(() => { setState({ of: null, phase: "idle" }); }, [id]);
   const go = async (s: VisitSpot) => {
     if (!ask) return;
+    const of = visitKey(s);
+    // the ask itself takes the line; an answer that ends later writes only while it is still this visit's
+    let begun = false;
+    const setPhase = (p: Phase) => {
+      const first = !begun;
+      begun = true;
+      setState((was) => (!first && was.of !== of ? was : { of, phase: p }));
+    };
     if (connectivity?.watches && !connectivity.online()) { setPhase("offline"); return; }
     setPhase("asking");
     try {

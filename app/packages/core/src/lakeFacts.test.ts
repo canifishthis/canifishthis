@@ -96,5 +96,8 @@ describe("(T1297) a lake's chart facts: the deepest charted line in the reader's
   });
   it("area words", () => {
     expect(areaWords(1234.4)).toBe("1,234 ha · 3,050 acres");
+    // (T1686) small lakes, one decimal; the smallest; and a whole number as before
+    expect([1.4, 0.6, 9.9, 0.1, 0.04, 3, 10].map(areaWords)).toEqual(["1.4 ha · 3.5 acres", "0.6 ha · 1.5 acres", "9.9 ha · 24.5 acres",
+      "0.1 ha · 0.2 acres", "under 0.1 ha · under 0.25 acres", "3 ha · 7 acres", "10 ha · 25 acres"]);
   });
 });

@@ -413,7 +413,7 @@ def test_the_atlas_stage_cuts_and_records_by_the_coast_rule(tmp_path, monkeypatc
     idx = {f.fid: (f.down_m, f.up_m, f.stream_order, f.stream_magnitude) for f in fids}
     patch_stage(monkeypatch, box(-500, -500, 100, 500))
     b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), fwa=SimpleNamespace(tree="unused source tree"), graph=g, geoms=geoms,
-                        fid_index=idx, applied_splits=[], fids=fids, chains=build_blk_chains(fids, {}), bbox=None,
+                        fid_index=idx, applied_splits=[], missed_splits=[], fids=fids, chains=build_blk_chains(fids, {}), bbox=None,
                         tidal_limits=[], tidal_ids={}, tick=lambda label: None)
     B.cut_shores(b)
     assert [p.split_id for p in b.applied_splits] == ["shore:X:100"] and b.coast_ok_cuts == {"X": 100.0}
@@ -438,7 +438,7 @@ def test_the_stage_reads_the_edge_on_the_graphs_own_line_never_the_merged_chain(
     patch_stage(monkeypatch, box(-500, -500, 100, 500))
     bad = [SimpleNamespace(**{**vars(c), "geometry": LS([(400, 400), (900, 900)])}) for c in build_blk_chains(fids, {})]
     b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), fwa=SimpleNamespace(tree="unused source tree"), graph=g, geoms=geoms,
-                        fid_index=idx, applied_splits=[], fids=fids, chains=bad, bbox=None,
+                        fid_index=idx, applied_splits=[], missed_splits=[], fids=fids, chains=bad, bbox=None,
                         tidal_limits=[], tidal_ids={}, tick=lambda label: None)
     B.cut_shores(b)
     assert [p.split_id for p in b.applied_splits] == ["shore:X:100"]
@@ -461,7 +461,7 @@ def _distributary_stage(tmp_path, monkeypatch):
     idx = {f.fid: (f.down_m, f.up_m, f.stream_order, f.stream_magnitude) for f in fids}
     patch_stage(monkeypatch, box(-500, -500, 0, 500))
     b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), fwa=SimpleNamespace(tree="unused source tree"),
-                        graph=g, geoms=geoms, fid_index=idx, applied_splits=[], fids=fids,
+                        graph=g, geoms=geoms, fid_index=idx, applied_splits=[], missed_splits=[], fids=fids,
                         chains=build_blk_chains(fids, {}), bbox=None, tidal_limits=[], tidal_ids={},
                         tick=lambda label: None)
     B.cut_shores(b)

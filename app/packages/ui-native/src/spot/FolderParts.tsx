@@ -8,7 +8,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "rea
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { SPOT_FOLDER_WORDS as W } from "@app/core";
-import { useBackLayer, type FolderRow, type MoveInChoice } from "@app/ui";
+import { useBackLayer, useDraft, type FolderRow, type MoveInChoice } from "@app/ui";
 import { ErrorState } from "../ErrorState";
 import { Button } from "../Button";
 import { Icon } from "../icons";
@@ -49,6 +49,7 @@ export function FolderNameForm({ palette, initial, onSave, onCancel }: {
   const [name, setName] = useState(initial ?? "");
   const [refused, setRefused] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  useDraft(name !== (initial ?? ""));   // (T1765) no restart onto an update over a typed name
   // one save at a time: a second tap while the first is writing does nothing
   const save = async () => {
     if (saving) return;

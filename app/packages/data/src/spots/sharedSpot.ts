@@ -7,7 +7,7 @@
  * (never faked), and their week before is absent, so the refresh the app already runs fills the weather and the week from history;
  * what it cannot know stays null. No photos, no folder: the link has none.
  */
-import { now as clockNow, type SharedSpot } from "@app/core";
+import { now as clockNow, sharedName, type SharedSpot } from "@app/core";
 import { isItemId } from "../itemId";
 import type { Spot, Visit } from "./model";
 
@@ -26,8 +26,9 @@ export function spotFromSharedLink(s: SharedSpot, now: number = clockNow(), id: 
   };
 }
 
-/** A saved spot with the same name at the same place (about 30 m): importing the link again would make a twin. */
+/** A saved spot with the same name at the same place (about 30 m): importing the link again would make a twin. (T1838) The names are compared as
+ *  a link carries them (`sharedName`): a long name is cut there, and an emoji made of several loses its joiners. */
 export function hasSameSpot(saved: readonly Pick<Spot, "title" | "lat" | "lon">[], s: Pick<SharedSpot, "name" | "lat" | "lon">): boolean {
   const near = (a: number, b: number) => Math.abs(a - b) < 0.0003;
-  return saved.some((x) => x.title.trim().toLowerCase() === s.name.trim().toLowerCase() && near(x.lat, s.lat) && near(x.lon, s.lon));
+  return saved.some((x) => sharedName(x.title).toLowerCase() === sharedName(s.name).toLowerCase() && near(x.lat, s.lat) && near(x.lon, s.lon));
 }

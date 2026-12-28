@@ -10,7 +10,7 @@ const retry = async (d, f) => { for (let t = 1; ; t++) { try { return f(); } cat
 const ROW = process.env.FB_ROW ?? 'Kokanee.*';
 
 export const factsBIos = {
-  id: 'facts-b-ios', inAll: false, title: `the Facts tab's map key and a fish row's species sheet (${LAKE}) on the iPhone (T1555, T1557)`,
+  id: 'facts-b-ios', inAll: false, title: `the Facts tab's map key and what a fish row shows (${LAKE}) on the iPhone (T1555, T1557)`,
   async run(ctx) {
     const d = ctx.device;
     const shot = (n) => d.screenshot(path.join(ctx.dir, `fb-ios-${n}.png`));
@@ -36,7 +36,7 @@ export const factsBIos = {
     await ctx.step('T1557: a fish row opens the sheet; Done returns to Facts', async () => {
       ctx.flow('scroll-low'); ctx.flow('scroll-to-id', { ID: `info-fish-${FISH}` });
       ctx.flow('tap-id', { ID: `info-fish-${FISH}` }); await d.sleep(2500); shot('fish');
-      ctx.flow('tap-point', { POINT: '91%,27%' }); await d.sleep(1500); shot('done');   // the sheet's Done, by point (a text tap left the app for the home screen)
+      ctx.flow('tap-point', { POINT: '91%,27%' }); await d.sleep(1500); shot('done');   // the sheet's Done, by point (a text tap left the app for the home screen); T1784 took the sheet's tabs away: look at `done`, and move the point if the sheet still stands
     });
     await ctx.step('T1557: the same fish from Rules', async () => {
       ctx.flow('tap-id', { ID: 'water-view-regs' }); await d.sleep(4000);

@@ -5,7 +5,7 @@
  * with this test's own section numbers.
  */
 import { describe, expect, it } from "vitest";
-import { mainStem, reachDraw, reachTile, reachWords, SNAP_M, stemPoint, type StemSection } from "./infoReach";
+import { mainStem, reachDraw, reachTile, reachWords, runsDoubt, SNAP_M, stemPoint, type StemSection } from "./infoReach";
 import type { ReachRow } from "./waterFacts.generated";
 
 const reach = (o: Partial<ReachRow>): ReachRow => ({ salmon: null, salmon_km: null, salmon_dam_below: null, steelhead: null,
@@ -42,6 +42,12 @@ describe("the sea-run tile (R3)", () => {
     expect(t(reach({ steelhead: "lower", steelhead_km: 1375.2 }))).toEqual(["Steelhead go up", "Up to 1,375.2 km", "steelhead (no estimate for salmon)", true]);
     expect(t(reach({ salmon: "whole" }))).toEqual(["Salmon go up", "Whole river", "salmon (no estimate for steelhead)", true]);
     expect(t(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }))).toEqual(["Steelhead go up", "Whole river", "salmon reach only the lower part", true]);
+    // (T1688) falls at the mouth: never "Up to 0 km", the fish cannot swim up (owner 2026-12-22)
+    expect(t(reach({ salmon: "lower", salmon_km: 0, steelhead: "lower", steelhead_km: 0 }))).toEqual(["Salmon go up", "Cannot swim up", "salmon and steelhead", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: 0, steelhead: "lower", steelhead_km: 2.8 }))).toEqual(["Steelhead go up", "Up to 2.8 km", "salmon cannot swim up", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: 0, steelhead: "none" }))).toEqual(["Salmon go up", "Cannot swim up", "salmon and steelhead", true]);
+    expect(reachWords(reach({ salmon: "lower", salmon_km: 0, steelhead: "lower", steelhead_km: 0.1 }), "river")!.rows)
+      .toEqual([{ fish: "Salmon", value: "Cannot swim up" }, { fish: "Steelhead", value: "Up to 0.1 km" }]);
     expect(reachTile(reach({}), "river")).toBeNull();
     expect(reachTile(null, "river")).toBeNull();
   });
@@ -163,5 +169,27 @@ describe("drawing the reach (R3)", () => {
     expect(reachDraw(reach({}), stem)).toBeNull();
     expect(reachDraw(reach({ salmon: "none", steelhead: "none" }), stem)).toBeNull();
     expect(reachDraw(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }), stem)).toBeNull();
+  });
+});
+
+describe("the runs the fish map speaks against (T1849)", () => {
+  const fish = (...codes: (string | null)[]) => codes.map((code) => ({ code }));
+  const NONE = reach({ salmon: "none", steelhead: "none" });
+
+  it("both, one alone, in the water's own noun", () => {
+    expect(runsDoubt(NONE, fish("CO", "ST"), "creek")).toEqual({
+      brief: "Not sure: salmon and steelhead may not get up this creek.",
+      why: "The app's fish map says that salmon and steelhead cannot swim up this creek. The runs below can be for a bigger area, or from old counts." });
+    expect(runsDoubt(NONE, fish("ST"), "river")!.brief).toBe("Not sure: steelhead may not get up this river.");
+    expect(runsDoubt(reach({ salmon: "none", steelhead: "whole" }), fish("CH", "ST"), "creek")!.brief).toBe("Not sure: salmon may not get up this creek.");
+  });
+
+  it("no doubt: a fish that gets up, a fish with no run here, no answer, no runs", () => {
+    expect(runsDoubt(reach({ salmon: "none", steelhead: "whole" }), fish("ST"), "creek")).toBeNull();
+    expect(runsDoubt(ENGLISHMAN, fish("CO", "ST"), "river")).toBeNull();
+    expect(runsDoubt(reach({}), fish("CO"), "river")).toBeNull();
+    expect(runsDoubt(null, fish("CO"), "river")).toBeNull();
+    expect(runsDoubt(NONE, fish(null), "creek")).toBeNull();
+    expect(runsDoubt(NONE, [], "creek")).toBeNull();
   });
 });

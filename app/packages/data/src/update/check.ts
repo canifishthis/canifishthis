@@ -9,6 +9,7 @@
  * validator is ours, sent by hand, and a 304 reaches this code (the Fetch standard hands a 304 to the caller whenever
  * the request carries its own conditional header).
  */
+import { bodyWithin } from "../net/timeout";
 import { sha256Hex } from "../sha256";
 
 /** What was last seen of an object: its ETag (the origin's validator) and the sha256 of its bytes. */
@@ -23,7 +24,7 @@ export type Checked =
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function checkObject(url: string, seen: Seen | null, fetchImpl: typeof fetch = fetch,
-                                  signal?: AbortSignal): Promise<Checked> {
+                                  signal?: AbortSignal, bodyMs?: number): Promise<Checked> {
   let res: Response;
   try {
     // sent STRONG: the edge gzips and weakens the R2 ETag (`W/"…"`), and the data worker compares strong validators
@@ -37,9 +38,9 @@ export async function checkObject(url: string, seen: Seen | null, fetchImpl: typ
   if (!res.ok) return { kind: "failed", error: `${url}: HTTP ${res.status}`, offline: false, status: res.status };
   let bytes: Uint8Array;
   try {
-    bytes = new Uint8Array(await res.arrayBuffer());
+    bytes = await bodyWithin(res, bodyMs);
   } catch (e) {
-    // the connection dropped mid-body: nothing half-read is ever kept
+    // the connection dropped mid-body, or (T1692) it stalled there: nothing half-read is ever kept
     return { kind: "failed", error: `${url}: ${said(e)}`, offline: true, status: res.status };
   }
   const etag = res.headers.get("ETag");

@@ -45,10 +45,16 @@ export const SHARE_WORDS = {
   copied: "Link copied",
   /** the share sheet or the clipboard failed (not a dismissed sheet: that says nothing) */
   failed: "This link could not be shared. Try again.",
-  /** (T624) a water with no page of its own was shared as the map's link: said beside "Link copied" or alone */
+  /** (T624) a water with no page of its own was shared as the map's link: said beside "Link copied" or alone. (T1925) Only when the
+   *  site's own list was read and does not name the water: never because the list did not come */
   noPage: "This water has no page of its own, so the link opens it on the map.",
   /** a page with no address of its own to send (an unnamed reach in a release that cannot place it) */
   none: "This page has no link to share.",
+} as const;
+
+/** (T1925, owner 2026-12-25) A shared link the phone app could not open (the site did not say which water it names); its button is `NET_WORDS.part.retry`. */
+export const LINK_OPEN_WORDS = {
+  failed: "The app could not open this link",
 } as const;
 
 /** (T530) The words of the Share on a Conditions gauge card; the sheet's title and the "Link copied"/failure words are the water's. */

@@ -36,7 +36,10 @@ describe("the map key (T300)", () => {
     for (const w of ["Closed", MAP_KEY.status.own, MAP_KEY.status.base, MAP_KEY.status.no_access, MAP_KEY.gear.fly, MAP_KEY.gear.bait, MAP_KEY.notFishing])
       expect(t).toContain(w);
     expect(t).not.toContain("regulations");
-    expect(t.length).toBeLessThan(90);
+    // (T1822) the land's own group stands under the waters' rows, each area in a few words too
+    const land = screen.getByTestId("legend-land").textContent!;
+    expect(land).toBe("LandParkIndigenous landNo entry or no fishingPermission needed");
+    expect(t.replace(land, "").length).toBeLessThan(90);
   });
   it("lists the fish obstacles' marks, one icon and a word each, only while that layer is on", () => {
     expect(legend(false).querySelector('[data-testid="legend-obstacles"]')).toBeNull();
@@ -49,15 +52,23 @@ describe("the map key (T300)", () => {
 
 describe("the Runs map's key (T300, T1401)", () => {
   it("is the four states in the key card, each a line swatch and its plain label, named aloud", () => {
-    render(<RunsKeyGroups theme="light" palette={LIGHT} />);
+    render(<RunsKeyGroups theme="light" palette={LIGHT} today />);
     const key = screen.getByTestId("runs-key-card");
-    expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join(""));
+    expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join("") + "Far from the sea, fish get here later.");
     expect(key.getAttribute("aria-label")).toBe(MAP_KEY.runs.describe);
     expect(screen.getAllByTestId("runs-key-row")).toHaveLength(MAP_KEY.runs.rows.length);
   });
 
+  it("(T1674) on another day of the slider it says that day, never now", () => {
+    render(<RunsKeyGroups theme="light" palette={LIGHT} today={false} />);
+    const key = screen.getByTestId("runs-key-card");
+    expect(screen.getAllByTestId("runs-key-row").map((e) => e.textContent))
+      .toEqual(["Coming in from the sea on this day, or counted here", "Passing through", "A run here, not coming in on this day", "None recorded"]);
+    expect(key.getAttribute("aria-label")).toBe("What the colours mean: coming in from the sea on this day or counted here, passing through, a run here but not coming in on this day, none recorded");
+  });
+
   it("(T1553) only 'Passing through' is the dashed line swatch, as the map draws that stream; the others stay solid", () => {
-    render(<RunsKeyGroups theme="light" palette={LIGHT} />);
+    render(<RunsKeyGroups theme="light" palette={LIGHT} today />);
     const rows = screen.getAllByTestId("runs-key-row");
     MAP_KEY.runs.rows.forEach((r, i) => {
       expect(rows[i]!.querySelectorAll('[data-testid="swatch-dotted"]')).toHaveLength(r.state === "pass" ? 1 : 0);

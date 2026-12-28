@@ -13,12 +13,13 @@ import { zoomButtonsShown } from "../MapRail";
 import { Text } from "../Text";
 import { HELP_MAP_KEY, HELP_WORDS, MORE_WHERE, showsOn, WALKTHROUGH_WORDS, helpFacts, helpRowAloud, helpVM, type HelpRow, type HelpSection,
          type HelpSwatch } from "@app/core";
-import { gearEdgeColour, notFishingColours, runStateColour, salmonCasingColour, salmonStatusColour, tidalColours } from "@app/map/colours";
+import { closedCueColour, gearEdgeColour, notFishingColours, runStateColour, salmonCasingColour, salmonStatusColour, tidalColours } from "@app/map/colours";
 import { Button } from "../Button";
-import { DottedSwatch } from "../Chrome";
+import { DottedSwatch, StripedSwatch } from "../Chrome";
 import { BellGlyph, SyncGlyph } from "../TopBar";
 import { TYPE } from "../type";
-import { SPACE, type Palette } from "../theme";
+import { SPACE, ungaugedColour, type Palette } from "../theme";
+import { AgeClosedSwatch } from "../shell/LandKey";
 import { FreshDot } from "./Fresh";
 
 const W = 34;
@@ -26,10 +27,12 @@ const W = 34;
 /** One swatch, in the size of a row's lead cell. */
 export function HelpSwatchView({ swatch, palette, theme }: { swatch: HelpSwatch; palette: Palette; theme: string }) {
   const line = (colour: string) => <View style={{ width: W, height: 4, backgroundColor: colour }} />;
+  /** (T2001) closed as the map and its key draw it: dashes down the line, for eyes that do not see the red */
+  const closed = (colour: string) => <StripedSwatch colour={colour} stripe={closedCueColour(theme)} width={W} />;
   switch (swatch.kind) {
     case "status": {
       const c = palette.waterStatus[swatch.status];
-      return swatch.dotted ? <DottedSwatch colour={c} width={W} /> : line(c);
+      return swatch.dotted ? <DottedSwatch colour={c} width={W} /> : swatch.status === "closed" ? closed(c) : line(c);
     }
     case "gear":
       return <View testID={`help-edge-${swatch.edge}`}
@@ -38,6 +41,7 @@ export function HelpSwatchView({ swatch, palette, theme }: { swatch: HelpSwatch;
       const t = tidalColours(theme);
       return <View testID="help-tidal" style={{ width: W, height: 16, backgroundColor: t.fill, borderWidth: 1, borderColor: t.edge }} />;
     }
+    case "ageclosed": return <AgeClosedSwatch palette={palette} />;
     case "notfishing": {
       const t = notFishingColours(theme);
       return <View testID="help-notfishing" style={{ width: W, height: 16, backgroundColor: t.fill, borderWidth: 1, borderColor: t.edge, borderStyle: "dashed" }} />;
@@ -46,8 +50,10 @@ export function HelpSwatchView({ swatch, palette, theme }: { swatch: HelpSwatch;
       // (T887) option B's keep: the bright line in its ink casing, as the map draws it
       const cased = swatch.status === "open" ? salmonCasingColour(theme) : null;
       return cased ? <View style={{ width: W, height: 6, backgroundColor: salmonStatusColour(theme, swatch.status), borderWidth: 1, borderColor: cased }} />
-        : line(salmonStatusColour(theme, swatch.status));
+        : swatch.status === "closed" ? closed(salmonStatusColour(theme, "closed")) : line(salmonStatusColour(theme, swatch.status));
     }
+    case "band": return line(palette.band[swatch.band]);
+    case "noestimate": return line(ungaugedColour(theme));
     case "run": {
       const c = runStateColour(theme, swatch.state);
       return swatch.dotted ? <DottedSwatch colour={c} width={W} /> : line(c);

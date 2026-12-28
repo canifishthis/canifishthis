@@ -15,16 +15,18 @@ import { ErrorState } from "../ErrorState";
 import { Button } from "../Button";
 import { KeyboardBar } from "../KeyboardBar";
 import { WIDE_PANEL } from "../DonorPanel";
-import type { Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { SPOT_WORDS as W } from "@app/core";
 import { Link } from "./parts";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { hitProps } from "../regs/hit";
 
+/** the scroll's own padding; `FrameRows` goes back over it */
+const PAGE_PAD = 18;
 const MEASURE = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
 
-export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave,
+export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave, saving = false,
                             saveLabel, bars, overlay }: {
   palette: Palette;
   /** the ‹ link: its words and press; null: none */
@@ -40,6 +42,8 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
   children: ReactNode;
   /** editing only: Save */
   onSave?: () => void; saveLabel: string;
+  /** a save is running, or waits for a photo: the button waits */
+  saving?: boolean;
   /** the ids the page's text fields name (`inputAccessoryViewID`), each answered by a bar carrying Save */
   bars: readonly string[];
   /** drawn over the whole page (the ⋯ menu, the folder picker) */
@@ -51,14 +55,15 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
     <Selectable>
       <KeyboardAvoidingView behavior={Platform.select({ android: "padding" as const, default: undefined })}
                             style={{ flex: 1, backgroundColor: palette.card }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s2,
                        paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6, ...measure }}>
           {editing ? (
             <Link palette={palette} label={W.cancelEditing} text={W.cancel} onPress={onCancel} />
           ) : back ? (
-            <Link palette={palette} label={W.back} icon="back" text={back.text} onPress={back.onPress} />
+            <Link palette={palette} label={W.back} icon="back" shrink text={back.text} onPress={back.onPress} />
           ) : <View />}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {/* (T2033) Edit and ⋯ keep their place: a long name in the back link gives way */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 }}>
             {!editing && onEdit && <Link palette={palette} label={editLabel} text={W.edit} onPress={onEdit} />}
             {!editing && onMore && (
               <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onMore} accessibilityRole="button" accessibilityLabel={moreLabel}
@@ -73,21 +78,26 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
         {/* (T723) the focused field kept above the keyboard (iOS; Android resizes its window), a tap on a button with the keyboard
             up acts at once, a drag of the page puts the keyboard away. NOT "interactive" (L6 2026-11-20: a hang on the iPhone) */}
         <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-                    contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 22, paddingBottom: 40, ...measure }}>
+                    contentContainerStyle={{ padding: PAGE_PAD, paddingTop: 6, gap: 22, paddingBottom: 40, ...measure }}>
           {children}
         </PageScroll>
         {editing && onSave && (
           <View style={{ flexDirection: "row", gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: palette.line }}>
-            <View style={{ flex: 1 }}><Button palette={palette} label={saveLabel} onPress={onSave} testID="page-save" /></View>
+            <View style={{ flex: 1 }}><Button palette={palette} label={saveLabel} onPress={onSave} busy={saving} testID="page-save" /></View>
           </View>
         )}
         {editing && onSave && bars.map((id) => (
           <KeyboardBar key={id} id={id} palette={palette}>
-            <Button palette={palette} testID={`${id}-save`} label={saveLabel} onPress={onSave} />
+            <Button palette={palette} testID={`${id}-save`} label={saveLabel} onPress={onSave} busy={saving} />
           </KeyboardBar>
         ))}
         {overlay}
       </KeyboardAvoidingView>
     </Selectable>
   );
+}
+
+/** A page's list of spot rows, edge to edge: out of the scroll's own padding, closer to the title over them. */
+export function FrameRows({ children }: { children: ReactNode }) {
+  return <View style={{ marginHorizontal: -PAGE_PAD, marginTop: -SPACE.s2 }}>{children}</View>;
 }

@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BackLayerContext, folderPage, spotsMenu, type BackLayers, type FolderBook } from "@app/ui";
+import { BackLayerContext, folderPage, placedSpots, spotsMenu, type BackLayers, type FolderBook } from "@app/ui";
 import { spotOf, type Spot, type VisitSpot } from "@app/data/spots";
 import { SpotsScreen } from "./SpotsScreen";
 import { DARK, LIGHT, type Palette } from "./theme";
@@ -254,5 +254,30 @@ describe("moving a spot from a row (long press)", () => {
     act(() => { fireEvent.click(screen.getByTestId("folder-pick-f_lakes")); });
     expect(calls).toEqual(["move d -> f_lakes"]);
     expect(screen.queryByTestId("folder-pick")).toBeNull();
+  });
+});
+
+describe.each([["light", LIGHT], ["dark", DARK]] as const)("(T1838) the spots at one place, tapped on the map (%s)", (_n, palette) => {
+  it("shows those spots alone, whatever folder they are in and whatever folder is open; a row opens, Show shows, Back leaves", () => {
+    const calls: string[] = [];
+    const [a, b] = [SPOTS[0]!, SPOTS[4]!];
+    const page = placedSpots(SPOTS, [a.id, b.id]);
+    render(
+      <GestureHandlerRootView>
+        <SpotsScreen palette={palette} vm={spotsMenu(SPOTS, { canAdd: true, canRefresh: false, folders: FOLDERS })}
+                     page={folderPage(SPOTS, FOLDERS, "f_lakes")} placed={page} onLeavePlaced={() => calls.push("leave")}
+                     onOpen={(id) => calls.push(`open ${id}`)} onShow={(id) => calls.push(`show ${id}`)} onAdd={() => {}} />
+      </GestureHandlerRootView>);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["2 spots at this place"]);
+    const names = page!.rows.map((r) => r.title);
+    expect(buttons()).toEqual(["Back", names[0], `Show ${names[0]} on the map`, names[1], `Show ${names[1]} on the map`]);
+    press(names[0]!);
+    press(`Show ${names[1]} on the map`);
+    press("Back");
+    expect(calls).toEqual([`open ${a.id}`, `show ${b.id}`, "leave"]);
+  });
+
+  it("is no page for one spot (the other was deleted), nor for none", () => {
+    expect([placedSpots(SPOTS, ["a", "gone"]), placedSpots(SPOTS, null)]).toEqual([null, null]);
   });
 });

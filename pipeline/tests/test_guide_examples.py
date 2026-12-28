@@ -135,3 +135,28 @@ def test_mutation_prose_naming_an_unchecked_water_is_refused(doc):
     assert gaps == ["guide prose ladder.who_speaks names 'Bridge Lake' but no declared example "
                     "checks it (pipeline/deliver/export/examples.py)"]
     assert G.prose_gaps(doc["guide"], set(names.values()), doc["guide"]["examples"], names) == []
+
+
+def test_an_example_on_a_row_with_hours_or_weekdays_names_its_weekday():
+    """No build needed: the Granby's own afternoon closure (T1179) stopped the 1.1.0 build at the export, an hour in."""
+    import json
+
+    timed = set()
+    for f in sorted(under_test.curated().regulations.synopsis.glob("region-*.json")):
+        for m in _rows(json.loads(f.read_text(encoding="utf-8"))):
+            if any((r.get("when") or {}).get("hours") or (r.get("when") or {}).get("weekdays") for r in m["rules"]):
+                timed.add(m["entry_id"])
+    assert timed
+    missing = [e.id for e in G.EXAMPLES if not e.weekday and {r.split("::")[0] for r in e.speaks + e.part} & timed]
+    assert missing == []
+
+
+def _rows(o):
+    if isinstance(o, dict):
+        if o.get("entry_id") and isinstance(o.get("rules"), list):
+            yield o
+        for v in o.values():
+            yield from _rows(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _rows(v)

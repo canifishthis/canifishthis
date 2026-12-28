@@ -64,6 +64,13 @@ def _not_counted(P: "Part", model: dict, row: dict, r: R) -> List[str]:
     return out
 
 
+def _lifted_out(P: "Part", model: dict, row: dict, r: R) -> List[str]:
+    """(T1717) The fish of `_not_counted` that another rule's lift took out of the cap ("And you may retain: 20 brook
+    trout from streams", Region 8 p.68), not one the cap never reaches because every fish it keeps is smaller."""
+    return [S for S in _not_counted(P, model, row, r)
+            if any(x and (x["roles"].get(r.key) or {}).get("role") == "lifted" for x in (model["R"].get(S) or {}).values())]
+
+
 class Raised(R):
     """Decision F17 (the Kitimat): a size clause of a zone's total that a water's
     quota of steelhead LIFTED for them, RAISED to that quota for every fish over the size — the tally
@@ -255,6 +262,9 @@ def row_conds(P: "Part", model: dict, row: dict) -> dict:
         c2 = [x for x in carves if x.get("carveOf") is l]
         if l["t"] == "cap" and c2:
             cv = [S for x in c2 for S in (_who_n(x, row) or [])]
+            # (T1717) and the fish the cap does not count at all (decision F12): Region 8's brook trout in a row of
+            # Regions 4 and 8, where Region 4's own "1 rainbow/cutthroat over 50 cm" is the carve
+            cv += [S for S in _lifted_out(P, model, row, l["r"]) if S not in cv]
             conds.append({"c": "cap", "a": l["a"], "b": l["b"], "take": l["take"], "except": cv,
                           "r": None, "general": l["a"] > 0 and l["b"] == INF, "sub": l["take"]})
             for x in c2:
@@ -372,7 +382,10 @@ def fish_bands(P: "Part", model: dict, S: str, facts: List[dict], sub: Optional[
     capt = ("cap", "outersize")
     own = [l for l in facts if l["t"] in capt and l.get("take") is not None]
     gen = [l for l in row["everyone"] if l["t"] in capt and l.get("take") is not None
-           and not any(o["a"] == l["a"] and o["b"] == l["b"] for o in own)]
+           and not any(o["a"] == l["a"] and o["b"] == l["b"] for o in own)
+           # (T1717) a cap that does not count the fish (decision F12) is no cap on its bands, unless a water's quota
+           # raised the cap: the fish still counts toward the raised tally (decision F17)
+           and (_raise_of(P, l["r"]) or S not in _lifted_out(P, model, row, l["r"]))]
     caps = own + gen
     slots = [(l["a"], l["b"]) for l in m["lines"] if l["t"] == "rel" and l["a"] > 0 and l["b"] < INF]
     pts = {r[0], r[1]}

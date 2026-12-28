@@ -137,13 +137,19 @@ export type NoEstimate =
   | "no-station"        // nothing within reach on this water
   | "no-record"         // stations exist but none has enough history for a percentile
   | "regulated"         // the only candidates are dam-controlled and cannot speak for rain
-  | "too-uncertain"     // the interval is wider than MAX_USEFUL_SPREAD
+  | "too-uncertain"     // the gauges stand too far apart: their own spread makes the interval wider than MAX_USEFUL_SPREAD
+  | "poor-match"        // (T1851) the gauges agree, or there is one: too far from this water's size to say anything
   | "offline"           // the feed did not answer; say nothing rather than something stale
+  | "no-signal"         // today: the phone could not ask since its saved readings were written, and they are too old now (T1950)
   | "own-gauge"         // a gauged lake: its own station reads it, so nothing is estimated (T105 review)
   | "no-forecast"       // a day ahead that no forecast run for these gauges reaches
+  | "flood-late"        // the expected change: a gauge here has a flood forecast, and it is late or missing (T1952)
+  | "forecast-old"      // the expected change: the forecast is of an earlier day, and what it told is past (T2022)
+  | "forecast-elsewhere" // a day ahead: only small waters that flow into this one have a forecast (T1866)
   | "flow-forecast-only" // a day ahead under Level: the runs here forecast FLOW that day, no stage (T143)
   | "forecast-unranked" // a day ahead: the runs here forecast it, but no gauge has a record to rank it against (T157)
   | "level-only"        // today under Flow: the gauges here report a level and no flow (T567: Fraser at Mission)
+  | "ice"               // today: ice can lift the water at the gauges here, so none of them is ranked (T1845)
   | "flow-only";        // today under Level: the gauges here report a flow and no level (T567)
 
 export type Answer = { ok: true; value: Estimate } | { ok: false; why: NoEstimate };
@@ -408,6 +414,20 @@ export function estimate(targetAreaKm2: number | null,
   return answering(targetAreaKm2, contributions).answer;
 }
 
+/** (T1866) The share of a water's land that gauges on other waters must measure before their forecast may stand as its own. */
+export const FORECAST_LAND_SHARE = 0.2;
+
+/**
+ * (T1866, owner 2026-12-24) MAY THESE GAUGES' FORECASTS STAND AS THIS WATER'S? Yes where one is on the water itself (or leads as its own), else
+ * where they measure at least `FORECAST_LAND_SHARE` of its land, a gauge with as much land or more counting as all of it. The Harrison's own
+ * gauges had no forecast, and a big rise of the Chehalis, with 8% of its land, stood as "A big rise expected" on the Harrison.
+ */
+export function forecastFits(targetAreaKm2: number | null, contributions: readonly Contribution[]): boolean {
+  if (!targetAreaKm2 || !contributions.length) return true;   // no answer to refuse: `answering` says why
+  if (contributions.some((c) => c.sameRiver !== false || (c.lead ?? 0) > 0)) return true;
+  return contributions.reduce((a, c) => a + (c.areaKm2 ?? 0), 0) >= FORECAST_LAND_SHARE * targetAreaKm2;
+}
+
 type Vote = { z: number; w: number; ratio: number; sameRiver: boolean; lead: number; reserve: boolean; lake: boolean;
               at: number };
 
@@ -436,7 +456,7 @@ export function answering(targetAreaKm2: number | null, contributions: readonly 
   });
   let answer = combineVotes(votes);
   if (!votes.some((v) => !v.reserve)) return { answer, stoodBack };
-  while (!answer.ok && answer.why === "too-uncertain") {
+  while (!answer.ok && (answer.why === "too-uncertain" || answer.why === "poor-match")) {
     let drop = -1;
     votes.forEach((v, i) => { if (v.reserve && (drop < 0 || v.w <= votes[drop]!.w)) drop = i; });
     if (drop < 0) break;
@@ -450,7 +470,7 @@ export function answering(targetAreaKm2: number | null, contributions: readonly 
 function combineVotes(votes: readonly Vote[]): Answer {
   if (!votes.length) return { ok: false, why: "no-record" };
   const total = votes.reduce((a, v) => a + v.w, 0);
-  if (total < MIN_TOTAL_WEIGHT) return { ok: false, why: "too-uncertain" };
+  if (total < MIN_TOTAL_WEIGHT) return { ok: false, why: "poor-match" };
 
   // A WATER'S OWN GAUGE COMES FIRST (owner 2026-10-22): the shares below are the usual weights normalised, with the
   // leading own gauge — if one may lead and is reporting — raised to OWN_LEAD_SHARE. Everything after reads `shares`.
@@ -513,7 +533,8 @@ function combineVotes(votes: readonly Vote[]): Answer {
   const measured = votes.some((v) => v.sameRiver) || leader !== null;
   const [lo, hi] = interval(value);
   if (!measured && hi - lo > MAX_USEFUL_SPREAD)
-    return { ok: false, why: "too-uncertain" };
+    // (T1851) the reason is the half that made the interval wide: the gauges' own spread, or how badly their rivers match this one
+    return { ok: false, why: plusMinus >= spread / 2 ? "poor-match" : "too-uncertain" };
   return { ok: true, value };
 }
 
@@ -537,6 +558,23 @@ export interface BasinVote {
   areaKm2: number | null;
   /** Years of record — how well its own baseline is known. */
   years: number;
+}
+
+/** (T1857) Of the land measured inside the group, the share other gauges must hold before a dam's gauge steps back. */
+export const DAM_STEPS_BACK_SHARE = 0.2;
+
+/**
+ * (T1857, owner 2026-12-24, r29-far-1) WHO SPEAKS FOR THE GROUP, of its gauges that report now. Below a dam a gauge says what the
+ * dam lets out, and a big river's gauge outweighs every other: the Columbia at Birchbank painted all of Lower Arrow Lake "very high" while
+ * three of four of its rivers were low. So a dam's gauge steps back, but only where the others measure a fifth of the land inside the group
+ * that any of them measures: one small creek never decides for a whole group. A gauge with no record weighs nothing here either.
+ * On a release that does not know the land inside (`insideKm2` absent) every gauge speaks.
+ */
+export function whoSpeaks<T extends { readonly regulated?: boolean; readonly insideKm2?: number | null; readonly years: number }>(reporting: readonly T[]): readonly T[] {
+  const others = reporting.filter((g) => !g.regulated && recordFactor(g.years) > 0);
+  const land = (gs: readonly T[]) => gs.reduce((a, g) => a + (g.insideKm2 ?? 0), 0);
+  const all = land(reporting);
+  return others.length < reporting.length && all > 0 && land(others) >= DAM_STEPS_BACK_SHARE * all ? others : reporting;
 }
 
 /**
@@ -597,8 +635,8 @@ export function basinStanding(votes: readonly BasinVote[]): number | null {
 /**
  * (T1189, PROPOSAL: the owner has seen 0.5 only on a sheet, "C: forecast row") WHEN A FORECAST DAY IS PALE. A forecast day is
  * SURE (drawn in full colour, read by the sentence) when the gauges that carry a forecast for it speak for at least this
- * share of what Now's gauges speak for (`forecastGroup`'s `cover`); under it the day is PALE and the sentence does not
- * read it. Measured on 2026-11-28's feed: 4 of 139 groups all pale (Harrison 0.05, Okanagan River 0.08, Duncan Lake 0.42,
+ * share of what the group's gauges speak for (`forecastGroup`'s `cover`); under it the day is PALE and the sentence does not
+ * read it. Now is held to the same line: under it the sentence starts with the first forecast day (T1863). Measured on 2026-11-28's feed: 4 of 139 groups all pale (Harrison 0.05, Okanagan River 0.08, Duncan Lake 0.42,
  * Comox 0.43-0.47), 2 partly (Campbell River, Toba Inlet), all within 0.08 of the line.
  *
  * THE FEED HAS NO UNCERTAINTY MEASURE (no spread, no ensemble). This is COVERAGE, "how much of the water's gauges have a
@@ -618,27 +656,24 @@ export interface ForecastGauge {
   readonly areaKm2: number | null;
   /** its record in the quantity shown (`recordYears`) */
   readonly years: number;
+  /** (T1857) `whoSpeaks`' two facts */
+  readonly regulated?: boolean;
+  readonly insideKm2?: number | null;
   readonly readings: readonly (number | null)[];
   /** (T1299) its flow over the day before per day (index 0 unused; null: none). Flow only; absent: no move known */
   readonly moves?: readonly (number | null)[];
 }
 
 /**
- * One day of a group's forecast. Now: `percentile` is the group's full Now vote, `steadyPercentile` the Now of the STEADY set
- * alone (the gauges that also forecast: what the forecast days are compared with). A forecast day: `percentile` is the
- * steady set's vote (null: none of it forecasts), `cover` its coverage, `elsewhere` true when gauges OUTSIDE the steady set
- * forecast it (so "nothing forecasts this day" would be false).
+ * One day of a group's week: Now (day 0) or a forecast day. Every day is the same vote (`basinStanding`) over the gauges that
+ * have a number for that day, which is also what colours the map's watersheds on that day (`basinStandings` in @app/data).
  */
 export interface GroupForecastDay {
   readonly day: number;
   readonly percentile: number | null;
-  /** share (0-1) of Now's vote weight carried by the steady gauges forecasting this day; null for Now itself */
-  readonly cover: number | null;
-  /** Now only: the steady set's own Now percentile (null: no steady set); null on a forecast day */
-  readonly steadyPercentile: number | null;
-  /** a forecast day only: some gauge outside the steady set forecasts it */
-  readonly elsewhere: boolean;
-  /** a forecast day only: steady gauges forecast it but none has a record long enough to weigh (`recordFactor` 0) */
+  /** share (0-1) of the group's vote weight that has a number for this day (`forecastGroup`) */
+  readonly cover: number;
+  /** some gauge has a number for the day but none has a record long enough to weigh (`recordFactor` 0) */
   readonly unweighed: boolean;
   /**
    * (T1299) a forecast day only: the group's flow over the day before, the weighted geometric mean of the moves of the
@@ -648,29 +683,34 @@ export interface GroupForecastDay {
 }
 
 /**
- * THE GROUP'S DAYS, from ONE STEADY SET OF GAUGES: the gauges that report Now AND forecast day 1. Now is shown from every
- * gauge reporting now (`basinStanding`'s own vote, `percentile`); each forecast day 1..`last` is voted by the steady set
- * gauges that also forecast THAT day, the SAME set every day, so the group does not see-saw because a different creek
- * gauge dropped in and out (Harrison, 2026-11-28). The forecast is read against the steady set's OWN Now
- * (`steadyPercentile`), so Now's gauges and the forecast's are the same gauges; the two Nows can differ.
+ * THE GROUP'S DAYS, Now and 1..`last`. (T1863, owner 2026-12-24: "We also need to make sure the code that generates colors is the
+ * same that produces the condition pages. Need to ujify it") Each day is voted by EVERY gauge with a number for it, as the map's
+ * colours are. Before, only the gauges with a rank now could speak for a later day: a big river whose gauge was silent this
+ * morning was dropped, and a creek of 23 km2 said "normal" under a river drawn in flood.
  *
- * COVERAGE of a day = the weight (catchment x record, the vote's own) of the steady gauges forecasting it / the weight of
- * every gauge reporting Now. The steady set is inside Now's gauges, so it never passes 1.
+ * COVERAGE of a day = the weight (catchment x record, the vote's own) of the gauges with a number for it / the weight of every
+ * gauge with a number on ANY of these days. So a day that only a creek speaks for is pale while the big river's gauge speaks for
+ * another day, Now included, and the week never see-saws because a gauge dropped out (Harrison, 2026-11-28).
+ *
+ * (T1857) Who speaks is told once, from the gauges reporting Now (`whoSpeaks`), and holds for every day, as on the map. A gauge
+ * that is silent now may still speak for a later day.
  */
-export function forecastGroup(gauges: readonly ForecastGauge[], last: number): GroupForecastDay[] {
+export function forecastGroup(all: readonly ForecastGauge[], last: number): GroupForecastDay[] {
   const reads = (g: ForecastGauge, d: number): number | null => {
     const v = g.readings[d];
     return typeof v === "number" && Number.isFinite(v) ? v : null;
   };
+  const speaks = new Set(whoSpeaks(all.filter((g) => reads(g, 0) !== null)));
+  const gauges = all.filter((g) => reads(g, 0) === null || speaks.has(g));
   const vote = (gs: readonly ForecastGauge[], d: number): number | null =>
     basinStanding(gs.flatMap((g) => { const p = reads(g, d); return p === null ? [] : [{ percentile: p, areaKm2: g.areaKm2, years: g.years }]; }));
-  const nowGauges = gauges.filter((g) => reads(g, 0) !== null);
-  const area = nowGauges.reduce((a, g) => a + Math.max(0, g.areaKm2 ?? 0), 0);
+  const days = Array.from({ length: last + 1 }, (_, d) => d);
+  const speaking = gauges.filter((g) => days.some((d) => reads(g, d) !== null));
+  const area = speaking.reduce((a, g) => a + Math.max(0, g.areaKm2 ?? 0), 0);
   // the vote's own weights, up to the common area total (a group that reports no catchment splits equally)
   const weight = (g: ForecastGauge): number =>
     (area > 0 ? Math.max(0, g.areaKm2 ?? 0) : 1) * recordFactor(g.years);
-  const nowW = nowGauges.reduce((a, g) => a + weight(g), 0);
-  const steady = nowGauges.filter((g) => reads(g, 1) !== null);
+  const total = speaking.reduce((a, g) => a + weight(g), 0);
   // (T1299) the day's move: the voting gauges' moves, logs averaged under the vote's weights (a ratio is averaged as a log),
   // only when the gauges with a move hold `MOVE_SURE_COVER` of the voting weight
   const moveOf = (gs: readonly ForecastGauge[], d: number): number | null => {
@@ -688,15 +728,10 @@ export function forecastGroup(gauges: readonly ForecastGauge[], last: number): G
     }
     return w > 0 && w >= MOVE_SURE_COVER * all ? Math.exp(wl / w) : null;
   };
-  const out: GroupForecastDay[] = [{ day: 0, percentile: vote(gauges, 0), cover: null,
-                                     steadyPercentile: steady.length ? vote(steady, 0) : null, elsewhere: false, unweighed: false,
-                                     move: null }];
-  for (let d = 1; d <= last; d++) {
-    const present = steady.filter((g) => reads(g, d) !== null);
-    const cover = nowW > 0 ? present.reduce((a, g) => a + weight(g), 0) / nowW : 0;
-    const p = present.length ? vote(present, d) : null;
-    out.push({ day: d, percentile: p, cover, steadyPercentile: null, unweighed: present.length > 0 && p === null,
-               elsewhere: gauges.some((g) => !steady.includes(g) && reads(g, d) !== null), move: p === null ? null : moveOf(present, d) });
-  }
-  return out;
+  return days.map((d) => {
+    const present = speaking.filter((g) => reads(g, d) !== null);
+    const percentile = vote(present, d);
+    return { day: d, percentile, cover: total > 0 ? present.reduce((a, g) => a + weight(g), 0) / total : 0,
+             unweighed: present.length > 0 && percentile === null, move: d === 0 || percentile === null ? null : moveOf(present, d) };
+  });
 }

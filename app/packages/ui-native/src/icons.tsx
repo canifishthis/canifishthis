@@ -24,7 +24,7 @@ export type IconName =
   | "search" | "back" | "next" | "close" | "calendar" | "parts" | "expand" | "collapse" | "sync" | "bell" | "check"
   | "runs" | "play" | "pause" | "share"
   // (T284) the sky, for a day of weather
-  | "sun" | "cloud" | "cloudSun" | "cloudRain" | "cloudDrizzle" | "cloudSnow" | "cloudFog" | "cloudStorm"
+  | "sun" | "moon" | "cloud" | "cloudSun" | "cloudMoon" | "cloudRain" | "cloudDrizzle" | "cloudSnow" | "cloudFog" | "cloudStorm"
   // (T878) the day's sunrise and sunset under the date (the rise / set look)
   | "sunrise" | "sunset"
   // (T982) the photo buttons: the library and the camera
@@ -45,7 +45,9 @@ export type IconName =
   // (T1411) saving satellite for offline: Lucide's download
   | "download"
   // (T1401) a direction (the water map's Upstream / Downstream steps): Lucide's arrow-up / arrow-down, never a chevron
-  | "arrowUp" | "arrowDown";
+  | "arrowUp" | "arrowDown"
+  // (T1910) the scanned depth charts of a lake: Lucide's scroll-text
+  | "chart";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -70,7 +72,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   play: "play",
   share: "share-2",
   pause: "pause",
-  sun: "sun", cloud: "cloud", cloudSun: "cloud-sun", cloudRain: "cloud-rain", cloudDrizzle: "cloud-drizzle",
+  sun: "sun", moon: "moon", cloud: "cloud", cloudSun: "cloud-sun", cloudMoon: "cloud-moon", cloudRain: "cloud-rain", cloudDrizzle: "cloud-drizzle",
   cloudSnow: "cloud-snow", cloudFog: "cloud-fog", cloudStorm: "cloud-lightning",
   sunrise: "sunrise", sunset: "sunset",
   image: "image", camera: "camera",
@@ -83,6 +85,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   external: "arrow-up-right",
   download: "download",
   arrowUp: "arrow-up", arrowDown: "arrow-down",
+  chart: "scroll-text",
 };
 
 /** (T1401, owner 2026-12-04) THE DRAWN LINE: 2 px at every icon size. The SVG's own stroke is in 24-grid units, so it is scaled. */
@@ -118,6 +121,8 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     { circle: [19, 12, 1] },
     { circle: [5, 12, 1] },
   ],
+  chart: [{ path: "M15 12h-5" }, { path: "M15 8h-5" }, { path: "M19 17V5a2 2 0 0 0-2-2H4" },
+          { path: "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" }],
   layers: [
     { path: "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" },
     { path: "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" },
@@ -187,6 +192,12 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     { circle: [12, 12, 4] },
     { path: "M12 2v2" }, { path: "M12 20v2" }, { path: "m4.93 4.93 1.41 1.41" }, { path: "m17.66 17.66 1.41 1.41" },
     { path: "M2 12h2" }, { path: "M20 12h2" }, { path: "m6.34 17.66-1.41 1.41" }, { path: "m19.07 4.93-1.41 1.41" },
+  ],
+  // (T2037) a visit's clear sky after sunset
+  moon: [{ path: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" }],
+  cloudMoon: [
+    { path: "M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z" },
+    { path: "M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36" },
   ],
   cloud: [{ path: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" }],
   cloudSun: [
@@ -260,13 +271,15 @@ export function Icon({ name, colour, size = 24, fill }: { name: IconName; colour
  * An icon before its words, on one line — the way back ("‹ Map"), "‹ All results": the chevron is the set's, not a
  * typed "‹". `text` is drawn in `style`; the icon takes the text's colour and sits a hair under its line height.
  */
-export function IconText({ name, text, style, size = 16, gap = 4 }: {
+export function IconText({ name, text, style, size = 16, gap = 4, oneLine = false }: {
   name: IconName; text: string; style: TextStyle & { color: string }; size?: number; gap?: number;
+  /** (T2033) one line that gives way to what stands beside it: a text too long for its room ends in "…" */
+  oneLine?: boolean;
 }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap, ...(oneLine ? { maxWidth: "100%" } : {}) }}>
       <View style={{ marginLeft: -3 }}><Icon name={name} colour={style.color} size={size} /></View>
-      <Text style={style}>{text}</Text>
+      <Text {...(oneLine ? { numberOfLines: 1 } : {})} style={oneLine ? { ...style, flexShrink: 1 } : style}>{text}</Text>
     </View>
   );
 }

@@ -50,6 +50,14 @@ describe("useLayerChoice", () => {
       [false, 1, { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.spots": false } }]);
   });
 
+  it("(T1703) two tabs of the site: each writes only its own change, never the other's back", () => {
+    const s = memory(), one = mount(s), two = mount(s);
+    act(() => one.set!((c) => chooseLayer(c, "overlay.spots", NONE)));
+    act(() => two.set!((c) => chooseLayer(c, "overlay.private", NONE)));
+    cleanup();
+    expect(mount(s).c!.on).toEqual({ ...LAYER_DEFAULTS.on, "overlay.spots": false, "overlay.private": !LAYER_DEFAULTS.on["overlay.private"] });
+  });
+
   it("a store that cannot write keeps the choice for the session (it is a preference, not a record)", () => {
     const s: LayerStore = { read: () => null, write: () => { throw new Error("quota"); } };
     const out = mount(s);

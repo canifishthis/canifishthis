@@ -19,7 +19,7 @@
  * Both labels stay visible rather than showing only the alternative: which questions this water answers is itself
  * information, and a reader who does not know Conditions exists will never go looking for it.
  */
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -28,6 +28,7 @@ import { WaterViewsContext } from "./ViewSwipe";
 import { useCoachRefs, useCoachTarget } from "./CoachMarks";
 import { Icon, IconText } from "./icons";
 import { hitProps } from "./regs/hit";
+import { giveTabFocus, keepTabFocus } from "./tabFocus";
 import { FACE, LABEL_PROPS, LABEL_SCALE, TYPE, labelMinWidth } from "./type";
 import { useScaleUpTo } from "./textScale";
 
@@ -110,6 +111,7 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
   conditionsFit?: ConditionsFit;
 }) {
   const shown = WATER_VIEWS.filter((v) => views.includes(v));
+  useEffect(() => giveTabFocus(on), [on]);   // (T1703) the keyboard's place, kept across the change of view
   const coach = useCoachRefs();   // (T293) the walkthrough points at Regulations and Conditions (`view:<view>`)
   // (T1203) THE WORDS FIT THE ROW OR SHORTEN: the row's room and the full words' width are MEASURED (an invisible twin row of the
   // full words, as the place label's), and when the words are wider than the room "Regulations" is "Rules" (core
@@ -139,7 +141,7 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
         const sel = v === on;
         const tab = viewTab(v, conditionsFit);   // (T1342) grey on a known no-gauge water: a look and a name, never aria-disabled (it opens)
         return (
-          <Pressable key={v} ref={coach(`view:${v}`)} onPress={() => { if (!sel) onView(v); }}
+          <Pressable key={v} ref={coach(`view:${v}`)} onPress={() => { if (!sel) { keepTabFocus(v); onView(v); } }}
                      accessibilityRole="tab" aria-selected={sel} accessibilityLabel={tab.name} testID={`water-view-${v}`}
                      accessibilityHint={v === "regs" ? TO_REGULATIONS.hint : undefined}
                      // (T40) the strip's row is 38 tall and "Map" (14 px bold) about 30 wide: grown to 44 × 44 inside the 22 px gap

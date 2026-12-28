@@ -170,12 +170,22 @@ def test_z1_no_section_is_carved_out_of_its_base(db):
 def test_z1_a_printed_except_water_in_a_table_is_the_one_named_exception(db):
     """T623 F6, p.64 "Kokanee: 10 (none from streams, except Peace River)": Zone B's stream release names the Peace in
     its own extent (`outside_items`), so the Peace's sections count as carrying it (`base_deltas.printed_exceptions`)
-    and are no carve-out. The only base lines so excepted are the ones whose extent names the water. MUTATION: the
+    and are no carve-out. The base lines so excepted are the ones whose extent names the water, and (T1947) the
+    one that stops at the national parks. MUTATION: the
     same release without its `outside_items` — every Peace group reports it missing, by name."""
     rules = R._rules_of(BUNDLE)
     r5 = ("z7b:daily_quotas", "species_quotas.r5")
     keys = T.printed_exceptions(db, rules)
-    assert set().union(*keys.values()) == {r5}
+    # (T1947) the federal steelhead law of Region 1 stops at the national parks: the parks' streams there, and only they
+    law = ("z1:steelhead_stop_law", "steelhead_stop_law.r1")
+    assert set().union(*keys.values()) == {r5, law}
+    parks = {sid for sid, x in db.execute("SELECT sid, rules FROM temp.t623_excepted") if "::".join(law) in x}
+    assert len(parks) > 2000 and not (parks & _bound_to(db, *law))
+    assert parks <= _bound_to(db, "zp:national_park_reserves", "national_park_reserves.r1")
+    bounded = {**rules, law: {**rules[law], "extents": [{k: v for k, v in x.items() if k != "outside_area_kind"}
+                                                        for x in rules[law]["extents"]]}}
+    lost = T.peer_problems(T.base_sets(db, bounded))
+    assert lost and all(p.startswith("Region 1 ") and f"lacks ['{'::'.join(law)}']" in p for p in lost)
     peace = set(_sections(db, "gnis:14619"))
     assert peace and not (peace & _bound_to(db, *r5))
     bare = {**rules, r5: {**rules[r5], "extents": [{k: v for k, v in x.items() if k != "outside_items"}
@@ -234,11 +244,14 @@ def test_z1_kootenay_lakes_rainbow_10_is_traced_to_the_kootenay_lake_row(db):
     rules = R._rules_of(BUNDLE)
     base, page = T.answers(db, sid, (7, 1), "RB", BUNDLE)
     main = "r4:kootenay_lake_main_body_for_location_see_map_on_page_34@4-19"
+    lower = "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8"
     got = {d.rule: (d.base, d.page, d.row) for d in T.attribute(base, page, rules)}
     assert got == {
         f"{main}::kootenay_lake_main_body.r1": (None, "speaks", main),
         f"{main}::kootenay_lake_main_body.r4": (None, "speaks", main),
         f"{main}::kootenay_lake_main_body.r6": (None, "speaks", main),
+        # (T1661) the closure at Creston goes on into the lake for 1.3 km that nothing draws: a note, the river's row
+        f"{lower}::kootenay_river_lower.r8": (None, "not_yet_mapped", lower),
         # the region's table writing about this lake, and the province's Kootenay rainbow stamp: rows
         "z4:kootenay_lake_boundaries::kootenay_lake_boundaries.r1": (None, "shown", "z4:kootenay_lake_boundaries"),
         "z4:kootenay_lake_boundaries::kootenay_lake_boundaries.r2": (None, "shown", "z4:kootenay_lake_boundaries"),
@@ -725,7 +738,7 @@ def test_e13_the_fraser_night_closure_covers_its_side_channels_not_its_sloughs(d
     the river does not; each side channel is covered whole. MUTATIONS: a joining slough bound — named; a
     side channel left part-covered — named."""
     got = _night(db)
-    assert got["bound"] == ["Fraser River", "Herrling Island Side Channel", "Jeperson Side Channel",
+    assert got["bound"] == ["Fraser River", "Herrling Island Side Channel", "Jesperson's Side Channel",
                             "Seabird Island North Side Channel"]
     assert got["sloughs_bound"] == [] and got["sloughs_joining"] != [] and got["side_channels_in_part"] == []
     herrling = min(_sections(db, "blk:355992187"))

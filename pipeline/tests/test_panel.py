@@ -214,6 +214,9 @@ def test_answering_is_the_apps_answer_shape_and_refusals():
     assert estimate(100, [C(0.0, "up", 100, 20)]) == {"ok": False, "why": "no-record"}
     assert estimate(100, [C(0.03, "up", 100, 20, False), C(0.97, "up", 100, 20, False)]) == \
         {"ok": False, "why": "too-uncertain"}
+    # (T1851) one gauge cannot disagree with itself: it weighs too little (a short record), or its river is too unlike this one in size
+    assert estimate(100, [C(0.5, "up", 100, 3, False)]) == {"ok": False, "why": "poor-match"}
+    assert estimate(100, [C(0.5, "up", 1_000_000, 20, False)]) == {"ok": False, "why": "poor-match"}
     got = estimate(100, [C(0.03, "up", 100, 20), C(0.97, "up", 100, 20, False)])
     assert got["ok"] and got["value"]["donors"] == 2 and got["value"]["trust"] == "close"
     assert got["value"]["shares"] == pytest.approx({0: 0.8, 1: 0.2})

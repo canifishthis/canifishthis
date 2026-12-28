@@ -161,11 +161,12 @@ export function zoomForMagnitude(magnitude: number | null | undefined): number {
 
 /** Web Mercator, normalised to [0, 1] — the space tiles are cut in (and `panelCamera`'s in trace.ts). */
 const LAT_LIMIT = 85.05112878;
-const mercY = (lat: number) => {
+/** World (0..1, southward) from latitude, and back. */
+export const mercY = (lat: number) => {
   const p = (Math.min(LAT_LIMIT, Math.max(-LAT_LIMIT, lat)) * Math.PI) / 180;
   return (1 - Math.log(Math.tan(p) + 1 / Math.cos(p)) / Math.PI) / 2;
 };
-const mercLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+export const mercLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
 /**
  * `b` widened about its centre, in Mercator, just enough that fitting it into a `width` x `height` map with `padding`
@@ -229,4 +230,26 @@ export function fitCameraIn(b: readonly [number, number, number, number], maxZoo
   const cx = ((b[0] + 180) / 360 + (b[2] + 180) / 360) / 2 - ((room.left - room.right) / 2) * perPx;
   const cy = (mercY(b[3]) + mercY(b[1])) / 2 - ((room.top - room.bottom) / 2) * perPx;
   return { lon: cx * 360 - 180, lat: mercLat(cy), zoom };
+}
+
+/**
+ * (T1735) WHAT STANDS OVER A MAP WHILE A SUBJECT IS FRAMED ON IT: search's field over the top `top` px, and its list over the lowest
+ * `sheet` (0 to 1) of what is left. A share, not a height, so a map that changes size is framed again right. (T2031) `left`: a panel at the
+ * map's left side covers that many px (a computer's list), from the top to the foot.
+ */
+export interface MapCover { readonly top: number; readonly sheet: number; readonly left?: number }
+
+/** The room a fit keeps clear on each side of a map `height` px high: `padding`, and what covers its top, foot and left (none: `padding` alone). */
+export function coverRoom(cover: MapCover | null | undefined, height: number, padding: number):
+    { top: number; right: number; bottom: number; left: number } {
+  const top = cover?.top ?? 0, bottom = cover ? Math.max(0, Math.round((height - top) * cover.sheet)) : 0;
+  return { top: top + padding, right: padding, bottom: bottom + padding, left: (cover?.left ?? 0) + padding };
+}
+
+/** The part of the map's `bounds` a reader sees under a cover: what a fit is measured against (`refineFit`). */
+export function uncovered(bounds: readonly [number, number, number, number], cover: MapCover | null | undefined, width: number, height: number):
+    [number, number, number, number] {
+  const room = coverRoom(cover, height, 0), w = Math.max(1, width), h = Math.max(1, height);
+  const y0 = mercY(bounds[3]), perPx = (mercY(bounds[1]) - y0) / h;                 // y grows southward
+  return [bounds[0] + (bounds[2] - bounds[0]) * (room.left / w), mercLat(y0 + (h - room.bottom) * perPx), bounds[2], mercLat(y0 + room.top * perPx)];
 }

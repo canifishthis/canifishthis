@@ -3,7 +3,8 @@ was seen. The method is the species lane's (T1332 research `species/report.md`),
 
 THE SOURCE: Known BC Fish Observations (FISS), every record. Dropped, each counted in the report:
 
-- a stocking RELEASE record (`SOURCE` names the releases database): a fish put there, not seen there (stocking is T200);
+- a stocking RELEASE record (`SOURCE` names the releases database, or every paper in `SOURCE_REF` is a list of released fish): a fish
+  put there, not seen there (stocking is T200);
 - a code that is not shipped. `SPECIES` folds the codes to the contract's species (`schema.SPECIES`: the book's 22, then
   the five salmon): BT / ADV / ABT / BT-DV hybrids are DV (AGENTS 45: a bull trout IS a Dolly Varden; BT is never a
   species of its own), CCT / WCT / ACT are CT, SST / WST are ST, AGB is GB. Any other code (suckers, sculpins, "fish
@@ -29,7 +30,7 @@ THE MATCH: the record's own code is the gate, its point picks among the waters t
 - nearest is looked for at the radii `SEARCH_M` in turn; a record with no candidate within the last falls back to the
   name, then the most code length / waterbody keys, ties to the lower id (counted). Names compare with accents folded.
 
-THE FACTS per (water, species): last year = the newest dated record's year (a year before `YEAR_MIN` or after the year
+THE FACTS per (water, species): last year = the newest dated record's year (`NO_DATE`, a year before `YEAR_MIN` or after the year
 the source was fetched is a typo: the record counts as undated); spawn = any record with a spawning activity
 (`SPAWN`). Deterministic: records read in id order, every map sorted.
 """
@@ -66,6 +67,17 @@ SP_INDEX = {c: i for i, c in enumerate(S.SPECIES)}
 SPAWN = frozenset({"S", "SPL", "SPM", "SPE"})
 #: the earliest year a record may carry (FISS holds a few 1000s and 9990s)
 YEAR_MIN = 1850
+#: (T1846) the source's filler for "no date": every one of its 16 records of 1901 is dated this very day, from four old surveys
+#: (T1939) 1995-01-01 is the day the old paper files were typed in: 9,869 of the 13,374 records of 1995 (December 2026), 8,771 of them with no
+#: year in their reference ("SISS map information (source not indicated)"). January 1 of any other year says "that year, no day": 1993 and 1994
+#: were looked at too (3,288 and 3,725 records), and theirs name a report of their time. So one year with a real report loses it; none is made up.
+NO_DATE = frozenset({"1901-01-01", "1995-01-01"})
+#: (T1846) surveys the source filed under the wrong water, by its `SOURCE` text, and why we know. Left out whole.
+WRONG_WATER = {
+    # "GOLDSTREAM RIVER ADULT COUNTING FENCE IMPROVEMENTS", 1999: chinook, coho, chum and cutthroat, filed under the Goldstream River near
+    # Revelstoke. No salmon has passed Grand Coulee Dam since about 1940; the Goldstream near Victoria has all four and a salmon fence.
+    "FISS Database: survey_id 281410": "the Goldstream River near Victoria",
+}
 #: the FWA polygon sources a WATERBODY_IDENTIFIER may name (all three layers of fwa/fwa.gpkg)
 WATERBODY_SOURCES = ("lakes", "wetlands", "manmade_waterbodies")
 #: (T1340) a stream record on a water holding under this share of its code's FWA length ...
@@ -84,9 +96,18 @@ def fold(code: Optional[str]) -> Optional[str]:
     return SPECIES.get((code or "").strip())
 
 
-def is_release(source: Optional[str]) -> bool:
-    """A stocking release record (`SOURCE` "Releases Database: release_id …")."""
-    return "release" in (source or "").lower()
+#: (T1939) a paper named in `SOURCE_REF` that is a list of released fish, whole: "BC release records database", "RELEASE RECORDS DATABASE, FISH
+#: RELEASES BY LAKES OR STREAMS FOR …", "SUBREGIONAL FISH RELEASE RECORDS DATABASE", "LAKE STOCKING RECORDS". A survey of stocked lakes is none.
+RELEASE_LIST = re.compile(r"(?:bc |subregional fish )?release records database\b[^;]*|lake stocking records\.?", re.I)
+#: the day each paper of a `SOURCE_REF` opens with ("01-JAN-95 "), after a "; " for every one but the first
+_REF_DAY = re.compile(r"(?:^|;)\s*\d\d-[A-Z]{3}-\d\d\s+")
+
+
+def is_release(source: Optional[str], ref: Optional[str] = None) -> bool:
+    """A stocking release record: `SOURCE` "Releases Database: release_id …", or no paper behind it but lists of released fish. One other paper,
+    and someone saw the fish."""
+    papers = [p.strip() for p in _REF_DAY.split(ref or "") if p.strip()]
+    return "release" in (source or "").lower() or bool(papers) and all(RELEASE_LIST.fullmatch(p) for p in papers)
 
 
 def spawning(activity: Optional[str]) -> bool:
@@ -94,9 +115,9 @@ def spawning(activity: Optional[str]) -> bool:
 
 
 def year(date: Optional[str], latest: int) -> Optional[int]:
-    """The record's year, or None (undated, or outside YEAR_MIN..latest)."""
+    """The record's year, or None (undated, `NO_DATE`, or outside YEAR_MIN..latest)."""
     s = str(date or "")
-    if len(s) < 4 or not s[:4].isdigit():
+    if s[:10] in NO_DATE or len(s) < 4 or not s[:4].isdigit():
         return None
     y = int(s[:4])
     return y if YEAR_MIN <= y <= latest else None
@@ -318,7 +339,7 @@ def waters_by_wbk(ix: AtlasIndex) -> Dict[int, List[str]]:
 # ---------------------------------------------------------------------------------------------------------------------
 
 _COLUMNS = ("FISH_OBSERVATION_POINT_ID", "WATERBODY_TYPE", "SPECIES_CODE", "OBSERVATION_DATE", "SOURCE",
-            "ACTIVITY_CODE", "WATERBODY_IDENTIFIER", "GAZETTED_NAME", "NEW_WATERSHED_CODE")
+            "ACTIVITY_CODE", "WATERBODY_IDENTIFIER", "GAZETTED_NAME", "NEW_WATERSHED_CODE", "SOURCE_REF")
 
 
 def read_observations(src: Sources) -> Tuple[List[tuple], int]:
@@ -331,6 +352,10 @@ def read_observations(src: Sources) -> Tuple[List[tuple], int]:
                                 f"{S.SOURCE_BY_KEY['fish_observations'].fetch}")
     con = open_ro(path)
     try:
+        lacking = sorted(set(_COLUMNS) - {r[1] for r in con.execute(f'pragma table_info("{layer}")')})
+        if lacking:
+            raise ValueError(f"water facts species: {path} layer {layer!r} has no {', '.join(lacking)} — fetch it again: "
+                             f"python data/fetch_data.py --layers {S.SOURCE_BY_KEY['fish_observations'].fetch}")
         g = con.execute("select column_name, srs_id from gpkg_geometry_columns where table_name = ?", (layer,)).fetchone()
         if g is None:
             raise ValueError(f"water facts species: {path} layer {layer!r} has no geometry")
@@ -375,7 +400,7 @@ def _match(ix, records, latest, rep, weights, code_length, wb_keys, wb_layers, b
     """The record loop of `build` (module doc), with the sources read and the R-tree connection open."""
     seen: Dict[Tuple[str, str], Seen] = {}
     not_shipped: Counter = Counter()
-    for oid, wtype, code, date, source, activity, wbid, gazetted, nwc, x, y in records:
+    for oid, wtype, code, date, source, activity, wbid, gazetted, nwc, ref, x, y in records:
         rep["records"] += 1
         t = (wtype or "").strip() or "no type"
         iid = None
@@ -442,8 +467,11 @@ def _match(ix, records, latest, rep, weights, code_length, wb_keys, wb_layers, b
         if ix.kind[iid] not in S.TABLE["species"].kinds:
             rep[f"dropped: on a {ix.kind[iid]}"] += 1
             continue
-        if is_release(source):
+        if is_release(source, ref):
             rep["dropped: a stocking release record"] += 1
+            continue
+        if source in WRONG_WATER:
+            rep["dropped: a survey filed under the wrong water"] += 1
             continue
         sp = fold(code)
         if sp is None:

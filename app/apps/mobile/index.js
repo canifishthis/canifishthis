@@ -4,6 +4,8 @@
 // Web-only dev runtime (Fast Refresh, the error overlay, the dev-server client). It is a
 // no-op on native, and must come FIRST — after the app mounts it is too late to install.
 import "@expo/metro-runtime";
+// (T1819) what a browser of about 2021 lacks, before anything calls it
+import "./oldBrowser";
 
 // registerRootComponent handles all three targets: AppRegistry.registerComponent on
 // native, plus mounting into the DOM root on web. One entry for ios / android / web, so

@@ -54,10 +54,10 @@ def test_one_refused_input_does_not_hold_back_the_others(tmp_path, monkeypatch, 
     wording and roster are still in the manifest."""
     def refuse(out):
         raise SystemExit("inseason.publish: refused — is-a: unresolved")
-    def pairs(out):                     # (T668) the pair table reads the live release: stood in for here
+    def pairs(out):                     # (T668, T200) these two read the live release: stood in for here
         return []
     monkeypatch.setattr(S, "INPUTS", tuple(S.Input(i.name, refuse if i.name == "inseason-matches" else
-                                                   pairs if i.name == "dfo-pairs" else i.stage, i.cache)
+                                                   pairs if i.name in ("dfo-pairs", "stocking-lakes") else i.stage, i.cache)
                                            for i in S.INPUTS))
     assert S.main(["--out", str(tmp_path)]) == 1
     got = capsys.readouterr()

@@ -444,6 +444,9 @@ class MarkPayload(BaseModel):
     #: T525 (scope dfo): the place's extent the owner was shown — its curated extents and its own tributary flag
     #: (`dfo.extent_now`'s `seen`); a DFO mark made on an extent that has moved since is refused (`dfo.mark_for`)
     extent_before: dict | None = None
+    #: (scope entry or rule) the digest of the entry the reviewer was shown (`entry_detail`'s `digest`): a mark on an
+    #: entry that has changed since is refused (`reuse.post_mark`)
+    entry_before: str | None = None
     #: T532 (scope dfo or rule): the checklist the mark answers — `marks.Checklist` {digest, rows}; refused when its
     #: digest is not the place's now (the words or the extent moved since the owner looked)
     checklist: dict | None = None
@@ -548,6 +551,11 @@ def _post_mark(body: MarkPayload):
         data.pop("extent_before")
     elif body.extent_before is None:
         data.pop("extent_before")
+    if body.scope not in ("entry", "rule"):
+        if body.entry_before is not None:
+            raise HTTPException(422, [{"path": "entry_before",
+                                       "msg": "only a mark on an entry or a rule names the entry it was made on"}])
+        data.pop("entry_before")
     if body.scope != "dfo":
         if body.members:
             raise HTTPException(422, [{"path": "members", "msg": "only a DFO save lists older wordings"}])
@@ -1503,23 +1511,41 @@ def synopsis_row_page(key: str):
 
 
 # --------------------------------------------------------------------------- T237: Reports tab
-# Problem reports the app sent (the staging feeds worker's private/reports/), read through the worker with the run
-# token — READ ONLY: nothing is written here; the reviewer's status per report is kept in the browser (`reports.py`).
+# Problem reports and crash kinds the app sent, read through the two feeds workers (production and staging, each with
+# its own run token: T558 item 7) — READ ONLY: nothing is written here; the reviewer's status per report is kept in the
+# browser (`reports.py`).
 
-@app.get("/api/reports")
-def reports_list(since: str | None = None):
-    """Every report since `since` (YYYY-MM-DD; default 90 days), newest first, each with the water it names and,
-    when its tiles are this build's vintage, the tapped section's node and waters. 503 when the worker cannot be
-    asked (no token, offline) — the tab keeps what it synced before."""
+def _from_worker(fetch, source: str, since: str | None) -> dict:
+    """One worker's list, or the 422 / 503 that says why not."""
     import re as _re
     import reports
+    if source not in reports.SOURCES:
+        raise HTTPException(422, f"source must be one of {', '.join(reports.SOURCES)}")
     if since is not None and not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", since):
         raise HTTPException(422, "since must be YYYY-MM-DD")
     try:
-        got = reports.fetch(since)
+        return fetch(source, since)
     except reports.ReportsUnavailable as ex:
         raise HTTPException(503, str(ex))
-    return {"reports": [reports.enrich(r) for r in got], "source": reports._url()}
+
+
+@app.get("/api/reports")
+def reports_list(source: str, since: str | None = None):
+    """The reports of one `source` (production | staging) since `since` (YYYY-MM-DD; default 180 days), newest first,
+    each with the water it names and, when its tiles are this build's vintage, the tapped section's node and waters.
+    `truncated` / `skipped`: the list is not whole. 503 when that worker cannot be asked (no token, offline) — the tab
+    keeps what it synced before."""
+    import reports
+    got = _from_worker(reports.fetch, source, since)
+    return {**got, "reports": [reports.enrich(r) for r in got["reports"]]}
+
+
+@app.get("/api/reports/crashes")
+def reports_crashes(source: str, since: str | None = None):
+    """The crash kinds (defects) of one `source` (production | staging), newest first; `counts` says how many of the
+    other classes were left out, `truncated` / `skipped` that the list is not whole. 503 as `/api/reports`."""
+    import reports
+    return _from_worker(reports.fetch_crashes, source, since)
 
 
 @app.get("/api/reports/section")

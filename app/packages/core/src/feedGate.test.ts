@@ -1,6 +1,6 @@
 /** (T676 item 2) The feed gate: an index stamped for a newer app is refused, the need held until a readable one passes. */
 import { describe, expect, it } from "vitest";
-import { appTooOld, createFeedGate, FeedNeedsNewerApp, isFeedTooNew } from "./feedGate";
+import { appTooOld, appVersionNeeded, createFeedGate, FeedNeedsNewerApp, isFeedTooNew } from "./feedGate";
 import { FEED_MIN_APP } from "./feedFormats.generated";
 import { resolveAppVersion } from "./appVersion";
 
@@ -94,5 +94,20 @@ describe("appTooOld: the strong prompt's one test", () => {
     expect(appTooOld({ release: { phase: "current" }, needsApp: null })).toBe(false);
     expect(appTooOld({ release: { phase: "app-too-old" } })).toBe(true);
     expect(appTooOld({ release: null, needsApp: "0.9.0" })).toBe(true);
+  });
+});
+
+describe("(T1175) appVersionNeeded: the version that reads everything refused", () => {
+  const release = (needsApp: string | null, phase = "app-too-old") => ({ phase, needsApp });
+  it("the release's, the feeds', or the higher of the two", () => {
+    expect(appVersionNeeded({ release: release("1.2.0"), needsApp: null })).toBe("1.2.0");
+    expect(appVersionNeeded({ release: release(null, "current"), needsApp: "0.9.0" })).toBe("0.9.0");
+    expect(appVersionNeeded({ release: release("0.10.0"), needsApp: "0.9.0" })).toBe("0.10.0");
+    expect(appVersionNeeded({ release: release("0.9.0"), needsApp: "0.10.0" })).toBe("0.10.0");
+  });
+  it("null: nothing refused, a release refused with no version named, or a need left from a release since taken", () => {
+    expect(appVersionNeeded(null)).toBeNull();
+    expect(appVersionNeeded({ release: release(null), needsApp: null })).toBeNull();
+    expect(appVersionNeeded({ release: release("1.2.0", "current"), needsApp: null })).toBeNull();
   });
 });

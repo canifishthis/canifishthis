@@ -7,7 +7,9 @@
  */
 import { describe, expect, it } from "vitest";
 import type { DayProfiles } from "@app/core";
+import { baseAdapter, type MapHandle } from "./contract";
 import { paintFor } from "./paint";
+import { keepStateful } from "./state-stable";
 import { NO_VALUES, resolveTheme, STYLE_META, type ChannelValues } from "./style";
 
 const DATA = new Set(["get", "has", "feature-state", "id", "properties", "geometry-type"]);
@@ -42,5 +44,43 @@ describe("(T494) a data-driven paint value keeps its zoom dependence in every mo
       for (const [prop, ks] of kinds) if (ks.size > 1) mixed.push(`${layerId} ${prop}`);
     }
     expect(mixed).toEqual([]);
+  });
+});
+
+/**
+ * (T1681) AND ACROSS THE TWO GROUNDS. Satellite's lake fills fade with the zoom and its streams open round a gap that grows
+ * with it; the drawn map's are plain values. The live web map writes every value through `keepStateful`, so what a layer
+ * holds never falls from a zoom curve over data to anything simpler, whichever way the ground or the mode goes.
+ */
+describe("(T1681) Map to Satellite and back keeps a zoom curve over data one", () => {
+  it("every view's layers, light / dark / cvd", () => {
+    const fell: string[] = [], back = new Set<string>();
+    for (const theme of ["light", "dark", "cvd"]) for (const mode of ["profile", "salmon", "standing", "runs"]) {
+      const held = new Map<string, unknown>();
+      let saying = "";
+      const h: MapHandle = {
+        setVisibility: () => {}, setFeatureState: () => {}, clearFeatureStates: () => {},
+        setPaint: (id, prop, value) => {
+          const key = `${id} ${prop}`, was = held.get(key), now = keepStateful(was, value);
+          if (kind(was) === "composite" && kind(value) !== "composite" && saying === "back") back.add(key);
+          if (kind(was) === "composite" && kind(now) !== "composite") fell.push(`${theme} ${mode} ${saying}: ${key}`);
+          held.set(key, now);
+        },
+      };
+      const a = baseAdapter();
+      for (const [layerId, modes] of Object.entries(STYLE_META.colorModes)) if (mode in modes) a.setLayerMode(h, layerId, mode, theme);
+      for (saying of ["satellite", "back", "satellite", "back"]) a.setBasemap(h, saying === "back" ? "map" : "satellite", theme);
+    }
+    expect(fell).toEqual([]);
+    // what would have fallen: the fault was real, and these are its layers
+    expect([...back].filter((k) => /^(lake_flowing|wetland_flowing|stream) /.test(k)).sort())
+      .toEqual(["lake_flowing fill-opacity", "stream line-gap-width", "wetland_flowing fill-opacity"]);
+  });
+  it("the value written back draws the plain one at every zoom", () => {
+    const curve = ["interpolate", ["linear"], ["zoom"], 11, ["get", "w"], 14, 4];
+    const v = ["case", ["==", ["get", "_keep"], "never"], 0, 0];
+    expect(keepStateful(curve, 0)).toEqual(["interpolate", ["linear"], ["zoom"], 0, v, 22, v]);
+    // a plain number over a plain number is left alone
+    expect(keepStateful(1, 0)).toBe(0);
   });
 });

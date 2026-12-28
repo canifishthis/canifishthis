@@ -71,6 +71,14 @@ def test_feet_are_converted_exactly_and_a_short_sheet_s_lines_are_all_index_line
         PC.depth_m(3.0, "not stated")
 
 
+def test_no_line_is_deeper_than_bcs_deepest_lake():
+    """T1686: Quesnel Lake is 511 m; a file on another scale than its chart (Donnely Lake, 641 m) stops the build."""
+    assert PC.depth_m(511.0, "metres") == 511.0
+    for native, units in ((525.0, "metres"), (1710.0, "feet")):
+        with pytest.raises(ValueError, match="no lake in B.C. is over 520 m deep"):
+            PC.depth_m(native, units)
+
+
 def test_a_line_crossing_the_shore_is_drawn_whole_and_its_outside_share_recorded():
     """T1289: no clip. The whole line is one piece of its lake; the metres off the FWA outline are only reported."""
     line = [(0, 50), (200, 50)]                       # 200 m; the lake holds x < 100
@@ -107,6 +115,31 @@ def test_a_several_lake_sheet_gives_each_whole_line_to_the_lake_holding_most_of_
         (5.0, "wbk:2", (300.0, 50.0), (400.0, 50.0))]
     assert st["wbk:1"]["total_m"] == pytest.approx(180) and st["wbk:2"]["total_m"] == pytest.approx(210)
     assert st["wbk:2"]["outside_m"] == pytest.approx(20 + 100)
+
+
+def test_a_lake_a_newer_sheet_draws_gets_no_line_and_gives_none_away():
+    """T1713 (r2-curate-6): the older sheet still covers lake 1. Its lines there are left out, never given to lake 2."""
+    row = {**_row(lakes=(("wbk:2", 2),)), "lakes_superseded": [{"item": "wbk:1", "wbk": "wbk:1", "kept": "00000002"}]}
+    outlines = {1: box(0, 0, 90, 100), 2: box(110, 0, 200, 100)}
+    lines = [(-3.0, "HA", [(10, 50), (80, 50)]), (-4.0, "HA", [(120, 60), (190, 60)])]
+    pieces, _st = PC.place_sheet(row, lines, outlines)
+    assert [(p["native"], p["item"]) for p in pieces] == [(4.0, "wbk:2")]
+
+
+def test_the_depth_build_loads_the_outline_of_a_lake_a_newer_sheet_draws(monkeypatch, tmp_path):
+    from pipeline.common.curated import SOURCE
+
+    class Asked(Exception):
+        pass
+
+    def outlines(source, wbks):
+        raise Asked(sorted(wbks))
+    monkeypatch.setattr(PC, "lake_outlines", outlines)
+    monkeypatch.setattr(PC, "registry_items", lambda d: [])
+    monkeypatch.setattr(PC, "require_items", lambda *a: None)
+    row = {**_row(lakes=(("wbk:2", 2),)), "lakes_superseded": [{"item": "wbk:1", "wbk": "wbk:1", "kept": "00000002"}]}
+    with pytest.raises(Asked, match=r"\[1, 2\]"):
+        PC.make({"placings": [row]}, build_dir=tmp_path, out=tmp_path, source=SOURCE.under(tmp_path), inputs={"x": 1})
 
 
 def test_mutation_a_line_given_by_its_first_point_would_pick_the_wrong_lake():

@@ -31,6 +31,7 @@ import type { TileEndpoints } from "../endpoints";
 import { themedImageRefs } from "./images";
 import { withDepthUnit } from "../depth-unit";
 import { runtimeStyle } from "../runtime-style";
+import { scanLook, type MapScan } from "../scan";
 import { ATLAS_SOURCES, SECTION_SOURCE_LAYERS, stateTarget } from "../sections";
 import { NO_VALUES, STYLE_META, type ChannelValues } from "../style";
 import type { TileAccess } from "../tile-access";
@@ -75,6 +76,8 @@ export interface NativeStyleInput extends Look {
   areaData?: AreaData;
   /** The colouring engine's style-borne channel values (`useNativeColouring`); absent: none installed. */
   values?: ChannelValues;
+  /** (T1910) a scanned depth chart laid on the map: its picture, its ground and what steps back for it, in the style itself */
+  scan?: MapScan | null;
   /** (T1403) the Depth units setting: the depth lines' numbers in that one unit; absent: metres. */
   depthUnit?: DepthUnit;
 }
@@ -112,6 +115,18 @@ function mergeArea(standing: Readonly<Record<string, number>> | undefined,
   return out;
 }
 
+/** (T1910) the chart into the style, as `web/useScan.ts` lays it on the live map: the marks are layers of their own over the style. */
+function withScan(s: Composed, h: MapHandle, scan: MapScan, theme: string): void {
+  const L = scanLook(s.layers as unknown as { id: string; type: string }[], scan, theme);
+  for (const id of L.hide) h.setVisibility(id, false);
+  Object.assign(s.sources, L.sources);
+  for (const { layer, under } of L.layers) {
+    const at = under === undefined ? s.layers.length : s.layers.findIndex((l) => l.id === under);
+    if (at < 0) throw new Error(`scan: the style has no layer ${under}`);
+    s.layers.splice(at, 0, { ...layer });
+  }
+}
+
 /** The phone's style in the style spec the web shares (the first stage, above): everything but Mapbox's spelling. */
 export function composePhoneStyle(o: NativeStyleInput): { style: Json; errors: Error[] } {
   // only the modes a layer has reach runtimeStyle (which throws on any other); `applyLook` reports the rest
@@ -126,6 +141,7 @@ export function composePhoneStyle(o: NativeStyleInput): { style: Json; errors: E
   // a fresh adapter per style: it holds the modes and channel values it painted, and this style is all of them
   const adapter = baseAdapter();
   applyLook(adapter, h, (id) => ids.has(id), o, (e) => errors.push(e));
+  if (o.scan) withScan(s, h, o.scan, o.theme);
   // THE CHANNELS' VALUES, through the web's own call (after the look, as the engine makes it on the web)
   const values = o.values ?? NO_VALUES;
   for (const ch of Object.keys(values) as (keyof ChannelValues)[])

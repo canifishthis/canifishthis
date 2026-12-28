@@ -3,7 +3,8 @@
  * (owner 2026-12-07 "A: line under name") on the LIVE release. The "Fishing more than one water today" sheet: Kinbasket
  * Lake's kokanee total is drawn from Region 4's and Region 7A's tables (RULINGS Z4), so it says the lake's own number
  * only; the Vedder's whitefish total is Region 2's and keeps the three picked lines. Williston Lake Zone B's pike and
- * walleye rows say their stored size limits under the name. Skipped, by name, when this machine has no release.
+ * walleye rows say their stored size limits under the name; (T1873) so do Charlie Lake's and Tagish Lake's fish, the
+ * lengths that must go back first. Skipped, by name, when this machine has no release.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildRegsPage, sheetLines, type RegsInputs, type RegsPage, type SheetKey } from "@app/core";
@@ -57,5 +58,16 @@ describe.skipIf(!at.dir)(`T1407 / T797 E5 on the live release (${at.dir ?? at.re
     const rows = (await page("wbk:-19", 0, 12, 7, "Monday")).keep.otherFish ?? [];
     expect(rows.filter((o) => o.sizes).map((o) => [o.name, o.value, o.sizes, o.sizeHint])).toEqual([
       ["Northern pike", "3 a day", ["Only 1 over 90 cm."], null], ["Walleye", "3 a day", ["Only 1 over 70 cm."], null]]);
+  });
+
+  it("(T1873) Charlie Lake and Tagish Lake: the lengths that must go back stand before the limit on big fish", async () => {
+    const said = async (item: string) => ((await page(item, 0, 7, 10, "Friday")).keep.otherFish ?? [])
+      .filter((o) => o.sizes || o.sizeHint).map((o) => [o.name, o.value, o.sizes ?? null, o.sizeHint]);
+    expect(await said("wbk:329264876")).toEqual([
+      ["Arctic grayling", "2 a day", ["30 cm or longer. Only 1 over 45 cm."], null],
+      ["Walleye", "3 a day", ["Only 1 over 70 cm."], null], ["Northern pike", "3 a day", ["Only 1 over 90 cm."], null]]);
+    expect(await said("wbk:328961751")).toEqual([
+      ["Arctic grayling", "4 a day", ["None from 36 to 44 cm. Only 1 over 44 cm."], null],
+      ["Northern pike", "4 a day", ["None from 70 to 100 cm. Only 1 over 100 cm."], null]]);
   });
 });

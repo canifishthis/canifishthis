@@ -10,7 +10,7 @@ import type { RuleIndex } from "../inputs";
 import type { SheetKey } from "../sheetKey";
 import type { TroutVM } from "../model";
 import { TROUT_SHEET } from "../words";
-import { TROUT_SOURCES_KEY, TroutRowRuleMissing, troutFishSheet } from "./trout";
+import { TROUT_SOURCES_KEY, TroutRowRuleMissing, troutFishSheet, troutIdSheet, troutRowOf } from "./trout";
 
 const rule = (ix: number, book: [number, number][], box: unknown[] = []) =>
   ({ key: `r::${ix}`, missing: false, kind: "quota", f: {}, export: { verbatim: `words ${ix}` }, facts: { title: `Rule ${ix}`, book, book_box: box } });
@@ -31,9 +31,36 @@ const lineOf = (src: number[]) => {
   return lineSourcesOf(last.line, vm.title);
 };
 
+/** Dodd Lake's cutthroat: a hatchery row and a wild one, beside a fish of one row */
+const twins = (): TroutVM => {
+  const row = (key: string, origin: string | null, head: string) => ({ key, fish: key.slice(0, 2), name: key.startsWith("CT") ? "Cutthroat trout" : "Dolly Varden/bull trout",
+    origin, label: null, split: false, src: [], coming: [], sheet: { head, here: [], src: [] } });
+  return { boxes: [{ label: null, rows: [row("CT/hatchery", "hatchery", "Any size"), row("DV", null, "Release")] },
+                   { label: null, rows: [row("CT/wild", "wild", "40 cm (16 in) or less")] }] } as unknown as TroutVM;
+};
+
 let reports: unknown[] = [], undo: () => void = () => {};
 beforeEach(() => { reports = []; undo = setFailureSink((e) => reports.push(e)); });
 afterEach(() => undo());
+
+describe("(T1679, r9-agree-2) a fish whose hatchery and wild ones have different limits", () => {
+  const said = (rowKey: string) => {
+    const vm = troutFishSheet(`tf:${rowKey}` as SheetKey, twins(), rowKey, INDEX);
+    return vm && [vm.title, vm.sub, vm.blocks.flatMap((b) => (b.k === "head" ? [b.text] : b.k === "value" ? [b.text.map((r) => (r.t === "text" ? r.s : "")).join("")] : []))];
+  };
+  it("a line that names only the fish opens both, each under its own word; a row's own key opens that row", () => {
+    expect([troutRowOf(twins(), "CT"), troutRowOf(twins(), "DV"), troutRowOf(twins(), "RB")]).toEqual(["CT", "DV", null]);
+    expect(said("CT")).toEqual(["Cutthroat trout", null, ["Hatchery", "Any size", TROUT_SHEET.HERE, "Wild", "40 cm (16 in) or less", TROUT_SHEET.HERE, "Hatchery", "Wild"]]);
+    expect(troutFishSheet("tf:CT", twins(), "CT", INDEX)!.blocks.slice(-4).map((b) => b.k)).toEqual(["head", "source", "head", "source"]);
+    expect(said("CT/wild")).toEqual(["Cutthroat trout", "wild", ["40 cm (16 in) or less", TROUT_SHEET.HERE]]);
+    expect(said("RB")).toBeNull();
+  });
+  it("its Identification tab is the fish's, neither row's origin", () => {
+    const id = (rowKey: string) => troutIdSheet(`tf:${rowKey}|id` as SheetKey, twins(), rowKey);
+    expect([id("CT")!.title, id("CT")!.sub, id("CT/wild")!.sub, id("RB")]).toEqual(["Cutthroat trout", null, "wild", null]);
+    expect(id("CT")!.blocks).toEqual(id("CT/hatchery")!.blocks);
+  });
+});
 
 describe("a trout row sheet's Source line (T1031 per-row pages)", () => {
   it("names every page of every rule behind the row, once each, ascending, each with its rules' boxes, then All sources", () => {

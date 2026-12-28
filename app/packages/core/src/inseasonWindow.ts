@@ -14,7 +14,11 @@ export interface InSeasonDatable {
   readonly from?: unknown;
   readonly to?: unknown;
   readonly parsed?: unknown;
+  /** the effective cell as the Province prints it */
+  readonly effective?: unknown;
 }
+/** the owner's date for a notice (the links' from / to). `printed`: the effective cell as it read when they set it */
+export interface InSeasonHandDate { readonly from?: string; readonly to?: string; readonly printed?: string }
 
 /** "2026-07-30" moved `n` days (UTC arithmetic on a calendar day: no clock, no time zone) */
 export function addDays(day: string, n: number): string {
@@ -83,14 +87,22 @@ export function inSeasonDating(row: InSeasonDatable): InSeasonDating {
 /** When a row is in force, and whether it is DATED (a range in its text, or both ends in its effective cell) */
 export interface InSeasonSpan { readonly from: string | null; readonly to: string | null; readonly dated: boolean }
 
+const cellKey = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+/** (T1690) A hand-set date stands while the page still prints the date it was set beside; once the Province changes it, the
+ *  page's own date is the newer word. One with no `printed` (set before T1690) always stands. */
+export function inSeasonHandDateStands(link: InSeasonHandDate, effective: unknown): boolean {
+  return link.printed === undefined || cellKey(link.printed) === cellKey(effective);
+}
+
 /**
- * When a row is in force: the curated override first (the links' from / to, notice_waters.json `effective`), then its
- * dates. A row is DATED by the range its own text states (`inSeasonDating`) or by an effective cell printing both ends
+ * When a row is in force: the curated override first (the links' from / to, notice_waters.json `effective`; T1690: while
+ * `inSeasonHandDateStands`), then its dates. A row is DATED by the range its own text states (`inSeasonDating`) or by an effective cell printing both ends
  * ("July 4, 2025 to August 31, 2025"). When the text and the cell both give an end, the LATER one: the banner may outstay
  * the closure, never leave it early. An undated row keeps the rule of 2026-11-11 (T548, "A notice stops showing when the
  * Province drops it. Never invent an end date"): in force from its `from` until the page drops it.
  */
-export function inSeasonSpan(row: InSeasonDatable, link?: { from?: string; to?: string }): InSeasonSpan {
+export function inSeasonSpan(row: InSeasonDatable, given?: InSeasonHandDate): InSeasonSpan {
+  const link = given && inSeasonHandDateStands(given, row.effective) ? given : undefined;
   const d = inSeasonDating(row);
   const cellFrom = isDay(row.from) ? row.from : null, cellTo = isDay(row.to) ? row.to : null;
   const text = d.kind === "dated" ? d : null;

@@ -24,6 +24,7 @@ Nothing here writes to a service. A reporter's email is never printed.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import subprocess
@@ -32,7 +33,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -150,6 +151,14 @@ def since_date(arg: str | None, state: dict, now: datetime) -> str:
     return (last or now - timedelta(days=DEFAULT_DAYS)).date().isoformat()
 
 
+def is_day(s: str) -> bool:
+    """A real day written YYYY-MM-DD (2026-13-01 and 20261101 are not)."""
+    try:
+        return date.fromisoformat(s).isoformat() == s
+    except ValueError:
+        return False
+
+
 def one_line(text: object, n: int = TEXT_MAX) -> str:
     t = " ".join(str(text or "").split())
     return t if len(t) <= n else t[: n - 1] + "…"
@@ -165,7 +174,7 @@ def http_get_json(url: str, token: str, opener=None, timeout: int = 30):
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise SourceError(f"{url.split('?')[0]} answered HTTP {e.code}") from e
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError) as e:
         raise SourceError(f"{url.split('?')[0]} could not be read ({e})") from e
 
 
@@ -174,7 +183,7 @@ def partial_notes(path: str, body: dict) -> list[str]:
     could not read). Either makes the source PARTIAL, never "read"."""
     out = []
     if body.get("truncated"):
-        out.append(f"{path} is PARTIAL: the list was truncated (stopped at its cap or `since` is past its reach)")
+        out.append(f"{path} is PARTIAL: the list was truncated (stopped at its cap)")
     if body.get("skipped"):
         out.append(f"{path} is PARTIAL: {body['skipped']} record(s) skipped (could not be read)")
     return out
@@ -323,7 +332,8 @@ def synopsis_section(texts: dict[str, str], opener=None, fetch=None) -> Section:
     from pipeline import synopsis_feed as F
     sec = Section("synopsis")
     try:
-        ch = F.compare(F.load_pin(), F.read_pdf((fetch or F.fetch)(F.URL, opener)))
+        # (T1166) the book the Province's page links (a new book may be at a new address); `fetch` (tests) reads URL only
+        ch = F.compare(F.load_pin(), F.read_pdf(fetch(F.URL, opener))) if fetch else F.check_served(opener=opener, page_opener=opener)
     except F.FeedError as e:
         sec.error = one_line(e, 240)
         return sec
@@ -388,6 +398,9 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None, opener=N
     bad = [x for x in only if x not in SOURCES]
     if bad:
         print(f"unknown source(s) {bad}; known: {', '.join(SOURCES)}", file=sys.stderr)
+        return 2
+    if a.since is not None and not is_day(a.since):
+        print(f"--since {a.since} is not a real day; write it YYYY-MM-DD", file=sys.stderr)
         return 2
     now = now or datetime.now(timezone.utc)
     try:

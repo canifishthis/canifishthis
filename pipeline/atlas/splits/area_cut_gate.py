@@ -6,7 +6,11 @@ A closure area (`areas.json` `cut: "clean"`: national parks, ecological reserves
 stops the build on any of:
 
   G1  a MEMBER piece with more than `MIN_PIECE_M - EDGE_M` of line farther than `EDGE_M` outside the polygon (the floor
-      may close at most that much beyond the band; the 1,000 m rejoin rule failed 41 pieces at 25 / 50, up to 1,107 m);
+      may close at most that much beyond the band; the 1,000 m rejoin rule failed 41 pieces at 25 / 50, up to 1,107 m).
+      One exception, by name (T1656, owner 2026-12-28): a piece under two floors long can't be cut without a piece under
+      the floor, so when it holds inside water the cutter closes it whole; an accepted `whole` row of
+      `waters/area_edge_calls.json` with that piece's own two ends accepts it. Any other piece, a longer one, or one
+      with no real inside water stops the build as before, and a `whole` row no such piece needs is stale;
   G2  a piece that is NOT a member with any line deeper than `DEEP_M` inside the polygon (inside water left open);
   G3  a piece shorter than the floor that an area cut made (the cut is the piece's own boundary, not an alias of an
       older one); `AT_CUT_M` of slack for a chain's geometric length against its route measure;
@@ -177,6 +181,7 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
     by_area_cut: dict[str, str] = {f"split:area:{name}": aid for aid, name, _ in areas}
     checks: dict[str, list] = {"G1": [], "G2": [], "G3": [], "G4": [], "G5": [], "G6": [], "G6_stale": []}
     used: set = set()                          # the accepted calls that matched a stretch
+    closed_whole: list[dict] = []              # the pieces an accepted `whole` call covers
     stale_why: dict = {}                       # a call that matched but no longer holds: why
     per: dict[str, dict] = {}
     worst = {"G1_beyond_band_m": 0.0, "G2_deep_m": 0.0, "shortest_area_piece_m": None}
@@ -200,6 +205,13 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
                 continue
             beyond = g.difference(band).length
             c["member_beyond_band_m"] += beyond
+            called = [k for k in calls if k.call == "whole" and k.is_piece(aid, n.blk, n.down_m, n.up_m)]
+            if (called and beyond > allowed_beyond and g.length < 2 * min_piece_m
+                    and max(p.length for p in _parts(g.intersection(poly))) >= DEEP_M):
+                used.update(called)            # the owner's named short piece, closed whole
+                closed_whole.append({"area": aid, "node": nid, "length_m": round(g.length, 1),
+                                     "beyond_band_m": round(beyond, 1)})
+                continue
             worst["G1_beyond_band_m"] = max(worst["G1_beyond_band_m"], round(beyond, 1))
             if beyond > allowed_beyond:
                 checks["G1"].append({"area": aid, "node": nid, "length_m": round(g.length, 1),
@@ -319,7 +331,7 @@ def measure(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]
         c["member_beyond_band_m"] = round(c["member_beyond_band_m"], 1)
     return {"edge_m": edge_m, "min_piece_m": min_piece_m, "allowed_beyond_band_m": allowed_beyond,
             "deep_m": DEEP_M, "share": SHARE, "counts": {k: len(v) for k, v in checks.items()},
-            "worst": worst, "checks": checks, "areas": per, "calls_used": [c.key() for c in sorted(used, key=str)]}
+            "worst": worst, "checks": checks, "areas": per, "closed_whole": closed_whole, "calls_used": [c.key() for c in sorted(used, key=str)]}
 
 
 def check(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]], out_dir: Path | None = None,
@@ -335,6 +347,8 @@ def check(graph: StreamGraph, geoms: dict, areas: list[tuple[str, str, object]],
         print(f"  area-cut gate: {len(res['areas'])} closure area(s) pass G1-G6 (worst member line beyond the "
               f"{edge_m:g} m band {w['G1_beyond_band_m']} m of {res['allowed_beyond_band_m']:g} allowed; shortest "
               f"piece an area cut made {w['shortest_area_piece_m']} m)")
+        for r in res["closed_whole"]:
+            print(f"  area-cut gate: closed whole on the owner's call {r}")
         return res
     for k, rows in res["checks"].items():
         for r in rows[:_PRINT]:

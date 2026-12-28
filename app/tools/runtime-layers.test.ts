@@ -15,17 +15,17 @@ import style from "../packages/map/style/style.json";
 /** every layer `runtimeStyle` builds that `style.json` (the build of `layers.source.json`) does not hold, the basemap's aside */
 const RUNTIME_LAYERS = [
   "background", "basemap-wash", "credit-depth", "credit-obstacles", "credit-runs", "credit-salmon", "credit-stocking",
-  "lake-gear-bait", "lake-gear-fly", "lake-names", "lake-veil", "outside", "outside-bc", "region-band", "region-names",
+  "lake-age-edge", "lake-age-stripes", "lake-gear-bait", "lake-gear-fly", "lake-names", "lake-veil", "outside", "outside-bc", "region-band", "region-names",
   "selection-casing", "selection-glow", "selection-ring-lake", "selection-ring-wetland",
-  "stream-bank-cue-l", "stream-bank-cue-r", "stream-bank-l", "stream-bank-r", "stream-closed", "stream-gear-bait",
+  "stream-age", "stream-bank-cue-l", "stream-bank-cue-r", "stream-bank-l", "stream-bank-r", "stream-closed", "stream-gear-bait",
   "stream-gear-bait-bank", "stream-gear-fly", "stream-gear-fly-bank", "stream-heavy", "stream-issue-casing",
   "stream-issue-stripe", "stream-noaccess", "stream-nobaseline", "stream-runs-pass", "stream-salmon-casing",
   "town-dots", "town-names", "trace-arrows", "trace-gauge", "trace-gauge-halo", "trace-here", "trace-here-label",
   "trace-here-ring", "trace-join", "trace-join-label", "trace-label", "trace-line-down", "trace-line-up", "trace-name",
   "trace-share", "water-copy-casing", "water-copy-fill", "water-copy-line",
 ];
-/** the files that `addLayer` onto a live map (a marker set, the me dot, the info pins, the salmon circles, a theme change) */
-const ADD_LAYER_FILES = ["markers.ts", "restyle.ts", "useInfo.ts", "useMe.ts", "useSalmonCircles.ts"];
+/** the files that `addLayer` onto a live map (a marker set, the me dot, the info pins, the salmon circles, the stocked lakes, a scanned depth chart, a theme change) */
+const ADD_LAYER_FILES = ["markers.ts", "restyle.ts", "useInfo.ts", "useMe.ts", "useSalmonCircles.ts", "useScan.ts", "useStockedMarks.ts"];
 
 describe("the runtime map layers are the listed ones (T1074, AGENTS 28)", () => {
   it("runtimeStyle builds no layer outside style.json and the list", () => {

@@ -22,11 +22,13 @@ import { TYPE } from "./type";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { Icon } from "./icons";
 
-export function BasinDays({ state, palette, theme, onPick, testID = "basin-days" }: {
+export function BasinDays({ state, palette, theme, onPick, onRetry, testID = "basin-days" }: {
   state: BasinDaysState;
   palette: Palette; theme: string;
   /** the horizon chips' pick (`col.pickDay`) */
   onPick?: (d: Horizon) => void;
+  /** (T1689) ask again after a failed read */
+  onRetry?: () => void;
   testID?: string;
 }) {
   // (T872) the rows' fold: open for ONE group — another group (another water, another way in) opens shut
@@ -36,7 +38,7 @@ export function BasinDays({ state, palette, theme, onPick, testID = "basin-days"
   if (state.state === "loading" || state.state === "failed")
     // (T368) the one face for a part that is coming or cannot come: still loading, offline, or couldn't load
     return <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state === "loading" ? "loading" : "failed"}
-                        testID={`${testID}-${state.state}`} />;
+                        onRetry={onRetry} testID={`${testID}-${state.state}`} />;
   if (state.state === "none")
     return (
       <View testID={`${testID}-none`} style={card}>

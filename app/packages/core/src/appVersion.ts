@@ -110,7 +110,7 @@ export type ReleaseGate = { ok: true } | { ok: false; need: string };
  * May this app apply a release that states `minAppVersion`? Absent / null: yes. A value that is not a semver: NO — the
  * release asked for something this app cannot check, and keeping the data it has is the safe answer.
  */
-export function releaseAllowed(minAppVersion: unknown, v: AppVersion): ReleaseGate {
+export function releaseAllowed(minAppVersion: unknown, v: Pick<AppVersion, "version">): ReleaseGate {
   if (minAppVersion === undefined || minAppVersion === null || minAppVersion === "") return { ok: true };
   const need = String(minAppVersion);
   if (!parseSemver(need)) return { ok: false, need };

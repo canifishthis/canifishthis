@@ -13,7 +13,7 @@ What each gate runs and proves, and what the plan does with it (plan.md § 4 ste
 | 6 | PR CI: `pipeline-ci` (changes, check, tests sharded) | pipeline steps, no-data tier, path scanners | ? (≤30 min) | the authority for pipeline code | **keep**, add caching |
 | 7 | PR CI: `docs-ci` (ledger, commits) | ticket ledger, Conventional Commits, title ≤100 | ? (≤8 min) | ticket ledger integrity | **keep** |
 | 8 | PR CI: `feeds-worker-ci` | worker tests | ? (≤15 min) | the worker (`REPORT_SALT`) | **keep** |
-| 9 | `mutation.yml` (PR, report-only) | mutation report, 900 s budget | ~15 min, not required | test strength | keep, report-only; nightly-able |
+| 9 | `mutation.yml` (PR with the label `mutation report`, report-only) | mutation report, 900 s budget | ~15 min, not required | test strength | keep, report-only; nightly-able |
 | 10 | merge queue (`merge_group` on 5-8) | the same jobs on the merged result | same as 5-8 | main stays green after a merge | **keep**; it makes 3 redundant |
 | 11 | push to `main` / `release/**` (5-8 again, path-filtered) | the same jobs on the merge commit | same as 5-8 | nothing the queue did not (same tree) | cut: skip when the tree already passed the queue |
 | 12 | release stage 1 preflight: instant checks + `fast-fail.sh` (43 steps) + fresh-copy test run | checks + no-data tier in a temp clone | min-~15 min | inputs on this machine (`data:` steps), a clean clone builds | keep the `data:` and input checks; cut the code re-tests (tree passed CI) |

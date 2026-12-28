@@ -101,6 +101,9 @@ export interface Corridor {
   /** (T1411, owner 2026-12-06) the corridor of the same water this one takes the place of: removed once this one is kept
    *  (the saver), never before, so the reader is never left with neither. Absent: none */
   readonly replaces?: string | null;
+  /** (T1958) of a river of several parts, the part it was saved from: its scope's key and the name the page gives it. Absent: the whole water, or
+   *  saved before it was kept */
+  readonly area?: { readonly key: string; readonly name: string } | null;
 }
 
 /** A saved stretch: from and to, km from the mouth (or from one end, `RiverLine.fromMouth`), and the river's km then. */
@@ -206,8 +209,12 @@ function unionAll(parts: readonly Polygon[]): MultiPolygon {
  * GeoJSON MultiPolygon with its box. Nothing to widen: null. The clipping library can refuse a near-degenerate input: the
  * join is tried on a finer grid first, then a coarser one (T1593); when every grid fails it throws, named, for the caller
  * to report (W46); it is never called while drawing.
+ *
+ * (T1749) `filled`: a lake's lines are its shore (a closed ring for each map tile it lies in). Its outline is the outer
+ * edge of the shore's band and everything inside it, islands too; the band alone left the middle of a lake wider than
+ * twice `half` with no satellite.
  */
-export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORRIDOR_HALF_WIDTH_M):
+export function corridorShape(lines: readonly (readonly LonLat[])[], { half = CORRIDOR_HALF_WIDTH_M, filled = false } = {}):
     { shape: MultiPolygonCoords; box: Bbox } | null {
   const all = lines.flat();
   if (!all.length) return null;
@@ -230,12 +237,26 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORR
     }
   }
   if (!joined) throw new Error("corridor: the outline could not be joined");
+  // joined again: an outer edge may lie inside another's hole
+  if (filled) joined = pc.union(joined.map(([outer]) => [outer!]));
   const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
   const shape = joined.map((poly) => poly.map((ring) =>
     ring.map(([x, y]) => [r6(lon0 + x / kx), r6(lat0 + y / M_LAT)] as const)));
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
   for (const poly of shape) for (const [x, y] of poly[0]!) { w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y); }
   return { shape, box: [w, s, e, n] };
+}
+
+/**
+ * (T1749) A lake's outline as app 1.0.0 saved it (the band along its shore, with the lake's middle a hole) read as it is
+ * saved now: outer edges only, and none that lies inside another (an island's band). The joined parts never cross, so a
+ * part is inside when most of its corners are; nothing is clipped, so no saved outline can be refused.
+ */
+export function filledOutline(shape: MultiPolygonCoords): MultiPolygonCoords {
+  if (shape.every((poly) => poly.length === 1)) return shape;
+  const outer = shape.map((poly) => poly[0]!);
+  const inside = (ring: readonly LonLat[], of: readonly LonLat[]) => ring.filter((p) => pointIn(p, [of])).length > ring.length / 2;
+  return outer.filter((ring, i) => !shape.some((poly, j) => j !== i && poly.length > 1 && inside(ring, outer[j]!))).map((ring) => [ring]);
 }
 
 /** (T1501) A corridor's dot: a point of its outline (on the band round the river, never in a bend's empty middle). */
@@ -344,6 +365,12 @@ function pointIn([x, y]: LonLat, poly: readonly (readonly LonLat[])[]): boolean 
       if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
     }
   return inside;
+}
+
+/** (T1958) A point inside a corridor's outline: where its satellite is drawn. */
+export function corridorHolds(c: Pick<Corridor, "shape" | "box">, p: LonLat): boolean {
+  const [w, s, e, n] = c.box;
+  return p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n && c.shape.some((poly) => pointIn(p, poly));
 }
 
 /**

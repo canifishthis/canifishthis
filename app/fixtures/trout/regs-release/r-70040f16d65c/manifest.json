@@ -1,0 +1,130 @@
+{
+ "basemap": null,
+ "data_release": "r-70040f16d65c",
+ "files": {
+  "core": {
+   "bytes": 98304,
+   "format": "core/1",
+   "gz": 17183,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "176c9cbd355a1caaea0128160076d99e548118e64cc85810fd4d6c6bc1561b4d",
+   "url": "r-70040f16d65c/core-176c9cbd355a.sqlite.gz"
+  },
+  "geo": {
+   "bytes": 20480,
+   "format": "geo/2",
+   "gz": 5452,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "7d62e40f9fe0106e969fd557603629540c37100eb7845a6dca37a6be5c523bf4",
+   "url": "r-70040f16d65c/geo-7d62e40f9fe0.sqlite.gz"
+  },
+  "regs-1": {
+   "bytes": 94208,
+   "format": "regs-region/2",
+   "gz": 17691,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "2a67baa380364b77eb583699e9bc6b15d854bee573ae62483e327617cb12b478",
+   "url": "r-70040f16d65c/regs-1-2a67baa38036.sqlite.gz"
+  },
+  "regs-2": {
+   "bytes": 204800,
+   "format": "regs-region/2",
+   "gz": 98209,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "9d611bd656496fc1d5faf511a950a587e88509441c4aafdf9dcbb64c496a14d3",
+   "url": "r-70040f16d65c/regs-2-9d611bd65649.sqlite.gz"
+  },
+  "regs-3": {
+   "bytes": 249856,
+   "format": "regs-region/2",
+   "gz": 136120,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "dc95fb80c7c557232f90bff7f7669e064fd27935ec076e6f8089ca0ce7f5fe4c",
+   "url": "r-70040f16d65c/regs-3-dc95fb80c7c5.sqlite.gz"
+  },
+  "regs-4": {
+   "bytes": 176128,
+   "format": "regs-region/2",
+   "gz": 64732,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "3ccdb63d6f8c47065b392c22d1decbd52823e3a0c1377945d97d06fc2ed3c9fe",
+   "url": "r-70040f16d65c/regs-4-3ccdb63d6f8c.sqlite.gz"
+  },
+  "regs-5": {
+   "bytes": 159744,
+   "format": "regs-region/2",
+   "gz": 63226,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "faad28f4b7dd08ced49c59290596aa533cdc337ee53b4ebdc10bd64f75d82603",
+   "url": "r-70040f16d65c/regs-5-faad28f4b7dd.sqlite.gz"
+  },
+  "regs-6": {
+   "bytes": 131072,
+   "format": "regs-region/2",
+   "gz": 43986,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "c0f762eedb266a70f4933df49143ed96350412c8b0b98067681c01ae4fa5cfcf",
+   "url": "r-70040f16d65c/regs-6-c0f762eedb26.sqlite.gz"
+  },
+  "regs-7a": {
+   "bytes": 139264,
+   "format": "regs-region/2",
+   "gz": 44938,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "574c1091b76482bcd5a1601d219fb5ebc9b851aa85409c7951f4b7ff955a5599",
+   "url": "r-70040f16d65c/regs-7a-574c1091b764.sqlite.gz"
+  },
+  "regs-7b": {
+   "bytes": 90112,
+   "format": "regs-region/2",
+   "gz": 21220,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "8b48b45703356e58ac94bac505f9b01fbd89d9f3902e5b8afd288602b9a240fb",
+   "url": "r-70040f16d65c/regs-7b-8b48b4570335.sqlite.gz"
+  },
+  "regs-8": {
+   "bytes": 90112,
+   "format": "regs-region/2",
+   "gz": 13192,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "f7537cbe17564f012e214d2be2d46554080ae019478dfbf0d69cc76adf1a3821",
+   "url": "r-70040f16d65c/regs-8-f7537cbe1756.sqlite.gz"
+  },
+  "regs-sid": {
+   "bytes": 991232,
+   "format": "regs-sid/1",
+   "gz": 8247,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "ebca0d2aaf41b971b01f577893843231fbe817d2a96c9fbc2f8eb313642a6f13",
+   "url": "r-70040f16d65c/regs-sid-ebca0d2aaf41.sqlite.gz"
+  },
+  "water": {
+   "bytes": 5103616,
+   "format": "water/3",
+   "gz": 1526763,
+   "section_handles": "42e856ad36449ff8",
+   "sha256": "23a690dae6fcbf007bda5b2c5730de37d82dc09c4a1d856ff5d2f0dfbc4761f9",
+   "url": "r-70040f16d65c/water-23a690dae6fc.sqlite.gz"
+  }
+ },
+ "format": "app-manifest/2",
+ "regulations": {
+  "valid_until": "2027-03-31",
+  "versions": {
+   "display": 20,
+   "gear": 12,
+   "ladder": 1,
+   "licence": 7,
+   "rows": 34,
+   "trout": 5
+  }
+ },
+ "tiles": {
+  "assets": null,
+  "compatible": [
+   "fe8e55346da45f8f.*"
+  ],
+  "current": null,
+  "mask": null
+ }
+}

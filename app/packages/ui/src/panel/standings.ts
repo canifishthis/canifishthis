@@ -4,10 +4,12 @@
  * `useJoinedRoutes`) are one calculation over different numbers of sections.
  */
 import { useMemo } from "react";
+import { wallIso } from "@app/core";
 import { answerFrom, sectionStanding, speakerFor, withThroughLake, type Horizon, type Panel, type PanelAnswer,
          type PanelRoute, type Quantity, type WaterSource, type SectionId, type Speaker, type StationId } from "@app/data";
 import { useAsync, type Async } from "../async";
 import { useFeedVersion } from "../feedVersion";
+import { useBcToday } from "../today";
 
 type Index = Parameters<typeof answerFrom>[1];
 
@@ -105,6 +107,7 @@ export function usePanelStandings(
   const key = (sections.length
     ? `${sections.length}:${sections[0]}:${sections[sections.length - 1]}` : "")
     + `:${quantity}:${horizon}`;
+  const today = wallIso(useBcToday());   // (T1689) a day ahead is another day after B.C. midnight
   // (owner 2026-10-29) a feed the update service took recolours in place (a refresh: the last colours stay meanwhile)
   const v = useFeedVersion("gauges");
   const got = useAsync(
@@ -141,7 +144,7 @@ export function usePanelStandings(
       }
       return out;
     },
-    `panelstandings:${key}#${v}`,
+    `panelstandings:${key}#${v}:${today}`,
     sections.length > 0 && feed !== undefined,
     `panelstandings:${key}`,
   );
@@ -170,9 +173,11 @@ export function usePanelAsk(
   horizon: Horizon = 0,
   /** (T296) the members whose route crosses a lake (`throughLakeStations`), once walked; null or empty: none known. */
   lakes: ReadonlySet<StationId> | null = null,
-): { value: PanelAnswer; loading: boolean } {
+  /** (T1689) `AskAgain.n`: a failed read is asked again when it moves. */
+  retry = 0,
+): { value: PanelAnswer; loading: boolean; failed: boolean } {
   // (owner 2026-10-29) the open Conditions view re-reads a feed the update service took, in place
-  const v = useFeedVersion("gauges");
+  const v = useFeedVersion("gauges"), today = wallIso(useBcToday());
   // (T296) a REFRESH of the same question when the lakes arrive (same `sameAs`): the first answer stays until the
   // through-lake one replaces it, never a loading frame
   const lakeKey = lakes?.size ? `:lakes=${[...lakes].sort().join(",")}` : "";
@@ -188,14 +193,16 @@ export function usePanelAsk(
       ]);
       return answerFrom(withThroughLake(panels.get(section), lakes), idx, quantity, horizon);
     },
-    `panel:${section ?? ""}:${quantity}:${horizon}${lakeKey}#${v}`,
+    `panel:${section ?? ""}:${quantity}:${horizon}${lakeKey}#${v}:${today}:${retry}`,
     section !== null,
     `panel:${section ?? ""}:${quantity}:${horizon}`,
   );
   const none = useMemo<PanelAnswer>(
     () => ({ answer: { ok: false, why: "no-station" }, rows: [], areaKm2: null,
              routesReady: false }), []);
-  return { value: got.state === "ready" && got.value ? got.value : none, loading: section !== null && got.state === "loading" };
+  return { value: got.state === "ready" && got.value ? got.value : none, loading: section !== null && got.state === "loading",
+           // (T1689) the read FAILED: said as that, never as "no station" (what `value` holds then)
+           failed: section !== null && got.state === "failed" };
 }
 
 /**
@@ -204,7 +211,7 @@ export function usePanelAsk(
  * station's name (a panel's donors carry theirs on their routes); null where the bundle has none. (T817) `at` is a lake
  * station's position, for the route map's own-gauge pin; null for a panel (its donors are placed by their routes).
  */
-export function useSpeaker(source: WaterSource, section: SectionId | null):
+export function useSpeaker(source: WaterSource, section: SectionId | null, /** (T1689) `AskAgain.n` */ retry = 0):
   Async<{ speaker: Speaker | null; name: string | null; at: { lat: number; lon: number } | null }> {
   return useAsync(
     async () => {
@@ -215,13 +222,13 @@ export function useSpeaker(source: WaterSource, section: SectionId | null):
         ? (await source.gaugePoints()).find((g) => g.station === speaker.station) ?? null : null;
       return { speaker, name: point?.name ?? null, at: point ? { lat: point.lat, lon: point.lon } : null };
     },
-    `speaker:${section ?? ""}`,
+    `speaker:${section ?? ""}${retry ? `#${retry}` : ""}`,
     section !== null,
   );
 }
 
 /**
- * The panel's routes for a section (`WaterSource.panelRoutes`); null while walking — `useJoinedRoutes` places each
+ * The panel's routes for a section (`WaterSource.panelRoutes`); not ready while walking — `useJoinedRoutes` places each
  * donor on the map with them, and (T296) their lake crossings go back into `usePanel`.
  *
  * SEPARATE FROM `usePanel` AND NOT FOLDED INTO IT, because the routes are several walks
@@ -229,13 +236,10 @@ export function useSpeaker(source: WaterSource, section: SectionId | null):
  * appear as soon as the reading does; the map catching up a moment later costs nothing,
  * whereas making the headline wait on a graph walk would be visible on every tap.
  */
-export function useRoutes(source: WaterSource, section: SectionId | null): readonly PanelRoute[] | null {
-  const got = useAsync(
-    async () => (section ? await source.panelRoutes(section) : []),
-    `routes:${section ?? ""}`,
-    section !== null,
-  );
-  return got.state === "ready" ? got.value : null;
+export function useRoutes(source: WaterSource, section: SectionId | null, /** (T2025) `AskAgain.n` */ retry = 0): Async<readonly PanelRoute[]> {
+  const key = `routes:${section ?? ""}`;
+  // asked again it is a refresh: routes already walked stay
+  return useAsync(async () => (section ? await source.panelRoutes(section) : []), `${key}${retry ? `#${retry}` : ""}`, section !== null, key);
 }
 
 /**

@@ -127,7 +127,7 @@ const SCENES = {
   '09-offline': async (b) => { await mapReady(b); await sleep(2000); await click(b, find('More', '[role=tab]')); await sleep(1500);
     // (T703) the offline / mobile-data controls live under More -> Settings and the phone-only mobile-data control is not drawn on the
     // web, so the offline story is the More data list: every source with its date, scrolled so the dated rows are whole
-    await b.evaluate(`(() => { const el = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === 'Synopsis' && e.getBoundingClientRect().width > 0);
+    await b.evaluate(`(() => { const el = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === 'B.C. Synopsis' && e.getBoundingClientRect().width > 0);
       el.scrollIntoView({ block: 'start' }); const sc = (() => { let n = el.parentElement; while (n && n.scrollHeight <= n.clientHeight + 1) n = n.parentElement; return n; })(); if (sc) sc.scrollTop -= 330; })()`);
     await sleep(1500); },
 };

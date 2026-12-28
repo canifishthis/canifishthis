@@ -20,6 +20,6 @@ describe("a water's status — one answer for the map and every list", () => {
     expect("waterStatus" in status).toBe(false);
     expect(Object.keys(status).sort()).toEqual(
       ["NO_ACCESS_PROFILE", "UNLISTED_PROFILE", "WATER_STATUS", "WATER_STATUSES", "WATER_STATUS_LINE", "dayProfiles",
-       "profileLabel", "statusOfCode", "statusOn", "waterStatusOn"]);
+       "profileLabel", "statusOfCode", "statusOn", "statuslessProfiles", "waterStatusOn"]);
   });
 });

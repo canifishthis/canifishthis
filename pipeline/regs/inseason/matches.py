@@ -49,7 +49,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Dict, Iterable, List, Literal, Optional, Tuple
+from typing import Dict, Iterable, List, Literal, Mapping, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -105,6 +105,8 @@ class Effective(BaseModel):
     # `from` is a keyword: the field is `from_`, the JSON key `from`
     from_: Optional[str] = Field(default=None, alias="from")
     to: Optional[str] = None
+    #: (T1690) the Province's effective cell as it read when the date was set: the date stands while the page prints it
+    printed: Optional[str] = None
 
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
 
@@ -118,6 +120,25 @@ class Effective(BaseModel):
     def model_post_init(self, _ctx) -> None:
         if self.from_ and self.to and self.to < self.from_:
             raise ValueError(f"effective to {self.to} is before from {self.from_}")
+
+
+class InBook(BaseModel):
+    """(T1872) A person read that the book already holds this notice: the synopsis row (`entry`), the words of the change
+    as the row prints them (`words`) and, for a rule the notice took away, words the row no longer prints (`gone`).
+    `in_book_problem` reads the row again: a new book that says otherwise puts the notice back on the page.
+    SET IT ONLY WHEN A RELEASE WITH THAT BOOK IS LIVE: the one links file serves every phone, and a release names no
+    printing of its book, so a phone with the older rules would lose the notice and not have the change."""
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    entry: str
+    words: List[str] = Field(default_factory=list)
+    gone: List[str] = Field(default_factory=list)
+    by: str
+    at: str
+
+    def model_post_init(self, _ctx) -> None:
+        if not (self.words or self.gone) or not all(w.strip() for w in [*self.words, *self.gone]):
+            raise ValueError("in_book names the words the row prints, or the words it no longer prints")
 
 
 class Water(BaseModel):
@@ -152,6 +173,8 @@ class Match(BaseModel):
     water: str = ""
     extents: List[InSeasonExtent]
     effective: Optional[Effective] = None
+    #: (T1872) the book already holds the change, so the app's answers do: its pages do not show the notice
+    in_book: Optional[InBook] = None
     note: str = ""
     by: str = ""
     at: str = ""
@@ -329,7 +352,15 @@ def _whole(v) -> bool:
 
 
 def _is_day(v) -> bool:
-    return isinstance(v, str) and bool(DATE_RE.match(v))
+    """A "YYYY-MM-DD" that is a real day (core's `isDay`; T1690: "2027-06-31" is none)."""
+    import datetime as _dt
+    if not (isinstance(v, str) and DATE_RE.match(v)):
+        return False
+    try:
+        _dt.date.fromisoformat(v)
+    except ValueError:
+        return False
+    return True
 
 
 def dating(row: dict) -> tuple[str, Optional[str], Optional[str]]:
@@ -374,12 +405,24 @@ def dating(row: dict) -> tuple[str, Optional[str], Optional[str]]:
     return "dated", first.isoformat(), last.isoformat()
 
 
+def _cell(v) -> str:
+    return " ".join(str(v or "").split()).lower()
+
+
+def hand_date_stands(effective: Effective, row: dict) -> bool:
+    """(T1690) `@app/core` `inSeasonHandDateStands`: a hand-set date stands while the page prints the date it was set
+    beside; one with no `printed` always stands."""
+    return effective.printed is None or _cell(effective.printed) == _cell(row.get("effective"))
+
+
 def span(row: dict, effective: Optional[Effective] = None) -> tuple[Optional[str], Optional[str], bool]:
     """WHEN A ROW IS IN FORCE — `@app/core` `inSeasonSpan`, the one rule (T520): `(from, to, dated)`. The curated override
     first, then the row's dates. DATED (T1167): by the range its own text states (`dating`), or by an effective cell
     printing both ends; when the text and the cell both give an end, the LATER (the banner may outstay the closure,
     never leave it early). An undated row keeps the rule of 2026-11-11 (T548): in force from its `from` until the page
     drops it. ONE case file pins both: `app/packages/core/src/inseason-span.parity.json`."""
+    if effective is not None and not hand_date_stands(effective, row):
+        effective = None
     kind, first, last = dating(row)
     cell_from = row.get("from") if _is_day(row.get("from")) else None
     cell_to = row.get("to") if _is_day(row.get("to")) else None
@@ -474,6 +517,36 @@ def dumps_resolved(doc: Matches) -> str:
            "words": full["words"],
            "matches": {rid: {k: m[k] for k in DERIVED_MATCH if k in m} for rid, m in full["matches"].items()}}
     return _one_line(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+
+
+def _plain(text: str) -> str:
+    """The row's words without its bold marks, on one line."""
+    return " ".join(text.replace("**", " ").split())
+
+
+def book_rows() -> Dict[str, str]:
+    """(T1872) {entry_id: the row as the synopsis the app's rules come from prints it}."""
+    from pipeline.common.curated import CURATED
+    return {e["entry_id"]: _plain(str(e.get("regs_verbatim") or ""))
+            for p in sorted(Path(CURATED.regulations.synopsis).glob("region-*.json"))
+            for e in json.loads(p.read_text(encoding="utf-8"))["entries"]}
+
+
+def in_book_problem(m: Match, rows: Mapping[str, str]) -> Optional[str]:
+    """(T1872) Why the book does NOT hold a notice marked `in_book`, or None when it does (or is not marked)."""
+    b = m.in_book
+    if b is None:
+        return None
+    row = rows.get(b.entry)
+    if row is None:
+        return f"the book has no row {b.entry}"
+    for w in b.words:
+        if _plain(w) not in row:
+            return f"{b.entry} does not say {w!r}"
+    for w in b.gone:
+        if _plain(w) in row:
+            return f"{b.entry} still says {w!r}"
+    return None
 
 
 def set_match(doc: Matches, rid: str, match: Match, *, at: str, by: str = "", note: str = "") -> Matches:

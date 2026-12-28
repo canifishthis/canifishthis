@@ -9,16 +9,18 @@
  * NO DATA TYPES FROM `@app/data` — core sits below it. A donor row is taken structurally
  * (`DonorFacts`), which `DonorRow` satisfies as it stands.
  */
+import { ICE_LINE } from "./ice";
+import type { Units } from "./units";
 import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standing } from "./flow";
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
 import { interval, type Estimate, type NoEstimate } from "./trust";
-import { isIsoDay, localStamp, shortDay, shortStamp } from "./day";
+import { isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
 import { monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
-import { readingCurrentNow } from "./freshness";
-import { CHANGE_EXPLAINER, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
+import { READING_MAX_AGE_MS, readingCurrentNow } from "./freshness";
+import { comparedDay, CHANGE_EXPLAINER, CHANGE_EXPLAINER_SHORT, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
          changeSentence } from "./change";
 import { now as clockNow } from "./clock";
 
@@ -28,7 +30,7 @@ import { now as clockNow } from "./clock";
  * How far ahead the map and the sheet are looking. 0 is now.
  *
  * The values are the days the publisher ranks a forecast for — see HORIZONS in
- * `pipeline/gauges/feed/publish.py`. Beyond about five the model's own bounds are wide
+ * `pipeline/gauges/feed/policy.py`. Beyond about five the model's own bounds are wide
  * enough that the answer is often "normal for the season"; TEN DAYS is there because the
  * owner wants it for planning (2026-10-20), and where no run reaches it the panel says
  * `no-forecast` and the map draws no reading — never the +5 value. In core so the words
@@ -42,7 +44,7 @@ import { now as clockNow } from "./clock";
  * the days — a forecast, refused as `no-forecast` — but it has no date, so ask `isAhead` / `aheadDays`, never `> 0`.
  */
 export type Horizon = 0 | (typeof FORECAST_DAYS)[number] | "change";
-/** Now, the publisher's forecast days (`FORECAST_DAYS`, generated from publish.py HORIZONS, T125 item 6), Change. */
+/** Now, the publisher's forecast days (`FORECAST_DAYS`, generated from policy.py HORIZONS, T125 item 6), Change. */
 export const HORIZONS: readonly Horizon[] = [0, ...FORECAST_DAYS, "change"];
 
 /** The horizons that are a DAY (Now and +1/+3/+5/+10): everything but Change. The one list for code that needs a date
@@ -86,18 +88,8 @@ export function horizonChipLabel(d: Horizon, on: boolean): string {
   return HORIZON_LABELS[d].accessible + (on ? ", showing" : "");
 }
 
-/**
- * (T367, owner 2026-11-04: "a drop down … with now and change outside the dropdown") THE DAY PICKER'S WORDS: the strip
- * is Now · <the forecast day> ▾ · Change, and the middle opens every forecast day.
- */
-export const HORIZON_PICK = {
-  /** the middle segment before a forecast day is chosen */
-  forecast: "Forecast",
-  /** its screen-reader name with no day chosen (a day chosen: that day's own name; `aria-expanded` says it opens) */
-  open: "Choose a forecast day",
-  /** the list's name */
-  list: "Forecast days",
-} as const;
+/** (T1938) THE DAY PICKER'S NAME, for a screen reader: Now and the seven days stand in one row on the card. */
+export const HORIZON_PICK = { list: "Forecast days" } as const;
 
 /** (T1189) The local date `d` days after `now` (noon, so a clock change never moves the day): the one date maths of the chips. */
 export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
@@ -217,8 +209,11 @@ export const UNRANKED_WORDS = {
   none: "The app has not compared this reading with past years yet.",
 } as const;
 export function readingStanding(r: { percentile: number | null; standing?: Standing | null; rankedAt?: string | null;
-                                     observedAt?: string | null }, zone?: string): string {
-  if (readingRanked(r) || r.rankedAt === undefined) return standingLong(r.percentile, r.standing ?? null);
+                                     observedAt?: string | null }, zone?: string, now: number = clockNow()): string {
+  if (readingRanked(r)) return standingLong(r.percentile, r.standing ?? null);
+  // (T1688) the publisher takes the rank off a reading past its age limit: said as its age, never as a missing record
+  const late = r.rankedAt === undefined && readingCurrentNow(r.observedAt, now) ? lateReading(r.observedAt, { now }) : null;
+  if (r.rankedAt === undefined) return late ?? standingLong(r.percentile, r.standing ?? null);
   const stamp = (iso: string | null | undefined) => {
     const t = iso ? Date.parse(iso) : NaN;
     return Number.isFinite(t) ? localStamp(t, zone) : null;
@@ -273,10 +268,16 @@ export const CONDITIONS_WORDS = {
   /** after a forecast run past `STALE_AFTER.forecast` — the Data block's "Likely out of date", in a line */
   runOld: "likely out of date",
   noEstimate: "NO ESTIMATE",
+  /** (T1937, Dawson 2026-12-25, q-words-104) under Level, a coming day: only flow is forecast; the button shows the same day under Flow */
+  noLevelForecast: { headline: "No level forecast", line: "The forecast here is for flow, not water level.", flow: "See the flow forecast" },
+  /**
+   * (T1950, Dawson 2026-12-25, isbug-r57-eve-2) The phone has had no signal since its saved readings, and they are too old to be today's:
+   * never "not reporting", which says it of the gauge. `short` is a gauge's word on its dot and in the gauge list.
+   */
+  noSignal: { since: (at: string) => `No signal since ${at}.`, cannotTell: (what: string) => `The app cannot tell the ${what} now.`, short: "no signal" },
   donorList: "Gauges used for this estimate",
   /**
-   * (T920, a tester via the owner 2026-11-19: "most people are not interested in this info and this can be made into a
-   * drop-down box") the gauge legend's fold, closed by default: how many gauges stand behind the estimate
+   * (T920, a tester via the owner 2026-11-19: most people do not need it, so fold it away) the gauge legend's fold, closed by default: how many gauges stand behind the estimate
    */
   gaugesFold: (n: number) => `${n} ${n === 1 ? "gauge" : "gauges"} used for this estimate`,
   youAreHere: "you are here",
@@ -291,10 +292,10 @@ export const CONDITIONS_WORDS = {
   loadingRecord: "Loading the record",
   /** (T256) the chart drawn from the feed before the release's climatology (its normal-range band) has landed */
   envelopeLoading: "Loading the range of past years for this time of year",
-  /** (T315) offline, the chart drawn from the readings kept on the phone: as of when they were last fetched */
+  /** (T315) the chart drawn from the readings kept on the device, offline or (T1688) while the feed cannot be read: as of when they were last fetched */
   keptAsOf: (fetchedAt: number | null) => (fetchedAt !== null && Number.isFinite(fetchedAt)
-    ? `Offline. The line shows readings saved on this phone on ${localStamp(fetchedAt)}.`
-    : "Offline. The line shows readings saved on this phone. The app does not know when the readings were saved."),
+    ? `The app could not get new readings. The line shows readings saved on this device on ${localStamp(fetchedAt)}.`
+    : "The app could not get new readings. The line shows readings saved on this device. The app does not know when the readings were saved."),
   controls: { quantity: "Quantity", span: "Span", model: FORECAST_MODEL_CONTROL, gauge: "Gauge" },
   /** The gauge switcher's kicker, right above the chart it switches (owner 2026-10-21). */
   chartGauge: "CHART THIS GAUGE",
@@ -328,8 +329,9 @@ export const CONDITIONS_WORDS = {
   /** (T1206, proposal) a week with no 30-minute readings in the feed: every point is a day's average */
   weekAllDaily: "The line shows one average a day.",
   /** (T60) The chart's key: the four things that share its frame (Hydrograph `Key` rows); (T920) the middle half of past years;
-   *  (T1511, owner 2026-12-10) the two range shades say their years plainly, "normal range" and "10th–90th" are gone */
-  key: { reading: "reading", middleHalf: "half of years", band: "9 in 10 years", median: "middle level",
+   *  (T1511, owner 2026-12-10) the two range shades say their years plainly, "normal range" and "10th–90th" are gone;
+   *  (T1684) the wide one is the 10th to the 90th: 8 years in 10, not the 9 it said */
+  key: { reading: "reading", middleHalf: "half of years", band: "8 in 10 years", median: "middle level",
          /** (T367) the legend's one note where the record is too short for a normal range */
          noEnvelope: "no past-years range (too few years of data)",
          /** (T367) a model's legend entry: tap to draw it */
@@ -348,10 +350,13 @@ export const CONDITIONS_WORDS = {
   /** The marked day under a model's line: its peak, or its lowest day when the run falls. */
   changeMark: CHANGE_MARK,
   /** Under Change, when no run for the charted gauge can say (T52). */
+  /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
+  changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
-  explainer: "This estimate comes from nearby gauges. There is no gauge at this spot. A gauge counts more if its "
+  changeExplainerShort: CHANGE_EXPLAINER_SHORT,
+  explainer: "This estimate comes from nearby gauges. A gauge counts more if its "
     + "river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of "
     + "data. The % beside each gauge shows how much of the estimate comes from that gauge.",
 } as const;
@@ -365,7 +370,7 @@ export type ChartSpan = keyof typeof CONDITIONS_WORDS.span;
  * `t` is the quantity asked, in words ("flow" or "water level"): the refusal shows under Level as well as Flow
  * (`donorView`), and "We cannot show the flow" under Level would be wrong (T1343 review).
  */
-const WHY: Record<NoEstimate, (t: string) => string> = {
+const WHY: Record<NoEstimate, (t: string, noun: string) => string> = {
   "no-station": (t) => `The app cannot show the ${t} here. No nearby gauge is on a river this size.`,
   // Every gauge in the panel quiet in the asked quantity, or reporting with no record to rank against (owner
   // 2026-10-22, "chosen live": the panel holds every station that could speak here; the feed says which do today).
@@ -374,13 +379,23 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
   "regulated": (t) => `The app cannot show the ${t} here. The only nearby gauges are below dams. `
              + "They show dam releases, not rain.",
   "too-uncertain": (t) => `The app cannot show the ${t} here. The nearby gauges do not agree.`,
+  // (T1851, owner 2026-12-24) one gauge cannot disagree with itself: its river is too unlike this one
+  "poor-match": (t) => `The app cannot show the ${t} here. The nearby gauges are not a good enough match.`,
   "offline": (t) => `The app cannot show the ${t} here now. The app could not get the live readings.`,
+  // (T1950) the panel says since when (`noSignalSentence`)
+  "no-signal": (t) => `No signal. ${CONDITIONS_WORDS.noSignal.cannotTell(t)}`,
   // A GAUGED LAKE (T105 review): its own station reads it, under this line; nothing is carried to it from other water.
   // Not "no-station" ("no gauge on this water"), which its own reading would contradict.
   "own-gauge": () => "This lake has its own gauge. The app shows the gauge's real reading. Nothing is estimated.",
   // A day ahead past every forecast run for these gauges — the +10 day often is, and every
   // forecast day is out of season. Not "no gauge close enough", which would be false.
   "no-forecast": (t) => `The app cannot show the ${t} for this day. The gauges here have no forecast that far ahead.`,
+  // (T1952, owner 2026-12-25, q-words-117) only the expected change says it
+  "flood-late": () => "The app cannot show an expected change now. The flood forecast is late or missing.",
+  // (T2022, Dawson 2026-12-25, q-words-138) an old forecast: the days it told of are past
+  "forecast-old": () => "The app cannot show an expected change now. The forecast is too old.",
+  // (T1866, owner 2026-12-24) the only forecasts here are of small waters that flow into this one: each stands under its own name
+  "forecast-elsewhere": (_t, noun) => `No forecast for this ${noun}. The gauges with a forecast measure only a small part of its land.`,
   // UNDER LEVEL, A DAY THE FEED RANKS ONLY IN FLOW (T143, owner 2026-10-23: "it says no forecast for gauges here even
   // tho there definitely is"). A flow never stands in for a level; the words say which quantity is ranked and where to
   // find it. Not "the forecast is of flow, not level" (the first T143 wording): until the per-quantity feed is
@@ -396,6 +411,8 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
   // current readings (but the gauge page for it does)"). 08MH024 reports a level and no flow; under Flow the sheet said
   // "no reading today that can be ranked", which reads as a dead gauge. A level never stands in for a flow (one
   // quantity for the whole map); the words say which the gauge reports and where to see it.
+  // (T1845) TODAY, ICE CAN LIFT THE WATER AT A GAUGE HERE and none of the others answers: the rank is left out, never "high water".
+  "ice": (t) => `Ice can make the gauges here read too high. So the app does not say if the ${t} is high or low today.`,
   "level-only": () => "The app cannot show the flow here today. The gauges here report only water level today. "
                     + "Choose Level to see their readings.",
   "flow-only": () => "The app cannot show the water level here today. The gauges here report only flow today. "
@@ -407,7 +424,7 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
  * step back with. The one list; the donor view asks it.
  */
 export function refusalIsAboutTheDay(why: NoEstimate): boolean {
-  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked";
+  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked" || why === "forecast-elsewhere" || why === "ice" || why === "no-signal" || why === "flood-late" || why === "forecast-old";
 }
 
 /**
@@ -417,10 +434,19 @@ export function refusalIsAboutTheDay(why: NoEstimate): boolean {
 const NO_CHANGE_FORECAST = "The app cannot show an expected change now. The gauges here have no forecast running. "
   + "The River Forecast Centre makes forecasts only in some months.";
 
-/** Why there is no answer, in words a reader can act on — at the horizon asked about. */
-export function donorReason(why: NoEstimate, horizon: Horizon = 0, quantity: "discharge" | "level" = "discharge"): string {
+/** Why there is no answer, in words a reader can act on — at the horizon asked about. `noun`: what the water is called ("river", "lake"), where known. */
+export function donorReason(why: NoEstimate, horizon: Horizon = 0, quantity: "discharge" | "level" = "discharge", noun = "water"): string {
   return why === "no-forecast" && horizon === "change" ? NO_CHANGE_FORECAST
-    : WHY[why](quantity === "level" ? "water level" : "flow");
+    : WHY[why](quantity === "level" ? "water level" : "flow", noun);
+}
+
+/** (T1950) "No signal since 24 Dec, 21:20." `since`: when the readings the phone holds were written (ISO); `ref`: now, for the year. */
+export function noSignalSince(since: string, ref: number, zone?: string): string {
+  return CONDITIONS_WORDS.noSignal.since(shortMoment(Date.parse(since), ref, zone));
+}
+/** (T1950) "No signal since 24 Dec, 21:20. The app cannot tell the flow now." */
+export function noSignalSentence(since: string, ref: number, quantity: "discharge" | "level" = "discharge", zone?: string): string {
+  return `${noSignalSince(since, ref, zone)} ${CONDITIONS_WORDS.noSignal.cannotTell(quantity === "level" ? "water level" : "flow")}`;
 }
 
 /* -------------------------------------------------------------- a donor row ---- */
@@ -440,8 +466,9 @@ export interface DonorFacts {
   /** `backwater`: a lake below backs water up onto this station (`PanelRoute.backwater`, T160). */
   /** `diversion`: this station stands on a diversion canal (`PanelRoute.diversion`, T696). */
   /** `throughLake` / `lakeName` / `lakeSide`: the path to this gauge crosses a lake (`PanelRoute.throughLake`, T296). */
+  /** `landKm2`: the published area of land that drains to this station (`PanelRoute.landKm2`, T1843); absent where none is published. */
   /** `alongM`: metres along the river from here to this station (`PanelRoute.alongM`, T252); absent when not known. */
-  route?: { path: readonly unknown[]; alongM?: number; name?: string | null; tidal?: boolean; backwater?: boolean; diversion?: boolean;
+  route?: { path: readonly unknown[]; alongM?: number; landKm2?: number; name?: string | null; tidal?: boolean; backwater?: boolean; diversion?: boolean;
             throughLake?: boolean; lakeName?: string; lakeSide?: "below" | "above" } | undefined;
   /** When the station last reported, from the feed's index (ISO), where the feed says. */
   observedAt?: string | null;
@@ -467,6 +494,15 @@ export interface DonorFacts {
    * a day ahead.
    */
   otherOnly?: "discharge" | "level";
+  /**
+   * (T1950) THE PHONE HAS NO SIGNAL, and this member's reading was today's when the readings it holds were written (this instant,
+   * ISO) and is too old now: nobody asked the gauge since. Absent: the phone can ask, or the gauge was already quiet then.
+   */
+  noSignal?: string;
+  /** (T1956) Under Change, a forecast kept since an earlier day: the day it compares with (`comparedDay`). Absent while that is today. */
+  changeFrom?: string;
+  /** (T1845) TODAY, ICE CAN MAKE THIS MEMBER READ TOO HIGH, so the feed ranks nothing of it (the index's `ice`). */
+  ice?: true;
 }
 
 /** See `DonorFacts.aheadWhy`. */
@@ -484,12 +520,13 @@ export function sizeApart(ratio: number): string {
 /* ------------------------------------------------------------ a donor's state ---- */
 
 /** What a donor row must carry for its state to be known. `DonorFacts` (and `DonorRow`) satisfy it. */
-export type DonorReading = Pick<DonorFacts, "percentile" | "realtime" | "observedAt" | "aheadWhy" | "otherOnly">;
+export type DonorReading = Pick<DonorFacts, "percentile" | "realtime" | "observedAt" | "aheadWhy" | "otherOnly" | "ice" | "noSignal" | "changeFrom">;
 
 /** The instant (`ref`) and horizon the answer is for. */
 /** `now`: the real instant (clock.ts) freshness is judged at (T1205); `ref` is the instant the answer is FOR (the picked day).
  *  Absent, `ref` stands in (a caller asking for today). */
-export interface DonorAsk { ref?: number; now?: number; horizon?: Horizon }
+/** `alone` (T1866): there is no estimate that a gauge could have a share of; its forecast is said as its own. */
+export interface DonorAsk { ref?: number; now?: number; horizon?: Horizon; alone?: boolean }
 
 /**
  * WHAT STATE A DONOR IS IN, at the horizon asked about (T123). The one place a donor's reading fields
@@ -505,6 +542,8 @@ export interface DonorAsk { ref?: number; now?: number; horizon?: Horizon }
  *   no-forecast   a day ahead (or Change) and no forecast run reaches it — a missing FORECAST, not a quiet gauge.
  *   other-quantity  today, a reading of the OTHER quantity only (`has`; T567: a level gauge asked for flow): it
  *                 speaks, and its words say which quantity to show.
+ *   no-signal     today, the phone could not ask since the readings it holds, too old now (T1950): nothing is said of the gauge.
+ *   ice           today, it reports, and ice can make the reading too high (T1845): not ranked, not counted.
  *   unranked      today, a report within `READING_BY_CLOCK_MS` of `now` (T1205) that cannot be ranked against its record.
  *   quiet         today, and nothing that recent: not reporting (T550: an older reading is never ranked — data `reading`).
  *
@@ -518,6 +557,8 @@ export type DonorState =
   | { kind: "forecast-unranked" }
   | { kind: "no-forecast" }
   | { kind: "other-quantity"; has: "discharge" | "level" }
+  | { kind: "no-signal"; since: string }
+  | { kind: "ice" }
   | { kind: "unranked" }
   | { kind: "quiet" };
 
@@ -526,6 +567,8 @@ export function donorState(r: DonorReading, o: DonorAsk = {}): DonorState {
   if (r.realtime === false) return { kind: "not-realtime" };
   if (o.horizon) return r.aheadWhy === "flow-only" ? { kind: "flow-only" }
     : r.aheadWhy === "no-record" ? { kind: "forecast-unranked" } : { kind: "no-forecast" };
+  if (r.noSignal) return { kind: "no-signal", since: r.noSignal };
+  if (r.ice) return { kind: "ice" };
   if (r.otherOnly) return { kind: "other-quantity", has: r.otherOnly };
   // (T550) "a report that cannot be ranked" only while it is still today's reading (`readingCurrentNow`); older, the gauge is quiet and says when it last reported — the same line that keeps an old reading unranked
   // (T1205) by the clock (`o.now`), not the picked day: freshness is about the real now
@@ -556,6 +599,9 @@ export const OTHER_QUANTITY_WORDS = {
 
 /** (T1313) The map key's one line for the ring on a gauge dot: it follows one fact, in Flow and in Level alike. */
 export const LEVEL_RING_KEY = "Ring: gauge reports level";
+
+/** (T2001) The grey of the Conditions map, in its key and in Help: a water or a gauge with no answer for what is shown. */
+export const NO_ESTIMATE_KEY = "No estimate";
 
 /** Does this donor count in the estimate — a reading at the horizon (`donorState`'s `reads`)? */
 export const donorCounted = (r: DonorReading): boolean => donorState(r).kind === "reads";
@@ -596,6 +642,17 @@ export function donorWeightLine(r: DonorFacts): string {
   return donorCounted(r) ? `${donorShare(r)} of the estimate comes from this gauge` : "not counted today";
 }
 
+/** (T1688) how many whole hours old a reading is once it is past the age a rank is given for; null while it is not */
+export function lateHours(observedAt: string | null | undefined, o: DonorAsk): number | null {
+  const ref = o.now ?? o.ref, t = observedAt ? Date.parse(observedAt) : NaN;
+  return ref !== undefined && Number.isFinite(t) && ref - t > READING_MAX_AGE_MS ? Math.floor((ref - t) / 3_600_000) : null;
+}
+/** "The last reading is 7 hours old." */
+function lateReading(observedAt: string | null | undefined, o: DonorAsk): string | null {
+  const h = lateHours(observedAt, o);
+  return h === null ? null : `The last reading is ${h} hours old.`;
+}
+
 /**
  * What the gauge itself reads, in the headline's words — `donorState`, said.
  *
@@ -608,7 +665,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
   const s = donorState(r, o);
   switch (s.kind) {
     case "reads":
-      return o.horizon === "change" ? changeReads(changeRatio(s.percentile)) : standingReads(s.percentile);
+      return o.horizon === "change" ? changeReads(changeRatio(s.percentile), comparedDay(r.changeFrom)) : standingReads(s.percentile);
     case "not-realtime": return "This gauge does not give live readings.";
     case "flow-only":
       return "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.";
@@ -617,7 +674,10 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
       return o.horizon === "change" ? "There is no forecast for this gauge now."
         : "There is no forecast for this gauge for this day.";
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].reads;
-    case "unranked": return "This gauge reports today. The app cannot compare the gauge's reading with past years.";
+    case "no-signal": return noSignalSince(s.since, o.now ?? o.ref ?? clockNow());
+    case "ice": return `${ICE_LINE} The app does not use it.`;
+    // (T1688) the publisher takes the rank off a reading past `READING_MAX_AGE_MS`: that is its age, never a missing record
+    case "unranked": return lateReading(r.observedAt, o) ?? "This gauge reports today. The app cannot compare the gauge's reading with past years.";
     case "quiet": return "Not reporting today.";
     default: return unreachable(s);
   }
@@ -631,7 +691,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
 export function donorSilent(r: DonorReading, o: DonorAsk = {}): boolean {
   const s = donorState(r, o);
   switch (s.kind) {
-    case "reads": case "unranked": case "other-quantity": return false;
+    case "reads": case "no-signal": case "ice": case "unranked": case "other-quantity": return false;
     case "not-realtime": case "flow-only": case "forecast-unranked": case "no-forecast": case "quiet": return true;
     default: return unreachable(s);
   }
@@ -698,9 +758,12 @@ export function donorLastReport(observedAt: string | null | undefined, zone?: st
  * "upstream · 120 km² of land drains to this gauge · 2.4 times different in size · dam-controlled · about 7.0 km along
  * the river". (T1343, owner 2026-12-04: "could it use distance instead?") never a count of reaches: the distance along the
  * river where the route carries one (`PanelRoute.alongM`), "on this water" where the gauge is on the spot's own reach.
+ * (T1843) The land is the gauge's PUBLISHED area (`PanelRoute.landKm2`), left out where none is published: the weights' own `areaKm2` is a
+ * model that says 60,356 km² for the Fraser at Hope, which has 216,600.
  */
-export function donorFacts(r: DonorFacts): string {
-  const bits = [ROLE[r.role], `${catchmentLabel(r.areaKm2)} of land drains to this gauge`, sizeApart(r.areaRatio)];
+export function donorFacts(r: DonorFacts, units?: Units): string {
+  const land = r.route?.landKm2;
+  const bits = [ROLE[r.role], ...(land != null ? [`${catchmentLabel(land, units)} of land drains to this gauge`] : []), sizeApart(r.areaRatio)];
   if (r.regulated) bits.push("dam-controlled");
   const n = r.route?.path.length ?? 0;
   const along = n > 0 && r.route?.alongM != null ? `${aboutWord(r.route.alongM)} along the river` : null;
@@ -743,7 +806,9 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       case "forecast-unranked": return nothing("no past years to compare its forecast with");
       case "no-forecast": return nothing("no forecast for this gauge");
       case "other-quantity": return nothing(OTHER_QUANTITY_WORDS[s.has].label);
-      case "unranked": return nothing("reporting, but no past years to compare today");
+      case "no-signal": return nothing(CONDITIONS_WORDS.noSignal.short);
+      case "ice": return nothing("ice can make this reading too high");
+      case "unranked": { const h = lateHours(r.observedAt, o); return nothing(h === null ? "reporting, but no past years to compare today" : `the last reading is ${h} hours old`); }
       case "quiet": return nothing("not reporting today");
       default: return unreachable(s);
     }
@@ -773,33 +838,31 @@ export function estimateHeadline(e: Estimate, horizon: Horizon = 0): string {
 }
 
 /**
- * "Lower than 8 days in 10 at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby
+ * "Less water than on 8 of 10 days at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby
  * gauges."
  */
-export function estimateSentence(e: Estimate, horizon: Horizon, changeEnds?: { from: number; to: number }): string {
+export function estimateSentence(e: Estimate, horizon: Horizon, changeEnds?: { from: number; to: number }, far = false): string {
   if (horizon === "change")
-    return changeSentence(changeRatio(e.percentile), e.plusMinus, e.donors, changeEnds);
+    return changeSentence(changeRatio(e.percentile), e.plusMinus, e.donors, changeEnds, far);
   const w = inTen(e.percentile);
   // Today's number is an ESTIMATE from other gauges, never a reading at this spot.
   const noun = horizon === 0 ? "estimate" : "forecast";
-  return `${w.charAt(0).toUpperCase()}${w.slice(1)}. ${confidenceSentence(e.plusMinus, noun)} `
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)}. ${far ? "" : `${confidenceSentence(e.plusMinus, noun)} `}`
     + `The ${noun} comes from ${nearbyGauges(e.donors)}.`;
 }
 
 const DAY_MS = 86_400_000;
 
 /**
- * "Lower than 7 to 9 days in 10 for early September · this spot drains 50 km²".
+ * "Less water than on 7 to 9 of 10 days in early September". (T1843) No land area: the model's number for a spot is not one to print.
  *
  * `day` is the CHOSEN day — today on a live sheet, the visit on a saved spot — never the
  * clock read here; the horizon moves it forward to the day the forecast is for.
  */
-export function estimateRange(e: Estimate, day: Date, horizon: Horizon,
-                              areaKm2: number | null): string {
+export function estimateRange(e: Estimate, day: Date, horizon: Horizon): string {
   const [lo, hi] = interval(e);
-  const base = horizon === "change" ? changeRange(lo / 100, hi / 100)
-    : `${daysRange(lo, hi)} for ` + seasonPhrase(new Date(day.getTime() + aheadDays(horizon) * DAY_MS));
-  return areaKm2 != null ? `${base} · ${catchmentLabel(areaKm2)} of land drains to this spot` : base;
+  return horizon === "change" ? changeRange(lo / 100, hi / 100)
+    : `${daysRange(lo, hi)} in ` + seasonPhrase(new Date(day.getTime() + aheadDays(horizon) * DAY_MS));
 }
 
 /** Some donors had no route to draw. Null when every one was placed. */
@@ -922,7 +985,7 @@ export interface DeclaresQuantity { readonly parameter?: ShownQuantity | null }
 /**
  * WHICH QUANTITY A STATION'S READING SHOWS (T106) — the ONE place the app answers it.
  *
- * The feed publisher decides it (`pipeline/gauges/feed/publish.py`, `parameter`: discharge where the station has a
+ * The feed publisher decides it (the feeds worker's `shownParameter`, `parameter`: discharge where the station has a
  * discharge envelope and a discharge, else level) and its `percentile` is about that quantity. So this READS the
  * declaration and never infers it from which values are present: 08ME030 reports both and declares level, and the
  * sheet used to print its 5.46 m³/s beside the LEVEL percentile.
@@ -963,7 +1026,7 @@ export function chartLabel(span: ChartSpan): string {
 export function noChartSentence(span: ChartSpan): string {
   return span === "year"
     ? "The app cannot show the whole year for this gauge. This gauge has no range of past years for the Flow or Level you chose."
-    : "This gauge has sent no recent readings.";
+    : "The app has no recent readings from this gauge.";
 }
 
 export interface ForecastRunFacts { model: string; horizonDays: number }

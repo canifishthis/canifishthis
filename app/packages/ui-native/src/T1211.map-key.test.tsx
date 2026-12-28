@@ -38,6 +38,16 @@ const chipWord = () => screen.getByTestId("map-key-word").textContent;
 const words = () => screen.queryAllByTestId("legend-entry").map((e) => e.textContent);
 
 describe("(T1211) the floating Map key", () => {
+  it("(T2008) a line for the lakes with red stripes, where the release says which they are; never on the Salmon map", () => {
+    windowWidth(390);
+    const line = (mode: "standard" | "salmon", age: object | undefined) => {
+      cleanup();
+      render(<MapLegend col={col(mode, { mapStatus: { index: { age } } })} conditions={false} palette={LIGHT} theme="light" mapDay={null} />);
+      fireEvent.click(screen.getByTestId("map-key-chip"));
+      return screen.queryByTestId("legend-age-closed")?.textContent ?? null;
+    };
+    expect([line("standard", {}), line("standard", undefined), line("salmon", {})]).toEqual(["Closed to most anglers 16 and over", null, null]);
+  });
   it("closed: a chip named \"Key\", a 44 x 44 target, no bar and no entries", () => {
     windowWidth(390);
     show();
@@ -52,7 +62,7 @@ describe("(T1211) the floating Map key", () => {
     expect(words()).toEqual([]);
   });
 
-  it("a press opens the whole key in a card (the bar's seven in its two rows, then the region boundary under them); a second press closes it", () => {
+  it("a press opens the whole key in a card (the bar's seven in its two rows, then the region boundary and the land under them); a second press closes it", () => {
     show();
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-expanded")).toBe("true");
@@ -60,7 +70,7 @@ describe("(T1211) the floating Map key", () => {
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key");
     expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No access", "Fly only", "Bait ban", "Not fishable"]);
     expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
-    expect(screen.getByTestId("map-key-lines").textContent).toBe(MAP_KEY.region);
+    expect(screen.getByTestId("map-key-lines").textContent).toBe("Region boundaryLandParkIndigenous landNo entry or no fishingPermission needed");
     // (T1208) the boundary's swatch is the map's dash-dot: a dash, a gap, a dot, a gap
     const parts = [...screen.getByTestId("swatch-boundary").children].map((e) => [parseFloat((e as HTMLElement).style.width), (e as HTMLElement).style.backgroundColor !== ""]);
     expect(parts.slice(0, 4)).toEqual([[10, true], [4, false], [2, true], [4, false]]);

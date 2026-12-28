@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { gaugePlaces } from "./queries";
-import { placesOf, routesOf } from "./shared";
+import { alongMetres, placesOf, routesOf } from "./shared";
 import type { SectionId, StationId } from "../index";
 
 const s = (n: number) => n as unknown as SectionId;
@@ -102,11 +102,10 @@ describe("a gauge on another water joins through the confluence (owner 2026-10-2
 });
 
 describe("T252: a route's distance along the river, and where its waters meet", () => {
-  // the upper Pitt (1) flows into Pitt Lake (2), out to the lower Pitt (3, 4); the Alouette (11) joins at 3 below its
-  // gauge's reach (10). Lengths in metres; the lake's is its through-line.
+  // the upper Pitt (1) flows on (2, 3, 4); the Alouette (11) joins at 3 below its gauge's reach (10). Lengths in metres.
   const next = new Map<number, number>([[1, 2], [2, 3], [3, 4], [10, 11], [11, 3]]);
-  const len = new Map<number, number>([[1, 8000], [2, 25000], [3, 4000], [10, 2000], [11, 6000]]);
-  const name = new Map<number, string>([[1, "Pitt River"], [2, "Pitt Lake"], [3, "Pitt River"], [4, "Pitt River"],
+  const len = new Map<number, number>([[1, 1000], [2, 25000], [3, 2000], [10, 1000], [11, 3000]]);
+  const name = new Map<number, string>([[1, "Pitt River"], [2, "Pitt River"], [3, "Pitt River"], [4, "Pitt River"],
                                         [10, "North Alouette River"], [11, "Alouette River"]]);
   const down = async (f: SectionId) => (next.get(f as unknown as number) ?? null) as SectionId | null;
   const facts = { lenOf: async (x: SectionId) => len.get(x as unknown as number) ?? null,
@@ -123,8 +122,8 @@ describe("T252: a route's distance along the river, and where its waters meet", 
   it("sums half the spot, the reaches to the confluence and the gauge's water below its gauge", async () => {
     const [r] = await routesOf(s(1), [{ station: st("08MH006"), role: "up" }], places(), down, facts);
     expect(r!.path).toEqual([s(1), s(2), s(3), s(11), s(10)]);
-    // 4,000 (half the spot) + 25,000 (the lake) + 6,000 (the Alouette below its gauge); the confluence reach counts 0
-    expect(r!.alongM).toBe(35000);
+    // 500 (half the spot) + 25,000 + 3,000 (the Alouette below its gauge); the confluence reach counts 0
+    expect(r!.alongM).toBe(28500);
     expect(r!.joinSide).toBe("gauge");
     expect(r!.joinWater).toBe("Alouette River");
   });
@@ -135,7 +134,7 @@ describe("T252: a route's distance along the river, and where its waters meet", 
     expect(d!.alongM).toBeUndefined();               // 4's length is unknown here: never a sum with a hole
     const [u] = await routesOf(s(3), [{ station: st("08ZZ001"), role: "up" }], places(), down, facts);
     expect(u!.path).toEqual([s(3), s(2), s(1)]);
-    expect(u!.alongM).toBe(2000 + 25000);             // half of 3, the lake; the gauge stands at 1's lower end
+    expect(u!.alongM).toBe(1000 + 25000);             // half of 3, all of 2; the gauge stands at 1's lower end
   });
 
   it("marks the spot's side when this water is the tributary", async () => {
@@ -145,7 +144,26 @@ describe("T252: a route's distance along the river, and where its waters meet", 
     expect(r!.join).toBe(1);
     expect(r!.joinSide).toBe("spot");
     expect(r!.joinWater).toBe("Alouette River");
-    expect(r!.alongM).toBe(3000 + 25000);
+    expect(r!.alongM).toBe(1500 + 25000);
+  });
+
+  it("(T1844) says no distance where the unknown places on the way could change it by more than a quarter", async () => {
+    const at = async (role: "up" | "down", path: number[], join: number | undefined, change: [number, number][] = []) => {
+      const l = new Map([...len, [4, 1000] as [number, number], ...change]);
+      return alongMetres(path.map(s), role, join, async (x) => l.get(x as unknown as number) ?? null, facts.nameOf);
+    };
+    // the same routes as above, each with one long reach whose far end is not known
+    expect(await at("up", [1, 2, 3, 11, 10], 2)).toBe(28500);
+    expect(await at("up", [1, 2, 3, 11, 10], 2, [[1, 12000]])).toBeNull();     // the spot stands anywhere on 12 km
+    expect(await at("up", [1, 2, 3, 11, 10], 2, [[10, 12000]])).toBeNull();    // the gauge does
+    expect(await at("up", [1, 2, 3, 11, 10], 2, [[3, 12000]])).toBeNull();     // the Alouette joins anywhere on 12 km
+    expect(await at("up", [1, 2, 3, 11, 10], 2, [[11, 12000]])).toBeNull();    // the North Alouette joins it anywhere on 12 km
+    // one river all the way: a long reach between is walked whole, and nothing on it is unknown
+    expect(await at("down", [1, 2, 3, 4], undefined)).toBe(28500);
+    // short enough to be off by 1 km at most
+    expect(await at("down", [1, 4], undefined, [[1, 800], [4, 500]])).toBe(900);
+    // the page's own gauge, on the same reach: nothing says how far
+    expect(await at("up", [2], undefined)).toBeNull();
   });
 
   it("says nothing of distance on a release with no lengths", async () => {

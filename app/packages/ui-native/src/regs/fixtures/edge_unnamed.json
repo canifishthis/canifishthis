@@ -112,9 +112,9 @@
         {
          "box": [
           43,
-          101.47,
+          528.46,
           139.15,
-          114.97
+          541.96
          ],
          "pdf": 10,
          "size": [
@@ -154,9 +154,9 @@
         {
          "box": [
           137.19,
-          101.47,
+          528.46,
           187.74,
-          114.97
+          541.96
          ],
          "pdf": 10,
          "size": [
@@ -167,9 +167,9 @@
         {
          "box": [
           43,
-          112.47,
+          539.46,
           171.15,
-          136.97
+          563.96
          ],
          "pdf": 10,
          "size": [
@@ -232,10 +232,10 @@
        "box": [
         {
          "box": [
-          215,
-          356.17,
-          368.6,
-          391.53
+          387,
+          67.32,
+          540.6,
+          102.68
          ],
          "pdf": 10,
          "size": [
@@ -276,9 +276,9 @@
       {
        "box": [
         43,
-        101.47,
+        528.46,
         139.15,
-        114.97
+        541.96
        ],
        "pdf": 10,
        "size": [
@@ -289,9 +289,9 @@
       {
        "box": [
         137.19,
-        101.47,
+        528.46,
         187.74,
-        114.97
+        541.96
        ],
        "pdf": 10,
        "size": [
@@ -302,9 +302,9 @@
       {
        "box": [
         43,
-        112.47,
+        539.46,
         171.15,
-        136.97
+        563.96
        ],
        "pdf": 10,
        "size": [
@@ -314,10 +314,10 @@
       },
       {
        "box": [
-        215,
-        356.17,
-        368.6,
-        391.53
+        387,
+        67.32,
+        540.6,
+        102.68
        ],
        "pdf": 10,
        "size": [
@@ -422,7 +422,7 @@
     "stamps": [],
     "thumb": "KO",
     "tone": "release",
-    "value": "release",
+    "value": "release the fish",
     "week": null
    },
    {
@@ -629,20 +629,20 @@
          "answer": "Keep up to 2 a day here, hatchery only.",
          "aside": [
           {
-           "by": 3075,
+           "by": 3133,
            "effect": "Replaced by Region 1",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           },
           {
-           "by": 3055,
+           "by": 3113,
            "effect": "Wild ones: Not needed here",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "falls",
-           "rule": 3057,
-           "words": "At most 2 trout over 50 cm (20 in) a day"
+           "rule": 3115,
+           "words": "At most 2 trout over 50 cm (19.7 in) a day"
           }
          ],
          "other": [
@@ -651,25 +651,25 @@
            "effect": null,
            "level": "Region 1 · base rule",
            "role": "possession",
-           "rule": 3075,
+           "rule": 3133,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 3056,
+           "by": 3114,
            "effect": "Hatchery ones: Replaced",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "replaced",
-           "rule": 3057,
-           "words": "At most 2 trout over 50 cm (20 in) a day"
+           "rule": 3115,
+           "words": "At most 2 trout over 50 cm (19.7 in) a day"
           },
           {
            "by": null,
            "effect": "Hatchery ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3055,
+           "rule": 3113,
            "words": "Keep up to 4 trout a day"
           },
           {
@@ -677,7 +677,7 @@
            "effect": "Wild ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3061,
+           "rule": 3119,
            "words": "Release wild trout from streams"
           },
           {
@@ -685,7 +685,7 @@
            "effect": "Hatchery ones: Lowers the limit",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "narrows",
-           "rule": 3058,
+           "rule": 3116,
            "words": "At most 2 hatchery trout a day from streams"
           },
           {
@@ -693,8 +693,8 @@
            "effect": "Hatchery ones: A limit inside the total",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "caps",
-           "rule": 3056,
-           "words": "At most 1 trout (not steelhead) over 50 cm (20 in) a day"
+           "rule": 3114,
+           "words": "At most 1 trout (not steelhead) over 50 cm (19.7 in) a day"
           }
          ]
         },
@@ -714,23 +714,23 @@
          },
          {
           "bold": false,
-          "t": "Only 1 over 50 cm (20 in), 2 if one is a hatchery steelhead."
+          "t": "Only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead."
          }
         ],
         "src": [
-         3055,
-         3056,
-         3075,
-         3061
+         3113,
+         3114,
+         3133,
+         3119
         ]
        },
        "split": false,
        "src": [
-        3055,
-        3056,
-        3075,
-        3061,
-        3058
+        3113,
+        3114,
+        3133,
+        3119,
+        3116
        ],
        "stamps": [],
        "sub": null,
@@ -752,20 +752,20 @@
          "answer": "Keep up to 2 a day here, hatchery only.",
          "aside": [
           {
-           "by": 3075,
+           "by": 3133,
            "effect": "Replaced by Region 1",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           },
           {
-           "by": 3055,
+           "by": 3113,
            "effect": "Wild ones: Not needed here",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "falls",
-           "rule": 3057,
-           "words": "At most 2 trout over 50 cm (20 in) a day"
+           "rule": 3115,
+           "words": "At most 2 trout over 50 cm (19.7 in) a day"
           }
          ],
          "other": [
@@ -774,25 +774,25 @@
            "effect": null,
            "level": "Region 1 · base rule",
            "role": "possession",
-           "rule": 3075,
+           "rule": 3133,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 3056,
+           "by": 3114,
            "effect": "Hatchery ones: Replaced",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "replaced",
-           "rule": 3057,
-           "words": "At most 2 trout over 50 cm (20 in) a day"
+           "rule": 3115,
+           "words": "At most 2 trout over 50 cm (19.7 in) a day"
           },
           {
            "by": null,
            "effect": "Hatchery ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3055,
+           "rule": 3113,
            "words": "Keep up to 4 trout a day"
           },
           {
@@ -800,7 +800,7 @@
            "effect": "Wild ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3061,
+           "rule": 3119,
            "words": "Release wild trout from streams"
           },
           {
@@ -808,7 +808,7 @@
            "effect": "Hatchery ones: Lowers the limit",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "narrows",
-           "rule": 3058,
+           "rule": 3116,
            "words": "At most 2 hatchery trout a day from streams"
           },
           {
@@ -816,8 +816,8 @@
            "effect": "Hatchery ones: A limit inside the total",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "caps",
-           "rule": 3056,
-           "words": "At most 1 trout (not steelhead) over 50 cm (20 in) a day"
+           "rule": 3114,
+           "words": "At most 1 trout (not steelhead) over 50 cm (19.7 in) a day"
           }
          ]
         },
@@ -837,37 +837,37 @@
          },
          {
           "bold": false,
-          "t": "Only 1 over 50 cm (20 in), 2 if one is a hatchery steelhead."
+          "t": "Only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead."
          }
         ],
         "src": [
-         3055,
-         3056,
-         3075,
-         3061
+         3113,
+         3114,
+         3133,
+         3119
         ]
        },
        "split": false,
        "src": [
-        3055,
-        3056,
-        3075,
-        3061,
-        3058
+        3113,
+        3114,
+        3133,
+        3119,
+        3116
        ],
        "stamps": [],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Rainbow trout. 50 cm (20 in) or less. counts toward the 2",
+       "a11y": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 2",
        "coming": [],
        "date": null,
        "fish": "RB",
        "key": "RB",
        "label": null,
        "lines": [
-        "50 cm (20 in) or less"
+        "50 cm (19.7 in) or less"
        ],
        "name": "Rainbow trout",
        "origin": null,
@@ -877,11 +877,11 @@
          "answer": "Keep up to 2 a day here, hatchery only.",
          "aside": [
           {
-           "by": 3075,
+           "by": 3133,
            "effect": "Replaced by Region 1",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -891,7 +891,7 @@
            "effect": null,
            "level": "Region 1 · base rule",
            "role": "possession",
-           "rule": 3075,
+           "rule": 3133,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -901,7 +901,7 @@
            "effect": "Hatchery ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3055,
+           "rule": 3113,
            "words": "Keep up to 4 trout a day"
           },
           {
@@ -909,7 +909,7 @@
            "effect": "Wild ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3061,
+           "rule": 3119,
            "words": "Release wild trout from streams"
           },
           {
@@ -917,7 +917,7 @@
            "effect": "Hatchery ones: Lowers the limit",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "narrows",
-           "rule": 3058,
+           "rule": 3116,
            "words": "At most 2 hatchery trout a day from streams"
           }
          ]
@@ -926,7 +926,7 @@
         "here": [
          {
           "bold": false,
-          "t": "Size: 50 cm (20 in) or less."
+          "t": "Size: 50 cm (19.7 in) or less."
          },
          {
           "bold": false,
@@ -938,31 +938,33 @@
          }
         ],
         "src": [
-         3055,
-         3075,
-         3061,
-         3058
+         3113,
+         3133,
+         3119,
+         3116
         ]
        },
        "split": false,
        "src": [
-        3055,
-        3075,
-        3061,
-        3058
+        3113,
+        3133,
+        3119,
+        3116
        ],
        "stamps": [],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Steelhead. a rainbow over 50 cm (20 in). Steelhead are known to be in this water. counts toward the 2",
+       "a11y": "Steelhead. a rainbow over 50 cm (19.7 in). after keeping 2, stop fishing this water today. Steelhead are known to be in this water. counts toward the 2",
        "coming": [],
        "date": null,
        "fish": "ST",
        "key": "ST",
        "label": null,
-       "lines": [],
+       "lines": [
+        "after keeping 2, stop fishing this water today"
+       ],
        "name": "Steelhead",
        "origin": null,
        "quiet": [
@@ -973,19 +975,19 @@
          "answer": "Keep up to 2 a day here, hatchery only.",
          "aside": [
           {
-           "by": 3075,
+           "by": 3133,
            "effect": "Replaced by Region 1",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           },
           {
-           "by": 3059,
+           "by": 3117,
            "effect": "Wild ones: Says the same",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "agrees",
-           "rule": 3061,
+           "rule": 3119,
            "words": "Release wild trout from streams"
           }
          ],
@@ -995,15 +997,23 @@
            "effect": "Hatchery ones: Yearly limit",
            "level": "All of B.C.",
            "role": "yearly",
-           "rule": 3380,
+           "rule": 3439,
            "words": "Up to 10 hatchery steelhead a licence year"
+          },
+          {
+           "by": null,
+           "effect": "Hatchery ones: Must do",
+           "level": "Federal law",
+           "role": "duty",
+           "rule": 3135,
+           "words": "Stop fishing after your daily limit of hatchery steelhead"
           },
           {
            "by": null,
            "effect": "Hatchery ones: Must do",
            "level": "All of B.C.",
            "role": "duty",
-           "rule": 3384,
+           "rule": 3443,
            "words": "Write each hatchery steelhead on your licence right away"
           },
           {
@@ -1011,7 +1021,7 @@
            "effect": null,
            "level": "Region 1 · base rule",
            "role": "possession",
-           "rule": 3075,
+           "rule": 3133,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1021,7 +1031,7 @@
            "effect": "Hatchery ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3055,
+           "rule": 3113,
            "words": "Keep up to 4 trout a day"
           },
           {
@@ -1029,7 +1039,7 @@
            "effect": "Wild ones",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3059,
+           "rule": 3117,
            "words": "Release wild steelhead"
           },
           {
@@ -1037,7 +1047,7 @@
            "effect": "Hatchery ones: Lowers the limit",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "narrows",
-           "rule": 3058,
+           "rule": 3116,
            "words": "At most 2 hatchery trout a day from streams"
           },
           {
@@ -1045,8 +1055,8 @@
            "effect": "Hatchery ones: A limit inside the total",
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "caps",
-           "rule": 3057,
-           "words": "At most 2 trout over 50 cm (20 in) a day"
+           "rule": 3115,
+           "words": "At most 2 trout over 50 cm (19.7 in) a day"
           }
          ]
         },
@@ -1054,7 +1064,7 @@
         "here": [
          {
           "bold": false,
-          "t": "Here a steelhead is a rainbow over 50 cm (20 in)."
+          "t": "Here a steelhead is a rainbow over 50 cm (19.7 in)."
          },
          {
           "bold": false,
@@ -1066,11 +1076,15 @@
          },
          {
           "bold": false,
-          "t": "Only 1 over 50 cm (20 in), 2 if one is a hatchery steelhead."
+          "t": "Only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead."
          },
          {
           "bold": false,
           "t": "Steelhead are known to be in this water."
+         },
+         {
+          "bold": true,
+          "t": "Once you have kept 2 steelhead here, stop fishing this water for the rest of the day: the whole water, not only this stretch."
          },
          {
           "bold": false,
@@ -1078,22 +1092,23 @@
          }
         ],
         "src": [
-         3055,
-         3057,
-         3380,
-         3384
+         3113,
+         3115,
+         3439,
+         3135
         ]
        },
        "split": false,
        "src": [
-        3055,
-        3057,
-        3380,
-        3384,
-        3075,
-        3059,
-        3058,
-        3056
+        3113,
+        3115,
+        3439,
+        3135,
+        3443,
+        3133,
+        3117,
+        3116,
+        3114
        ],
        "stamps": [
         [
@@ -1114,11 +1129,11 @@
          }
         ]
        ],
-       "sub": "a rainbow over 50 cm (20 in)",
+       "sub": "a rainbow over 50 cm (19.7 in)",
        "tag": null
       }
      ],
-     "strip": "only 1 over 50 cm (20 in), 2 if one is a hatchery steelhead",
+     "strip": "only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead",
      "tag": null
     },
     {
@@ -1131,7 +1146,7 @@
      "possession": null,
      "rows": [
       {
-       "a11y": "Dolly Varden/bull trout",
+       "a11y": "Dolly Varden/bull trout. Release",
        "coming": [],
        "date": null,
        "fish": "DV",
@@ -1146,11 +1161,11 @@
          "answer": "Release every one here.",
          "aside": [
           {
-           "by": 3075,
+           "by": 3133,
            "effect": "Replaced by Region 1",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1160,7 +1175,7 @@
            "effect": null,
            "level": "Region 1 · base rule",
            "role": "possession",
-           "rule": 3075,
+           "rule": 3133,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1170,7 +1185,7 @@
            "effect": null,
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3062,
+           "rule": 3120,
            "words": "Release all char"
           }
          ]
@@ -1178,21 +1193,21 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         3062,
-         3075
+         3120,
+         3133
         ]
        },
        "split": false,
        "src": [
-        3062,
-        3075
+        3120,
+        3133
        ],
        "stamps": [],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Lake trout",
+       "a11y": "Lake trout. Release",
        "coming": [],
        "date": null,
        "fish": "LT",
@@ -1207,11 +1222,11 @@
          "answer": "Release every one here.",
          "aside": [
           {
-           "by": 3075,
+           "by": 3133,
            "effect": "Replaced by Region 1",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1221,7 +1236,7 @@
            "effect": null,
            "level": "Region 1 · base rule",
            "role": "possession",
-           "rule": 3075,
+           "rule": 3133,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1231,7 +1246,7 @@
            "effect": null,
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3062,
+           "rule": 3120,
            "words": "Release all char"
           }
          ]
@@ -1239,21 +1254,21 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         3062,
-         3075
+         3120,
+         3133
         ]
        },
        "split": false,
        "src": [
-        3062,
-        3075
+        3120,
+        3133
        ],
        "stamps": [],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Brook trout",
+       "a11y": "Brook trout. Release",
        "coming": [],
        "date": null,
        "fish": "EB",
@@ -1268,11 +1283,11 @@
          "answer": "Release every one here.",
          "aside": [
           {
-           "by": 3075,
+           "by": 3133,
            "effect": "Replaced by Region 1",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1282,7 +1297,7 @@
            "effect": null,
            "level": "Region 1 · base rule",
            "role": "possession",
-           "rule": 3075,
+           "rule": 3133,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1292,7 +1307,7 @@
            "effect": null,
            "level": "Region 1, excluding Haida Gwaii · base rule",
            "role": "sets",
-           "rule": 3062,
+           "rule": 3120,
            "words": "Release all char"
           }
          ]
@@ -1300,14 +1315,14 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         3062,
-         3075
+         3120,
+         3133
         ]
        },
        "split": false,
        "src": [
-        3062,
-        3075
+        3120,
+        3133
        ],
        "stamps": [],
        "sub": null,
@@ -1327,28 +1342,29 @@
     "Your own limit, counted across every stream in Region 1 (excluding Haida Gwaii) you fish.",
     "Kept 2 on another stream? None more here.",
     "Kept 1 at a lake? Keep 2 more here. Fish from lakes count toward the 4 a day, not toward the 2 from streams.",
-    "Kept trout over 50 cm (20 in) elsewhere? It counts here too: at most 2 over 50 cm (20 in) a day in all — only 1 of them may be anything other than a hatchery steelhead."
+    "Kept trout over 50 cm (19.7 in) elsewhere? It counts here too: at most 2 over 50 cm (19.7 in) a day in all — only 1 of them may be anything other than a hatchery steelhead."
    ],
    "elsewhereLink": "Fished elsewhere today? ›",
    "fold": {
     "date": null,
     "name": "Trout and char",
     "tone": "keep",
-    "value": "2 a day"
+    "value": "2 a day, hatchery only"
    },
    "hatchLink": "How to tell a hatchery fish ›",
    "kind": "table",
    "src": [
-    3055,
-    3056,
-    3075,
-    3061,
-    3058,
-    3057,
-    3380,
-    3384,
-    3059,
-    3062
+    3113,
+    3114,
+    3133,
+    3119,
+    3116,
+    3115,
+    3439,
+    3135,
+    3443,
+    3117,
+    3120
    ],
    "together": null,
    "top": {
@@ -1377,10 +1393,10 @@
        "box": [
         {
          "box": [
-          215,
-          616.29,
-          359.02,
-          651.79
+          387,
+          290.22,
+          531.02,
+          325.72
          ],
          "pdf": 11,
          "size": [
@@ -1410,10 +1426,10 @@
        "box": [
         {
          "box": [
-          215,
-          655.05,
-          362.54,
-          701.55
+          387,
+          328.98,
+          534.54,
+          375.48
          ],
          "pdf": 11,
          "size": [
@@ -1486,7 +1502,8 @@
     "items": [
      {
       "book": [
-       "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14."
+       "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
+       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."
       ],
       "name": "Basic angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
@@ -1495,7 +1512,7 @@
      },
      {
       "book": [
-       "If you are a B.C. resident: Your Classified Waters Licence is valid for the licencing year. This means you can fish on any Class I or Class II water in the province during the year."
+       "If you are a B.C. resident: Your Classified Waters Licence permits you to angle in all classifed waters throughout the licence year. This means you can fish on any Class I or Class II water in the province during the year."
       ],
       "name": "Classified Waters Licence",
       "price": "$17.15 a year",
@@ -1529,7 +1546,13 @@
      ],
      "label": "Also, only if…"
     },
-    "priceNote": "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+   },
+   {
+    "cls": "paper",
+    "lead": "Keep an adult chinook or hatchery steelhead? ",
+    "strong": "Carry your paper licence",
+    "tail": " (16 and over) and record it right away."
    },
    {
     "cards": [
@@ -1638,9 +1661,9 @@
        {
         "box": [
          250.73,
-         261.75,
+         628.78,
          364.05,
-         275.25
+         642.28
         ],
         "pdf": 10,
         "size": [
@@ -1651,9 +1674,9 @@
        {
         "box": [
          215,
-         272.75,
+         639.78,
          359.11,
-         286.25
+         653.28
         ],
         "pdf": 10,
         "size": [
@@ -1663,10 +1686,140 @@
        },
        {
         "box": [
-         309.55,
-         394.79,
-         357.81,
-         408.29
+         481.55,
+         105.94,
+         529.81,
+         119.44
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         116.94,
+         540.21,
+         163.44
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         166.7,
+         534.31,
+         191.2
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         495.53,
+         360.12,
+         523.85,
+         373.62
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         370.98,
+         458.93,
+         384.62
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         105.94,
+         483.51,
+         119.58
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         326.98,
+         540.68,
+         351.62
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         205.46,
+         534.93,
+         229.96
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         283.12,
+         540.42,
+         340.48
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         502.24,
+         348.98,
+         532.23,
+         362.48
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         359.98,
+         497.49,
+         373.48
         ],
         "pdf": 10,
         "size": [
@@ -1677,139 +1830,9 @@
        {
         "box": [
          215,
-         405.79,
-         368.21,
-         452.29
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         455.55,
-         362.31,
-         480.05
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         323.53,
-         648.97,
-         351.85,
-         662.47
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         659.83,
-         286.93,
-         673.47
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         394.79,
-         311.51,
-         408.43
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         615.83,
-         368.68,
-         640.47
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         494.31,
-         362.93,
-         518.81
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         571.97,
-         368.42,
-         629.33
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         330.24,
-         637.83,
-         360.23,
-         651.33
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         648.83,
-         325.49,
-         662.33
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         328.41,
+         695.44,
          349.03,
-         352.91
+         708.94
         ],
         "pdf": 10,
         "size": [
@@ -1819,10 +1842,10 @@
        },
        {
         "box": [
-         215,
-         522.21,
-         349.44,
-         546.71
+         387,
+         50.56,
+         491.71,
+         64.06
         ],
         "pdf": 10,
         "size": [
@@ -1832,10 +1855,23 @@
        },
        {
         "box": [
-         215,
-         676.73,
-         357.11,
-         712.23
+         387,
+         233.36,
+         521.44,
+         257.86
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         387.88,
+         529.11,
+         423.38
         ],
         "pdf": 10,
         "size": [
@@ -1848,13 +1884,17 @@
       "printed": 8
      },
      {
+      "pdf": 11,
+      "printed": 9
+     },
+     {
       "box": [
        {
         "box": [
          43,
-         326.27,
+         670.12,
          178.18,
-         361.63
+         705.48
         ],
         "pdf": 12,
         "size": [
@@ -1865,22 +1905,9 @@
        {
         "box": [
          43,
-         276.37,
+         620.22,
          193.63,
-         311.87
-        ],
-        "pdf": 12,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         43,
-         398.03,
-         166.76,
-         422.53
+         655.72
         ],
         "pdf": 12,
         "size": [
@@ -1891,9 +1918,22 @@
        {
         "box": [
          215,
-         72.53,
+         70.22,
+         338.76,
+         94.72
+        ],
+        "pdf": 12,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         381.62,
          368.97,
-         97.03
+         406.12
         ],
         "pdf": 12,
         "size": [
@@ -1903,10 +1943,10 @@
        },
        {
         "box": [
-         43,
-         652.45,
-         186.39,
-         676.95
+         215,
+         355.12,
+         358.39,
+         379.62
         ],
         "pdf": 12,
         "size": [
@@ -1916,10 +1956,10 @@
        },
        {
         "box": [
-         43,
-         624.69,
-         182.06,
-         649.19
+         215,
+         295.62,
+         354.06,
+         320.12
         ],
         "pdf": 12,
         "size": [
@@ -1930,9 +1970,9 @@
        {
         "box": [
          206,
-         111.43,
+         420.52,
          363.91,
-         163.55
+         472.64
         ],
         "pdf": 12,
         "size": [
@@ -1943,9 +1983,9 @@
        {
         "box": [
          215,
-         254.81,
+         562.64,
          354.49,
-         312.31
+         620.14
         ],
         "pdf": 12,
         "size": [
@@ -1956,9 +1996,9 @@
        {
         "box": [
          215,
-         343.33,
+         651.16,
          359.83,
-         378.83
+         686.66
         ],
         "pdf": 12,
         "size": [
@@ -2062,9 +2102,9 @@
        {
         "box": [
          43,
-         101.47,
+         528.46,
          187.74,
-         136.97
+         563.96
         ],
         "pdf": 10,
         "size": [
@@ -2075,9 +2115,9 @@
        {
         "box": [
          43,
-         140.23,
+         567.22,
          190.73,
-         175.73
+         602.72
         ],
         "pdf": 10,
         "size": [
@@ -2088,9 +2128,9 @@
        {
         "box": [
          215,
-         184.23,
+         551.26,
          369.98,
-         219.73
+         586.76
         ],
         "pdf": 10,
         "size": [
@@ -2100,10 +2140,10 @@
        },
        {
         "box": [
-         43,
-         578.31,
-         185.23,
-         602.81
+         215,
+         333.98,
+         357.23,
+         358.48
         ],
         "pdf": 10,
         "size": [
@@ -2113,10 +2153,10 @@
        },
        {
         "box": [
-         156.79,
-         589.31,
-         192.81,
-         602.81
+         328.79,
+         344.98,
+         364.81,
+         358.48
         ],
         "pdf": 10,
         "size": [
@@ -2126,10 +2166,10 @@
        },
        {
         "box": [
-         43,
-         600.31,
-         178.77,
-         613.81
+         215,
+         355.98,
+         350.77,
+         369.48
         ],
         "pdf": 10,
         "size": [
@@ -2140,9 +2180,9 @@
        {
         "box": [
          110.31,
-         239.75,
+         666.74,
          192.12,
-         253.25
+         680.24
         ],
         "pdf": 10,
         "size": [
@@ -2153,9 +2193,9 @@
        {
         "box": [
          43,
-         250.75,
+         677.74,
          189.03,
-         275.25
+         702.24
         ],
         "pdf": 10,
         "size": [
@@ -2165,23 +2205,10 @@
        },
        {
         "box": [
-         104.44,
-         550.55,
-         189.14,
-         564.05
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         43,
-         561.55,
-         180.87,
-         575.05
+         276.44,
+         306.22,
+         361.14,
+         319.72
         ],
         "pdf": 10,
         "size": [
@@ -2192,9 +2219,22 @@
        {
         "box": [
          215,
-         222.99,
+         317.22,
+         352.87,
+         330.72
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         590.02,
          369.15,
-         247.49
+         614.52
         ],
         "pdf": 10,
         "size": [
@@ -2205,22 +2245,9 @@
        {
         "box": [
          215,
-         250.75,
+         617.78,
          349.67,
-         275.25
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         378,
-         383.57,
-         528.8,
-         419.07
+         642.28
         ],
         "pdf": 10,
         "size": [
@@ -2231,6 +2258,25 @@
       ],
       "pdf": 10,
       "printed": 8
+     },
+     {
+      "box": [
+       {
+        "box": [
+         34,
+         67.18,
+         184.8,
+         102.68
+        ],
+        "pdf": 11,
+        "size": [
+         576,
+         756
+        ]
+       }
+      ],
+      "pdf": 11,
+      "printed": 9
      }
     ],
     "who": "Province ›"
@@ -2240,7 +2286,7 @@
  "sheets": {},
  "status": "open",
  "target": {
-  "handle": 1011934,
+  "handle": 899442,
   "kind": "section"
  },
  "terms": {

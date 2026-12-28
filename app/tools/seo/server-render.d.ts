@@ -17,3 +17,7 @@ declare module "react-dom/client" {
   export function createRoot(container: Element, options?: { onUncaughtError?: (error: unknown, info: unknown) => void }):
     { render(element: ReactNode): void; unmount(): void };
 }
+/** a browser's page for a test that opens a built page (jsdom ships no types; only what days.test.ts uses) */
+declare module "jsdom" {
+  export class JSDOM { constructor(html: string, o?: { runScripts?: "outside-only" }); readonly window: Window; }
+}

@@ -233,11 +233,12 @@ export function closureEntry(loc: Json, because: string | null = null): Json {
 }
 
 /** every closure entry the stored rows give: location id + "#closed" -> entry B. Pure. */
-export function derive(locations: Iterable<Json>): Map<string, Json> {
+export function derive(locations: Iterable<Json>, wordings: Iterable<Json> = []): Map<string, Json> {
   const locs = [...locations].filter((l) => excludes(l).length || inlineItems(l).length);
   const said = new Map<string, string>();
   const k = (l: Json) => JSON.stringify([l.water_id ?? null, excludes(l)]);
-  for (const l of locs) if (saysClosed(l)) said.set(k(l), String(l.location_id));
+  // `wordings` (T1677, `livePieces`: the curated ones) only say what a list is; they give no entry themselves
+  for (const l of [...[...wordings].filter((w) => excludes(w).length), ...locs]) if (saysClosed(l)) said.set(k(l), String(l.location_id));
   const out = new Map<string, Json>();
   for (const l of locs) {
     let e: Json;
@@ -275,8 +276,8 @@ export function pieceRule(entry: Json, area: Area, lid: string): Json {
 
 /** entry B of every ACTIVE row (a dormant wording builds nothing of its own), in id order — the order that decides which
  *  row a piece of two live wordings takes its place's tier from */
-function activeEntries(locations: Iterable<Json>): Json[] {
-  const got = derive(locations);
+export function activeEntries(locations: Iterable<Json>, wordings: Iterable<Json> = []): Json[] {
+  const got = derive(locations, wordings);
   return [...got.keys()].sort(cmpStr).map((k) => got.get(k)!).filter((e) => (e.status || "active") === "active");
 }
 
@@ -304,7 +305,8 @@ export function livePieces<F extends LiveRow>(ef: EntryFile, found: Iterable<F>,
                 status: "active", source_text: { specific_area: f.specific_area, excludes: [...(f.excludes || [])] } });
   }
   const out = new Map<string, [Json, F | undefined, Area]>();
-  for (const e of activeEntries(rows))
+  // (T1677) "…, except:" says what the list is only in another wording of the water: the curated ones are read too
+  for (const e of activeEntries(rows, ef.locations as unknown as Json[]))
     for (const a of e.areas as Area[]) {
       const lid = pieceId(e.water_id, a.key);
       if (!out.has(lid)) out.set(lid, [pieceRule(e, a, lid), src.get(e.derived_from), a]);

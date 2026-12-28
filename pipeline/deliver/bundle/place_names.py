@@ -84,7 +84,37 @@ _CUT_OFF = {"RESER": "RESERVE", "Reser": "Reserve"}
 _OSM_ID = re.compile(r"\s*\[\d+\]\s*$")
 
 
+#: (T1921, q-words-90, Dawson 2026-12-24: "As B.C. Parks writes it") THE PARKS WHOSE NAME THE PROVINCE'S LAYER BREAKS, as the park's own page on
+#: bcparks.ca writes them (read 2026-12-24): a letter the layer could not store ("Ts'il?os"), an accent it dropped, a second name it cut off
+#: at 50 characters. Keyed by the layer's name after the steps below, in lower case.
+PARK_NAMES = {
+    "ts'il?os park": "Ts’ilʔos Park",
+    "ta ch'ila park (boya lake park)": "Tā Ch’ilā Park (Boya Lake Park)",
+    "hathayim marine park (von donop marine park)": "Háthayim Marine Park (Von Donop Marine Park)",
+    "khutzeymateen park (khutzeymateen/k'tzim-a-)":
+        "Khutzeymateen Park (Khutzeymateen/K’tzim-a-deen Grizzly Sanctuary)",
+    # its second name is cut off inside "Protected Area", the first name's own words: they are not said twice
+    "dune za keyih protected area (frog-gataga p)": "Dune Za Keyih Protected Area (Frog-Gataga)",
+}
+#: (T1647) THE RESERVES WHOSE NAME THE FEDERAL LAYER BREAKS: it holds a "?" where it lost the glottal stop. Only that letter
+#: is put back, written "ʔ" as in "Ts’ilʔos"; no page with the nation's own spelling was found (2026-12-26). Keyed as `PARK_NAMES`.
+RESERVE_NAMES = {"che? tl'uk deh": "Cheʔ Tl'uk Deh", "aje? salaa deh": "Ajeʔ Salaa Deh"}
+#: The layer's second name of a park, whole or cut off: "… Park [A.K.A. Indian Arm Park]" is "… Park (Indian Arm Park)".
+_AKA = re.compile(r"\s*[\[(]\s*a\.k\.a\.?\s*([^\])]*)[\])]?\s*$", re.I)
+#: "swiws PARK", "Nism̓aakqin PARK": a name in its own small letters keeps them, and its last word is "Park".
+_PARK = re.compile(r"\bPARK$")
+#: What no shown name holds: a "?" where a letter was lost, a square bracket of the source's notes.
+_BROKEN = re.compile(r"[?\[\]]")
+
+
 _SPACES = re.compile(r"\s+")
+
+
+def _as_written(name: str) -> str:
+    """(T1921) A cased area name as B.C. Parks writes it: its second name in round brackets (`_AKA`), "Park" (`_PARK`), and the names the layer
+    breaks (`PARK_NAMES`; a reserve's: `RESERVE_NAMES`)."""
+    name = _PARK.sub("Park", _AKA.sub(lambda m: f" ({m[1].strip()})", name))
+    return (PARK_NAMES | RESERVE_NAMES).get(name.lower(), name)
 
 
 def area_display(name: str) -> str:
@@ -92,12 +122,13 @@ def area_display(name: str) -> str:
     layers carry it as `name` (the map label), the bundle's access rows read that tile name and the
     boundary labels call this, so the map and the card cannot differ. No OpenStreetMap id, no word
     cut off by the source layer's 50-character limit ("… ECOLOGICAL RESER"), whitespace runs as one
-    space (as `tiles.names.display`), then `display_case`. Idempotent."""
+    space (as `tiles.names.display`), then `display_case` and a park's name as B.C. Parks writes it (`_as_written`).
+    Idempotent."""
     name = _SPACES.sub(" ", _OSM_ID.sub("", name or "")).strip()
     head, _, last = name.rpartition(" ")
     if head and last in _CUT_OFF:
         name = f"{head} {_CUT_OFF[last]}"
-    return display_case(name)
+    return _as_written(display_case(name))
 
 
 def case_core_names(con) -> list[tuple[str, str, str]]:
@@ -133,8 +164,9 @@ def case_core_names(con) -> list[tuple[str, str, str]]:
 
 def area_name_uncleaned(name: str) -> bool:
     """Whether a shown area name skipped `area_display`: its OpenStreetMap id still on, or the
-    source's cut-off last word not restored. The tile export and the access rows refuse one."""
-    return bool(_OSM_ID.search(name or "")) or (name or "").rpartition(" ")[2] in _CUT_OFF
+    source's cut-off last word not restored; or (T1921) holds a "?" or a square bracket: a letter the source lost, for which
+    `PARK_NAMES` or `RESERVE_NAMES` needs the real name. The tile export and the access rows refuse one."""
+    return bool(_OSM_ID.search(name or "") or _BROKEN.search(name or "")) or (name or "").rpartition(" ")[2] in _CUT_OFF
 
 
 def display_case(name: str) -> str:
@@ -144,10 +176,10 @@ def display_case(name: str) -> str:
     Small words stay small after the first ("Dewdney and Glide Islands"); acronyms stay capitals
     (`ACRONYMS`); a word after "-", "/", "(" or a quote starts a word ("Tsi-Ezish", "Blue/Dease
     Rivers"); "Mc" keeps its capital ("McKenny"); after an apostrophe the word goes on in lower
-    case ("Field's Lease", "Arrow Lakes' Tributaries", an Indigenous "K'ómoks") except after an
-    O', D' or L' prefix ("O'Rourke Lake"). A name with lower-case letters keeps them, and only its
-    runs of two or more all-capitals words are re-cased — a book heading with a curator's note
-    after it: "HART LAKE (Fort St. James)" -> "Hart Lake (Fort St. James)". A lone word of four
+    case ("Field's Lease", "Arrow Lakes' Tributaries", an Indigenous "K'ómoks" or "K’ómoks") except after an
+    O', D' or L' prefix ("O'Rourke Lake"), and after a ":" inside a word too ("Pekw'xe:yles"). A name with
+    lower-case letters keeps them, and only its runs of two or more all-capitals words are re-cased — a book heading
+    with a curator's note after it: "HART LAKE (Fort St. James)" -> "Hart Lake (Fort St. James)". A lone word of four
     letters or fewer is an acronym and stays one ("CPR")."""
     if not name or not any(c.isalpha() for c in name):
         return name
@@ -167,7 +199,9 @@ def display_case(name: str) -> str:
             return w.lower()
         if nxt.isdigit() or (prev.isdigit() and i >= 2 and name[i - 2].isalpha()):
             return w                                # "JAJI7EM": a digit inside a word keeps the spelling
-        if prev == "'":
+        if prev == ":" and i >= 2 and name[i - 2].isalpha():
+            return w.lower()                        # (T1647) "XWOXWELÁ:LHP": a ":" inside a word is a letter's length
+        if prev and prev in "'’":                   # (T1647) the federal reserve names also write it "’" ("K’ÓMOKS")
             head = _WORD.findall(name[:i - 1])
             stem = head[-1] if head and name[:i - 1].endswith(head[-1]) else ""
             return w.capitalize() if stem in ("O", "D", "L") else w.lower()
@@ -459,7 +493,7 @@ class PlaceNamer:
             name = re.sub(r"\s*\[\d+\]$", "", name).replace(" — ", ", ")
             if key.startswith("area:watershed:"):
                 name = f"{name} watershed"
-        return _title(name)
+        return _as_written(_title(name))
 
     def extent(self, x: dict, matched: tuple[str, ...]) -> str | None | bool:
         """The place one extent draws: words, `False` when it draws nothing to name (the entry's

@@ -1,5 +1,5 @@
 // (T1555, T1557; 0.12.1 batch B lane C) THE FACTS TAB ON THE PHONE: Osoyoos Lake, Facts, the map key open (T1555); then a "Fish seen here" row
-// opened (T1557), Done (back on Facts), and the same fish opened from Rules. Text 1 and 1.3, light and dark (360 dp). Pictures:
+// opened (T1557), Done (back on Facts), and the same fish opened from Rules (T1784: Facts shows its looks alone, Rules its tabs). Text 1 and 1.3, light and dark (360 dp). Pictures:
 // fb-<scale>-<light|dark>-{key,fish,done,rules}.png. Not in `all`.   node app/tools/testbed/run.mjs facts-b   (FB_LAKE, FB_FISH, FB_ROW = its Rules row's words)
 import path from 'node:path';
 import { coldStart, closeWaters, toMap } from './common.mjs';
@@ -10,7 +10,7 @@ const ROW = process.env.FB_ROW ?? 'Kokanee.*';
 const retry = async (d, f) => { for (let t = 1; ; t++) { try { return f(); } catch (e) { if (t >= 3) throw e; await d.sleep(2500); } } };
 
 export const factsB = {
-  id: 'facts-b', inAll: false, title: `the Facts tab's map key and a fish row's species sheet (${LAKE}), text 1 and 1.3, light and dark (T1555, T1557)`,
+  id: 'facts-b', inAll: false, title: `the Facts tab's map key and what a fish row shows (${LAKE}), text 1 and 1.3, light and dark (T1555, T1557)`,
   async run(ctx) {
     const d = ctx.device;
     try {

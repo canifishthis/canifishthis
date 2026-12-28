@@ -21,6 +21,7 @@ from collections import Counter
 import awaiting_water
 import preverify
 import reuse
+from pipeline.regs.parsing import io
 
 #: the severity-A pre-checks a pre-verified proposal settles; any other A finding needs the full review
 SETTLED_BY_PV = frozenset({"ambiguous_cut"})
@@ -102,7 +103,7 @@ def view() -> dict:
                 T.RISKS.index(r["risks"][0]) if r["risks"] else len(T.RISKS),
                 -sum(1 for f in findings if f["severity"] == "A"))})
         else:
-            quick.append({**base, "regs_verbatim": e.get("regs_verbatim"), "rules": _closure_rules(e),
+            quick.append({**base, "digest": io.entry_digest(e), "regs_verbatim": e.get("regs_verbatim"), "rules": _closure_rules(e),
                           "proposals": [p for p in props if not p.get("duplicate_of")],
                           "notes": [f"{f['code']}: {f['what']}" for f in findings if f["severity"] != "A"]})
     rest.sort(key=lambda x: x["_rank"])          # stable: the queue's own order within a risk

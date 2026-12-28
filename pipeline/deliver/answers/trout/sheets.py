@@ -11,7 +11,8 @@ THE "HERE" LINES, in order (spec 3.4):
   1. size          the row's size ("Size: 30 cm (12 in) or longer."; a steelhead row's "Here a steelhead is a rainbow
                    over 50 cm (20 in).")
   2. hatchery      "Hatchery only: wild ones go back." where the row or its box carries the label
-  3. counts        "Counts toward the 5 in all, together with …" (a keep box of more than one fish); the row's band:
+  3. counts        "Counts toward the 5 in all, together with …" (a keep box of more than one fish; of two limits: "Counts
+                   toward the 5, together with …. Only brook trout may go past 5, up to 20 in all."); the row's band:
                    "This fish: only 3." / "Only 1 of these 4: this fish and …"
   4. the row's own lines that are not said above (a count it shares, a size cap, the weekday words, the wild quota)
   4b. together     the limit across two boxes or lakes on the rows it holds ("Only 2 wild trout and char in all, each
@@ -38,6 +39,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from pipeline.deliver.answers import common
 from pipeline.deliver.answers.common import AnswersError
+from pipeline.deliver.answers.tree import kind_names
 from pipeline.deliver.answers.trout import words as W
 
 #: the stamps said are the ones the post-pass licence answer still lists for the fish. False = every stamp the row
@@ -45,6 +47,9 @@ from pipeline.deliver.answers.trout import words as W
 A_STAMP_FROM_THE_POST_PASS_LICENCE = True
 #: Sources: this fish's rules first, at most 4 (Q-D6). False = the whole list
 A_SOURCES_CUT_TO_FOUR = True
+#: (T1874) in a box of two limits ("Keep 5 in all, or 20 if they’re brook trout") a fish of the 5 says both numbers.
+#: False = "Counts toward the 20 in all" on a brown trout's sheet
+A_SHEET_SAYS_BOTH_LIMITS = True
 
 SOURCES_MAX = 4
 
@@ -169,7 +174,14 @@ def here(box: dict, ri: int, r, *, stamps: Sequence[str], duties: Sequence[str],
         # 3. the box and the row's band
         rows = box["rows"]
         if len({(x.fish, x.origin) for x in rows}) > 1:
-            add(W.sheet_box(box["n"], common.lc_names(list(dict.fromkeys(x.fish for x in rows if x.fish != r.fish)))))
+            others = list(dict.fromkeys(x.fish for x in rows if x.fish != r.fish))
+            two = W.parse_head_except(box["head"]) if A_SHEET_SAYS_BOTH_LIMITS else None
+            if two is not None and r.fish not in two[1]:
+                n, past, most = two
+                add(W.sheet_box_except(n, kind_names([S for S in others if S not in past], conj=" and "),
+                                       kind_names(past, conj=" and "), most))
+            else:
+                add(W.sheet_box(box["n"], common.lc_names(others)))
         band = next(b for b in box["bands"] if b["from"] <= ri <= b["to"])
         if band["kind"] == "own":
             add(W.sheet_own(W.parse_band(band["text"])[1]))

@@ -5,13 +5,14 @@
  * box the tap point and the section's own length (the same box the corridor read uses), its name the Regulations page's
  * ("Unnamed stream · Region 2"). `@app/ui/reachMap`, as `@app/ui/place`: it reads the open release's `lines`.
  */
-import { waterGroup, type Bbox, type WaterGroup } from "@app/core";
+import { reportFailure, shareUrl, waterGroup, type Bbox, type WaterGroup } from "@app/core";
 import type { SectionId } from "@app/data";
-import type { RegsStore } from "@app/data/regs";
+import type { RegsLoader, RegsStore } from "@app/data/regs";
 import { LINE_OPEN, type StreamPlace } from "@app/data/regs/place";
 import type { ReleaseLoader } from "@app/data/release";
 import { useAsync, type Async } from "./async";
 import { placeOf, placeReads } from "./place";
+import { useRegsStore } from "./regs";
 import type { LatLon } from "./route";
 
 /** An open section (no length shipped) is looked for this far round the tap, metres. */
@@ -28,7 +29,7 @@ export function reachBox(at: LatLon, spanM: number | null): [number, number, num
 export const reachKey = (p: StreamPlace): string => `place:${p.blk}:${p.m}`;
 
 /** An unnamed section's durable place and its length in metres (null: open), from the release's `lines`; null: no place. */
-export async function reachPlace(store: RegsStore, loader: Pick<ReleaseLoader, "manifest" | "db">, sid: SectionId):
+export async function reachPlace(store: RegsStore, loader: Pick<ReleaseLoader, "manifest" | "db" | "shippedSalmon" | "regionsOf">, sid: SectionId):
   Promise<{ place: StreamPlace; spanM: number | null } | null> {
   const reads = placeReads(store, loader);
   const place = await placeOf(reads, { item: null, part: null, tapSid: sid, at: null, view: "regs" });
@@ -50,7 +51,7 @@ export function reachGroup(r: { key: string; name: string; sid: number; box: Bbo
  * The reach's group for the map; `wanted` false (a named water, or no tap): none, nothing read. A reach with no tap point has no
  * frame (the map says it is unavailable, as a part with no box).
  */
-export function useReachGroup(store: RegsStore | null, loader: Pick<ReleaseLoader, "manifest" | "db"> | null,
+export function useReachGroup(store: RegsStore | null, loader: Pick<ReleaseLoader, "manifest" | "db" | "shippedSalmon" | "regionsOf"> | null,
                               sid: SectionId | null, at: LatLon | null, wanted: boolean): Async<WaterGroup | null> {
   const on = wanted && !!store && !!loader && sid !== null;
   const key = `reach-group:${sid ?? ""}:${at ? `${at.lat},${at.lon}` : ""}`;
@@ -64,4 +65,25 @@ export function useReachGroup(store: RegsStore | null, loader: Pick<ReleaseLoade
   if (!wanted) return { state: "ready", value: null, error: null };
   if (r.state !== "ready") return r.state === "failed" ? r : { state: "loading", value: null, error: null };
   return r.value.key === key ? { state: "ready", value: r.value.g, error: null } : { state: "loading", value: null, error: null };
+}
+
+/** what the link is read through: the regs store's loader, and the salmon file's name */
+export type ReachLoader = RegsLoader & Pick<ReleaseLoader, "shippedSalmon">;
+
+/**
+ * (T1926, bug r77-choices-3) THE LINK OF THE UNNAMED REACH A REPORT IS ABOUT, as the page's own address writes it (`/?blk=…&m=…`): the
+ * report said "Unnamed stream · Region 6" and nothing found the creek again. `sid` null (a named water, or no report open): nothing is
+ * read. A place that cannot be read is reported and the report goes without it.
+ */
+export function useReachLink(loader: ReachLoader | null, sid: SectionId | null): string | null {
+  const store = useRegsStore(sid !== null ? loader : null);
+  const st = store.value ?? null;
+  const r = useAsync(async () => {
+    if (!st || !loader || sid === null) return null;
+    try {
+      const p = await reachPlace(st, loader, sid);
+      return p ? { sid, link: shareUrl(`?blk=${p.place.blk}&m=${p.place.m}`) } : null;
+    } catch (e) { reportFailure(e); return null; }
+  }, `reach-link:${loader?.release ?? ""}:${sid ?? ""}:${st ? "store" : "none"}`, sid !== null && store.state === "ready");
+  return r.state === "ready" && r.value?.sid === sid ? r.value.link : null;
 }

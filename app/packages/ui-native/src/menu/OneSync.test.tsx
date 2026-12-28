@@ -5,12 +5,15 @@
  * offline source is said in words, not left blank.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SYNC_WORDS, syncVM, UPDATE_WORDS, type DataInput } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
+import { reloadPage, siteNewer } from "./reloadPage";
 import { drawPhoneScreensOnWeb } from "../storeShots";
+
+vi.mock("./reloadPage", () => ({ reloadPage: vi.fn(), siteNewer: vi.fn(async () => true) }));
 
 // (T1306) the phone's More: the update service's lines and the mobile-data setting are the app's
 beforeEach(() => drawPhoneScreensOnWeb(true));
@@ -91,6 +94,43 @@ describe("More → Data has one sync control (T428, T703)", () => {
                   onPick={() => {}} sync={sync} />
     </LayoutWidthContext.Provider>);
     expect(screen.getByTestId("data-updates-notice").textContent).toBe(UPDATE_WORDS.row.appTooOld);
+  });
+
+  it("(T1413) the website says reload this page, with a Reload button that does it, never the phone's update-the-app words", async () => {
+    drawPhoneScreensOnWeb(false);
+    const old: DataInput = { ...DATA, updates: { sources: [], release: { phase: "app-too-old", progress: null } } };
+    const page = (data: DataInput) => (
+      <LayoutWidthContext.Provider value={null}>
+        <MoreScreen palette={LIGHT} data={data} onBack={() => {}} contact={null} theme="light" onTheme={() => {}}
+                    onPick={() => {}} sync={sync} />
+      </LayoutWidthContext.Provider>);
+    const { rerender } = render(page(old));
+    await act(async () => {});
+    expect(screen.getByTestId("data-reload").textContent).toBe("New data needs a new page. Reload this page.");
+    expect(screen.queryByTestId("data-updates")).toBeNull();
+    expect(reloadPage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+    rerender(page(DATA));
+    expect([screen.queryByTestId("data-reload"), screen.queryByTestId("data-reload-action")]).toEqual([null, null]);
+  });
+
+  it("(T1698) while the site still serves this page's code no reload is offered; a later check that finds new code offers it", async () => {
+    drawPhoneScreensOnWeb(false);
+    vi.mocked(siteNewer).mockResolvedValueOnce(false);
+    const at = (checkedAt: number): DataInput => ({ ...DATA, updates: { release: { phase: "app-too-old", progress: null },
+      sources: [{ k: "gauges", checkedAt, updatedAt: NOW, error: null, failedAt: null, offline: false }] } });
+    const page = (data: DataInput) => (
+      <LayoutWidthContext.Provider value={null}>
+        <MoreScreen palette={LIGHT} data={data} onBack={() => {}} contact={null} theme="light" onTheme={() => {}}
+                    onPick={() => {}} sync={sync} />
+      </LayoutWidthContext.Provider>);
+    const { rerender } = render(page(at(NOW - 60_000)));
+    await act(async () => {});
+    expect([screen.queryByTestId("data-reload-action"), screen.getByTestId("data-summary").textContent]).toEqual([null, "Newer data is available"]);
+    rerender(page(at(NOW)));
+    await act(async () => {});
+    expect(screen.getByTestId("data-reload-action").textContent).toBe("Reload");
   });
 
   it("the button's state shows in words when it asks something (a newer release; a failure), once — no banner repeats it", () => {

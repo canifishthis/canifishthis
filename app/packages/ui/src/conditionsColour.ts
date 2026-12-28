@@ -11,8 +11,12 @@
 import { useMemo, useRef } from "react";
 import { basinStandings, classStanding, type Horizon, type Parameter, type WaterSource, type SectionId, FEED_TTL_MS,
          type StandingClasses } from "@app/data";
+import { wallIso } from "@app/core";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, usePoll } from "./async";
+import { useFeedVersion } from "./feedVersion";
 import type { PanelFeed } from "./panel";
+import { useBcToday } from "./today";
 import { rampPosition, toRamp } from "./routeColour";
 
 export { toRamp };
@@ -33,6 +37,8 @@ export interface ConditionsColourVM {
   standing: { labels: StandingClasses; values: StandingValuesVM | null } | null;
   /** The readings on screen, as positions on the legend's scale (0–1), sorted. Sentinels excluded: a state, not a point. */
   marks: readonly number[];
+  /** (T2005) Read the classes again now, where they could not be read. */
+  again(): void;
 }
 
 /** A source's identity as a cache key: a new source (a release swap) is a new set of classes. */
@@ -99,10 +105,14 @@ export function useConditionsColour(i: {
 }): ConditionsColourVM {
   const { source, feed, paired, onConditions, quantity, horizon } = i;
   // the release's classes, once — kept across tabs, so leaving Conditions withdraws nothing
-  const classes = useAsync(() => source.standingClasses(), `standingclasses:${sourceKey(source)}`,
-                           paired && onConditions);
+  const ask = useAskAgain();   // (T1682) not read (no signal): asked again when the line comes back
+  const classes = useAsync(() => source.standingClasses(), `standingclasses:${sourceKey(source)}${ask.n ? `#${ask.n}` : ""}`,
+                           paired && onConditions, `standingclasses:${sourceKey(source)}`);
+  useRetried(ask, classes.state, String(sourceKey(source)));   // (T2005) and by itself: a weak line never says "offline"
   const labels = paired && classes.state === "ready" ? classes.value : null;
   // the feed, re-asked on its own schedule: a refresh that brings a new index is new values, and nothing else
+  const today = wallIso(useBcToday());   // (T1689) a day ahead is another day after B.C. midnight
+  const came = useFeedVersion("gauges");   // (T1951) the feed's own index came after its saved copy had been painted
   const tick = usePoll(FEED_POLL_MS, labels !== null && onConditions && feed !== undefined);
   // ONE TABLE PER (index, quantity, horizon), kept while the index and the classes last: the same question again is the
   // same object, so the map does nothing at all, and going back to a horizon already seen recomputes nothing
@@ -116,7 +126,7 @@ export function useConditionsColour(i: {
     let v = memo.current.byKey.get(key);
     if (!v) memo.current.byKey.set(key, v = standingValues(labels, idx, quantity, horizon));
     return { labels, v };
-  }, `classstandings:${labels?.release ?? ""}:${quantity}:${horizon}:${tick}:${i.epoch ?? 0}`,
+  }, `classstandings:${labels?.release ?? ""}:${quantity}:${horizon}:${tick}:${i.epoch ?? 0}:${came}:${today}`,
      labels !== null && onConditions && feed !== undefined,
      // A REFRESH, NOT A NEW QUESTION: the last table stays on the map until the next one is ready. Without it every
      // horizon change painted the whole map `missing` for a frame (the loading state) and then repainted it.
@@ -125,5 +135,5 @@ export function useConditionsColour(i: {
   const v = values.state === "ready" && values.value?.labels === labels ? values.value.v : null;
   const standing = useMemo(() => (labels ? { labels, values: v } : null), [labels, v]);
   const marks = useMemo(() => (labels && v ? classMarks(labels, v, i.visible) : []), [labels, v, i.visible]);
-  return { standing, marks };
+  return { standing, marks, again: ask.again };
 }

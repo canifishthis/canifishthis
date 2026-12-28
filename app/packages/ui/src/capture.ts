@@ -23,6 +23,8 @@ export interface CaptureOptions {
   photos?: SpotPhotos;
   /** Q161: HYDAT and the online word, for a trip on an earlier day (read from that day's record). */
   history?: { hydat?: HydatDaily; online?: () => boolean };
+  /** (T2039) an unfinished spot being taken up again: its id, its day and hour, its photos. */
+  resume?: { readonly id: string; readonly visitedAt: number; readonly moved: boolean; readonly photos: readonly string[] } | null;
 }
 
 /** The water picked on the map. `section` is used to look things up while capturing and is never stored. */
@@ -80,13 +82,16 @@ export interface CaptureSpotApi {
                  onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
   /**
    * (T1315) SAVE A VISIT TO A SAVED SPOT: read the water through what the spot froze (`captureVisit`), add the visit with
-   * its stars, clarity, notes and photos, and hand the spot on. The spot's own facts are never written through it.
+   * its stars, clarity, notes and photos, and hand on the CHANGE to the spot (T1658: never the spot, which another edit can
+   * have changed while the water was read). The spot's own facts are never written through it.
    */
-  recordVisit(spot: Spot, visit: VisitFields, onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
+  recordVisit(spot: Spot, visit: VisitFields, onVisit: (id: string, change: (spot: Spot) => Spot) => void | Promise<void>): Promise<void>;
   /** S1: the page's photographs, named after the draft's id from the first (`start`). */
   photos: PhotoEdit;
   /** Begin the draft: its id, so photos added before anything is read are filed under it. Once; a second call does nothing. */
   start(): void;
+  /** (T2039) the draft's id; null before `start`. */
+  draftId(): string | null;
   /** Leave without saving: the photos the draft added are deleted. */
   cancel(): Promise<void>;
 }
@@ -94,7 +99,9 @@ export interface CaptureSpotApi {
 export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   const now = opts.now ?? Date.now;
   const [opened] = useState(() => now());
-  const [visitedAt, setVisitedAt] = useState(opened);
+  const [visitedAt, setVisitedAt] = useState(() => Math.min(opts.resume?.visitedAt ?? opened, opened));
+  /** the day and hour nobody has touched: an unfinished spot's own first ones (T2039) */
+  const [started] = useState(() => (opts.resume && !opts.resume.moved ? visitedAt : opened));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const steps = visitSteps(visitedAt, now());
@@ -112,12 +119,13 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   };
 
   return {
-    visitedAt, moved: visitedAt !== opened, steps, busy, error, photos,
+    visitedAt, moved: visitedAt !== started, steps, busy, error, photos,
     start: () => {
       if (begun.current) return;
-      begun.current = `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      photos.begin(begun.current, []);
+      begun.current = opts.resume?.id ?? `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      photos.begin(begun.current, [], opts.resume?.photos);
     },
+    draftId: () => begun.current,
     cancel: async () => { begun.current = null; await photos.discard(); },
     clearError: () => setError(null),
     shiftDay: (n) => setVisitedAt((v) => shiftVisitDay(v, n, now())),
@@ -157,7 +165,7 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
       // step 3's photos were the visit's, and there is none: deleted, after the save (a failed save deletes nothing)
       await photos.discard();
     }),
-    recordVisit: (spot, visit, onSaved) => run(async () => {
+    recordVisit: (spot, visit, onVisit) => run(async () => {
       if (!begun.current) throw new Error("the draft was not begun");
       const id = begun.current;
       const t = now();
@@ -165,8 +173,8 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
         source: opts.source, weather: opts.weather, feed: opts.feed,
         ...(opts.history ? { history: opts.history } : {}), visitedAt, now: t, id: () => id,
       });
-      await onSaved(addVisit(spot, { ...read, notes: visit.notes, rating: visit.rating, clarity: visit.clarity,
-                                     photos: [...photos.refs] }, t));
+      const made = { ...read, notes: visit.notes, rating: visit.rating, clarity: visit.clarity, photos: [...photos.refs] };
+      await onVisit(spot.id, (now) => addVisit(now, made, t));
       photos.committed();
     }),
   };

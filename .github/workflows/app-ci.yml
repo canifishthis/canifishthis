@@ -7,6 +7,7 @@ name: app
 #   gates    `pnpm run check:fast`   every static gate, the typechecks, the inventories (the first half of `pnpm check`)
 #   vitest   `pnpm run test`         the app's whole test suite (the second half of `pnpm check`)
 #   bundles  web + native bundles    each step runs whether or not the other failed
+#   phone-android, phone-ios         (T1791) our own Kotlin, Swift and C compiled, only when they change
 # The feeds worker's own suites (T431) are a separate workflow, feeds-worker-ci.yml, with its own path filter; the
 # ticket ledger / handoff docs guard is docs-ci.yml, on docs/** (a docs-only push used to run this whole workflow for
 # it: 210 runs, 1,578 minutes in 30 days). `scripts/ci_status.py` reads all of them.
@@ -30,7 +31,7 @@ on:
             "pipeline/tests/test_answers_26.py", "pipeline/deliver/tiles/basemap.py",
             "pipeline/deliver/tiles/basemap_grid.py", "pipeline/deliver/tiles/ladder.py", "pipeline/deliver/tiles/layers.py",
             "pipeline/deliver/tiles/tile-contract.json", "pipeline/gauges/consume/panel.py",
-            "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/publish.py", "scripts/test-full.sh",
+            "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/policy.py", "scripts/test-full.sh",
             ".githooks/commit-msg",
             ".github/actions/changes/**", "scripts/ci_paths.py"]
   # (T995) EVERY pull request runs this workflow, with no path filter: a required check from a workflow that did not
@@ -63,7 +64,7 @@ jobs:
     timeout-minutes: 5
     # (T1430) actions: read, to ask whether a pull request run already passed a merge group's tree
     permissions: { contents: read, actions: read }
-    outputs: { run: "${{ steps.c.outputs.run }}", suites: "${{ steps.c.outputs.suites }}" }
+    outputs: { run: "${{ steps.c.outputs.run }}", suites: "${{ steps.c.outputs.suites }}", phone: "${{ steps.c.outputs.phone }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -215,12 +216,40 @@ jobs:
             --source-maps --output-dir "$RUNNER_TEMP/bundle-phone"
           node tools/bundle-engine.mjs "$RUNNER_TEMP/bundle-phone"
 
+  # (T1791) THE PHONE'S OWN CODE COMPILES. The gates, the tests and the JS bundles never read apps/mobile/modules' Kotlin,
+  # Swift and C, so a mistake there waited for a whole phone build on the Mac. Compiled here when they change (`phone`),
+  # alone: no app is linked, signed or run. No secret: the prebuild is given a made-up map token.
+  phone-android:
+    needs: changes
+    if: needs.changes.outputs.phone == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/app-setup
+        with: { python: "false" }
+      - name: Our Kotlin modules compile, and their JVM tests pass
+        run: JAVA_HOME=$JAVA_HOME_17_X64 app/tools/phone-code.sh android
+
+  phone-ios:
+    needs: changes
+    if: needs.changes.outputs.phone == 'true'
+    # an Intel Mac by name: GitHub is short of the Apple ones behind macos-latest, and cancels a job that got none
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/app-setup
+        with: { python: "false" }
+      - name: Our Swift modules compile
+        run: app/tools/phone-code.sh ios
+
   # (T995) THE REQUIRED CHECK for main's branch protection (scripts/ci_paths.py REQUIRED): it always runs, and passes
   # only when every job above passed or was skipped by its `if:` (a failed or cancelled one fails it)
   ok:
     name: app ok
     if: always()
-    needs: [changes, gates, vitest, vitest-slow, bundles]
+    needs: [changes, gates, vitest, vitest-slow, bundles, phone-android, phone-ios]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # (T1493 step 0) actions: read, for the gate log's job times (scripts/gate_log.py ci-run)

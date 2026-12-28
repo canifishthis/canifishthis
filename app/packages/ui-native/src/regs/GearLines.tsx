@@ -9,10 +9,12 @@ import { Text } from "../Text";
 import type { GearLineVM, GearVM } from "@app/core";
 import { TYPE, type TextStyle } from "../type";
 import { SPACE, type Palette } from "../theme";
+import { useNarrowWindow } from "../NameValue";
 import { ChangesLine } from "./ChangesLine";
 import { TermText, type KeepActions } from "./LineText";
 
-/** `.gline` grid: the label column (7.4em of the 15 px body) and its 8 px gap — the source line sits under the values. */
+/** `.gline` grid: the label column (7.4em of the 15 px body) and its 8 px gap — the source line sits under the values.
+ *  (T1975) In a narrow window (a phone's browser at 200 %) the values go under their label, so "barbless" stays whole. */
 const LABEL_W = 111, GAP = 8;
 
 function Value({ text, terms, style, palette, actions }: {
@@ -29,6 +31,7 @@ function Value({ text, terms, style, palette, actions }: {
 export function GearLines({ mode, lines, palette, actions }: {
   mode: GearVM["mode"]; lines: readonly GearLineVM[]; palette: Palette; actions: Pick<KeepActions, "onSheet" | "onBook">;
 }) {
+  const narrow = useNarrowWindow();
   return (
     <View>
       {mode && (
@@ -40,9 +43,9 @@ export function GearLines({ mode, lines, palette, actions }: {
       {lines.map((l, i) => (
         <View key={l.k} testID={`gear-line-${l.k}`}
               style={{ paddingTop: i ? 7 : 2, paddingBottom: 7, borderTopWidth: i ? 1 : 0, borderTopColor: palette.line }}>
-          <View style={{ flexDirection: "row", alignItems: "baseline", columnGap: GAP }}>
-            <Text style={[TYPE.metaBold, { width: LABEL_W, color: palette.sub }]}>{l.label}</Text>
-            <View style={{ flex: 1 }}>
+          <View testID="gear-line-row" style={narrow ? { alignItems: "stretch" } : { flexDirection: "row", alignItems: "baseline", columnGap: GAP }}>
+            <Text style={[TYPE.metaBold, { color: palette.sub }, narrow ? null : { width: LABEL_W }]}>{l.label}</Text>
+            <View style={narrow ? null : { flex: 1 }}>
               {l.values.map((v, j) => <Value key={j} text={v} terms={l.valueTerms[j] ?? []} style={TYPE.value} palette={palette} actions={actions} />)}
             </View>
           </View>

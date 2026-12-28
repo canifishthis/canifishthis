@@ -4,20 +4,45 @@
  * come) and the spinner in the body — so the two waits look the same and neither is an empty box
  * (`WaterPageLoading.test.tsx` renders both and holds them equal). No `onBack`: in the app the frame's back is the
  * Shell's (`WaterViewsContext`), as it is for the page itself.
+ *
+ * (T1929) Every page of a water waits like this (`WaterPartLoading`: Conditions, Facts, Map), with the water's name once it is known, and so
+ * does a tapped water that is still being looked up (`shell/WaterOpening.tsx`). `trouble`: `part`'s line with "Try again".
  */
+import { useWater } from "@app/ui";
 import { WATER_SCREEN_WORDS } from "@app/core";
+import type { ItemId, WaterSource } from "@app/data";
+import { View } from "react-native";
 import { LoadingState } from "./LoadingState";
 import { RegsWaiting } from "./regs/NetWaiting";
 import { WaterFrame, WaterTitle } from "./WaterFrame";
+import type { Face } from "./Faces";
+import type { PartWait } from "./part";
 import type { Palette } from "./theme";
 
-export function WaterPageLoading({ palette }: { palette: Palette }) {
+export function WaterPageLoading({ palette, face = "regulations", name = null, trouble = null, failed = false }:
+    { palette: Palette; face?: Face; name?: string | null } & Partial<PartWait>) {
   return (
-    <WaterFrame palette={palette} face="regulations" title={<WaterTitle name={null} palette={palette} />}>
-      <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
+    <WaterFrame palette={palette} face={face} title={<WaterTitle name={name} palette={palette} />}>
+      {failed ? trouble : <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
                     style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <RegsWaiting palette={palette} />
-      </LoadingState>
+        {trouble}
+      </LoadingState>}
     </WaterFrame>
+  );
+}
+
+/** (T1929) The Conditions, Facts or Map page of a water while its code comes. */
+export function WaterPartLoading({ face, source, item, palette, ...wait }: { face: Face; source: WaterSource; item: ItemId | null; palette: Palette } & PartWait) {
+  const sheet = useWater(source, item);
+  return <WaterPageLoading palette={palette} face={face} name={sheet.state === "ready" ? sheet.value?.name ?? null : null} {...wait} />;
+}
+
+/** (T1929) A tab of its own (More, Spots) while its code comes. */
+export function TabLoading({ palette, trouble, failed }: { palette: Palette } & PartWait) {
+  return (
+    <View testID="tab-loading" style={{ flex: 1, backgroundColor: palette.card }}>
+      {failed ? trouble : <LoadingState palette={palette} size={110} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>{trouble}</LoadingState>}
+    </View>
   );
 }

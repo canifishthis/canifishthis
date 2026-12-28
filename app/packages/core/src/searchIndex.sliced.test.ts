@@ -11,11 +11,11 @@ import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
 const N = 3 * YIELD_EVERY + 17;
 const water = (i: number): IndexWater => ({
   item: `w${i}`, name: i % 7 === 0 ? "Twin Lake" : `Creek ${i}`, kind: i % 2 ? "stream" : "lake", size: i, areaHa: null, pieces: 1,
-  regions: [String(1 + (i % 8))], mus: [], near: null, nameSource: null,
+  regions: [String(1 + (i % 8))], mus: [], near: null,
 });
 const data: SearchIndexData<IndexWater, { place: string; name: string; kind: string; lat: number; lon: number; pop: number | null }> = {
   waters: Array.from({ length: N }, (_, i) => water(i)),
-  aliases: [{ item: "w3", alias: "Three Creek", source: null }],
+  aliases: [{ item: "w3", alias: "Three Creek" }],
   places: [{ place: "p1", name: "Hope", kind: "town", lat: 49.38, lon: -121.44, pop: 6000 }],
   cuts: [],
 };

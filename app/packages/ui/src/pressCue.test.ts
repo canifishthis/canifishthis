@@ -118,6 +118,18 @@ describe("(T716) tapAhead: the open starts at the lift, is shown at the click, i
     expect([waiting, b.t.awaiting(), ok, b.said]).toEqual([true, false, true, ["lit 5", "open 5", "lit 5"]]);
   });
 
+  it("(T1929) an older tap's look-up that ends late, opening nothing, leaves the newer tap's light on", async () => {
+    const lit: (string | number | null)[] = [], ends: ((ok: boolean) => void)[] = [];
+    const { tapAhead } = await import("./pressCue");
+    const t = tapAhead({ cue: pressCue((id) => lit.push(id), { set: () => 0, clear: () => {} }), open: () => new Promise((f) => { ends.push(f); }),
+                         dropLookup: () => {}, back: () => {}, stillOpen: () => false });
+    const first = t.click(1, null, "regs"), second = t.click(2, null, "regs");
+    ends[0]!(false); await first;
+    const after = [...lit];
+    ends[1]!(false); await second;
+    expect([after, lit]).toEqual([[1, 2], [1, 2, null]]);
+  });
+
   it("a lift with no click (a double tap): the open made is undone, the cue out — nothing else", async () => {
     const b = await bed();
     b.t.lift(5, null, "regs");

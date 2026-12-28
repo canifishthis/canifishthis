@@ -12,7 +12,7 @@ import { LIGHT } from "./theme";
 
 vi.mock("@app/map", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
-  Map: (_p: MapProps) => <div data-testid="route-map" />,
+  Map: (p: MapProps) => <div data-testid="route-map">{JSON.stringify(p.waterLine ?? null)}</div>,
 }));
 const { DonorPanel } = await import("./DonorPanel");
 
@@ -40,5 +40,13 @@ describe("the route map's place", () => {
     draw({ answer: { ok: false, why: "level-only" }, rows: [row("08MH001", { percentile: null, weight: 0, otherOnly: "level" })],
            areaKm2: 50, routesReady: true });
     expect(before(screen.getByTestId("chart"), screen.getByTestId("route-map"))).toBe(true);
+  });
+
+  it("(T1742) is told where the water is, to read its line there, also when a tap says where the reader stands", () => {
+    render(<DonorPanel palette={LIGHT} day={DAY} value={{ answer: { ok: false, why: "level-only" }, rows: [row("08MH001")], areaKm2: 50, routesReady: true }}
+                       at={{ atlas: "a", basemap: "b" }} theme="light" chart={chart} from={{ lat: 49.2, lon: -121.5 }}
+                       waterLine={[7, 8] as never} lineBox={[-121.6, 49.1, -121.4, 49.3]} />);
+    expect(JSON.parse(screen.getByTestId("route-map").textContent!)).toEqual(
+      { sections: [7, 8], at: { lat: 49.2, lon: -121.5 }, box: [-121.6, 49.1, -121.4, 49.3] });
   });
 });

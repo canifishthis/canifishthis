@@ -101,6 +101,7 @@ export function moveAllowances(items: BaitItem[]): void {
 }
 
 const BAN_BIT = 16;
+const banned = (f: number | null | undefined): boolean => f != null && !(f & 1) && !!(f & BAN_BIT);
 /** prototype dated(st, 16): each run of the year (stored strip bits) under a bait ban and not closed, shorter than the
  *  year, as a change — its dates, the strip labels of its flags, "Now" while `today365` is in it. */
 export function datedBans(bits365: readonly (number | null)[], today365: number, labels: readonly StripState[]): readonly ChangeVM[] {
@@ -109,8 +110,9 @@ export function datedBans(bits365: readonly (number | null)[], today365: number,
   while (i < all) {
     const f = bits365[i]!;
     let n = 1;
-    while (i + n < all && bits365[i + n] === f) n++;
-    if (f != null && !(f & 1) && (f & BAN_BIT) && n < all) {
+    // (T1671) one ban is one run: another mark that starts or ends inside it (a fly-only month) does not cut its dates
+    while (i + n < all && banned(bits365[i + n]) === banned(f)) n++;
+    if (banned(f) && n < all) {
       const words = [4, 8, 16].filter((b) => b & BAN_BIT & f).map((b) => labels.find((x) => x.bit === b)?.label ?? "").join(BAIT.SEP);
       out.push(changeVM(spanWords(i, i + n - 1), words, today365 >= i && today365 < i + n));
     }

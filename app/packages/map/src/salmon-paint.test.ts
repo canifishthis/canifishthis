@@ -65,6 +65,20 @@ describe("the salmon mode's paint", () => {
 
 });
 
+describe("(T1671) tidal water and water outside B.C. have no salmon colour", () => {
+  // MUTATION: label every section by its salmon chain -> Nitinat Lake is painted "Closed" all year
+  it("a section whose profile is tidal or outside wears a label no day paints; the rest keep their chain", () => {
+    const codes = ["own", "tidal", "outside"] as const;
+    const index = { ...INDEX, profiles: 3, profileOf: (id: number) => (id === 7 ? 1 : id === 8 ? 2 : id === 9 ? null : 0),
+                    profileCodeOn: (p: number) => codes[p]! } as typeof INDEX;
+    const input = salmonInput({ facts: FACTS, day: JUL20 }, { index });
+    expect([100, 7, 8, 9].map((id) => input.labels.label(id))).toEqual([salmonInput({ facts: FACTS, day: JUL20 }).labels.label(100), "x", "x", "s0"]);
+    expect(Object.values(input.values() as Record<string, readonly string[]>).flat()).not.toContain("x");
+    // the same facts and index are the same labelling: a re-render relabels nothing
+    expect(salmonInput({ facts: FACTS, day: JUL20 }, { index }).labels.of).toBe(input.labels.of);
+  });
+});
+
 describe("the toggle is instant: a mode change, nothing else (owner 2026-10-27)", () => {
   it("both channels label each section in ONE call as the tiles arrive; the toggle then sets no feature-state", () => {
     const r = rig();

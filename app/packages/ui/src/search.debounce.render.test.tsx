@@ -6,9 +6,10 @@
  * issues ONE search, after the pause.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import type { WaterSource } from "@app/data";
 import { SEARCH_DEBOUNCE_MS, useSearch } from "./hooks";
+import { resultGroups } from "./search";
 
 const stub = () => {
   const searchNames = vi.fn(async (_q: string, _limit: number) => []);
@@ -59,5 +60,22 @@ describe("useSearch is debounced (owner decision 2026-10-20)", () => {
     await type(rerender, source, "fraser", 50);
     await pause(SEARCH_DEBOUNCE_MS);
     expect(searchNames.mock.calls).toEqual([["fra", 3], ["fraser", 3]]);
+  });
+});
+
+describe("(T1981) every water found is listed", () => {
+  it("118 waters in one unit are 118 rows, and the number over them says so", async () => {
+    const waters = Array.from({ length: 118 }, (_, i) => (
+      { item: `gnis:${i}`, name: `Lake ${i}`, kind: "lake", pieces: 1, size: 1, areaHa: 1, near: null, nearKm: null, regions: ["8"], mus: ["8-10"] }));
+    const source = { searchIndex: async () => ({ waters, aliases: [], places: [] }), searchPointers: async () => [] } as unknown as WaterSource;
+    let heads: unknown = null;
+    function Heads() {
+      const r = useSearch(source, "8-10", undefined, 0);
+      heads = r.value ? resultGroups(r.value).map((g) => (g.kind === "waters" ? [g.title, g.waters.length] : g.kind)) : null;
+      return null;
+    }
+    vi.useRealTimers();
+    render(<Heads />);
+    await waitFor(() => expect(heads).toEqual([["118 waters in MU 8-10", 118]]));
   });
 });

@@ -7,9 +7,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, useWindowDimensions, type TextInputInstance } from "react-native";
-import type { ItemId, WaterSource } from "@app/data";
+import type { ItemId, StationId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
-import { NO_SEARCH, reportFailure, searchStep, useRecentSearches, useSearchSession, type SearchAction, type SearchMemory } from "@app/ui";
+import { boxOfSpot, NO_SEARCH, reportFailure, searchStep, useRecentSearches, useSearchSession, type SearchAction, type SearchMemory } from "@app/ui";
+import type { FromTown } from "@app/ui/searchPart";
 import { searchPanelWidth } from "../TopBar";
 import { CLOSE_KEEPS_FOCUS } from "../searchFocus";
 import { sheetRows } from "../search/rows";
@@ -20,6 +21,9 @@ import type { ShellNav } from "./useShellNav";
 /** (T250) the search field's handle. RN 0.88's `TextInputInstance` is an alias of a class its types do not export, so a
  *  hook returning a ref to it cannot have its type written out (TS2742); a local interface over it can. */
 export interface SearchField extends TextInputInstance {}
+
+/** (T1900) How near the map stands to a gauge that the page started on: its river and the next ones in sight. */
+const GAUGE_START_ZOOM = 11;
 
 export function useShellSearch({ source, nav, recentStore }: {
   source: WaterSource; nav: ShellNav;
@@ -88,8 +92,7 @@ export function useShellSearch({ source, nav, recentStore }: {
     if (arrivedAt.current === null) { if (route.mode === "browse") arrivedAt.current = route; }
     else if (arrivedAt.current !== route) { arrivedAt.current = null; setArrive(null); }
   }, [route, arrive]);
-  /** A water picked from the results — (T927) a boundary place too: its water, at the part holding the place. */
-  const openSearched = (id: ItemId, at: StreamPlace | null = null) => {
+  const openPicked = (id: ItemId, at: StreamPlace | null, from: FromTown | null) => {
     const n = ++arrivals.current;
     const key = `arrive:${id}:${n}`;
     const f = session.focus?.key === `item:${id}` ? session.focus : null;
@@ -104,8 +107,12 @@ export function useShellSearch({ source, nav, recentStore }: {
     // before, the browse screen drew one more screen between the results and the pane (the field
     // emptied, the recent searches, the water's outline gone), and only then was the opened pane held over it
     const q = searchMemory.q;
-    void opener.searched(id, at).then(() => { recents.push(q); setSearchMemory(NO_SEARCH); }, reportFailure);
+    void opener.searched(id, at, from).then((opened) => { if (opened) { recents.push(q); setSearchMemory(NO_SEARCH); } }, reportFailure);
   };
+  /** A water picked from the results; `from` (T1810): the town whose "Water near" list it was picked from. */
+  const openSearched = (id: ItemId, from: FromTown | null = null) => openPicked(id, null, from);
+  /** (T927) A boundary place picked: its water, at the part holding the place. */
+  const openAtPlace = (id: ItemId, at: StreamPlace) => openPicked(id, at, null);
   /**
    * (T269, owner 2026-10-29) THE PAGE STARTED ON A WATER (a `/water/<slug>` page, a start link) or at one (`?show=`):
    * the map, whenever it comes back — the ‹ or × of that first water, the system back — comes back FRAMED ON THAT WATER,
@@ -127,6 +134,15 @@ export function useShellSearch({ source, nav, recentStore }: {
     const n = ++arrivals.current;
     arrivedAt.current = null;
     setArrive({ key: `fit:${bbox.join(",")}:${n}`, bbox, refine: false });
+  };
+  /** (T1900) THE PAGE STARTED ON A GAUGE'S OWN PAGE (`?gauge=`, a reload of it): Back comes to the map at that gauge, not at the start place. */
+  const landOnGauge = (station: StationId) => {
+    const n = ++arrivals.current;
+    arrivedAt.current = null;
+    void source.gaugePoints().then((all) => {
+      const g = all.find((x) => x.station === station);
+      if (g && arrivals.current === n) setArrive({ key: `gauge:${station}:${n}`, bbox: boxOfSpot({ lat: g.lat, lon: g.lon, zoom: GAUGE_START_ZOOM }), refine: false });
+    }, reportFailure);
   };
   /** One step of search (`searchStep`): a pick lowers the sheet to half, so the keyboard goes with it. */
   const searchAct = (a: SearchAction) => {
@@ -155,7 +171,7 @@ export function useShellSearch({ source, nav, recentStore }: {
   const stops = useMemo(() => searching ? keyStops(sheetRows(searchMemory.pick, session, recents.list), searchMemory.pick) : [],
                         [searching, searchMemory.pick, session, recents.list]);
   const keys = useListKeys({ open: searching, stops, query: searchMemory.q, field });
-  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, landOn, landOnBox, searchAct, searchType, closeSearch,
+  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
            closeToField, wideSearch, onFieldFocus, keys };
 }
 

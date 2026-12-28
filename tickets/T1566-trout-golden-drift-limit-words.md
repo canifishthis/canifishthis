@@ -28,6 +28,12 @@ stream network no longer has; Humphrys Creek's main section is now line 36085350
 - A fault: find the commit (bisect the side release build) and fix it in its own PR. Real: land the refresh with the
   re-anchor and each changed line explained in the PR.
 
+## Done with the 1.1.0 data (r-fe932c00c8d0, 2026-12-28)
+- `humphrys-jul15` and `humphrys-nov01` anchor on line 360853502.
+- The Skeena hunks are real: Region 6 allows "1 trout from streams July 1-Oct 31" (p.49), so on July 15 every trout there counts
+  toward the 1. Steelhead and lake trout count toward it too.
+- Not done: the other hunks of the old diff were not read one by one here. The answers diff of 1.1.0 was.
+
 ## Acceptance
 - Every changed line in the diff is named real (with the synopsis row) or fixed; `scripts/trout-refresh.sh` passes; the
   goldens then carry T1563's row stamps (16 rows: steelhead, Shuswap rainbow, Shuswap Lake char, Kootenay Lake rainbow).

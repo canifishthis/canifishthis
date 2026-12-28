@@ -27,8 +27,8 @@ describe("(T53) downstreamWater: the named water an unnamed reach flows into", (
   it("walks down past unnamed sections to the first named one; none when the pointers end or the walk is bounded", async () => {
     const rows = [await downstreamWater(source, 1 as SectionId), await downstreamWater(source, 3 as SectionId),
                   await downstreamWater(source, 9 as SectionId)];
-    expect(rows).toEqual([{ item: "gnis:31112", name: "Eve River", kind: "stream" },
-                          { item: "gnis:31112", name: "Eve River", kind: "stream" }, null]);
+    expect(rows).toEqual([{ item: "gnis:31112", name: "Eve River", kind: "stream", section: 4 },
+                          { item: "gnis:31112", name: "Eve River", kind: "stream", section: 4 }, null]);
     // never the tapped section itself, and it stops at the first named one (5 is never asked)
     expect(asked).toEqual([2, 3, 4, 4]);
     asked.length = 0;

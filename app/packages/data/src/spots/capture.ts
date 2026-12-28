@@ -15,6 +15,7 @@ import type { ItemId, WaterSource, SectionId, Series, StationId } from "../index
 import type { DailyWeather, FlowHours, FlowSample, SpotReading, SpotWeather, Visit, VisitSpot } from "./model";
 import { leadUpFor } from "./leadup";
 import { capturePanelOnDay, fillDayFlow, livePanel, pendingPanel, type DayFlowPorts } from "./dayFlow";
+import { FEED_REACH_MS, FLOW_SAMPLE_SLACK_MS, isLate, panelAtHour, readingAtHour } from "./hourFlow";
 import type { WeatherAhead } from "./likeVisit";
 import { fastPorts } from "./fastFail";
 
@@ -77,9 +78,9 @@ export interface CaptureInput {
 
 type LeadRows = ReturnType<typeof answerFrom>["rows"];
 
-/** The estimate as the app had it, or null when there is no feed or no panel. */
+/** The estimate as the app had it, or null when there is no feed or no panel. (T1927) `atHour`: the visit was over an hour ago, so its gauges at that hour. */
 async function panelFor(source: WaterSource, section: SectionId | null, feed: CaptureInput["feed"],
-                        date: string): Promise<Pick<Visit, "panel" | "panelDay"> & { levelRows?: LeadRows }> {
+                        date: string, atHour: number | null): Promise<Pick<Visit, "panel" | "panelDay"> & { levelRows?: LeadRows; leadRows?: LeadRows }> {
   if (!feed || !section) return { panel: null };
   try {
     const [panels, idx] = await Promise.all([source.panelsFor([section]),
@@ -90,6 +91,12 @@ async function panelFor(source: WaterSource, section: SectionId | null, feed: Ca
     // Only a real answer is worth freezing: "no panel" is not a fact about that day, it is
     // a fact about the app, and it would read as one on a spot opened a year later.
     // (T586, T580 F9) the level answer's rows too, kept only to choose the lead the sheet chooses (`leadOver`); never frozen
+    if (members && atHour !== null) {
+      const panel = await panelAtHour(members, source, atHour);
+      // not whole yet: kept pending, and the lead is chosen as the sheet chooses it now, never from half the gauges
+      return { ...(typeof panel === "string" ? pendingPanel(members, date) : { panel }), leadRows: livePanel(members, idx)?.rows ?? [],
+               levelRows: answerFrom(members, idx, "level").rows };
+    }
     return { panel: members ? livePanel(members, idx) : null, ...(members ? { levelRows: answerFrom(members, idx, "level").rows } : {}) };
   } catch (e) {
     // A spot must save. A missing estimate is a smaller loss than a lost record. (T368 Q7) Reported unless offline.
@@ -113,9 +120,11 @@ export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
    * in the add a spot"). A trip on an earlier day than today is recorded from THAT day's record — the lead gauge's
    * daily mean (`fillDayFlow`) and the section's panel with every member's daily mean that day (`capturePanelOnDay`),
    * both through the one history read (`flowOnDay`) — and never from the live feed, which is today's river. Offline or
-   * the day not over: saved as pending, filled by a refresh. A trip today is read live, exactly as before.
+   * the day not over: saved as pending, filled by a refresh. A trip today is read live, or (T1927) at its own hour when that
+   * was more than an hour ago.
    */
   const earlier = localDate(visitedAt) < localDate(now);
+  const late = !earlier && isLate(visitedAt, now);
   const ports: DayFlowPorts = { source, ...input.history };
 
   // In parallel where nothing depends on anything: this runs while a person is looking at a "saving" spinner, and
@@ -129,14 +138,14 @@ export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
     // Without a feed there is nothing to freeze and the spot keeps only the reading.
     // An earlier trip day: the same panel, each member's daily mean that day (Q161).
     earlier ? panelOnTripDay(source, section, localDate(visitedAt), ports)
-            : panelFor(source, section, input.feed, localDate(visitedAt)),
+            : panelFor(source, section, input.feed, localDate(visitedAt), late ? visitedAt : null),
   ]);
-  const { panel, levelRows, ...onDay } = panelled as typeof panelled & { levelRows?: LeadRows };     // `panelDay` only on an earlier trip day (Q161)
+  const { panel, levelRows, leadRows, ...onDay } = panelled as typeof panelled & { levelRows?: LeadRows; leadRows?: LeadRows };     // `panelDay` only on an earlier trip day (Q161)
   // THE SHEET'S STATION (`sheetLead`): never the station `section_gauge` matched to the reach unless it speaks here, so
   // a saved spot cannot quote a gauge the sheet refused (T105 review).
   // (T586, T580 F9) ONE LEAD per water and day, chosen in FLOW as the sheet chooses it (`leadOver`): what the angler was looking
   // at (Flow or Level) never picks it, so the frozen flow estimate and the lead agree; the level ranking only where no gauge answers in flow.
-  const lead = leadOver(speaker, { discharge: panel?.rows ?? [], level: levelRows ?? [] }, null).lead;
+  const lead = leadOver(speaker, { discharge: panel?.rows ?? leadRows ?? [], level: levelRows ?? [] }, null).lead;
   // (T819 item 3, owner 2026-11-16) THE SPOT'S GAUGE IS THE NETWORK THE MAP COLOURS WITH: this speaker's lead, as the
   // sheet's, so a spot never says what the map and the sheet do not. A lead far bigger than the water still speaks, with
   // a warning (owner: "Allow, with a warning"); WHEN and the sentence are Python's (T823: `Panel.small`, the release's
@@ -145,7 +154,7 @@ export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
   const [reading, trace, weather, leadUp, flowHours] = await Promise.all([
     // an earlier trip day holds no live reading: its flow is that day's record (`dayFlow`, below)
     earlier ? Promise.resolve(lead ? { station: lead, discharge: null, level: null, percentile: null, at: null } : null)
-            : readingFor(source, lead, now),
+            : late && lead ? readingAtHour(source, lead, visitedAt) : readingFor(source, lead, now),
     traceFor(source, section, speaker),
     sky,
     // S1: the seven days before the visit — daily weather and the station's daily means.
@@ -179,11 +188,7 @@ export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
 
 const HOUR_MS = 3600_000;
 
-/**
- * (T1317 B) How far an observation may sit from the instant it stands for: a quarter hour, half the feed's 30-minute
- * step, so each instant inside the series has at most one nearest observation on each side and a gap is a gap.
- */
-export const FLOW_SAMPLE_SLACK_MS = 15 * 60_000;
+export { FEED_REACH_MS, FLOW_SAMPLE_SLACK_MS };
 
 /**
  * (T1317 B) THE FLOW AN HOUR BEFORE, AT AND AN HOUR AFTER `visitedAt`, out of a station's live series (`FlowHours`).
@@ -192,10 +197,11 @@ export const FLOW_SAMPLE_SLACK_MS = 15 * 60_000;
  * flow — outside it the feed does not know, and the hour is null. Null when none of the three is known, or the series is
  * not discharge (a level never stands in for a flow).
  */
-export function flowHoursIn(series: Pick<Series, "at" | "values" | "parameter"> | null, station: string,
+export function flowHoursIn(series: Pick<Series, "at" | "values" | "parameter" | "fineFrom"> | null, station: string,
                             visitedAt: number): FlowHours | null {
   if (!series || series.parameter !== "discharge") return null;
   const obs = series.at.flatMap((at, i) => {
+    if (i < (series.fineFrom ?? 0)) return [];   // (T1684) a day's average is no hour's reading
     const t = Date.parse(at), v = series.values[i];
     return Number.isFinite(t) && typeof v === "number" && Number.isFinite(v) ? [{ at, t, v }] : [];
   });
@@ -215,9 +221,6 @@ export function flowHoursIn(series: Pick<Series, "at" | "values" | "parameter"> 
   const before = hour(visitedAt - HOUR_MS), at = hour(visitedAt), after = hour(visitedAt + HOUR_MS);
   return before || at || after ? { station, before, at, after } : null;
 }
-
-/** How far back the feed's live series reaches (the publisher's "72 h fine"): an hour older than this is never in it. */
-export const FEED_REACH_MS = 72 * HOUR_MS;
 
 /**
  * (T1317 B) The lead station's flow around the visit, from the live feed's series (`flowHoursIn`).

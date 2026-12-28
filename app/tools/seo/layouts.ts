@@ -9,9 +9,10 @@
  *                                          laid out as the parent's, which is what those layouts' own tree is)
  *   a node whose style differs by layout   its styles as per-layout classes (`LayoutStyles`), not inline
  *
- * Nodes match by tag, class and test id (text by its words), in order (longest common subsequence). A class that
+ * Nodes match by tag, class, test id and chosen tab (`aria-selected`: a water of several parts is on its Map on a phone,
+ * on its Regulations on a desktop, T1140) — text by its words — in order (longest common subsequence). One of those that
  * differs is a different node (both kept, each hidden where it is not drawn). Anything else that differs on a matched
- * node (an ARIA state, a touch slop) is the first layout's: it is not drawn, and the app's own pane replaces it.
+ * node (another ARIA state, a touch slop) is the first layout's: it is not drawn, and the app's own pane replaces it.
  */
 import { LAYOUT_BREAKPOINTS, type LayoutClass } from "@app/ui";
 import { shortHash } from "./prerender";
@@ -54,7 +55,7 @@ export function parse(html: string, on: LayoutClass): Node[] {
 
 const attr = (as: readonly Attr[], k: string): string | null => as.find(([n]) => n === k)?.[1] ?? null;
 const firstAttrs = (e: El): readonly Attr[] => e.attrs.values().next().value!;
-const key = (n: Node): string => n.t === "tx" ? `#${n.text}` : `${n.tag}|${attr(firstAttrs(n), "class") ?? ""}|${attr(firstAttrs(n), "data-testid") ?? ""}`;
+const key = (n: Node): string => n.t === "tx" ? `#${n.text}` : `${n.tag}|${attr(firstAttrs(n), "class") ?? ""}|${attr(firstAttrs(n), "data-testid") ?? ""}|${attr(firstAttrs(n), "aria-selected") ?? ""}`;
 
 /** The matched pairs of two child lists (longest common subsequence by `key`), as index pairs in order. */
 function lcs(a: readonly Node[], b: readonly Node[]): [number, number][] {

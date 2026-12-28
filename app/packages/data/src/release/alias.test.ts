@@ -94,7 +94,10 @@ describe("what is kept by item id is rewritten once (T555 item 5)", () => {
   it("a spot takes the id in use and keeps everything else; an untouched spot is the SAME object (no write)", async () => {
     const renames = await savedItemRenames(source(), ["wbk:328965685"]);
     const old = spot("wbk:328965685"), cur = spot("gnis:17795"), none = spot(null);
-    expect(spotWithCurrentItem(old, renames)).toEqual({ ...old, item: "gnis:17795" });
+    // (T1701) with a new `updatedAt`, so a refresh begun on the old copy does not write it back
+    const { updatedAt, ...moved } = spotWithCurrentItem({ ...old, updatedAt: 5 }, renames);
+    expect(moved).toEqual({ ...old, item: "gnis:17795" });
+    expect(updatedAt).toBeGreaterThan(5);
     expect(spotWithCurrentItem(cur, renames)).toBe(cur);
     expect(spotWithCurrentItem(none, renames)).toBe(none);
   });

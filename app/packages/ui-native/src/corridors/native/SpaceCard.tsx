@@ -8,6 +8,7 @@ import { spaceCardLines, type CorridorSpaceVM } from "@app/core/corridor-downloa
 import type { CorridorFit } from "@app/core/corridor-save";
 import { View } from "react-native";
 import { Card } from "../../Card";
+import { ErrorState } from "../../ErrorState";
 import { Icon } from "../../icons";
 import { Text } from "../../Text";
 import { TYPE } from "../../type";
@@ -28,7 +29,7 @@ export function SpaceCard({ vm, fit, palette }: { vm: CorridorSpaceVM; fit: Corr
         {lines.refusal && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
             <Icon name="close" colour={palette.closed} size={16} />
-            <Text testID="corridor-save-fits" style={{ ...TYPE.small, flexShrink: 1, color: palette.closed }}>{lines.refusal}</Text>
+            <ErrorState palette={palette} message={lines.refusal} testID="corridor-save-fits" style={{ flexShrink: 1 }} />
           </View>
         )}
         {vm.phone && k && <>

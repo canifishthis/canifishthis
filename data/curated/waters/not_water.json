@@ -1,0 +1,64 @@
+{
+ "_about": "T1808. Polygons that the Freshwater Atlas draws as unnamed lakes but that are NO WATER TO FISH: a swimming pool, or a pond that is gone. The atlas leaves each one out, so it has no rules, no shape on the map and no place in a list. Only for a nameless shape that no stream line on the network runs through; the build refuses another. A piece of the sea goes into sea_shapes.json instead. Hand-written from a recorded owner answer only. Read by the atlas build (`atlas.waters.not_water`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
+ "format": "not_water/1",
+ "shapes": [
+  {
+   "wbk": "329533053",
+   "place": "Kitsilano Pool, Vancouver",
+   "at": [
+    49.27355,
+    -123.15825
+   ],
+   "area_ha": 0.55,
+   "why": "It is a public swimming pool with a concrete floor.",
+   "evidence": [
+    "air picture (Esri World Imagery, looked at 2026-12-25): an empty pool with lane lines, a wall round it and rows of seats beside it, next to the sea",
+    "the pool is 137 m long (https://en.wikipedia.org/wiki/Kitsilano_Pool); the Atlas's line through this shape is 147 m",
+    "B.C. parcel map (PMBC_PARCEL_FABRIC_POLY_SVW, asked 2026-12-25): the land belongs to a local government, City of Vancouver",
+    "Freshwater Atlas: it stands alone. Its one line is edge type 1400 with the watershed code 999-999999, the Atlas's code for off the stream network: no creek runs in or out"
+   ],
+   "against": "The Freshwater Atlas has it as a lake, not as a man-made waterbody. The city's own page could not be opened from here.",
+   "owner": "q-words-113 (2026-12-24): \"Yes, take them off\"",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  },
+  {
+   "wbk": "329292972",
+   "place": "Houses in Tsawwassen, Delta",
+   "at": [
+    49.00916,
+    -123.03916
+   ],
+   "area_ha": 0.17,
+   "why": "There is no water. Houses and their gardens stand on the shape.",
+   "evidence": [
+    "air picture (Esri World Imagery, looked at 2026-12-25): the roofs of two houses, a drive and trees on the shape, no water",
+    "B.C. parcel map (PMBC_PARCEL_FABRIC_POLY_SVW, asked 2026-12-25): a private strata of 8.0 ha with homes covers it, City of Delta",
+    "Freshwater Atlas: it stands alone. Its one line is edge type 1400 with the watershed code 999-999999, the Atlas's code for off the stream network: no creek runs in or out"
+   ],
+   "against": "The Freshwater Atlas drew a pond there from older pictures. A green pond about 60 m west of the shape is another one, which the Atlas does not hold.",
+   "owner": "q-words-113 (2026-12-24): \"Yes, take them off\"",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  },
+  {
+   "wbk": "329681943",
+   "place": "A port yard near Prince Rupert",
+   "at": [
+    54.23714,
+    -130.32086
+   ],
+   "area_ha": 0.08,
+   "why": "There is no water. Levelled ground beside the port's railway stands on the shape.",
+   "evidence": [
+    "air picture (Esri World Imagery, looked at 2026-12-25): bare levelled ground beside railway tracks, no water",
+    "B.C. parcel map (PMBC_PARCEL_FABRIC_POLY_SVW, asked 2026-12-25): federal land of 16.5 ha in the City of Prince Rupert",
+    "Freshwater Atlas: it stands alone. Its one line is edge type 1400 with the watershed code 999-999999, the Atlas's code for off the stream network: no creek runs in or out"
+   ],
+   "against": "The Freshwater Atlas drew a pond there from older pictures, 11 m from the coastline.",
+   "owner": "q-words-113 (2026-12-24): \"Yes, take them off\"",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  }
+ ]
+}

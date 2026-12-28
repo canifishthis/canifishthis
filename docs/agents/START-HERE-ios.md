@@ -16,8 +16,9 @@ ledger now, and git history (before T1081) holds the pages. What is left is what
 - Commits: only your own paths (`git commit -- <paths>`); `node app/tools/check-tickets.mjs >/dev/null` first (it
   reads commit subjects too; a branch cut before a ticket existed must merge the shared head first). Never stash or
   reset in the main checkout. Never `--no-fast-fail` / `--no-ci-check`.
-- Subagents: always pass a model, Opus or Sonnet. Owner 2026-11-16: "make sure you limit fable use on aubagents for
-  now", then "only use when really needed". A fork runs on Fable, so it counts.
+- Subagents: always pass a model; which one is AGENTS W71. Owner 2026-11-16: "make sure you limit fable use on
+  aubagents for now", then "only use when really needed". A fork runs on its chat's model, so a
+  fork of a Fable chat counts.
 - Read `date` before writing any time. Owner answers go into the ticket's `## Owner` block (tickets/README.md) the
   same turn. He wants questions and pictures IN CHAT, in batches (dialog), with the picture in the same turn
   (SendUserFile); he cannot open repo paths.

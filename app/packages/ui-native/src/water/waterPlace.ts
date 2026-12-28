@@ -4,6 +4,7 @@
  * while it is mounted and the bar reads it. One value, no component state to lift through the route.
  */
 import { createContext, useEffect, useRef, useSyncExternalStore } from "react";
+import { prerenderPlace } from "@app/ui";
 
 /** (T1630) false in the card pane beside a water's map: the map's place is the Map view's line, never the card's */
 export const WaterPlaceShownContext = createContext(true);
@@ -20,11 +21,14 @@ const emit = () => subs.forEach((f) => f());
 const current = (): string | null => (entries.length ? entries[entries.length - 1]!.value : null);
 
 export function useWaterPlace(): string | null {
-  return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, current, () => null);
+  return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, current, () => prerenderPlace()?.value ?? null);
 }
 /** publish a place while the caller is mounted: the newest mounted publisher wins; an unmount removes only its own entry */
 export function usePublishWaterPlace(v: string | null): void {
   const mine = useRef<Entry | null>(null);
+  // (T1140) a server render runs no effect: the place is kept for its next pass, which draws the bar above with it
+  const served = prerenderPlace();
+  if (served) served.value = v;
   useEffect(() => {
     const e: Entry = { value: v };
     mine.current = e;

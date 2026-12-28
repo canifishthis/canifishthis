@@ -9,7 +9,8 @@
  * picker offers this calendar year from Jan 1 to the last day the release says its regulations are in force
  * (`regulations.valid_until`) — past New Year when the synopsis runs on into the next year (T1026: valid to Mar 31 of
  * the next year), never past the end of that next year — and says why the other days are greyed out. A release that
- * states no usable end (absent, lapsed) offers this calendar year only. Today itself is always offered.
+ * states no end offers this calendar year only. (T1652) A release whose last day has PASSED offers no day after today: the ended
+ * book says nothing of them. Today itself is always offered.
  *
  * Pure: every function takes `now`, and a day is the reader's LOCAL calendar day (`day.ts`).
  */
@@ -47,11 +48,13 @@ export const DAY_PICKER = {
   gridLabel: (month: string) => `${month}. Arrow keys change the day. Page Up and Page Down change the month.`,
   /** why a day is greyed out */
   outsideYear: (year: number) => `You can choose only days in ${year}. The regulations here are for one calendar year.`,
-  /** (T1026) when the range runs into the next year, the first day is the range's own start, said with its year */
+  /** (T1026, T1943) when the regulations state their last day, the first day is the range's own start, said with its year */
   beforeFrom: (day: string) => `You cannot choose days before ${day}.`,
   /** (T1026) the range stops at the end of next year though the release runs on: the answers recur, they are not read further */
   afterCap: (day: string) => `You cannot choose days after ${day} yet.`,
   afterUntil: (day: string) => `You cannot choose days after ${day}. These regulations end on ${day}.`,
+  /** (T1652) the regulations have already ended: today is the last day offered, as the map still draws it */
+  afterEnded: (day: string) => `You cannot choose later days. These regulations ended on ${day}.`,
   /** the one month table (`MONTHS`, flow.ts) */
   months: MONTHS,
   monthsShort: MONTHS.map((_, i) => monthAbbr(i)),
@@ -62,20 +65,25 @@ export const DAY_PICKER = {
 /** The days the picker offers, as LOCAL ISO days ("2026-01-01"); `until` is the release's cut when it made one. */
 export interface DayRange { readonly year: number; readonly first: string; readonly last: string; readonly until: string | null;
   /** the last day is OUR cap (the end of next year), not the release's: said as such, never as the release ending */
-  readonly capped: boolean }
+  readonly capped: boolean;
+  /** (T1652) the release's last day (`until`) is before today */
+  readonly ended: boolean }
 
 export function dayRange(now: Date, validUntil: string | null): DayRange {
   const year = now.getFullYear();
   const first = `${year}-01-01`, dec31 = `${year}-12-31`, today = wallIso(now);
   // (T1026) the release's last day, past New Year too: never beyond the end of next year (the answers recur once more at most)
   const cap = `${year + 1}-12-31`;
-  const stated = validUntil && isIsoDay(validUntil) && validUntil >= today ? (validUntil < cap ? validUntil : cap) : null;
+  if (validUntil && isIsoDay(validUntil) && validUntil < today) return { year, first, last: today, until: validUntil, capped: false, ended: true };
+  const stated = validUntil && isIsoDay(validUntil) ? (validUntil < cap ? validUntil : cap) : null;
   const cut = stated !== null && stated !== dec31 ? stated : null;
-  return { year, first, last: cut ?? dec31, until: cut, capped: !!validUntil && stated === cap && validUntil > cap };
+  return { year, first, last: cut ?? dec31, until: cut, capped: !!validUntil && stated === cap && validUntil > cap, ended: false };
 }
 
 const isoOf = (d: Date) => wallIso(d);
 export const inRange = (r: DayRange, d: Date): boolean => { const i = isoOf(d); return i >= r.first && i <= r.last; };
+/** (T1674) A day after the last one the picker offers: only a link can name it, and the regulations here do not answer for it. */
+export const afterRange = (r: DayRange, d: Date): boolean => isoOf(d) > r.last;
 /** The same local date, year included. */
 const sameDate = (a: Date, b: Date) => isoOf(a) === isoOf(b);
 
@@ -177,13 +185,12 @@ function monthEdges(year: number, month: number, range: DayRange): { prev: boole
   const offBefore = isoOf(new Date(year, month, 1, 12)) < range.first;
   const offAfter = isoOf(new Date(year, month + 1, 0, 12)) > range.last;
   const reasons: string[] = [];
-  // the range reaches into the next year: the start is said as a date, "only days in 2026" would be untrue
-  const spans = range.last.slice(0, 4) !== String(range.year);
-  if (offBefore || !prev) reasons.push(spans ? DAY_PICKER.beforeFrom(`${DAY_PICKER.months[0]} 1, ${range.year}`) : DAY_PICKER.outsideYear(range.year));
+  // (T1943) the regulations state their last day: the start is said as a date, "for one calendar year" would deny that day
+  if (offBefore || !prev) reasons.push(range.until ? DAY_PICKER.beforeFrom(`${DAY_PICKER.months[0]} 1, ${range.year}`) : DAY_PICKER.outsideYear(range.year));
   if (offAfter || !next) {
     const [y, m, d] = (range.until ?? "").split("-").map(Number);
-    const said = `${DAY_PICKER.months[m! - 1]} ${d}${y !== range.year ? `, ${y}` : ""}`;
-    const r = range.until ? (range.capped ? DAY_PICKER.afterCap(said) : DAY_PICKER.afterUntil(said)) : DAY_PICKER.outsideYear(range.year);
+    const said = `${DAY_PICKER.months[m! - 1]} ${d}${range.ended || y !== range.year ? `, ${y}` : ""}`;
+    const r = range.ended ? DAY_PICKER.afterEnded(said) : range.until ? (range.capped ? DAY_PICKER.afterCap(said) : DAY_PICKER.afterUntil(said)) : DAY_PICKER.outsideYear(range.year);
     if (!reasons.includes(r)) reasons.push(r);
   }
   return { prev, next, reason: reasons.length ? reasons.join(" ") : null };

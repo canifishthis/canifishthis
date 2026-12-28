@@ -103,8 +103,9 @@ export async function dispatchOnce(
   return out;
 }
 
-/** The "what to do" words for an email, from a dispatch result (the button steps when nothing was started). */
-export function dispatchSteps(d: Dispatch | undefined, button: string): { text: string; code?: string }[] {
+/** The "what to do" words for an email, from a dispatch result (the button steps when nothing was started). `again`: how often
+ *  the caller's own check runs, which is when a refused start is really tried again (T1699). */
+export function dispatchSteps(d: Dispatch | undefined, button: string, again = `every ${RETRY_MS / 3600_000} h`): { text: string; code?: string }[] {
   if (!d || d.state === "no-token") return [{ text: button }];
   if (d.state === "started" && d.overdue)
     return [
@@ -117,7 +118,7 @@ export function dispatchSteps(d: Dispatch | undefined, button: string): { text: 
     return [{ text: `Nothing to press: the worker started "${d.workflow}" on ${d.ref} at ${d.at}. Check the run in GitHub → Actions.` }];
   return [
     { text: (d.starts ? `The run the worker started at ${d.first} did not finish its work within ${OVERDUE_MS / 3600_000} h, and ` : "") +
-        `${d.starts ? "the" : "The"} worker could not start "${d.workflow}"${d.starts ? " again" : ""} (${d.error}). It retries every ${RETRY_MS / 3600_000} h; or start it by hand:` },
+        `${d.starts ? "the" : "The"} worker could not start "${d.workflow}"${d.starts ? " again" : ""} (${d.error}). It tries again ${again}; or start it by hand:` },
     { text: button },
   ];
 }

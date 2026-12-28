@@ -44,13 +44,16 @@ export interface BackupPlan {
   recordsFit: boolean;
 }
 
+/** The order the set is chosen in: the newest visit's photos first. */
+export const newestFirst = (photos: readonly BackupPhoto[]): BackupPhoto[] =>
+  [...photos].sort((a, b) => b.at - a.at || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
+
 /** Choose the backup set. `recordBytes`: the spots file, its `.bak` and the settings files, as they are on disk. */
 export function planBackupSet(photos: readonly BackupPhoto[], recordBytes: number): BackupPlan {
   const budget = Math.max(0, BACKUP_QUOTA_BYTES - BACKUP_HEADROOM_BYTES - recordBytes);
-  const order = [...photos].sort((a, b) => b.at - a.at || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
   const kept: string[] = [], left: string[] = [];
   let keptBytes = 0;
-  for (const p of order) {
+  for (const p of newestFirst(photos)) {
     if (keptBytes + p.bytes <= budget) { kept.push(p.ref); keptBytes += p.bytes; }
     else left.push(p.ref);
   }

@@ -48,8 +48,10 @@ export function pickPlace(place: { full: string; short: string }, measuredHeight
  * NO ACTION IN THE NAME ROW (owner call 3): T71 dropped the Map button (the view strip is the one Map entry), T150 the
  * Parts button (the water's Map view lists the parts). The place label below keeps the part's name.
  */
-export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, nameSource = null, sun = null, onParts, ground }: {
+export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, sun = null, onParts, ground, piece = "whole" }: {
   header: HeaderVM; palette: Palette;
+  /** (T2014) a low window draws it in two pieces: what scrolls away ("top": all but the tabs) and the four tabs, which stay */
+  piece?: "whole" | "top" | "tabs";
   /** (T1554) the pinned header's ground (T1554: `tint` on the Rules page); default the card */
   ground?: string;
   /** (T1140) the line "Other parts of this water have different rules" pressed: the Map, its list of parts open (the
@@ -57,8 +59,6 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   onParts?: () => void;
   /** (T841) the classified-water badge's press: opens its glossary term (`gl:<id>`); absent, the badge opens nothing */
   onTerm?: (id: string) => void;
-  /** (T224) where the water's name came from when it is not the official one (`WaterTitle`'s `source`) */
-  nameSource?: string | null;
   /** where the selected tab is read from (the pin store) */
   tabs: TabSource;
   onDate: () => void;
@@ -75,7 +75,7 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   // (T45) the desktop: the day and the tabs are the side column's; the header keeps the name, the class line, the part and the parts line
   if (side) return (
     <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
-      <WaterTitle name={h.name} palette={palette} source={nameSource} />
+      <WaterTitle name={h.name} palette={palette} />
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       {/* (T1475) the location and the parts line share one row, the link at the right end; when they do not fit on one line
           (a long location, a narrow window) the row wraps and the link sits under the location, as it did */}
@@ -89,15 +89,18 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   // (T1494, owner 2026-12-10 "C: plain day line, underlined") THE PAGE TOP, in one order: the name, the part right under it in
   // ink (the two read as one title), the class line, the day as one plain line (the picker) with the sun times at its right,
   // the line to the other parts, then the four tabs on one line, the picked one underlined
+  const line = { borderBottomWidth: 1.5, borderBottomColor: palette.ink } as const;
+  const row = <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} ground={ground} />;
+  if (piece === "tabs") return <View testID="regs-header-tabs" style={{ backgroundColor: ground ?? palette.card, ...line }}>{row}</View>;
   return (
-    <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
-      <WaterTitle name={h.name} palette={palette} source={nameSource} />
+    <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, ...(piece === "whole" ? line : {}) }}>
+      <WaterTitle name={h.name} palette={palette} />
       {!!h.place && <Place place={h.place} palette={palette} ink />}
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       <DayLine h={h} palette={palette} onDate={onDate} sun={sun} />
       {/* (T1140) where other parts of the water have other rules, the line to the list of them */}
       {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
-      <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} ground={ground} />
+      {piece === "whole" && row}
     </View>
   );
 }
@@ -113,7 +116,7 @@ export function DayLine({ h, palette, onDate, sun }: { h: HeaderVM; palette: Pal
     <View testID="regs-day-line" style={{ paddingHorizontal: GUTTER, flexDirection: "row", flexWrap: "wrap", alignItems: "center",
                                           justifyContent: "space-between", columnGap: SPACE.s2 }}>
       <CoachSpot k="regs:date">
-        <RegsPress testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
+        <RegsPress copies testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
                    style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
           <View testID="regs-dot" style={{ width: 8, height: 8, backgroundColor: dot }} />
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{WORDS.DAY_LINE(h.dayWord, h.date)}</Text>
@@ -207,7 +210,7 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
   }, [col, date?.x, date?.w]);   // eslint-disable-line react-hooks/exhaustive-deps -- the measures
   return (
     <CoachSpot k="regs:date">
-    <RegsPress testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
+    <RegsPress copies testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
                style={{ minHeight: 44, paddingHorizontal: 6, gap: 6, flexDirection: "row", alignItems: "center" }}>
       <View testID="regs-dot" style={{ width: 8, height: 8, backgroundColor: dot }} />
       <View onLayout={onDateInset ? (e) => setCol(e.nativeEvent.layout.width) : undefined}>
@@ -285,7 +288,7 @@ export function PartsOthers({ words, palette, onParts }: { words: string; palett
   );
   const box = { paddingLeft: GUTTER, paddingRight: 12, minHeight: PARTS_LINE_H, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, marginTop: -3 };
   return onParts ? (
-    <RegsPress testID="regs-parts-others" onPress={onParts} accessibilityRole="button" accessibilityLabel={words} box={{ w: 44, h: PARTS_LINE_H }}
+    <RegsPress copies testID="regs-parts-others" onPress={onParts} accessibilityRole="button" accessibilityLabel={words} box={{ w: 44, h: PARTS_LINE_H }}
                slop={{ top: 0, right: 0, bottom: 0, left: 0 }} style={box}>{line}</RegsPress>
   ) : (
     <View testID="regs-parts-others" accessible accessibilityLabel={words} style={box}>{line}</View>

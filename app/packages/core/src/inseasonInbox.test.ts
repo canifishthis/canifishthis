@@ -16,9 +16,9 @@ const feed = (rows: InSeasonRow[], removed: { id: string; removedAt: string }[] 
   ({ format: "inseason-feed/1", fetchedAt: "2026-11-13T12:00:00Z", source: SRC, rows, removed });
 const links = (m: Record<string, string[]>): InSeasonLinks => ({ format: "inseason-links/4", notices: Object.fromEntries(
   Object.entries(m).map(([id, ws]) => [id, { waters: Object.fromEntries(ws.map((w) => [w, { all: true as const }])) }])) }) as InSeasonLinks;
-/** one feed read on `day`, folded into `s` */
+/** one feed read at noon of `day`, folded into `s` */
 const read = (s: InboxState | null, f: InSeasonFeed, l: InSeasonLinks, day: string, seen?: ReadonlySet<string>) =>
-  inboxMerge(s, f, joinInSeason(f, l, day), day, seen);
+  inboxMerge(s, { ...f, fetchedAt: `${day}T20:00:00Z` }, joinInSeason(f, l, day), day, seen);
 
 describe("in-season inbox (T700)", () => {
   const A = row({ id: "is-a", water: "Kaslo River" });
@@ -33,6 +33,15 @@ describe("in-season inbox (T700)", () => {
     expect([seen.items.map((i) => [i.id, i.read]), inboxUnread(seen), inboxWantsOpen(seen)]).toEqual([[["is-b", true]], 0, false]);
     // met begun again later (known), it stays out: a notice in effect before install never turns up as a row
     expect(read(s, feed([A, B]), L, "2026-11-14").items.map((i) => i.id)).toEqual(["is-b"]);
+  });
+
+  it("(T1872) a notice the book now holds leaves the history: it did not end; unmarked again, it is not news", () => {
+    const s1 = read(read(null, feed([]), L, "2026-11-12"), feed([A, B]), L, "2026-11-13");
+    expect(s1.items.map((i) => i.id)).toEqual(["is-a", "is-b"]);
+    const held = { ...L, notices: { "is-a": { ...L.notices["is-a"]!, book: true as const } } };
+    const s2 = read(s1, feed([A, B]), held, "2026-11-14");
+    expect(s2.items.map((i) => [i.id, i.ended])).toEqual([["is-b", null]]);
+    expect(read(s2, feed([A, B]), L, "2026-11-15").items.map((i) => i.id)).toEqual(["is-b"]);
   });
 
   it("unread count: a notice met after the first read is unread, matched or not; it opens by itself only for one not on the map", () => {
@@ -87,14 +96,14 @@ describe("in-season inbox (T700)", () => {
     const s1 = read(s0, feed([T, B]), links({ "is-t": ["gnis:1"] }), "2026-11-21");
     expect(s1.items.find((i) => i.id === "is-t")?.ended).toBe("2026-11-20");
     // B left the page on Nov 25
-    const s2 = read(s1, feed([T], [{ id: "is-b", removedAt: "2026-11-25T03:00:00Z" }]), links({ "is-t": ["gnis:1"] }), "2026-11-26");
+    const s2 = read(s1, feed([T], [{ id: "is-b", removedAt: "2026-11-25T18:00:00Z" }]), links({ "is-t": ["gnis:1"] }), "2026-11-26");
     expect(s2.items.find((i) => i.id === "is-b")?.ended).toBe("2026-11-25");
     expect(read(s2, feed([T]), links({}), "2026-12-20").items.map((i) => i.id)).toEqual(["is-b", "is-t"]);
     expect(read(s2, feed([T]), links({}), "2026-12-21").items.map((i) => i.id)).toEqual(["is-b"]);
     expect(read(s2, feed([T]), links({}), "2026-12-26").items.map((i) => i.id)).toEqual([]);
     // the cap: the newest are kept
     const many = Array.from({ length: INBOX_MAX_ITEMS + 5 }, (_, n) =>
-      row({ id: `is-${String(n).padStart(3, "0")}`, firstSeen: `2026-${n < 100 ? "10" : "11"}-${String((n % 28) + 1).padStart(2, "0")}T00:00:00Z` }));
+      row({ id: `is-${String(n).padStart(3, "0")}`, firstSeen: `2026-${n < 100 ? "10" : "11"}-${String((n % 28) + 1).padStart(2, "0")}T12:00:00Z` }));
     const capped = read(null, feed(many), links({}), "2026-11-30");
     expect(capped.items).toHaveLength(INBOX_MAX_ITEMS);
     expect(capped.items.every((i) => i.at >= "2026-10-01")).toBe(true);
@@ -121,13 +130,13 @@ describe("in-season inbox (T700)", () => {
   });
 
   it("the list: New (unread) ahead of Earlier (read), newest first, each row's words whole", () => {
-    const old = row({ id: "is-old", water: "Slocan River", firstSeen: "2026-10-20T00:00:00Z" });
+    const old = row({ id: "is-old", water: "Slocan River", firstSeen: "2026-10-20T12:00:00Z" });
     const s0 = inboxReadAll(read(read(null, feed([]), L, "2026-10-19"), feed([old]), links({ "is-old": ["gnis:9"] }), "2026-10-20"));
     // (T983, owner 2026-11-21) the date is the notice's own (Kaslo: effective Nov 1, first seen Nov 12); one that prints
     // none says when it was first seen, as that
     const s = read(s0, feed([old,
-                             { ...A, from: "2026-11-01", firstSeen: "2026-11-12T00:00:00Z" },
-                             { ...B, firstSeen: "2026-11-13T00:00:00Z" }]), links({ "is-old": ["gnis:9"], "is-a": ["gnis:1"] }), "2026-11-13");
+                             { ...A, from: "2026-11-01", firstSeen: "2026-11-12T12:00:00Z" },
+                             { ...B, firstSeen: "2026-11-13T12:00:00Z" }]), links({ "is-old": ["gnis:9"], "is-a": ["gnis:1"] }), "2026-11-13");
     const vm = inboxVM(s, "2026-11-13");
     expect(vm.groups.map((g) => [g.title, g.rows.map((r) => r.id)])).toEqual([["New", ["is-b", "is-a"]], ["Earlier", ["is-old"]]]);
     expect(vm.groups[0]!.rows.map((r) => r.label)).toEqual([
@@ -137,6 +146,42 @@ describe("in-season inbox (T700)", () => {
     expect(vm.groups[1]!.rows[0]!.label).toBe("Posted: Slocan River, Region 4, first seen Oct 20. No fishing");
     expect([vm.unread, vm.empty]).toEqual([2, false]);
     expect(inboxVM(null, "2026-11-13")).toEqual({ groups: [], unread: 0, empty: true });
+  });
+});
+
+describe("(T1965) a notice that left the page and is put back is a new notice", () => {
+  const A = (o: Partial<InSeasonRow> = {}) => row({ id: "is-a", water: "Cowichan River", effective: "July 10, 2026", from: "2026-07-10", firstSeen: "2026-07-10T16:00:00Z", status: "new", ...o });
+  const L = links({ "is-a": ["gnis:1"] });
+  const s0 = read(null, feed([]), L, "2026-07-09");
+  const met = inboxReadAll(read(s0, feed([A()]), L, "2026-07-10"));
+  const back = A({ effective: "July 30, 2026", from: "2026-07-30", firstSeen: "2026-07-30T16:00:00Z", changedAt: "2026-07-30T16:00:00Z" });
+  const told = (s: InboxState) => [s.items.map((i) => [i.id, i.arrived, i.at, i.read, i.ended]), inboxUnread(s)];
+
+  it("this phone read the page without it: unread again, with its new day, once", () => {
+    const gone = read(met, feed([], [{ id: "is-a", removedAt: "2026-07-20T16:00:00Z" }]), L, "2026-07-20");
+    expect(told(gone)).toEqual([[["is-a", "new", "2026-07-10", true, "2026-07-20"]], 0]);
+    const s = read(gone, feed([back]), L, "2026-07-30");
+    expect(told(s)).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+    // later the page moved on: still put back, and once read it stays read
+    expect(told(read(gone, feed([{ ...back, status: "unchanged" }]), L, "2026-08-02"))).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+    expect(told(read(inboxReadAll(s), feed([back]), L, "2026-07-31"))).toEqual([[["is-a", "new", "2026-07-30", true, null]], 0]);
+  });
+
+  it("this phone did not look while it was away: the same; and for a notice met before this device began counting", () => {
+    expect(told(read(met, feed([back]), L, "2026-07-30"))).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+    const quiet = read(null, feed([A({ status: "unchanged" })]), L, "2026-07-11");
+    expect(told(quiet)).toEqual([[], 0]);
+    expect(told(read(quiet, feed([back]), L, "2026-07-30"))).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+  });
+
+  it("away and back between two reads, and the page changed again since (the feed says 'unchanged'): still told", () => {
+    const other = row({ id: "is-o", water: "Slocan River", firstSeen: "2026-06-01T16:00:00Z" });
+    const s = read(met, feed([other, { ...back, status: "unchanged" }]), L, "2026-08-02");
+    expect(s.items.map((i) => [i.id, i.arrived, i.at, i.read])).toContainEqual(["is-a", "new", "2026-07-30", false]);
+  });
+
+  it("a feed written anew (every row first seen now, none new) is no news", () => {
+    expect(told(read(met, feed([A({ status: "unchanged", firstSeen: "2026-07-30T16:00:00Z" })]), L, "2026-07-30"))[1]).toBe(0);
   });
 });
 
@@ -171,7 +216,7 @@ describe("(T983) a notice this device met begun is never news again", () => {
   });
 
   it("a notice met BEFORE it began is news the day it begins (known is begun only)", () => {
-    const H = row({ id: "is-h", water: "Heber Creek", effective: "November 25, 2026", from: "2026-11-25", firstSeen: "2026-11-19T00:00:00Z" });
+    const H = row({ id: "is-h", water: "Heber Creek", effective: "November 25, 2026", from: "2026-11-25", firstSeen: "2026-11-19T12:00:00Z" });
     const LH = links({ "is-a": ["gnis:1"], "is-h": ["gnis:3"] });
     const s0 = read(null, feed([A, H]), LH, "2026-11-21");
     expect([s0.items.map((i) => i.id), s0.known]).toEqual([[], ["is-a"]]);
@@ -234,18 +279,19 @@ describe("(T867) since install, read on open, short, with the app's own updates"
 
   it("Earlier is the last 30 days and at most 20 rows; New is never cut", () => {
     const many = Array.from({ length: 25 }, (_, n) => row({ id: `is-${String(n).padStart(2, "0")}`, water: `Creek ${n}`, from: `2026-11-${String(n + 1).padStart(2, "0")}`,
-      firstSeen: `2026-11-${String(n + 1).padStart(2, "0")}T00:00:00Z` }));
-    const s = inboxReadAll(read(read(null, feed([]), links({}), "2026-10-31"), feed(many), links({}), "2026-11-26"));
+      firstSeen: `2026-11-${String(n + 1).padStart(2, "0")}T12:00:00Z` }));
+    const LM = links(Object.fromEntries(many.map((r, n) => [r.id, [`gnis:${n + 1}`]]))), LO = links({ "is-o": ["gnis:1"] });
+    const s = inboxReadAll(read(read(null, feed([]), LM, "2026-10-31"), feed(many), LM, "2026-11-26"));
     const vm = inboxVM(s, "2026-11-26");
     expect(vm.groups.map((g) => [g.title, g.rows.length])).toEqual([["Earlier", EARLIER_ROWS]]);
     expect(vm.groups[0]!.rows[0]!.id).toBe("is-24");
-    // an old one (arrived 31 days ago) is not listed
-    const old = inboxReadAll(read(read(null, feed([]), links({}), "2026-09-30"), feed([row({ id: "is-o", firstSeen: "2026-10-01T00:00:00Z" })]), links({}), "2026-10-02"));
+    // an old one (listed on Oct 2, 31 days ago) is not listed
+    const old = inboxReadAll(read(read(null, feed([]), LO, "2026-09-30"), feed([row({ id: "is-o", firstSeen: "2026-10-01T12:00:00Z" })]), LO, "2026-10-02"));
     expect(EARLIER_DAYS).toBe(30);
-    expect(inboxVM(old, "2026-10-31").groups.map((g) => g.rows.length)).toEqual([1]);
-    expect(inboxVM(old, "2026-11-01").groups).toEqual([]);
+    expect(inboxVM(old, "2026-11-01").groups.map((g) => g.rows.length)).toEqual([1]);
+    expect(inboxVM(old, "2026-11-02").groups).toEqual([]);
     // unread rows are listed whatever their age
-    const unread = read(read(null, feed([]), links({}), "2026-09-30"), feed([row({ id: "is-o", firstSeen: "2026-10-01T00:00:00Z" })]), links({}), "2026-10-02");
+    const unread = read(read(null, feed([]), links({}), "2026-09-30"), feed([row({ id: "is-o", firstSeen: "2026-10-01T12:00:00Z" })]), links({}), "2026-10-02");
     expect(inboxVM(unread, "2026-12-30").groups.map((g) => g.title)).toEqual(["New"]);
   });
 
@@ -375,5 +421,105 @@ describe("(T1167) an upcoming notice in the inbox: listed as upcoming with its d
     const s2 = read(s1, feed([A, OK]), LA, "2026-07-30");
     expect([s2.items.find((i) => i.id === OK.id)!.upcoming, inboxWantsOpen(s2), inboxVM(s2, "2026-07-30").groups[0]!.rows.find((r) => r.id === OK.id)!.tag])
       .toEqual([undefined, true, "New"]);
+  });
+});
+
+describe("(T1693) the bell tells what changed since this phone last read, and drops nothing that still counts", () => {
+  const A = row({ id: "is-a" });
+  const H = row({ id: "is-h", water: "Heber Creek", effective: "November 25, 2026", from: "2026-11-25", firstSeen: "2026-11-19T18:00:00Z" });
+  const L = links({ "is-a": ["gnis:1"], "is-h": ["gnis:3"] });
+  const DATED: InSeasonLinks = { ...L, notices: { ...L.notices, "is-h": { ...L.notices["is-h"]!, to: "2026-12-15" } } };
+  const dated = { ...H, to: "2026-12-15" };
+
+  it("a closure posted before the install and starting after it: quiet until its first day, then one unread notice of that day", () => {
+    const s0 = read(null, feed([A, dated]), DATED, "2026-11-20");
+    expect([s0.items, s0.known, s0.ahead]).toEqual([[], ["is-a"], ["is-h"]]);
+    const s1 = read(parseInbox(inboxText(s0)), feed([A, dated]), DATED, "2026-11-24");
+    expect([inboxUnread(s1), s1.ahead]).toEqual([0, ["is-h"]]);
+    const s2 = read(s1, feed([A, dated]), DATED, "2026-11-25");   // MUTATION PIN: 0 unread, for ever
+    expect([inboxVM(s2, "2026-11-25").groups[0]!.rows.map((r) => r.label), s2.known, s2.ahead])
+      .toEqual([["Unread. New: Heber Creek, Region 4, Nov 25. No fishing"], ["is-a", "is-h"], []]);
+    expect(inboxUnread(read(inboxReadAll(s2), feed([A, dated]), DATED, "2026-11-26"))).toBe(0);
+  });
+
+  it("the same on a phone an older app had already filed it as known: it still comes on its first day", () => {
+    const { ahead: _, feedAt: __, ...was } = read(null, feed([A, dated]), DATED, "2026-11-20");
+    const s1 = read({ ...was, known: ["is-a", "is-h"] }, feed([A, dated]), DATED, "2026-11-21");
+    expect([inboxUnread(s1), s1.known, s1.ahead]).toEqual([0, ["is-a"], ["is-h"]]);
+    expect(inboxUnread(read(s1, feed([A, dated]), DATED, "2026-11-25"))).toBe(1);
+  });
+
+  it("an amendment older than the install is not news at the second read; one made after the last read is, once", () => {
+    const amended = (at: string, effective: string) => row({ id: "is-a", effective, status: "changed",
+      previous: { change: "No fishing", effective: "Nov 1, 2026" }, changedAt: at });
+    const old = feed([amended("2026-11-10T18:00:00Z", "Nov 5, 2026")]);
+    const s0 = read(null, old, L, "2026-11-20");
+    const s1 = read(s0, old, L, "2026-11-21");                    // MUTATION PIN: 1 unread "Updated"
+    expect(inboxUnread(s1)).toBe(0);
+    const s2 = read(s1, feed([amended("2026-11-22T18:00:00Z", "Nov 8, 2026")]), L, "2026-11-22");
+    expect([inboxUnread(s2), inboxMark(s2, "is-a")]).toEqual([1, "updated"]);
+  });
+
+  it("a notice in effect amended to a day three weeks off: news once, on the day it is listed again", () => {
+    const later = row({ id: "is-a", effective: "December 20, 2026", from: "2026-12-20", status: "changed",
+      previous: { change: "No fishing", effective: "Nov 1, 2026" }, changedAt: "2026-11-25T18:00:00Z" });
+    const LD: InSeasonLinks = { ...L, notices: { ...L.notices, "is-a": { ...L.notices["is-a"]!, to: "2027-01-31" } } };
+    const f = feed([{ ...later, to: "2027-01-31" }]);
+    let s = read(read(null, feed([A]), L, "2026-11-20"), f, LD, "2026-11-25");
+    expect(inboxUnread(s)).toBe(0);
+    s = read(s, f, LD, "2026-11-26");
+    s = read(s, f, LD, "2026-12-10");                             // MUTATION PIN: 0 unread, for ever
+    expect([inboxUnread(s), inboxMark(s, "is-a")]).toEqual([1, "updated"]);
+    expect(inboxUnread(read(inboxReadAll(s), f, LD, "2026-12-20"))).toBe(0);
+  });
+
+  it("a stamp of the evening is that B.C. day, not the next one", () => {
+    const s0 = read(null, feed([]), L, "2026-11-10");
+    const s1 = read(s0, feed([row({ id: "is-a", firstSeen: "2026-11-12T01:30:00Z" })]), L, "2026-11-11");
+    expect(s1.items[0]!.at).toBe("2026-11-11");
+    const s2 = read(s1, feed([], [{ id: "is-a", removedAt: "2026-11-20T01:30:00Z" }]), L, "2026-11-19");
+    expect(inboxDetail(s2, "is-a", "2026-11-19")!.note).toBe("This change ended Nov 19.");
+  });
+
+  it("a notice in effect that is not on the map stays listed past 30 days and past 20 newer rows, until it ends", () => {
+    const none = links({});
+    const many = Array.from({ length: 22 }, (_, n) => row({ id: `is-m${String(n).padStart(2, "0")}`, water: `Creek ${n}`, firstSeen: "2026-12-20T18:00:00Z" }));
+    const LM = links(Object.fromEntries(many.map((r, n) => [r.id, [`gnis:${n + 10}`]])));
+    const s0 = read(read(null, feed([]), none, "2026-10-31"), feed([A]), none, "2026-11-01");
+    const s1 = inboxReadAll(read(s0, feed([A, ...many]), LM, "2026-12-20"));
+    const rows = inboxVM(s1, "2026-12-20").groups[0]!.rows;
+    expect([rows.length, rows.at(-1)!.id, rows.at(-1)!.note]).toEqual([EARLIER_ROWS + 1, "is-a", "Not on the map yet"]);
+    const s2 = read(s1, feed(many, [{ id: "is-a", removedAt: "2026-12-20T18:00:00Z" }]), LM, "2026-12-20");
+    expect(inboxVM(s2, "2026-12-20").groups[0]!.rows.map((r) => r.id)).not.toContain("is-a");
+  });
+
+  it("(T1762) a closure posted long before it starts stays in the bell 30 days from the day this phone listed it, under its own day", () => {
+    const early = row({ id: "is-h", water: "Heber Creek", effective: "November 25 to December 15, 2026", from: "2026-11-25", to: "2026-12-15",
+      firstSeen: "2026-10-01T18:00:00Z" });
+    const s = inboxReadAll(read(read(null, feed([]), DATED, "2026-09-20"), feed([early]), DATED, "2026-11-11"));
+    expect([s.items[0]!.at, s.items[0]!.listed]).toEqual(["2026-10-01", "2026-11-11"]);
+    const kept = read(parseInbox(inboxText(s)), feed([early]), DATED, "2026-11-12");
+    const ids = (day: string) => inboxVM(kept, day).groups.flatMap((g) => g.rows.map((r) => r.id));
+    expect([ids("2026-11-12"), ids("2026-12-11"), ids("2026-12-12")]).toEqual([["is-h"], ["is-h"], []]);   // MUTATION PIN: gone on Nov 12
+    // 20 newer rows do not push it out while it is the last one listed
+    const many = Array.from({ length: 22 }, (_, n) => row({ id: `is-m${String(n).padStart(2, "0")}`, water: `Creek ${n}`, firstSeen: "2026-10-20T18:00:00Z" }));
+    const LM = links({ "is-h": ["gnis:3"], ...Object.fromEntries(many.map((r, n) => [r.id, [`gnis:${n + 10}`]])) });
+    const busy = read(read(read(null, feed([]), LM, "2026-09-20"), feed(many), LM, "2026-10-20"), feed([...many, early]), LM, "2026-11-11");
+    const rows = inboxVM(inboxReadAll(busy), "2026-11-12").groups[0]!.rows;
+    expect([rows.length, rows.at(-1)!.id]).toEqual([EARLIER_ROWS, "is-h"]);
+    expect(() => parseInbox(JSON.stringify({ ...s, items: [{ ...s.items[0]!, listed: "soon" }] }))).toThrow("in-season inbox: item 0 cannot be read");
+  });
+
+  it("(T1762) an amendment starts the count again from the day it is listed", () => {
+    const s0 = inboxReadAll(read(read(null, feed([]), L, "2026-09-20"), feed([row({ id: "is-a", firstSeen: "2026-10-01T18:00:00Z" })]), L, "2026-11-11"));
+    const Ad = row({ id: "is-a", effective: "Nov 5, 2026", status: "changed", previous: { change: "No fishing", effective: "Nov 1, 2026" },
+      changedAt: "2026-11-20T18:00:00Z" });
+    const s1 = read(s0, feed([Ad]), L, "2026-11-20");
+    expect([s1.items[0]!.arrived, s1.items[0]!.at, s1.items[0]!.listed]).toEqual(["updated", "2026-11-20", undefined]);
+  });
+
+  it("a saved last read that cannot be read throws, naming it", () => {
+    const s = read(null, feed([A]), L, "2026-11-20");
+    expect(() => parseInbox(JSON.stringify({ ...s, feedAt: 5 }))).toThrow("in-season inbox: its last read cannot be read");
   });
 });

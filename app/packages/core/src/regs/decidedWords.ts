@@ -5,7 +5,7 @@
  */
 import { RULE_BOOK } from "../sourceNames";
 /** (T892) a water's possessive: "Twin Lakes’", "Kootenay River’s" */
-const poss = (name: string): string => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
+export const poss = (name: string): string => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
 /** (T907 round 2, owner 2026-11-19 ~12:27 "Drop the repeat") the water a tributary line names: `poss`, except a name
  *  already ending in "Tributaries" says it once ("Lake Revelstoke's Tributaries" -> "Lake Revelstoke’s"), Python's
  *  `trout/words.py` `whose_tributaries` word for word */
@@ -18,7 +18,7 @@ const whoseTribs = (name: string): string => {
 
 export const DECIDE = Object.freeze({
   INTRO: "The rule closest to this water comes first. This water’s own rules come before the region’s base rules.",
-  ANSWER: "Today’s answer: ",
+  ANSWER: "The answer {day}: ",
   TWO_REGIONS: (a: string, b: string) => `This stretch is in ${a} and ${b}, so both regions’ rules apply here.`,
   TIDAL: "This is tidal water. Fisheries and Oceans Canada’s tidal rules apply here. The B.C. rules below do not apply.",
 
@@ -41,7 +41,7 @@ export const DECIDE = Object.freeze({
   V_OVERRIDDEN: "Replaced",
   V_SAME: "Says the same",
   V_LIFTED: "Lifted here",
-  V_MOOT: "Not used today",
+  V_MOOT: "Not used {day}",
   V_UNNEEDED: "Not needed here",
 
   // why it decides (T1343 review, owner 2026-12-04 "A: reason only"): the step shows "{verdict}. {why}", so a why starts
@@ -71,7 +71,7 @@ export const DECIDE = Object.freeze({
   SAME: (who: string) => `${who} says the same. Nothing changes.`,
   LIFT_OWN: (who: string) => `${who} lifts this rule here. A water’s own rule wins over the region’s rule.`,
   LIFT: (who: string) => `${who} lifts it here.`,
-  MOOT: (who: string) => `${who} already sets the answer for these fish today.`,
+  MOOT: (who: string) => `${who} already sets the answer for these fish {day}.`,
   UNNEEDED: (who: string) => `${who} already covers these fish.`,
 
   // who: a rule named by its level
@@ -121,7 +121,7 @@ export const DECIDE = Object.freeze({
   T_SAME: "Says the same",
   T_ORIGIN: (origin: "hatchery" | "wild", tag: string | null) => `${origin === "wild" ? "Wild ones" : "Hatchery ones"}${tag ? `: ${tag}` : ""}`,
   T_RESTATES: (who: string) => `Says the same as ${who}’s rule`,
-  T_MOOT: "Not used today",
+  T_MOOT: "Not used {day}",
   T_UNNEEDED: "Not needed here",
   RESULT: "So: ",
   // (T883 item 2, owner 2026-12-16 "B: Python steps + region (Rec.)") a row whose fish were decided by different rules: one

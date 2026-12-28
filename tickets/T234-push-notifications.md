@@ -89,6 +89,7 @@ Build on the staging **test** update channel (Updates log → channel), Android 
   (prod R2) once a Play build reads production data.
 - Measure real delays on the owner's phone (the runs log); FCM push only if alerts arrive too late (owner 2026-11-05).
 - Later kinds (not v1): forecast crossings, in-season / DFO changes on followed waters, quiet hours; web push.
+- Stocked lake alerts (owner 2026-12-23, for 1.2.0): planned in `T200-files/plan-2026-12-22.md`, on this ticket's phone-side check.
 
 ## Owner 2026-11-09: the alert model replaced (T527)
 "a clean alerting system like you would have for stocks" + the percentile for the day → T527: one model, crosses above /

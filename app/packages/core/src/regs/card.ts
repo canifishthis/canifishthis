@@ -77,6 +77,9 @@ export interface HydRow {
   readonly items: Row["items"] | null; readonly real: RealDaily | null;
   /** The row's year strip as the store holds it (rows 30): [[keep | release | closed | none, days]] over the 365 book days. */
   readonly year: readonly YearRun[];
+  /** (T1875) another stored row's fish are part of this row's group (their `parent` names it: Elk Lake's smallmouth bass
+   *  in Region 1's bass), so this row answers only for the fish left. Absent: no other row does. */
+  readonly holdsRow?: true;
   /** The wire row: group, elsewhere, week, restates, presence are read from it (T15–T19). */
   readonly raw: Row;
 }
@@ -148,6 +151,12 @@ export function hydRow(R: RuleIndex, x: Row): HydRow {
   };
 }
 
+/** A frame's rows, hydrated, each told whether another row's stored `parent` names it (T1875, `HydRow.holdsRow`). */
+export function hydRows(R: RuleIndex, xs: readonly Row[]): HydRow[] {
+  const held = new Set(xs.map((x) => x.parent).filter((p): p is number => p != null));
+  return xs.map((x, i) => (held.has(i) ? { ...hydRow(R, x), holdsRow: true } : hydRow(R, x)));
+}
+
 const ROWS = new WeakMap<RegsInputs, Map<number, CardRows | null>>();
 
 /** The card on segment `s` (page rowsAt): the stored rows frame hydrated, or null where the key has no rows frame. */
@@ -163,7 +172,7 @@ export function rowsAt(inp: RegsInputs, place: RegsPlace, s: number): CardRows |
       const H = hydRes(R, a.hatchery, S, "hatchery"), W = hydRes(R, a.wild, S, "wild");
       fish[S] = { H, W, lead: storedLead(H, W, a.lead, S, s) };
     }
-    out = { spp: f.spp, R: fish, rows: f.rows.map((x) => hydRow(R, x)), line: f.steelhead_line };
+    out = { spp: f.spp, R: fish, rows: hydRows(R, f.rows), line: f.steelhead_line };
   }
   memo.set(s, out);
   return out;

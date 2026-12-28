@@ -186,6 +186,15 @@ export function accessTagsFixture(): { bin: Uint8Array; input: { cases: { name: 
 }
 
 /**
+ * (T2008) THE AGE CLOSURES SHARED FIXTURE (`app/fixtures/age-closed/`, held to the pipeline's encoder by `pipeline/tests/test_age_closed.py`,
+ * never by hand): the `age-closed/1` bytes and `expected.json` (the years of days, and each section's).
+ */
+export function ageClosedFixture(): { bin: Uint8Array; expected: { handles: string; profiles: [number, number][][]; sections: Record<string, number> } } {
+  const root = resolve(__dirname, "../../../../../fixtures/age-closed");
+  return { bin: new Uint8Array(readFileSync(join(root, "age-closed.bin"))), expected: JSON.parse(readFileSync(join(root, "expected.json"), "utf8")) as never };
+}
+
+/**
  * (T1446) THE TILE KEYS SHARED FIXTURE (`app/fixtures/tile-keys/`, written by the pipeline's encoder and held to it by
  * `pipeline/tests/test_tile_keys.py`, never by hand): the `tile-keys/1` bytes and `expected.json` (handle by key).
  */

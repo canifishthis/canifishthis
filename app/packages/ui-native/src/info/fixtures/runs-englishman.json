@@ -17,11 +17,11 @@
     "population": "Englishman River",
     "relation": "Seen in this stream (DFO spawner surveys)",
     "kind": "spawn",
-    "dates": "In the stream Oct 5 – Nov 15, peak Oct 20",
+    "dates": "Most years Oct 5 – Nov 15, some years from Sep 23. Peak Oct 20",
     "now": false,
     "nowWords": "Not in the water Sep 13–17",
     "year": "0000000000000000000000000000000000000000000000000000011111111111000000000",
-    "survey": "DFO surveys: 25 years, 1960–2002",
+    "survey": "These dates come from 25 survey years, 1960–2002.",
     "counts": {
      "series": [
       {

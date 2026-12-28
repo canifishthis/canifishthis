@@ -14,7 +14,7 @@ const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 
 describe("(T910) the Regulations page loads later on the web", () => {
   it("is a part with its loading face", () => {
-    expect(read("shell/WaterModeHost.tsx")).toMatch(/const WaterScreen = part<[^\n]+>\(\(\) => import\("\.\.\/later"\)\.then\(\(m\) => m\.WaterScreen\), undefined,\s*\(p\) => <WaterPageLoading palette=\{p\.palette\} \/>\)/);
+    expect(read("shell/WaterModeHost.tsx")).toMatch(/const WaterScreen = part<[^\n]+>\(\(\) => import\("\.\.\/later"\)\.then\(\(m\) => m\.WaterScreen\), undefined,\s*\(p\) => <WaterPageLoading palette=\{p\.palette\} trouble=\{p\.trouble\} failed=\{p\.failed\} \/>\)/);
   });
 
   it("keeps the page out of the first script: only the later chunk imports it (Metro does not tree-shake)", () => {

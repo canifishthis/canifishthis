@@ -17,6 +17,9 @@ export const BUTTON = 'GitHub → Actions → "feeds — run timing (PSF + DFO) 
 export const runTimingInputs = (latest: string): Record<string, string> =>
   ({ upload: "true", refresh: "true", expect_dfo: latest });
 
+/** (T1650) the worker started the run and it is not overdue: the owner has nothing to do */
+const nothingToPress = (d: Dispatch): { need?: "fyi" } => (d.state === "started" && !unfinished(d) ? { need: "fyi" } : {});
+
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** The newest "All Areas NuSEDS_<date>.zip" the record lists, or throws (a changed record is a failure to see). */
@@ -36,16 +39,21 @@ export async function checkRunTiming(env: DispatchEnv, fetch_: Fetch, bucket: { 
   const o = await bucket.get("runtiming/index.json");
   const current: string | null = o ? (JSON.parse(await o.text())?.sources?.dfo?.updated ?? null) : null;
   if (current && latest <= current) return null;
-  const dispatch: Dispatch = await dispatchOnce(env, fetch_, dispatchStore, "feeds-runtiming.yml", latest, runTimingInputs(latest), now);
+  const dispatch: Dispatch = await dispatchOnce(env, fetch_, dispatchStore, "feeds-runtiming.yml", latest, runTimingInputs(latest), now,
+                                                { redoAfterMs: OVERDUE_MS });
+  // (T1650) still due after a start: that run did not do its work, told every week it lasts (it was never told)
+  const bad = unfinished(dispatch);
   const at = now.toISOString();
   return {
-    key: `runtiming:${latest}`,
+    // (T1699) a refused start is told each week it lasts, as the monthly refresh below is
+    key: bad ? `runtiming:${latest}:unfinished:${at.slice(0, 10)}` : dispatch.state === "failed" ? `runtiming:${latest}:refused:${at.slice(0, 10)}` : `runtiming:${latest}`,
     kind: "runtiming",
     at,
-    title: `New NuSEDS ${latest} — refresh run timing`,
+    title: bad ? `Run timing: the run for NuSEDS ${latest} did not finish` : `New NuSEDS ${latest} — refresh run timing`,
     text: `NuSEDS ${latest} is out; run timing was built from ${current ?? "nothing"}.\n\n` +
-      dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n"),
+      dispatchSteps(dispatch, BUTTON, "every week").map((s) => s.text).join("\n"),
     data: { latest, current, dispatch },
+    ...nothingToPress(dispatch),
   };
 }
 
@@ -85,7 +93,8 @@ export async function checkSourceRefresh(env: DispatchEnv, fetch_: Fetch, bucket
     title: bad ? `Run timing sources: the ${month} refresh did not finish`
       : refused ? `Run timing sources: the ${month} refresh could not be started` : `Refreshing the run timing sources (${month})`,
     text: `The kept run-timing sources (PSF + NuSEDS) are due for their monthly refresh: ${why}. Releases are not waiting on it.\n\n` +
-      dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n"),
+      dispatchSteps(dispatch, BUTTON, "every week").map((s) => s.text).join("\n"),
     data: { fetched, age, dispatch },
+    ...nothingToPress(dispatch),
   };
 }

@@ -2,10 +2,11 @@
 import { reportFailure, type KeptImagery } from "@app/core";
 import { corridorHeldBytes, corridorRegions } from "@app/core/corridor-save";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { CORRIDORS, saver } from "./native/store";
+import { CORRIDORS, FREED, saver } from "./native/store";
 
 export function useCorridorOffline({ wifiOnly }: { wifiOnly: boolean | null }): KeptImagery | null {
   const snap = useSyncExternalStore(CORRIDORS.subscribe, CORRIDORS.get);
+  const freed = useSyncExternalStore(FREED.subscribe, FREED.get);
   // the rule first, then the list: a download the app was closed in waits for Wi-Fi when it should
   useEffect(() => {
     try { saver().setWifiOnly(wifiOnly); } catch (e) { reportFailure(e); }
@@ -15,9 +16,9 @@ export function useCorridorOffline({ wifiOnly }: { wifiOnly: boolean | null }): 
   }, []);
   return useMemo(() => ({
     regions: corridorRegions(snap.corridors),
-    held: corridorHeldBytes(snap.corridors),
+    held: corridorHeldBytes(snap.corridors), freed,
     act: (id, action) => {
       try { void (action === "stop" ? saver().stop(id) : saver().remove(id)); } catch (e) { reportFailure(e); }
     },
-  }), [snap.corridors]);
+  }), [snap.corridors, freed]);
 }

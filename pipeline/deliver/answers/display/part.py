@@ -526,7 +526,7 @@ def runs_label(doc: dict, part: dict, w_km: Tuple[Optional[float], Optional[floa
     if not rs:
         return ""
     main0 = sorted((r for r in rs if not r.get("branch")),
-                   key=lambda r: -(r.get("km_from") if r.get("km_from") is not None else 0))
+                   key=lambda r: -_low_end(r))
     side = [r for r in rs if r.get("branch")]
     main: List[dict] = []
     for r in main0:
@@ -576,8 +576,8 @@ def runs_label(doc: dict, part: dict, w_km: Tuple[Optional[float], Optional[floa
 #: RULINGS P40: no label cuts a name mid-way ("Sikanni Chief River…" was scary) —
 #: an end is said whole however long, and a part with no run shows its full label.
 _SIGN_WORDS = re.compile(r"^(?:the )?(?:fishing )?(?:boundary )?signs? (?:at |near )?", re.I)
-#: what is left after the sign words must name a place: nothing, a bare note "(200 m …)" or "its mouth" does not
-_NO_PLACE = re.compile(r"^(?:$|\(|(?:its|their) )", re.I)
+#: what is left after the sign words must name a place: nothing, a bare note "(200 m …)", "its mouth" or "the mouth" alone does not
+_NO_PLACE = re.compile(r"^(?:$|\(|(?:its|their) |the mouth(?: \(|$))", re.I)
 
 
 def _sign_less(t: str) -> str:
@@ -700,7 +700,13 @@ REVIEWED_INSIDE = frozenset({("gnis:25671", "BAYNES ISLAND ECOLOGICAL RESERVE", 
                              # the rule is consistent across the board here not just a ranom special case") the Skeena's
                              # side channel by the reserve: all its lines edge water the cut puts in the reserve (71.7 %
                              # by shape), "Side channel inside Skeena River Eco Reserve"
-                             ("gnis:2936", "SKEENA RIVER ECOLOGICAL RESERVE", "inside")})
+                             ("gnis:2936", "SKEENA RIVER ECOLOGICAL RESERVE", "inside"),
+                             # (T1722, owner 2026-12-28, shown their picture and full names: "Those 4 streams are fine.")
+                             # the side channels the National Wildlife Areas' cuts put inside them
+                             ("gnis:10886", "Qualicum National Wildlife Area (Marshall-Stevenson)", "inside"),
+                             ("gnis:22997", "Columbia National Wildlife Area", "inside"),
+                             ("gnis:37414", "Columbia National Wildlife Area", "inside"),
+                             ("wsc:300-432687-459615", "Vaseux-Bighorn National Wildlife Area", "inside")})
 
 
 def named_end(tok: Optional[str]) -> Optional[str]:
@@ -784,6 +790,14 @@ def end_words(doc: dict, e: Optional[str], side: str) -> str:
     return t
 
 
+def _low_end(r: dict) -> float:
+    """(T1883, r42-along-4) How low a run reaches: its lower end's km, not its top's. The Eve River's upper part holds a wide
+    piece with no length on the main line (km 21.2) inside its own stretch from the South Main Bridge (km 12.4): by their
+    tops the piece came first, and the part read "km 21.2 → Source", 9 km short of the bridge. A lower end with no
+    km: the top's."""
+    return r["km_to"] if r.get("km_to") is not None else r.get("km_from") or 0
+
+
 def run_ends(doc: dict, part: dict) -> Optional[tuple]:
     """T517 THE ONE NAME OF A PART: (lower end, upper end) in words, mouth first — its lowest main-stem run's
     downstream end and its highest run's upstream end. None: no main-stem run (a lake, side channels only) — the app says
@@ -793,7 +807,7 @@ def run_ends(doc: dict, part: dict) -> Optional[tuple]:
     if not main:
         return None
     km = [(r.get("km_from") if r.get("km_from") is not None else 0) for r in main]
-    lo, hi = main[km.index(min(km))], main[km.index(max(km))]
+    lo, hi = min(main, key=_low_end), main[km.index(max(km))]
     return end_words(doc, lo.get("to"), "to"), end_words(doc, hi.get("from"), "from")
 
 
@@ -808,7 +822,7 @@ def end_tokens(doc: dict, part: dict) -> Optional[tuple]:
         return None
     if any(r.get("km_from") is None for r in main):
         raise AnswersError(f"part runs {[(r.get('from'), r.get('to')) for r in main]}: a main-stem run with no km")
-    lo = min(main, key=lambda r: r["km_from"])
+    lo = min(main, key=_low_end)
     hi = max(main, key=lambda r: r["km_from"])
     if not lo.get("to") or not hi.get("from"):
         raise AnswersError(f"part runs {[(r.get('from'), r.get('to')) for r in main]}: a main-stem end with no token")

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from pipeline.common import entry_id as EID
 from pipeline.deliver.answers.common import BOOK_TITLE, AnswersError, cap, join, range_txt
 from pipeline.deliver.bundle.rules import closure_grade
@@ -111,24 +111,61 @@ def inherited_kind(t: dict) -> Optional[str]:
     return None
 
 
-def inherited_line(lifter: str, lifted: Sequence[str], doc: dict) -> str:
+def _kept_words(codes: Sequence[str], days: set, no_keep: Optional[Callable[[str], Optional[set]]]) -> Optional[str]:
+    """(T1783) "Trout and char may be kept Nov 1–Mar 31", without the fish and the days of `no_keep(fish)` (the days it is
+    closed or must be released here; None: the page asks nothing about this fish here, and it is not named): the fish left
+    are named one by one, fish with other days in a clause of their own; None: no fish may be kept on any day."""
+    from pipeline.deliver.answers.common import expand, lc, lc_names
+    from pipeline.deliver.calendar import LEAP
+    if no_keep is None:
+        return f"{cap(lc_names(codes))} may be kept {_days_txt(days)}"
+    gone = {f: got for f in expand(codes) for got in (no_keep(f),) if got is not None}
+    by_days: Dict[frozenset, List[str]] = {}
+    for f, off in gone.items():
+        left = frozenset(days - off)
+        if left - {LEAP}:
+            by_days.setdefault(left, []).append(f)
+    said = [f"{cap(lc_names(codes if len(fs) == len(gone) else fs))} may be kept {_days_txt(set(left))}"
+            for left, fs in by_days.items()]
+    return "; ".join([*said[:1], *(lc(s) for s in said[1:])]) or None
+
+
+def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,
+                   shut: Optional[Callable[[List[str]], set]] = None,
+                   no_keep: Optional[Callable[[str], Optional[set]]] = None) -> Optional[str]:
     """RULINGS P12: a lift the tributary walk carries from a ✱ row, in words — whose rule it is (the
     water `applies_trib` names), what it lifts and when: "Open Jul 15–Aug 31: the Quinsam River’s
     exemption from the summer stream closure (MUs 1-1 to 1-6) covers its tributaries." `doc`: the
-    export ({rules, entries}) or the bundle's rules by id ({rules})."""
-    from pipeline.deliver.answers.common import lc_names
+    export ({rules, entries}) or the bundle's rules by id ({rules}).
+    (T1658, answers-7) `shut(fish)`: the days ANOTHER closure holds one of these fish here ([]: the whole water). They are
+    no "Open" days whatever the exemption lifts (Edmond Creek, a Chilko Lake tributary, is "No Fishing Aug 1-June 30" by its
+    own row); None: no day is left, and there is no line.
+    (T1783) `no_keep(fish)`: the days that fish is closed or released here. "May be kept" names neither the days nor the
+    fish (`_kept_words`): bull trout is "catch and release" on Trout Lake's streams whatever the Lardeau River's row lifts."""
+    from pipeline.deliver.answers.common import lc_names, the_poss
+    from pipeline.deliver.calendar import LEAP
     x = doc["rules"][lifter]
     ts = [doc["rules"][t] for t in lifted]
     fx = _fx(x)
     owner = trib_owner(x, doc.get("entries"))
-    from pipeline.deliver.answers.common import the_name
-    whose = f"{the_name(owner)}’s"                     # RULINGS P24: "the Quinsam River’s", "Trout Lake’s"
+    whose = the_poss(owner)                            # RULINGS P24: "the Quinsam River’s", "Trout Lake’s"
     days: set = set()
     for t in ts:
         days |= _days(_fx(t).get("when"))
     days &= _days(fx.get("when"))
-    when = _days_txt(days)
     t0 = ts[0]
+    kind = inherited_kind(t0)
+    sp = [c for c in fx.get("species") or [] if c != "ALL_GAME_FISH"]
+    kept = None
+    if kind == "release":
+        kept = _kept_words(sp or list(_fx(t0).get("species") or []), days, no_keep)
+        if kept is None:
+            return None
+    elif kind == "closure" and shut is not None:
+        days -= shut(sp)
+        if not days - {LEAP}:
+            return None
+    when = _days_txt(days)
     # what it lifts: the row's own words ("Summer stream closure lifted — …"), else the lifted line
     label = x.get("label") or ""
     if re.search(r" lifted\b", label):
@@ -142,13 +179,11 @@ def inherited_line(lifter: str, lifted: Sequence[str], doc: dict) -> str:
     where = (_parts(t0).get("where") or "")
     if where.startswith("within "):
         what += " (" + where[len("within "):].replace("Management Units", "MUs") + ")"
-    kind = inherited_kind(t0)
-    sp = [c for c in fx.get("species") or [] if c != "ALL_GAME_FISH"]
     fish = lc_names(sp) if sp else None
     if kind == "closure":
         lead = "Open" + (f" for {fish}" if fish else "") + f" {when}"
     elif kind == "release":
-        lead = f"{cap(fish or lc_names(_fx(t0).get('species') or []))} may be kept {when}"
+        lead = kept
     elif kind == "gear":
         lead = f"No {_parts(t0).get('what', '').lower() or 'such rule'} {when}"
     else:
@@ -162,6 +197,18 @@ def inherited_line(lifter: str, lifted: Sequence[str], doc: dict) -> str:
 #: report 3eaf5ac25fc39d73). The key's words (p.4): "An asterisk symbol means the regulation applies to tributary streams
 #: as well." A rule held as a note on an undrawn part never walks (RULINGS T10) and says nothing.
 TRIB_KEY_PAGE = 4
+
+
+#: a row named after a water's tributaries ("Lake Revelstoke's Tributaries", "Chilko Lake's tributary streams"): the
+#: water itself is what such a row leaves out
+_TRIB_ROW = re.compile(r"^(.+?)(?:['’]s|['’])\s+tributar(?:ies|y streams)$", re.I)
+
+
+def _flows_into(owner: str, part: bool) -> str:
+    """The words for `_TRIB_ROW`: "Covers the streams that flow into Lake Revelstoke, not the lake itself"."""
+    kind = next((k for k in ("lake", "river", "creek") if re.search(rf"\b{k}\b", owner, re.I)), None)
+    return f"Covers the streams that flow into {'the part it names of ' if part else ''}{owner}, not " \
+           f"{f'the {kind}' if kind else owner} itself"
 
 
 def covers_tributaries(x: dict, E: dict, water: Optional[str]) -> Optional[str]:
@@ -178,6 +225,9 @@ def covers_tributaries(x: dict, E: dict, water: Optional[str]) -> Optional[str]:
     cite = f" (✱, p.{TRIB_KEY_PAGE})" if "Incl. Tribs" in (E.get("symbols") or []) else ""
     ops = {e.get("op") for e in f.get("extents") or []}
     w = water or "its water"
+    row = _TRIB_ROW.match(w)
+    if only and row:
+        return f"{_flows_into(row.group(1), not ops <= {'whole'})}{cite}."
     if only:
         return f"Covers only the tributary streams{'' if ops <= {'whole'} else ' of the part it names'}, not {w} " \
                f"itself{cite}."
@@ -395,23 +445,27 @@ def licensing_books(doc: dict, lic_ids: Sequence[str]) -> List[dict]:
     return out
 
 
-def cited_applies(auth: dict) -> str:
+def cited_applies(auth: dict, closes: bool = True) -> str:
     """(T981) `applies` of a local authority's closure: who closed the water, by what ("Closed to fishing by the
-    Vancouver Board of Parks and Recreation: Stanley Park rules, as StanleyParkVan.com gives them.")."""
+    Vancouver Board of Parks and Recreation: Stanley Park rules, as StanleyParkVan.com gives them."). (T1722) a rule of
+    its own that is no closure of the whole water (`closes` false: a boat rule, night hours) is "A rule of <who>: <what>."."""
     by = auth["body"]
-    by = by if by.lower().startswith("the ") else f"the {by}"
+    # "the" before a board or a district, none before a department named for what it does ("Environment and Climate Change Canada")
+    by = by if by.lower().startswith("the ") or by.endswith(" Canada") else f"the {by}"
     what = auth["instrument"] + (f", {auth['section']}" if auth.get("section") else "")
-    return f"Closed to fishing by {by}: {what.rstrip('.')}."
+    return f"{'Closed to fishing by' if closes else 'A rule of'} {by}: {what.rstrip('.')}."
 
 
 def cited_of(auth: dict) -> dict:
     """(T981) `cited` (the model's `Cited`): the link's words are the page's site ("StanleyParkVan.com" when the
-    instrument names it so, else the host without www.), its url, the page's words, and (T1512) the authority's short name."""
+    instrument names it so, else the host without www.), its url, the page's words, (T1512) the authority's short
+    name, and (T1720) the kind of place."""
     from urllib.parse import urlparse
     host = urlparse(auth["url"]).hostname or ""
     host = host[4:] if host.startswith("www.") else host
     named = re.search(re.escape(host), auth["instrument"], re.I)
-    return {"link": named.group(0) if named else host, "url": auth["url"], "quote": auth["quote"], "body": auth["short"]}
+    return {"link": named.group(0) if named else host, "url": auth["url"], "quote": auth["quote"], "body": auth["short"],
+            "place": auth["place"]}
 
 
 def add_sources(facts: List[dict], doc: dict, order: Sequence[str]) -> None:
@@ -430,7 +484,7 @@ def add_sources(facts: List[dict], doc: dict, order: Sequence[str]) -> None:
             if rid in walked:
                 raise AnswersError(f"display: {rid}, a local authority's closure, reaches a part by the walk")
             f["book"] = []
-            f["applies"] = cited_applies(auth)
+            f["applies"] = cited_applies(auth, bool(f.get("closure")) and not ((x.get("fields") or {}).get("when") or {}).get("hours"))
             f["cited"] = cited_of(auth)
             continue
         f["book"] = book_pages(x, doc)

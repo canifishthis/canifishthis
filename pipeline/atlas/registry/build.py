@@ -16,6 +16,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import replace
 
+from pipeline.atlas.graph.names import plain_name
 from pipeline.common.models import (WATERBODY_KINDS, NameRecord, NameSource, NodeKind, RegistryBoundary, RegistryItem,
                                    StreamGraph, StreamNode)
 from pipeline.common.name_sources import is_official, label_of
@@ -700,10 +701,10 @@ def add_curated_wbk_items(registry: dict[str, RegistryItem], name_variants: list
     for e in name_variants:
         t = e.get("target", {})
         wbks = list(t.get("wbks", [])) + ([t["wbk"]] if t.get("wbk") else [])
-        names = [n["name"] for n in e.get("names", []) if n.get("name")]
+        names = [plain_name(n["name"]) for n in e.get("names", []) if n.get("name")]
         if not wbks or not names:
             continue
-        disp = next((n["name"] for n in e["names"] if n.get("name") and n.get("display")), names[0])
+        disp = next((plain_name(n["name"]) for n in e["names"] if n.get("name") and n.get("display")), names[0])
         for w in wbks:
             iid = f"wbk:{w}"
             if iid in registry:                          # a graph node / FWA-named item already owns it
@@ -717,7 +718,7 @@ def add_curated_wbk_items(registry: dict[str, RegistryItem], name_variants: list
                     src = NameSource(n.get("source", "regulation"))
                 except ValueError:
                     src = NameSource.alias
-                tuples.append(NameTuple(n["name"], src, label=n.get("source_label") or "", ref=n.get("source_ref") or ""))
+                tuples.append(NameTuple(plain_name(n["name"]), src, label=n.get("source_label") or "", ref=n.get("source_ref") or ""))
             registry[iid] = RegistryItem(
                 id=iid, name=disp, kind="lake",
                 variants=tuple(sorted(set(names))),
@@ -774,7 +775,7 @@ def attach_wbk_variants(registry: dict[str, RegistryItem], name_variants: list[d
                 except ValueError:
                     raise ValueError(f"name_variants: {n['name']!r} on wbk:{w} has source {n.get('source')!r}, which "
                                      f"is no NameSource ({', '.join(s.value for s in NameSource)})") from None
-                add[iid].append(NameTuple(n["name"], src, n.get("note", ""), label=n.get("source_label") or "",
+                add[iid].append(NameTuple(plain_name(n["name"]), src, n.get("note", ""), label=n.get("source_label") or "",
                                           ref=n.get("source_ref") or ""))
     # the matcher's name index as it stands (`build_name_index`): key -> the waters it names
     names_of: dict[str, set[str]] = defaultdict(set)
@@ -814,22 +815,25 @@ def attach_wbk_variants(registry: dict[str, RegistryItem], name_variants: list[d
 
 
 #: (T926, owner 2026-11-20 09:39: "#14A" -> "Show Floatplane Lake") a number with at most two letters stuck to it, before
-#: or after, optionally after "#": "#14A", "14A", "UL22", "#15", "5566-2". One token, no space between letters and digits:
-#: "Lake 3", "L3 Pond", "No. 5" are names. On the live registry it adds exactly "#14A" (shown) and "UL22" (a variant).
-_NUMBER_TAG = re.compile(r"#?\s*[A-Za-z]{0,2}\d+(?:[-./]\d+)*[A-Za-z]{0,2}")
+#: or after, optionally after "#": "#14A", "14A", "UL22", "#15", "5566-2". One token, no space between letters and digits.
+#: (T1986, owner 2026-12-25) "Lake", "Lk" and "No." before it make no name of it: "Lake 2518", "LK# 2084", "Lake No.1".
+#: "Unnamed 3-20" stays as it is: no outside source proves its other name (`stocking/matches.json`, "held"). A word of its own does ("L3 Pond", "Kettle Lake 2"), and so does the type word after ("180 Lake").
+_NUMBER_TAG = re.compile(r"(?:(?:lakes?|lk)\b\.?\s*)?(?:no\b\.?\s*)?#?\s*[A-Za-z]{0,2}\d+(?:[-./]\d+)*[A-Za-z]{0,2}", re.I)
+#: "UNNAMED RUTHERFORD #5": a record's own word for a lake without a name, never one to show instead of a number
+_UNNAMED = re.compile(r"\s*unnamed\b", re.I)
 
 
 def is_number_name(name: str) -> bool:
     """(T926, owner 2026-11-20 ~06:55: "Never show a number name"; 09:39: a number with a letter on it counts too) A
     stocking record's lake number: a name with no letter in it ("5566", "#5566", "5566-2"), or a number with at most two
-    letters stuck to it (`_NUMBER_TAG`: "#14A", "14A"). A name with a word in it ("Lake 5567", "Pigeon Lake #2", "L3
-    Pond") is a name."""
+    letters stuck to it (`_NUMBER_TAG`: "#14A", "14A"), also after "Lake" or "No." ("Lake 5567"; T1986). A name
+    with a word of its own in it ("Pigeon Lake #2", "L3 Pond") is a name."""
     s = (name or "").strip()
     return bool(s) and (not any(c.isalpha() for c in s) or _NUMBER_TAG.fullmatch(s) is not None)
 
 
 def show_lettered_names(registry: dict[str, RegistryItem], report: list | None = None) -> dict[str, RegistryItem]:
-    """(T926, owner 2026-11-20 ~06:55, "Never show a number name (Recommended)") A water whose SHOWN name has no letter
+    """(T926, owner 2026-11-20 ~06:55, "Never show a number name (Recommended)") A water whose SHOWN name is a number
     (`is_number_name`: the stocking number "5566" outranked the bathymetry sheet's "PIGEON LAKE #2", since stocking is the
     better-ranked source) shows a name with letters when it has one; the number stays a variant, so search still finds it
     by it. Which lettered name: the one the most of its names agree on (records sharing its matcher key: "PIGEON LAKE #2"
@@ -853,7 +857,8 @@ def show_lettered_names(registry: dict[str, RegistryItem], report: list | None =
         # here, and showing it would change the name set (the guard below would stop the build)
         own = {it.name, *it.variants}
         recs = [r for r in it.name_sources if r.name in own and not is_number_name(r.name)]
-        lettered = list(dict.fromkeys([*(r.name for r in recs), *(v for v in it.variants if not is_number_name(v))]))
+        lettered = [n for n in dict.fromkeys([*(r.name for r in recs), *(v for v in it.variants if not is_number_name(v))])
+                    if not _UNNAMED.match(n)]
         if not lettered:
             continue
         rank = {r.name: _SRC_RANK[NameSource(r.source)] for r in recs}

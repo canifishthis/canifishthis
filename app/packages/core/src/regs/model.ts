@@ -96,6 +96,9 @@ export interface KeepVM {
    *  rows carried down to their tributaries ("Bella Coola River’s rule for its tributaries", sheets/trout.ts `troutFrom`).
    *  Kept beside the table, never in it: the table's words are Python's (T810). Absent: none, or only some rows. */
   readonly troutFrom?: string;
+  /** (T1881) the trout table's kept-elsewhere sentences (`TroutVM.elsewhere`, same order and words) where one names a page's
+   *  map: that page is a link to the book. Kept beside the table as `troutFrom` is. Absent: no sentence names a page. */
+  readonly troutAway?: readonly Line[];
   /** (T1563) the licence documents the whole Salmon group needs (the display frame's `salmon_stamps`), as lines "You need <stamp ›> <when>"
    *  for the Salmon card's head; absent: none (a tidal water, or a release before T1563) */
   readonly salmonStamps?: readonly Line[];
@@ -163,6 +166,8 @@ export interface PossessionVM { readonly label: string; readonly value: string; 
 export interface StripVM {
   readonly status: "open" | "closed";        // golden keep.strip.statusClass (tidal/outside → StripVM null)
   readonly line: readonly { kind: "status" | "when" | "soon" | "soonOpen"; text: string }[];
+  /** (T1944) "No ice fishing", on an open winter day where the book bans it (`ice.ts`); absent: not said at the top */
+  readonly ice?: string;
   readonly runs: readonly { bits: number | null; days: number }[];   // per-day display_frame.strip over the VIEWED year, run-length (golden bar[].flex)
   readonly todayAt: number;                 // bookIndex(day)/365 → the marker
   readonly months: readonly string[];       // words.MONTH1
@@ -180,11 +185,19 @@ export interface BannerVM {
   readonly chain: readonly { text: string; scope: string; rule: RuleKey; book: Line;
     /** (T1611) the areas this outright closure (`closingAreas` form "in") closes the part by, by name; absent: none named */
     areas?: readonly string[];
+    /** (T1811) who made this closure, when it is a local authority's and not the synopsis's (`facts.cited.body`); absent: the synopsis */
+    by?: string;
+    /** (T1988) who may open this closure, in the closure's own first words ("Closed unless opened by Parks Canada"); absent: nobody may */
+    unless?: string;
     /** (T1052) what the line's Source links are about for a screen reader, where `text` is too long to name it ("Nelson
      *  Creek’s row"); absent: `text` */
     about?: string }[];  // .closechain li
   readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
+  /** (T1820) DFO closes the water (a finfish closure): when the app last checked with DFO; the banner's Source line is DFO's page */
+  readonly dfo?: { readonly checked: string | null };
+  /** (T1658) the paragraph (one of `paras`) that says DFO's finfish closure keeps the water closed past the book's day */
+  readonly dfoLine?: string;
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
    *  for both and the Salmon row of the species list is not drawn. (T1126) Also for part of the year: then no `schedule`,
    *  both calendars stay. Absent: the banner speaks for game fish only. */
@@ -353,12 +366,14 @@ export interface DecidedStepVM {
 }
 export interface CaveatVM {                                           // page v36 inPartHtml / sideHtml / anglerClosures / timedHtml / uncertainHtml (T15b)
   /** (T796) `note`: a section's note from the release (core `section_note`), Python's own sentence as `title`, no items */
-  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed"; readonly hot: boolean;
+  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed" | "place"; readonly hot: boolean;
   readonly title: string; readonly calm: string | null;
   readonly items: readonly CaveatItemVM[]; readonly later: readonly CaveatItemVM[] | null;
   /** (T208, inpart) the distinct area tags of its items ("Outlet area only (see map 1)"), drawn on the folded head; `areaNow`:
    *  an area rule is in force on the day, so the block opens unfolded. Absent when no item has an area. */
   readonly areas?: readonly string[]; readonly areaNow?: boolean;
+  /** (T1722, place) the area is land the map draws in the park green, so the block's bar wears it as the area's tag does. Absent: the bar's own colour. */
+  readonly land?: "park";
 }
 export interface CaveatItemVM { readonly what: Line; readonly where: string | null; readonly rule: RuleKey | null; readonly fish: string | null; readonly book: Line;
   /** (T208) a rule held on an undrawn part of the water that the book shows on a map ("Outlet area only (see map 1)"): `what`
@@ -375,7 +390,11 @@ export interface OtherFishKeyVM { readonly status: "release" | "closed"; readonl
 export interface OtherFishRowVM{ readonly thumb: string | null; readonly name: string; readonly value: string;
   readonly tone: "keep" | "release" | "closed" | "nolimit";   // decided in core, never the component
   readonly week: string | null; readonly sizeHint: string | null; readonly open: SheetKey;   // open = `other:o${i}`
-  /** (T797 E5) the row's stored size limits, each a whole sentence drawn under its name ("Only 1 over 90 cm."); absent: none */
+  /** (T1877) the last day of a limit that ends while the water stays open ("until Jul 2, then release"), under the name;
+   *  absent: it runs all year, or ends only when the whole water closes (the top of the page says that day) */
+  readonly until?: string;
+  /** (T797 E5) the row's stored sizes, each a line under its name ("Only 1 over 90 cm."); (T1873) the lengths that must
+   *  go back come first ("30 cm or longer. Only 1 over 45 cm."); absent: none */
   readonly sizes?: readonly string[];
   /** (T1031) what the row's picture opens: its species sheet on Identification (`other:o${i}|id`); absent: no picture */
   readonly id?: SheetKey;
@@ -406,7 +425,9 @@ export interface GearVM {
 export interface GearLineVM { readonly k: "lines" | "hook" | "weight"; readonly label: string; readonly values: readonly string[]; readonly terms: readonly string[]; readonly changes: readonly ChangeVM[]; readonly src: SourceLineVM | null;
   /** (T30) the ⓘ after each value (`terms` is their union): one id an ⓘ, two or more one "What these words mean" */
   readonly valueTerms: readonly (readonly string[])[] }
-export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean }
+export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean;
+  /** (T1670) in force on the page's day, in words that name it ("· applies on May 15") */
+  readonly mark?: string }
 export interface SourceLineVM {
   readonly who: string;                     // includes the trailing " ›" exactly as golden
   readonly aria: string;
@@ -446,9 +467,12 @@ export interface NeedItemVM { readonly name: string; readonly terms: readonly st
   readonly book: readonly string[];
   /** (T973, owner 2026-11-20 13:22) a Classified Waters unit carried through a water whose own line prints none: why it
    *  may not apply, behind a fold; absent on every other row */
-  readonly why?: string }
+  readonly why?: string;
+  /** (T1940, owner 2026-12-24, q-words-97) where the class comes from, when the law says it and the water's own book line
+   *  does not: the words behind a closed line, the law's page under them (`tabSources.classLawSourcesOf`) */
+  readonly law?: string }
 export type LicenceBlockVM =
-  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string }
+  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string; law?: string }
   | { cls: "classbox youth"; head: string; terms: readonly string[]; body: string }
   | { cls: "flag"; text: string } | { cls: "scopenote"; text: string }
   | { cls: "needs"; label: string; items: readonly NeedItemVM[]; onlyIf: { label: string; items: readonly NeedItemVM[] } | null; priceNote: string | null }

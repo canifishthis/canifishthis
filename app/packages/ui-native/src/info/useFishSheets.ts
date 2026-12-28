@@ -1,16 +1,15 @@
 /**
- * (T1557, owner 2026-12-13: "same component and code") THE SHEETS A FACTS FISH ROW OPENS: the Regulations page of the water
- * Facts is showing, built by the SAME hooks the Rules tab's screen builds it with (`useRegsPage` over `useRegulations`, the
- * Salmon card, `closedWithSalmon`), with the salmon species' sheets joined (`withSalmonSheets`), so `page.sheet(key)` here is
- * the Rules tab's `page.sheet(key)`: one sheet, one body (`regs/SheetHost.tsx`). Asked only while `on` (the water has a
- * "Fish seen here" list); until it is read, no row opens.
+ * WHAT A FACTS FISH ROW OPENS: what the fish looks like, and no rule. (T1784, owner 2026-12-22: "facts tab shouldnt need dfo closures???
+ * this is really silly it shouldnt need rules... just does facts???"; it opened the Rules tab's whole species sheet since T1557, so it
+ * said "Keep" where DFO closes a river, and needed DFO's file.) The pictures and words are the Rules tab's own: the Regulations page of
+ * the water Facts is showing, read by the same hooks, with core `factsPage` over it. The salmon file is not read here. Asked only
+ * while `on` (the water has a "Fish seen here" list); until the page is read, no row opens.
  */
 import { useMemo } from "react";
-import { closeForFinfish, closedWithSalmon, salmonWithPdf, withSalmonSheets, type RegsPage, type RegsTarget } from "@app/core";
+import { factsPage, type RegsPage, type RegsTarget } from "@app/core";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { useAnglerProfile, useDownstreamWater, useMapEntries, usePageSubject, useRegsStore, useRegsTarget, useRegsPage, useRegulations,
-         useSalmonCard, regsDay } from "@app/ui";
+import { useAnglerProfile, useDownstreamWater, useMapEntries, useRegsStore, useRegsTarget, useRegsPage, useRegulations, regsDay } from "@app/ui";
 
 export function useFishSheets({ on, source, item, section, part, loader }: {
   on: boolean; source: WaterSource; item: ItemId | null; section: SectionId | null; part: number | null; loader: ReleaseLoader | null;
@@ -26,18 +25,5 @@ export function useFishSheets({ on, source, item, section, part, loader }: {
   const mapRead = useMapEntries(on ? loader : null, store.value ?? null, item);
   const entries = mapRead.entries;
   const regs = useRegsPage(inputs.value ?? null, who, d.today, down.value?.name ?? null, entries?.names ?? null, entries?.places ?? null);
-  const subject = usePageSubject(inputs.value ?? null);
-  const tidal = regs?.status === "tidal";
-  const salmonPage = useMemo(() => (subject && !tidal ? { subject, akey: inputs.value?.key?.akey ?? null } : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's identity
-    [subject, inputs.value?.key?.akey, tidal]);
-  const salmon = useSalmonCard(on ? loader : null, store.value ?? null, salmonPage, null);
-  const expected = !!loader?.manifest?.files?.salmon && !tidal;
-  const shown = useMemo(() => (salmon.value && inputs.value ? salmonWithPdf(salmon.value, inputs.value.statics.pdfPages) : null),
-    [salmon.value, inputs.value]);
-  return useMemo(() => {
-    if (!on || !regs || !inputs.value || (expected && salmon.state === "loading")) return null;
-    const page = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish) : regs, shown, inputs.value.rules);
-    return { ...page, sheet: withSalmonSheets(page.sheet, shown) };
-  }, [on, regs, inputs.value, salmon.value, salmon.state, shown, expected]);
+  return useMemo(() => (on && regs ? factsPage(regs) : null), [on, regs]);
 }

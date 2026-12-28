@@ -14,6 +14,7 @@ import { Pressable } from "./Pressable";
 import { NoneLine } from "./EmptyState";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
+import { radioKeyProps } from "./radioKeys";
 import { hitProps } from "./regs/hit";
 import type { MenuInfo } from "./menu/MenuHost";
 import { ChannelPicker, UpdatesLogPage } from "./menu/UpdatesLogPage";
@@ -35,7 +36,7 @@ export function EnvBlock({ vm, palette, onEnv }: { vm: AboutEnvVM; palette: Pale
               style={{ ...TYPE.figureMid, color: palette.ink, flex: 1 }}>{vm.value}</Text>
       </View>
       {vm.choose && onEnv && (
-        <View accessibilityRole="radiogroup" accessibilityLabel={vm.choose.title} style={{ gap: SPACE.s2 }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={vm.choose.title} {...radioKeyProps()} style={{ gap: SPACE.s2 }}>
           <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.choose.title}</Text>
           <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
             {vm.choose.choices.map((c) => (

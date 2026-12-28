@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  crossLabel, crossDown, crossUp, exitLabel, groupBounds, isConfidence, markA11y, itemNote, markLabel, mergeNav, navSections, partAt, partBounds, partName,
+  crossLabel, crossDown, crossUp, exitLabel, groupBounds, isConfidence, markA11y, itemNote, markLabel, mergeNav, navSections, onePartLabel, partAt, partBounds, partName,
   partOfSection, partRowAria, partWhere, stepDown, stepUp, waterGroup, wholeAria, wholeLabel, WATER_MAP_WORDS, type ItemNavRows,
 } from "./waterNav";
 import { WORDS } from "./regs/words";
@@ -244,7 +244,7 @@ describe("the group's parts, mouth first (the release's `part_ix`)", () => {
 
   it("a one-part water is named by its water, with no note", () => {
     const g = waterGroup([VEDDER], NO_ENDS);
-    expect([partName(g, 0), itemNote(g, 0), partWhere(g, 0)]).toEqual(["Vedder River", "", "Whole water"]);
+    expect([partName(g, 0), itemNote(g, 0), partWhere(g, 0), onePartLabel(g, 0)]).toEqual(["Vedder River", "", "Whole water", "This river is one part"]);
   });
 
   it("KLWA: a split lake's three items are one water, ordered by their exits (as the prototype's klwa)", () => {

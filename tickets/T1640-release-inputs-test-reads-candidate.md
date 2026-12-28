@@ -1,10 +1,10 @@
 # T1640 — A release-inputs test reads the machine's CANDIDATE pointer
 
-Status: OPEN — fix built (PR to land)
+Status: DONE — f8d988418; the release-inputs test reads an empty release root (#1116)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1640 | A release-inputs test reads the machine's CANDIDATE pointer | OPEN | — | PR to land; close by docs(T1640) |
+| T1640 | A release-inputs test reads the machine's CANDIDATE pointer | DONE | f8d988418 | — |
 
 Release: this release
 Affects: repo only

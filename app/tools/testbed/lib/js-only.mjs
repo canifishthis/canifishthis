@@ -4,7 +4,7 @@
 // (package.json, the lockfile, app.json/app.config.js, plugins/, modules/, assets/, metro/babel config, the Mapbox token file,
 // a package's own package.json) may change the native project or the bundler's inputs: a full Gradle build. Pure.
 const TEST = /(^|\/)(__tests__\/|[^/]+\.(test|spec)\.[cm]?[jt]sx?$)/;
-const BUNDLED = [/^app\/apps\/mobile\/(src\/.+|index\.js|spot-parts\.js|gl-worker\.js)$/, /^app\/packages\/[^/]+\/src\/.+$/];
+const BUNDLED = [/^app\/apps\/mobile\/(src\/.+|index\.js|spot-parts\.js|gl-worker\.js|oldBrowser\.js)$/, /^app\/packages\/[^/]+\/src\/.+$/];
 const IRRELEVANT = [/^(?!app\/)/, /^app\/tools\//, /^app\/workers\//, /^app\/dist\//, /^app\/apps\/mobile\/(README\.md)$/];
 
 /** 'ignore' | 'js' | 'native' for one repo path */

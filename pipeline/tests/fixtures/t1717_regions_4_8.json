@@ -1,0 +1,1753 @@
+{
+ "_about": "T1717 (2026-12-22): the real catch limits of the stream gnis:24390 (Lower Arrow Lake's tributaries), which lies in Regions 4 and 8, read back from release r-82fc4a03690c. Region 8's own brook trout quota takes brook trout out of its 1 over 50 cm.",
+ "rules": [
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for bass",
+   "verbatim": "Bass: 0 quota, CLOSED TO FISHING",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "BASS"
+   ],
+   "take": 0,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r1",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"No fishing for bass\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r10",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Whitefish — 15 per day, all species combined",
+   "verbatim": "Whitefish: 15 (all species combined)",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "WHITEFISH"
+   ],
+   "take": 15,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r10",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Whitefish \\u2014 15 per day, all species combined\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r11",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for yellow perch",
+   "verbatim": "Yellow perch: 0 quota, CLOSED TO FISHING",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "YP"
+   ],
+   "take": 0,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r11",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"No fishing for yellow perch\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r2",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Burbot — 2 per day",
+   "verbatim": "Burbot: 2",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "BB"
+   ],
+   "take": 2,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r2",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Burbot \\u2014 2 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r3",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Crayfish — 25 per day",
+   "verbatim": "Crayfish: 25",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "CRA"
+   ],
+   "take": 25,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r3",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Crayfish \\u2014 25 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r4",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Kokanee — 15 per day",
+   "verbatim": "Kokanee: 15",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "KO"
+   ],
+   "take": 15,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r4",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Kokanee \\u2014 15 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r5",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Kokanee — release all, from streams",
+   "verbatim": "none from streams",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "may_target": true,
+   "period": "daily",
+   "species": [
+    "KO"
+   ],
+   "take": 0,
+   "water": "stream",
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r5",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Kokanee \\u2014 release all\", \"conditions\": \"from streams\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r6",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Kokanee (no more than 5 over 30 cm)",
+   "verbatim": "no more than 5 over 30 cm",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "lengths": [
+    {
+     "min_cm": 30
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "KO"
+   ],
+   "take": 5,
+   "within": "species_quotas.r4",
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r6",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Kokanee\", \"size\": \"no more than 5 over 30 cm\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r7",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for northern pike",
+   "verbatim": "Northern pike: 0 quota, CLOSED TO FISHING",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "NP"
+   ],
+   "take": 0,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r7",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"No fishing for northern pike\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r8",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for walleye",
+   "verbatim": "Walleye: 0 quota, CLOSED TO FISHING",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "WP"
+   ],
+   "take": 0,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r8",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"No fishing for walleye\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "species_quotas.r9",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for white sturgeon",
+   "verbatim": "White Sturgeon: 0 quota, CLOSED TO FISHING (No exceptions)",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "WSG"
+   ],
+   "take": 0,
+   "entry": "z4:daily_quotas",
+   "rule": "species_quotas.r9",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"No fishing for white sturgeon\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "trout_char_quota.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Trout and char — 5 per day, all species combined",
+   "verbatim": "Trout/char: 5",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "TROUT_CHAR"
+   ],
+   "take": 5,
+   "entry": "z4:daily_quotas",
+   "rule": "trout_char_quota.r1",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Trout and char \\u2014 5 per day, all species combined\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "trout_char_quota.r2",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Rainbow trout and Cutthroat trout (no more than 1 over 50 cm)",
+   "verbatim": "1 rainbow trout or cutthroat trout over 50 cm",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "lengths": [
+    {
+     "min_cm": 50
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "RB",
+    "CT"
+   ],
+   "take": 1,
+   "within": "trout_char_quota.r1",
+   "entry": "z4:daily_quotas",
+   "rule": "trout_char_quota.r2",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Rainbow trout and Cutthroat trout\", \"size\": \"no more than 1 over 50 cm\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "trout_char_quota.r3",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Trout and char — 2 per day, all species combined, from streams",
+   "verbatim": "2 from streams",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "TROUT_CHAR"
+   ],
+   "take": 2,
+   "water": "stream",
+   "within": "trout_char_quota.r1",
+   "entry": "z4:daily_quotas",
+   "rule": "trout_char_quota.r3",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Trout and char \\u2014 2 per day, all species combined\", \"conditions\": \"from streams\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:daily_quotas",
+   "rule_id": "trout_char_quota.r4",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Dolly Varden/bull trout — 1 per day",
+   "verbatim": "1 bull trout (Dolly Varden) of any size",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "DV"
+   ],
+   "take": 1,
+   "within": "trout_char_quota.r1",
+   "entry": "z4:daily_quotas",
+   "rule": "trout_char_quota.r4",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"Dolly Varden/bull trout \\u2014 1 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:invasive_species_notice",
+   "rule_id": "invasive_species_notice.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for bass, yellow perch, northern pike and walleye — the Kootenay Region, except waters listed in the tables",
+   "verbatim": "NOTICE TO ANGLERS It is illegal to fish for bass, perch, pike or walleye in the Kootenay Region, with the exception of certain waters, as listed in the Water-Specific Tables.",
+   "extent_text": "the Kootenay Region, except waters listed in the tables",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "BASS",
+    "YP",
+    "NP",
+    "WP"
+   ],
+   "take": 0,
+   "entry": "z4:invasive_species_notice",
+   "rule": "invasive_species_notice.r1",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"No fishing for bass, yellow perch, northern pike and walleye\", \"where\": \"the Kootenay Region, except waters listed in the tables\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:possession_quota",
+   "rule_id": "possession_quota.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "possession",
+   "label": "All game fish — possession quota is 2 daily quotas",
+   "verbatim": "Possession quotas = 2 daily quotas (See tables for exceptions)",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "op": "within"
+    }
+   ],
+   "per_daily": 2,
+   "period": "possession",
+   "species": [
+    "ALL_GAME_FISH"
+   ],
+   "entry": "z4:possession_quota",
+   "rule": "possession_quota.r1",
+   "entry_name": "Region 4",
+   "parts": "{\"what\": \"All game fish \\u2014 possession quota is 2 daily quotas\"}",
+   "scope": "section",
+   "species_except": [],
+   "take": null,
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:spring_stream_closure",
+   "rule_id": "spring_stream_closure.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "No fishing in streams, Apr 1-Jun 14",
+   "verbatim": "No Fishing: in any stream in Region 4 from Apr 1-June 14 (see tables for additional closed times or exceptions).",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "ALL_GAME_FISH"
+   ],
+   "take": 0,
+   "water": "stream",
+   "when": {
+    "dates": [
+     {
+      "from_day": 1,
+      "from_month": 4,
+      "to_day": 14,
+      "to_month": 6
+     }
+    ]
+   },
+   "entry": "z4:spring_stream_closure",
+   "rule": "spring_stream_closure.r1",
+   "entry_name": "Every stream in Region 4",
+   "parts": "{\"what\": \"No fishing in streams\", \"when\": \"Apr 1-Jun 14\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z4:trout_char_winter_release",
+   "rule_id": "trout_char_winter_release.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Trout and char — release all, from streams, Nov 1-Mar 31",
+   "verbatim": "Trout/char release: in streams from Nov 1-Mar 31 (see tables for additional dates or exceptions).",
+   "extents": [
+    {
+     "area_id": "area:region:4",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "may_target": true,
+   "period": "daily",
+   "species": [
+    "TROUT_CHAR"
+   ],
+   "take": 0,
+   "water": "stream",
+   "when": {
+    "dates": [
+     {
+      "from_day": 1,
+      "from_month": 11,
+      "to_day": 31,
+      "to_month": 3
+     }
+    ]
+   },
+   "entry": "z4:trout_char_winter_release",
+   "rule": "trout_char_winter_release.r1",
+   "entry_name": "Every stream in Region 4",
+   "parts": "{\"what\": \"Trout and char \\u2014 release all\", \"conditions\": \"from streams\", \"when\": \"Nov 1-Mar 31\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for bass",
+   "verbatim": "Bass: 0 quota, CLOSED TO FISHING",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "BASS"
+   ],
+   "take": 0,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r1",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"No fishing for bass\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r2",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Burbot — 2 per day",
+   "verbatim": "Burbot: 2",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "BB"
+   ],
+   "take": 2,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r2",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Burbot \\u2014 2 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r3",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Black crappie — 20 per day",
+   "verbatim": "Crappie: 20",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "BCB"
+   ],
+   "take": 20,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r3",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Black crappie \\u2014 20 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r4",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Crayfish — 25 per day",
+   "verbatim": "Crayfish: 25",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "CRA"
+   ],
+   "take": 25,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r4",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Crayfish \\u2014 25 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r5",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Kokanee — 5 per day",
+   "verbatim": "Kokanee: 5",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "KO"
+   ],
+   "take": 5,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r5",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Kokanee \\u2014 5 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r6",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Kokanee — release all, from streams",
+   "verbatim": "none from streams",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "may_target": true,
+   "period": "daily",
+   "species": [
+    "KO"
+   ],
+   "take": 0,
+   "water": "stream",
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r6",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Kokanee \\u2014 release all\", \"conditions\": \"from streams\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r7",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Walleye — 8 per day",
+   "verbatim": "Walleye: 8",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "WP"
+   ],
+   "take": 8,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r7",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Walleye \\u2014 8 per day\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r8",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Whitefish — 15 per day, all species combined",
+   "verbatim": "Whitefish: 15 (all species combined)",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "WHITEFISH"
+   ],
+   "take": 15,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r8",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Whitefish \\u2014 15 per day, all species combined\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "species_quotas.r9",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for yellow perch",
+   "verbatim": "Yellow perch: 0 quota, CLOSED TO FISHING",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "YP"
+   ],
+   "take": 0,
+   "entry": "z8:daily_quotas",
+   "rule": "species_quotas.r9",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"No fishing for yellow perch\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "trout_char_quota.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Trout and char — 5 per day, all species combined",
+   "verbatim": "Trout/char: 5",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "TROUT_CHAR"
+   ],
+   "take": 5,
+   "entry": "z8:daily_quotas",
+   "rule": "trout_char_quota.r1",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Trout and char \\u2014 5 per day, all species combined\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "trout_char_quota.r2",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Trout and char (no more than 1 over 50 cm)",
+   "verbatim": "1 over 50 cm",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "lengths": [
+    {
+     "min_cm": 50
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "TROUT_CHAR"
+   ],
+   "take": 1,
+   "within": "trout_char_quota.r1",
+   "entry": "z8:daily_quotas",
+   "rule": "trout_char_quota.r2",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Trout and char\", \"size\": \"no more than 1 over 50 cm\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "trout_char_quota.r3",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Trout and char — 4 per day, all species combined, from streams",
+   "verbatim": "4 from streams",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "TROUT_CHAR"
+   ],
+   "take": 4,
+   "water": "stream",
+   "within": "trout_char_quota.r1",
+   "entry": "z8:daily_quotas",
+   "rule": "trout_char_quota.r3",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Trout and char \\u2014 4 per day, all species combined\", \"conditions\": \"from streams\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "trout_char_quota.r4",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Trout and char (no more than 2 over 30 cm), from streams",
+   "verbatim": "only 2 over 30 cm",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "lengths": [
+    {
+     "min_cm": 30
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "TROUT_CHAR"
+   ],
+   "take": 2,
+   "water": "stream",
+   "within": "trout_char_quota.r3",
+   "entry": "z8:daily_quotas",
+   "rule": "trout_char_quota.r4",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Trout and char\", \"size\": \"no more than 2 over 30 cm\", \"conditions\": \"from streams\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "trout_char_quota.r5",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Brook trout — 20 per day, from streams — lifts “Trout and char — 5 per day, all species combined”, “Trout and char (no more than 1 over 50 cm)”, “Trout and char — 4 per day, all species combined, from streams”, “Trout and char (no more than 2 over 30 cm), from streams” for brook trout",
+   "verbatim": "20 brook trout from streams",
+   "exempts": [
+    {
+     "entry_id": "z8:daily_quotas",
+     "note": "And you may retain: 20 brook trout from streams — counted apart from the trout/char quota",
+     "rule_id": "trout_char_quota.r1",
+     "species": [
+      "EB"
+     ]
+    },
+    {
+     "entry_id": "z8:daily_quotas",
+     "note": "And you may retain: 20 brook trout from streams — counted apart from the trout/char quota",
+     "rule_id": "trout_char_quota.r2",
+     "species": [
+      "EB"
+     ]
+    },
+    {
+     "entry_id": "z8:daily_quotas",
+     "note": "And you may retain: 20 brook trout from streams — counted apart from the trout/char quota",
+     "rule_id": "trout_char_quota.r3",
+     "species": [
+      "EB"
+     ]
+    },
+    {
+     "entry_id": "z8:daily_quotas",
+     "note": "And you may retain: 20 brook trout from streams — counted apart from the trout/char quota",
+     "rule_id": "trout_char_quota.r4",
+     "species": [
+      "EB"
+     ]
+    }
+   ],
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "period": "daily",
+   "species": [
+    "EB"
+   ],
+   "take": 20,
+   "water": "stream",
+   "entry": "z8:daily_quotas",
+   "rule": "trout_char_quota.r5",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Brook trout \\u2014 20 per day\", \"conditions\": \"from streams\", \"lifts\": \"lifts \\u201cTrout and char \\u2014 5 per day, all species combined\\u201d, \\u201cTrout and char (no more than 1 over 50 cm)\\u201d, \\u201cTrout and char \\u2014 4 per day, all species combined, from streams\\u201d, \\u201cTrout and char (no more than 2 over 30 cm), from streams\\u201d for brook trout\"}",
+   "scope": "section",
+   "species_except": [],
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:daily_quotas",
+   "rule_id": "trout_char_quota.r6",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "Dolly Varden/bull trout — release all, from streams",
+   "verbatim": "Bull trout (Dolly Varden) from streams",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "may_target": true,
+   "period": "daily",
+   "species": [
+    "DV"
+   ],
+   "take": 0,
+   "water": "stream",
+   "entry": "z8:daily_quotas",
+   "rule": "trout_char_quota.r6",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"Dolly Varden/bull trout \\u2014 release all\", \"conditions\": \"from streams\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:possession_quota",
+   "rule_id": "possession_quota.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "possession",
+   "label": "All game fish — possession quota is 2 daily quotas",
+   "verbatim": "Possession quotas = 2 daily quotas.",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "op": "within"
+    }
+   ],
+   "per_daily": 2,
+   "period": "possession",
+   "species": [
+    "ALL_GAME_FISH"
+   ],
+   "entry": "z8:possession_quota",
+   "rule": "possession_quota.r1",
+   "entry_name": "Region 8",
+   "parts": "{\"what\": \"All game fish \\u2014 possession quota is 2 daily quotas\"}",
+   "scope": "section",
+   "species_except": [],
+   "take": null,
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "z8:spring_stream_closure",
+   "rule_id": "spring_stream_closure.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@water=stream",
+   "label": "No fishing in streams, Apr 1-Jun 30",
+   "verbatim": "No fishing: (spring closure) in any stream in Region 8 from Apr 1-June 30 (see tables for exceptions).",
+   "extents": [
+    {
+     "area_id": "area:region:8",
+     "feature_types": [
+      "stream"
+     ],
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "ALL_GAME_FISH"
+   ],
+   "take": 0,
+   "water": "stream",
+   "when": {
+    "dates": [
+     {
+      "from_day": 1,
+      "from_month": 4,
+      "to_day": 30,
+      "to_month": 6
+     }
+    ]
+   },
+   "entry": "z8:spring_stream_closure",
+   "rule": "spring_stream_closure.r1",
+   "entry_name": "Every stream in Region 8",
+   "parts": "{\"what\": \"No fishing in streams\", \"when\": \"Apr 1-Jun 30\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:crayfish_trapping",
+   "rule_id": "crayfish_trapping.r2",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@while=crayfish_trapping",
+   "label": "All fish other than crayfish — release all, taken by crayfish trapping",
+   "verbatim": "You must release all fin fish caught in your trap.",
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "may_target": true,
+   "period": "daily",
+   "species": [
+    "ALL_FIN_FISH"
+   ],
+   "species_except": [
+    "CRA"
+   ],
+   "take": 0,
+   "while": [
+    "crayfish_trapping"
+   ],
+   "entry": "zp:crayfish_trapping",
+   "rule": "crayfish_trapping.r2",
+   "entry_name": "Everywhere in B.C.",
+   "parts": "{\"what\": \"All fish other than crayfish \\u2014 release all\", \"conditions\": \"taken by crayfish trapping\"}",
+   "scope": "section",
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:no_fishing_buffers",
+   "rule_id": "no_fishing_buffers.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing — within 23 m downstream of any fishway, canal, obstacle or leap",
+   "verbatim": "Within 23 m downstream of the lower entrance to any fishway, canal, obstacle or leap.",
+   "extent_text": "within 23 m downstream of any fishway, canal, obstacle or leap",
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "ALL_GAME_FISH"
+   ],
+   "standing": true,
+   "take": 0,
+   "entry": "zp:no_fishing_buffers",
+   "rule": "no_fishing_buffers.r1",
+   "entry_name": "Everywhere in B.C.",
+   "parts": "{\"what\": \"No fishing\", \"where\": \"within 23 m downstream of any fishway, canal, obstacle or leap\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:no_fishing_buffers",
+   "rule_id": "no_fishing_buffers.r2",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing — within 100 m of any government fish counting, passing or rearing facility",
+   "verbatim": "Within a 100 m radius of any government facility operated for counting, passing or rearing fish (e.g., fishway, fish hatchery) unless otherwise designated.",
+   "extent_text": "within 100 m of any government fish counting, passing or rearing facility",
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "ALL_GAME_FISH"
+   ],
+   "standing": true,
+   "take": 0,
+   "entry": "zp:no_fishing_buffers",
+   "rule": "no_fishing_buffers.r2",
+   "entry_name": "Everywhere in B.C.",
+   "parts": "{\"what\": \"No fishing\", \"where\": \"within 100 m of any government fish counting, passing or rearing facility\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:prohibited_methods",
+   "rule_id": "prohibited_methods.r3",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@caught=foul_hooked",
+   "label": "All fish — release all, if snagged, even by accident",
+   "verbatim": "any fish willfully or accidentally snagged must be released immediately",
+   "caught": [
+    "foul_hooked"
+   ],
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "may_target": true,
+   "period": "daily",
+   "species": [
+    "ALL_FIN_FISH"
+   ],
+   "take": 0,
+   "entry": "zp:prohibited_methods",
+   "rule": "prohibited_methods.r3",
+   "entry_name": "Everywhere in B.C.",
+   "parts": "{\"what\": \"All fish \\u2014 release all\", \"conditions\": \"if snagged, even by accident\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:protected_species",
+   "rule_id": "protected_species.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for protected species: Cultus Lake sculpin, Enos Lake stickleback, Misty Lake stickleback, Nooksack dace, Paxton Lake stickleback, Rocky Mountain sculpin, Shorthead sculpin, Salish sucker, Vananda Creek stickleback, Vancouver lamprey, Western brook lamprey (Morrison Creek population) and White sturgeon (Nechako, Upper Fraser, Kootenay and Columbia populations)",
+   "verbatim": "It is illegal to fish for, or catch and retain any of the fish listed below.",
+   "authority": "superior",
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "CULTUS_LAKE_SCULPIN",
+    "ENOS_LAKE_STICKLEBACK",
+    "MISTY_LAKE_STICKLEBACK",
+    "NOOKSACK_DACE",
+    "PAXTON_LAKE_STICKLEBACK",
+    "ROCKY_MOUNTAIN_SCULPIN",
+    "SHORTHEAD_SCULPIN",
+    "SALISH_SUCKER",
+    "VANANDA_CREEK_STICKLEBACK",
+    "VANCOUVER_LAMPREY",
+    "WESTERN_BROOK_LAMPREY_MORRISON_CREEK",
+    "WHITE_STURGEON_PROTECTED_POPULATIONS"
+   ],
+   "take": 0,
+   "entry": "zp:protected_species",
+   "rule": "protected_species.r1",
+   "entry_name": "Everywhere in B.C.",
+   "parts": "{\"what\": \"No fishing for protected species: Cultus Lake sculpin, Enos Lake stickleback, Misty Lake stickleback, Nooksack dace, Paxton Lake stickleback, Rocky Mountain sculpin, Shorthead sculpin, Salish sucker, Vananda Creek stickleback, Vancouver lamprey, Western brook lamprey (Morrison Creek population) and White sturgeon (Nechako, Upper Fraser, Kootenay and Columbia populations)\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:quota_defaults",
+   "rule_id": "quota_defaults.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "possession",
+   "label": "All game fish — possession quota is 2 daily quotas",
+   "verbatim": "Possession quota — no more than twice the daily quota unless otherwise specified.",
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "per_daily": 2,
+   "period": "possession",
+   "species": [
+    "ALL_GAME_FISH"
+   ],
+   "entry": "zp:quota_defaults",
+   "rule": "quota_defaults.r1",
+   "entry_name": "Everywhere in B.C.",
+   "parts": "{\"what\": \"All game fish \\u2014 possession quota is 2 daily quotas\"}",
+   "scope": "section",
+   "species_except": [],
+   "take": null,
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:salmon_stamp",
+   "rule_id": "salmon_stamp.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily@record",
+   "label": "Adult chinook — record your retention on your licence immediately",
+   "verbatim": "You must immediately record your retention of adult chinook salmon on your basic angling licence.",
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "life_stage": "adult",
+   "period": "daily",
+   "record_retention": true,
+   "species": [
+    "CH"
+   ],
+   "entry": "zp:salmon_stamp",
+   "rule": "salmon_stamp.r1",
+   "entry_name": "Everywhere in B.C.",
+   "parts": "{\"what\": \"Adult chinook\", \"duty\": \"record your retention on your licence immediately\"}",
+   "scope": "section",
+   "species_except": [],
+   "take": null,
+   "may_target": null,
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "zp:white_sturgeon_licence",
+   "rule_id": "white_sturgeon_licence.r4",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "No fishing for white sturgeon — every non-tidal water of the province; lifted on the licensed Fraser watershed (r4x)",
+   "verbatim": "This is the only white sturgeon fishery in the province's non-tidal waters.",
+   "derived_from": "white_sturgeon_licence.r3",
+   "extent_text": "every non-tidal water of the province; lifted on the licensed Fraser watershed (r4x)",
+   "extents": [
+    {
+     "area_kind": "region",
+     "op": "within"
+    }
+   ],
+   "may_target": false,
+   "period": "daily",
+   "species": [
+    "WSG"
+   ],
+   "take": 0,
+   "entry": "zp:white_sturgeon_licence",
+   "rule": "white_sturgeon_licence.r4",
+   "entry_name": "Fraser watershed, Mission to Williams Lake River",
+   "parts": "{\"what\": \"No fishing for white sturgeon\", \"where\": \"every non-tidal water of the province; lifted on the licensed Fraser watershed (r4x)\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  },
+  {
+   "entry_id": "r4:lower_arrow_lake_s_tributaries@4-14",
+   "rule_id": "lower_arrow_lake_tributaries.r1",
+   "type": "retention_limit",
+   "family": "retention",
+   "dimension": "daily",
+   "label": "Dolly Varden/bull trout — release all — tributaries only",
+   "verbatim": "Bull trout catch and release",
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "may_target": true,
+   "period": "daily",
+   "species": [
+    "DV"
+   ],
+   "take": 0,
+   "tributaries_only": true,
+   "entry": "r4:lower_arrow_lake_s_tributaries@4-14",
+   "rule": "lower_arrow_lake_tributaries.r1",
+   "entry_name": "Lower Arrow Lake",
+   "parts": "{\"what\": \"Dolly Varden/bull trout \\u2014 release all\", \"where\": \"tributaries only\"}",
+   "scope": "section",
+   "species_except": [],
+   "uncertain": 0,
+   "row_names_steelhead": false,
+   "unresolved": null
+  }
+ ],
+ "sets": {
+  "arrow_4_8": {
+   "set": [
+    [
+     "z4:daily_quotas",
+     "species_quotas.r1",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r10",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r11",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r2",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r3",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r4",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r5",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r6",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r7",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r8",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "species_quotas.r9",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "trout_char_quota.r1",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "trout_char_quota.r2",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "trout_char_quota.r3",
+     "reach"
+    ],
+    [
+     "z4:daily_quotas",
+     "trout_char_quota.r4",
+     "reach"
+    ],
+    [
+     "z4:invasive_species_notice",
+     "invasive_species_notice.r1",
+     "reach"
+    ],
+    [
+     "z4:possession_quota",
+     "possession_quota.r1",
+     "reach"
+    ],
+    [
+     "z4:spring_stream_closure",
+     "spring_stream_closure.r1",
+     "reach"
+    ],
+    [
+     "z4:trout_char_winter_release",
+     "trout_char_winter_release.r1",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r1",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r2",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r3",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r4",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r5",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r6",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r7",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r8",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "species_quotas.r9",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "trout_char_quota.r1",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "trout_char_quota.r2",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "trout_char_quota.r3",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "trout_char_quota.r4",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "trout_char_quota.r5",
+     "reach"
+    ],
+    [
+     "z8:daily_quotas",
+     "trout_char_quota.r6",
+     "reach"
+    ],
+    [
+     "z8:possession_quota",
+     "possession_quota.r1",
+     "reach"
+    ],
+    [
+     "z8:spring_stream_closure",
+     "spring_stream_closure.r1",
+     "reach"
+    ],
+    [
+     "zp:crayfish_trapping",
+     "crayfish_trapping.r2",
+     "reach"
+    ],
+    [
+     "zp:no_fishing_buffers",
+     "no_fishing_buffers.r1",
+     "reach"
+    ],
+    [
+     "zp:no_fishing_buffers",
+     "no_fishing_buffers.r2",
+     "reach"
+    ],
+    [
+     "zp:prohibited_methods",
+     "prohibited_methods.r3",
+     "reach"
+    ],
+    [
+     "zp:protected_species",
+     "protected_species.r1",
+     "reach"
+    ],
+    [
+     "zp:quota_defaults",
+     "quota_defaults.r1",
+     "reach"
+    ],
+    [
+     "zp:salmon_stamp",
+     "salmon_stamp.r1",
+     "reach"
+    ],
+    [
+     "zp:white_sturgeon_licence",
+     "white_sturgeon_licence.r4",
+     "reach"
+    ],
+    [
+     "r4:lower_arrow_lake_s_tributaries@4-14",
+     "lower_arrow_lake_tributaries.r1",
+     "trib"
+    ]
+   ]
+  }
+ }
+}

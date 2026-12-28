@@ -3,7 +3,9 @@ needs none. A stage's config record (T1192) says WHERE a file is; only a content
 a read with neither ships a stale output (the sign-zone tile layer, the atlas's override-named items: the two holes).
 
 NET 1, what a stage RECORDS reading: the `curated.<a>.<b>` config reads (C lines) of each stage's processes in the mini
-chain (`mini_chain.built`, every stage under the recorder) and in its flag parse.
+chain (`mini_chain.built`, every stage under the recorder) and in its flag parse; clim, which the mini has no HYDAT for,
+in its own `main` up to the envelope's arithmetic (`CLIM_READS`); facts, whose fetched sources the mini has not, in its
+builders' imports and their curated reader (`FACTS_READS`).
 NET 2, what a stage's CODE names: every `CURATED.<a>.<b>` in every module those runs imported (their M lines, run or
 not), and every site reaching a leaf by a computed name (`DYNAMIC`, each with its reason).
 COVERED: the curated files `build.curated_parts(stage)` OPENS, traced (the key's own reads: no second list); the atlas's
@@ -12,7 +14,7 @@ EXEMPT: `build.NOT_CONTENT_KEYED[stage]`, the atlas's `NOT_ATLAS_INPUTS`, each w
 
 WHAT IT DOES NOT SEE: a read in a module no mini stage and no flag parse imports; a leaf reached by a computed name at a
 site that is not `CURATED` / `load_repo()` (a path passed in from elsewhere); `generated.*` and `source.*` reads; the
-`inseason` stage (made when missing, never by its key); clim beyond its flag parse (the mini has no HYDAT); a module
+`inseason` stage (made when missing, never by its key); clim past its curated reads (`climatology.build`, HYDAT only); a module
 that opens a curated file when `curated_parts` first imports it would count as keyed.
 """
 from __future__ import annotations
@@ -45,14 +47,11 @@ STAGE_MODULES = {"atlas": ("pipeline.atlas.build",), "clim": ("pipeline.gauges.f
                  "facts": ("pipeline.atlas.water_facts",), "deliver": ("pipeline.deliver", "all")}
 #: stages the guard leaves out, and why
 NOT_GUARDED = {"inseason": "made only when missing (`build.MADE_WHEN_MISSING`), never rerun by its key"}
-#: (T1332) stages that read NO curated file at all: the trace must stay empty for them (a curated read appearing fails
-#: here, and must become a part of its key, `build.curated_parts`)
-NO_CURATED_READS = {"facts": "the water facts read the atlas and the fetched sources only (`atlas.water_facts`)"}
 #: the mini chain's stages (`mini_release.stage_commands`) that are no build stage
 NOT_A_STAGE = {"check_curated": "the preflight's audit (`build.preflight`), in the `pipeline build` process",
                "facts_invented": "(T1332) the invented world's facts sidecar, written from a fixture through the runner's "
                                  "`write`: the mini has no fetched sources, so the `facts` stage's builders never run "
-                                 "there (the stage is held by its own flag parse and `NO_CURATED_READS`)"}
+                                 "there (the stage is held by its flag parse and `FACTS_READS`)"}
 
 #: SITES THAT REACH A CURATED LEAF BY A COMPUTED NAME: {(module, function): what that leaf is and what keys it}
 DYNAMIC = {
@@ -77,6 +76,39 @@ FLAG_PARSE = textwrap.dedent("""
         runpy.run_module(sys.argv[0], run_name="__main__")
     except SystemExit:
         pass
+""")
+
+#: (T1455) the clim stage's real `main`, stopped where the HYDAT arithmetic starts: every curated file it opens is opened
+#: before that. Its flag parse alone reads no curated path (none is fixed at import any more)
+CLIM_READS = textwrap.dedent("""
+    import sys
+    import pipeline                                  # installs the recorder (PIPELINE_TRACE), as every stage does
+    from pipeline.gauges.feed import climatology
+
+    class Reached(Exception):
+        pass
+
+    def stop(*_a, **_k):
+        raise Reached
+
+    climatology.build = stop
+    try:
+        climatology.main()
+    except Reached:
+        sys.exit(0)
+    sys.exit("climatology.main never reached build")
+""")
+
+#: (T1648) the facts stage's builders, which the mini has no fetched sources for: every one of their modules imported (net 2
+#: then sees each curated leaf they name), and the one curated file they read, through the reader `lakes.build` calls
+FACTS_READS = textwrap.dedent("""
+    import importlib
+    import pipeline                                  # installs the recorder (PIPELINE_TRACE), as every stage does
+    from pipeline.atlas.water_facts.__main__ import BUILDERS
+    for name in BUILDERS:
+        importlib.import_module(f"pipeline.atlas.water_facts.{name}")
+    from pipeline.atlas.water_facts import lakes
+    lakes.load_corrections()
 """)
 
 #: {curated leaf: its file} on stdout, for the tree `CURATED_ROOT` names
@@ -116,7 +148,27 @@ def runs(tmp_path_factory) -> dict[str, list[SC.Trace]]:
         subprocess.run([PY, "-c", FLAG_PARSE, *mod], check=True, cwd=REPO_ROOT, capture_output=True,
                        env=_env(PIPELINE_TRACE=str(tmp / st)))
         out.setdefault(st, []).append(SC.Trace(tmp / st))
+    subprocess.run([PY, "-c", CLIM_READS, "--hydat", str(_remarks_only_hydat(tmp)), "--out", str(tmp / "clim.json"),
+                    "--stations", str(tmp / "no-roster.json")], check=True, cwd=REPO_ROOT, capture_output=True,
+                   env=_env(PIPELINE_TRACE=str(tmp / "clim-reads")))
+    out["clim"].append(SC.Trace(tmp / "clim-reads"))
+    subprocess.run([PY, "-c", FACTS_READS], check=True, cwd=REPO_ROOT, capture_output=True,
+                   env=_env(PIPELINE_TRACE=str(tmp / "facts-reads")))
+    out["facts"].append(SC.Trace(tmp / "facts-reads"))
     return out
+
+
+def _remarks_only_hydat(tmp: Path) -> Path:
+    """A HYDAT holding only the station remarks the datum change file quotes (`datum.check_remarks` asks for them)."""
+    import sqlite3
+    from pipeline.gauges.feed import datum
+    p = tmp / "hydat.sqlite3"
+    with sqlite3.connect(p) as con:
+        con.execute("CREATE TABLE STN_REMARKS (STATION_NUMBER TEXT, REMARK_EN TEXT, YEAR INT, REMARK_TYPE_CODE INT)")
+        con.executemany("INSERT INTO STN_REMARKS (STATION_NUMBER, REMARK_EN) VALUES (?, ?)",
+                        [(r["station"], r["remark"]) for r in datum.load() if r.get("remark")])
+    con.close()
+    return p
 
 
 def _cover_tree() -> Path:
@@ -224,9 +276,6 @@ def test_every_stage_is_guarded():
 @pytest.mark.parametrize("stage", sorted(STAGE_MODULES))
 def test_net1_every_curated_file_a_stage_records_reading_is_content_keyed(runs, covered, stage):
     read = set().union(*(_leaves(t) for t in runs[stage]))
-    if stage in NO_CURATED_READS:
-        assert not read, f"{stage} reads curated file(s) {sorted(read)}: {NO_CURATED_READS[stage]} — key them"
-        return
     assert read, f"{stage} recorded no curated read: the trace is broken"
     loose = sorted(read - covered[stage] - set(_exempt(stage)))
     assert not loose, (f"{stage} reads curated file(s) whose CONTENT is in no part of its key: {loose} — add each to "
@@ -247,6 +296,11 @@ def test_net2_every_curated_leaf_a_stage_s_modules_name_is_content_keyed(runs, c
                        "key it (`build.curated_parts`; the atlas: `ATLAS_INPUTS`) or exempt it with its reason")
     assert not sites - set(DYNAMIC), (f"{stage}: a curated leaf reached by a computed name: {sorted(sites - set(DYNAMIC))}"
                                       " — name the leaf, or declare the site in DYNAMIC with what keys it")
+
+
+def test_the_clim_stage_records_the_files_it_opens(runs):
+    """(T1455; T1827: the authored tidal gauges too) What the clim run records is what it OPENS, not what a module named at import."""
+    assert set().union(*(_leaves(t) for t in runs["clim"])) == {"gauges.datum_change_stations", "gauges.tidal_stations"}
 
 
 def test_every_declared_site_and_exemption_is_live(runs, covered):
@@ -281,9 +335,9 @@ def test_hole1_the_tiles_key_holds_every_file_an_areas_def_names(tmp_path, monke
     _fake_tools(tmp_path / "bin", "tippecanoe v2.79.0")
     monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}/usr/bin{os.pathsep}/bin")
     files = area_files()
-    assert set(files) == {"added_areas"}
+    assert set(files) == {"added_areas", "wildlife_areas"}
     before = B.tiles_key(build)
-    assert set(before["area_files"]) == {"added_areas"}
+    assert set(before["area_files"]) == {"added_areas", "wildlife_areas"}
     sign = files["added_areas"]
     sign.write_bytes(sign.read_bytes() + b" ")
     after = B.tiles_key(build)
@@ -295,7 +349,7 @@ def test_hole1_the_tiles_key_holds_every_file_an_areas_def_names(tmp_path, monke
     doc["areas"].append({"id": "t1229", "file": str(second), "name_field": "name", "not_drawn": "a test"})
     defs_file.write_text(json.dumps(doc), encoding="utf-8")
     with_second = B.tiles_key(build)
-    assert set(with_second["area_files"]) == {"added_areas", str(second)}
+    assert set(with_second["area_files"]) == {"added_areas", "wildlife_areas", str(second)}
     second.write_text('{"type": "FeatureCollection", "features": [] }')
     assert B.tiles_key(build)["area_files"] != with_second["area_files"]
     second.unlink()

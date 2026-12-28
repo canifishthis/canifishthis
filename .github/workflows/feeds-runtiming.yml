@@ -161,7 +161,13 @@ jobs:
           R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           KEPT="s3://$BUCKET/private/runtiming/src/sources.tar.gz"
-          if [ "$REFRESH" != "true" ] && aws s3 cp "$KEPT" "$W/sources.tar.gz" --endpoint-url "$R2_ENDPOINT" --only-show-errors; then
+          HAVE=
+          if [ "$REFRESH" != "true" ]; then
+            if aws s3 cp "$KEPT" "$W/sources.tar.gz" --endpoint-url "$R2_ENDPOINT" --only-show-errors 2> "$W/cp.err"; then HAVE=1
+            # (T1699) only a missing copy (404) is fetched afresh: any other storage error stops the run, and is shown
+            elif ! grep -q '(404)' "$W/cp.err"; then cat "$W/cp.err" >&2; echo "::error::the kept sources could not be read (above): nothing was fetched or replaced"; exit 1; fi
+          fi
+          if [ -n "$HAVE" ]; then
             tar -xzf "$W/sources.tar.gz" -C "$W"
             AGE=$(python -c 'import datetime,sys; f=datetime.date.fromisoformat(open(sys.argv[1]).read().strip()); print((datetime.date.today()-f).days)' "$W/src/FETCHED")
             echo "sources: the kept copy, fetched $(cat "$W/src/FETCHED") ($AGE days old)" | tee -a "$GITHUB_STEP_SUMMARY"

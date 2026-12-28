@@ -14,13 +14,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { CONDITIONS_WORDS, donorReason, forecastRunLine, horizonDateChip, bcNow, localStamp, noGaugeSentence,
-         type Horizon } from "@app/core";
+import { CONDITIONS_WORDS, donorReason, forecastRunLine, localStamp, noGaugeSentence } from "@app/core";
 
-/** (T367) a forecast day's chip: its date, from the device's today */
-const chipOf = (d: number) => horizonDateChip(d as Horizon, bcNow());
-/** (T367) the forecast days sit in the header's drop-down: open it */
-const openDays = () => fireEvent.click(screen.getByLabelText("Choose a forecast day"));
 /** (T920) the gauge legend sits in its own fold, closed by default: open it as a reader would (absent: nothing to open) */
 const openGauges = () => {
   const fold = screen.queryByTestId("gauges-fold");
@@ -65,6 +60,7 @@ const sourceWith = (panel: Panel | null, now: Record<string, unknown> | null) =>
   panelsFor: async () => new Map(panel ? [[SEC, panel]] : []),
   panelRoutes: async () => (panel ? ROUTES : []),
   lakeStationsFor: async () => new Map(),
+  gaugesOnWater: async () => [], waterFor: async () => null,
   gaugeForSection: async () => null,
   traceToGauge: async () => [],
   gaugeSeries: async () => null,
@@ -147,39 +143,38 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "ESTIMATE FOR THIS SPOT",
     "Normal for the time of year",
     "Rank",
-    "Lower than 7 in 10 days",
+    "Less water than on 7 of 10 days",
     "Sure",
     "Fairly",
     "From",
     "2 gauges nearby",
     "Now",
-    "Forecast",
     "2 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
     "LEAD",
     "Lead Creek near Town",
     "80% of the estimate comes from this gauge",
     // (T920 round 3) the legend row's second line: what it reads and its facts, one line
-    "Reads lower than normal · lower than 9 days in 10 · upstream · 60 km² of land drains to this gauge · same size · on this water",
+    "Reads lower than normal · less water than on 9 of 10 days · upstream · same size · on this water",
     "This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot.",
     "DAM",
     "Dam Creek below the Dam",
     "20% of the estimate comes from this gauge",
-    "Reads higher than normal · higher than 8 days in 10 · downstream · 55 km² of land drains to this gauge · same size · dam-controlled · on this water",
+    "Reads higher than normal · more water than on 8 of 10 days · downstream · same size · dam-controlled · on this water",
     "This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot. This gauge is downstream. The river there has more water than at this spot. This gauge has only 6 years of data. The app counts this gauge only 30% as much as a gauge with many years of data.",
     "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.",
     "These gauges differ by 46 points. Different parts of this watershed are doing different things. The range above covers what all the gauges say. The range is not their average.",
-    "This estimate comes from nearby gauges. There is no gauge at this spot. A gauge counts more if its river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of data. The % beside each gauge shows how much of the estimate comes from that gauge.",
+    "This estimate comes from nearby gauges. A gauge counts more if its river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of data. The % beside each gauge shows how much of the estimate comes from that gauge.",
     "12.5",
     "m³/s",
     "· 1.20 m water level",
-    "Lower than normal · lower than 9 days in 10 for this date",
+    "Lower than normal · less water than on 9 of 10 days at this time of year",
     `This gauge's own reading · observed ${localStamp(Date.parse("2026-09-04T06:00:00Z"))} · checked 5 min ago`,
     "Flow",
     "Level",
     "72 h",
     "1 week",
     "Year",
-    "This gauge has sent no recent readings.",
+    "The app has no recent readings from this gauge.",
     "SOURCES",
     "Hydrometric data: Environment and Climate Change Canada",
     "Forecast data provided by the BC River Forecast Centre",
@@ -218,11 +213,11 @@ describe("P16: the same content", () => {
 });
 
 describe("P16: one reading order", () => {
-  it("runs headline → horizon → gauge card (title, reading, chart) → donors → fold", async () => {
+  it("runs picker → headline → gauge card (title, reading, chart) → donors → fold", async () => {
     await draw("estimate");
     const order = [
-      screen.getByText("ESTIMATE FOR THIS SPOT"),                   // the headline's kicker (T367: the tile's top row …
-      screen.getByLabelText("Choose a forecast day"),              // … holds the horizon control, after it)
+      screen.getByTestId("panel-horizons"),                         // (T1938) the picker is the tile's top …
+      screen.getByText("ESTIMATE FOR THIS SPOT"),                   // … over the headline's kicker
       screen.getByTestId("gauge-title"),                            // the gauge card: its title …
       screen.getByTestId("reading-figure"),                         // the reading (this scene has no series to chart),
       screen.getByLabelText(CONDITIONS_WORDS.controls.span),        // (T920) the chart's toggles, on the row over the chart
@@ -297,15 +292,13 @@ describe("P16: one reading order", () => {
   // has this one in its header, and both set ONE horizon state (HorizonShared.test.tsx).
   it("has one set of horizon chips in its header, the row's seven days (T1189: Now .. +7, no Change)", async () => {
     await draw("estimate");
-    expect(screen.queryByText(chipOf(1))).toBeNull();               // (T367) the days wait in the drop-down
-    openDays();
-    for (const chip of ["Now", ...[1, 2, 3, 4, 5, 6, 7].map(chipOf)])
-      expect(screen.getAllByText(chip)).toHaveLength(1);
+    // (T1938) all of them in one row, nothing to open first
+    expect([...screen.getByTestId("panel-horizons-list").children].map((e) => e.getAttribute("aria-label")))
+      .toEqual(["Conditions now, showing", "Forecast 1 day ahead", ...[2, 3, 4, 5, 6, 7].map((d) => `Forecast ${d} days ahead`)]);
   });
 
   it("hands the tapped horizon to the caller from the header", async () => {
     const { onHorizon } = await draw("estimate");
-    openDays();
     fireEvent.click(screen.getByLabelText("Forecast 3 days ahead"));
     expect(onHorizon).toHaveBeenCalledWith(3);
   });
@@ -333,6 +326,6 @@ describe("P16: one reading order", () => {
                    screen.getByRole("button", { name: CONDITIONS_WORDS.fold })];
     for (let i = 1; i < order.length; i++) expect(precedes(order[i - 1]!, order[i]!)).toBe(true);
     // No horizon control where there is no estimate to move.
-    expect(screen.queryByText(chipOf(1))).toBeNull();
+    expect(screen.queryByTestId("panel-horizons")).toBeNull();
   });
 });

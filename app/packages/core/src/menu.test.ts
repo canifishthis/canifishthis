@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  aboutEnvVM, aboutVM, contactVM, diagnosticRows, regsLapsed, regsLapsedNote, sourceFreshness, glossaryRows, glossarySections, markedRuns, editDistance, isoDayWords,
+  aboutEnvVM, aboutVM, contactVM, diagnosticRows, regsLapsed, regsLapsedMap, regsLapsedNote, sourceFreshness, glossaryRows, glossarySections, markedRuns, editDistance, isoDayWords,
   mailtoUrl, regsReportWhere, waterReportWhere, reportMessage, reportPayload, emailProblem, REPORT_REASONS, sourcesVM, whereLines, type Diagnostics, type SourceDateKey, type SourcesInput,
 } from "./menu";
 import { FISH_CREDITS } from "./regs/fish.generated";
@@ -107,11 +107,11 @@ describe("about", () => {
         what: "Can I Fish This? shows British Columbia's freshwater fishing regulations on a map. Tap a stream or a "
           + "lake to see what the regulations allow there on the day you choose. You also see what the water is doing.",
         notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing "
-          + "Regulations Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the "
+          + "Regulations Synopsis and other public sources, and it can be wrong or out of date. The B.C. Synopsis, the "
           + "Province's in-season changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice.",
         notGov: "This app is not from the government. The Province of British Columbia and Fisheries and Oceans Canada "
           + "(DFO) did not make it, check it or pay for it.",
-        official: { label: "Open the official Synopsis", url: "https://example.test/s.pdf" },
+        official: { label: "Open the official B.C. Synopsis", url: "https://example.test/s.pdf" },
         versionsTitle: "Versions",
         versions: [
           { label: "Version", value: "1.2.0 (34)" },
@@ -166,8 +166,8 @@ describe("sources and credits (T167: references apart — no dates, no freshness
     expect(vm.licences.groups.map((g) => g.publisher)).toEqual([...new Set(vm.licences.rows.map((r) => r.heading))]);
     expect(vm.licences.groups.flatMap((g) => g.rows.map((r) => r.k)).sort()).toEqual(vm.licences.rows.map((r) => r.k).sort());
     const province = vm.licences.groups.find((g) => g.publisher === "Province of British Columbia")!;
-    expect(province.rows.slice(0, 3).map((r) => r.name)).toEqual(
-      ["Freshwater Fishing Regulations Synopsis", "In-season regulation changes", "Freshwater Atlas"]);
+    expect(province.rows.slice(0, 4).map((r) => r.name)).toEqual(
+      ["Freshwater Fishing Regulations Synopsis", "B.C. fishing law, Schedule A", "In-season regulation changes", "Freshwater Atlas"]);
   });
 
   it("(T1380) the Synopsis edition, the map tiles' build and the kept satellite pictures sit under their own rows", () => {
@@ -411,9 +411,21 @@ describe("freshness: each source against its own cadence (owner 2026-10-22)", ()
             regsLapsed("2027-3-31", next)]).toEqual([false, true, false, false, false]);
     expect([regsLapsedNote(last, eve), regsLapsedNote(last, next), regsLapsedNote(null, next)]).toEqual([
       null,
-      "Out of date: these regulations were valid to Mar 31, 2027. Check the current Synopsis and the Province's " +
+      "Out of date: these regulations were valid to Mar 31, 2027. Check the current B.C. Synopsis and the Province's " +
         "notices before you fish.",
       null]);
+  });
+
+  it("(T1652) the map's warning follows the same lapse rule, and links the Province's page", () => {
+    const last = "2027-03-31";
+    const eve = new Date(2027, 2, 31, 23, 59).getTime(), next = new Date(2027, 3, 1, 0, 0).getTime();
+    expect([regsLapsedMap(last, eve), regsLapsedMap(null, next), regsLapsedMap(undefined, next)]).toEqual([null, null, null]);
+    expect(regsLapsedMap(last, next)).toEqual({
+      line: "Out of date: these rules were valid to Mar 31, 2027.",
+      link: "Check the Province's rules",
+      aloud: "Out of date: these rules were valid to Mar 31, 2027. Check the Province's rules.",
+      url: "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations",
+    });
   });
 
   it("the map tiles by the proven pair and the release; the in-season feed by its fetchedAt (T548); weather and " +
@@ -484,6 +496,12 @@ describe("report a problem", () => {
     expect(whereLines({ part: 0 })).toEqual(["Part: 0"]);
     expect(whereLines({ part: 1, partLabel: "Mouth → Slesse Creek" })).toEqual(["Part: 1 (Mouth → Slesse Creek)"]);
     expect(whereLines({ part: null, partLabel: "Whole water" })).toEqual(["Part: (Whole water)"]);
+    // (T1926) a stream with no name: its link is listed and sent with "Where you were"; the line tapped on this device never is
+    const creek = { place: "Unnamed stream", link: "https://canifishthis.ca/?blk=777&m=1500", tapped: 9 };
+    expect(whereLines(creek)).toEqual(["Water: Unnamed stream", "Place: https://canifishthis.ca/?blk=777&m=1500"]);
+    const sent = (where: boolean) => reportPayload({ id: "r", created: "2026-12-25T20:00:00.000Z", reason: "bug", what: "x", email: "",
+      diagnostics: { appBuild: null, env: null, platform: null, release: null, tiles: null, where: creek, errors: [] }, on: { where } }).context;
+    expect([sent(true), sent(false)]).toEqual([{ place: "Unnamed stream", partLabel: "https://canifishthis.ca/?blk=777&m=1500" }, {}]);
     expect(whereLines({})).toEqual([]);
   });
 
@@ -573,6 +591,8 @@ describe("report a problem, sent (T237)", () => {
     // (T1343, owner 2026-12-04 "A: 'The server'") the app could not reach it; "my server" sat beside the angler's "me"
     expect(MENU_WORDS.report.queuedRetry).toBe("The app could not reach the server. Your report is saved on this device and "
       + "will be sent automatically.");
+    // (T1926, owner 2026-12-25 "We want it to store until back in service") nothing was stored: never "saved on this device"
+    expect(MENU_WORDS.report.queuedOpen).toBe("Your report is not sent yet. Keep the app open until you are back online.");
     expect(emailProblem("")).toBeNull();
     expect(emailProblem("a@b.ca")).toBeNull();
     expect(emailProblem("a b@c.ca")).toBe("That does not look like an email address.");

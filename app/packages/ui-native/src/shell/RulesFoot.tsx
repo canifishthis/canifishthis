@@ -5,12 +5,12 @@
  * bar over the map's foot. The key chip's rows are the bar's own (T396), moved here unchanged out of `MapLegend.tsx` with the chip (T1211): the opened key
  * stands over the line. The picker is the strip that was the desktop's top-row switch (T856): one switch for every width now.
  */
-import { closedKey, depthLineWords, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
+import { closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
          type WaterStatus } from "@app/core";
 import { closedCueColour, gearEdgeColour, issueStripeColours, notFishingColours, regionEdgeStyle, salmonCasingColour, salmonStatusColour } from "@app/map/colours";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { tabsAsRail, useDepthUnit, useLayoutClass, type HeldLookStore } from "@app/ui";
+import { tabsAsRail, useLayoutClass, type HeldLookStore } from "@app/ui";
 import { ObstacleIcon } from "../icons";
 import { Text } from "../Text";
 import { LegendCount, LegendStrip } from "../Chrome";
@@ -23,6 +23,7 @@ import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
+import { AgeClosedKeyRow, LandKeyGroup } from "./LandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 
@@ -40,7 +41,6 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
   const edgeOf = (colour: string) => (sat ? satelliteKeyEdge(palette, colour) : undefined);
   const phone = !tabsAsRail(useLayoutClass());
-  const depthLine = depthLineWords(useDepthUnit());   // (T1397) the depth-line rows follow the Depth units setting
   const key = useMapKey(!phone);   // (T1189 PROPOSAL) a desktop's key is open by default, as main's is
   // (T396) the regulations key's entries, laid in two rows below (`LegendRows`)
   const gearRows = col.gearMarked ? GEAR_LEGEND.map((m) => (
@@ -79,12 +79,9 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
       ))}
     </View>
   ) : null;
-  // (T1269) DEPTH LINES ON: the thin line (numbered in metres) and the heavier 10 m line join the key, in the line's own colour
+  // (T1289) DEPTHS ON: their colours join the key. (T1856) No line does: the map draws the colours and the numbers alone
   const depthLines = layers.effective.groups.depth === true ? (
     <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
-      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-line" label={depthLine.line} />
-      <LegendCount palette={palette} colour={palette.contour} outline={palette.ink} line tight entryId="legend-depth-index" label={depthLine.index} />
-      {/* (T1289) the colour bands under the lines: their 13 steps, metres and feet */}
       <DepthBandKey palette={palette} />
     </View>
   ) : null;
@@ -115,9 +112,12 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
                       : [statusRows.filter((s) => s.key !== "no_access"), [...statusRows.filter((s) => s.key === "no_access"), ...gearRows, off]];
   // then the map's other marks: the region boundary (both modes draw it) and the obstacles while on
   const lines = <>
+    {/* (T2008) only where the release says which lakes: the map draws no stripes for another. Not in Salmon, whose map has none */}
+    {!salmon && col.mapStatus?.index.age && <AgeClosedKeyRow palette={palette} />}
     <LegendCount palette={palette} colour={region.colour} line boundary={region.dash} entryId="legend-region" tight label={MAP_KEY.region} />
     {obstacles}
-    {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+    <LandKeyGroup palette={palette} theme={theme} />
+    {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
     {/* (T1411) a phone's saved satellite corridors on screen */}
     <CorridorKeyGroup palette={palette} corridors={col.corridors} />
     {depthLines}

@@ -230,3 +230,17 @@ def test_every_curated_label_names_a_place():
     bad = [f"{s['id']}: {s.get('label')!r} {label_problem(s.get('label', ''))}"
            for wb in body["waterbodies"] for s in wb["splits"] if label_problem(s.get("label", ""))]
     assert not bad, "\n  ".join(["split label(s) that name no place:"] + bad)
+
+
+@pytest.mark.parametrize("split, said", [
+    ({"id": "typo", "anchor": {"type": "confluense", "tributary_blk": "1"}}, "1 split(s) cannot be read, fix each and rebuild:\n    - typo: "),
+    ({"anchor": {"type": "lake", "wbk": "329480864"}}, "a split of 'ADAMS RIVER' has no `id`: "),
+])
+def test_a_split_that_cannot_be_read_stops_the_build(tmp_path, split, said):
+    """It was skipped with a warning and never reached the list promote refuses on."""
+    good = {"id": "adams_lake", "anchor": {"type": "lake", "wbk": "329480864"}}
+    p = tmp_path / "splits.json"
+    p.write_text(json.dumps({"waterbodies": [{"name": "ADAMS RIVER", "applies_to": {"blk": "1"}, "splits": [good, split]}]}))
+    with pytest.raises(ValueError) as e:
+        load_split_defs(str(p))
+    assert str(e.value).startswith("splits.json validation: " + said)

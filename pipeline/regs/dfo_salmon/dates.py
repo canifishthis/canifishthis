@@ -122,6 +122,8 @@ _R_TBD = re.compile(rf"\bto{_JS_WS}+be{_JS_WS}+determined\b|\btbd\b", _RX)
 _R_UFN = re.compile(rf"\b(?:until|till|til){_JS_WS}+fu\w*{_JS_WS}+noti\w*\b|\bufn\b", _RX)
 _R_LEAD = re.compile(rf"^(?:(?:effective|from|starting|beginning|commencing|opens?|open{_JS_WS}+from|as{_JS_WS}+of|on)"
                      rf"{_JS_WS}+)+", _RX)
+#: (T1677) the lead words that say a season STARTS ("on" and "open" do not): with one day after them, it has no end
+_R_START = re.compile(rf"\b(?:effective|from|starting|beginning|commencing|opens|as{_JS_WS}+of)\b", _RX)
 _R_YEAR = re.compile(rf",?{_JS_WS}*\b(?:19|20)\d{{2}}\b,?", _RX)
 _R_ORD = re.compile(rf"(\d){_JS_WS}*(?:st|nd|rd|th)\b", _RX)
 _R_SEP = re.compile(rf"{_JS_WS}*(?:[-‐‑‒–—―−]+{_JS_WS}*(?:to\b)?|\bto\b|\bthrough\b|\bthru\b|\buntil\b|\btill?\b"
@@ -146,23 +148,39 @@ def _js_trim(s: str) -> str:
 class DateCell:
     """A DFO date cell read robustly: `empty` (blank: all year), `tbd` ("To be determined"), `ok` (`ranges`, each
     (from_month, from_day, to_month, to_day), may wrap the year end; `open_ended`: the cell said "until further
-    notice", the LAST range runs on) or `unparsed` (`raw` — never guessed)."""
+    notice", the LAST range runs on; `start_only`, T1677: it gave only the day it starts, "Effective Aug 5") or `unparsed` (`raw` — never guessed)."""
     kind: str
     ranges: tuple = ()
     open_ended: bool = False
     raw: str = ""
+    start_only: bool = False
 
     def to_json(self) -> dict:
         """The worker's `DateCell` shape, key for key (the vectors compare it as JSON)."""
         if self.kind == "ok":
-            return {"kind": "ok", "openEnded": self.open_ended,
+            return {"kind": "ok", "openEnded": self.open_ended, **({"startOnly": True} if self.start_only else {}),
                     "ranges": [{"from_month": a, "from_day": b, "to_month": c, "to_day": d}
                                for a, b, c, d in self.ranges]}
         return {"kind": "unparsed", "raw": self.raw} if self.kind == "unparsed" else {"kind": self.kind}
 
 
+def _one_slip(a: str, b: str) -> bool:
+    """(T1677) Is `a` one typing slip from `b`: a letter added, left out, wrong, or two next to each other swapped?"""
+    i = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    return a[i + 1:] == b[i:] or a[i:] == b[i + 1:] or a[i + 1:] == b[i + 1:] or a[i:i + 2] == b[i:i + 2][::-1] and a[i + 2:] == b[i + 2:]
+
+
 def month_of(word: str) -> "int | None":
-    """A month word -> 1..12: any prefix of the full name of 3+ letters ("sept", "octob"), else ONE close match (typos)."""
+    """A month word -> 1..12: any prefix of the full name of 3+ letters ("sept", "octob"), else ONE close match (typos).
+    (T1677) A typo that is one slip from another month too ("Jaun": Jan or Jun; "Mary": Mar or May) is not read."""
+    found = _month_near(word)
+    if found is None or _FULL[found - 1].startswith(w := re.sub(r"\.\Z", "", word.lower())):
+        return found
+    others = (m for i, m in enumerate(_FULL) if i != found - 1)
+    return None if any(_one_slip(w, m[:n]) for m in others for n in range(3, len(m) + 1)) else found
+
+
+def _month_near(word: str) -> "int | None":
     import difflib
 
     w = re.sub(r"\.\Z", "", word.lower())
@@ -246,16 +264,21 @@ def read_dates(cell: "str | None") -> DateCell:
         t = _js_trim(_R_UFN.sub(" ", t, count=1))
     t = _R_ORD.sub(r"\1", _R_YEAR.sub(" ", t))
     t = _js_trim(_R_WS.sub(" ", t))
+    lead = _R_LEAD.match(t)
+    starts = lead is not None and _R_START.search(lead.group(0)) is not None
     t = _R_TAIL_CONJ.sub("", _R_EDGE.sub("", _R_LEAD.sub("", t, count=1)), count=1)
     if not t:
         # "Until further notice" alone: in force now, with no start printed
         return DateCell("ok", ((1, 1, 12, 31),), True) if open_ended else DateCell("unparsed", raw=raw)
+    # (T1677) "Effective Aug 5" is a start with no end, never the one day Aug 5
+    start_only = not open_ended and starts and _point(t) is not None
+    open_ended = open_ended or start_only
     one = _range(t, open_ended)                      # one range first ("Oct 1 - 15" is not a list)
     if one:
-        return DateCell("ok", (one,), open_ended)
+        return DateCell("ok", (one,), open_ended, start_only=start_only)
     items = [p for p in _R_LIST.split(t) if _js_trim(p) != ""]
-    if len(items) < 2:
-        return DateCell("unparsed", raw=raw)
+    if len(items) < 2 or (starts and _point(items[0]) is not None):
+        return DateCell("unparsed", raw=raw)         # "From Aug 5, Oct 1 to 31": where the first one ends is not said
     ranges = []
     for i, item in enumerate(items):
         r = _range(item, open_ended and i == len(items) - 1)

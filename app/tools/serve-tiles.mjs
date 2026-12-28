@@ -13,6 +13,7 @@
  */
 import { createReadStream, statSync, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { latestId } from "../conformance/src/latestRelease.mjs";
 
@@ -40,6 +41,8 @@ const ARCHIVES = {
  * surfaced as "both async and sync fetching of the wasm failed", which says nothing about
  * a filename. Let it ask for what it wants.
  */
+/** (T1910) the depth charts' files (`pipeline.bathymetry.chart_files`), made outside git; CHARTS_DIR names another folder */
+const CHARTS_DIR = process.env.CHARTS_DIR ?? `${homedir()}/data-offgit/bc-depth-charts`;
 const WASM_DIR = `${repo}app/node_modules/sql.js/dist/`;
 /**
  * Deliberately not 8080 or 8787.
@@ -103,7 +106,7 @@ createServer((req, res) => {
   const file = ARCHIVES[route]
     // `basename` and not a join: a route is not allowed to walk out of the wasm directory.
     ?? (/^\/[\w.-]+\.wasm$/.test(route) ? `${WASM_DIR}${route.slice(1)}` : undefined)
-    // THE GAUGE FEED: whatever `python -m pipeline.gauges.feed.publish` last wrote — real ECCC data, matching the
+    // THE GAUGE FEED: whatever `scripts/dev-build.sh` (the feeds worker's own run) last wrote — real ECCC data, matching the
     // release. (The fixture feed, `packages/data/dev/feeds/gauge`, is the tests' and is read from disk, never served.)
     // In production it sits in R2, and the app changes a base URL rather than a code path.
     ?? (/^\/feeds\/live\/[\w-]+\.json$/.test(route)
@@ -118,6 +121,14 @@ createServer((req, res) => {
     // pipeline.regs.inseason.publish [--feed …]` last wrote them (R2 `feeds/inseason/` in prod)
     ?? (/^\/feeds\/inseason\/[\w-]+\.json$/.test(route)
           ? `${repo}data/generated/inseason/feed/${route.split("/").pop()}` : undefined)
+    // (T200) THE STOCKED FISH: index.json, whatever a local run of the feeds worker's job last wrote (R2 `feeds/stocking/` in prod);
+    // none: a 404, and the app shows nothing of it
+    ?? (/^\/feeds\/stocking\/[\w-]+\.json$/.test(route)
+          ? `${repo}data/generated/stocking/feed/${route.split("/").pop()}` : undefined)
+    // (T1910) THE DEPTH CHARTS, as `python -m pipeline.bathymetry.chart_files` last made them outside git (R2 `charts/` in prod);
+    // none: a 404, and the app shows none
+    ?? (/^\/charts\/(?:index\.json|(?:pdf|map|far|thumb|lake|region)\/[\w-]+\.(?:pdf|webp|json|pack))$/.test(route)
+          ? `${CHARTS_DIR}${route.slice("/charts".length)}` : undefined)
     // (T199) THE RUN TIMING: index.json + its content-named files, as `python -m pipeline.runtiming.feed.release --local`
     // last wrote them for the local tiles (T412: R2 `runtiming/` is the workflow's alone)
     ?? (/^\/runtiming\/[\w.-]+\.json(\.gz)?$/.test(route)
@@ -140,6 +151,8 @@ createServer((req, res) => {
     "Content-Type": route.endsWith(".wasm") ? "application/wasm"
       : route.endsWith(".json") ? "application/json"
       : route.endsWith(".geojson") ? "application/geo+json"
+      : route.endsWith(".webp") ? "image/webp"
+      : route.endsWith(".pdf") ? "application/pdf"
       : "application/octet-stream",
     "Accept-Ranges": "bytes",
   };

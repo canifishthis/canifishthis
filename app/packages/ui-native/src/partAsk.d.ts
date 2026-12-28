@@ -4,3 +4,5 @@
  */
 export declare const ASK_AT_ONCE: boolean;
 export declare function askPart<T>(load: () => Promise<T>): Promise<T>;
+/** (T1929) The reader's "Try again" on a chunk that never came and never failed. */
+export declare function startOver(): void;

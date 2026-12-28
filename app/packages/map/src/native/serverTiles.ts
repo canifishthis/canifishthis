@@ -10,6 +10,7 @@
  * A failed read THROWS naming the tile and the status (the callers report it, W46): a 204 is the archive having no such
  * tile (a miss, as pmtiles js's `undefined`), nothing else is.
  */
+import { loadOnce } from "@app/core";
 import type { ArchiveOpener, ArchiveSource } from "../trace-geometry";
 import { tileServer } from "./mapbox/tileServer";
 
@@ -18,15 +19,14 @@ interface TileJson { tiles?: string[]; maxzoom?: number }
 /** The archive at `path` (a `file://` uri of an installed archive), its tiles read from the tile server. */
 export const serverArchive: ArchiveOpener = (path: string): ArchiveSource => {
   const url = tileServer.archive(path);   // sync; throws with the module's own error when the app has none
-  let meta: Promise<{ template: string; maxZoom: number }> | null = null;
-  const info = () => (meta ??= (async () => {
+  const info = loadOnce(async () => {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`tile server: the archive's TileJSON ${url} answered ${r.status}`);
     const j = await r.json() as TileJson;
     const template = j.tiles?.[0];
     if (!template || typeof j.maxzoom !== "number") throw new Error(`tile server: ${url} names no tiles or no maxzoom`);
     return { template, maxZoom: j.maxzoom };
-  })().catch((e) => { meta = null; throw e; }));
+  });
   return {
     tile: async (z, x, y) => {
       const { template } = await info();
@@ -37,10 +37,10 @@ export const serverArchive: ArchiveOpener = (path: string): ArchiveSource => {
       let r: Response;
       try {
         r = await fetch(`${template.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y))}?quiet=1`);
-      } catch (e) { meta = null; throw e; }
+      } catch (e) { info.forget(); throw e; }
       if (r.status === 204) return null;
       if (!r.ok) {
-        if (r.status === 401 || r.status === 403 || r.status === 404) meta = null;
+        if (r.status === 401 || r.status === 403 || r.status === 404) info.forget();
         throw new Error(`tile server: tile ${z}/${x}/${y} of ${path} answered ${r.status}`);
       }
       return new Uint8Array(await r.arrayBuffer());

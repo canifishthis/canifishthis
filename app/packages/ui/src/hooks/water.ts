@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { queryIndex, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type SearchIndex } from "@app/core";
+import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useDebounced, type Async } from "../async";
 import { askOnce, peekAnswer } from "../answers";
@@ -48,14 +48,7 @@ export function useWaterLine(source: WaterSource, item: ItemId | null, tapSid: S
   return useMemo(() => waterLineSections(water, item, tapSid), [water, item, tapSid]);
 }
 
-/** (T175) A water's box from the release (`WaterSource.waterBox`): where its Conditions map frames it without a tap. */
-export function useWaterBox(source: WaterSource, item: ItemId | null):
-    readonly [number, number, number, number] | null {
-  const b = useWaterBoxRead(source, item);
-  return b.state === "ready" ? b.value ?? null : null;
-}
-
-/** (T1535) `useWaterBox` with its state: a page that holds its map's place waits on `loading`. */
+/** (T175) A water's box from the release (`WaterSource.waterBox`): where its map frames it and (T1742) reads its line. With its state (T1535): a page that holds its map's place waits on `loading`. */
 export function useWaterBoxRead(source: WaterSource, item: ItemId | null) {
   return useAsync(() => (item ? source.waterBox(item) : Promise.resolve(null)), `water-box:${item}`, item !== null);
 }
@@ -97,17 +90,10 @@ export interface SearchResults {
  * the next keystroke asks again, and `useSearch` falls back to the source's SQL searches meanwhile.
  */
 export type WaterIndex = SearchIndex<IndexWater, PlaceHit>;
-const INDEXES = new WeakMap<WaterSource, Promise<WaterIndex>>();
-export function searchIndexOf(source: WaterSource): Promise<WaterIndex> {
-  let p = INDEXES.get(source);
-  if (!p) {
-    // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
-    p = Promise.resolve().then(() => source.searchIndex()).then((d) => runSliced(searchIndexSteps(d)));
-    INDEXES.set(source, p);
-    p.catch(() => { if (INDEXES.get(source) === p) INDEXES.delete(source); });
-  }
-  return p;
-}
+const INDEXES = loadOnceFor<WaterSource, WaterIndex>();
+export const searchIndexOf = (source: WaterSource): Promise<WaterIndex> => INDEXES.get(source, () =>
+  // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
+  Promise.resolve().then(() => source.searchIndex()).then((d) => runSliced(searchIndexSteps(d))));
 /**
  * (T1425 pick B) THE SHARED-NAME LINES, once per source: item -> "Cariboo · near 100 Mile House" for every water whose
  * name another shares (`sameNameOfIndex` over the search index and `itemPoints`). A water of its own name is absent. A
@@ -121,39 +107,56 @@ export const idOfSource = (s: WaterSource): number => {
   if (i === undefined) SOURCE_IDS.set(s, i = ++nextSourceId);
   return i;
 };
-const SAME_NAMES = new WeakMap<WaterSource, Promise<ReadonlyMap<string, string>>>();
-export function sameNameLinesOf(source: WaterSource): Promise<ReadonlyMap<string, string>> {
-  let p = SAME_NAMES.get(source);
-  if (!p) {
-    p = Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places)));
-    SAME_NAMES.set(source, p);
-    p.catch(() => { if (SAME_NAMES.get(source) === p) SAME_NAMES.delete(source); });
-  }
-  return p;
-}
+const SAME_NAMES = loadOnceFor<WaterSource, ReadonlyMap<string, string>>();
+export const sameNameLinesOf = (source: WaterSource): Promise<ReadonlyMap<string, string>> => SAME_NAMES.get(source, () =>
+  Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places))));
 /** (T1425 pick B) The line under a water's name where its name is shared, else null (`sameNameLinesOf`). */
 export function useSameNameLine(source: WaterSource, item: ItemId | null): Async<string | null> {
   return useAsync(() => (item ? sameNameLinesOf(source).then((m) => m.get(item) ?? null) : Promise.resolve(null)),
                   `same-name:${idOfSource(source)}:${item ?? ""}`, item !== null);
 }
+/**
+ * (T1923) The other names a water's page says ("Also called Jones Lake"), held per source as the water itself; empty until
+ * read, and where a release has none.
+ */
+export function useOtherNames(source: WaterSource, item: ItemId | null): readonly OtherName[] {
+  return useAsync(() => (item ? source.otherNames(item) : Promise.resolve(NO_NAMES)),
+                  `other-names:${idOfSource(source)}:${item ?? ""}`, item !== null).value ?? NO_NAMES;
+}
+const NO_NAMES: readonly OtherName[] = [];
 /** Start building the index before the reader types (search opens): the first keystroke then finds it ready. */
 export function warmSearchIndex(source: WaterSource): void {
   searchIndexOf(source).catch(() => {});
 }
 
 /** One index answer as the rows draw it: `NameHit`s (the alias it was found by, where each name came from, the area). */
-function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number): Omit<SearchResults, "pointers"> {
-  const a = queryIndex(ix, q, limit, placeLimit);
+function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number, lists: TownLists | null = null): Omit<SearchResults, "pointers" | "query"> & { askTowns: readonly PlaceHit[] } {
+  const a = queryIndex(ix, q, limit, placeLimit, lists);
   return {
+    askTowns: a.askTowns,
     waters: a.waters.map((w): NameHit => ({
-      item: w.item as ItemId, name: w.name, kind: w.kind, matchedAs: w.matchedAs, matchedSource: w.matchedSource,
-      nameSource: w.nameSource ?? null, pieces: w.pieces, size: w.size, areaHa: w.areaHa, near: w.near,
+      item: w.item as ItemId, name: w.name, kind: w.kind, matchedAs: w.matchedAs,
+      pieces: w.pieces, size: w.size, areaHa: w.areaHa, near: w.near,
       regions: w.regions, mus: w.mus })),
     places: a.places, area: a.area, fuzzy: a.fuzzy,
     cuts: a.cuts.map((c): CutHit => ({
       item: c.item as ItemId, water: c.water.name, words: c.words, matchedAs: c.matchedAs, at: { blk: c.blk, m: c.m },
       point: c.lat !== null && c.lon !== null ? { lat: c.lat, lon: c.lon } : null })),
   };
+}
+
+/**
+ * (T1835) THE INDEX'S ANSWER, with the towns' stored lists read where it asks for them ("roche lake kamloops": the index holds one
+ * town for each water, the list every water near the town; "near kelowna": that list itself, in the order its own row shows). A list that cannot be read fails the search, as the index does.
+ */
+export async function searchWaters(source: WaterSource, q: string, limit: number, placeLimit: number): Promise<Omit<SearchResults, "pointers" | "query">> {
+  const ix = await searchIndexOf(source);
+  const { askTowns, ...first } = indexHits(ix, q, limit, placeLimit);
+  if (!askTowns.length) return first;
+  const lists = new Map(await Promise.all(askTowns.map(async (p) =>
+    [p.place as string, rankNear(await source.watersNear(p.place)).map((n) => n.item as string)] as const)));
+  const { askTowns: _read, ...full } = indexHits(ix, q, limit, placeLimit, lists);
+  return full;
 }
 
 /** How many group names that only point a search shows: a few, above the waters (`resultGroups`). */
@@ -177,7 +180,9 @@ export const SEARCH_DEBOUNCE_MS = 200;
 export function useSearch(
   source: WaterSource,
   query: string,
-  limit = 40,
+  // (T1981, Dawson 2026-12-25 on r75-walk-3: "Show all please. Maybe with pagnination?") every water found, so the number over the list is true;
+  // the list draws its rows a screen at a time, as the reader scrolls
+  limit = Infinity,
   debounceMs = SEARCH_DEBOUNCE_MS,
 ): Async<SearchResults> {
   const q = useDebounced(query.trim(), debounceMs);
@@ -186,7 +191,7 @@ export function useSearch(
       if (q.length < 2) return { waters: [], places: [], pointers: [], query: q };
       // (T368, owner Q3) ONE search: an index that cannot be read FAILS the search (said, reported) — never a silent
       // fall back to a weaker exact/substring search that answers differently
-      const indexed = indexHits(await searchIndexOf(source), q, limit, 6);
+      const indexed = await searchWaters(source, q, limit, 6);
       return { ...indexed, pointers: await source.searchPointers(q, POINTER_LIMIT), query: q };
     },
     `search:${q}:${limit}`,

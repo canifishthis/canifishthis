@@ -96,10 +96,13 @@ function LinkMap({ spot, duplicate, palette, tiles, theme, onAdd, onClose, stay 
         <View style={{ flex: 1, backgroundColor: palette.card }} testID="spot-link-map-first">
           {tiles ? <MapScreen at={tiles} palette={palette} theme={theme} camera={{ lat: spot.lat, lon: spot.lon, zoom: 13 }} view="plain" marker={{ lat: spot.lat, lon: spot.lon }} /> : <View style={{ flex: 1 }} />}
           <View style={{ backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line, padding: SPACE.s4, gap: SPACE.s3, maxHeight: "62%" }}>
-            <Text style={{ ...TYPE.name, color: palette.ink }} selectable testID="spot-link-name">{name}</Text>
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{done ? W.added : duplicate ? W.already : W.ask}</Text>
+            {/* (T1983) the name scrolls with the rest: at the largest text a long one pushed "Not now" off a small phone */}
+            <ScrollView testID="spot-link-scroll" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: SPACE.s3 }}>
+              <Text style={{ ...TYPE.name, color: palette.ink }} selectable testID="spot-link-name">{name}</Text>
+              <Text style={{ ...TYPE.small, color: palette.sub }}>{done ? W.added : duplicate ? W.already : W.ask}</Text>
+              <Facts spot={spot} palette={palette} />
+            </ScrollView>
             {failed ? <Text style={{ ...TYPE.body, color: palette.ink }} testID="spot-link-failed">{W.addFailed}</Text> : null}
-            <ScrollView style={{ flexShrink: 1 }}><Facts spot={spot} palette={palette} /></ScrollView>
             <View style={{ gap: SPACE.s2 }}>
               {done ? <Button palette={palette} label={W.ok} onPress={onClose} testID="spot-link-done" /> : <>
                 <Button palette={palette} label={duplicate ? W.addAnyway : W.add} onPress={() => { void add(); }} testID="spot-link-add" />

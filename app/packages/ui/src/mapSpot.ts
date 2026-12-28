@@ -51,6 +51,13 @@ export function withSpot(search: string, spot: MapSpot | null): string {
   return out ? `?${out}` : "";
 }
 
+/** (T1837) the phone's page frames the map on boxes (`landOnBox`): the box about 300 px wide and high round the spot at its zoom (the map's
+ *  world is 512 px at zoom 0), so a phone opens at close to the zoom the link was copied at. */
+export function boxOfSpot({ lat, lon, zoom }: MapSpot): readonly [number, number, number, number] {
+  const half = (150 * 360) / (512 * 2 ** zoom), tall = half * Math.cos((lat * Math.PI) / 180);
+  return [Math.max(-180, lon - half), Math.max(-85, lat - tall), Math.min(180, lon + half), Math.min(85, lat + tall)];
+}
+
 /** The spot the address keeps for a route: only the browse map's (a water, a gauge or an open spot has its own place). */
 export const spotRoute = (r: Route): boolean => r.mode === "browse" && r.spot === null && r.adding === null;
 

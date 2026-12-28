@@ -21,6 +21,26 @@ export function useEscapeCloses(active: boolean, onClose: () => void): void {
 }
 
 /**
+ * (T2001) ESCAPE CLOSES THIS FIRST: a list that opens in the page itself (the gauges to pick from), which is no layer to
+ * the back's Escape (`useEscapeBack`), so that one closed the whole water under it. Heard before every other (capture)
+ * and taken (`preventDefault`), which the back leaves alone.
+ */
+export function useEscapeClosesFirst(active: boolean, onClose: () => void): void {
+  const ref = useRef(onClose);
+  ref.current = onClose;
+  useEffect(() => {
+    if (!active || typeof window === "undefined") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      ref.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [active]);
+}
+
+/**
  * (T410) ESCAPE, PLAINLY: `onEscape` on every Escape while `active`, whatever is open — a surface that is no Modal (the
  * spot pick banner) and so hears no Escape of its own. Web only (the native twin is a no-op).
  */

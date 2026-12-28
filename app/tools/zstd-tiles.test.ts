@@ -134,6 +134,48 @@ describe("the protocol the map registers", () => {
   });
 });
 
+/** (T1680) `stubSite` with the n-th request for one thing lost: what a dropped signal does */
+function stubLossy(name: string, lose: (url: string, range: string, nth: number) => boolean) {
+  stubSite(name);
+  const good = globalThis.fetch;
+  const seen = new Map<string, number>();
+  vi.stubGlobal("fetch", async (url: string, init?: { headers?: Headers }) => {
+    const range = init?.headers?.get("range") ?? "";
+    const nth = (seen.get(`${url} ${range}`) ?? 0) + 1;
+    seen.set(`${url} ${range}`, nth);
+    if (lose(String(url), range, nth)) throw new TypeError("Failed to fetch");
+    return good(url, init as RequestInit);
+  });
+}
+
+describe("(T1680) an archive that lost one request", () => {
+  const address = "https://tiles.example/mini-zstd.pmtiles";
+  const good = async () => new Uint8Array((await new PMTiles(memory("mini-gzip.pmtiles")).getZxy(...TILES[3]!))!.data);
+  it("its first read: the next tile reads it again (fails with pmtiles' own cache, which keeps the failed promise)", async () => {
+    stubLossy("mini-zstd.pmtiles", (u, r, n) => u === address && r.startsWith("bytes=0-") && n === 1);
+    const pm = new ArchiveTable().get(address);
+    await expect(pm.getZxy(...TILES[3]!)).rejects.toThrow("Failed to fetch");
+    expect(Buffer.from((await pm.getZxy(...TILES[3]!))!.data).equals(Buffer.from(await good()))).toBe(true);
+  });
+
+  it("its metadata, which holds the dictionary: the next tile reads it again (fails when `decoder` keeps a failed promise)", async () => {
+    const h = await new PMTiles(memory("mini-zstd.pmtiles")).getHeader();
+    stubLossy("mini-zstd.pmtiles", (u, r, n) => u === address && r.startsWith(`bytes=${h.jsonMetadataOffset}-`) && n === 1);
+    const pm = new ArchiveTable().get(address);
+    await expect(pm.getZxy(...TILES[3]!)).rejects.toThrow("Failed to fetch");
+    expect(Buffer.from((await pm.getZxy(...TILES[3]!))!.data).equals(Buffer.from(await good()))).toBe(true);
+  });
+
+  it("the decoder file: the next tile asks for it again (fails when `compiled` keeps a failed promise)", async () => {
+    stubLossy("mini-zstd.pmtiles", (u, _r, n) => u === zstdWasmUrl() && n === 1);
+    vi.resetModules();
+    const fresh = await import("../packages/map/src/web/zstd");
+    const pm = new fresh.ArchiveTable().get(address);
+    await expect(pm.getZxy(...TILES[3]!)).rejects.toThrow("Failed to fetch");
+    expect(Buffer.from((await pm.getZxy(...TILES[3]!))!.data).equals(Buffer.from(await good()))).toBe(true);
+  });
+});
+
 describe("the overlays' own reads of the atlas (trace-geometry.ts)", () => {
   it("refuse a zstd archive by name where nothing set the reader, and read it where the web did", async () => {
     stubSite("mini-zstd.pmtiles");

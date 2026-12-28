@@ -136,8 +136,9 @@ def test_the_named_parts_are_drawn_in_the_catalogue():
     fr = {r["rule_id"]: r for r in _region(2)[FRASER]["rules"]}
     up = {"op": "upstream_of", "splits": [MISSION], "item_id": "gnis:39325"}
     for rid in ("fraser_river_upstream_of_mission.r1", "fraser_river_upstream_of_mission.r6"):
-        assert fr[rid]["extents"] == [up, {"op": "whole", "item_id": "gnis:11481"},
-                                      {"op": "whole", "item_id": "gnis:13499"}]
+        # (T1803, RULINGS E68) with the river's side channels
+        assert fr[rid]["extents"] == [up, *({"op": "whole", "item_id": i} for i in (
+            "gnis:11481", "gnis:13499", "blk:355994562", "blk:355992187", "blk:355991777"))]
     assert fr["fraser_river_upstream_of_mission.r5"]["extents"] == [up]
     assert not [r for e in (paul, har) for r in e["rules"] if r["extents"] == [{"op": "whole"}]]
 

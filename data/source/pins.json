@@ -19198,13 +19198,17 @@
       }
     },
     "bc/fish_observations.gpkg": {
-      "bytes": 134135808,
-      "sha256": "8c84e7ae71beccd68a08a6384cb2d2ea8f16fc1e9dd6ad2dd87baa718c866193",
-      "url": "https://build.canifishthis.ca/source/8c84e7ae71beccd6/fish_observations.gpkg",
-      "upstream": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP (data/fetch_data.py --layers fish_observations), fetched 2026-11-30 (T1332); its day and basis: bc/fish_observations.source.json (layer_dates)",
+      "bytes": 156930048,
+      "sha256": "c071c368a2d8fc77c571d3f3599ea63b41606bb52a1abf085d0eea28d70d69a0",
+      "url": "https://build.canifishthis.ca/source/c071c368a2d8fc77/fish_observations.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 13957595
+      },
+      "upstream": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP (data/fetch_data.py --layers fish_observations), fetched 2026-12-26 (T1939, with SOURCE_REF); its day and basis: bc/fish_observations.source.json (layer_dates)",
       "layer_dates": {
         "fish_observations": {
-          "date": "2026-12-03",
+          "date": "2026-12-26",
           "basis": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, the fetch day",
           "rows": 382527
         }
@@ -19304,7 +19308,11 @@
     "bc/national_parks.gpkg": {
       "bytes": 3620864,
       "sha256": "26d55ae8c543f37490f3ef2305e5faf64a33e929b6385ab5415bfb4a90e1b88e",
-      "url": "https://build.canifishthis.ca/source/26d55ae8c543f374/national_parks.gpkg",
+      "url": "https://build.canifishthis.ca/source/26d55ae8c543f374/national_parks.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 2285835
+      },
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "national_parks": {
@@ -19496,6 +19504,19 @@
           "date": "2024-03-26",
           "basis": "FWA publication: https://nrs.objectstore.gov.bc.ca/itqlyp/FWA_Public/FWA_BC.zip x-amz-meta-s3b-last-modified",
           "rows": 375178
+        }
+      }
+    },
+    "nrcan/indian_reserves.gpkg": {
+      "bytes": 6991872,
+      "sha256": "ed73f4705a3bbb249832f97d80c007b286b3216d72b100378418285e89dd57cc",
+      "url": "https://build.canifishthis.ca/source/ed73f4705a3bbb24/indian_reserves.gpkg",
+      "upstream": "DataBC WFS WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES (T1647)",
+      "layer_dates": {
+        "indian_reserves": {
+          "date": "2026-12-25",
+          "basis": "live DataBC WFS WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES, the fetch day",
+          "rows": 1602
         }
       }
     },

@@ -26,7 +26,7 @@ function scrolledAt(scale: number) {
   vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
   const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
   render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={PICK} onAct={() => {}}
-                      onOpenWater={() => {}} onClose={() => {}} statusIndex={null} />);
+                      onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
   const calls = to.mock.calls.map((c) => c[0]);
   cleanup();
   vi.restoreAllMocks();
@@ -49,7 +49,7 @@ describe("(T1418) a picked water at a large text size", () => {
     vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
     const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
     const sheet = (pick: unknown) => <SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={pick as never} onAct={() => {}}
-                                                  onOpenWater={() => {}} onClose={() => {}} statusIndex={null} />;
+                                                  onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />;
     const r = render(sheet(PICK));
     r.rerender(sheet({ ...(PICK as object) }));                                                         // the same pick, a new object
     r.rerender(sheet({ selected: { kind: "water", item: "gnis:2", name: "Test Creek 2" }, town: null }));
@@ -63,7 +63,7 @@ describe("(T1418) a picked water at a large text size", () => {
       .toEqual([CAPPED_SCALE, 1.47, CAPPED_SCALE, 1]);
     vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
     render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={PICK} onAct={() => {}}
-                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} />);
+                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
     expect(screen.getAllByTestId("hit-name").map((e) => e.textContent)).toEqual([1, 2, 3, 4, 5].map((n) => `Test Creek ${n}`));
   });
 });

@@ -34,7 +34,7 @@ const OWN_TOUCHES = (Platform.OS === "web" ? { touchAction: "none" } : {}) as ob
 
 export function MiniMap({ at, palette, theme, camera, height = 190, view = "plain",
                           hint, standing, highlight, marker, pins, bare, groups,
-                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info, lockTo, focus, selection, onError = mapError }: {
+                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info, lockTo, focus, selection, scan, fit, onError = mapError, onWhole }: {
   at: TileEndpoints; palette: Palette; theme: string; camera: Camera;
   height?: number; view?: string; hint?: string;
   /** Standings through the colouring engine's channel (the route map) — see MapProps.standing. */
@@ -64,12 +64,18 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   info?: MapProps["info"];
   /** (T1332 review, W46) the map's failures (its tiles, the Info marks): REPORTED by default (`mapError`); a card that
    *  also says it passes its own */
-  onError?: (e: Error) => void;
+  onError?: MapProps["onError"];
+  /** (T1825) what failed has come — see MapProps.onWhole */
+  onWhole?: MapProps["onWhole"];
   /** (T1332, owner) hold the camera to this box (an Info card's water, core `infoMapLock`) — see MapProps.lockTo */
   lockTo?: MapProps["lockTo"];
   /** (T1570) the other waters grey, as a water's Map view draws them — see MapProps.focus / selection */
   focus?: boolean;
   selection?: MapProps["selection"];
+  /** (T1910) a scanned depth chart at its place — see MapProps.scan */
+  scan?: MapProps["scan"];
+  /** (T1910) send the camera to a chart's sheet, or back to the lake — see MapProps.fit */
+  fit?: MapProps["fit"];
   /** Replaces the fixed height — e.g. `{ flexGrow: 1 }` to take what the list leaves. */
   style?: object;
 }) {
@@ -107,7 +113,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
       {held ? <PausedMap palette={palette} step={held} compact /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
            basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
-           onDrawn={drawnProp} onError={onError} lockTo={lockTo} focus={focus} selection={selection} />}
+           onDrawn={drawnProp} onError={onError} onWhole={onWhole} lockTo={lockTo} focus={focus} selection={selection} scan={scan} fit={fit} />}
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,
                        paddingVertical: 7, paddingHorizontal: 13,

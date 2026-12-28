@@ -119,3 +119,7 @@ describe("(T1431 review) the phone's (i) lists the style's source attributions, 
     expect(passes).not.toMatch(/attribution/);
   });
 });
+
+it("(T1687) the web's + / − wear the rail's hard shadow: MapLibre's own ring is `:not(:empty)`, one step above a plain class", () => {
+  expect(css.match(/^\.maplibregl-ctrl-group.*box-shadow.*$/gm)).toEqual([".maplibregl-ctrl-group:not(:empty) { box-shadow: 3px 3px 0 var(--map-shadow); }"]);
+});

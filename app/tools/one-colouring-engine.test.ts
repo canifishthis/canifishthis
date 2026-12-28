@@ -79,7 +79,7 @@ describe("one colouring engine", () => {
        'toChannel("bank"', 'toChannel("half"', 'toChannel("method"', 'toChannel("issue"', 'toChannel("runs"']);
     expect(src).toContain('toChannel("runs", runs ? runsInput(runs) : null');
     expect(src).toContain('toChannel("method", method ? methodInput(method) : null');
-    expect(src).toContain('toChannel("salmon", salmon ? salmonInput(salmon) : null');
+    expect(src).toContain('toChannel("salmon", salmon ? salmonInput(salmon, status) : null');   // (T1671) no salmon colour where the Rules map has none
     expect(src).toContain('toChannel("bank", salmon ? bankInput(salmon) : null');   // (T1029) part of the salmon feed
     expect(src).toContain('toChannel("half", halves ? halfInput(halves) : null');   // (T1029 Q6) the book's halves: the head alone
     expect(src).toContain('toChannel("status", status ? statusInput(status, salmon) : null');   // (T796 A6) the finfish closures over it

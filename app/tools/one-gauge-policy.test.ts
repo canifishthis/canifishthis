@@ -2,7 +2,7 @@
  * T125 item 6 — THE GAUGE POLICY CONSTANTS ARE GENERATED OR READ, NEVER TYPED A SECOND TIME.
  *
  * The percentile knots (the climatology's PCTILES), the panel's refusal floor (panel.py MIN_TOTAL_WEIGHT) and the
- * forecast days (publish.py HORIZONS) come into core from `gauge-policy.generated` (`emit_gauge_policy --check` holds
+ * forecast days (policy.py HORIZONS) come into core from `gauge-policy.generated` (`emit_gauge_policy --check` holds
  * that file to the Python). What this pins is that core READS them — the standing words, the ranking, the horizons —
  * and that the map's percentile ramp stops at the same knots. And the feed's lifetime is one constant (`FEED_TTL_MS`):
  * the answers cache, the sync poll, the map's feed poll and the reading poll were four `5 * 60_000`s.
@@ -27,7 +27,7 @@ describe("the gauge policy constants", () => {
     const pct = /PCTILES = \(([^)]*)\)/.exec(read("pipeline/gauges/feed/climatology.py"))![1]!;
     expect(PERCENTILE_KNOTS.map((k) => Math.round(k * 100))).toEqual(pct.split(",").map((x) => Number(x)));
     expect(MIN_TOTAL_WEIGHT).toBe(Number(/MIN_TOTAL_WEIGHT = ([\d.]+)/.exec(read("pipeline/gauges/consume/panel.py"))![1]));
-    const days = /^HORIZONS = \(([^)]*)\)/m.exec(read("pipeline/gauges/feed/publish.py"))![1]!;
+    const days = /^HORIZONS = \(([^)]*)\)/m.exec(read("pipeline/gauges/feed/policy.py"))![1]!;
     expect([...FORECAST_DAYS]).toEqual(days.split(",").map((x) => Number(x)));
   });
 

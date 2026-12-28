@@ -108,7 +108,7 @@ describe("dayLine, closedUntil, changeVM", () => {
   });
   it("Next, or Now while in force", () => {
     expect([changeVM("May 1–31", "bait ban", false), changeVM("All year", "bait ban", true)]).toEqual([
-      { chip: "Next", when: "May 1–31", says: "bait ban", inForce: false }, { chip: "Now", when: "All year", says: "bait ban", inForce: true }]);
+      { chip: "Next", when: "May 1–31", says: "bait ban", inForce: false }, { chip: "Now", when: "All year", says: "bait ban", inForce: true, mark: "· applies {day}" }]);
   });
 });
 

@@ -18,8 +18,8 @@ With no atlas registry on the machine (CI) the registry checks are skipped and t
 
 THE PROBLEM THIS SOLVES. Three artifacts in this repo are GENERATED but COMMITTED: a slow,
 expensive pass produces them, a human reviews them, and from then on everything downstream
-just reads the file. The gauge match (`data/curated/gauges/matches.json`) is the built one; stocking and bathymetry
-want the same shape.
+just reads the file. The gauge match (`data/curated/gauges/matches.json`) is the built one; bathymetry wants
+the same shape.
 
 That is the right design — matching a station to a river needs 2.8 GB of pickled geometry
 and a completed build, and BC commissions a handful of gauges a year, so re-deriving it on
@@ -120,9 +120,9 @@ class Artifact:
 
 #: Every artifact that is generated once, reviewed by a human, and then only read.
 #:
-#: the gauge match (`CURATED.gauges.matches`) is live. The other two are NOT BUILT (bathymetry's is declared, not written
-#: yet; stocking's is not wired, its roster has no writer) — they are named here on purpose, so the day somebody wires the FIDQ or bathymetry fetch the freshness gate is
-#: already waiting for them rather than being remembered afterwards. A missing file reports
+#: the gauge match (`CURATED.gauges.matches`) is live. Bathymetry's is NOT BUILT (declared, not
+#: written yet): it is named here on purpose, so the day somebody wires its fetch the freshness gate is
+#: already waiting for it rather than being remembered afterwards. A missing file reports
 #: as `not built` and never fails CI.
 ARTIFACTS = [
     Artifact(
@@ -147,17 +147,6 @@ ARTIFACTS = [
         regenerate="python -m pipeline.gauges.generate.waterbody_type",
         roster_ids="station",
         frozen_ids="stations.*",
-    ),
-    Artifact(
-        name="stocking waterbody match",
-        roster=SOURCE / "bc_stocked_waterbodies.json",
-        # NOT WIRED (T1192 review): `pipeline.bathymetry.accept --set stocking` writes `CURATED.stocking.matches` as
-        # `matches[].chart_id` = FIDQ `wbody_id` (`stocking.propose`), but no fetcher writes this roster, so its
-        # `waterbody_id` is not shown to be the same id; wire it with the roster's writer (ticket T1192)
-        frozen=None,
-        regenerate="python -m pipeline.stocking.generate.match  (not wired yet)",
-        roster_ids="waterbody_id",
-        frozen_ids="waterbodies.waterbody_id",
     ),
     Artifact(
         name="bathymetry sheet match",
@@ -337,6 +326,13 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
             from pipeline.atlas.graph.prune import exemption_problems
             err += exemption_problems(le)
 
+    # other_names (T1923): the other names a page says; the bundle stops on the same problems
+    if getattr(w, "other_names", None) is not None:
+        on = load("other_names")
+        if on is not None:
+            from pipeline.deliver.bundle.other_names import problems as _on_problems
+            err += _on_problems(on)
+
     # area_closures: {areas: [{id, cut, tile_layer, layer | file …}]}
     ac = load("area_closures")
     if ac is not None:
@@ -358,8 +354,20 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
             if a.get("file") and getattr(w, a["file"], None) is None and not Path(a["file"]).is_file():
                 err.append(f"{where}: `file` {a['file']!r} is no declared curated file (CURATED.waters) and no path")
 
-    # added_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
-    for name in ("added_areas", "added_lakes"):
+    # (T1802) every added area belongs to exactly one areas def (`where` picks its kind): one of no def is never cut,
+    # stamped or drawn, and nothing else would say so
+    added, defs = load("added_areas"), load("area_closures")
+    if isinstance(added, dict) and isinstance(defs, dict):
+        picks = [a.get("where") for a in defs.get("areas") or [] if a.get("file") == "added_areas"]
+        for f in added.get("features") or []:
+            props = f.get("properties") or {}
+            want = f"kind = '{props.get('kind')}'"
+            if picks.count(want) != 1 or None in picks:
+                err.append(f"added_areas[{props.get('id')}]: kind {props.get('kind')!r} is picked by "
+                           f"{picks.count(want)} areas defs, not one")
+
+    # added_areas / wildlife_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
+    for name in ("added_areas", "wildlife_areas", "added_lakes"):
         g = load(name)
         if g is None:
             continue
@@ -470,6 +478,10 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                     err.append(f"cuts[{(sp or {}).get('id')}]: the label carries the review words {hit.group(0)!r} "
                                "(an angler reads it in the part's name): keep the place's name; how sure the cut is "
                                "goes in `confidence`, a review note in `note` / `_note`")
+                bad = unfinished_label(str((sp or {}).get("label") or ""))
+                if bad:
+                    err.append(f"cuts[{(sp or {}).get('id')}]: the label {sp['label']!r} {bad} (an angler reads it in the "
+                               "part's name): write the place's name whole")
     # the tidal limits' cut labels are the same kind of name (owner 2026-11-20 reworded the last one, Sheldens Creek)
     td = load("tidal_limits")
     if td is not None:
@@ -480,6 +492,22 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                            f"{hit.group(0)!r} (an angler reads it in a part's name): keep the place's name; how sure "
                            "the limit is goes in `why`")
     return err, warn, notes
+
+
+#: the length an old tool cut labels at: "… along the Thompson River locat"
+LABEL_CUT_AT = 80
+
+
+def unfinished_label(label: str) -> str | None:
+    """(T1676, r3-words-1) Why a cut's label is not a place's name yet, or None: the start of a book sentence ("EXCEPT the
+    outlet stream", which named the outlet stream's own two parts), a working note's " = ", or a text cut off at 80."""
+    if re.match(r"except\b", label, re.I):
+        return "starts with the book's \"EXCEPT\""
+    if " = " in label:
+        return "holds a working note's \" = \""
+    if len(label) == LABEL_CUT_AT:
+        return f"is {LABEL_CUT_AT} characters long, where an old tool cut labels off"
+    return None
 
 
 #: (T780) the review words a cut's label must not carry: the T207 sentence ("approximate location"), a confidence said
@@ -501,8 +529,8 @@ def waters_main(registry: Path | None) -> int:
     for x in err:
         print(f" ERROR  {x}")
     print(f"waters check: {len(err)} error(s), {len(warn)} warning(s) in {time.time() - t:.1f}s "
-          "(name_variants, area_closures, added_areas, added_lakes, added_streams, continuations, unmapped_waters, "
-          "cut labels)")
+          "(name_variants, area_closures, added_areas, wildlife_areas, added_lakes, added_streams, continuations, "
+          "unmapped_waters, cut labels)")
     return 1 if err else 0
 
 

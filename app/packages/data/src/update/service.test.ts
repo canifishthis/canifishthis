@@ -16,7 +16,7 @@ import { checkObject } from "./check";
 import type { StageOutcome } from "../manifest";
 import { createUpdateService, phoneNetwork, releaseMoved, UPDATE_POLICY, type FeedSpec, type UpdateStore } from "./service";
 import { installBytes } from "../release/install";
-import { createNet } from "../net";
+import { createNet, shareFetch, timedFetch } from "../net";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -103,6 +103,14 @@ describe("checkObject: the cheap look", () => {
     o.set("offline");
     expect(await checkObject(G, null, o.fetch)).toMatchObject({ kind: "failed", offline: true });
   });
+
+  it("(T1692) a body that stops half way is cut and its connection let go, through the app's own fetch", async () => {
+    let cancelled = 0;
+    const stalls = (async () => new Response(new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(enc("half")); }, pull: () => new Promise<void>(() => {}), cancel() { cancelled++; } }))) as typeof fetch;
+    const got = await checkObject(G, null, timedFetch(shareFetch(stalls), 5), undefined, 20);   // MUTATION PIN: never answers
+    expect([got, cancelled]).toEqual([{ kind: "failed", error: `${G}: timed out after 0 s`, offline: true, status: 200 }, 1]);
+  });
 });
 
 describe("feeds", () => {
@@ -121,6 +129,16 @@ describe("feeds", () => {
     await s.check();
     expect(applied.dfo).toEqual(["d1", "d2"]);
     expect(s.snapshot().feeds.find((f) => f.id === "dfo")!.updatedAt).toBe(c.now());
+  });
+
+  it("(T1950) tells a feed what a check with nothing new was: answered, or a dead line; an HTTP error is neither", async () => {
+    const o = origin({ [G]: "g1" }), said: boolean[] = [];
+    const s = createUpdateService({ feeds: [{ ...feedsWith({})[0]!, asked: (answered) => { said.push(answered); } }], fetch: o.fetch });
+    await s.check();                       // a new index: its loader is handed it instead
+    await s.check();
+    o.set("offline"); await s.check();
+    o.set(500); await s.check();
+    expect(said).toEqual([true, false]);
   });
 
   it("PARTIAL: one feed fails, the others land; the manual check says not ok and names the failure", async () => {
@@ -217,6 +235,40 @@ describe("feeds", () => {
     await flush();
     expect(o.log.length).toBe(n + 3);
     s.stop();
+  });
+
+  it("(T1762) the phone's clock was ahead and is put right: a return checks at once, and the open app goes on within an interval", async () => {
+    const HOUR = 3_600_000, EVERY = UPDATE_POLICY.feedEveryMs;
+    for (const ahead of [2 * HOUR, 26 * HOUR, 40 * 24 * HOUR]) {
+      const m = manifest("r1");
+      const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1", [M]: JSON.stringify(m) }), c = clock(100 * 24 * HOUR);
+      let wall = ahead;
+      const fg: (() => void)[] = [];
+      const s = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch, now: () => c.now() + wall, timers: c.timers,
+                                      release: { manifestUrl: M, held: () => heldOf(m), stage: async () => OK },
+                                      lifecycle: { subscribe: (on) => { fg.push(on); return () => {}; } } });
+      const asked = () => o.log.filter((l) => l.url === I).length, askedRelease = () => o.log.filter((l) => l.url === M).length;
+      s.start();
+      await flush();
+      expect(asked()).toBe(1);
+      wall = 0;                                                    // put right, the app still open
+      c.advance(EVERY); await flush();                             // MUTATION PIN: 1, until the clock gets there again
+      expect([ahead, asked()]).toEqual([ahead, 2]);
+      expect(c.next()).toBe(EVERY);                                // and every interval from here, not every second
+      wall = ahead;
+      c.advance(EVERY); await flush();
+      expect(asked()).toBe(3);
+      wall = 0;
+      fg.forEach((on) => on());
+      await flush();
+      expect(asked()).toBe(4);
+      // the release (every 3 h) too: at once on the return, and on time from there
+      const n = askedRelease();
+      expect(s.snapshot().release!.checkedAt).toBe(c.now());
+      for (let left = UPDATE_POLICY.releaseEveryMs; left > 0; left -= EVERY) { c.advance(EVERY); await flush(); }
+      expect(askedRelease()).toBe(n + 1);
+      s.stop();
+    }
   });
 
   it("what was seen is KEPT across launches: the next launch's first check is conditional", async () => {
@@ -349,6 +401,7 @@ describe("the release", () => {
     await flush();
     expect(s.snapshot().release).toMatchObject({ phase: "current", target: null });
     expect(s.snapshot().release!.error).toContain("sha256");
+    expect(s.snapshot().release!.newest).toBe(false);   // (T2044) the server still has newer data
     bad = false;
     await s.check();
     await flush();
@@ -446,6 +499,57 @@ describe("the release", () => {
     await s.check({ release: true }); await flush();
     expect(set.at(-1)).toBe(3 * 3_600_000);                       // MUTATION PIN: 1000 (a check every second) before
     expect(checks).toBe(1);                                       // the stage in flight read nothing again
+  });
+
+  it("(T1692) a downloaded release that waits past the interval for its restart does not check every second either", async () => {
+    const m1 = manifest("r1"), m2 = manifest("r2");
+    const c = clock();
+    const set: number[] = [];
+    const o = origin({ [M]: JSON.stringify(m2) });
+    const s = createUpdateService({ feeds: [], fetch: o.fetch, now: c.now,
+      timers: { set: (_fn, ms) => { set.push(ms); return set.length; }, clear: () => {} },
+      release: { manifestUrl: M, held: () => heldOf(m1), stage: async () => OK } });
+    s.start();
+    await flush(); await flush();
+    expect(s.snapshot().release!.phase).toBe("ready");
+    c.advance(4 * 3_600_000);
+    await s.check({ release: true }); await flush();
+    expect(set.at(-1)).toBe(3 * 3_600_000);                       // MUTATION PIN: 1000 (a check every second) before
+    expect(o.log).toHaveLength(1);
+  });
+
+  it("(T1692) the reader's check during a smaller one (the feeds alone) asks for the release too, before it says how it went", async () => {
+    const m1 = manifest("r1");
+    const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1" });         // no manifest at the origin: the release check fails
+    const s = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch,
+      release: { manifestUrl: M, held: () => heldOf(m1), stage: async () => OK } });
+    const small = s.check({ release: false });
+    const mine = s.check({ manual: true }), again = s.check({ manual: true });
+    await small;
+    expect(s.snapshot().manual).toBeNull();                        // MUTATION PIN: { ok: true }, the release never asked for
+    await Promise.all([mine, again]);
+    expect(o.log.filter((r) => r.url === M)).toHaveLength(1);
+    expect(s.snapshot()).toMatchObject({ checking: false, manual: { ok: false } });
+  });
+
+  it("(T1692) the reader's check during one that already asks for everything joins it", async () => {
+    const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1" });
+    const s = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch });
+    await Promise.all([s.check(), s.check({ manual: true })]);
+    expect(o.log).toHaveLength(3);
+    expect(s.snapshot().manual).toMatchObject({ ok: true });
+  });
+
+  it("(T1692) a check that never gets an answer is cut, and the next one asks again (the app's timed fetch)", async () => {
+    const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1" });
+    let hang = true;
+    const f = ((u: RequestInfo | URL, i?: RequestInit) => (hang ? new Promise(() => {}) : o.fetch(u, i))) as typeof fetch;
+    const s = createUpdateService({ feeds: feedsWith({}), fetch: timedFetch(f, 5) });
+    await s.check({ manual: true });
+    expect(s.snapshot()).toMatchObject({ checking: false, manual: { ok: false } });
+    hang = false;
+    await s.check({ manual: true });
+    expect(s.snapshot().manual).toMatchObject({ ok: true });
   });
 
   it("(T1310) a failed opt-in (the system would not take the files again) is said and reported; the stage keeps waiting for Wi-Fi", async () => {
@@ -780,7 +884,7 @@ describe("(T555) what staging came to: only an installed set is ready", () => {
     const ev: UpdateEvent[] = [];
     const { s } = setup(() => ({ kind: "in-use" }), ev);
     await s.check(); await flush();
-    expect(s.snapshot().release).toMatchObject({ phase: "current", target: null, refused: null });
+    expect(s.snapshot().release).toMatchObject({ phase: "current", target: null, refused: null, newest: true });
     expect(ev.at(-1)).toMatchObject({ kind: "unchanged", note: "in use" });
   });
 

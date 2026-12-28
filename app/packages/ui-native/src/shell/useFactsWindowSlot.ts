@@ -48,7 +48,9 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: Fa
     // (T1570) `look` is a new object each render: only its being there is part of the ask (a slot that gains or loses its look asks again)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `ask` is its parts: a new object each render is no new ask
   }, [store, on, ask?.key, ask?.box, ask?.maxZoom, ask?.room, ask?.info, !!ask?.look, y, height]);
-  useEffect(() => () => { store?.set(null); }, [store]);
+  // the ask goes with the slot, or with its being a window (T1910: a lake's depth charts are looked at on the card's own map): the next
+  // window is covered again until the browse map has drawn it
+  useEffect(() => (on ? () => { store?.set(null); } : undefined), [store, on]);
   const covered = on && !revealed;
   useEffect(() => {
     if (!covered) return undefined;

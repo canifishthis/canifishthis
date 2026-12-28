@@ -27,7 +27,7 @@ const BOX = { pdf: 101, box: [10, 20, 200, 32] as [number, number, number, numbe
 const SOURCES: TabSourcesVM = { label: "Source", links: [
   { k: "book", label: "B.C. Synopsis p.22 ↗", printed: 22, pdf: 24, aria: "B.C. Synopsis page 22, opens the PDF" },
   { k: "book", label: "p.99 ↗", printed: 99, pdf: 101, box: [BOX], aria: "B.C. Synopsis page 99, every passage this page cites marked, opens the PDF" },
-  { k: "web", label: "DFO notices ↗", url: "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html" },
+  { k: "web", label: "DFO notices ↗", url: "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html" },
   { k: "sheet", label: "All sources ›", open: "src:all", aria: "All sources for this page" },
 ] };
 

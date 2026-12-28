@@ -1,6 +1,6 @@
 /**
- * T11, MOUNTED (render project): the regs hooks over THE COMMITTED REGS FIXTURE RELEASE (T10). The store opens once and
- * is paired; a refusal is a `failed` state with the store's reason; the day is the Shell's `mapDay`, read at call time;
+ * T11, MOUNTED (render project): the regs hooks over THE MINI RELEASE (T667: the real pipeline's release of an invented
+ * world, which no re-cut or book changes). The store opens once and is paired; a refusal is a `failed` state with the store's reason; the day is the Shell's `mapDay`, read at call time;
  * a new day is a new question and a slower answer to the old one never overwrites it; who is fishing is shared.
  *
  * `useRegulations` / `useRegsTarget` are exercised through their T09 seam with a recording stand-in (the stand-in returns
@@ -11,7 +11,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { bcNow, type Day, type RegsInputs, type RegsTarget, type Weekday, type Who } from "@app/core";
 import type { ItemId } from "@app/data";
 import { openRegsStore, RegsStoreError, type RegsStore } from "@app/data/regs";
-import { openRegsFixture, regsFixtureLines } from "@app/data/release/node";
+import { openMiniRelease, sectionNames } from "@app/data/release/node";
 import {
   DEFAULT_WHO, loadRegsStore, setAnglerProfile, useAnglerProfile, useRegsPage, useRegsStore, useRegsTarget, useRegulations,
   type LoadRegsInputs,
@@ -19,15 +19,19 @@ import {
 
 afterEach(() => { cleanup(); act(() => setAnglerProfile(DEFAULT_WHO)); });
 
-/** (T667) the fixture's unnamed reach, read from its own file: the handle the stand-ins pass through, never a typed one */
-const UNNAMED = regsFixtureLines().unnamed;
-const VEDDER: RegsTarget = { kind: "part", item: "gnis:3062", partIx: 0 };
+/** Mock Creek, from its mouth up to its falls */
+const MOCK: RegsTarget = { kind: "part", item: "gnis:990002", partIx: 0 };
 
-/** One fixture loader for the seam tests (opening it decodes and verifies the water file: ~1 s), its store through the cache. */
-const LOADER = openRegsFixture();
+/** One loader for the seam tests (opening it decodes and verifies the water file: ~1 s), its store through the cache. */
+const LOADER = openMiniRelease();
 let STORE: RegsStore;
-beforeAll(async () => { STORE = await loadRegsStore(LOADER); }, 30_000);
-const fixtureStore = async (): Promise<RegsStore> => STORE;
+/** (T667) the mini world's unnamed reach (Mock Creek's tributary), by its stream key: the handle the stand-ins pass through */
+let UNNAMED: number;
+beforeAll(async () => {
+  STORE = await loadRegsStore(LOADER);
+  UNNAMED = await sectionNames(LOADER).stream(900000003, 0);
+}, 30_000);
+const miniStore = async (): Promise<RegsStore> => STORE;
 
 /** A stand-in for T09's loader: records each ask, answers when the test says. */
 function recorder() {
@@ -41,28 +45,35 @@ function recorder() {
 describe("useRegsStore", () => {
   it("6. refused against another atlas: failed, with the store's reason", async () => {
     const tiles = "0000000000000000.000000000000";
-    const { result } = renderHook(() => useRegsStore(openRegsFixture(), { tiles }));
+    const { result } = renderHook(() => useRegsStore(openMiniRelease(), { tiles }));
     await waitFor(() => expect(result.current.state).toBe("failed"), { timeout: 10_000 });
     const e = result.current.error!;
-    // the atlas the fixture was cut for, read from the fixture itself (it moves with every `pnpm regs-fixture`)
-    const atlas = (await openRegsStore(openRegsFixture())).meta.sectionHandles;
+    // the atlas the release was cut for, read from the release itself
+    const atlas = (await openRegsStore(openMiniRelease())).meta.sectionHandles;
     expect([e instanceof RegsStoreError, (e as RegsStoreError).why, e.message])
       .toEqual([true, "digest", `regs store: built for atlas ${atlas}, the map is ${tiles} — refused`]);
   });
 
-  it("7. over the fixture: ready, the release's store, paired; re-rendering opens nothing again", async () => {
-    const loader = openRegsFixture();
+  /** The release as a phone holds it: without the region slices only the web fetches (`core-2`, `water-shared`, …). */
+  const phone = () => openMiniRelease({ manifest: (m) => ({ ...m,
+    files: Object.fromEntries(Object.entries(m.files).filter(([n]) => !/^(core|water)-/.test(n))) as typeof m.files }) });
+
+  it.each([
+    ["the web's release (cut by region): its small shared file", openMiniRelease, ["water-shared"]],
+    ["a phone's release: its water file", phone, ["water"]],
+  ] as const)("7. ready, the release's store, paired; re-rendering opens nothing again. %s", async (_name, open, opened) => {
+    const loader = open();
     const { result, rerender } = renderHook(() => useRegsStore(loader));
     await waitFor(() => expect(result.current.state).toBe("ready"), { timeout: 10_000 });
     const st = result.current.value!;
-    expect([st.meta.release, st.refused(), loader.opened()]).toEqual([loader.release, null, ["water"]]);
+    expect([st.meta.release, st.refused(), loader.opened()]).toEqual([loader.release, null, opened]);
     rerender();
     expect(result.current.value).toBe(st);
     // a second mount of the same loader shares the store
     const two = renderHook(() => useRegsStore(loader));
     await waitFor(() => expect(two.result.current.state).toBe("ready"));
     expect(two.result.current.value).toBe(st);
-    expect(loader.opened()).toEqual(["water"]);
+    expect(loader.opened()).toEqual(opened);
   });
 
   it("10. no loader (no release open): ready(null), nothing opened", async () => {
@@ -73,19 +84,19 @@ describe("useRegsStore", () => {
 });
 
 describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
-  it("by default the hooks ask T09 (T21): the Vedder's part, then its inputs on Jun 15 — the store's answer, not a guess", async () => {
-    const st = await fixtureStore();
-    const t = renderHook(() => useRegsTarget(st, "gnis:3062" as ItemId, null));
+  it("by default the hooks ask T09 (T21): Mock Creek's part, then its inputs on Jun 15 — the store's answer, not a guess", async () => {
+    const st = await miniStore();
+    const t = renderHook(() => useRegsTarget(st, "gnis:990002" as ItemId, null));
     await waitFor(() => expect(t.result.current.state).toBe("ready"));
-    expect(t.result.current.value).toEqual(VEDDER);
-    const r = renderHook(() => useRegulations(st, VEDDER, new Date(2026, 5, 15)));
+    expect(t.result.current.value).toEqual(MOCK);
+    const r = renderHook(() => useRegulations(st, MOCK, new Date(2026, 5, 15)));
     await waitFor(() => expect(r.result.current.state).toBe("ready"), { timeout: 10_000 });
     expect([r.result.current.value!.target, r.result.current.value!.day, r.result.current.value!.item?.name])
-      .toEqual([VEDDER, { month: 6, day: 15 }, "Vedder River"]);
+      .toEqual([MOCK, { month: 6, day: 15 }, "Mock Creek"]);
   });
 
   it("(T1060 item 3) a frame moved to another water never holds the water before's target, not even for one render", async () => {
-    const st = await fixtureStore();
+    const st = await miniStore();
     let arrive!: (t: RegsTarget) => void;
     const late = new Promise<RegsTarget>((res) => { arrive = res; });
     const targetFor = async (_s: RegsStore, item: string): Promise<RegsTarget> => (item === "gnis:1" ? { kind: "part", item, partIx: 0 } : late);
@@ -103,11 +114,11 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
   });
 
   it("(T1060 review) a target held from before is the SAME object on every render (T286: no new answer each render)", async () => {
-    const st = await fixtureStore();
-    const first = renderHook(() => useRegsTarget(st, "gnis:3062" as ItemId, null));
+    const st = await miniStore();
+    const first = renderHook(() => useRegsTarget(st, "gnis:990002" as ItemId, null));
     await waitFor(() => expect(first.result.current.state).toBe("ready"));
     const seen: ReturnType<typeof useRegsTarget>[] = [];
-    const again = renderHook(() => { const v = useRegsTarget(st, "gnis:3062" as ItemId, null); seen.push(v); return v; });
+    const again = renderHook(() => { const v = useRegsTarget(st, "gnis:990002" as ItemId, null); seen.push(v); return v; });
     again.rerender(); again.rerender(); again.rerender();
     expect(seen.length).toBeGreaterThan(2);
     expect(seen[0]!.state).toBe("ready");
@@ -115,22 +126,22 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
   });
 
   it("useRegsTarget hands the store, item and tapped section to targetFor; disabled without a store or item", async () => {
-    const st = await fixtureStore();
+    const st = await miniStore();
     const seen: unknown[] = [];
     const targetFor = async (s: RegsStore, item: string, section: number | null): Promise<RegsTarget> => {
       seen.push([s === st, item, section]);
       return { kind: "part", item, partIx: 0 };
     };
-    const { result } = renderHook(() => useRegsTarget(st, "gnis:3062" as ItemId, null, targetFor));
+    const { result } = renderHook(() => useRegsTarget(st, "gnis:990002" as ItemId, null, targetFor));
     await waitFor(() => expect(result.current.state).toBe("ready"));
-    expect([result.current.value, seen]).toEqual([VEDDER, [[true, "gnis:3062", null]]]);
-    const off = renderHook(() => useRegsTarget(null, "gnis:3062" as ItemId, null, targetFor));
+    expect([result.current.value, seen]).toEqual([MOCK, [[true, "gnis:990002", null]]]);
+    const off = renderHook(() => useRegsTarget(null, "gnis:990002" as ItemId, null, targetFor));
     await act(async () => { await Promise.resolve(); });
     expect([off.result.current.state, seen.length]).toEqual(["loading", 1]);
   });
 
   it("(T53) an unnamed reach (no item): the target is its tapped section, never a part; nothing without a section", async () => {
-    const st = await fixtureStore();
+    const st = await miniStore();
     const seen: unknown[] = [];
     const targetFor = async (_s: RegsStore, item: string, section: number | null): Promise<RegsTarget> => {
       seen.push([item, section]);
@@ -145,13 +156,13 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
   });
 
   it("7–8. asks for the Shell's day (local date, real weekday, its year); a new day is a new question; a stale answer never lands", async () => {
-    const st = await fixtureStore();
+    const st = await miniStore();
     const { asks, load, marker } = recorder();
     let mapDay: Date | null = new Date(2026, 5, 15);
-    const { result, rerender } = renderHook(() => useRegulations(st, VEDDER, mapDay, load));
+    const { result, rerender } = renderHook(() => useRegulations(st, MOCK, mapDay, load));
     await waitFor(() => expect(asks.length).toBe(1));
     expect(asks.map(({ target, day, weekday, year }) => ({ target, day, weekday, year })))
-      .toEqual([{ target: VEDDER, day: { month: 6, day: 15 }, weekday: "Monday", year: 2026 }]);
+      .toEqual([{ target: MOCK, day: { month: 6, day: 15 }, weekday: "Monday", year: 2026 }]);
 
     mapDay = new Date(2026, 4, 15);
     rerender();
@@ -169,7 +180,7 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
   });
 
   it("mapDay null is today, read at call time", async () => {
-    const st = await fixtureStore();
+    const st = await miniStore();
     const { asks, load } = recorder();
     renderHook(() => useRegulations(st, { kind: "section", handle: UNNAMED }, null, load));
     await waitFor(() => expect(asks.length).toBe(1));
@@ -182,8 +193,8 @@ describe("useRegsTarget / useRegulations (through the T09 seam)", () => {
 
   it("no store or no target: nothing asked", async () => {
     const { asks, load } = recorder();
-    const a = renderHook(() => useRegulations(null, VEDDER, null, load));
-    const st = await fixtureStore();
+    const a = renderHook(() => useRegulations(null, MOCK, null, load));
+    const st = await miniStore();
     const b = renderHook(() => useRegulations(st, null, null, load));
     await act(async () => { await Promise.resolve(); });
     expect([a.result.current.state, b.result.current.state, asks.length]).toEqual(["loading", "loading", 0]);

@@ -1,7 +1,8 @@
 /** P01: a spot is never lost silently. The store core over an in-memory file system, so every rule is proved once
  *  for both platforms. */
 import { describe, expect, it } from "vitest";
-import { openSpotsWith, SpotsCorrupt, type SpotsFs } from "./core";
+import { openSpotsWith, SpotsCorrupt, SpotsUnread, type SpotsFs } from "./core";
+import { setFailureSink } from "@app/core";
 import { serialised } from "./queue";
 import type { Spot } from "./model";
 
@@ -53,14 +54,62 @@ describe("the spots store core (P01)", () => {
     expect(ids(await store.list())).toEqual(["a"]);
   });
 
-  it("a crash between the write and the rename leaves the spot recoverable on the next load", async () => {
+  // MUTATION: read inside the parse's `try` -> the good file is set aside and the next open reads the older copy, one spot short
+  it.each(["s.json", "s.json.bak", "s.json.writing"])("(T1730) a failed read of %s sets nothing aside: said, nothing written, and the next read has every spot", async (file) => {
+    const fs = memFs({ [file]: JSON.stringify([spot("a"), spot("b")]), ...(file === "s.json" ? { "s.json.bak": JSON.stringify([spot("a")]) } : {}) });
+    const store = openSpotsWith(fs, "s.json"), before = [...fs.files.entries()], read = fs.read;
+    let fails = 2;
+    fs.read = (n) => { if (n === file && fails-- > 0) throw new Error("I/O error"); return read(n); };
+    const e = await store.put(spot("c")).catch((x: unknown) => x);
+    expect([e instanceof SpotsUnread, (e as Error).message, [...fs.files.entries()]])
+      .toEqual([true, "The saved spots could not be read. Nothing was overwritten.", before]);
+    fails = 1;                                          // one failed read, then a good one: nobody is told
+    expect(ids(await store.list())).toEqual(["a", "b"]);
+  });
+
+  // MUTATION: drop `notText` -> a file damaged so that it is no text fails every open and every save, for good
+  it("(T1730) a file whose bytes are no text is damaged, not unread: set aside once, and the next save works", async () => {
+    const fs = memFs({ "s.json": "bad bytes", "s.json.bak": JSON.stringify([spot("a")]) }), read = fs.read;
+    fs.read = (n) => { if (fs.files.get(n) === "bad bytes") throw new Error("not UTF-8"); return read(n); };
+    fs.notText = (n) => fs.files.get(n) === "bad bytes";
+    const store = openSpotsWith(fs, "s.json", () => 42);
+    await expect(store.list()).rejects.toBeInstanceOf(SpotsCorrupt);
+    expect(fs.files.get("s.json.corrupt-42")).toBe("bad bytes");
+    await store.put(spot("b"));
+    expect(ids(await store.list())).toEqual(["b", "a"]);
+  });
+
+  // MUTATION: let the failed move throw again -> the reader is told "not saved" of a spot that is saved
+  it("(T1700) the new list is written whole and the move after it fails: the save counts, the failure is reported, the next load finishes the move", async () => {
     const fs = memFs();
     const store = openSpotsWith(fs, "s.json");
     await store.put(spot("a"));
     fs.failRename = "s.json.writing";                    // the new list is written, never moved into place
-    await expect(store.put(spot("b"))).rejects.toThrow("crash");
+    const reported: unknown[] = [];
+    const stop = setFailureSink((e) => { reported.push(e); });
+    await store.put(spot("b"));
+    stop();
+    expect(reported.map((e) => (e as Error).message)).toEqual(["crash"]);
+    // still not movable: `.writing` is the only copy of "b", so the next save is refused, never written over it
+    // MUTATION: drop the refusal -> a torn write here would lose "b"
+    const kept = fs.files.get("s.json.writing");
+    await expect(store.put(spot("c"))).rejects.toThrow("the spots file could not be replaced");
+    expect(fs.files.get("s.json.writing")).toBe(kept);
     fs.failRename = undefined;
     expect(ids(await openSpotsWith(fs, "s.json").list())).toEqual(["b", "a"]);
+    expect([...fs.files.keys()].sort()).toEqual(["s.json", "s.json.bak"]);
+    expect(ids(JSON.parse(fs.files.get("s.json")!) as Spot[])).toEqual(["b", "a"]);
+  });
+
+  it("(T1700) a write that fails is still a save that failed: said, and the list is as it was", async () => {
+    const fs = memFs();
+    const store = openSpotsWith(fs, "s.json");
+    await store.put(spot("a"));
+    const { write } = fs;
+    fs.write = () => { throw new Error("disk full"); };
+    await expect(store.put(spot("b"))).rejects.toThrow("disk full");
+    fs.write = write;
+    expect(ids(await store.list())).toEqual(["a"]);
   });
 
   it("a torn .writing is dropped and the last good file is read", async () => {

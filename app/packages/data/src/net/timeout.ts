@@ -6,9 +6,9 @@
  * environment's (the line: shown, never reported, core `isEnvironment`). One helper for every small JSON read (salmon,
  * in-season, run timing, HYDAT day, weather, the manifest recovery); the release files have `fetchResilient`.
  */
-import { environmentError } from "@app/core";
+import { environmentError, reportFailure } from "@app/core";
 
-const FEED_READ_MS = 30_000;
+export const FEED_READ_MS = 30_000;
 
 export function timedFetch(f: typeof fetch, ms = FEED_READ_MS): typeof fetch {
   return (async (u: Parameters<typeof fetch>[0], i?: Parameters<typeof fetch>[1]) => {
@@ -27,4 +27,34 @@ export function timedFetch(f: typeof fetch, ms = FEED_READ_MS): typeof fetch {
     });
     return Promise.race([f(u, { ...i, signal: ctl.signal }), cutWith]);
   }) as typeof fetch;
+}
+
+/**
+ * (T1692) A BODY THAT CANNOT HANG: the whole of `res`, or the environment's failure `ms` from now. Behind `shareFetch` a
+ * request's signal stops at the headers, so `timedFetch` cannot cut a body that stalls; the reader's cancel reaches it.
+ */
+export async function bodyWithin(res: Response, ms = FEED_READ_MS): Promise<Uint8Array> {
+  const reader = res.body?.getReader?.();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cut = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => fail(environmentError(new Error(`timed out after ${Math.round(ms / 1000)} s`))), ms);
+  });
+  try {
+    if (!reader) return new Uint8Array(await Promise.race([res.arrayBuffer(), cut]));
+    const parts: Uint8Array[] = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), cut]);
+      if (done) break;
+      parts.push(value); got += value.length;
+    }
+    const all = new Uint8Array(got);
+    let at = 0;
+    for (const p of parts) { all.set(p, at); at += p.length; }
+    return all;
+  } catch (e) {
+    // a body that failed by itself answers the cancel with that same failure
+    reader?.cancel(e).catch((x: unknown) => { if (x !== e) reportFailure(x); });
+    throw e;
+  } finally { clearTimeout(timer); }
 }

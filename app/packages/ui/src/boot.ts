@@ -35,6 +35,9 @@ export const PROGRESS_MS = 200;
  */
 let regsFirst = false;
 export function setRegsFirstStart(on: boolean): void { regsFirst = on; }
+/** (T1980) The page holds a water's rules, on screen until the app takes over (the web's `#prerender`): `BootOptions.rulesOnPage`. Set as the one above. */
+let rulesOnPage = false;
+export function setRulesOnPage(on: boolean): void { rulesOnPage = on; }
 
 /**
  * (T304) THE REGION THIS START IS ABOUT (a water's own page, `cift:region`): the boot focuses the release on it before
@@ -164,6 +167,7 @@ export function useReleaseBoot(opts: BootOptions | null, attempt = 0, quiet = fa
     bootRelease({
       ...opts,
       ...(regsFirst ? { paintFirst: false } : {}),
+      ...(rulesOnPage ? { rulesOnPage } : {}),
       ...(startRegion ? { focus: startRegion } : {}),
       onStage: (st, rel) => {
         stage = st;

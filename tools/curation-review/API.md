@@ -35,7 +35,7 @@ copy). The per-file overrides they replaced are refused when set (`curated.RETIR
 | `CURATION_SYNC_INPUTS`, `CURATION_SYNC_CMD` | switch, and its command | off; `deploy/staging/sync-inputs.sh` | `run.sh` (1), tests |
 | `CURATION_WARM` | switch: load the caches at startup | off | `run.sh` (1) |
 | `PORT`, `CURATION_VITE_PORT`, `CURATION_API`, `CURATION_READY_WAIT` | the ports, the API address, the start-up wait | 8787, 5173, `http://127.0.0.1:$PORT`, 180 s | `run.sh`, the browser test |
-| `CURATION_APP_URL`, `CURATION_REPORTS_URL`, `CURATION_REPORTS_TOKEN` | the app's link, the reports worker, its token | `http://127.0.0.1:39218/`, staging, `app/workers/feeds/.run-token` | tests |
+| `CURATION_APP_URL` | the app's link | `http://127.0.0.1:39218/` | tests |
 
 ---
 
@@ -204,7 +204,9 @@ the command.
 ### POST /api/marks  (T97)
 Body `{scope: entry | rule, target, rule_id?, verdict?: verified | wrong | unsure | deferred,
 answers: {T, R, P, A: y | n | ?}, problem?, note, reviewer, pages?, seconds?, tributaries?,
-lake_split_later?}`. **T189:** `tributaries` `{"entry" | rule_id: include | exclude}` is the
+lake_split_later?, entry_before}`. **T1712:** `entry_before` is the `digest` `GET /api/entries/{id}` served: a
+mark on an entry that has changed since it was opened is refused (`422`); a checklist mark names its own
+`digest` instead. **T189:** `tributaries` `{"entry" | rule_id: include | exclude}` is the
 reviewer's call (a rule mark calls only its own rule); `lake_split_later` puts the target on the
 deferred lake-split list (`marks.lake_splits_later`; CLI
 `python -m pipeline.regs.review.tickets --lake-splits`). Both live in the mark — never a file edit.
@@ -212,7 +214,8 @@ deferred lake-split list (`marks.lake_splits_later`; CLI
 lake_inlet | lake_outlet | coord, split_id?, name?, item_id?, coord?: [lon, lat]}], items: [registry
 id], tributaries?: bool | null, area?}]` — the reviewer's proposed extent (`marks.ExtentFix`): `op` is
 the catalogue's own (`marks.OP_POINTS`: whole 0, upstream_of 1, downstream_of 1, between 2, within /
-rest / steelhead_waters 0), one fix per scope, a rule mark fixes only its rule, only on a wrong or
+rest / steelhead_waters 0), one fix per scope, never where it would drop something (`fix_refused` of `GET /api/entries/{id}`:
+several extents, or a limit a fix cannot say), a rule mark fixes only its rule, only on a wrong or
 unsure mark. In the ticket as `- **Extent fix:**` JSON (`parse_ticket` reads it back) for T185.
 Its reads: `GET /api/extent-fix/ops` (ops, point counts, the owner's words), `GET
 /api/splits/search?q=` (curated splits by id / label / water), `GET /api/items/search?q=&kind=`
@@ -544,7 +547,8 @@ Serves `data/bc.pmtiles`, honouring HTTP Range requests (the pmtiles protocol ne
 | GET | `/api/q154/tally` |  |
 | GET | `/api/ready` | THE READY SIGNAL: whether the backend has loaded what a first entry needs (`reuse.warm`), |
 | GET | `/api/regions` | Per region: how many entries, by status and by the reviewer's mark. One pass over the one |
-| GET | `/api/reports` | Every report since `since` (YYYY-MM-DD; default 90 days), newest first, each with the water it names and, |
+| GET | `/api/reports` | The reports of one `source` (production \| staging) since `since` (YYYY-MM-DD; default 180 days), newest first, |
+| GET | `/api/reports/crashes` | The crash kinds (defects) of one `source` (production \| staging), newest first; `counts` says how many of the |
 | GET | `/api/reports/section` | The tapped section of a report as map geometry — empty when the report's tiles are another vintage. |
 | GET | `/api/review/closed` | T325: the closed review domains (they feed nothing), each with its scopes — the app shows a "closed" notice. |
 | GET | `/api/review/ids` | ONLY THESE ENTRIES (T414): the ids file `path` names (the yearly diff's `--ids-out`, under the |

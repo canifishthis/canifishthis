@@ -324,6 +324,7 @@ def stamp(entries_dir: Optional[Path] = None, cache_dir: Optional[Path] = None, 
     changes = []
     for p in sorted(root.glob("region-*.json")):
         slug = p.stem.split("-", 1)[1]
+        was = curated_write.sha_of(p)
         doc = json.loads(p.read_text(encoding="utf-8"))
         moved = False
         for loc in doc.get("locations") or []:
@@ -347,7 +348,7 @@ def stamp(entries_dir: Optional[Path] = None, cache_dir: Optional[Path] = None, 
                 moved = True
         if moved and write:
             curated_write.write(p, json.dumps(doc, indent=2, ensure_ascii=False) + "\n",
-                                tool="dfo_salmon.side_streams stamp", source="cached DFO pages")
+                                tool="dfo_salmon.side_streams stamp", source="cached DFO pages", was=was)
     return changes
 
 

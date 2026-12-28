@@ -15,7 +15,8 @@
  *               tab, which is what the framing was made for.
  */
 import { useState } from "react";
-import { SPOTS_MENU, SPOT_FOLDER_WORDS, boxAround, type Bbox, type LatLon } from "@app/core";
+import { SPOTS_MENU, SPOT_FOLDER_WORDS, SPOT_PIN_WORDS, boxAround, type Bbox, type LatLon } from "@app/core";
+import type { RefreshNone } from "./spots";
 import { latestVisitId, needsRefresh, noVisitRowLines, spotLabel, spotRowLines, spotVisits, staleSpotsLine, visitSpot,
          type Folder, type Spot } from "@app/data/spots";
 import { folderRows, looseSpots, moveInChoices, spotsIn, type FolderRow, type MoveInChoice } from "./spotFolders";
@@ -98,6 +99,14 @@ export function folderPage(spots: readonly Spot[], folders: readonly Folder[], i
            confirm: { title: SPOT_FOLDER_WORDS.confirm.title(f.name), detail: SPOT_FOLDER_WORDS.confirm.detail(inside.length) } };
 }
 
+/** (T1838) The page of the spots a map mark stands for ("2 spots at this place"): one row each. */
+export interface PlacedSpotsVM { title: string; rows: SpotsMenuRow[] }
+/** Null when fewer than two of them are left (one was deleted or moved meanwhile): the list shows instead. */
+export function placedSpots(spots: readonly Spot[], ids: readonly string[] | null): PlacedSpotsVM | null {
+  const here = ids === null ? [] : spots.filter((s) => ids.includes(s.id));
+  return here.length < 2 ? null : { title: SPOT_PIN_WORDS.placeTitle(here.length), rows: here.map(spotMenuRow) };
+}
+
 /** One spot's row (the list's and a folder page's alike). */
 export function spotMenuRow(s: Spot): SpotsMenuRow {
   const title = spotLabel(s);
@@ -113,6 +122,8 @@ export function spotsMenu(spots: readonly Spot[], o: {
   error?: string | null; canAdd: boolean; canRefresh: boolean;
   /** (T1334) the folders there are ([] with a file and no folder); absent: no folders on this build */
   folders?: readonly Folder[];
+  /** (T1732) the last Refresh got nothing (`usePressedRefresh`) */
+  refreshNone?: RefreshNone | null;
 }): SpotsMenuVM {
   const error = o.error ?? null;
   const loose = o.folders ? looseSpots(spots, o.folders) : spots;
@@ -129,7 +140,8 @@ export function spotsMenu(spots: readonly Spot[], o: {
           newFolder: { label: SPOT_FOLDER_WORDS.newFolder, a11yLabel: SPOT_FOLDER_WORDS.newFolderLabel },
           looseHeading: loose.length > 0 ? SPOT_FOLDER_WORDS.looseHeading(loose.length) : null }
       : null,
-    stale: error === null && o.canRefresh && stale > 0 ? staleSpotsLine(stale) : null,
+    stale: error === null && o.canRefresh && stale > 0
+      ? [staleSpotsLine(stale), ...(o.refreshNone ? [SPOTS_MENU.refreshNone[o.refreshNone]] : [])].join(" ") : null,
     add: o.canAdd ? { label: SPOTS_MENU.add, a11yLabel: SPOTS_MENU.addLabel } : null,
   };
 }
@@ -174,8 +186,13 @@ export interface MapRail {
    * not move and nothing else changes; a later Show or pin tap selects again.
    */
   deselect(): void;
-  /** (T131) A group of spots no zoom parts was tapped: the Spots list (out of a water first, when on a water's map). */
-  listSpots(): void;
+  /** (T131) A group of spots no zoom parts was tapped: the Spots tab (out of a water first, when on a water's map), (T1838) on a page of
+   *  those spots alone: they may be in a folder, and another folder may be the one last open. */
+  listSpots(ids: readonly string[]): void;
+  /** (T1838) the spots that tap named, while the Spots tab has not been left since; null: the list */
+  placed: readonly string[] | null;
+  /** (T1838) back from their page to the Spots list */
+  leavePlaced(): void;
   /**
    * The map's own marker: the provisional pin, else where Show sent the map — unless the spots are drawn
    * (`spotsShown`), when the selected spot's pin already marks it.
@@ -216,6 +233,8 @@ export function useMapRail(go: (a: RouteAction) => void, route: Route | null = n
    */
   const [opened, setOpened] = useState<{ id: string; for: string } | null>(null);
   const [flights, setFlights] = useState(0);
+  /** (T1838) the spots at one place whose page the Spots tab shows; a spot opened from it comes back to it, another tab forgets it */
+  const [placed, setPlaced] = useState<readonly string[] | null>(null);
   // the route moved: forget, during this render (React's "state from the previous render"), and draw nothing stale —
   // but a Show made for where the route went (the Map tab) is what that move was for
   const place = route === null ? "" : railPlace(route);
@@ -226,6 +245,8 @@ export function useMapRail(go: (a: RouteAction) => void, route: Route | null = n
     setMadeAt(place);
     setDrop(null);
     if (!keepFly) setFly(null);
+    const spotsTab = (p: string) => p.startsWith("spots|");
+    if (placed !== null && spotsTab(madeAt) && !spotsTab(place)) setPlaced(null);
     // the pin's spot open, or back on its map: kept; anywhere else, forgotten
     const spotOpen = route === null || route.mode === "gauge" ? null : route.spot ?? null;
     if (opened !== null && place !== opened.for && spotOpen !== opened.id) setOpened(null);
@@ -263,10 +284,13 @@ export function useMapRail(go: (a: RouteAction) => void, route: Route | null = n
       setOpened(null);
       setFly((f) => (f === null || f.spot === null ? f : { ...f, spot: null }));
     },
-    listSpots: () => {
+    listSpots: (ids) => {
+      setPlaced(ids);
       if (route?.mode === "water") go({ type: "close" });
       go({ type: "tab", tab: "spots" });
     },
+    placed,
+    leavePlaced: () => setPlaced(null),
     marker: (spotsShown) => (moved ? null : drop) ?? (flying && !spotsShown ? flying.at : null),
   };
 }

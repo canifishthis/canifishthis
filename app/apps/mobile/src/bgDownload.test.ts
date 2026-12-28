@@ -46,4 +46,19 @@ describe("bgDownload binding (T722)", () => {
     expect(m.excludeFromBackup).toHaveBeenCalledWith("file:///doc/release/");
     expect(await b.backgroundDownloads!.sha256("file:///x")).toBe("ab");
   });
+
+  it("(T1765) iOS: the connection's cost, now and on each change; null from a module without it", async () => {
+    const remove = vi.fn();
+    let say = (_: { costsData: boolean }) => {};
+    mod.current = { ...base(), costsData: () => true,
+                    addListener: (event: string, on: typeof say) => { expect(event).toBe("networkCost"); say = on; return { remove }; } };
+    const { networkCost } = await load();
+    const heard: boolean[] = [];
+    const off = networkCost!.watch((c) => heard.push(c));
+    say({ costsData: false });
+    off();
+    expect([networkCost!.costsData(), heard, remove.mock.calls.length]).toEqual([true, [false], 1]);
+    mod.current = base();
+    expect((await load()).networkCost).toBeNull();
+  });
 });

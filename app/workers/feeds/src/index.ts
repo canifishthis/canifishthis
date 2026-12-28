@@ -1,4 +1,4 @@
-// T225: the feeds Worker — gauges (pipeline/gauges/feed/publish.py), DFO salmon (pipeline/regs/dfo_salmon/live.py) and
+// T225: the feeds Worker — gauges (src/gauges/), DFO salmon (pipeline/regs/dfo_salmon/live.py) and
 // the provincial in-season changes (archive/pipeline/recurring/in_season) in TypeScript. STAGING ONLY for now: runs on
 // wrangler.toml's [triggers] (owner 2026-10-28), or by hand through `POST /run/gauges|dfo|inseason` with
 // `Authorization: Bearer <RUN_TOKEN>` (a wrangler secret). Network: src/health.ts (retries, timeouts, breaker, measures).
@@ -38,9 +38,10 @@ import { READING_MAX_AGE_HOURS } from "../../../packages/core/src/gauge-policy.g
 import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./mapguard";
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
-import { checkSynopsis } from "./synopsis";
+import { checkSynopsis, weekOf } from "./synopsis";
+import { runStocking, STOCKING_STATUS_KEY, type StockingStatus } from "./stocking";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
-import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
+import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, realDay, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
 
 /** (T739) PushEnv: the APNs secrets (APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID; src/push.ts; iPhone only, no FCM) */
 export interface Env extends ReportEnv, DispatchEnv, PushEnv {
@@ -70,6 +71,8 @@ export interface Env extends ReportEnv, DispatchEnv, PushEnv {
   BACKUP?: DstBucket;
   /** (T487) the site whose gauge pages the share cards are for: its /gauge/stations.json names them (var) */
   SITE_ORIGIN?: string;
+  /** (T200) "on": the daily read of GoFishBC's stocking list. Anything else: no read at all. The OWNER turns it on (var) */
+  STOCKING_LIVE?: string;
   /** the deployed version ([version_metadata] in wrangler.toml): every job's reuse key carries it (`rev`, io.ts) */
   CF_VERSION_METADATA?: { id: string };
 }
@@ -150,6 +153,8 @@ export function gaugeEvents(maintenance: any[], at: string): FeedEvent[] {
  * the event becomes "did not finish", keyed by the day, so the owner is told once a day while it lasts.
  */
 export function hydatUnfinished(e: FeedEvent, dis: Dispatch, at: string): void {
+  // (T1699) a start GitHub refused: told again each week it lasts, never once and then silence
+  if (!unfinished(dis) && dis.state === "failed") e.key = `${e.key}:refused:${weekOf(new Date(at))}`;
   if (!unfinished(dis) || dis.state === "no-token") return;
   const d = e.data as Record<string, unknown>;
   const n = dis.starts ?? 1;
@@ -177,9 +182,12 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
       title: n.text.split("\n")[0]!.split(";")[0]!.slice(0, 200), // (T1518) the first line: a site line quotes on the next
       // (T366, live.py) a rule-row change on a known place is the DIGEST (`urgent: false`); every other DFO notice urgent
       urgent: n.urgent !== false,
+      ...((n.data as { kind?: string } | undefined)?.kind === "site" ? { need: "fyi" as const } : {}), // (T1518) not a fishing rule
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
       // item 4) nor a place that left the page. (T549 item 9) the command reads DFO's page on the Mac first, then queues
       text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ||
+        n.key.startsWith("dfo-notice-") || // (T1645) its text says what to do
+        n.key.startsWith("dfo-unread:") || // (T1691) its text says what to do
         n.key.startsWith("dfo-site:") ? n.text : // (T1518) a site notice: nothing to review
         `${n.text}\n\n` +
         (m ? `First: ${QUEUE_ACTION(m[1]!)}\n` : "") +
@@ -226,6 +234,10 @@ export function sourceDownEvents(job: Job, names: string[], st: Awaited<ReturnTy
         `Last 24 h: ${w.last24h.ok} ok / ${w.last24h.fail} failed (${fmtErrors(w.last24h.errors)}); last ok ${w.lastOk ?? "never"}.\n` +
         `Last error: ${w.lastError ? `${w.lastError.cls} — ${w.lastError.detail}` : "?"}\n\nStatus: /status on the feeds worker.`,
       at,
+      // (T1699) the feed's name and its first failed run, so an outage that is over says for how long, and that it ended
+      data: { job, from: "working", to: `source ${n} down`, detail: `${n} answered nothing usable on 3 runs in a row (${w.lastError?.cls ?? "error"}); the rest of the feed still updates and its last good data is kept (marked stale). ` +
+        `Last 24 h: ${w.last24h.ok} ok, ${w.last24h.fail} failed (${fmtErrors(w.last24h.errors)}); last ok ${w.lastOk ?? "never"}.` + (w.lastError ? ` Last error: ${w.lastError.detail}` : ""),
+              ...(w.failingSince ? { since: w.failingSince } : {}) },
     };
   });
 }
@@ -254,9 +266,9 @@ export async function noDataStations(
       out.add(st);
       health.forgive("eccc-hourly", "http_404", HOURLY(st));
       events.push({
-        key: `nodata:${st}:${first}`, kind: "roster", at,
+        key: `nodata:${st}:${first}`, kind: "roster", need: "fyi", at,
         title: `Gauge ${st}: ECCC lists it but has published no data for ${NODATA_DAYS}+ days`,
-        text: `${st} is on ECCC's real-time station list, but its hourly CSV has answered 404 since ${first}. It is no longer counted as a failure; it comes back by itself when a file appears.\nIf it stays dark, refresh the roster (realtime: false), then sync it: deploy/staging/sync-inputs.sh or Actions → "feeds — sync curated inputs → R2 private/" (what: roster).`,
+        text: `${st} is on ECCC's real-time station list, but its hourly CSV has answered 404 since ${first}. It is no longer counted as a failure; it comes back by itself when a file appears.\nNothing you must do. To take it off the roster if it stays dark: refresh the roster (realtime: false), then sync it: deploy/staging/sync-inputs.sh or Actions → "feeds — sync curated inputs → R2 private/" (what: roster).`,
       });
     }
   }
@@ -300,6 +312,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   const stepErrors: string[] = [];
   const logErr = (s: string) => { logs.push(s); stepErrors.push(s); console.error(JSON.stringify({ job, stepError: s })); };
   let saveInSeason: (() => Promise<void>) | undefined;
+  let saveDfo: (() => Promise<void>) | undefined;
   const t0 = Date.now(); // Workers' clock advances only across I/O: this is wall time, not CPU (CPU: tail / observability)
   const started = new Date();
   const at = started.toISOString();
@@ -400,8 +413,12 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       // share of the asked stations the feed is degraded (T513: 162 frozen CSVs counted as successes and nothing said so)
       if (s.oldReadings > GAUGE_DEGRADED_SHARE * s.asked)
         held.push({ where: "readings", why: `${s.oldReadings} of ${s.asked} stations' last reading is older than ${READING_MAX_AGE_HOURS} h: not ranked` });
+      // (T1836) an impossible number is out of the feed; the owner hears of it once for each gauge and day
+      for (const { station, numbers } of s.refused ?? []) events.push(...refusedNumberEvents(station, numbers, at));
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
-      if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last index ${s.listShrunk.was}: not believed, the roster's realtime stations asked` });
+      if (s.seriesFailed?.length)
+        held.push({ where: "forecast series", why: `${s.seriesFailed.length} not read (${s.seriesFailed.slice(0, 5).join(", ")}${s.seriesFailed.length > 5 ? ", ..." : ""}): no forecast there until a later run reads them` });
+      if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last good list ${s.listShrunk.was}: not believed, the roster's realtime stations asked. If the list stays this short it is believed from ${s.listShrunk.until.slice(0, 16)}Z, and the gauges it leaves out go from the app` });
       if (s.answered === 0 && !turn) throw new Error(`no station answered (asked ${s.asked}); index.json ${s.indexKept ? "kept (last good)" : "rewritten"}`);
       if (s.rankDrop) throw new Error(`${s.rankDrop.lost} of ${s.rankDrop.had} stations ranked last run lost their rank with a current reading (clim.json broken or for another roster); index.json kept (last good)`);
     } else if (job === "dfo") {
@@ -409,15 +426,24 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       let prevIndex: unknown = null;
       try { prevIndex = await readStored(meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m), "index.json"); }
       catch (e) { logErr(`push: the last DFO index was not read (${String((e as Error)?.message ?? e)}); this run counts as changed`); }
+      const dfoFeed = meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m);
       const s = await runDfo({
         fetch: fetch_,
-        feed: meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m),
+        feed: dfoFeed,
         priv: meteredStore(r2Store(env.BUCKET, "private/feeds/dfo/"), m),
         regions: opts.regions ?? null,
         notifyUrl: null,
         meter: m,
         log,
+        holdState: true,      // (T1691) saved below, once the outbox has its notices; a dry run saves none of it
+      }).catch(async (e) => {
+        // (T1691) the index may be out though a later write failed: the phones are told of what was published
+        const now = await readStored(dfoFeed, "index.json")
+          .catch((r) => logErr(`push: the published DFO index was not read (${String((r as Error)?.message ?? r)}); no wake this run`));
+        if (prevIndex && now && dfoAnswersChanged(prevIndex, now)) counts = { answersChanged: 1 };
+        throw e;
       });
+      saveDfo = s.saveState;
       // (T905) `failures` is the run's own bookkeeping (priv state.json, out of the published index): read with it
       const regions = regionsWithState(s.index, s.state);
       held = dfoHeld(regions);
@@ -431,7 +457,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
           if (cls) health.part(`region ${slug}`, cls, health.sources[src]?.last?.detail ?? cls);
           else if (health.sources[src]) {
             // every attempt answered 200 but no body passed validation
-            health.demote(src, "parse", "page failed validation on every attempt", url);
+            health.demote(src, "parse", "the page did not arrive whole or failed validation on every attempt", url);
             health.part(`region ${slug}`, "parse", "page failed validation");
           }
         } else if (r.held && health.sources[src]?.ok) {
@@ -464,6 +490,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       counts = {
         rows: s.rows, sections: s.sections, pageChanged: s.changed ? 1 : 0,
         unmatched: s.feed?.unmatched ?? 0, new: s.feed?.new ?? 0, changed: s.feed?.changed ?? 0, removed: s.feed?.removed ?? 0,
+        moved: s.feed?.moved ? 1 : 0, linked: s.feed?.linked ? 1 : 0,
       };
       summary = { ...counts, first: s.first, diff: s.diff };
       events.push(...s.events);
@@ -496,7 +523,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   const wallMs = Date.now() - t0;
   // (T558 item 2) the gauge run (the most frequent) also watches the daily jobs
   if (job === "gauges") {
-    try { events.push(...await lateJobEvents(env.BUCKET, started, at)); } catch (e) { logErr(`daily jobs: not checked (${String((e as Error)?.message ?? e)})`); }
+    try { events.push(...await lateJobEvents(env.BUCKET, started, at, env.STOCKING_LIVE === "on")); } catch (e) { logErr(`daily jobs: not checked (${String((e as Error)?.message ?? e)})`); }
     // (T609 W1) a day whose report / new-error-kind total was reached
     try { events.push(...await capEvents(env.BUCKET, started, at)); } catch (e) { logErr(`report caps: not checked (${String((e as Error)?.message ?? e)})`); }
   }
@@ -533,6 +560,10 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   // (T558) the in-season snapshot moves on only once its diff is in the outbox: otherwise the next run computes it again
   if (saveInSeason && queued) {
     try { await saveInSeason(); } catch (e) { logErr(`in-season: snapshot not saved (${String((e as Error)?.message ?? e)}); the same diff is told again next run`); }
+  }
+  // (T1691) as the in-season snapshot: the DFO pages count as compared only once their notices are in the outbox
+  if (saveDfo && queued) {
+    try { await saveDfo(); } catch (e) { logErr(`dfo: state not saved (${String((e as Error)?.message ?? e)}); the same changes are found again next run`); }
   }
   if (st) {
     // an alert counts as announced only once the outbox has it (sent, or queued and retried)
@@ -627,6 +658,19 @@ export async function dfoRetry(env: Env): Promise<Record<string, unknown>> {
   return { ran: true, regions: due.regions ?? "all", ok: r.ok, wallMs: r.wallMs, summary: r.summary, ...(r.error ? { error: r.error.split("\n")[0] } : {}) };
 }
 
+/** (T1836, Dawson 2026-12-24) What the owner is told of a gauge's impossible numbers: once for each gauge and day, nothing to do. */
+export function refusedNumberEvents(station: string, numbers: readonly [string, "level" | "discharge", number][], at: string): FeedEvent[] {
+  const byDay = new Map<string, (readonly [string, "level" | "discharge", number])[]>();
+  for (const n of numbers) { const d = n[0].slice(0, 10); (byDay.get(d) ?? byDay.set(d, []).get(d)!).push(n); }
+  return [...byDay].map(([day, ns]): FeedEvent => {
+    const [t, q, v] = ns[0]!;
+    return { key: `gauge-number:${station}:${day}`, kind: "health", need: "fyi", at,
+             title: `Gauge ${station} sent a number that cannot be real`,
+             text: `Gauge ${station} sent a ${q === "level" ? "water level" : "flow"} of ${v} ${q === "level" ? "m" : "m³/s"} on ${day} at ${t.slice(11, 16)}`
+               + `${ns.length > 1 ? `, and ${ns.length - 1} more like it that day` : ""}. The app does not use it: the chart has a gap there.` };
+  });
+}
+
 /** what a DFO run left held: whole regions (page / structure), regions whose fetch failed (T851: every one, stale or
  *  not — a failure inside the stale line is still shown on /status and keeps the feed `degraded`), single places */
 export function dfoHeld(regions: Record<string, any>): Held[] {
@@ -686,16 +730,19 @@ export const DAILY_JOB_LATE_MS = 36 * 3600_000;
  * min) reads each daily job's last result; one older than DAILY_JOB_LATE_MS is one urgent health message. A job that
  * has never run (a new deployment) says nothing here; the status page shows "never".
  */
-export async function lateJobEvents(bucket: R2BucketLike, now: Date, at: string): Promise<FeedEvent[]> {
+export async function lateJobEvents(bucket: R2BucketLike, now: Date, at: string, stockingLive = false): Promise<FeedEvent[]> {
   const out: FeedEvent[] = [];
-  for (const [name, key, retry] of [["backup", BACKUP_STATUS_KEY, "/run/backup"], ["report purge", RETENTION_STATUS_KEY, "/run/purge-reports"]] as const) {
+  for (const [name, key, retry, cron] of [["backup", BACKUP_STATUS_KEY, "/run/backup", 'cron "25 9 * * *", 09:25 UTC'],
+                                          ["report purge", RETENTION_STATUS_KEY, "/run/purge-reports", 'cron "25 9 * * *", 09:25 UTC'],
+                                          ["stocking list", STOCKING_STATUS_KEY, "/run/stocking", 'cron "30 15 * * *", 15:30 UTC']] as const) {
+    if (key === STOCKING_STATUS_KEY && !stockingLive) continue;   // (T200) switched off: it does not run on purpose
     const j = await readStored<{ at?: string }>(r2Store(bucket, ""), key);
     const last = Date.parse(j?.at ?? "");
     if (!j || !Number.isFinite(last) || now.getTime() - last <= DAILY_JOB_LATE_MS) continue;
     out.push({
       key: `late:${name}:${j.at}`, kind: "health", urgent: true, at,
       title: `The daily ${name} has not run since ${j.at}`,
-      text: `The daily ${name} (cron "25 9 * * *", 09:25 UTC) last ran ${j.at}, more than ${DAILY_JOB_LATE_MS / 3600_000} h ago: its cron has stopped or every run fails before it records.\n\n` +
+      text: `The daily ${name} (${cron}) last ran ${j.at}, more than ${DAILY_JOB_LATE_MS / 3600_000} h ago: its cron has stopped or every run fails before it records.\n\n` +
         `Look: wrangler tail on the feeds worker; run it by hand: POST ${retry} (Bearer RUN_TOKEN).`,
     });
   }
@@ -761,7 +808,7 @@ async function mapGuard(env: Env, now = new Date()) {
 /** (T178) where the last monthly model score is kept (GET /status shows it) */
 export const SKILL_STATUS_KEY = "private/feeds/skill.json";
 
-/** (T178) the monthly model score: CLEVER vs COFFEE on the archive month that just closed (src/gauges/score.ts). It
+/** (T178) the monthly model score, on the 12th: last month's runs against the river, added to the months before (src/gauges/score.ts). It
  *  REPORTS — status + one digest line; applying new weights stays a reviewed change (owner 2026-11-04). */
 async function skill(env: Env, now = new Date(), month?: string): Promise<{ ok: boolean; error?: string; report?: SkillReport }> {
   const m = newMeter();
@@ -782,7 +829,7 @@ async function skill(env: Env, now = new Date(), month?: string): Promise<{ ok: 
       { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
   } catch (e) { console.error(JSON.stringify({ job: "skill", statusError: String(e) })); }
   const ev: FeedEvent = report
-    ? { key: `skill:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "no change"}`, text: skillText(report) }
+    ? { key: `skill-added:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "nothing to do"}`, text: skillText(report), ...(report.differs ? {} : { need: "fyi" as const }) }
     : { key: `skill-failed:${at.slice(0, 7)}`, kind: "skill", at, title: "The monthly forecast model score failed", text: `${error}\n\nRetry: POST /run/skill on the feeds worker (Bearer RUN_TOKEN).` };
   const told = await tell("skill", env, now, [ev]);
   console.log(JSON.stringify({ job: "skill", ok: !!report, month: report?.month, runs: report?.runs, cases: report?.cases, meter: m, told }));
@@ -842,13 +889,38 @@ async function synopsisCheck(env: Env, now = new Date()): Promise<{ ok: boolean;
   return error ? { ok: false, error, told } : { ok: true, events: evs.map((e) => e.key), told };
 }
 
+/** (T200) the daily stocking read (src/stocking.ts): the feed, the owner's messages, and a wake when a lake has new fish. Off unless STOCKING_LIVE is "on". */
+async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolean; whole?: boolean } = {}): Promise<
+  { ok: boolean; off?: true; events?: string[]; told?: { failed: number; error?: string }; push?: unknown; errors?: string[] } & Partial<StockingStatus>> {
+  if (env.STOCKING_LIVE !== "on") {
+    console.log(JSON.stringify({ job: "stocking", ok: true, off: true }));
+    return { ok: true, off: true };
+  }
+  const errors: string[] = [], logErr = (s: string) => { console.error(JSON.stringify({ job: "stocking", error: s })); errors.push(s); };
+  let statusLost = false;
+  const r = await runStocking((u, i) => fetch(u, i), r2Store(env.BUCKET, ""), now, opts);
+  try {   // the next run reads it: what was served last, and since when the job is stopped
+    await env.BUCKET.put(STOCKING_STATUS_KEY, JSON.stringify(r.status), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
+  } catch (e) { statusLost = true; logErr(`the status was not written: ${String((e as Error)?.message ?? e)}`); }
+  const told = await tell("stocking", env, now, r.events);
+  let push: unknown = null;
+  if (r.wake) {
+    const w = await wakePhones(env, (u, i) => fetch(u, i), now, "stocking", null, logErr);
+    push = w.push;
+  }
+  const out = { ...r.status, ok: r.status.ok && !statusLost, events: r.events.map((e) => e.key), told, push, ...(errors.length ? { errors } : {}) };
+  (out.ok ? console.log : console.error)(JSON.stringify({ job: "stocking", ...out }));
+  return out;
+}
+
 /** (T431) which job a cron string starts: its minute field names it (wrangler.toml [triggers]; test/scheduled.test.ts). */
-export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" | "synopsis" {
+export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" | "synopsis" | "stocking" {
   if (cron.startsWith("25 ")) return "backup";   // + the report purge
   if (cron.startsWith("50 ")) return "dfo-retry"; // (T851) hourly: a failed DFO run's regions again, only when one is due
   if (cron.startsWith("55 ")) return "skill";
   if (cron.startsWith("40 ")) return "runtiming";
   if (cron.startsWith("10 ")) return "synopsis"; // (T1166) daily: the weekly synopsis check's result read, this week's started
+  if (cron.startsWith("30 ")) return "stocking"; // (T200) daily: GoFishBC's stocking list, when STOCKING_LIVE is "on"
   if (cron.startsWith("20 ")) return "mapguard"; // (T1386) hourly: the month's Mapbox phone users counted, the marks told
   return cron.startsWith("15 ") ? "dfo" : cron.startsWith("45 ") ? "inseason" : "gauges";
 }
@@ -911,7 +983,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (url.pathname === "/crashes" && req.method === "GET") {
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
       const since = url.searchParams.get("since") ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return new Response("since must be YYYY-MM-DD", { status: 400 });
+      if (!realDay(since)) return new Response("since must be a real day, YYYY-MM-DD", { status: 400 });
       // (T595) the defects unless `?class=all` / `?class=network,expected`; `counts` says what the default left out
       const classes = parseClasses(url.searchParams.get("class"));
       if (!classes) return new Response("class must be all, or a list of defect, network, expected", { status: 400 });
@@ -920,7 +992,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (url.pathname === "/reports" && req.method === "GET") {
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
       const since = url.searchParams.get("since") ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return new Response("since must be YYYY-MM-DD", { status: 400 });
+      if (!realDay(since)) return new Response("since must be a real day, YYYY-MM-DD", { status: 400 });
       // (T609 W10) `truncated` / `skipped`: a cut or partly unreadable list says so
       return Response.json(await listReportsCounted(env.BUCKET, since, new Date(), 500, url.searchParams.get("test") === "1"), { headers: { "Cache-Control": "no-store" } });
     }
@@ -1012,6 +1084,12 @@ async function route(req: Request, env: Env): Promise<Response> {
       const r = await synopsisCheck(env);
       return Response.json(r, { status: r.ok ? 200 : 500 });
     }
+    if (url.pathname === "/run/stocking" && req.method === "POST") {
+      // (T200) the stocking list by hand; ?accept=1 takes a list the job stopped at, ?whole=1 reads every year
+      if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
+      const r = await stockingCheck(env, new Date(), { accept: url.searchParams.get("accept") === "1", whole: url.searchParams.get("whole") === "1" });
+      return Response.json(r, { status: r.ok ? 200 : 502 });
+    }
     if (url.pathname === "/run/forget-report" && req.method === "POST") {
       // (T559) a report deleted on request (privacy page: "within 30 days"): the live object and every backup copy
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
@@ -1050,13 +1128,14 @@ export default {
     setDeployId(env.CF_VERSION_METADATA?.id);
     // cron strings are in wrangler.toml [triggers]: the minute field names the job
     //   "15 …" DFO, "45 …" in-season, "25 …" the daily backup (T246) + report purge (T271), "55 …" the monthly model
-    //   score (T178), "40 …" the weekly run-timing source check (T412), "10 …" the daily synopsis look (T1166), anything
-    //   else the gauges
+    //   score (T178), "40 …" the weekly run-timing source check (T412), "10 …" the daily synopsis look (T1166),
+    //   "30 …" the daily stocking list (T200), anything else the gauges
     const job = cronJob(ev.cron);
     if (job === "backup") { ctx.waitUntil(Promise.allSettled([backup(env), purge(env)])); return; }
     if (job === "skill") { ctx.waitUntil(skill(env)); return; }
     if (job === "runtiming") { ctx.waitUntil(runTimingCheck(env)); return; }
     if (job === "synopsis") { ctx.waitUntil(synopsisCheck(env)); return; }
+    if (job === "stocking") { ctx.waitUntil(stockingCheck(env)); return; }
     if (job === "mapguard") { ctx.waitUntil(mapGuard(env)); return; }
     if (job === "dfo-retry") {
       ctx.waitUntil(dfoRetry(env).then((r) => console.log(JSON.stringify({ job: "dfo-retry", ...r })),

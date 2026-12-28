@@ -558,7 +558,7 @@ def test_cut_braids_applies_the_sweep_judged_on_the_uncut_graph(tmp_path):
     applied: list = []
     split_graph_at(g, geoms, pts, applied=applied)
     b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), graph=g, geoms=geoms, fid_index=None,
-                        applied_splits=applied, braid_sweep=res, braid_swept=pts, tick=lambda label: None)
+                        applied_splits=applied, missed_splits=[], braid_sweep=res, braid_swept=pts, tick=lambda label: None)
     AB.cut_braids(b)
     lo, hi = _pieces(g, "B")
     assert _host_sides_of(g, lo.node_id, 1000) == {"lo"} and _host_sides_of(g, hi.node_id, 1000) == {"hi"}
