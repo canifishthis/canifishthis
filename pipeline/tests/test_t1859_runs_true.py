@@ -359,6 +359,60 @@ def test_the_streams_own_area_does_not_reach_over_another_runs_lake(monkeypatch)
     assert got[103] == {("psf:7", "spawning")}
 
 
+def test_what_the_streams_own_area_leaves_goes_to_the_lake_below_it(monkeypatch):
+    a = _river_through_a_lake()
+    got, _ = _bound(monkeypatch, a, [_psf(7, "River"), _psf(8, "Lake")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {101, 102}, 8: {600}})
+    assert got[103] == {("psf:8", "spawning")}
+
+
+def test_the_areas_own_pieces_and_other_fish_ask_no_lake(monkeypatch):
+    a = _river_through_a_lake()
+    # the top piece is a trickle inside the area: the lake below it takes nothing from the area
+    a.order[103] = 1
+    seen = [_dfo(1, "SCOTCH CREEK", INFLOWS[1], label="summer")]
+    got, _ = _bound(monkeypatch, a, [_psf(7, "River"), _psf(8, "Lake-Late")], seen, {7: {101, 102, 103}, 8: {600}})
+    assert ("psf:7", "spawning") in got[103]
+    # coho do not care whose sockeye use the lake
+    got, _ = _bound(monkeypatch, a, [_psf(7, "River", "Coho"), _psf(8, "Lake")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1], "Coho")],
+                    {7: {101, 102}, 8: {600}})
+    assert got[103] == {("psf:7", "spawning")}
+
+
+def test_the_areas_own_reach_comes_before_a_lake_further_down(monkeypatch):
+    """The top piece runs into its own area first, and only then into the other run's lake."""
+    a = _lake_with_creeks()
+    a.sids.append(103)
+    for of, v in ((a.wsc, INFLOWS[1]), (a.blk, "I1"), (a.m0, 9_000), (a.m1, 10_000), (a.order, 5), (a.length_m, 1_000), (a.down, [102]),
+                  (a.point, (0.0, 0.0)), (a.names, frozenset({"scotch creek"}))):
+        of[103] = v
+    seen = [_dfo(1, "SCOTCH CREEK", INFLOWS[1], label="summer")]
+    got, _ = _bound(monkeypatch, a, [_psf(7, "River"), _psf(8, "Lake-Late")], seen, {7: {101, 102}, 8: {LAKE, 10}})
+    assert got[103] == {("psf:7", "spawning")}
+
+
+def test_two_runs_that_share_a_lake_both_spawn_where_both_only_passed(monkeypatch):
+    a = _lake_with_creeks()
+    a.names[102] = frozenset({"other name"})
+    got, _ = _bound(monkeypatch, a, [_psf(7, "One"), _psf(8, "Two")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])],
+                    {7: {LAKE, 10, 102}, 8: {LAKE, 10, 102}})
+    assert got[101] == {("psf:7", "spawning"), ("psf:8", "spawning")}
+
+
+def test_a_piece_that_comes_to_no_lake_goes_with_its_stream(monkeypatch):
+    """The Kimsquit below its lake, and a side channel of Scotch Creek that leads nowhere."""
+    a = _lake_with_creeks()
+    a.sids.append(104)
+    for of, v in ((a.wsc, INFLOWS[1]), (a.blk, "side"), (a.m0, 0), (a.m1, 300), (a.order, 5), (a.length_m, 300), (a.point, (0.0, 0.0)),
+                  (a.names, frozenset({"scotch creek"}))):
+        of[104] = v
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Shuswap")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {LAKE, 10}})
+    assert got[104] == got[102] == {("psf:7", "spawning")}
+    # the river below the lake: the run only passed it, and DFO counts it there
+    a.names[10] = frozenset({"kimsquit river"})
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Kimsquit")], [_dfo(1, "KIMSQUIT RIVER", OUT)], {7: {LAKE, 101, 102}})
+    assert got[10] == {("psf:7", "passage")}, "no surveyed piece comes down to the lake: it stays a passage"
+
+
 def test_a_run_that_spawns_in_part_of_a_stream_goes_on_passing_the_rest(monkeypatch):
     """Only a run that passes the WHOLE stream becomes a spawning one there: the area says where the others spawn."""
     a = _lake_with_creeks()

@@ -304,7 +304,8 @@ def runs_dfo_saw(records: Mapping[int, Set[int]], runs: Sequence[TimedRun], cu: 
        under stream order 3 is no spawning place by itself (`spawns`), but there DFO found the fish.
     2. SOCKEYE, THE LAKE AREA IT COMES TO. PSF draws a lake's sockeye as the lake and its shore; the rivers they spawn in lie
        outside (Scotch Creek, the Eagle, the Washwash). The first such area on the way down is theirs, asked
-       piece by piece: a stream's code goes on above a lake, and the Widgeon's sockeye are not the upper Pitt's. Also where
+       piece by piece: a stream's code goes on above a lake, and the Widgeon's sockeye are not the upper Pitt's. A piece
+       that comes to none takes the stream's. Also where
        the run was only passing down the whole stream (the Washwash: two pieces at its top lie in the area)."""
     psf = [ix for ix, r in enumerate(runs) if r.source == "psf"]
     lakes = {ix: spawn[ix] for ix in psf if runs[ix].species == "Sockeye" and spawn.get(ix, set()) & a.lake}
@@ -329,21 +330,24 @@ def runs_dfo_saw(records: Mapping[int, Set[int]], runs: Sequence[TimedRun], cu: 
             if need and sum(size[s] for s in secs & cu.get(runs[ix].cuid, set())) > sum(size.values()) / 2:
                 home[ix][rec] = {s for s in need if s in cu[runs[ix].cuid] or not above_anothers_lake(s, ix)}
     out: Dict[int, Set[int]] = defaultdict(set)
-    at_home: Set[int] = set()
+    at_home: Dict[int, Set[int]] = defaultdict(set)                                 # record -> the pieces that took a run by 1
     for ix, by_rec in sorted(home.items()):
         stays = kept(ix, spawn.get(ix, set()).union(*by_rec.values()))
         for rec, secs in by_rec.items():
-            if secs <= stays:
+            if secs and secs <= stays:
                 out[ix] |= secs
-                at_home.add(rec)
+                at_home[rec] |= secs
     for rec, secs in sorted(records.items()):                                       # 2
-        if runs[rec].species == "Sockeye" and rec not in at_home:
-            below = {s: lake_runs_below({s}, lakes, a) & set(same[rec]) for s in secs}
-            need = {ix: bare(rec, () if secs & spawn[ix] else {ix}) for ix in set().union(*below.values())}
-            for s, found in below.items():
-                for ix in found:
-                    if s in need[ix]:
-                        out[ix].add(s)
+        if runs[rec].species != "Sockeye":
+            continue
+        whole = lake_runs_below(secs, lakes, a)
+        # a piece that comes to no lake area (below the lake, or a side channel that leads nowhere) goes with its stream
+        below = {s: (lake_runs_below({s}, lakes, a) or whole) & set(same[rec]) for s in secs - at_home[rec]}
+        found = set().union(*below.values())
+        need = bare(rec, {ix for ix in found if not secs & spawn[ix]})
+        for s in below:
+            for ix in below[s] if s in need else ():
+                out[ix].add(s)
     return {ix: secs for ix, secs in out.items() if secs}
 
 
