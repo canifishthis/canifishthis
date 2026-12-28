@@ -312,11 +312,36 @@ def test_an_owner_carry_is_for_one_mark_only(tmp_path):
                         applied=P.applied_keys([m], src, carries=[carry]))["status"] == "stale"
 
 
+def test_an_owner_carry_that_lists_its_cuts_ends_when_one_moves(tmp_path):
+    """T1606: his answer moved the CUT under a place (the Kasiks signs). The binding print names the cut, never where it
+    stands, so the entry lists it: the same cut moved again is a new question."""
+    at = {"op": "downstream_of", "splits": ["test_creek__signs"], "item_id": "gnis:1"}
+    ent, typed, src = _place_world(tmp_path, items=["gnis:1"], extent={"op": "whole"})
+    m = _place_mark(D.prints_of(PLACE, ent, typed))
+    ent, typed, src = _place_world(tmp_path, items=["gnis:1"], extent=at)
+    carry = _carry_of(m, ent, typed, cuts={"test_creek__signs": {"type": "point", "coord": [-129.5, 54.3]}})
+
+    def status(coord):
+        src.splits_path.write_text(json.dumps({"waterbodies": [{"splits": [
+            {"id": "test_creek__signs", "anchor": {"type": "point", "coord": coord, "_name": "a note"}}]}]}))
+        fresh = P.Sources(entries_dir=ent, dfo_dir=ent, splits_path=src.splits_path, build=src.build)
+        return M.status(m, D.prints_of(PLACE, ent, typed), applied=P.applied_keys([m], fresh, carries=[carry]))["status"]
+
+    assert status([-129.5, 54.3]) == "verified"
+    assert status([-129.6, 54.3]) == "stale"
+
+
 def test_the_curated_owner_carries_are_whole():
     """Every listed carry names its mark, the decision (ticket, item, commit) and the owner's words (refused if not)."""
     from pipeline.regs.review import owner_carry as OC
     rows = OC.load(Path(under_test.curated().review.owner_carries))
     assert rows and all({"ticket", "item", "commit"} <= set(r["decision"]) for r in rows)
+    # T1606: an entry of 2026-12-28 on is for a cut his answer moved, so it lists every cut its place is bound by
+    places = D.locations(Path(under_test.curated().dfo_salmon.places))
+    for r in (r for r in rows if r["date"] >= "2026-12-28"):
+        named = {i for e in places[r["target"]][1]["binding"]["extents"]
+                 for x in (e, e.get("bounds") or {}) for i in x.get("splits") or []}
+        assert named and named == set(r["cuts"]), r["target"]
 
 
 # ------------------------------------------------------------------ historic groups, auto-approve

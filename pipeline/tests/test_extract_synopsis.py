@@ -468,3 +468,36 @@ def test_heber_river_tight_last_line_is_its_own_line(parser, pdf):
 def test_unnumbered_pages_have_no_printed_number(pdf):
     from pipeline.regs.extraction.extract_synopsis import printed_page_number
     assert printed_page_number(pdf.pages[44]) is None      # the centre gloss (PDF 45)
+
+
+class _Drawn:
+    """a page whose picture is these colours, top to bottom: [(points high, colour)]"""
+    def __init__(self, bands):
+        from PIL import Image
+        scale = 150 / 72
+        self.width, self.height = 40, sum(h for h, _ in bands)
+        self.original = Image.new("RGB", (int(self.width * scale), int(self.height * scale) + 1))
+        y = 0.0
+        for h, colour in bands:
+            self.original.paste(colour, (0, round(y * scale), self.original.width, round((y + h) * scale)))
+            y += h
+
+    def to_image(self, resolution):
+        assert resolution == 150
+        return self
+
+
+WHITE, BLUE, GREY = (255, 255, 255), (185, 230, 250), (164, 164, 164)
+
+
+@pytest.mark.parametrize("bands, rows", [
+    ([(20, WHITE), (20, BLUE)], [20, 20]),
+    ([(20, WHITE), (20, BLUE), (1, GREY), (1, WHITE)], [20, 22]),       # the edge of a letter over the last row (page 24)
+    ([(20, WHITE), (20, BLUE), (0.5, GREY)], [20, 20, 0.5]),            # inside the row's reading margin (page 56)
+    ([(20, WHITE), (20, BLUE), (9, WHITE)], [20, 20, 9]),               # one line of print is a row
+], ids=["plain", "letter-edge", "margin", "one-line-row"])
+def test_the_tables_last_row_is_not_cut_by_a_letters_edge(parser, bands, rows):
+    page = _Drawn(bands)
+    got = parser.get_color_sections(page, 0, 0, page.height)
+    assert [s["y1"] - s["y0"] for s in got] == pytest.approx(rows, abs=0.5)
+    assert got[-1]["y1"] == page.height

@@ -891,6 +891,9 @@ class FishingSynopsisParser:
 
         return text, symbols, mu_list
 
+    #: the book's rule text is 7 pt high: a last piece under this holds no line of it
+    MIN_LAST_ROW_PT = 6.0
+
     def get_color_sections(self, page, x0, top, bottom):
         img = page.to_image(resolution=150).original
         scale = img.width / float(page.width)
@@ -906,6 +909,13 @@ class FishingSynopsisParser:
             if color != last_color:
                 sections.append({"y0": start_y, "y1": py / scale, "color": last_color})
                 start_y, last_color = py / scale, color
+        # (T1606) The table's foot: page 24 prints "TABLE LEGEND" over its last row, and the grey edge of a letter read as a new
+        # row colour on a Mac (the row lost its last line, "1-Mar 31"). Pieces there too thin for one line of print go back to
+        # the row above; within the row's own 1 pt reading margin nothing is lost, and they stay.
+        whole = [s for s in sections if bottom - s["y1"] >= self.MIN_LAST_ROW_PT]
+        if len(whole) < len(sections) and bottom - sections[len(whole)]["y1"] > 1.0:
+            start_y, last_color = sections[len(whole)]["y0"], sections[len(whole)]["color"]
+            sections = whole
         sections.append(
             {"y0": start_y, "y1": bottom, "color": last_color or (255, 255, 255)}
         )
