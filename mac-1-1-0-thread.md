@@ -30,3 +30,11 @@ The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done 
   Puntledge fly only +0.8 km (closed already); Chilko Class II licence +3,594 km above Chilko Lake. Alouette Lake's creeks were already closed all year (r1).
   The scratch corpus lacked 14 lakes that only the new map has, and both runs stopped at the DFO salmon places for that kind of reason, after the rule and licence
   tables were written: the DFO places are NOT compared.
+
+## 2026-12-28, 01:50 MST: ALL JOINED, TESTS READ, THE BUILD IS NOT STARTED: the Mac had no power (battery 5 %)
+- `data/1-1-0` = backup `claude/project-thread-g7wpiy` = **6badebac7**: Creston (4 commits) and the upper creeks (4) joined on Dawson's words (12-28 05:30Z). Main (66011235e) had nothing to merge.
+- Step 4: T1647 with data 4 pass; fast-fail all but its vitest step; Python no-data tier all pass; app suite 94 red of 14,585:
+  3 T800 (T1885's words; Dawson said yes to start with these red), 1 tide gauges, 90 regs/reads/store.release: goldens cut from r-b533cb47afd5, LATEST is r-82fc4a03690c.
+  With RELEASE_DIR at r-b533cb47afd5 those three files pass, 274 of 274. All 94 must be green in step 7 (re-cut: app/tools/regs-recut/sync.mjs).
+- `test-full.sh` (strict, --with-data) was run by mistake and stopped at chunk 41 of 121: about 290 red with the old bundle, not all traced. They are step 7's to clear.
+- NEXT, once on power: step 5 from its first line (check main again, the two clim lines, then the build line). Nothing of step 5 has run.
