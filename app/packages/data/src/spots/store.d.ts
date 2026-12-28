@@ -64,6 +64,8 @@ export declare function openZoomButtonsStore(): { read(): string | null; write(t
 export declare function openThemeStore(): { read(): string | null; write(text: string): void };
 /** (T1458) The "Units" choice ("metric" | "imperial"; an older "feet" is imperial), as whole text. */
 export declare function openUnitsStore(): { read(): string | null; write(text: string): void };
+/** (T2039) The unfinished spot (`@app/ui` `spotDraft`), as whole text; empty: none. */
+export declare function openSpotDraftStore(): { read(): string | null; write(text: string): void };
 /** (T1584) Which one-time clear of Mapbox's map cache ran on this phone, as whole text. */
 export declare function openMapCacheStore(): { read(): string | null; write(text: string): void };
 /** (T1584 step 2) Whether the one sweep of satellite pictures left by removed areas ran on this phone, as whole text. */

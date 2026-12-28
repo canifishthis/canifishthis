@@ -463,7 +463,7 @@ export default function App() {
                theme={name} themeName={name}
                onTheme={chooseTheme} tiles={data.tiles}
                status={data.status} pairing={data.pairing}
-               spots={spotsApp.spots}
+               spots={spotsApp.spots} spotsReady={spotsApp.spotsReady}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
                initialRoute={place.route ?? start?.route} onRoute={links.onRoute} onPlaceNote={links.showPlaceNote} ask={links.ask} onLinkNotice={links.sayLinkNotice}
