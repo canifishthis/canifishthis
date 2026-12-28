@@ -408,14 +408,14 @@ NOT_LANDED_OK: dict[str, dict] = {
     "tidal|tidal:354151091|": {"date": "2026-11-09", "why": "T359: does a confirmed DEM point become a cut? (owner)"},
     "tidal|tidal:360848786|": {"date": "2026-11-09", "why": "T359: does a confirmed DEM point become a cut? (owner)"},
     # OVERTAKEN BY A LATER ANSWER (owner 2026-12-28: "Yes we do not need those marks new ones override old like that
-    # because it was a new decision."). Each mark is his own of October or November; he then answered the same place
-    # on the findings page (T1800 / T1806) and the curated files hold that newer answer, built by hand, so the extent
+    # because it was a new decision."). The marks are of October and November (the Skeena's was saved by Claude over his own,
+    # with the same end point); he then answered the same place on the findings page (T1800 / T1806) and the curated files hold that newer answer, built by hand, so the extent
     # or the point the mark saw is gone and landing it would undo the newer one. A row goes when the place is ticked
     # again in the review app.
     "tidal|tidal:354155007|": {
         "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Nitinat's tide line up to the upper end of Sturgeon Pool; the mark is the head of the lake"},
     "dfo|5b:atnarko-river:downstream-of-the-fishing-boundary|": {
-        "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Atnarko's sign near the lodge up to the bridge; the mark has the old point"},
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Atnarko's sign near the lodge up to 50 m below the bridge; the mark has the old point"},
     "dfo|6:kasiks-river:downstream-of-fishing-boundary-sig|": {
         "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Kasiks signs; the mark has the old point (foot of the canyon falls)"},
     "dfo|6:kasiks-river:upstream-of-fishing-boundary-signs|": {
@@ -427,7 +427,7 @@ NOT_LANDED_OK: dict[str, dict] = {
     "dfo|6:skeena-river:upstream-of-cnr-bridge-at-terrace|": {
         "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Skeena's upper end to the Babine's mouth; the mark ends at gauge 08EB005"},
     "dfo|2:stave-river:in-that-portion-of-the-stave-river|": {
-        "date": "2026-12-28", "why": "T1800, RULINGS E49: his later answer on the Stave's spawning channels; the mark names the earlier set of waters"},
+        "date": "2026-12-28", "why": "T1800, RULINGS E49: his 12-23 answer on the Stave's spawning channels; the mark names the earlier set of waters"},
 }
 
 
