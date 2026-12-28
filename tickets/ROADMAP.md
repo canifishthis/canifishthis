@@ -76,6 +76,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-26, bug hunt round 114: T2061 a late translation never covers the new rule or price.
 - Added 2026-12-26, bug hunt round 115: T2062 on a phone held sideways a river picked in search is drawn beside the list.
 - Added 2026-12-26, bug hunt round 116: T2063 Back in search stops a lake that is still being looked up.
+- Added 2026-12-28, the last confirmed bugs: T2080 a gauge's share picture, T2081 a copied page keeps the day, the access line and the limits.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)
