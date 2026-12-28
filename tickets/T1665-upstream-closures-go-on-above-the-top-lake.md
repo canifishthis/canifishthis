@@ -42,8 +42,12 @@ Owner 2026-12-28, on the creeks that feed Cowichan Lake: "i think yes to this we
 ## Built (2026-12-28)
 - `reach.build.AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE`: a rule whose extents are all `whole` or `upstream_of` climbs. Policy 63.
 - Test: `test_t1665_upper_creeks.py`, the two curated rows on made-up rivers.
-- Read in the rows, not in the data: the Alouette row also prints an all-year "No Fishing" upstream of the signs near the park's
-  southern boundary (`alouette_river.r1`). It climbs too, so the creeks above Alouette Lake close all year, not only May 1 to June 30.
+- The book's rows only. Two DFO places print an upper end but are stored as `upstream_of` (Stamp River up to the Great Central Lake
+  Dam; Morice River below Morice Lake), so a DFO stretch still stops at the lake.
+- For the count: the Alouette also prints an all-year "No Fishing" upstream of the signs near the park (`alouette_river.r1`). Say
+  whether the creeks above Alouette Lake are closed all year by it, before and after, or only May 1 to June 30.
+- Read from the rows, other rivers that may move: Bulkley, Zymoetz, Hunlen, Quatse, Gold, Toquart, Sustut, Dean (closures);
+  Puntledge, Stamp, Pine (gear or bait); Chilko and Zymoetz (licence).
 
 ## The count (Mac; the atlas there is now is enough)
 Twice on the same atlas, so that only this change shows: once with the switch set to False, once as it is.

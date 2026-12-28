@@ -21,7 +21,7 @@ The RULINGS T4, T14, T18 amendments (T1053; all-year part proposed) and T19 (T11
    and never covers the lake, except a pond the registry holds as a piece of a stream (an oxbow, a slough lake, an
    unnamed widening): it is the stream. Bowman Slough takes Williston Lake's Zone A rule with its streams.
 5. **A whole-water ✱ rule climbs through its head lake** (RULINGS T18): Eagle Creek's "No Fishing" reaches Dick Creek
-   above Dick Lake. A stretch rule and a licensing record stop at the lake; a DFO place climbs (T19: its river's own place first).
+   above Dick Lake. "Upstream of X" in the book climbs too (T1665); a stretch that ends at a lake stops there; a DFO place climbs (T19: its river's own place first).
 6. **A lake's tributaries are EVERY inflow, through every lake above** (RULINGS T19): its own line's river too, even
    with a row of its own: Chehalis Lake's "No Fishing" binds the Chehalis above it. A stretch "A from x to y" never takes
    A above x; inlet rows = the walk. **A lake row's printed exception also stops the rows of the lakes below it** (owner

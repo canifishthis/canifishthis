@@ -239,8 +239,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     RULINGS T19); only a printed exception keeps water out (a carve-out, the rule's words; a lake row's carve-out
     also stops every walk through that lake, `build.A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`). A rule
     bound to its WHOLE water climbs through the lake that water flows out of
-    (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, RULINGS T18); a stretch rule stops at the lake at its top
-    (a stream is not a tributary of itself), as does a licensing record; a DFO place walks as the rows do.
+    (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`, RULINGS T18); so does a book row's stretch that runs to
+    the river's top ("upstream of X", T1665). A stretch that ends at a lake stops there (a stream is not a tributary of itself); a DFO place walks as the rows do.
 16. **The review app and the builder share one implementation.** `entry_reaches` calls `pipeline.atlas.reach.classify`
     (pinned by `test_review_reaches.py`). Never give the review app its own resolver: it is where a human signs off,
     so divergence stays invisible until an angler hits it.

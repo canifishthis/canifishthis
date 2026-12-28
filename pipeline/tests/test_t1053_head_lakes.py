@@ -146,6 +146,8 @@ def test_mutation_the_policy_switch_restores_the_stop(eagle, monkeypatch):
     ({"extents": []}, False),
     # a DFO place: since T1177 one tributary logic (DFO prints no meaning of its own for "tributaries")
     ({"extents": [{"op": "whole"}], reach_build.JOINING_WATER_STAYS_OUT_KEY: True}, True),
+    # (T1665) but not a DFO stretch: "... upstream to the Great Central Lake Dam" is stored as `upstream_of`
+    ({"extents": [{"op": "upstream_of", "splits": ["x"]}], reach_build.JOINING_WATER_STAYS_OUT_KEY: True}, False),
 ])
 def test_only_a_rule_that_runs_to_its_waters_top_climbs(rule, climbs):
     assert reach_build.climbs_head_lakes(rule) is climbs
