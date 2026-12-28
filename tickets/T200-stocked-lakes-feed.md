@@ -4,7 +4,7 @@ Status: OPEN, being built for 1.1.0 (owner 2026-12-24).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | match file, Facts part, lake names and the map (look C) are built (words are proposals); alerts and the worker's daily read are built, the read is off (`STOCKING_LIVE`) until the owner turns it on |
+| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | match file, Facts part, lake names and the map (look C) are built (words are proposals); alerts and the worker's daily read are built, the read (`STOCKING_LIVE`) is on for staging, off in production until the owner turns it on |
 
 Release: this release
 Affects: data, both apps
@@ -68,6 +68,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-28 — Turn on the daily stocking read on staging, so that the release candidate shows stocked lakes? → "We wanted stocked lakes in rc"
+  (2026-12-28). On in staging's `wrangler.toml`; production stays off until the owner says so.
 - [x] 2026-12-25 — "Call a stocked trout of 700 g "Catchable size", also when GoFishBC says "Yearling"?" (big ones of 700 to 820 g at Prospect, Langford
   and Cottonwood; every other yearling weighs 113 g or less) → "Yes, go by weight from 150 g" (card, 2026-12-25). Built: core `BIG_GRAMS`.
 - [x] 2026-12-24 — The look of the Stocked map. First pictures → "For stocked lakes I'm not sure could we also get fresh eyes on it". A new helper built
