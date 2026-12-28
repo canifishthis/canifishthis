@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { PNG } from "pngjs";
 import { changeShort, CONDITIONS_WORDS, figure as coreFigure, localStamp, standing, standingLong, type SourceChange } from "../../../packages/core/src/index";
-import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards, scaleOf, valueFaces, weekRuns,
+import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, rangeOf, runCards, scaleOf, valueFaces, weekRuns,
          type CardBucket, type CardStation } from "../src/gauges/card/card";
 import { FACES, FONT_SHA256 } from "../src/gauges/card/glyphs.generated";
 import { bandFor, percentileOf } from "../src/gauges/publish";
@@ -286,6 +286,24 @@ describe("drawCard", () => {
   it("(T2051) each line of the scale has its own number, and they are short", () => {
     const said = ([[0.003, 0.004], [2.001, 2.009], [0.6, 0.61], [0.0005, 0.0006], [1.5, 2.5], [12_000, 25_000], [0.000004, 0.000008]] as const).map(([a, b]) => scaleOf(a, b, 3).map(([, w]) => w).join(" "));
     expect(said).toEqual(["0.003 0.0035 0.004", "2.0025 2.005 2.0075", "0.6 0.605 0.61", "0.0005 0.0006", "1.5 2 2.5", "15000 20000 25000", "0.000005 0.0000075"]);
+  });
+  // MUTATION: the old metre each way for a flow -> "-0.5 0 0.5"; the floor at 0 taken away -> a line below 0
+  it("(T2080) a flow's scale never goes below 0 and stays close to a flow that did not change", () => {
+    const said = (vals: number[], p: "discharge" | "level") => scaleOf(...rangeOf(vals, p), 3).map(([, w]) => w).join(" ");
+    expect([[0, 0], [0.02, 0.02], [0.5, 0.5], [500, 500], [0, 0.002, 0.03]].map((v) => said(v, "discharge")))
+      .toEqual(["0 0.05 0.1", "0.018 0.02 0.022", "0.45 0.5 0.55", "450 500 550", "0 0.02"]);
+    expect(rangeOf([0, 0], "discharge")[0]).toBe(0);
+    // a level may stand below its own zero, and so may the flow of a river that the tide turns
+    expect([said([0.2, 0.2], "level"), said([-3, 4], "discharge")]).toEqual(["0 1", "-2.5 0 2.5"]);
+  });
+  // MUTATION: `fit` in place of `wrap` -> "The live feed has no reading for this…"
+  it("(T2080) a gauge with no reading says its whole sentence", async () => {
+    const drawn: string[] = [];
+    const spy = vi.spyOn(raster, "text").mockImplementation(async (_cv, face, s) => { drawn.push(s); return measure(face, s); });
+    await drawCard(cardModel("08XX001", "No Feed Creek", null, NOW));
+    spy.mockRestore();
+    const from = drawn.indexOf("No current reading");
+    expect(drawn.slice(from + 1, drawn.indexOf("No readings in the last 7 days")).join(" ")).toBe("The live feed has no reading for this gauge");
   });
   // MUTATION: the sentence back on two lines -> "less water than on almost every…"
   it("(T2051) the sentence is whole and clear of the scale and of the forecast at the foot, under a name of one line or two", async () => {
