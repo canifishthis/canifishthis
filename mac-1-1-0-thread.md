@@ -19,5 +19,14 @@ The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done 
 ## 2026-12-27, about 21:25 MST: ON HOLD, four data fixes join first (Dawson picked "wait for all"; his yes to the build stands on that)
 - [x] Hall Road Pond (T200, #1453): 0562e98c9, f41ff1fd6, ebcd5d2f0 cherry-picked; `data/1-1-0` = backup = 4bb762237. 47 tests, `mini_release --check`, `check_curated --waters` (0 errors) pass.
   After the build: `.venv/bin/python -m pipeline.stocking.matches --check --release`; search "Hall Road Pond" must open Children's Fishing Pond. #1453 stays unqueued until the build's PR merges.
-- [ ] T1628 Shannon Lake. [ ] T1665 upper creeks above a head lake (reach run and count on the Mac; Dawson reads the list). [ ] T1656 Creston edge (Dawson sees the pictures).
+- [x] T1628 Shannon Lake joined: `data/1-1-0` = backup = b3d7d4942 (8 tests, `mini_release --check`, `check_curated` pass). [ ] T1665 upper creeks above a head lake (reach run and count on the Mac; Dawson reads the list). [ ] T1656 Creston edge (Dawson sees the pictures).
 - Then: step 5's check against main again, step 4 (full tests), the build.
+
+## 2026-12-27, about 22:40 MST: Creston and the upper creeks measured on trial copies, NOTHING JOINED
+- **T1656 Creston: the trial build (small box) stops at the area-cut gate, G1 on 356515219:0** (159 m creek, 46 m inside at its lake end; the floor closes all of it).
+  Its fix is with the bug-fix thread and Dawson. Rule km: Goat River 24.0 to 0.15, Corn Creek 26.3 to 2.9, all creeks 294 to 86. Pictures are in the project thread.
+- **T1665 upper creeks, reach step on the live atlas, switch off against on: 5 rules and 1 licence gain water, none lose any.** Cowichan r4 closure all year +1,239 km
+  (every creek above Cowichan Lake); Stamp bait ban +821 km above Great Central Lake; Alouette r2 and North Alouette r1 (May 1 to June 30) +15 km above Jacobs Lake;
+  Puntledge fly only +0.8 km (closed already); Chilko Class II licence +3,594 km above Chilko Lake. Alouette Lake's creeks were already closed all year (r1).
+  The scratch corpus lacked 14 lakes that only the new map has, and both runs stopped at the DFO salmon places for that kind of reason, after the rule and licence
+  tables were written: the DFO places are NOT compared.
