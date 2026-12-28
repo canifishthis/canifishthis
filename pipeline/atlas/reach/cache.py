@@ -298,8 +298,9 @@ from __future__ import annotations
 #:     rule binding changed. Built in the cloud: the binding diff on the live atlas is not yet read. On top of 61.
 #: 63: (T1665, owner 2026-12-22, "Yes, closed too") a stretch that runs to the top of its river (`upstream_of`) climbs
 #:     the lake there as a whole water does (`build.AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE`): the Cowichan's
-#:     tributaries closure reaches the creeks above Cowichan Lake, the Alouette's those above Alouette Lake. The words
-#:     are general, so every "upstream of X, including tributaries" row of the book moves with them, licences too. Built in the
-#:     cloud: the binding diff on the live atlas is not yet read. On top of 62.
+#:     tributaries closure reaches the creeks above Cowichan Lake, the Alouette's and North Alouette's those above
+#:     Jacobs Lake (the creeks above Alouette Lake were in the Alouette's closures before). The words
+#:     are general, so every "upstream of X, including tributaries" row of the book moves with them, licences too. Counted on
+#:     the live atlas (Mac, 2026-12-28): five rules and one licence gain water, none loses any (the ticket). On top of 62.
 POLICY_VERSION = "63"
 

@@ -1,10 +1,10 @@
 # T1665 — A closure of a river's upper creeks goes on above the lake at its top
 
-Status: IN PROGRESS — built 2026-12-28, waits for the count on the Mac.
+Status: IN PROGRESS — built and counted 2026-12-28, waits for the owner to see what moves.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1665 | A closure of a river's upper creeks goes on above the lake at its top | IN PROGRESS | fix(T1665) | the count on the Mac (below), the owner's look if more than the two rows move, the data build |
+| T1665 | A closure of a river's upper creeks goes on above the lake at its top | IN PROGRESS | fix(T1665) | the owner's look at what moves (below), the data build |
 
 Release: this release
 Affects: data
@@ -16,8 +16,8 @@ Pulled into the next release's one data build on 2026-12-22 by the coordinating 
 ## Why
 | row | book | the app stops at the lake, so these read open |
 |---|---|---|
-| Cowichan River, Region 1, p.15 | "No Fishing in tributaries upstream of and including Holt Creek" | the creeks that feed Cowichan Lake: 25 named, 193 km, all year |
-| Alouette and North Alouette, Region 2, p.22 and p.25 | "No Fishing upstream of 216th Street (Fifth Ave), May 1-June 30", row marked "Incl. Tribs" | Jacobs, Mayfly and Gwendoline creeks, 15 km |
+| Cowichan River, Region 1, p.15 | "No Fishing in tributaries upstream of and including Holt Creek" | the creeks that feed Cowichan Lake, all year: 1,239 km (counted; the first note said 193 km, 25 named) |
+| Alouette and North Alouette, Region 2, p.22 and p.25 | "No Fishing upstream of 216th Street (Fifth Ave), May 1-June 30", row marked "Incl. Tribs" | the creeks above Jacobs Lake: Jacobs, Mayfly and Gwendoline, 15 km. Not those above Alouette Lake: both Alouette closures held them already |
 
 ## Cause
 `reach.build.climbs_head_lakes` lets a rule climb the lake at the top only when it covers the whole water. A stretch rule never climbs
@@ -44,12 +44,20 @@ Owner 2026-12-28, on the creeks that feed Cowichan Lake: "i think yes to this we
 - Test: `test_t1665_upper_creeks.py`, the two curated rows on made-up rivers.
 - The book's rows only. Two DFO places print an upper end but are stored as `upstream_of` (Stamp River up to the Great Central Lake
   Dam; Morice River below Morice Lake), so a DFO stretch still stops at the lake.
-- For the count: the Alouette also prints an all-year "No Fishing" upstream of the signs near the park (`alouette_river.r1`). Say
-  whether the creeks above Alouette Lake are closed all year by it, before and after, or only May 1 to June 30.
-- Read from the rows, other rivers that may move: Bulkley, Zymoetz, Hunlen, Quatse, Gold, Toquart, Sustut, Dean (closures);
-  Puntledge, Stamp, Pine (gear or bait); Chilko and Zymoetz (licence).
 
-## The count (Mac; the atlas there is now is enough)
+## Counted (Mac, 2026-12-28, on the live atlas): five rules and one licence gain water, none loses any
+| row | gains |
+|---|---|
+| `cowichan_river.r4`, closed all year | 1,238.9 km: all 1,232 stream pieces above Cowichan Lake |
+| `stamp_river.r3`, bait ban | 820.6 km above Great Central Lake |
+| the Chilko River's classified licence | 3,593.9 km: all 2,985 streams above Chilko Lake |
+| `alouette_river.r2` and `north_alouette_river.r1`, closed May 1 to June 30 | 15.0 km each, above Jacobs Lake |
+| `puntledge_river.r6` | 0.8 km, closed all year before too (`r5`) |
+
+- No move: Bulkley, Zymoetz, Hunlen, Quatse, Gold, Toquart, Sustut, Dean, Pine.
+- Not compared: 14 lakes the live atlas lacks, and DFO's places (the run stops at a Stave River place, switch on or off).
+
+## How it was counted
 Twice on the same atlas, so that only this change shows: once with the switch set to False, once as it is.
 `python -m pipeline.atlas.reach.cli --build data/generated/atlas/full --out <folder>`, then
 `python -m pipeline.atlas.reach.binding_diff <off> <on> --json <file>`. List each rule and licence that gained water: its row, km,

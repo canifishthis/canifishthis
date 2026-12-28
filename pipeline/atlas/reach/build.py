@@ -1420,7 +1420,7 @@ HEAD_LAKE = "head_lake"
 #: 2026-12-28, "i think yes to this we should do it too"): A STRETCH THAT RUNS TO THE TOP OF ITS RIVER CLIMBS THE LAKE
 #: THERE. "No Fishing in tributaries upstream of and including Holt Creek" (Cowichan River) stopped at the outlet of
 #: Cowichan Lake and left the creeks that feed the lake open; the Alouette's "upstream of 216th Street" stopped at
-#: Alouette Lake. An `upstream_of` extent has no upper end of its own, so it climbs as a `whole` one does. A stretch with
+#: Jacobs Lake, on the North Alouette. An `upstream_of` extent has no upper end of its own, so it climbs as a `whole` one does. A stretch with
 #: an upper end ("downstream of Y Lake", "between X and Y Lake") still ends there. The lake itself is walked, never
 #: covered (T1), and every guard above it stands. THE BOOK'S ROWS ONLY: he was asked about them, and DFO's places print
 #: an upper end that is stored as `upstream_of` ("... upstream to the Great Central Lake Dam", "signs near the outlet of
