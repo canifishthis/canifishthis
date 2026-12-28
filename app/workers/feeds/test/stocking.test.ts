@@ -217,7 +217,9 @@ describe("a list that is not whole or looks broken changes nothing", () => {
   it.each([
     ["rows missing", (p: any, y: number) => (y === 2026 ? { ...p, total: p.total + 1 } : p), "GoFishBC's list of 2026, page 2: the pages stop at 3 of 4 rows"],
     ["the same row twice", (p: any, y: number) => (y === 2026 ? { ...p, rows: [p.rows[0], p.rows[1], p.rows[0]] } : p), "GoFishBC's list of 2026: 3 rows, 2 of them different, but it says 3"],
-    ["not complete", (p: any) => ({ ...p, incomplete: 1 }), "GoFishBC's list of 2026, page 1: GoFishBC says its list is not complete (1)"],
+    ["not complete", (p: any) => ({ ...p, incomplete: 1 }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, 1 in incomplete rows total; 2027: 0 rows, 1 in incomplete rows total"],
+    ["an empty list for `incomplete`: not known to mean whole", (p: any) => ({ ...p, incomplete: [] }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, [] in incomplete rows total; 2027: 0 rows, [] in "],
+    ["not complete, and rows missing", (p: any) => ({ ...p, total: p.total + 1, incomplete: [] }), "GoFishBC's list of 2026, page 2: the pages stop at 3 of 4 rows"],
     ["another shape", () => ({ data: [] }), "GoFishBC's list of 2026, page 1: not the list the worker knows (no rows or no total)"],
     ["a row in another shape", (p: any, y: number) => (y === 2026 ? { ...p, rows: p.rows.map(({ waterbodyId: _, ...r }: Row) => r) } : p), "GoFishBC's list of 2026: a row is not in the shape the worker knows: "],
     ["another year's rows", (p: any, y: number) => (y === 2026 ? { ...p, rows: p.rows.map((r: Row) => ({ ...r, date: "2019-01-01" })) } : p), "GoFishBC's list of 2026: a row is not in the shape the worker knows: "],

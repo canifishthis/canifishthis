@@ -53,6 +53,8 @@ export interface StockingStatus { at: string; ok: boolean; checkedAt: string | n
 
 /** the list looks broken: nothing is changed until the owner has looked (`POST /run/stocking?accept=1` takes it as it is) */
 export class Blocked extends Error {}
+/** a year whose `incomplete` is not 0. It is read to its end, so the refusal says if its rows add up; nothing of it is kept */
+class NotWhole extends Error {}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const cmp = (a: string | number, b: string | number) => (a < b ? -1 : a > b ? 1 : 0);
@@ -88,11 +90,11 @@ async function readPage(fetch_: Fetch, year: number, page: number): Promise<any>
 /** A year of the list, whole, or an error: a year whose pages do not add up is never kept. `seen` is `today`; `merge` puts the older day back. */
 export async function readYear(fetch_: Fetch, year: number, today: string): Promise<KeptYear> {
   const raw: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
-  let total = -1;
+  let total = -1, notWhole: string | null = null;
   for (let page = 1; page === 1 || raw.length < total; page += 1) {
     const p = await readPage(fetch_, year, page), what = `GoFishBC's list of ${year}, page ${page}`;
     if (!Array.isArray(p?.rows) || !Number.isInteger(p.total)) throw new Error(`${what}: not the list the worker knows (no rows or no total)`);
-    if (p.incomplete !== 0) throw new Error(`${what}: GoFishBC says its list is not complete (${JSON.stringify(p.incomplete)})`);
+    if (p.incomplete !== 0) notWhole ??= `${JSON.stringify(p.incomplete)?.slice(0, 40)} in ${Object.keys(p).sort().join(" ")}`.slice(0, 90);
     if (page > 1 && p.total !== total) throw new Error(`${what}: the list changed while it was read (${total} rows, then ${p.total})`);
     total = p.total;
     raw.push(...p.rows);
@@ -114,6 +116,7 @@ export async function readYear(fetch_: Fetch, year: number, today: string): Prom
     const n: Named = [r.wbid, r.water, r.town ?? ""], had = (names[r.waterbodyId] ??= []);
     if (!had.some((h) => h.join("|") === n.join("|"))) had.push(n);
   }
+  if (notWhole !== null) throw new NotWhole(`${year}: ${total} rows, ${notWhole}`);
   return { rows, names };
 }
 
@@ -224,14 +227,22 @@ export async function runStocking(fetch_: Fetch, store: Store, now: Date, opts: 
     const monday = new Date(`${today}T00:00:00Z`).getUTCDay() === 1;
     const years: Record<string, KeptYear> = { ...kept?.years }, fresh: string[] = [], gone: string[] = [], corrected: string[] = [];
     const whole = monday || opts.whole || opts.accept || blocked !== undefined || (kept !== null && twoNames(kept));
+    const notWhole: string[] = [];
     for (let y = FIRST_YEAR; y <= thisYear; y += 1) {
       if (!whole && y < thisYear - 1 && years[y]) continue;
-      const { year, changes } = merge(years[y], await readYear(fetch_, y, today));
+      let read: KeptYear;
+      try { read = await readYear(fetch_, y, today); } catch (e) {
+        if (!(e instanceof NotWhole)) throw e;
+        notWhole.push(e.message);
+        continue;
+      }
+      const { year, changes } = merge(years[y], read);
       // the first look at a year that has just begun, beside years already kept, is news; the first look of all is not
       fresh.push(...(kept && !years[y] && y === thisYear ? visits(year.rows).keys() : changes.fresh));
       gone.push(...changes.gone); corrected.push(...changes.corrected);
       years[y] = year;
     }
+    if (notWhole.length) throw new Error(`GoFishBC says its list is not complete (each year's rows add up to its own total). ${notWhole.join("; ")}`);
     // a longer gap may hold more, but only up to the day the job stopped: a broken list is not taken by waiting
     const weeks = kept ? Math.max(1, Math.ceil((Date.parse(blocked ?? at) - Date.parse(kept.checkedAt)) / (7 * 86_400_000))) : 1;
     if (!opts.accept) {
@@ -259,6 +270,6 @@ export async function runStocking(fetch_: Fetch, store: Store, now: Date, opts: 
     else if (!last || now.getTime() - Date.parse(last) > TELL_AFTER_MS)
       events.push({ key: `stocking-failed:${last ?? "never"}:${week}`, kind: "stocking", at, title: "GoFishBC's stocking list could not be read",
         text: `${error}\n\n${kept} The worker tries again every day. By hand: POST /run/stocking on the feeds worker (Bearer RUN_TOKEN).` });
-    return { events, wake: false, status: { at, ok: false, checkedAt: last, ...(e instanceof Blocked ? { blocked: blocked ?? at } : blocked ? { blocked } : {}), error: error.slice(0, 500) } };
+    return { events, wake: false, status: { at, ok: false, checkedAt: last, ...(e instanceof Blocked ? { blocked: blocked ?? at } : blocked ? { blocked } : {}), error: error.slice(0, 900) } };
   }
 }
