@@ -293,7 +293,8 @@ export async function rulesKey(store: RegsStore, ord: number): Promise<string> {
       const r = rules.get(rix);
       if (!r) throw new Error(`seo: ruleset ${k.ruleset} names rule ${rix}, which the release does not have`);
       const e = r.export;
-      return [e.entry_id, e.rule_id, e.type, e.family, e.fields, e.dimension ?? null, e.binds ?? null,
+      const fields = withoutExtentWords(e.fields as Record<string, unknown>);
+      return [e.entry_id, e.rule_id, e.type, e.family, fields, e.dimension ?? null, e.binds ?? null,
         e.not_yet_mapped ?? null, e.prov.rank, e.prov.region ?? null];
     };
     const ids = (xs: readonly number[]) => xs.map(bound).sort((a, b) => `${a[0]}|${a[1]}`.localeCompare(`${b[0]}|${b[1]}`));
@@ -304,6 +305,19 @@ export async function rulesKey(store: RegsStore, ord: number): Promise<string> {
     where.set(what, at);
   }
   return canon([...where].map(([what, at]) => [what, mergeSpans(at.spans), at.lineless]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+}
+
+/**
+ * (T1606) A rule's fields without `extent_text`, our words for where it applies, when its `extents` say the place: one edit to
+ * the province-wide sturgeon rule's words listed 19,774 waters as changed. The words stay where they alone say the place: a
+ * standing rule ("within 23 m downstream of any fishway") is bound to a whole region or lake, a rule on a `whole` water may be
+ * about a spot on it ("the fenced area surrounding the aerator"), and a rule may have no extents.
+ */
+function withoutExtentWords(f: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const extents = Array.isArray(f.extents) ? (f.extents as { op?: unknown }[]) : [];
+  if (f.standing || !extents.length || extents.some((x) => x.op === "whole")) return f;
+  const { extent_text: _words, ...rest } = f;
+  return rest;
 }
 
 /** (T529) stretches on one stream key that touch or overlap are one: [[blk, m0, m1]], sorted */
