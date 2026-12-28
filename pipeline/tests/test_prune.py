@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from pipeline.atlas.graph.prune import _nearest_exit, _same_river, loop_nodes, prune_mainstem_loops
+from pipeline.atlas.graph.prune import _leaves_at, _nearest_exit, _same_river, loop_nodes, prune_mainstem_loops
 from pipeline.common.models import FlowEdge, NameSource, NameTuple, NodeKind, StreamGraph, StreamNode
 
 MAIN = "100-0001"          # the river's watershed code
@@ -419,6 +419,41 @@ def test_a_creek_whose_channels_lead_to_two_named_waters_of_one_code_keeps_a_jun
         return sorted(e.to_node for e in g.edges if e.from_node == "T:0")
     assert left("Nicomen Slough") == ["M:lo", "S:lo"]
     assert len(left("Big River")) == 1
+
+
+def _side_channel_with_a_way_out_that_is_removed(source_wsc):
+    """The Morice at Lamprey Creek: channel 3 leaves the river (1) and rejoins it through channel 4, which stays (a creek
+    joins it). Halfway down, 3 also reaches the river by the short channel 9, which goes. 9 leaves 3 beside 4's top."""
+    from shapely.geometry import LineString
+    nodes = [_n("1:1000", "1", length=5000.0), replace(_n("1:0", "1", length=5000.0), down_m=0.0, up_m=5000.0),
+             _n("3:0", "3", wsc=source_wsc), _n("4:0", "4"), _n("9:0", "9"), _n("6:0", "6", wsc=TRIB, name="A Creek")]
+    g = _graph([("1:1000", "1:0"), ("1:1000", "3:0"), ("3:0", "4:0"), ("3:0", "9:0"), ("9:0", "1:0"), ("4:0", "1:0"),
+                ("6:0", "4:0")], nodes)
+    at = {("3:0", "9:0"): (0.0, 2550.0, 500.0), ("9:0", "1:0"): (2500.0, 2500.0, 0.0), ("3:0", "4:0"): (900.0, 2500.0, 500.0),
+          ("4:0", "1:0"): (1600.0, 1600.0, 0.0)}
+    for i, e in enumerate(g.edges):
+        if (e.from_node, e.to_node) in at:
+            m, x, y = at[e.from_node, e.to_node]
+            g.edges[i] = replace(e, at_measure=m, x=x, y=y)
+    geoms = {"1:1000": LineString([(9000, 0), (5000, 0)]), "1:0": LineString([(5000, 0), (0, 0)]),
+             "3:0": LineString([(5000, 0), (2550, 500), (2500, 500)]), "4:0": LineString([(2500, 500), (1600, 0)]),
+             "9:0": LineString([(2550, 500), (2500, 0)]), "6:0": LineString([(2000, 900), (2050, 250)])}
+    return g, geoms
+
+
+def test_a_rivers_own_side_channel_keeps_its_way_to_the_river():
+    """The removed channel 9 was the side channel's way back to the river: it stays a junction there, though the end of
+    another channel it joins already lies nearer (MUTATION: `_leaves_at` always the edge's point -> 3:0 -> 1:0 is lost)."""
+    g, geoms = _side_channel_with_a_way_out_that_is_removed(MAIN)
+    _g, n, _fids = prune_mainstem_loops(g, geoms, reconnect_tributaries=True)
+    assert n == 1 and "9:0" not in g.nodes and "4:0" in g.nodes
+    assert sorted((e.to_node, e.at_measure) for e in g.edges if e.from_node == "3:0") == [("1:0", 2500.0), ("4:0", 900.0)]
+
+
+def test_a_tributary_is_still_read_from_its_own_junction():
+    e = FlowEdge(from_node="5:0", to_node="9:0", at_measure=0.0, x=7.0, y=8.0)
+    g = _graph([], [_n("5:0", "5", wsc=TRIB), _n("9:0", "9"), _n("4:0", "4")])
+    assert _leaves_at(g, e) == (7.0, 8.0) and _leaves_at(g, replace(e, from_node="4:0")) == (0.0, 0.0)
 
 
 def test_the_measure_falls_back_to_projection_when_the_braid_left_none():

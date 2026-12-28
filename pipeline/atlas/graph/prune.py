@@ -317,6 +317,17 @@ def _moved_point(geoms, graph: StreamGraph, edge, exit_node: str, measure: float
     return float(pt.x), float(pt.y)
 
 
+def _leaves_at(graph: StreamGraph, edge) -> tuple[float, float]:
+    """The point `_nearest_exit` measures from when `edge`'s receiving channel is removed: a tributary's own junction. For a
+    piece of the river ITSELF no point (0, 0), so the removed channel's whole line is read: that channel was the piece's way
+    to wherever it led, and the exit nearest the top of it is often one the piece joins already, which loses the way (the
+    Morice side channel 360213358 lost its join with the river at 57,623 m, and the Lamprey Creek cut its side channels)."""
+    a, b = graph.nodes.get(edge.from_node), graph.nodes.get(edge.to_node)
+    if a is not None and b is not None and a.wsc and a.wsc == b.wsc:
+        return 0.0, 0.0
+    return edge.x, edge.y
+
+
 def _nearest_exit(geoms, graph: StreamGraph, live: list, old_target: str, at: tuple[float, float] = (0.0, 0.0)) -> str:
     """The exit to re-home onto: whichever surviving one lies closest to the confluence being moved.
 
@@ -542,7 +553,7 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
                 continue                        # loop back onto the source: drop the edge with it
             drop.discard(e.to_node)             # nothing survives to carry it: keep the channel
             continue
-        exit_node = _nearest_exit(geoms, graph, live, e.to_node, (e.x, e.y))
+        exit_node = _nearest_exit(geoms, graph, live, e.to_node, _leaves_at(graph, e))
         # ONE JUNCTION PER WATER AND RIVER (2026-11-13, the mis-measured junctions): a source that already flows into
         # this river at its OWN mouth keeps that junction; re-homing its second way out (through the removed channel)
         # would add another junction where the channel left — Ash River into the Stamp at 14,264 m as well as at its
