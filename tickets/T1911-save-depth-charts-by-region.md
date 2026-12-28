@@ -1,10 +1,10 @@
 # T1911 — save the depth charts of a region on the phone
 
-Status: IN PROGRESS — left: a look on a real phone.
+Status: IN PROGRESS — left: a look on a real phone, on the release candidate.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1911 | save the depth charts of a region on the phone | IN PROGRESS | — | a look on a real phone |
+| T1911 | save the depth charts of a region on the phone | IN PROGRESS | — | left: a look on a real phone, on the release candidate |
 
 Release: this release
 Affects: mobile app

@@ -1,10 +1,10 @@
 # T1912 — where each depth chart lies on the map
 
-Status: IN PROGRESS — left (Claude): the app shows them (T1910).
+Status: IN PROGRESS — left: a look on a real phone, on the release candidate (T1910).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1912 | where each depth chart lies on the map | IN PROGRESS | — | left (Claude): the app shows them (T1910); then a look on staging |
+| T1912 | where each depth chart lies on the map | IN PROGRESS | — | left: a look on a real phone, on the release candidate (T1910) |
 
 Release: this release
 Affects: data
