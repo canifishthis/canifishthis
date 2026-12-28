@@ -296,5 +296,10 @@ from __future__ import annotations
 #:     "includes unspecified tributaries"; the Thompson below Kamloops Lake reaches its tributaries (curated), the
 #:     Horsefly leaves three rowed creeks out and McKinley Creek below its lake has the class by name. LICENSING ONLY: no
 #:     rule binding changed. Built in the cloud: the binding diff on the live atlas is not yet read. On top of 61.
-POLICY_VERSION = "62"
+#: 63: (T1665, owner 2026-12-22, "Yes, closed too") a stretch that runs to the top of its river (`upstream_of`) climbs
+#:     the lake there as a whole water does (`build.AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE`): the Cowichan's
+#:     tributaries closure reaches the creeks above Cowichan Lake, the Alouette's those above Alouette Lake. The words
+#:     are general, so every "upstream of X, including tributaries" row moves with them, licences too. Built in the
+#:     cloud: the binding diff on the live atlas is not yet read. On top of 62.
+POLICY_VERSION = "63"
 

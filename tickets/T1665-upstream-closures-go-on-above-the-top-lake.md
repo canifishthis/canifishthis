@@ -1,10 +1,10 @@
 # T1665 — A closure of a river's upper creeks goes on above the lake at its top
 
-Status: OPEN — the owner said yes on 2026-12-22, not built.
+Status: IN PROGRESS — built 2026-12-28, waits for the count on the Mac.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1665 | A closure of a river's upper creeks goes on above the lake at its top | OPEN | — | count the rows it moves, the walk change, the owner's look at the list, the release build, the binding diff, a PR (W69 second review: it changes angler answers) |
+| T1665 | A closure of a river's upper creeks goes on above the lake at its top | IN PROGRESS | fix(T1665) | the count on the Mac (below), the owner's look if more than the two rows move, the data build |
 
 Release: this release
 Affects: data
@@ -36,3 +36,17 @@ not settled when the other fixes are ready, ship them without this one.
 ## Done when
 - A test pins one creek above each lake as closed on its dates, both lakes as open, and a "downstream of the lake" rule as not climbing.
 - The binding diff lists every row and water that moved. No atlas build is needed.
+
+Owner 2026-12-28, on the creeks that feed Cowichan Lake: "i think yes to this we should do it too".
+
+## Built (2026-12-28)
+- `reach.build.AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE`: a rule whose extents are all `whole` or `upstream_of` climbs. Policy 63.
+- Test: `test_t1665_upper_creeks.py`, the two curated rows on made-up rivers.
+- Read in the rows, not in the data: the Alouette row also prints an all-year "No Fishing" upstream of the signs near the park's
+  southern boundary (`alouette_river.r1`). It climbs too, so the creeks above Alouette Lake close all year, not only May 1 to June 30.
+
+## The count (Mac; the atlas there is now is enough)
+Twice on the same atlas, so that only this change shows: once with the switch set to False, once as it is.
+`python -m pipeline.atlas.reach.cli --build data/generated/atlas/full --out <folder>`, then
+`python -m pipeline.atlas.reach.binding_diff <off> <on> --json <file>`. List each rule and licence that gained water: its row, km,
+the named creeks, open or closed before. Check that each creek above Cowichan Lake drains into the lake or into a creek that does.

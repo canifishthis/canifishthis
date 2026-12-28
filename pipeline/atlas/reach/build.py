@@ -1413,15 +1413,27 @@ LICENSING_CLIMBS_HEAD_LAKES = True
 HEAD_LAKE = "head_lake"
 
 
+#: POLICY (T1665; owner 2026-12-22, q-answers-8, "Does such a closure go on above the lake?": "Yes, closed too"; again
+#: 2026-12-28, "i think yes to this we should do it too"): A STRETCH THAT RUNS TO THE TOP OF ITS RIVER CLIMBS THE LAKE
+#: THERE. "No Fishing in tributaries upstream of and including Holt Creek" (Cowichan River) stopped at the outlet of
+#: Cowichan Lake and left the creeks that feed the lake open; the Alouette's "upstream of 216th Street" stopped at
+#: Alouette Lake. An `upstream_of` extent has no upper end of its own, so it climbs as a `whole` one does. A stretch with
+#: an upper end ("downstream of Y Lake", "between X and Y Lake") still ends there. The lake itself is walked, never
+#: covered (T1), and every guard above it stands. False = the mutation pin: only a whole water climbs.
+AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE = True
+
+
 def climbs_head_lakes(rule: dict) -> bool:
     """Does this rule's walk climb its water's head lakes (`tributaries.A_WHOLE_WATERS_WALK_CLIMBS_ITS_HEAD_LAKE`,
-    T1053)? A rule bound to its WHOLE water: extents, every one `whole` — a book row's, and since T1177 a DFO place's
-    too (`ONE_TRIBUTARY_LOGIC_FOR_DFO_PLACES`: DFO prints no meaning of its own for "tributaries"). A stretch
-    ("downstream of Y Lake") never does. With the policy off a DFO place (`JOINING_WATER_STAYS_OUT_KEY`) does not."""
+    T1053)? A rule whose extents all run to the top of their water: every one `whole` — a book row's, and since T1177 a
+    DFO place's too (`ONE_TRIBUTARY_LOGIC_FOR_DFO_PLACES`: DFO prints no meaning of its own for "tributaries") — or
+    `upstream_of` (`AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE`, T1665). A stretch with an upper end ("downstream of
+    Y Lake") never does. With the policy off a DFO place (`JOINING_WATER_STAYS_OUT_KEY`) does not."""
     if rule.get(JOINING_WATER_STAYS_OUT_KEY) and not ONE_TRIBUTARY_LOGIC_FOR_DFO_PLACES:
         return False
+    to_the_top = ("whole", "upstream_of") if AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE else ("whole",)
     extents = rule.get("extents") or []
-    return bool(extents) and all(isinstance(ex, dict) and ex.get("op") == "whole" for ex in extents)
+    return bool(extents) and all(isinstance(ex, dict) and ex.get("op") in to_the_top for ex in extents)
 
 
 #: POLICY (T772, owner 2026-11-17 "Yes, show me the list"): A THROUGH-RIVER THAT STAYS OUT OF A LAKE'S WALK STAYS OUT

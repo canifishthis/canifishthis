@@ -139,11 +139,15 @@ def test_mutation_the_policy_switch_restores_the_stop(eagle, monkeypatch):
     ({"extents": [{"op": "whole", "item_id": "gnis:9405"}, {"op": "whole", "item_id": "gnis:1"}]}, True),
     ({"extents": [{"op": "downstream_of", "splits": ["x"]}]}, False),        # a stretch ending at the lake
     ({"extents": [{"op": "whole"}, {"op": "between", "splits": ["a", "b"]}]}, False),
+    # (T1665) "upstream of X" runs to the river's top, as a whole water does; beside a bounded stretch it does not climb
+    ({"extents": [{"op": "upstream_of", "splits": ["x"]}]}, True),
+    ({"extents": [{"op": "whole"}, {"op": "upstream_of", "splits": ["x"]}]}, True),
+    ({"extents": [{"op": "upstream_of", "splits": ["x"]}, {"op": "between", "splits": ["a", "b"]}]}, False),
     ({"extents": []}, False),
     # a DFO place: since T1177 one tributary logic (DFO prints no meaning of its own for "tributaries")
     ({"extents": [{"op": "whole"}], reach_build.JOINING_WATER_STAYS_OUT_KEY: True}, True),
 ])
-def test_only_a_rule_on_its_whole_water_climbs(rule, climbs):
+def test_only_a_rule_that_runs_to_its_waters_top_climbs(rule, climbs):
     assert reach_build.climbs_head_lakes(rule) is climbs
 
 
