@@ -412,11 +412,12 @@ def live(request):
 #: (T1250, #384, RULINGS S14, owner 2026-11-27 "Pacific streams now, barriers in 0.11.0") the Adams River and Shamrock
 #: Creek are Pacific streams: steelhead are known there, and on the Adams a rainbow over 50 cm is a steelhead, so its row
 #: reads 30-50 cm where it read "30 cm or longer" (the steelhead row is released)
+#: (T1880) the closed row says a number only where one limit holds, ", hatchery only" where wild fish go back, else "open to see"
 EXPECTED: dict = {}
 EXPECTED.update({
     'adams-jul15': (
         'top: Keep 4 trout and char {day}\n'
-        'fold: 4 a day (keep)\n'
+        'fold: open to see (keep)\n'
         'card: Until Dec 31, then closed to all fishing\n'
         '[Keep 4 in all · only 1 over 50 cm (19.7 in)]\n'
         '  Rainbow trout: 30–50 cm (11.8–19.7 in)  <counts toward the 4 · only 2>\n'
@@ -430,7 +431,7 @@ EXPECTED.update({
     ),
     'adams-jul31': (
         'top: Keep 4 trout and char {day}\n'
-        'fold: 4 a day (keep)\n'
+        'fold: open to see (keep)\n'
         'card: Until Dec 31, then closed to all fishing\n'
         '[Keep 4 in all · only 1 over 50 cm (19.7 in)]\n'
         '  Rainbow trout: 30–50 cm (11.8–19.7 in)  <counts toward the 4 · only 2>\n'
@@ -531,7 +532,7 @@ EXPECTED.update({
     ),
     'fraser-r2-mission-jul15': (
         'top: Keep 2 trout and char {day}\n'
-        'fold: 2 a day (keep)\n'
+        'fold: 2 a day, hatchery\u00a0only (keep)\n'
         '[Keep 2 in all · HATCHERY ONLY · only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead]\n'
         '  Brook trout: 30 cm (11.8 in) or longer  <counts toward the 2>\n'
         '  Brown trout: 30 cm (11.8 in) or longer  <counts toward the 2>\n'
@@ -597,7 +598,7 @@ EXPECTED.update({
     ),
     'kamloops-lake-jul15': (
         'top: Keep 5 trout and char {day}\n'
-        'fold: 5 a day (keep)\n'
+        'fold: open to see (keep)\n'
         '[Keep 5 in all · only 1 over 50 cm (19.7 in)]\n'
         '  Rainbow trout: 50 cm (19.7 in) or less  <counts toward the 5 · only 2>\n'
         '  Brook trout:   <counts toward the 5>\n'
@@ -609,7 +610,7 @@ EXPECTED.update({
     'khartoum-jul15': (
         'top: Keep 4 trout and char {day}\n'
         'sub: or 6 if they’re rainbow trout or steelhead\n'
-        'fold: 4 or 6 a day (keep)\n'
+        'fold: open to see (keep)\n'
         '[Keep 4 in all, or 6 if they’re rainbow trout or steelhead · only 1 over 50 cm (19.7 in), not counting rainbow trout or steelhead; only 2 wild, each under 40 cm (15.7 in)]\n'
         '  Brook trout: under 40 cm (15.7 in) if wild  <counts toward the 4>\n'
         '  Brown trout: under 40 cm (15.7 in) if wild  <counts toward the 4>\n'
@@ -622,7 +623,7 @@ EXPECTED.update({
     'kootenay-main-nov15': (
         'top: Keep 5 trout and char {day}\n'
         'sub: or 10 if they’re rainbow trout\n'
-        'fold: 5 or 10 a day (keep)\n'
+        'fold: open to see (keep)\n'
         '[Keep 5 in all, or 10 if they’re rainbow trout]\n'
         '  Brook trout:   <counts toward the 5>\n'
         '  Brown trout:   <counts toward the 5>\n'
@@ -634,7 +635,7 @@ EXPECTED.update({
     'lois-jul15': (
         'top: Keep 4 trout and char {day}\n'
         'sub: or 6 if they’re rainbow trout or steelhead\n'
-        'fold: 4 or 6 a day (keep)\n'
+        'fold: open to see (keep)\n'
         '[Keep 4 in all, or 6 if they’re rainbow trout or steelhead · only 1 over 50 cm (19.7 in), not counting rainbow trout or steelhead; only 2 wild, each under 40 cm (15.7 in)]\n'
         '  Brook trout: under 40 cm (15.7 in) if wild  <counts toward the 4>\n'
         '  Brown trout: under 40 cm (15.7 in) if wild  <counts toward the 4>\n'
@@ -658,7 +659,7 @@ EXPECTED.update({
     ),
     'shamrock-jul15': (
         'top: Keep 2 trout and char {day}\n'
-        'fold: 2 a day (keep)\n'
+        'fold: 2 a day, hatchery\u00a0only (keep)\n'
         'card: Until Jan 31, then closed to all fishing\n'
         '[Keep 2 in all · HATCHERY ONLY]\n'
         '  Brook trout: 20–30 cm (7.9–11.8 in)  <counts toward the 2>\n'
@@ -709,7 +710,7 @@ EXPECTED.update({
     'vedder-jul15': (
         'top: Keep 2 trout and char {day}\n'
         'sub: or 4 if they’re hatchery rainbow trout 50 cm (19.7 in) or less\n'
-        'fold: 2 or 4 a day (keep)\n'
+        'fold: open to see (keep)\n'
         'card: Until May 31, then closed to all fishing\n'
         '[Keep 4 in all · HATCHERY ONLY · only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead]\n'
         '  Brook trout: 30 cm (11.8 in) or longer  <2 total from these 6>\n'
@@ -722,7 +723,7 @@ EXPECTED.update({
     ),
     'windsor-jul15': (
         'top: Keep 4 trout and char {day}\n'
-        'fold: 4 a day (keep)\n'
+        'fold: open to see (keep)\n'
         '[Keep 4 in all · only 1 over 50 cm (19.7 in)]\n'
         '  Brook trout hatchery:   <counts toward the 4>\n'
         '  Brown trout hatchery:   <counts toward the 4>\n'

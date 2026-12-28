@@ -167,7 +167,9 @@ EXPECTED = {
         'Keep · only 1 between them · counts toward the 4\n'
         'Size: 60 cm (23.6 in) or longer.\n'
         'Hatchery only: wild ones go back.\n'
-        'Counts toward the 6 in all, together with brook trout, brown trout, cutthroat trout, Dolly Varden/bull trout, rainbow trout and steelhead.\n'
+        # (T1874) the 4 of its own group first, then who may go past it
+        'Counts toward the 4, together with brook trout, brown trout, cutthroat trout and Dolly Varden/bull trout. '
+        'Only rainbow trout and steelhead may go past 4, up to 6 in all.\n'
         'Only 1 between them: this fish and Dolly Varden/bull trout.\n'
         'Only 1 over 50 cm (19.7 in), not counting rainbow trout or steelhead.'
     ),

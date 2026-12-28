@@ -141,9 +141,8 @@ def test_an_example_on_a_row_with_hours_or_weekdays_names_its_weekday():
     """No build needed: the Granby's own afternoon closure (T1179) stopped the 1.1.0 build at the export, an hour in."""
     import json
 
-    from pipeline.common.curated import CURATED
     timed = set()
-    for f in sorted(CURATED.regulations.synopsis.glob("region-*.json")):
+    for f in sorted(under_test.curated().regulations.synopsis.glob("region-*.json")):
         for m in _rows(json.loads(f.read_text(encoding="utf-8"))):
             if any((r.get("when") or {}).get("hours") or (r.get("when") or {}).get("weekdays") for r in m["rules"]):
                 timed.add(m["entry_id"])
