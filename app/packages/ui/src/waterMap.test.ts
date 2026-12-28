@@ -387,10 +387,10 @@ describe("leaving the map, through the route (P13)", () => {
 // (T345) the Coquitlam's mouth meets the Fraser's TIDAL part (0 in river order), so "Flows into" is said, never a way into a
 // part no Fraser map lists (which opened the Fraser on "2 stretches · stretch 1 of 2")
 describe("(T345) the Coquitlam: the tidal Fraser is said, not opened", () => {
-  // (T697 / P55) an area's end reads its real boundary, by the area's own name
-  it("its top part is named from the watershed's boundary up to the source", async () => {
+  // (T1720) the watershed is closed to the public: the part wholly inside it is named by it (T1191), not by its ends
+  it("its top part is named by the closed watershed it is inside", async () => {
     const g = await loadWaterGroup(st, "gnis:19986");
-    expect(view(g, waterMapStart(g.parts.length - 1)).current.name).toBe("Coquitlam Watershed boundary → Source");
+    expect(view(g, waterMapStart(g.parts.length - 1)).current.name).toBe("Inside Coquitlam Watershed");
   });
 
   it("the mouth part says 'Flows into the tidal Fraser River' and offers nothing to open", async () => {
@@ -429,6 +429,7 @@ describe("(T997 round 2, owner 2026-11-22: \"Only need boundaries for highlighte
   };
   /** whether a placed boundary carries part `i`'s end on that side (what the release holds, read here) */
   const has = (g: WaterGroup, i: number, side: "lo" | "hi") => g.marks.some((m) => m.lon !== null
+    && m.token !== null   // a side channel's fork is no end of either part (the Fraser's, below the Region 5 line)
     && (side === "lo" ? m.up.includes(i) && m.token === g.parts[i]!.lo : m.down === i && m.token === g.parts[i]!.hi))
     || (side === "lo" && i === 0 && !!g.exit?.at);   // the mouth part's lower end: "Flows into …" (T985)
 

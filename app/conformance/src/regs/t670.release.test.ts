@@ -165,7 +165,7 @@ describe.skipIf(!at.dir)(`T670: what the release holds is on the screen (${at.di
     expect(visitor).toContain(BOOKING);
     expect(visitor.some((t) => t.startsWith("If you are a NON-GUIDED “Non-Resident”"))).toBe(true);
     const resident = await bookOf("gnis:27703", wigwam, { age: "adult", residency: "resident" });
-    expect(resident.some((t) => t.startsWith("If you are a B.C. resident: Your Classified Waters Licence is valid"))).toBe(true);
+    expect(resident.some((t) => t.startsWith("If you are a B.C. resident: Your Classified Waters Licence permits you to angle"))).toBe(true);
     expect(resident).not.toContain(BOOKING);
     // the Elk is Class II too, but not one of the three booked waters
     const elk = await bookOf("gnis:16880", 0, { age: "adult", residency: "non_resident" });

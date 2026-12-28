@@ -213,7 +213,7 @@ describe("<LicenceTab>", () => {
     expect(termsOf("adult|resident")).toEqual([["From the B.C. Synopsis:",
       "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."], ["From the B.C. Synopsis:",
-      "If you are a B.C. resident: Your Classified Waters Licence is valid for the licencing year. This means you can fish on any Class I or Class II water in the province during the year."]]);
+      "If you are a B.C. resident: Your Classified Waters Licence permits you to angle in all classifed waters throughout the licence year. This means you can fish on any Class I or Class II water in the province during the year."]]);
     expect(termsOf("adult|non_resident")).toEqual([["From the B.C. Synopsis:",
       "If you are a NON-GUIDED “Non-Resident” or NON-GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days."]]);
     // a water that is not classified (the Vedder) carries no Classified term: the only book text on any other fixture is the Li13b fee lines, resident adult only

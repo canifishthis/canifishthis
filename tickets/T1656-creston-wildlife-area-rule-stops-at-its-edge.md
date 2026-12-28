@@ -1,10 +1,10 @@
 # T1656 — Creston Valley wildlife area: its bass and perch rule stops at the area's edge
 
-Status: IN PROGRESS — built 2026-12-28, waits for the pictures and the data build.
+Status: IN PROGRESS — built and in the 1.1.0 data (r-fe932c00c8d0), waits for the data pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1656 | Creston Valley wildlife area: its bass and perch rule stops at the area's edge | IN PROGRESS | fix(T1656) | the area-edge gate and the pictures on the Mac (below), the data build, the binding diff |
+| T1656 | Creston Valley wildlife area: its bass and perch rule stops at the area's edge | IN PROGRESS | fix(T1656) | the 1.1.0 data pull request |
 
 Release: this release
 Affects: data
@@ -40,8 +40,8 @@ Must stay as it is: the Kootenay River and Canal inside the area, which p.36 nam
 - The binding diff names only waters that touch this area.
 
 ## Owner
-- [ ] 2026-11-25 — The curated edit comes to you as a proposal, with before and after pictures of Goat River and Corn Creek, before it
-  merges (carried from T1199).
+- [x] 2026-11-25 — The curated edit comes to you as a proposal, with before and after pictures of Goat River and Corn Creek, before it
+  merges (carried from T1199). 2026-12-28, shown both waters before and after: "creston pictures look good."
 
 - [x] 2026-12-28 — Which of the three fixes left for 1.1.0 to build: "3 should be done" (3 = this one).
 

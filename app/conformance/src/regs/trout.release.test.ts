@@ -121,11 +121,19 @@ function frameStrings(f: TroutValue): Set<string> {
   walk(f);
   return out;
 }
-/** Every string the VM draws but the lead (the slot's) and the a11y labels (composed, pinned by the golden). */
+/** (T1563) The table's licence lines as drawn, and as the frame's `stamps` say them: each document once, under its first row. */
+const stampsDrawn = (t: TroutVM) => t.boxes.flatMap((b) => b.rows.flatMap((r) => r.stamps.map((l) => [r.key, lineOf({ k: "para", text: l })])));
+function stampsOf(f: TroutValue): string[][] {
+  const said = new Set<string>();
+  return f.table.boxes.flatMap((b) => b.rows.flatMap((r) => (r.stamps ?? []).filter((s) => !said.has(s.doc) && said.add(s.doc))
+    .map((s) => [r.key, `You need ${s.name} › ${s.when[0]!.toLowerCase()}${s.when.slice(1)}`])));
+}
+/** Every string the VM draws but the lead (the slot's), the a11y labels (composed, pinned by the golden) and the licence
+ *  lines (`stampsDrawn`: composed, held whole beside this). */
 function vmStrings(t: TroutVM): string[] {
   const out: string[] = [];
   const walk = (v: unknown, k: string): void => {
-    if (k === "a11y" || k === "lead" || k === "kind" || k === "fish" || k === "key" || k === "origin" || k === "tone") return;
+    if (k === "a11y" || k === "lead" || k === "kind" || k === "fish" || k === "key" || k === "origin" || k === "tone" || k === "stamps") return;
     if (typeof v === "string") out.push(v);
     else if (Array.isArray(v)) v.forEach((x) => walk(x, ""));
     else if (v && typeof v === "object") for (const [kk, vv] of Object.entries(v)) walk(vv, kk);
@@ -144,7 +152,7 @@ describe("T810 N: the trout view model over every vector", () => {
     const inp = await inputsOfCase(c);
     expect(inp.s).toBe(c.s);                                  // the tap's segment is the vector's
     expect(inp.trout).toEqual(c.frame);
-    const on = pageOf(inp), off = pageOf(noTable(inp));
+    const on = pageOf(inp);
     // whole strings: the lead with both day words; every other drawn string is the frame's own
     const t = on.keep.trout;
     if (c.frame === null) expect(t ?? null).toBeNull();
@@ -154,12 +162,16 @@ describe("T810 N: the trout view model over every vector", () => {
       expect([vm.top.lead, (troutOf(inp, inp.day, OTHER_DAY) as TroutVM).top.lead]).toEqual([c.composed.lead_today, c.composed.lead_on]);
       const own = frameStrings(c.frame), nav = new Set<string>(Object.values(sayDay(TROUT_NAV, "today")));
       expect(vmStrings(vm).filter((x) => !own.has(x) && !nav.has(x))).toEqual([]);
+      expect(stampsDrawn(vm)).toEqual(stampsOf(c.frame));
       expect(on.keep.order.filter((b) => b === "trout")).toEqual(["trout"]);
     }
     expect(reports).toEqual([]);
     // drawn exactly once; no fish spoken twice; with no table in the cell, no trout block and every row the old card's
     expectDrawnOnce(inp, on, c.name);
     expect(spokenTwice(on)).toEqual([]);
+    // the mutation, after the page's own reports: a trout row with no table may report that core cannot word Python's
+    // answer (`railsOf` draws Python's); no real cell with a table comes this way
+    const off = pageOf(noTable(inp));
     expect(off.keep.trout ?? null).toBeNull();
     expect(off.keep.order).not.toContain("trout");
     expectDrawnOnce(noTable(inp), off, `${c.name} (no table)`);
@@ -432,25 +444,25 @@ const sourceKeys = (bs: readonly SheetBlock[]): (string | null)[] =>
 /** (T1031 option B) Lois Lake's Dolly Varden row, its breakdown whole (6 rules; the frame's cut list was the first 4) */
 const LOIS_DV = [
   "B.C. Synopsis",
-  "Keep up to 4 trout and char a day · “Trout/char: 4” · B.C. Synopsis p.21 ↗",
-  "At most 1 Dolly Varden/bull trout or lake trout a day · “1 char (bull trout, Dolly Varden, or lake trout)” · B.C. Synopsis p.21 ↗",
-  "At most 1 trout or char (not steelhead) over 50 cm (20 in) a day · “1 over 50 cm” · B.C. Synopsis p.21 ↗",
-  "No Dolly Varden/bull trout or lake trout under 60 cm (24 in) · “none under 60 cm” · B.C. Synopsis p.21 ↗",
-  "Possession: twice the daily quota · “Possession quotas = 2 daily quotas” · B.C. Synopsis p.21 ↗",
-  "No wild trout or char over 40 cm (16 in) · “no wild trout 40 cm or more” · B.C. Synopsis p.24 ↗[hl]",
+  "Keep up to 4 trout and char a day · “Trout/char: 4” · B.C. Synopsis p.21 ↗[hl]",
+  "At most 1 Dolly Varden/bull trout or lake trout a day · “1 char (bull trout, Dolly Varden, or lake trout)” · B.C. Synopsis p.21 ↗[hl]",
+  "At most 1 trout or char (not steelhead) over 50 cm (19.7 in) a day · “1 over 50 cm” · B.C. Synopsis p.21 ↗[hl]",
+  "No Dolly Varden/bull trout or lake trout under 60 cm (23.6 in) · “none under 60 cm” · B.C. Synopsis p.21 ↗[hl]",
+  "Possession: twice the daily quota · “Possession quotas = 2 daily quotas” · B.C. Synopsis p.21 ↗[hl]",
+  "No wild trout or char 40 cm (15.7 in) or longer · “no wild trout 40 cm or more” · B.C. Synopsis p.24 ↗[hl]",
 ];
 /** (T1031 option B) the Vedder's steelhead row, its breakdown whole (9 rules; the frame's cut list was the first 4) */
 const VEDDER_ST = [
   "B.C. Synopsis",
-  "Keep up to 4 trout and char a day · “Trout/char: 4” · B.C. Synopsis p.21 ↗",
-  "At most 2 trout or char over 50 cm (20 in) a day · “1 over 50 cm (2 hatchery steelhead over 50 cm allowed)” · B.C. Synopsis p.21 ↗",
-  "Up to 10 hatchery steelhead a licence year · “The annual province-wide quota for hatchery steelhead is 10.” · B.C. Synopsis p.6 ↗",
-  "Stop fishing after your daily limit of hatchery steelhead · “When you have caught and retained your daily quota of hatchery steelhead from any water, you must stop fishing that water for the remainder of that day.” · B.C. Synopsis p.21 ↗",
-  "Write each hatchery steelhead on your licence right away · “You must immediately record your retention of hatchery steelhead on your basic angling licence.” · B.C. Synopsis p.6 ↗",
-  "Possession: twice the daily quota · “Possession quotas = 2 daily quotas” · B.C. Synopsis p.21 ↗",
-  "Release wild trout and char from streams · “Wild trout/char from streams” · B.C. Synopsis p.21 ↗",
-  "At most 2 hatchery trout and char a day from streams · “2 from streams (must be hatchery)” · B.C. Synopsis p.21 ↗",
-  "At most 1 trout or char (not steelhead) over 50 cm (20 in) a day · “1 over 50 cm” · B.C. Synopsis p.21 ↗",
+  "Keep up to 4 trout and char a day · “Trout/char: 4” · B.C. Synopsis p.21 ↗[hl]",
+  "At most 2 trout or char over 50 cm (19.7 in) a day · “1 over 50 cm (2 hatchery steelhead over 50 cm allowed)” · B.C. Synopsis p.21 ↗[hl]",
+  "Up to 10 hatchery steelhead a licence year · “The annual province-wide quota for hatchery steelhead is 10.” · B.C. Synopsis p.7 ↗[hl]",
+  "Stop fishing after your daily limit of hatchery steelhead · “When you have caught and retained your daily quota of hatchery steelhead from any water, you must stop fishing that water for the remainder of that day.” · B.C. Synopsis p.21 ↗[hl]",
+  "Write each hatchery steelhead on your licence right away · “You must immediately record your retention of hatchery steelhead on your basic angling licence.” · B.C. Synopsis p.7 ↗[hl]",
+  "Possession: twice the daily quota · “Possession quotas = 2 daily quotas” · B.C. Synopsis p.21 ↗[hl]",
+  "Release wild trout and char from streams · “Wild trout/char from streams” · B.C. Synopsis p.21 ↗[hl]",
+  "At most 2 hatchery trout and char a day from streams · “2 from streams (must be hatchery)” · B.C. Synopsis p.21 ↗[hl]",
+  "At most 1 trout or char (not steelhead) over 50 cm (19.7 in) a day · “1 over 50 cm” · B.C. Synopsis p.21 ↗[hl]",
 ];
 /** (T1031 option B) the breakdown's rows ("Where each rule comes from"), in drawn order. */
 const breakdownRows = (vm: SheetVM) =>
@@ -469,6 +481,7 @@ const ascending = (xs: readonly number[]) => xs.every((x, i) => i === 0 || xs[i 
 describe("T810 P: the trout fish sheet over every vector", () => {
   it("every fish of every vector opens its sheet, built only from the payload, every rule list in Python's order", async () => {
     let rows = 0, unsortedSheet = 0, unsortedTable = 0, twins = 0, rails = 0;
+    const unrailed: string[] = [];
     for (const c of V.cases) {
       if (!c.frame) continue;
       const inp = await inputsOfCase(c), page = pageOf(inp);
@@ -500,24 +513,36 @@ describe("T810 P: the trout fish sheet over every vector", () => {
         const own = f.boxes.flatMap((x) => x.rows).filter((x) => x.fish === r.fish);
         const opens = own.filter((x) => x.origin !== null).length > 1 ? r.fish : own[0]!.key;
         expect(page.sheet(`sp:${r.fish}`)?.tabs?.map((x) => x.open), at).toEqual([`tf:${opens}|id`, `tf:${opens}`]);
-        // (T883) How this was decided where the fish's stored roles cover the row's whole list: every rule of `row.src` once
+        // (T883) How this was decided where the fish's stored roles cover the row's whole list (`unrailed`: the rows where it leaves one out)
         // (a step, an other rule or a folded one), the answer the sheet's own head; else Sources: `FishSheet.src` exactly.
         // Then "All sources ›" (the table's every rule)
         const flow = vm.blocks.find((x): x is Extract<SheetBlock, { k: "flow" }> => x.k === "flow")?.flow;
         if (flow) {
           rails++;
+          const all = [...flow.steps, ...flow.other, ...flow.quiet], drawn = all.map((x) => x.rule), d = r.sheet.decided;
+          // Python's own rail: its answer, and every step of its three lists whole and in its order, nothing added
+          if (d) {
+            expect(flow.result, at).toBe(`So: ${d.answer}`);
+            const gone = r.src.map(keyOf).filter((k) => !drawn.includes(k));
+            if (gone.length) unrailed.push(`${at}: ${gone.join(" ")}`);
+            // a rule is drawn twice only with other words (a rule for each origin)
+            expect(new Set(all.map((x) => `${x.rule}|${x.tag ?? ""}|${lineOf({ k: "para", text: x.says })}`)).size, at).toBe(all.length);
+            expect([flow.steps, flow.other, flow.quiet].map((l) => l.map((x) => [x.rule, lineOf({ k: "para", text: x.says }), x.tag])), at)
+              .toEqual([d.steps, d.other, d.aside].map((l) => l.map((x) => [keyOf(x.rule), x.words, x.effect])));
+          } else {
           expect(flow.result, at).toBe(`So: ${r.sheet.head}`);
-          const all = [...flow.steps, ...flow.other, ...flow.quiet], drawn = all.map((x) => x.rule);
           // (re-review a) a rule twice only once per origin, each saying whose; never one origin's role for both
           const whose = (x: (typeof all)[number]) => /^(Hatchery|Wild) ones/.exec(x.tag ?? "")?.[0] ?? "";
           expect(new Set(all.map((x) => `${x.rule}|${whose(x)}`)).size, at).toBe(all.length);
           expect(all.filter((x) => !whose(x)).every((x) => all.filter((y) => y.rule === x.rule).length === 1), at).toBe(true);
           expect(drawn.every((k) => k !== null && r.src.map(keyOf).includes(k)), at).toBe(true);
+          }
         }
         // (T1031 item 4; option B, owner 2026-11-24 "Go on to B") then where each rule comes from: EVERY rule of the row,
-        // `TRow.src` exactly (Python's whole list, in its order), by authority (each rule's pages highlighted). All of these
-        // rules are the synopsis's in the vectors, so the authority grouping keeps Python's order whole
-        expect(sourceKeys(section(vm, SPECIES_SHEET.BREAKDOWN)), at).toEqual(r.src.map(keyOf));
+        // `TRow.src` exactly (Python's whole list, in its order), by authority (each rule's pages highlighted). The vectors'
+        // rules are the synopsis's, whose group comes first; the one federal law (T1947, Region 1's steelhead stop) is a group after it
+        const law = (k: string) => /:steelhead_stop_law::/.test(k), cited = r.src.map(keyOf);
+        expect(sourceKeys(section(vm, SPECIES_SHEET.BREAKDOWN)), at).toEqual([...cited.filter((k) => !law(k)), ...cited.filter(law)]);
         expect(section(vm, TROUT_SHEET.SOURCES), at).toEqual([]);
         // the frame's own cut list stays at most 4 (an installed 0.9.0 refuses more) and is the whole list's head
         expect([r.sheet.src.length <= 4, r.src.slice(0, r.sheet.src.length)], at).toEqual([true, [...r.sheet.src]]);
@@ -536,11 +561,29 @@ describe("T810 P: the trout fish sheet over every vector", () => {
       const held = new Set([...keys, ...both]);
       const absent = ["CT", "DV", "EB", "GB", "LT", "RB", "ST"].flatMap((x) => [x, `${x}/wild`, `${x}/hatchery`]).find((k) => !held.has(k))!;
       expect(page.sheet(`tf:${absent}`), c.name).toBeNull();
+      // the page's own reports: none. Then the mutation, which may report (see above): its reports are not the page's
+      expect(reports, c.name).toEqual([]);
       const off = pageOf(noTable(inp));
       expect([off.sheet(`tf:${f.boxes[0]!.rows[0]!.key}`), off.sheet(TROUT_SOURCES_KEY)], c.name).toEqual([null, null]);
+      expect(reports.filter((e) => (e as Error).name !== "DecidedAnswerMismatch"), c.name).toEqual([]);
+      reports = [];
     }
     expect(rows).toBeGreaterThan(100);
     expect(rails, "(T883) rows whose stored roles cover their list draw the rail").toBeGreaterThan(0);
+    // the rows whose rail (Python's) leaves out a rule of the row; the breakdown under it lists that rule (above). Read a new one
+    expect(unrailed).toEqual([
+      "tagish-jul15 LT: r6:tagish_lake@6-27::tagish_lake.r2c",
+      "fraser-r2-mission-jul15 ST: z2:daily_quotas::trout_char_quota.r2",
+      "glenn-jul15 RB: r4:duncan_river@4-19::duncan_river.r4",
+      "madden-jul15 RB: r4:duncan_river@4-19::duncan_river.r4",
+      "vedder-jul15 ST: z2:daily_quotas::trout_char_quota.r2",
+      "kitimat-jul15 RB/wild: r6:kitimat_river_angling_regulations_for_the_kitimat_river_are@6-3::kitimat_river.r4",
+      "kitimat-jul15 ST: r6:kitimat_river_angling_regulations_for_the_kitimat_river_are@6-3::kitimat_river.r4",
+      "humphrys-jul15 RB/wild: r6:kitimat_river_angling_regulations_for_the_kitimat_river_are@6-3::kitimat_river.r4",
+      "humphrys-jul15 ST: r6:kitimat_river_angling_regulations_for_the_kitimat_river_are@6-3::kitimat_river.r4",
+      "shuswap-jul15 RB: r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak@3-26::shuswap_lake.r9",
+      "nahwitti-jul15 ST: z1:daily_quotas::trout_quota.r2",
+    ]);
     expect(twins).toBeGreaterThan(0);
     // the order guard bites: Python's order is not ascending somewhere, so an app that sorted would fail above
     expect([unsortedSheet > 0, unsortedTable > 0]).toEqual([true, true]);

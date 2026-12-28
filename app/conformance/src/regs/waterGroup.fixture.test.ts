@@ -89,7 +89,7 @@ describe("the water map's group from the fixture release", () => {
     }
   });
 
-  it("Zymoetz: seven parts in a line, the lake part reached by the steps both ways", async () => {
+  it("Zymoetz: nine parts in a line, the lake part reached by the steps both ways", async () => {
     const g = await loadWaterGroup(st, "gnis:3137");
     // (T67, r-0ed3c2b2a0a7) no "Side channel" part: E15's spurious mark at the canyon is gone and the channel joins
     // the part above the canyon
@@ -97,16 +97,19 @@ describe("the water map's group from the fixture release", () => {
       // (r-46e4355a7277) a new part end at the Hwy 16 bridge, 0.59 km above the mouth (one rule set, cut by the salmon
       // chain; placed approximately, said by its name alone since T780)
       "Mouth → Hwy 16 bridge over the Zymoetz (Copper)",
-      "Hwy 16 bridge over the Zymoetz (Copper) → Zymoetz Canyon lower entrance = transmission-line sign",
-      "Zymoetz Canyon lower entrance = transmission-line sign → Zymoetz Canyon upper entrance",
+      // (T1755) the transmission line and the top of the lower gorge are places of their own, below the canyon's lower entrance
+      "Hwy 16 bridge over the Zymoetz (Copper) → Transmission line crossing, 6 km up the river",
+      "Transmission line crossing, 6 km up the river → Top of the lower gorge, about 8.4 km up the river",
+      "Top of the lower gorge, about 8.4 km up the river → Zymoetz Canyon lower entrance",
+      "Zymoetz Canyon lower entrance → Zymoetz Canyon upper entrance",
       "Zymoetz Canyon upper entrance → Limonite Creek confluence",
       // (T179) the cut 3000 m below McDonell Lake is an authored lake-offset split: it names its end (it read "A lake")
       // (T517) the run below the lake part and the run above it are two parts, each named by its own ends (they were
       // one part's two stretches, "… (2 stretches) · stretch 2 of 2")
-      "Limonite Creek confluence → McDonell Lake (3000 m downstream)",
-      "McDonell Lake (3000 m downstream) → McDonell Lake outlet",
+      "Limonite Creek confluence → Bridge below McDonell Lake",
+      "Bridge below McDonell Lake → McDonell Lake outlet",
       "McDonell Lake → Source"]);
-    expect(steps(g)).toEqual(["-|1", "0|2", "1|3", "2|4", "3|5", "4|6", "5|-"]);
+    expect(steps(g)).toEqual(["-|1", "0|2", "1|3", "2|4", "3|5", "4|6", "5|7", "6|8", "7|-"]);
     expect(names(g).filter((n) => /stretch/.test(n))).toEqual([]);
   });
 

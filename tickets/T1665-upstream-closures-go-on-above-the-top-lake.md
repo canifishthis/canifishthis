@@ -1,10 +1,10 @@
 # T1665 — A closure of a river's upper creeks goes on above the lake at its top
 
-Status: IN PROGRESS — built and counted 2026-12-28, waits for the owner to see what moves.
+Status: IN PROGRESS — built and in the 1.1.0 data (r-fe932c00c8d0), waits for the data pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1665 | A closure of a river's upper creeks goes on above the lake at its top | IN PROGRESS | fix(T1665) | the owner's look at what moves (below), the data build |
+| T1665 | A closure of a river's upper creeks goes on above the lake at its top | IN PROGRESS | fix(T1665) | the 1.1.0 data pull request |
 
 Release: this release
 Affects: data
@@ -38,6 +38,8 @@ not settled when the other fixes are ready, ship them without this one.
 - The binding diff lists every row and water that moved. No atlas build is needed.
 
 Owner 2026-12-28, on the creeks that feed Cowichan Lake: "i think yes to this we should do it too".
+The same day, shown every river it moves: "the rules above creeks sound okay too we want it to be consistent rulign and this is the right
+move i think. lakes shouldnt block tributaries".
 
 ## Built (2026-12-28)
 - `reach.build.AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE`: a rule whose extents are all `whole` or `upstream_of` climbs. Policy 63.

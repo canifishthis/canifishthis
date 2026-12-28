@@ -425,14 +425,15 @@ CUT_PLACE_NEAR_M = 1500
 #: on that release's tables; T182 ticket): before → after, gates ~10-15 % over the after.
 WEB_BUDGET = {
     # the coloured map, Map tab (measured 1,024,306: manifest 5,888 + paint 955,855 + mask 62,563)
-    "first_paint": {"files": ["manifest", "paint", "mask"], "gate": 1_150_000},
+    # (T2008) + `age-closed`, read with paint (180 B; the gate stays)
+    "first_paint": {"files": ["manifest", "paint", "mask", "age-closed"], "gate": 1_150_000},
     # (T182) THE COLD LOAD — what every web visit downloads unasked: first paint, then the idle prefetch (T186: core and
     # the region in view's file, priced as the largest region) and the Standard map's bait ban / fly only marks (`method`,
     # T213). The web reads `salmon` only on the first press of Salmon (owner 2026-10-28), so it is not here. The web's cap
     # on the release is this, not the release total. Measured on r-bda3fea28838: 2,981,794 (manifest 7,578 + paint
     # 956,798 + mask 62,563 + core 1,217,943 + regs-6 428,356 + method 308,556); the sql.js wasm (659 kB) rides along
     # and is not a release file.
-    "cold_load": {"files": ["manifest", "paint", "mask", "core", "regs-{region}", "method"], "gate": 3_350_000},
+    "cold_load": {"files": ["manifest", "paint", "mask", "age-closed", "core", "regs-{region}", "method"], "gate": 3_350_000},
     # the first search: core alone — each result's "near X" is core's `item_near` (was core + near: 3,082,554 →
     # 1,217,684)
     # (T247) + `item_area` (each water's regions and management units: search by "2-8" / "Region 2"): core 1,271,866 →

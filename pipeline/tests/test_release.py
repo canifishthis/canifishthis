@@ -442,7 +442,7 @@ def test_the_web_budget_prices_each_moment_and_fails_a_crossed_gate(tmp_path):
     (tmp_path / "manifest.json").write_text(json.dumps(m))
     size = (tmp_path / "manifest.json").stat().st_size
     got = B.web_moments(tmp_path)
-    assert got["first_paint"] == (size + 1000 + 62, ["manifest", "paint", "mask"])
+    assert got["first_paint"] == (size + 1000 + 62 + 1000, ["manifest", "paint", "mask", "age-closed"])   # (T2008)
     # (T256) the named tap: the LARGEST region's water slice (core is the idle prefetch's); with nothing ahead of it
     # (`first_tap_low`), the largest region's core and water slices — never the whole files
     # (T370) + `water-shared` (one file, priced as itself: never taken for the largest water slice)

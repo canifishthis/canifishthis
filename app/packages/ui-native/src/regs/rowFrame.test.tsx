@@ -55,16 +55,16 @@ function table(name: string) {
 const tid = (e: Element | null) => e?.getAttribute("data-testid") ?? null;
 
 describe("(T810 R) the same targets over the trout table", () => {
-  // (T810 S, trout 4) the re-cut Kitimat puts the hatchery rainbow first (RB/hatchery, ST, EB, …, RB/wild)
-  it("Kitimat Jul 15: RB (its first twin, RB/hatchery) opens keep box 0 (its first row); ST and EB are rows inside it", () => {
+  // (T810 S, trout 4) the re-cut Kitimat puts the hatchery rainbow first (RB/hatchery, ST, EB, …, RB/wild); (T1493, 1.1.0) EB, …, RB/wild, RB/hatchery, ST
+  it("Kitimat Jul 15: EB opens keep box 0 (its first row); RB (its first twin, RB/wild) and ST are rows inside it", () => {
     const c = table("kitimat-jul15");
-    const rb = rowOf(c, "RB") as Element;
-    expect(tid(rb)).toBe("keep-row:line");   // (T1031) its picture's press and its words' press, one line
-    expect(picsOf(rb)).toEqual(["pic:RB/hatchery"]);
-    expect(tid(blockOf(rb))).toBe("trout-box:0");
-    for (const code of ["ST", "EB"]) {
+    const eb = rowOf(c, "EB") as Element;
+    expect(tid(eb)).toBe("keep-row:line");   // (T1031) its picture's press and its words' press, one line
+    expect(picsOf(eb)).toEqual(["pic:EB"]);
+    expect(tid(blockOf(eb))).toBe("trout-box:0");
+    for (const [code, pic] of [["RB", "RB/wild"], ["ST", "ST"]] as const) {
       const r = rowOf(c, code) as Element;
-      expect(picsOf(r)).toEqual([`pic:${code}`]);
+      expect(picsOf(r)).toEqual([`pic:${pic}`]);
       expect(blockOf(r)).toBe(r);
     }
   });

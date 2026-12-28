@@ -422,8 +422,8 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     tab(withTrout());
     const press = within(screen.getByTestId("glance:trout")).getByRole("button");
     expect([press.getAttribute("aria-label"), press.getAttribute("aria-expanded"), hitArea(press.getAttribute("data-hitslop")!)!.h >= 44])
-      .toEqual(["Trout and char 2 a day", "false", true]);   // (T907) no tag on the row
-    expect(press.textContent).toBe("Trout and char2 a day");
+      .toEqual(["Trout and char 2 a day, hatchery\u00a0only", "false", true]);   // (T907) no tag on the row
+    expect(press.textContent).toBe("Trout and char2 a day, hatchery\u00a0only");
     fireEvent.click(press);
     expect(press.getAttribute("aria-expanded")).toBe("true");
     expect(within(screen.getByTestId("glance-body:trout")).getByTestId("keep-trout")).toBeTruthy();
@@ -442,7 +442,7 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
     tab(withTrout());
     const press = within(screen.getByTestId("glance:trout")).getByRole("button");
-    expect(within(press).getByTestId("glance-value").parentElement!.textContent).toBe("Trout and char2 a day");   // the name's column
+    expect(within(press).getByTestId("glance-value").parentElement!.textContent).toBe("Trout and char2 a day, hatchery\u00a0only");   // the name's column
     expect(press.lastElementChild!.getAttribute("data-testid")).toBe("row-end");          // (T907) the one end slot …
     expect(within(press.lastElementChild as HTMLElement).getByTestId("glance-arrow")).toBeTruthy();   // … holding the arrow
   });

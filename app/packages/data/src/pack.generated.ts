@@ -2965,7 +2965,8 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
     "files": [
       "manifest",
       "paint",
-      "mask"
+      "mask",
+      "age-closed"
     ],
     "gate": 1150000
   },
@@ -2974,6 +2975,7 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
       "manifest",
       "paint",
       "mask",
+      "age-closed",
       "core",
       "regs-{region}",
       "method"

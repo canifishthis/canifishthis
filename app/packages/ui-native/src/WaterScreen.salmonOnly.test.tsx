@@ -147,7 +147,7 @@ describe("a day only salmon may be fished, through WaterScreen (#63 re-review)",
       .toEqual(["Keep", "Gear", "Methods", "Licence"]);
     const p = probe();
     expect(p.listed).toEqual(p.expected);
-    expect(p.listed).toEqual([8, 9, 21, 22]);
+    expect(p.listed).toEqual([8, 9, 10, 21, 22]);   // (T1179) p.10: the December 2026 book
     // (T1036) the sheet: the drawn "if fished" gear's p.8 and p.21 are in it
     const sheet = sheetPages({ act, fireEvent, screen });
     expect(sheet.all).toEqual(sheetExpected(p.drawn, sheet.trout));

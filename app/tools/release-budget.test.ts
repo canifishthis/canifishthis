@@ -152,7 +152,7 @@ describe("the pinned walk fetches what the budget prices", () => {
     expect(firsts.length).toBeGreaterThan(3);
     // (T347) + the observations feed; no SQLite file, no engine (the walkthrough's water and the address's store are
     // asked only when needed — the 2026-11-04 walk caught both on first paint)
-    for (const [k, files] of firsts) expect([k, files]).toEqual([k, ["feed:index", "feed:obs", "manifest", "mask", "paint"]]);
+    for (const [k, files] of firsts) expect([k, files]).toEqual([k, ["age-closed", "feed:index", "feed:obs", "manifest", "mask", "paint"]]);
   });
 
   // (T293) the web's Spots tab is the get-the-app notice: no spot to open there
