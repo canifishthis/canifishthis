@@ -44,9 +44,20 @@ def parts_by_lake(items: list[dict]) -> dict[str, list[str]]:
     return {k: sorted(v) for k, v in out.items()}
 
 
+def part_outlines(build_dir: Path, lakes: Mapping[str, list[str]]) -> dict:
+    """`{part node: its outline}` from the atlas's `waterbody_polys.pkl`. NOT `geometries.pkl`: that holds the stream lines
+    inside a lake, so a part no line runs through (a bay of Williston) has none there and the build stopped. RAISES on no file."""
+    import pickle
+
+    with (Path(build_dir) / "waterbody_polys.pkl").open("rb") as fh:
+        polys = pickle.load(fh)
+    return {p: polys[p] for parts in lakes.values() for p in parts if p in polys}
+
+
 def on_parts(placed: Mapping[str, str], at: Mapping[str, tuple[float, float]], lakes: Mapping[str, list[str]],
-             geoms: Mapping) -> dict[str, str]:
-    """`{station: part node}` for every station of `placed` on a cut lake. `at` is each station's coordinate (lon, lat)."""
+             outlines: Mapping) -> dict[str, str]:
+    """`{station: part node}` for every station of `placed` on a cut lake. `at` is each station's coordinate (lon, lat);
+    `outlines` each part's polygon (`part_outlines`)."""
     import geopandas as gpd
     from shapely.geometry import Point
 
@@ -57,10 +68,10 @@ def on_parts(placed: Mapping[str, str], at: Mapping[str, tuple[float, float]], l
     out = {}
     for st, pt in zip(todo, pts):
         parts = lakes[placed[st]]
-        lost = [p for p in parts if geoms.get(p) is None]
+        lost = [p for p in parts if outlines.get(p) is None]
         if lost:
             raise SystemExit(f"lake parts: no shape for {', '.join(lost)}, so {st} cannot be placed on a part of its lake")
-        out[st] = min(parts, key=lambda p: (geoms[p].distance(pt), p))
+        out[st] = min(parts, key=lambda p: (outlines[p].distance(pt), p))
     return out
 
 

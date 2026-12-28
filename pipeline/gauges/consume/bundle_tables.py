@@ -184,9 +184,10 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
               f"keep the projection ({', '.join(_other)})")
     prov = {m.station: m for m in matches}
     # A STATION ON A LAKE CUT INTO PARTS STANDS ON ONE PART (T1858): the whole lake owns no section, so it was in no water
-    from pipeline.gauges.consume.lake_parts import load_own_level, on_parts, parts_by_lake, serve_parts
+    from pipeline.gauges.consume.lake_parts import load_own_level, on_parts, part_outlines, parts_by_lake, serve_parts
     _cut_lakes = parts_by_lake(registry_items)
-    _on_part = on_parts(placed, {m.station: (m.lon, m.lat) for m in matches}, _cut_lakes, geoms)
+    _on_part = on_parts(placed, {m.station: (m.lon, m.lat) for m in matches}, _cut_lakes,
+                        part_outlines(build_dir, _cut_lakes))
     placed.update(_on_part)
     print(f"     gauge placement: {len(_on_part)} station(s) of a lake cut into parts stand on their part")
     # MATCHED BUT NOT USED (`liveness.dormant`, T226 item 2, owner 2026-10-28): a discontinued station that does not

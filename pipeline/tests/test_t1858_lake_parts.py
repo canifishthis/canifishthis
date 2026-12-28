@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import pickle
 
 import geopandas as gpd
 import pytest
@@ -37,6 +38,26 @@ def test_a_station_moves_to_the_part_it_stands_in_and_only_from_a_cut_lake(shape
 def test_a_part_with_no_shape_stops_the_build(shapes):
     with pytest.raises(SystemExit, match="no shape for lake:-3"):
         LP.on_parts({"QUEENS": WHOLE}, {"QUEENS": (-116.9, 49.7)}, LAKES, {k: v for k, v in shapes.items() if k != LOWER})
+
+
+def test_the_outlines_come_from_the_atlas_outline_file_and_no_other(tmp_path, shapes):
+    """A part no stream line runs through is not in `geometries.pkl`; the first real build stopped on one (Williston)."""
+    with pytest.raises(FileNotFoundError):
+        LP.part_outlines(tmp_path, LAKES)
+    (tmp_path / "geometries.pkl").write_bytes(pickle.dumps({MAIN: shapes[MAIN].boundary}))
+    (tmp_path / "waterbody_polys.pkl").write_bytes(pickle.dumps({**shapes, "lake:7": shapes[MAIN]}))
+    got = LP.part_outlines(tmp_path, LAKES)
+    assert got == shapes
+    assert LP.on_parts({"SHORE": WHOLE}, {"SHORE": (-117.1, 49.601)}, LAKES, got) == {"SHORE": UPPER}
+
+
+def test_the_bundle_places_its_lake_gauges_by_those_outlines():
+    """The call the build makes: handed the line geometries again, it would stop (or measure to a stream line, not a lake)."""
+    import inspect
+
+    from pipeline.gauges.consume import bundle_tables
+    call = inspect.getsource(bundle_tables.write).split("_on_part = on_parts(")[1].split("placed.update(_on_part)")[0]
+    assert "part_outlines(build_dir, _cut_lakes)" in call and "geoms" not in call
 
 
 def test_a_part_with_no_gauge_reads_its_lakes_and_one_with_its_own_level_does_not():
