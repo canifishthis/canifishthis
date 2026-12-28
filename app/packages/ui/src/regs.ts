@@ -720,9 +720,10 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
   const inputs = useRegulations(store.value ?? null, found.value ?? null, null);
   const down = useDownstreamWater(source, item, section);
   const inp = inputs.value ?? null;
-  const head = useMemo(() => (inp ? headerOf(inp, { today: regsDay(null).today, status: "unknown",
-                                                    downstream: down.value?.name ?? null, names, places }) : null),
-                       [inp, down.value?.name, names, places]);
+  const units = useUnits();   // (T2016) "100 m (328 ft) downstream", as the Regulations page's head
+  const head = useMemo(() => (inp ? imperialDeep(headerOf(inp, { today: regsDay(null).today, status: "unknown",
+                                                    downstream: down.value?.name ?? null, names, places }), units) : null),
+                       [inp, down.value?.name, names, places, units]);
   const place = head?.place ?? null;
   // (T1140) the head's line to the list of parts, as the Regulations view says it
   const others = head?.others ?? null;

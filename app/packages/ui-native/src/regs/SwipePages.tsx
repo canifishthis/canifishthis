@@ -6,6 +6,9 @@
  *
  * (T1736) The name follows the page in view as it scrolls: react-native-web sends no end-of-scroll event, so the name stayed the first
  * fish's over the second one's picture. A mouse presses a dot and the keyboard's left and right arrows turn the page, since neither swipes.
+ *
+ * (T1977) Only the name's row is the one adjustable thing. An iPhone reads nothing inside an accessible view, so with the whole pager marked
+ * a screen reader said the fish's name and never how to know it.
  */
 import { useState, type ReactNode } from "react";
 import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
@@ -35,12 +38,12 @@ export function SwipePages({ titles, palette, children }: {
     if (step !== 0) { e.preventDefault?.(); go(at + step); }
   } } as object;
   return (
-    <View testID="swipe-pages" {...keys} focusable onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-          accessible accessibilityRole="adjustable" accessibilityLabel={titles[at]} accessibilityHint={WORDS.PAGE_HINT}
-          accessibilityValue={{ text: WORDS.PAGE_OF(at + 1, titles.length) }}
-          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-          onAccessibilityAction={(e) => go(at + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
-      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 8 }}>
+    <View testID="swipe-pages" {...keys} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
+      <View testID="swipe-name" focusable accessible accessibilityRole="adjustable" accessibilityLabel={titles[at]} accessibilityHint={WORDS.PAGE_HINT}
+            accessibilityValue={{ text: WORDS.PAGE_OF(at + 1, titles.length) }}
+            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+            onAccessibilityAction={(e) => go(at + (e.nativeEvent.actionName === "increment" ? 1 : -1))}
+            style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 8 }}>
         <Text testID="swipe-title" style={[TYPE.lead, { color: palette.ink, flex: 1 }]}>{titles[at]}</Text>
         <Text testID="swipe-of" style={[TYPE.meta, { color: palette.sub }]}>{WORDS.PAGE_OF(at + 1, titles.length)}</Text>
       </View>

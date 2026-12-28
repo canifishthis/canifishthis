@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { HIGH_CONTRAST } from "./seo/gauges";
 
 const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const css = read("apps/mobile/src/highContrast.css").replace(/\/\*[\s\S]*?\*\//g, "").trim();
@@ -12,6 +13,12 @@ const css = read("apps/mobile/src/highContrast.css").replace(/\/\*[\s\S]*?\*\//g
 it("the web app loads it, a phone does not", () => {
   expect(read("apps/mobile/src/App.tsx")).toContain('import "./highContrast";');
   expect(["web", "native"].map((p) => read(`apps/mobile/src/highContrast.${p}.ts`).includes('import "./highContrast.css";'))).toEqual([true, false]);
+});
+
+// MUTATION: the sheet only in the app -> a gauge page's bar has no mark, and no choice looks picked
+it("(T2052) a gauge's page has it too, for the same parts", () => {
+  expect(read("tools/seo/gauges.ts")).toContain("`<style>${HIGH_CONTRAST}</style>` +");
+  expect(HIGH_CONTRAST).toBe(css.replace(/\s+/g, " "));
 });
 
 it("every rule is inside the mode, so nobody else's screen changes", () => {

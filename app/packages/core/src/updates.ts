@@ -59,6 +59,8 @@ export const UPDATE_WORDS = {
     other: "The download could not be read",
     lastOk: (ago: string) => `Last succeeded ${ago}`,
     neverOk: "This device has not reached this source yet",
+    /** (T2044) the row's own words (`row.notUpdated`), alone on a line */
+    notUpdated: "Not updated on this device yet",
     retry: "Retry",
     retrying: "Retrying…",
     aloud: (name: string, problem: string, last: string) => `${name}. ${problem.replace(/\.$/, "")}. ${last}.`,
@@ -133,6 +135,8 @@ export interface UpdateSourceInput {
   readonly offline: boolean;
   /** (T676 item 2) a live feed whose newest index asks for a newer app (the version): its capture stays in use */
   readonly needsApp?: string | null;
+  /** (T2044) the server has newer data than this device uses: a check that answered is then no success for the reader */
+  readonly newer?: boolean;
 }
 
 export interface UpdateReleaseInput {
@@ -142,6 +146,8 @@ export interface UpdateReleaseInput {
   readonly refused?: string | null;
   /** (T1310 review) `waiting-wifi`: its files are queued with the system's downloader (true), or held in the app */
   readonly queued?: boolean;
+  /** (T2044) false once the server named another release than the one in use, whatever became of its download; absent: not asked yet */
+  readonly newest?: boolean;
 }
 
 const ago = (ms: number, now: number) => agoWords(new Date(ms).toISOString(), now);
@@ -249,7 +255,9 @@ export function syncErrorVM(failed: readonly UpdateSourceInput[], now: number): 
     rows: failed.map((s) => {
       const name = UPDATE_WORDS.names[s.k], problem = failureWords(s.error ?? "", s.offline);
       // the last check that SUCCEEDED (a failed one never moves `checkedAt`)
-      const last = s.checkedAt !== null ? S.lastOk(ago(s.checkedAt, now)) : S.neverOk;
+      // (T2044) while newer data waits, the last real update: the check answers every time, and the data stays old
+      const last = s.newer ? (s.updatedAt !== null ? S.lastOk(ago(s.updatedAt, now)) : S.notUpdated)
+        : s.checkedAt !== null ? S.lastOk(ago(s.checkedAt, now)) : S.neverOk;
       return { k: s.k, name, problem, last, label: S.aloud(name, problem, last) };
     }),
   };

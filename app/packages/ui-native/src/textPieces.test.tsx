@@ -48,6 +48,45 @@ describe("(T2034) a page the browser translated", () => {
   });
 });
 
+describe("(T2061) two quick taps on a translated page", () => {
+  /** the translator's answer for the words it was sent, put where they stood, however late */
+  const send = (root: Element) => {
+    const t = document.createTreeWalker(root, NodeFilter.SHOW_TEXT).nextNode() as globalThis.Text, from = t.parentElement!, words = t.data;
+    return () => { const f = document.createElement("font"); f.append(`<${words}>`); from.replaceChildren(f); };
+  };
+  it("the first translation's own late answer is lost too, and the next tap does not stop the page", () => {
+    const r = render(<T>$41.15</T>);
+    document.documentElement.classList.add("translated-ltr");
+    try {
+      const late = send(screen.getByTestId("t"));
+      r.rerender(<T>$62.87</T>);
+      late();
+      expect(shown()).toBe("$62.87");
+      r.rerender(<T>$91.44</T>);
+      expect(shown()).toBe("$91.44");
+    } finally { document.documentElement.classList.remove("translated-ltr"); }
+  });
+  const twice = (draw: (p: string) => ReactNode, mark: string | null) => {
+    if (mark) document.documentElement.classList.add(mark);
+    try {
+      const r = render(<T>{draw("$41.15")}</T>);
+      r.rerender(<T>{draw("$62.87")}</T>);
+      const late = send(screen.getByTestId("t"));
+      r.rerender(<T>{draw("$91.44")}</T>);
+      late();
+      const got = shown();
+      r.unmount();
+      return got;
+    } finally { if (mark) document.documentElement.classList.remove(mark); }
+  };
+  it("the late answer for the words in between never covers the right ones", () => {
+    const one = (p: string) => p, joined = (p: string) => [p, " a year"], beside = (p: string) => [p, <Text key="i">i</Text>];
+    expect([one, joined, beside].map((d) => twice(d, "translated-ltr"))).toEqual(["$91.44", "$91.44 a year", "$91.44i"]);
+    expect(twice(one, "translated-rtl")).toBe("$91.44");
+    expect(twice(one, null)).toBe("<$62.87>");                 // the control: without the mark the test does see the fault
+  });
+});
+
 describe("(T2034) what is drawn", () => {
   const html = (c: ReactNode) => { const r = render(<T>{c}</T>); const h = screen.getByTestId("t").innerHTML; r.unmount(); return h; };
   it("words alone are one text with nothing around it; beside an element they get a span", () => {

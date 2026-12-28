@@ -22,7 +22,7 @@ export function StockAlertSwitch({ lake, palette }: { lake: StockAlertLake; pale
       <SwitchRow palette={palette} testID="stock-alert" first label={W.label} hint={W.hint} on={on}
                  onPress={() => { setPressed(true); setSaved(false);
                             void (on ? n.setStockAlertOn(lake.item, false) : n.putStockAlert(lake, lake.feed)).then(() => setSaved(true)); }} />
-      {(n.error || (on && (pressed || n.permission === "denied"))) && <AlertStatus n={n} palette={palette} aloud={saved} />}
+      {(n.error || (on && (pressed || n.permission === "denied" || n.kindsOff.includes("stocking")))) && <AlertStatus n={n} palette={palette} aloud={saved} kind="stocking" />}
     </View>
   );
 }

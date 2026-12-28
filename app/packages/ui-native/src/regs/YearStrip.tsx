@@ -9,6 +9,7 @@ import { StripWidthHint } from "./stripWidth";
 export { StripWidthHint };
 import { View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { Text } from "../Text";
+import { InkMark } from "../InkMark";
 import { SourceTag } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
@@ -192,7 +193,9 @@ function IceBan({ words, palette }: { words: string; palette: Palette }) {
 function Tick({ bar, todayAt, palette }: { bar: ReturnType<typeof useBarWidth>; todayAt: number; palette: Palette }) {
   return (
     <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants"
-          style={{ position: "absolute", top: -4, ...bar.marker(todayAt), width: 2, height: H + 8, backgroundColor: palette.ink }} />
+          style={{ position: "absolute", top: -4, ...bar.marker(todayAt), width: 2, height: H + 8 }}>
+      <InkMark palette={palette} height={H + 8} />
+    </View>
   );
 }
 

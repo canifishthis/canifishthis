@@ -10,7 +10,7 @@ import { PageScroll } from "../PageScroll";
 import { ADD_SPOT_WORDS as W, addBackIsCancel, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
 import type { Spot, HydatDaily, WeatherSource, Folder } from "@app/data/spots";
-import { useAddSpot, type Locate, type SpotPhotos } from "@app/ui";
+import { useAddSpot, type Fix, type Locate, type SpotPhotos } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -49,7 +49,7 @@ export interface AddSpotProps {
   spots: readonly Spot[];
   locate?: Locate | null;
   /** The map's last known fix, if held (orders the saved spots without a read). */
-  lastFix?: LatLon | null;
+  lastFix?: Fix | null;
   loadFolders?: () => Folder[];
   photos?: SpotPhotos;
   history?: { hydat?: HydatDaily; online?: () => boolean };

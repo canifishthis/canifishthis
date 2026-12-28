@@ -104,7 +104,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
-  const screenWidth = useWindowDimensions().width;
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   /**
    * Tapping a map. A tile carries a `section_id`, and a section is not something a person asked about — they tapped a
    * river. `opener.tap` resolves it to the water and opens the water screen (`@app/ui` openWater.ts): with Regulations
@@ -135,7 +135,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const shellFit = rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
     : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine,
                                       // (T1735, T2031) the results list stands over the map: the pick is framed above it, or beside it
-                                      cover: searchCover(insetTop, screenWidth) }
+                                      cover: searchCover(insetTop, screenWidth, screenHeight) }
     : arrive;
   const shellKey = shellFit?.key ?? null;
   const restored = useRef<RestoreHold | null>(null);

@@ -11,6 +11,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { hitProps } from "./regs/hit";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { InkMark } from "./InkMark";
 import { LABEL_PROPS, LABEL_SCALE, LEGEND_TEXT, TYPE, labelMinWidth } from "./type";
 import { useScaleUpTo } from "./textScale";
 import { round, type Palette } from "./theme";
@@ -367,7 +368,7 @@ export function LegendRamp({ palette, stops, title, low, high, marks, mid, band 
                     : legendTickLabel(c, markWords ? markWords((i + 0.5) / BINS) : FLOW_LEGEND.near((i + 0.5) / BINS))}
                   style={{ position: "absolute", bottom: BAR, left: pct(i / BINS), width: pct(1 / BINS),
                            paddingHorizontal: 0.5 }}>
-              <View style={{ height: Math.max(3, (c / peak) * TICKS), backgroundColor: palette.ink, opacity: 0.8 }} />
+              <InkMark palette={palette} height={Math.max(3, (c / peak) * TICKS)} style={{ opacity: 0.8 }} />
             </View>
           ))}
           <View testID="legend-bar" accessibilityRole="image" accessibilityLabel={describe ?? FLOW_LEGEND.scale(title, low, high, mid)}

@@ -1,10 +1,10 @@
 # T2035 — A closed day at a saved spot says "Closed" and is never the best day
 
-Status: IN PROGRESS — built on fix/T2035-closed-day-not-best
+Status: DONE — merged 2026-12-26 (31d8fc9e3f5, PR 1444)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2035 | A closed day at a saved spot says "Closed" and is never the best day | IN PROGRESS | — | the merge |
+| T2035 | A closed day at a saved spot says "Closed" and is never the best day | DONE | 31d8fc9e3f5 | — |
 
 Release: this release
 Affects: both apps

@@ -23,7 +23,7 @@ import { TOP_BAR } from "./barParts";
 import { useLowWindow } from "./lowWindow";
 import { useCoachRefs } from "./CoachMarks";
 import { useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
-import { OpenSettings } from "./OpenSettings";
+import { OpenSettings, refusalSaid } from "./OpenSettings";
 import { MapTopContext } from "./shell/FootLine";
 
 /** One button of the stack: 44 px square (T258, owner 2026-10-29: grown from 40 so the web reaches the 44 target as drawn). */
@@ -168,7 +168,7 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
       <Pressable testID="my-location-notice" onPress={me.dismiss} accessibilityRole="alert"
                  style={{ maxWidth: 220, padding: 8, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
                           borderRadius: palette.r.box, ...palette.lift }}>
-        <Text style={{ ...TYPE.small, color: palette.ink }}>{me.notice}</Text>
+        <Text style={{ ...TYPE.small, color: palette.ink }}>{refusalSaid(me.notice)}</Text>
       </Pressable>
     )}
     <OpenSettings palette={palette} line={me?.notice} inset={0} />

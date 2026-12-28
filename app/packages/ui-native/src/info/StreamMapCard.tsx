@@ -21,7 +21,7 @@ import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
-import { MapLayersMini } from "../shell/MapLayersMini";
+import { layersRoom, MapLayersMini } from "../shell/MapLayersMini";
 import { FactsWindowContext } from "../shell/factsWindow";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
 import { FactsWindowCover } from "../shell/FactsWindowCover";
@@ -221,9 +221,12 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
         {keyPlace !== "inline" && keyEl}
         {name && (
           <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-            <View testID={`${testID}-name`} onLayout={onName} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
-                                                    borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
-              <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+            {/* (T2050) the name ends before the layers button, on as many lines as it takes */}
+            <View pointerEvents="box-none" style={{ width: "100%", paddingRight: layersRoom(zoomControls), alignItems: "flex-start" }}>
+              <View testID={`${testID}-name`} onLayout={onName} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
+                                                      borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
+                <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+              </View>
             </View>
             {keyPlace === "inline" && keyEl}
           </View>

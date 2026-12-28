@@ -26,7 +26,7 @@ import { ErrorState } from "./ErrorState";
 import { LoadFailed } from "./LoadFailed";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { ScrollView } from "react-native";
-import { NET_WORDS, inSeasonGap, INSEASON_URL, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
+import { NET_WORDS, inSeasonGap, INSEASON_URL, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, imperialDeep, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useInSeasonOtherDay, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
@@ -194,7 +194,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
-    const page = closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? [], closure.year ?? salmon.value?.finfishYear, closure.checked), salmonShown, inputs.value.rules);
+    // (T2016) both write words from the raw rules and DFO's text, after the page got its feet and inches: theirs are added here
+    const page = imperialDeep(closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? [], closure.year ?? salmon.value?.finfishYear, closure.checked), salmonShown, inputs.value.rules), units);
     const salmonStrip = salmon.value ? salmonStripOf(salmon.value, page.keep.strip) : null;
     const tabs = gearTabsFor(page, gearAnyway, salmonStrip, salmon.value ?? null);
     const licence = licenceTabFor(page, licenceAnyway, salmonStrip);

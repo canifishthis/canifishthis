@@ -89,7 +89,7 @@ describe("(T1571, owner 2026-12-14 \"under the name\") the lake map's Key under 
   it("with a name box the Key is in the name's column; without one it keeps the bottom", () => {
     mountNamed("Brewster Lake");
     const name = screen.getByTestId("info-depth-map-name"), key = screen.getByTestId("info-depth-map-map-key");
-    expect(key.parentElement).toBe(name.parentElement);
+    expect(key.parentElement).toBe(name.parentElement!.parentElement);
     cleanup();
     mountNamed(null);
     expect(screen.getByTestId("info-depth-map-map-key").getAttribute("style")).toContain("bottom");

@@ -100,7 +100,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    version: "0.8.4", date: null, draft: true, notes: [
+    version: "0.8.4", date: "2026-11-20", draft: true, notes: [
       "Licence: a creek under a classified river shows that river's Classified Waters licence, with a note on why it may not apply where the creek has its own line in the book",
       "Salmon: where two regions' limits mix, each number names its region",
       "Conditions: the flow estimate always follows Flow, and gauges count as on the water across small unnamed ponds",
@@ -109,7 +109,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    version: "0.8.3", date: null, draft: true, notes: [
+    version: "0.8.3", date: "2026-11-19", draft: true, notes: [
       "Smoother pinch-zoom and zoom-out on the map",
       "Data updates keep downloading after you leave the app",
       "What you can keep: a simpler trout table, one value per fish, with a quiet note where a tributary rule applies",
@@ -118,7 +118,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    version: "0.8.2", date: null, draft: true, notes: [
+    version: "0.8.2", date: "2026-11-19", draft: true, notes: [
       "Smoother pinch-zoom on the map, and a braided river's side channels draw thinner than its main channel",
       "What you can keep: one table for every fish, each row marked DFO or B.C. or naming the tributary rule it comes from; Gear and Methods are easier to read, each source said once",
       "Salmon: the yearly limit counts adult chinook (with the size an adult is on that river), and Source lists every DFO row behind the card",
@@ -127,7 +127,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    version: "0.8.1", date: null, draft: true, notes: [
+    version: "0.8.1", date: "2026-11-18", draft: true, notes: [
       "The map draws faster, most of all the Salmon map when you zoom out",
       "Route maps on the phone show the gauge dots and where you are",
       "A sharper swimming coho while data loads, with a cleaner line under it",
@@ -135,7 +135,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    version: "0.8.0", date: null, notes: [
+    version: "0.8.0", date: "2026-11-18", notes: [
       "Trout and char: one table per water: each fish's size and what it counts toward, shared limits boxed together",
       "Tap a fish for how to tell it apart, what applies to it here today, and the book's own lines",
       "Classified waters show their class and dates beside the water's name",
@@ -154,12 +154,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: "0.7.11", date: "2026-11-15", draft: true, notes: [
-      "Android: code shrinker (R8) on for this build; also carries T737, T747, T750 from the shared branch.",
       "A water's map opened from search now frames the part you picked, not the whole water",
       "Upstream and Downstream follow one line through every part of a water, with no branch to pick",
       "Tapping an unnamed stretch opens its regulations sooner",
     ],
-    only: { "Android: code shrinker (R8) on for this build; also carries T737, T747, T750 from the shared branch.": "android" },
   },
   {
     version: "0.7.10", date: "2026-11-14", draft: true, notes: [
@@ -358,7 +356,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     only: { "The rule book downloads with the offline maps": "app", "New name on the home screen, Can I Fish?, with a new icon": "app" },
   },
   {
-    version: "0.1.0", date: null, notes: [
+    version: "0.1.0", date: "2026-10-28", notes: [
       "First test build: the map, regulations for each water, gauges and saved spots",
     ],
   },

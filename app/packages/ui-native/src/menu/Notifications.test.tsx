@@ -6,9 +6,9 @@
  * notifications (the web).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { localStamp, now as clockNow, shortMoment, MENU_WORDS, NOTIFY_WORDS, setFailureSink, type Band, type DataInput, type GaugeAlertRule } from "@app/core";
-import { createNotifySettings, createPushRegistrar, NOTIFY_DEFAULT, type NotifyState, type PushStatus, type WaterSource } from "@app/data";
+import { createNotifySettings, createPushRegistrar, NOTIFY_DEFAULT, type NotifyKind, type NotifyState, type PushStatus, type WaterSource } from "@app/data";
 import { LayoutWidthContext, notifyPermissionOf, NotifyRoot, permissionShown, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
@@ -89,6 +89,56 @@ function Page({ source = null }: { source?: WaterSource | null }) {
 }
 const flush = () => act(async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); });
 const line = () => screen.getByTestId("alert-form-line").textContent;
+
+describe("(T2041) one kind turned off in the phone's settings (Android)", () => {
+  const LAKE = { item: "w9", name: "Hatzic Lake", on: true, since: "2026-12-01", known: [], last: null, missing: false };
+  const show = async (off: readonly NotifyKind[], o: { on?: boolean; now?: NotifyPermission } = {}) => {
+    const h = controls({ on: o.on ?? true, rules: [RULE], updateReady: true, stocking: [LAKE] }, "granted", o.now ?? "granted");
+    const kinds = { off };
+    const c: NotifyControls = { ...h.c, platform: { ...h.platform, kindsOff: async () => kinds.off } };
+    const r = render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    return { ...h, kinds, done: r.unmount };
+  };
+  const said = () => screen.queryAllByTestId(/^notify-kind-off-/).map((e) => e.textContent);
+  it("gauge alerts: their part says so, with the button to the settings under it; back on, the line goes", async () => {
+    const h = await show(["gauges"]);
+    const part = within(screen.getByTestId("notify-alerts"));
+    expect(part.getByText("Gauge alerts are turned off in the phone's settings, so none can be shown.")).toBeTruthy();
+    expect(said().length).toBe(1);
+    fireEvent.click(part.getByRole("button", { name: "Open the phone's settings" }));
+    expect(h.platform.openSettings).toHaveBeenCalledTimes(1);
+    h.kinds.off = [];
+    h.resume();
+    await flush();
+    expect(said()).toEqual([]);
+  });
+  it("stocked lakes and new data: each its own line; nothing for a kind that has no switch on here", async () => {
+    await show(["updates", "app", "stocking"]);
+    expect(said()).toEqual(["Stocked lake alerts are turned off in the phone's settings, so none can be shown.Open the phone's settings",
+                            "Notifications about new regulations data are turned off in the phone's settings, so none can be shown.Open the phone's settings"]);
+  });
+  it("an alert saved at a gauge: the line there, aloud too", async () => {
+    vi.mocked(announce).mockClear();
+    const h = controls({}, "granted", "granted");
+    const c: NotifyControls = { ...h.c, platform: { ...h.platform, kindsOff: async () => ["gauges"] } };
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} source={fakeSource().source}
+      target={{ station: "08MH001", stationName: "Vedder Crossing", quantity: "discharge", quantities: ["discharge"], current: 42.5, water: null }} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "50" } });
+    await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+    await flush();
+    const words = "Gauge alerts are turned off in the phone's settings, so none can be shown.";
+    expect([said(), vi.mocked(announce).mock.calls]).toEqual([[`${words}Open the phone's settings`], [[words]]]);
+  });
+  it("says nothing while everything is off, or while the whole app is blocked (that line says it)", async () => {
+    const a = await show(["gauges"], { on: false });
+    expect(said()).toEqual([]);
+    a.done();
+    await show(["gauges"], { now: "denied" });
+    expect(said()).toEqual([]);
+  });
+});
 
 describe("More → Notifications (T234, T527)", () => {
   it("is listed on the More tab only where the app can notify, and never on the website's (T1306)", () => {

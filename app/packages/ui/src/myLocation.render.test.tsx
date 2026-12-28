@@ -3,7 +3,8 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MY_LOCATION, setFailureSink } from "@app/core";
 import type { Locate } from "./mapRail";
-import { OPEN_ZOOM, useMyLocation, useOpenAtMe, type Fix } from "./myLocation";
+import { appBecameActive } from "./today";
+import { ANSWER_MS, OLD_PLACE_MS, OPEN_ZOOM, useMyLocation, useOpenAtMe, type Fix } from "./myLocation";
 
 const fix = { lat: 49.1, lon: -122.3, accuracy: 30 };
 const make = (here: Locate["here"]): Locate => ({ permission: async () => "prompt", here });
@@ -390,5 +391,76 @@ describe("(T2020) the phone loses its place after it was sure", () => {
     const q = await placed(false);
     q.hear(AWAY);
     expect([q.me().fix, q.me().notice, q.moves()]).toEqual([AWAY, null, 0]);
+  });
+});
+
+describe("(T2029) a place the phone has said nothing of for a while", () => {
+  const RIVER: Fix = { lat: 49.0965, lon: -121.9665, accuracy: 8 }, VALLEY: Fix = { lat: 49.9, lon: -121.4, accuracy: 12 };
+  const LINE = "Weak signal. You were here at 10:10 a.m. PT.", REFUSED = new Error("Location permission is required to do this operation");
+  beforeEach(() => { vi.useFakeTimers({ now: Date.UTC(2026, 11, 25, 17, 10) }); });
+  afterEach(() => { vi.useRealTimers(); });
+  /** the dot on at the river; then `later` ms with no reading. The second and later asks answer with `next`. */
+  const placed = async (later: number, next: () => Promise<Fix> = () => new Promise(() => {})) => {
+    let say: (f: Fix) => void = () => {}, fail: (e: unknown) => void = () => {};
+    const here = vi.fn<Locate["here"]>().mockResolvedValueOnce(RIVER).mockImplementation(next), stop = vi.fn();
+    const watch = vi.fn((on: (f: Fix) => void, failed: (e: unknown) => void) => { say = on; fail = failed; return stop; });
+    const { result } = renderHook(() => useMyLocation({ ...make(here), watch }));
+    await act(async () => result.current!.press());
+    await act(async () => { await vi.advanceTimersByTimeAsync(later); });
+    return { me: () => result.current!, asks: () => here.mock.calls.length, watches: () => watch.mock.calls.length, stop,
+             press: () => act(async () => result.current!.press()), back: () => act(() => appBecameActive()),
+             wait: () => act(async () => { await vi.advanceTimersByTimeAsync(ANSWER_MS); }),
+             hear: (f: Fix) => act(() => say(f)), fail: (e: unknown) => act(() => fail(e)) };
+  };
+  const look = (p: Awaited<ReturnType<typeof placed>>) => [p.me().on, p.me().fix, p.me().notice, p.me().following];
+
+  // MUTATION: a press centres on the place it holds, however old -> a blue dot on the river of the morning, and no word
+  it("a press shows it grey, asks the phone again, and says since when if nothing comes", async () => {
+    const p = await placed(3 * 3_600_000);
+    await p.press();
+    const atOnce = look(p);
+    await p.wait();
+    expect([atOnce, look(p), p.asks(), p.me().busy]).toEqual([[true, { ...RIVER, old: true }, null, true], [true, { ...RIVER, old: true }, LINE, true], 2, true]);
+    p.hear(VALLEY);                                             // the watch finds it first: the map follows it there
+    expect([look(p), p.me().busy]).toEqual([[true, VALLEY, null, true], false]);
+  });
+  it("the ask's own answer ends it too, with no line; a phone that finds nothing leaves the grey dot and its line", async () => {
+    const p = await placed(3_600_000, async () => VALLEY);
+    await p.press(); await p.wait();
+    expect([look(p), p.me().busy]).toEqual([[true, VALLEY, null, true], false]);
+    const q = await placed(3_600_000, async () => { throw new Error("Cannot obtain current location"); });
+    vi.setSystemTime(Date.UTC(2026, 11, 25, 21, 10));
+    await q.press(); await q.wait();
+    expect([q.me().fix!.old, q.me().notice, q.me().busy]).toEqual([true, "Weak signal. You were here at 11:10 a.m. PT.", false]);
+  });
+  // MUTATION: only a press looks at the age -> the app opened again in the valley shows the river in blue
+  it("the app back at the front: grey, a new watch, and the line only if the phone stays silent", async () => {
+    const p = await placed(OLD_PLACE_MS);
+    p.back();
+    expect([look(p), p.watches(), p.asks()]).toEqual([[true, { ...RIVER, old: true }, null, false], 2, 1]);
+    p.hear(RIVER); await p.wait();                              // a reader who never left: no word
+    expect(look(p)).toEqual([true, RIVER, null, false]);
+    const q = await placed(OLD_PLACE_MS);
+    q.back(); await q.wait();
+    expect([q.me().fix!.old, q.me().notice]).toEqual([true, "Weak signal. You were here at 10:13 a.m. PT."]);
+  });
+  it("a place just heard of is as it was, on a press and on a return", async () => {
+    const p = await placed(OLD_PLACE_MS - 1);
+    p.back(); await p.press(); await p.wait();
+    expect([look(p), p.asks(), p.watches()]).toEqual([[true, RIVER, null, true], 1, 1]);
+  });
+
+  // MUTATION: a refusal that only puts up its line -> "tap again", and no tap asks
+  it("(r109-less-6) the permission is gone: no dot, the line, and the next press asks", async () => {
+    const p = await placed(60_000, async () => VALLEY);
+    p.fail(REFUSED);
+    const gone = look(p), stopped = p.stop.mock.calls.length;
+    await p.press();
+    expect([gone, stopped, p.asks(), look(p)]).toEqual([[false, null, MY_LOCATION.denied, false], 1, 2, [true, VALLEY, null, false]]);
+  });
+  it("a press on an old place that the phone refuses: the same", async () => {
+    const p = await placed(3_600_000, async () => { throw REFUSED; });
+    await p.press(); await p.wait();
+    expect([look(p), p.me().busy]).toEqual([[false, null, MY_LOCATION.denied, false], false]);
   });
 });

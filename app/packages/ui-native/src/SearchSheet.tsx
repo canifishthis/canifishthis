@@ -47,7 +47,7 @@ import { Pressable } from "./Pressable";
 import { SEARCH_BAR, type LatLon, type MapCover, type SalmonFacts, type StatusIndex, bcNow, count } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
-import { layoutClassFor, useBackLayer, useSheetDrag, type SearchAction, type SearchPick, type SearchSession } from "@app/ui";
+import { twoSides, useBackLayer, useSheetDrag, type SearchAction, type SearchPick, type SearchSession } from "@app/ui";
 import type { FromTown } from "@app/ui/searchPart";
 import { LoadingState } from "./LoadingState";
 import { Icon } from "./icons";
@@ -73,10 +73,11 @@ const SHEET_GAP = 8;
 /**
  * (T1735) What search covers of the map at HALF: the field (its bottom edge at `top`) and the sheet's part on the screen. (T2031) On a window
  * from 900 px wide the list is a panel with room beside it, so the pick goes there; the panel of a narrower one leaves too little: as on a phone.
+ * (T2062) But not when the window is wider than tall (a phone held sideways): the strip over the list is then the smaller room, beside it the larger.
  */
-export const searchCover = (top: number, screen: number): MapCover => {
+export const searchCover = (top: number, screen: number, height: number): MapCover => {
   const panel = searchPanelWidth(screen);
-  return panel === null || layoutClassFor(screen) === "phone" ? { top: top + SHEET_GAP, sheet: 1 - HALF_DROP } : { top: 0, sheet: 0, left: TOP_BAR.side + panel };
+  return panel === null || twoSides(screen, height) === null ? { top: top + SHEET_GAP, sheet: 1 - HALF_DROP } : { top: 0, sheet: 0, left: TOP_BAR.side + panel };
 };
 /** The transition's length, ms (F2–F3 of the approved frames: the dim and the rise together). */
 export const SHEET_MS = 240;

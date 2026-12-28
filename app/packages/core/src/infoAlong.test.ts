@@ -25,7 +25,7 @@ const STEM = mainStem([{ sid: 1, blk: 5, from: 0, to: 30000, length: 30000 }, { 
 
 describe("along the river", () => {
   it("mouth first, numbered: the name, what it is and how high in plain words (a name that says it is not told again), the km on the right; the caption with the OSM credit", () => {
-    const a = alongTheRiver(COWICHAN, { lakeName: (o) => (o === LAKE_ORD ? "Cowichan Lake" : null), stem: STEM })!;
+    const a = alongTheRiver(COWICHAN, { lakeName: (o) => (o === LAKE_ORD ? "Cowichan Lake" : null), stem: STEM, units: "metric" })!;
     expect(a.title).toBe("Along the river");
     expect(a.summary).toBe("2 falls · 1 dam · 1 fishway · 1 lake");
     expect(a.rows.map((r) => [r.n, r.kmText, r.words, r.sub, r.osm])).toEqual([
@@ -46,29 +46,35 @@ describe("along the river", () => {
     expect(a.rows[4]!.lake).toBe(LAKE_ORD);
   });
 
+  it("(T2016) Imperial: each height in feet too, in the list and read aloud", () => {
+    const a = alongTheRiver(COWICHAN, { lakeName: () => "Cowichan Lake", stem: STEM, units: "imperial" })!;
+    expect(a.rows.map((r) => r.sub)).toEqual(["20 m · 66 ft high", null, "5 m · 16 ft high", "dam, 4 m · 13 ft high", "the river flows through the lake"]);
+    expect(a.rows[3]!.label).toBe("4. 49.9 km from the mouth: Cowichan Lake Weir, dam, 4 m · 13 ft high.");
+  });
+
   it("each number's place on the stem (the map's mark); no stem: the numbers are in the list only", () => {
-    const a = alongTheRiver(COWICHAN, { lakeName: () => "Cowichan Lake", stem: STEM })!;
+    const a = alongTheRiver(COWICHAN, { lakeName: () => "Cowichan Lake", stem: STEM, units: "metric" })!;
     expect(a.rows.map((r) => r.at)).toEqual([
       { sid: 1, f: 29800 / 30000 }, { sid: 2, f: 4100 / 19900 }, { sid: 2, f: 4200 / 19900 }, { sid: 2, f: 1 }, { sid: 2, f: 1 }]);
-    expect(alongTheRiver(COWICHAN, { lakeName: () => null, stem: null })!.rows.map((r) => r.at)).toEqual([null, null, null, null, null]);
+    expect(alongTheRiver(COWICHAN, { lakeName: () => null, stem: null, units: "metric" })!.rows.map((r) => r.at)).toEqual([null, null, null, null, null]);
   });
 
   it("unnamed marks, no OSM row (no credit), a lake core cannot name; nothing listed: null", () => {
     const a = alongTheRiver(facts({ stream: null, falls: [{ km: 2.1, name: null, height_m: 12 }], dams: [{ km: 0.4, name: null, height_m: null }],
                                     fishways: [{ km: 0.4, name: null }], stream_lakes: [{ km: 5, lake: 9 }] }),
-                            { lakeName: () => null, stem: null })!;
+                            { lakeName: () => null, stem: null, units: "metric" })!;
     expect(a.title).toBe("Along the stream");
     expect(a.summary).toBe("1 falls · 1 dam · 1 fishway · 1 lake");
     expect(a.rows.map((r) => [r.kmText, r.words, r.sub])).toEqual([
       ["0.4", "Dam", null], ["0.4", "Fishway", null], ["2.1", "Falls", "12 m high"], ["5", "A lake", "the stream flows through the lake"]]);
     expect(a.caption).toBe("Some fishways may be missing from this list.");
-    expect(alongTheRiver(facts({}), { lakeName: () => null, stem: null })).toBeNull();
-    expect(alongTheRiver(null, { lakeName: () => null, stem: null })).toBeNull();
+    expect(alongTheRiver(facts({}), { lakeName: () => null, stem: null, units: "metric" })).toBeNull();
+    expect(alongTheRiver(null, { lakeName: () => null, stem: null, units: "metric" })).toBeNull();
   });
 
   it("a name that says what it is is not told again; a name that does not, is (plain English, owner 2026-11-30)", () => {
     const a = alongTheRiver(facts({ falls: [{ km: 15.7, name: "Englishman River Lower Falls", height_m: null }, { km: 20, name: "The Chute", height_m: 3 }],
-                                    dams: [{ km: 30, name: "Old Dam", height_m: null }] }), { lakeName: () => null, stem: null })!;
+                                    dams: [{ km: 30, name: "Old Dam", height_m: null }] }), { lakeName: () => null, stem: null, units: "metric" })!;
     expect(a.rows.map((r) => [r.words, r.sub])).toEqual([
       ["Englishman River Lower Falls", null], ["The Chute", "falls, 3 m high"], ["Old Dam", null]]);
   });

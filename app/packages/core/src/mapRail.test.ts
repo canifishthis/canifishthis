@@ -33,8 +33,9 @@ describe("the map rail's words", () => {
     // (T1315, owner: "every location service item ... only when app is open") the two lines a refused or lost fix says
     expect(MY_LOCATION.far).toBe("You are outside British Columbia. This app covers only B.C. waters. The map cannot use your location here. "
       + "The map and the regulations still work. The app uses your location only while it is open.");
-    expect([MY_LOCATION.denied, MY_LOCATION.noFix]).toEqual([
+    expect([MY_LOCATION.denied, MY_LOCATION.deniedWeb, MY_LOCATION.noFix]).toEqual([
       "Location is off for this app. Turn it on in your device settings, then tap again. The app uses your location only while it is open.",
+      "Location is blocked for this website. Allow it in your browser, next to the address, then tap again.",
       "The app could not find your location. Try again outside. Or check that location is on. The app uses your location only while it is open.",
     ]);
     expect([showLabel("Tamihi run"), where(49.09744, -121.96752)])

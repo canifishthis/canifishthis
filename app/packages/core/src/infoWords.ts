@@ -144,7 +144,7 @@ export const INFO_CARD_WORDS = {
     aLake: "A lake",
     kind: { falls: "falls", dam: "dam", fishway: "fishway" },
     throughLake: (noun: string) => `the ${noun} flows through the lake`,
-    high: (m: number) => `${m} m high`,
+    high: (h: string) => `${h} high`,
     caption: "Some fishways may be missing from this list.",
     summary: { falls: (n: number) => `${n} falls`, dams: (n: number) => counted(n, "dam", "dams"),
                fishways: (n: number) => counted(n, "fishway", "fishways"), lakes: (n: number) => counted(n, "lake", "lakes") },

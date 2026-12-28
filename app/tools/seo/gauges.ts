@@ -292,6 +292,9 @@ export function moreSummary(g: Pick<GaugeModel, "main" | "more" | "rough">): str
 export const appHref = (g: Pick<GaugeModel, "station" | "close">, first: WaterLink): string =>
   g.close.length ? `${first.path}?view=conditions&gauge=${g.station}` : `/?gauge=${g.station}`;
 
+/** (T2052) the app's sheet for Windows high contrast, without its comments */
+export const HIGH_CONTRAST = readFileSync(join(HERE, "../../apps/mobile/src/highContrast.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
+
 /** the page body: everything that does not move between feed runs; the live sections are filled by gaugeClient.ts */
 export function gaugeBody(g: GaugeModel, release: string, clientHref: string, asOf: string, chartHref: string, chart: ChartInputs): string {
   const first = g.close[0] ?? g.rough[0]!;
@@ -304,6 +307,9 @@ export function gaugeBody(g: GaugeModel, release: string, clientHref: string, as
     // because the JSON-LD's station and coordinates are held to the page (`checkJsonLd`)
     `<p class="small">Station ${esc(g.station)}${g.lat !== null && g.lon !== null ? ` · ${g.lat.toFixed(4)}, ${g.lon.toFixed(4)}` : ""}</p>` +
     `<noscript><p class="warn">The live reading, chart and weather need JavaScript.</p><style>#gauge-chart{display:none}</style></noscript>` +
+    // (T2052, Dawson 2026-12-26, isbug-r108-setup-1: "The mark and the picked buttons can be seen") Windows high contrast: the app's own sheet (T1818),
+    // for the app's own parts on this page
+    `<style>${HIGH_CONTRAST}</style>` +
     // (T1039) the app's own chart, drawn by its deferred script (gaugeChart.tsx); the box keeps its place meanwhile
     `<div id="gauge-chart"><p class="small">Drawing the chart…</p></div>` +
     `<div id="gauge-weather"><p class="small">Reading the forecast…</p></div><div id="gauge-sun"></div>` +

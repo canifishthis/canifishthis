@@ -24,7 +24,7 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
   const p = add.point;
   // (T1378) satellite online, or over a saved corridor offline: the app's one ground and its Layers button
   const ground = useGroundMap();
-  const start: Camera = p ? { lat: p.lat, lon: p.lon, zoom: Math.max(camera.zoom, 14) } : camera;
+  const start: Camera = p ? { lat: p.lat, lon: p.lon, zoom: add.placeZoom ?? Math.max(camera.zoom, 14) } : camera;
   const title = only === "point" ? W.pickPointMove : add.water === null && wantsWater ? W.pickWater : W.pickPoint;
   const ready = (!wantsWater || add.water !== null) && (!wantsPoint || p !== null);
   // from step 1 a point is waiting for its water: Next goes to step 2, and waits for one
@@ -47,6 +47,8 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
           {wantsWater && <Text testID="add-pick-chose" style={{ ...TYPE.bodyStrong, fontSize: 13.5, color: palette.accent }}>
             {add.water ? labelled(W.pickChose, add.water.name ?? W.unnamedWater) : W.pickNoWater}</Text>}
           {p && <Text style={{ ...TYPE.small, color: palette.sub }}>{latLon(p)}</Text>}
+          {/* (T2038) said here, before the water is picked, as the main map says it: the pin may stand on another river */}
+          {add.placeLine !== null && <Text testID="add-pick-rough" accessibilityRole="alert" style={{ ...TYPE.small, color: palette.ink }}>{add.placeLine}</Text>}
           {add.pickError !== null && <ErrorState palette={palette} message={add.pickError} />}
           {advancing && !ready && <Text testID="add-pick-need" style={{ ...TYPE.small, color: palette.sub }}>{W.pickNeed}</Text>}
         </View>

@@ -21,7 +21,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ADD_SPOT_WORDS as W, addBack, addNext, addStart, MY_LOCATION, nearBC, nearestFirst, distanceText, parseCoordinates,
-         reportFailure, roughFixLine, SPOTS_MENU, type AddNav, type CoordsResult, type LatLon } from "@app/core";
+         reportFailure, isRoughFix, roughFixLine, roughFixZoom, roughPlaceLine, SPOTS_MENU, type AddNav, type CoordsResult, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { spotLabel, spotVisits, type Spot } from "@app/data/spots";
 import type { Folder } from "@app/data/spots";
@@ -49,7 +49,7 @@ export interface AddSpotOptions extends CaptureOptions {
   /** A count that goes up each time the app returns to the front: the permission is read again. */
   resumed?: number;
   /** The app's last known fix (the map's my-location), if it holds one: used to order the saved spots before any read. */
-  lastFix?: LatLon | null;
+  lastFix?: Fix | null;
   /** The folders to offer (the folders file's list); throws when it cannot be read. Absent: none. */
   loadFolders?: () => Folder[];
   /** Awaited: a rejection is shown and the page stays as it is. */
@@ -77,6 +77,10 @@ export interface AddSpotApi {
   water: PickedWater | null;
   /** the phone's own reading, for a rough-fix line under the pin */
   fixLine: string | null;
+  /** (T2038) the same on the map where the water is picked, before any pin is judged: the main map's line; null: a good place, or a picked one */
+  placeLine: string | null;
+  /** (T2038) the zoom that shows the whole circle of a rough place; null: the map opens near, as before */
+  placeZoom: number | null;
   permission: LocatePermission | null;
   /** why "At my location" is not offered or failed, said whole */
   mineNote: string | null;
@@ -138,6 +142,9 @@ export interface AddSpotApi {
   cancel(): void;
 }
 
+/** (T2038, owner 2026-12-26: "No distance shows when the place is rough or old.") The phone is sure of this place: a distance from it is one. */
+const sureOf = (f: Fix | null): f is Fix => f !== null && !f.old && !isRoughFix(f.accuracy);
+
 const press = (cur: number | null, n: number): number | null => (cur === n ? null : n);
 
 export function useAddSpot(o: AddSpotOptions): AddSpotApi {
@@ -148,7 +155,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [fix, setFix] = useState<Fix | null>(o.at);
   const [water, setWater] = useState<PickedWater | null>(null);
   const [permission, setPermission] = useState<LocatePermission | null>(null);
-  const [here, setHere] = useState<LatLon | null>(null);
+  const [here, setHere] = useState<Fix | null>(null);
   const [mineError, setMineError] = useState<string | null>(null);
   const [mineBusy, setMineBusy] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
@@ -212,10 +219,12 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
 
   const lastFix = o.lastFix ?? null;
   useEffect(() => {
-    if (permission !== "granted" || !locate || here !== null) return;
-    if (lastFix) { setHere({ lat: lastFix.lat, lon: lastFix.lon }); return; }
+    if (permission !== "granted" || !locate) return;
+    // (T2038) a rough or old place gives way to a sure one of the map's, and to nothing else (one read, never a second)
+    if (here !== null && (sureOf(here) || !sureOf(lastFix))) return;
+    if (lastFix) { setHere(lastFix); return; }
     let alive = true;
-    locate.here().then((f) => { if (alive) setHere({ lat: f.lat, lon: f.lon }); },
+    locate.here().then((f) => { if (alive) setHere(f); },
                        (e) => { reportFailure(e); });          // no distance is said (never a guess); a refusal is not reported
     return () => { alive = false; };
   }, [permission, locate, here, lastFix]);
@@ -232,7 +241,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     const title = spotLabel(spot);
     const photo = spotVisits(spot).reverse().find((v) => v.photos.length)?.photos[0] ?? null;
     return { id: spot.id, title, photo, label: W.visitLabel(title),
-             line: W.spotLine(spot.waterName, km === null ? null : W.away(distanceText(km))) };
+             line: W.spotLine(spot.waterName, km === null || !sureOf(here) ? null : W.away(distanceText(km))) };
   }), [o.spots, here]);
 
   /** what step 3 holds that a skip would not save: the visit's own, its day or hour moved from the default included */
@@ -316,7 +325,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
 
   return {
     nav, view, setView, cancelPick, point, water, permission, mineNote, mineBusy, rows, coordsText, setCoordsText, coords,
-    fixLine: roughFixLine(fix?.accuracy),
+    fixLine: roughFixLine(fix?.accuracy), placeLine: roughPlaceLine(fix?.accuracy), placeZoom: fix && roughFixZoom(fix),
     atMine: async () => {
       if (!locate) return;
       setMineError(null);
@@ -327,7 +336,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
         if (moved.current !== mine) return;
         // (T864) a fix far outside B.C. starts no spot there (the map cannot show it): said, the other two ways still work
         if (!nearBC(f)) { setMineError(MY_LOCATION.far); return; }
-        setHere({ lat: f.lat, lon: f.lon });
+        setHere(f);
         toWater({ lat: f.lat, lon: f.lon }, f);
       } catch (e) {
         reportFailure(e);
