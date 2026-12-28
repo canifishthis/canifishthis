@@ -1,10 +1,10 @@
 # T1089 — The build-assets bucket is over R2's 10 GB free tier: store the big source file compressed, and write down how to refresh it
 
-Status: OPEN — the code and the runbook are in review; the files already stored are not compressed yet.
+Status: OPEN — the six big files are stored compressed and proven; the owner's deletes are left.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1089 | The build-assets bucket is over R2's 10 GB free tier: store the big source file compressed, and a runbook for refreshing the sources | OPEN — 0.10.1, or the first free lane before it | | the Mac tries one pin and fetch, then pins the big files again; the owner confirms each delete |
+| T1089 | The build-assets bucket is over R2's 10 GB free tier: store the big source file compressed, and a runbook for refreshing the sources | OPEN — 0.10.1, or the first free lane before it | | the owner confirms each delete of an old copy |
 
 Release: next release
 Affects: repo only
@@ -88,3 +88,21 @@ Dawson, 2026-12-22, on building the small tickets of the release after 1.1.0: "y
 
 The real pin moved only `url` and the new `stored` in `pins.json`. With the file taken away, `fetch` brought it back
 byte-identical (`cmp`) and `check` ended "3225 ok, 0 off". 43 pin tests pass. The other big files are not pinned again yet.
+
+## 2026-12-26: the six big files are stored compressed
+| File | Raw | Stored (zstd 19) |
+|---|---|---|
+| `fwa/fwa.gpkg` | 8,693.4 MB | 2,716.4 MB |
+| `bc/habitat_access.gpkg` | 6,993.8 MB | 2,632.9 MB |
+| `eccc/hydat.sqlite3` | 1,302.1 MB | 215.4 MB |
+| `fwa/coast.gpkg` | 586.2 MB | 234.2 MB |
+| `parcelmap/parcels_by_owner_type.gpkg` | 222.4 MB | 119.4 MB |
+| `bc/fish_observations.gpkg` | 134.1 MB | 13.1 MB |
+| all six | 17.93 GB | 5.93 GB |
+
+Only `url` and the new `stored` moved in `pins.json`; every sha256 is the same. `fwa/coast.gpkg` again: level 19 took 18.5 s (234.2 MB),
+level 10 gave 253.6 MB, so all six use level 19. The old copies are still in the bucket (43.00 GB in all, 17.70 GB of it named by no
+pin), so it gets smaller only after the owner's deletes. The 1.1.0 data build pins a newer `fish_observations.gpkg` (T1939): where the two meet in `pins.json`, that newer pin wins.
+
+Proven on the Mac: in a new worktree with no `data/source` links, all 3,225 pinned files were downloaded and unpacked by the tool's own
+functions (eight at a time), then `source_pins fetch` found every one there and `source_pins check` ended "3225 ok, 0 off".
