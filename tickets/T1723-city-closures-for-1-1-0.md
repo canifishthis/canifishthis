@@ -110,4 +110,5 @@ A second agent opened every source and read the code (2026-12-22). From it: Mara
   we dont even need city one here i dont think"
 - [ ] 2026-12-28 — Two creeks with no name, each partly inside a Chilliwack nature area and too short to split at its line (Great Blue Heron:
   181 m, 102 m outside; Peach Creek Spawning Channels: 147 m, 111 m outside). NOT HIS ANSWER YET: he slept and had asked not to be waited for, so Claude
-  picked "all inside" for him, as he did at Creston (T1656). Two `whole` rows in `area_edge_calls.json` by their two ends; no limit changed. He confirms or changes it.
+  picked "all inside" for him, as he did at Creston (T1656). Two `whole` rows in `area_edge_calls.json` by their two ends; no limit changed. He must confirm or change it before
+  production (all outside, or split at the line, needs a code change and a new atlas).

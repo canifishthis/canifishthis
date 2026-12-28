@@ -21,7 +21,7 @@
    "call": "whole",
    "accepted_by": "Claude, for the owner (to be confirmed by him)",
    "accepted_on": "2026-12-28",
-   "note": "T1723: 180.9 m long, its last 78.6 m (the lake end) inside the area and 102.3 m outside, 51.3 m of that past the 50 m band. CLAUDE'S PICK FOR THE OWNER, NOT HIS ANSWER: he slept, had asked not to be waited for and to have the bigger decisions recorded (2026-12-28), and picked \"Treat it all as inside\" for the like creek at Creston (T1656). All inside is the stricter side: the part outside wrongly says no fishing. Other option: all outside, which shows the inside part open against the city's closure and needs a code change. To change it: remove this row and build the atlas again. Measured on the Mac, 2026-12-28."
+   "note": "T1723: 180.9 m long, its last 78.6 m (the lake end) inside the area and 102.3 m outside, 51.3 m of that past the 50 m band. CLAUDE'S PICK FOR THE OWNER, NOT HIS ANSWER: he slept, had asked not to be waited for and to have the bigger decisions recorded (2026-12-28), and picked \"Treat it all as inside\" for the like creek at Creston (T1656). All inside is the stricter side: the part outside wrongly says no fishing. Other options: all outside, which shows the inside part open against the city's closure, or split exactly at the line. Each needs a change of the cutter or the gate, then a new atlas: without this row the gate stops the build. He must confirm this row before production. Measured on the Mac, 2026-12-28."
   },
   {
    "area": "area:city_nature_areas:peach_creek_spawning_channels",
@@ -32,7 +32,7 @@
    "call": "whole",
    "accepted_by": "Claude, for the owner (to be confirmed by him)",
    "accepted_on": "2026-12-28",
-   "note": "T1723: 146.9 m long, its last 35.9 m (the lake end) inside the area and 111.0 m outside, 59.2 m of that past the 50 m band. CLAUDE'S PICK FOR THE OWNER, NOT HIS ANSWER: he slept, had asked not to be waited for and to have the bigger decisions recorded (2026-12-28), and picked \"Treat it all as inside\" for the like creek at Creston (T1656). All inside is the stricter side: the part outside wrongly says no fishing. Other option: all outside, which shows the inside part open against the city's closure and needs a code change. To change it: remove this row and build the atlas again. Measured on the Mac, 2026-12-28."
+   "note": "T1723: 146.9 m long, its last 35.9 m (the lake end) inside the area and 111.0 m outside, 59.2 m of that past the 50 m band. CLAUDE'S PICK FOR THE OWNER, NOT HIS ANSWER: he slept, had asked not to be waited for and to have the bigger decisions recorded (2026-12-28), and picked \"Treat it all as inside\" for the like creek at Creston (T1656). All inside is the stricter side: the part outside wrongly says no fishing. Other options: all outside, which shows the inside part open against the city's closure, or split exactly at the line. Each needs a change of the cutter or the gate, then a new atlas: without this row the gate stops the build. He must confirm this row before production. Measured on the Mac, 2026-12-28."
   }
  ],
  "proposed": []
