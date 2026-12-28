@@ -407,19 +407,27 @@ def run(domains: Optional[list[str]] = None, *, marks: Optional[Path] = None,
 NOT_LANDED_OK: dict[str, dict] = {
     "tidal|tidal:354151091|": {"date": "2026-11-09", "why": "T359: does a confirmed DEM point become a cut? (owner)"},
     "tidal|tidal:360848786|": {"date": "2026-11-09", "why": "T359: does a confirmed DEM point become a cut? (owner)"},
-    # T812 (owner 2026-11-16: "split babine lake on the line like our other split lakes"): the lake is two parts
-    # (added_lakes.geojson ids 24 / 25) and both Babine Lake places now name the parts; the marks name the whole lake
-    # (wbk:329026676, now a split parent). On an atlas with the parts the marks land by themselves (the registry's
-    # `part_of`: `proposals.carried_item`, owner 2026-11-17: no re-mark); these rows cover the atlas before it.
-    "dfo|6:babine-lake:including-tributaries|": {
-        "date": "2026-11-16", "why": "T812: the place names Babine Lake's parts (wbk:-24, wbk:-25); lands by itself on the rebuilt atlas — take out at its promote"},
-    "dfo|6:babine-lake:babine-lake-excluding-tributaries~3|": {
-        "date": "2026-11-16", "why": "T812: the place names Babine Lake's parts (wbk:-24, wbk:-25); lands by itself on the rebuilt atlas — take out at its promote"},
-    # The 2026-11-15 night mark (saved by Claude, verdict unsure: the whole creek) was overtaken by the owner's
-    # 2026-11-16 20:01 "Extend to the bridge" (GOTCHAS "Sheldens Creek, the bridge"), built by hand (manual stream,
-    # tidal cut at the SPUR 14 bridge), so the extent it saw is gone. The owner re-ticks the place in the review app.
-    "dfo|6:sheldens-creek:upstream-of-white-triangular-fishi|": {
-        "date": "2026-11-17", "why": "overtaken by the owner's 11-16 20:01 bridge ruling (built by hand); owner re-ticks the place"},
+    # OVERTAKEN BY A LATER ANSWER (owner 2026-12-28: "Yes we do not need those marks new ones override old like that
+    # because it was a new decision."). The marks are of October and November (the Skeena's was saved by Claude over his own,
+    # with the same end point); he then answered the same place on the findings page (T1800 / T1806) and the curated files hold that newer answer, built by hand, so the extent
+    # or the point the mark saw is gone and landing it would undo the newer one. A row goes when the place is ticked
+    # again in the review app.
+    "tidal|tidal:354155007|": {
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Nitinat's tide line up to the upper end of Sturgeon Pool; the mark is the head of the lake"},
+    "dfo|5b:atnarko-river:downstream-of-the-fishing-boundary|": {
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Atnarko's sign near the lodge up to 50 m below the bridge; the mark has the old point"},
+    "dfo|6:kasiks-river:downstream-of-fishing-boundary-sig|": {
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Kasiks signs; the mark has the old point (foot of the canyon falls)"},
+    "dfo|6:kasiks-river:upstream-of-fishing-boundary-signs|": {
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Kasiks signs; the mark has the old point (foot of the canyon falls)"},
+    "dfo|6:nass-river:mainstem-waters-downstream-of-the~2|": {
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer put the Nass line at the signs below the Meziadin; the mark uses the Meziadin's mouth"},
+    "dfo|6:nass-river:mainstem-waters-near-the-meziadin|": {
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer put the Nass line at the signs below the Meziadin; the mark uses the Meziadin's mouth"},
+    "dfo|6:skeena-river:upstream-of-cnr-bridge-at-terrace|": {
+        "date": "2026-12-28", "why": "T1806: his 12-24 answer moved the Skeena's upper end to the Babine's mouth; the mark ends at gauge 08EB005"},
+    "dfo|2:stave-river:in-that-portion-of-the-stave-river|": {
+        "date": "2026-12-28", "why": "T1800, RULINGS E49: his 12-23 answer on the Stave's spawning channels; the mark names the earlier set of waters"},
 }
 
 
