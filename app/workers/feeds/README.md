@@ -14,7 +14,8 @@ locally (`parity/gauges/dev-feed.ts`).
   needs no release: `curl -sS -X POST -H "Authorization: Bearer $RUN_TOKEN" "<worker>/run/mapguard?step=N"` (0 on, 1 satellite and
   offline saves off, 2 new installs get no map, 3 all phone maps paused; no `step` only reads the count).
 - Stocked lakes (T200, `src/stocking.ts`, `30 15 * * *`): GoFishBC's list of stockings to `feeds/stocking/index.json`. OFF until the owner sets
-  `STOCKING_LIVE = "on"` in both wrangler files and deploys; upload the feed inputs first (`private/feeds/stocking/lakes.json`). By hand:
+  `STOCKING_LIVE = "on"` (staging's `wrangler.toml` first, `wrangler.prod.toml` later) and deploys. The worker is deployed BEFORE the feed inputs
+  (`private/feeds/stocking/lakes.json`) go up: the sync refuses an input that the deployed worker does not list. Then, by hand:
   `POST /run/stocking` (`?whole=1` every year since 2020; `?accept=1` takes a list the job stopped at because too many rows were new or gone).
 - Entry: `src/index.ts` (fetch handler: `POST /run/gauges|dfo|inseason` with the bearer run token; scheduled handler: the
   `[triggers]` crons in `wrangler.toml`). Dev: `pnpm exec wrangler dev -c wrangler.toml` (`package.json` `dev`).
