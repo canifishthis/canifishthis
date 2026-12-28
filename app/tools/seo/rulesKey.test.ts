@@ -10,14 +10,14 @@ type Part = { partIx: number; ruleset: number; grp?: number; label?: string };
 type Line = { partIx: number; blk: number; m0: number; m1: number };
 
 /** a one-water store: parts (each keyed to a rule set), their stream lines, and rule sets of rule ids with a field value */
-function store(parts: Part[], lines: Line[], sets: Record<number, { rule: string; value: number }[]>): RegsStore {
+function store(parts: Part[], lines: Line[], sets: Record<number, { rule: string; value: number; fields?: Record<string, unknown> }[]>): RegsStore {
   const rules = new Map<number, unknown>();
   const rix = new Map<string, number>();
   for (const s of Object.values(sets)) for (const r of s) {
     const key = `${r.rule}|${r.value}`;
     if (rix.has(key)) continue;
     const ix = rix.size; rix.set(key, ix);
-    rules.set(ix, { rix: ix, facts: {}, export: { entry_id: "e1", rule_id: r.rule, type: "quota", family: "trout", fields: { n: r.value },
+    rules.set(ix, { rix: ix, facts: {}, export: { entry_id: "e1", rule_id: r.rule, type: "quota", family: "trout", fields: { n: r.value, ...r.fields },
                                                    prov: { rank: 1 } } });
   }
   const fake = {
@@ -66,6 +66,34 @@ describe("rulesKey (T529): what applies where, however the water is cut", () => 
     const swapped = store([{ partIx: 0, ruleset: 1 }, { partIx: 1, ruleset: 2 }],
       [{ partIx: 0, blk: 7, m0: 0, m1: 6000 }, { partIx: 1, blk: 7, m0: 6000, m1: 9000 }], { 1: A, 2: B });
     expect(await rulesKey(swapped, 1)).not.toBe(await rulesKey(base, 1));
+  });
+
+  describe("(T1606) our words for where a rule applies (`extent_text`)", () => {
+    const key = (fields: Record<string, unknown>, value = 0) =>
+      rulesKey(store([{ partIx: 0, ruleset: 1 }], [], { 1: [{ rule: "r1", value, fields }] }), 1);
+    const province = [{ op: "within", area_kind: "region" }];
+
+    it("reworded, with the same extents, is not a change; another value or other extents are", async () => {
+      const was = await key({ extents: province, extent_text: "every non-tidal water of the province" });
+      expect(await key({ extents: province, extent_text: "every non-tidal water outside the watershed" })).toBe(was);
+      expect(await key({ extents: province, extent_text: "every non-tidal water of the province" }, 1)).not.toBe(was);
+      expect(await key({ extents: [{ op: "whole" }], extent_text: "every non-tidal water of the province" })).not.toBe(was);
+    });
+
+    it("a standing rule's words are the only place its distance is said: 23 m to 50 m is a change", async () => {
+      const at = (m: number) => key({ standing: true, extents: province, extent_text: `within ${m} m downstream of any fishway` });
+      expect(await at(50)).not.toBe(await at(23));
+    });
+
+    it("a rule on a whole water may be about one spot on it: its words count", async () => {
+      const on = (words: string) => key({ extents: [{ op: "whole" }], extent_text: words });
+      expect(await on("the fenced area surrounding the aerator")).not.toBe(await on("the bay with the aerator"));
+    });
+
+    it("a rule with no extents keeps its words", async () => {
+      expect(await key({ extent_text: "below the dam" })).not.toBe(await key({ extent_text: "below the bridge" }));
+      expect(await key({ extents: [], extent_text: "below the dam" })).not.toBe(await key({ extents: [], extent_text: "below the bridge" }));
+    });
   });
 
   it("a one-part water (no stream lines) is its rule content", async () => {
