@@ -15,3 +15,9 @@ The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done 
 - Step 5's check against main (14d7d95a5): prints nothing, so main needs no merge now. NOT done yet: step 4 of the build steps.
 - GitHub code scanning: C/C++ taken off on Dawson's word (12-27), the other languages kept, read back.
 - NEXT: Dawson's yes for the build, then mac-build-steps.md from step 4.
+
+## 2026-12-27, about 21:25 MST: ON HOLD, four data fixes join first (Dawson picked "wait for all"; his yes to the build stands on that)
+- [x] Hall Road Pond (T200, #1453): 0562e98c9, f41ff1fd6, ebcd5d2f0 cherry-picked; `data/1-1-0` = backup = 4bb762237. 47 tests, `mini_release --check`, `check_curated --waters` (0 errors) pass.
+  After the build: `.venv/bin/python -m pipeline.stocking.matches --check --release`; search "Hall Road Pond" must open Children's Fishing Pond. #1453 stays unqueued until the build's PR merges.
+- [ ] T1628 Shannon Lake. [ ] T1665 upper creeks above a head lake (reach run and count on the Mac; Dawson reads the list). [ ] T1656 Creston edge (Dawson sees the pictures).
+- Then: step 5's check against main again, step 4 (full tests), the build.
