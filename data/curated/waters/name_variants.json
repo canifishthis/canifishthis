@@ -5579,14 +5579,27 @@
   },
   "names": [
    {
-    "name": "HALL ROAD POND",
-    "source": "regulation",
-    "note": "Region 8 MU 8-10. Links to both Mission Creek Regional Park Children's Fishing Pond ungazetted waterbody (49.87084°N, 119.42958°W) AND adjacent FWA waterbody 329460964. Both locations provided to ensure comprehensive coverage of the fishing area.; REGION 8 - Okanagan; MU 8-10"
-   },
+    "name": "Mission Creek Park Pond",
+    "source": "override",
+    "note": "T200: our own name, the Freshwater Atlas has none. This pond carried 'Hall Road Pond' until 2026-12-27; that name belongs to the stocked pond 194 m away (wbk -3). It needs a name: with no name of its own the atlas would give it the book's name again (`pinned_by_override`), and two waters would share it. The book's Hall Road (Mission) Pond rule binds both ponds by id (book_name_links.json).",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-27"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "-3"
+   ]
+  },
+  "names": [
    {
     "name": "Hall Road Pond",
-    "source": "marker",
-    "note": ""
+    "source": "regulation",
+    "note": "T200: the book's name (HALL ROAD (Mission) POND, Region 8 MU 8-10) and GoFishBC's (lake 5374). The park plan puts Hall Road Pond at this pond. Owner 2026-12-27: \"make sure name variants call it proper name too\". The map's label stays Children's Fishing Pond.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-27"
    }
   ]
  },
