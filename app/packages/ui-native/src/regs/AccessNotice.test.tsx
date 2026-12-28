@@ -28,6 +28,15 @@ const COQ = { tier: "no_access", name: "Coquitlam Watershed" } as const;
 const CAP5 = { tier: "reserve", name: "Capilano 5" } as const;
 
 describe("T54/T367: the access strips on the Regulations page", () => {
+  // MUTATION: `copies` taken off the day, a fish row or the parts of a table -> its words are "none", lost from a copied page
+  it("(T2081) every word of the day, the fish rows and Possession can be selected in a browser", () => {
+    render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={page} palette={LIGHT} actions={NOOP} onDate={() => {}} access={legacy([{ area: COQ, share: 1 }])} />);
+    const lost = (root: Element) => [...root.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && /[^›\s]/.test(n.textContent!)) && getComputedStyle(e).userSelect === "none").map((e) => e.textContent);
+    const rows = [...document.querySelectorAll('[data-testid^="glance:"] button[aria-expanded], [data-testid^="otherfish-src:"], [data-testid^="pic:"]')];
+    expect([screen.getByTestId("regs-date"), screen.getByTestId("keep-possession"), ...rows].flatMap(lost)).toEqual([]);
+    expect(rows.length).toBeGreaterThan(2);
+  });
+
   it("the no-access strip: one line, amber, pinned outside the scroll; a tap opens the sentence", () => {
     render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={page} palette={LIGHT} actions={NOOP} onDate={() => {}} access={legacy([{ area: COQ, share: 1 }])} />);
     const banner = screen.getByTestId("access-banner");

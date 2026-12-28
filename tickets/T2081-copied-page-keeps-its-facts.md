@@ -20,9 +20,9 @@ Words inside a button cannot be selected (T342), so a page copied on a computer 
 
 ## What it does now
 - `Pressable` takes `copies`: on the web its words can be selected. A phone app draws them as before.
-- It is set where the words are a fact of the page: the day, the access line, "Other parts of this water have different rules", the fish rows,
-  Possession, the boat rules and the folded closure lines. "Try again", tabs and "Who says so" stay out of a copy.
+- It is set where the words are a fact of the page: the day, the access line, "Other parts of this water have different rules", the fish rows
+  and the names under their pictures, Possession, the boat rules and the folded closure lines. "Try again", tabs and "Who says so" stay out of a copy.
 
 ## Acceptance
-- `Pressable.copies.test.tsx`. In Chrome on the mini release: the copied text holds the day, each fish row and Possession; a click opens the row.
+- `Pressable.copies.test.tsx`, "(T2081)" in `AccessNotice.test.tsx`. In Chrome on the mini release: the copied text holds the day, each fish row and Possession; a click opens the row.
 - Not checked: Safari, Firefox, staging data (this cloud session could not reach it).
