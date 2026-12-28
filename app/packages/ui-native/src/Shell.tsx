@@ -21,19 +21,22 @@
  *     the one add page (`AddSpot`, T1315).
  *   - SHEETS. Layers and the map's day (drawn here, beside their open state); the dropped pin and the menu's pages
  *     (`shell/ShellSheets.tsx`) — each a back layer.
+ *   - READ AHEAD. What is fetched before it is asked for — `shell/useReadAhead.ts`.
+ *   - THE MAP'S ROOM between the bars over it — `shell/useMapRoom.ts`.
+ *   - THE BELL, and what opens by itself, one at a time — `shell/useBell.ts`, `shell/usePopups.ts`; both are drawn here.
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, bellLabel, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
-import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useSpotDraft, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useDataUpdatePopup, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
-import { hasSameSpot, openFolders, openSpotDraftStore, spotFromSharedLink, visitSpot } from "@app/data/spots";
+import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
@@ -79,6 +82,7 @@ import { useShellNav } from "./shell/useShellNav";
 import { useReadAhead } from "./shell/useReadAhead";
 import { useBell } from "./shell/useBell";
 import { useMapRoom } from "./shell/useMapRoom";
+import { usePopups } from "./shell/usePopups";
 import { useOpenAsk } from "./shell/useOpenAsk";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
@@ -86,7 +90,7 @@ import { useInert } from "./inert";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
-import { GuideCard, useGuide } from "./Walkthrough";
+import { GuideCard } from "./Walkthrough";
 import { CoachContext, useCoachRegistry } from "./CoachMarks";
 import { part } from "./part";
 import { LoadingState } from "./LoadingState";
@@ -382,36 +386,15 @@ export function Shell(p: ShellProps) {
   });
   bell.openNow.current = openAsk;
   const openDot = useCallback((station: StationId) => openAsk(askOfGauge(station)), [openAsk]);
-  const guide = useGuide(p.walkthrough ?? null, firstRun.open || !onMapTab);
-  /** (T230, T700) the bell's sheet is up: from the bell, or by itself once for an in-season notice not on the map yet
-   *  (the same expression as `InSeasonNotice`'s `open`, below) */
-  const bellUp = (inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen;
-  // (T867) opening the inbox reads what it shows: this open's "New" is what was unread now
-  const { shown: inboxShown } = inbox;
-  // (T867 review) only when the sheet is in front: not under the walkthrough about to open
-  const inboxInFront = bellUp && !guide.pending;
-  useEffect(() => { inboxShown(inboxInFront); }, [inboxInFront, inboxShown]);
-  /*
-   * (T888) THE POPUP ON OPENING (a newer version, once; then the bell) waits behind the first-run notice, the walkthrough
-   * (due or under way), the bell's sheet (open, or opening by itself for an in-season notice), and anything else up — `safe` (a water, a spot, search, a pin being added), a More page,
-   * Layers, the date sheet, a tapped mark's sheet (obstacle, not-fishing, runs), the drop sheet, the sync error sheet — so
-   * a late check or a return to the app never stacks its window over another. The bell's sheet shown while it is due
-   * (`bell`: opened from the new-version notification, say) answers that version: closing the bell pops nothing.
-   */
+  /** ANYTHING ELSE IS UP: not `safe` (a water, a spot, search, a pin being added), a More page, Layers, the date sheet, a tapped mark's sheet
+   *  (obstacle, not-fishing, runs), the drop sheet, the sync error sheet */
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
     || notFishing !== undefined || rail.drop !== null;
-  const popupsHeld = firstRun.open || guide.open || guide.pending || bellOpen || inbox.open || sheetUp;
-  const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
-                                 // (T676 item 2) a release or a live feed this app is too old for: the same prompt
-                                 { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
-                                   needs: appVersionNeeded(syncState.updates),
-                                   ask: updateAsk, resume: resumed, held: popupsHeld, bell: bellUp, onStarted: p.onAppUpdateStarted });
-  // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
-  const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
-  // (T2039) a spot that was being written when the phone ended the app: offered once nothing else is up
-  const draftStore = useMemo(() => (SPOTS_HERE ? openSpotDraftStore() : null), []);
-  const unfinished = useSpotDraft(draftStore, source, photos?.store, p.spotsReady ? spots : null,
-                                  popupsHeld || !!appUpdate?.popup || !!dataPopup.popup || linkedSpot !== null, adding !== null);
+  /** WHAT OPENS BY ITSELF, one at a time (`shell/usePopups.ts`) */
+  const { guide, bellUp, appUpdate, dataPopup, unfinished, draftStore } = usePopups({
+    p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
+    resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null,
+  });
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
