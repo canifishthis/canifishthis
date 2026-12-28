@@ -27,8 +27,8 @@ describe("the kept text", () => {
     expect([readDrafts(kept(DRAFT, B)), readDrafts(""), readDrafts(null)]).toEqual([[DRAFT, B], [], []]);
     const bad = (text: string) => { const got = readDrafts(text); return got instanceof Error ? got.message : "read"; };
     const but = (over: object) => bad(kept({ ...DRAFT, ...over } as SpotDraft));
-    expect([bad("{"), bad("null"), bad("{\"v\":2,\"drafts\":[]}"), but({ step: 4 }), but({ point: { lat: "49" } }), but({ water: { section: 7 } }), but({ photos: [1] })])
-      .toEqual(["not JSON", "v", "v", "step", "point", "water", "photos"].map((k) => `the kept spots cannot be read: ${k}`));
+    expect([bad("null"), bad("{\"v\":2,\"drafts\":[]}"), but({ step: 4 }), but({ point: { lat: "49" } }), but({ water: { section: 7 } }), but({ photos: [1] })])
+      .toEqual(["v", "v", "step", "point", "water", "photos"].map((k) => `the kept spots cannot be read: ${k}`));
   });
   it("one writing takes the place of its own last one, never of another spot that was put off", () => {
     const store = shelf(null);
@@ -89,5 +89,8 @@ describe("the offer at the next start", () => {
     const store = shelf("{\"v\":1,\"drafts\":[{}]}");
     expect(await failures(() => { expect(start(store).result.current.offered).toBeNull(); })).toEqual(["the kept spots cannot be read: id"]);
     expect(store.text).toBe("");
+    const torn = shelf("{\"v\":1,\"dra");
+    expect(await failures(() => { expect(start(torn).result.current.offered).toBeNull(); })).toHaveLength(1);
+    expect(torn.text).toBe("");
   });
 });

@@ -48,11 +48,11 @@ const SHAPE: { [K in keyof SpotDraft]: (x: unknown) => boolean } = {
 
 const V = 1;
 
-/** The kept text as its drafts, the newest first; nothing kept: none. Text that is not one: the error that says why. */
+/** The kept text as its drafts, the newest first; nothing kept: none. Text of another shape: the error that says why (text that
+ *  is no JSON throws, and the caller reports it). */
 export function readDrafts(text: string | null): SpotDraft[] | Error {
   if (!text) return [];
-  let got: { v?: unknown; drafts?: unknown } | null;
-  try { got = JSON.parse(text) as typeof got; } catch (e) { return new Error("the kept spots cannot be read: not JSON", { cause: e }); }
+  const got = JSON.parse(text) as { v?: unknown; drafts?: unknown } | null;
   if (got?.v !== V || !Array.isArray(got.drafts)) return new Error("the kept spots cannot be read: v");
   const list = got.drafts as (Record<keyof SpotDraft, unknown> | null)[];
   for (const x of list) {
@@ -108,10 +108,12 @@ export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource,
   // read once, at the start: what is kept later is this run's own page
   const [found, setFound] = useState<SpotDraft | null>(() => {
     if (!store) return null;
-    let got: SpotDraft[] | Error;
-    try { got = readDrafts(store.read()); } catch (e) { reportFailure(e); return null; }
-    if (!(got instanceof Error)) return got[0] ?? null;
-    reportFailure(got);
+    try {
+      const got = readDrafts(store.read());
+      if (!(got instanceof Error)) return got[0] ?? null;
+      reportFailure(got);
+    } catch (e) { reportFailure(e); }
+    // reported once: the text no one can read is let go
     try { store.write(""); } catch (w) { reportFailure(w); }
     return null;
   });
