@@ -82,3 +82,40 @@ def test_a_rivers_higher_pieces_do_not_count(world, tmp_path):
     world.execute("INSERT INTO item_section VALUES (?, ?)", (KETTLE, ZERO))
     geoms = {v[0]: v[4] for v in SECTIONS.values()}
     assert f"gnis:{KETTLE}" not in SP.km_outside_bc(world, _Graph(), tmp_path, geoms, BC)
+
+
+def _stream(db, monkeypatch, sid, node, lo_m, off, *, item):
+    """One more section of the stream `item`, its lower end read as `mouth`."""
+    db.execute("INSERT INTO section_span VALUES (?,?,1,?,0)", (sid, lo_m, off))
+    if item == sid:
+        db.execute("INSERT INTO item VALUES (?,?,?,'stream')", (sid, f"gnis:{sid}", node))
+    db.execute("INSERT INTO item_section VALUES (?,?)", (item, sid))
+    handles = section_handles.read(None)[1] | {node: sid}
+    monkeypatch.setattr(section_handles, "read", lambda _dir: ([], handles))
+
+
+def test_a_rivers_own_side_channel_is_no_water_below_it(world, tmp_path, monkeypatch):
+    """The Liard and the Stikine: a side channel leaves the river above the border. Another water below still counts."""
+    geoms = {v[0]: v[4] for v in SECTIONS.values()} | {"loop": LineString([(700, 2_000), (500, 3_000)])}
+    _stream(world, monkeypatch, 8, "loop", 0, 1, item=KETTLE)
+    graph = _Graph(("kettle", "loop"), ("flows", "loop"))
+    assert SP.km_outside_bc(world, graph, tmp_path, geoms, BC)[f"gnis:{KETTLE}"] == 53.5
+    assert f"gnis:{FLOWS}" not in SP.km_outside_bc(world, graph, tmp_path, geoms, BC)      # not that stream's channel
+    assert SP.write_border_ends(world, graph, tmp_path, geoms, BC) == [KETTLE, CREEK]
+
+
+def test_a_rivers_own_main_line_below_is_water_below_it(world, tmp_path, monkeypatch):
+    geoms = {v[0]: v[4] for v in SECTIONS.values()} | {"lower": LineString([(700, 2_000), (500, 3_000)])}
+    _stream(world, monkeypatch, 8, "lower", 60_000, 0, item=KETTLE)
+    graph = _Graph(("kettle", "lower"), ("flows", "kettle"))
+    assert f"gnis:{KETTLE}" not in SP.km_outside_bc(world, graph, tmp_path, geoms, BC)
+    assert SP.write_border_ends(world, graph, tmp_path, geoms, BC) == [CREEK]
+
+
+@pytest.mark.parametrize("gap, at_border", [(252, True), (400, False)])
+def test_a_line_that_stops_short_of_the_border(world, tmp_path, monkeypatch, gap, at_border):
+    """The Petitot's line stops 252 m inside the outline."""
+    geoms = {v[0]: v[4] for v in SECTIONS.values()} | {"petitot": LineString([(6_000, gap), (6_000, 9_000)])}
+    _stream(world, monkeypatch, 8, "petitot", 49_507, 0, item=8)
+    assert ("gnis:8" in SP.km_outside_bc(world, _Graph(), tmp_path, geoms, BC)) is at_border
+    assert (8 in SP.write_border_ends(world, _Graph(), tmp_path, geoms, BC)) is at_border

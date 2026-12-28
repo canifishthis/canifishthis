@@ -27,7 +27,8 @@ graph. The bundle and core carry {item: km} in `meta.km_outside_bc`; an older ap
 places on the map stay in the facts' own km.
 
 ## What the Mac must look at
-- The build prints how many streams have their mouth outside B.C. In the staging release about 200 named ones begin at the border; ten or none: stop.
+- The build prints how many streams have their mouth outside B.C. The 1.1.0 build has 117 ("about 200" also counted rivers that cross the border and have their mouth here); ten or none: stop.
+  Not among them: the Okanagan, the Skagit and the Teslin, which run into water of our map before the border.
 - Facts of the Similkameen, Liard and Peace: the length says "in B.C.", and the km agree with the names of the parts. The Fraser and the Cowichan: no change.
 
 ## Not changed

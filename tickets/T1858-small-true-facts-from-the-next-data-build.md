@@ -17,7 +17,8 @@ Source: the bug hunt (r30-trips-2, r25-river-2, r27-cond-5, r22-marks-2), confir
    Not Kootenay's Lower West Arm: the level below Grohman Narrows is not the lake's (`data/curated/gauges/own_level_parts.json`, a new hand file).
    The build now stops when a lake's gauge is on no water.
 2. **"Mouth" where a river only leaves B.C.** The Kettle, the Liard and more end at the border here, not at their mouth. Now such an end reads "B.C. border":
-   a main line that begins above 0 m, with no water below it, within 100 m of the B.C. outline (`spans.write_border_ends`).
+   a main line that begins above 0 m, with no water below it (its own side channels do not count), within 300 m of the B.C. outline (`spans.write_border_ends`).
+   In the 1.1.0 build 32 more ends than the first rule (100 m, any water below) found: the Stikine, Alsek, Unuk, Liard, Kettle and Petitot among them.
 3. **"Water in August: 0 °C"** on five creeks. Now 0 or less in the source is no number (`water_facts/streams.read_thermal`). 0.6 °C and up stays.
 4. **Six parks had no name on the map** (Strathcona, Valhalla, Gladstone, Say Nuth Khaw Yum, Sustut, Wakes Cove). Their outlines touch themselves, and the
    name's place was looked for one level too high in the mended shape. Now it is found, and the export stops when a named area has no place for its name.
