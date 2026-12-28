@@ -1526,7 +1526,8 @@ def applied_keys(marks: Iterable, src: Sources, carries: Optional[list] = None) 
     if entries:
         now_of = {e["target"]: (D.same_place_bindings(places[e["target"]][1], places[e["target"]][2])
                                 if e["target"] in places else None) for e in entries}
-        out |= OC.held(entries, {(m.scope, m.target): m for m in inforce.values()}, now_of)
+        stands = OC.anchors(src.splits_path) if any(e.get("cuts") for e in entries) else None
+        out |= OC.held(entries, {(m.scope, m.target): m for m in inforce.values()}, now_of, stands)
     for m in inforce.values():
         got = places.get(m.target)
         if m.key in out or got is None:
