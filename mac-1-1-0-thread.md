@@ -42,4 +42,11 @@ The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done 
 ## Build tries, 12-28 (local time)
 - Power came 01:50. Try 1 (6badebac7) stopped 02:07 at the area-cut gate: Great Blue Heron, Peach Creek (Chilliwack). Two `whole` rows, reviewed, to be confirmed by the owner before production (08f67013f).
 - Try 2 (02:14, 08f67013f): map, parity, clim, facts ok. Reach stopped 02:38: 5 Morice side channel pieces straddle the Lamprey Creek cut.
-- Cause: T1686 atlas-5 (8ac157cda) `_nearest_exit` by the junction's point, also for a river's own side channels: 360213358 lost its join to the main river at 57,623 m. Proof: scratch `morice/probe.py`, `probe2.py` (trial fix: same watershed code keeps the old distance). Not fixed: waits for the owner's yes and a review.
+- Cause: T1686 atlas-5 (8ac157cda) `_nearest_exit` by the junction's point, also for a river's own side channels: 360213358 lost its join to the main river at 57,623 m. Proof: scratch `morice/probe.py`, `probe2.py` (trial fix: same watershed code keeps the old distance).
+- Owner said yes to the Morice fix (02:51) and "Fix any small issues like this" (02:52), both in the project chat. Fix is commit 9e87a26f5 on local branch test-local/morice-side-channel; review running.
+- Review OK for staging. Joined: data/1-1-0 = ec9162d4a (backed up). Try 3 started 03:06. Reviewer's follow-up for a later ticket, already live: `_nearest_exit` ranks exits by distance, never by whether the removed channel flows there.
+- After the build: compare braid_sweep.json with live. Expected changes (explained): Zymoetz and Thompson lines moved (T1805), Pend d'Oreille split gone (reservoir is a lake), Campbell line moved.
+- Stocking on staging: feeds.sh and sync-inputs done from mac-feeds at 7898bced1; /run/stocking ok false (stocking.ts:95 wants incomplete 0, GoFishBC sends []). Told the coordinator.
+- 04:10 try 3: atlas/reach/tiles OK from ec9162d4a; deliver stopped (T1858 lake parts read geometries.pkl). Fixed 779f1387d, reviewed OK, pushed. Try 4 running without --atlas (log $S/build4.log); tiles rebuild too.
+- Step 6 DONE: all moves explained. Licence above head lakes 8,745 km (Chilko 3,594 not on the ticket's list). Marshes 49. Kootenay Canal lines posted to him; Rover/Bird unchanged. Staging stocking read OK (762 lakes).
+- Next: step 5 rest (core size etc.), step 7, then 9-12.
