@@ -53,6 +53,17 @@ def test_the_base_holds_the_tidal_part_below_a_drawn_river(tmp_path, monkeypatch
     assert (a.point[1], a.point[4]) == (a.point[2], a.point[2])
 
 
+def test_a_drawn_creek_into_a_water_nobody_fishes_stops_there(tmp_path, monkeypatch):
+    """The 1.1.0 build: a lake the atlas marks `not_fishing` has no row here, and the tidal question was asked of it."""
+    sump = _node("", 1, "200", "", 0, 0)
+    sump.not_fishing = "AP90300100"
+    monkeypatch.setitem(NODES, "sump", sump)
+    monkeypatch.setitem(SID, "sump", 6)
+    monkeypatch.setattr("pipeline.tests.test_t1939_runs_reach_the_sea.FLOWS", [*FLOWS, ("creek", "sump")])
+    a = B.atlas_of(_base(tmp_path, monkeypatch))
+    assert a.sids == [1, 2, 3, 4] and a.down == {2: [1, 4], 3: [2]}
+
+
 def test_a_run_passes_the_tidal_part_and_none_spawns_there(tmp_path, monkeypatch):
     a = B.atlas_of(_base(tmp_path, monkeypatch))
     run = TimedRun(key="psf:7", source="psf", species="Steelhead", slot="Steelhead", name="Big", label=None, curve=[100] * PENTADS,

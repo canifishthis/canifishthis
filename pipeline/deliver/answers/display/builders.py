@@ -515,11 +515,18 @@ def unmeasured_side_parts(W: "Water", names: List[dict]) -> List[str]:
 def untold_side_parts(W: "Water") -> List[str]:
     """(T1172, review of rounds 3-4) the parts whose label NEEDS its distance — a part of side channels only on a water
     with more than one such part (`part.SIDE_APART`: the distance tells them apart) — with a channel no measure places:
-    the build stops on them, named (none today: no water has two such parts)."""
+    the build stops on them, named, unless its area alone tells it apart."""
     out = []
+    areas = [(p.get(SIDE_AREA) or [None])[0] for p in W.parts if side_only(p)]
     for i, p in enumerate(W.parts):
         if side_only(p) and p.get(SIDE_APART):
-            bare = [r for r in p.get("runs") or [] if r.get("branch") and r.get("km_from") is None]
+            runs = [r for r in p.get("runs") or [] if r.get("branch")]
+            bare = [r for r in runs if r.get("km_from") is None]
+            # no channel measured, so the label says no distance at all, and its area is no other such part's: the area tells
+            # it apart (the Okanagan River Oxbows: one part inside Vaseux-Bighorn, one at Hayne's Lease)
+            area = (p.get(SIDE_AREA) or [None])[0]
+            if len(bare) == len(runs) and area is not None and areas.count(area) == 1:
+                continue
             if bare:
                 out.append(f"display: {W.id} part {W.export_ix[i]}: one of its water's several parts of side channels "
                            f"only, told apart by its distance, with {len(bare)} channel(s) no measure places (T1172)")

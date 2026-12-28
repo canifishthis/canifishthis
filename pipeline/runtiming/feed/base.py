@@ -199,7 +199,8 @@ def build(build_dir: Path, tiles: Path, release: Path) -> Tuple[dict, dict]:
     point: Dict[int, Tuple[float, float]] = {}
     for sid, lon, lat in section_points(tiles / "layers", keep):
         point.setdefault(sid, (lon, lat))
-    tidal = tidal_points({h for h in keep if rows[h]["tidal"] and h not in point}, down, keep, point)
+    # a water nobody fishes (`not_fishing`) has no row, yet a section above can point down to it: no run goes there
+    tidal = tidal_points({h for h in keep if h in rows and rows[h]["tidal"] and h not in point}, down, keep, point)
     point.update(tidal)
     keep = {h for h in keep if h in point}                     # any other section the tiles do not draw takes no run
     sids = sorted(keep)
