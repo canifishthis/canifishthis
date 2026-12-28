@@ -24,8 +24,8 @@ def _index(tmp_path, items, handles):
     return AtlasIndex(tmp_path)
 
 
-def _seg(blk, drm, length, *, order=3, mag=5, wbk=None, ws=None, z0=None, z1=None, lfid=None):
-    return Line(blk, lfid, float(drm), float(length), 1000, order, mag, wbk, blk if ws is None else ws, z0, z1)
+def _seg(blk, drm, length, *, order=3, mag=5, wbk=None, ws=None, z0=None, z1=None, lfid=None, edge=1000):
+    return Line(blk, lfid, float(drm), float(length), edge, order, mag, wbk, blk if ws is None else ws, z0, z1)
 
 
 # ---- the size word ------------------------------------------------------------------------------------------------
@@ -131,7 +131,7 @@ def test_link_rows(tmp_path):
     by = {r[0]: r for r in rows}
     river = by["gnis:1"]
     # (item, size_word, order, length 0.1 km, drainage code, mouth elev, source rise, temp mouth, warmest excess)
-    assert river[2] == 6 and river[3] == 20                 # order at the mouth; 2.0 km on the main stem only
+    assert river[2] == 6 and river[3] == 6                  # order at the mouth; 0.6 km of main stem, then the two lakes it starts from
     assert river[4] == ST.area_code(2500.0) and S.SIZE_WORDS[river[1]] == "river"
     assert river[5:7] == (10, 20)                           # 30.4 m at the source -> 30 - 10
     assert river[7:9] == (150, 23)                          # 15.0 at the mouth, warmest 17.3 -> +2.3
@@ -159,6 +159,29 @@ def test_the_lake_a_creek_flows_into_is_not_a_lake_it_runs_through(tmp_path):
     assert by["gnis:3"][5:9] == (500, 120, 95, 0)        # mouth above the lake: its own first segment
     assert by["gnis:4"][2] == 1 and by["gnis:4"][3] == 1  # inside one segment: its order; 80 m -> 0.1 km
     assert rep["the item lies inside one FWA segment"] == 1
+
+
+def test_the_length_is_the_rivers_not_its_source_lakes_nor_the_part_outside_bc():
+    span = [(0.0, 26571.0)]
+    # the Sproat: 2.6 km of river, then its line runs on through the lake it starts from
+    sproat = [_seg(1, 0, 2643), _seg(1, 2643, 23928, wbk=7)]
+    assert ST.river_length(sproat, span, {7}) == 2643
+    # a lake part-way along is run through; a pond that is no lake of the atlas is river
+    assert ST.river_length([_seg(1, 0, 1000), _seg(1, 1000, 500, wbk=7), _seg(1, 1500, 500, wbk=9)], [(0.0, 2000.0)], {7}) == 2000
+    # the Beaver: river to the border, then the line outside B.C.; and one that leaves and comes back
+    assert ST.river_length([_seg(1, 0, 52495), _seg(1, 52495, 261397, edge=6010)], [(0.0, 313892.0)], set()) == 52495
+    assert ST.river_length([_seg(1, 0, 100), _seg(1, 100, 50, edge=6010), _seg(1, 150, 100)], [(0.0, 250.0)], set()) == 200
+    # an item that is all lake keeps what its line says
+    assert ST.river_length([_seg(1, 0, 400, wbk=7)], [(0.0, 400.0)], {7}) == 400
+
+
+def test_heights_the_wrong_way_round_are_left_out(tmp_path):
+    ix, lines = _world(tmp_path)
+    lines[200] = [_seg(200, 0, 400, z0=259.2, z1=100.0), _seg(200, 400, 500, z0=100.0, z1=12.5)]
+    rep = Counter()
+    rows, _ = ST.link(ix, ST.stems(ix, lines, rep), {}, {}, rep)
+    assert next(r for r in rows if r[0] == "gnis:2")[5:7] == (None, None)
+    assert rep["elevations left out: the source is lower than the mouth"] == 1
 
 
 def test_link_is_deterministic(tmp_path):
@@ -251,3 +274,15 @@ def test_thermal_unpack_raises_on_a_full_disk(tmp_path, monkeypatch):
 def test_thermal_zip_with_no_single_geodatabase_is_refused(tmp_path):
     with pytest.raises(ValueError, match="expected one"):
         ST.read_thermal(_Src(_zip(tmp_path, ["a.gdb/x", "b.gdb/y"])), set())
+
+
+def test_an_august_mean_of_zero_or_less_is_no_value(tmp_path, monkeypatch):
+    """(T1858) Gilmour Creek and four more read "Water in August: 0 °C"."""
+    import pandas as pd
+    import pyogrio
+    monkeypatch.setattr(pyogrio, "list_layers", lambda p: pd.DataFrame([["l", "Line"]]).to_numpy())
+    monkeypatch.setattr(pyogrio, "read_dataframe", lambda *a, **k: pd.DataFrame(
+        {"LINEAR_FEATURE_ID": [1, 2, 3, 4], ST.THERMAL_COLUMN: [0.0, -0.4, 0.6, None]}))
+    temps, rep = ST.read_thermal(_Src(_zip(tmp_path, ["a.gdb/a00000001.gdbtable"])), {1, 2, 3, 4})
+    assert temps == {3: 0.6}
+    assert (rep["thermal_not_above_zero"], rep["thermal_no_value"]) == (2, 1)

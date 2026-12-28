@@ -8,6 +8,7 @@ import re
 from typing import Dict, List, Optional, Sequence
 from pipeline.common import entry_id as EID
 from pipeline.deliver.answers import common
+from pipeline.deliver.answers.common import AnswersError
 from pipeline.deliver.answers.rows.rule import INF, R, _bands, _covers, _js, _keep_range, _keepish
 from pipeline.deliver.answers.rows.evaluate import counts_toward, main_res
 from pipeline.deliver.answers.rows.card_model import _icu_key
@@ -355,12 +356,21 @@ A_ONE_WATER_POOL_SAYS_ITS_WATER = True
 #: (the C2 proof bundle) the share's lake line counts a fish kept at a lake against the smaller cap every kind here sits
 #: under. False = the pin ("Keep 2 more here" where the engine keeps 1)
 A_LAKE_LINE_UNDER_ITS_CAP = True
+#: (T1874) the share's lake line says the share's own number, and the bigger one only with the fish it holds for. False =
+#: the pin (the Kitimat's bare "Keep 4 more here", where 4 cutthroat trout are 3 too many)
+A_LAKE_LINE_NAMES_THE_LIFTED_FISH = True
 
 
 def scope_words(s: str) -> str:
     """(T810 L) a scope's entry name as a sentence carries it: a qualifier the book writes after a comma or as "waters
     other than" goes in brackets — "Region 1, excluding Haida Gwaii" -> "Region 1 (excluding Haida Gwaii)", "BOWRON LAKE
-    Park waters other than Bowron Lake" -> "BOWRON LAKE Park (other than Bowron Lake)"; any other name as it is."""
+    Park waters other than Bowron Lake" -> "BOWRON LAKE Park (other than Bowron Lake)"; a watershed's row heading is
+    said as a place, its map page kept for the app to link (T1881, owner 2026-12-24 "yes": `core regs/trout.ts
+    mapPageLine`) — "LIARD RIVER WATERSHED (see map on page 63)" -> "the Liard River watershed (map p.63)"; any other name as it is."""
+    m = re.fullmatch(r"(.+?) WATERSHED(?: \(see map on page (\d+)\))?", s)
+    if m:
+        from pipeline.deliver.bundle.place_names import display_case
+        return f"the {display_case(m[1])} watershed" + (f" (map p.{m[2]})" if m[2] else "")
     m = re.fullmatch(r"(.+?), (excluding .+)", s)
     if m:
         return f"{m[1]} ({m[2]})"
@@ -533,8 +543,27 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
         else:
             capped = None
 
+        # T1874 (owner 2026-12-24 "yes", r36-rest-1): the number left is the share's own; more only of a kind this water
+        # lifts past it, named ("Keep 1 more here, or 4 if they’re hatchery rainbow trout", never a bare "Keep 4 more").
+        # The lifting rule's own number counts the fish of the lake too (RULINGS T17), so it is one less, unless the
+        # rule is for this kind of water alone: the Peace River's lake trout 3 is 2 more after one kept at a lake, which
+        # is the share's number, and the line says that alone
+        lift, shares = "", A_LAKE_LINE_NAMES_THE_LIFTED_FISH and here2 is not None and bool(lifted_own)
+        if shares:
+            alone = [(min(tot - 1, own - (P.by_key[L["by"]].f.get("water") != wk), INF if up is None else up), L)
+                     for own, L in zip(lifted_own, (mine or {}).get("lifted", []))]
+            past = max(k for k, _L in alone)
+            best = [L for k, L in alone if k == past > n]
+            if len({P.by_key[L["by"]].f.get("origin") for L in best}) > 1:
+                # one origin before two kinds would read as both kinds'
+                raise AnswersError(f"rows: no lake line for two lifts of different origins: {[L['by'] for L in best]}")
+            if best:
+                fish = [S for L in best for S in L["members"]]
+                lift = f", or {_js(past)} if they’re {_lift_words(P, best[0]['by'], fish, sized=False)}"
+
         def lake_words(k):
-            return (f"Keep {_js(k)} more here. Fish from {other}s count toward the {_js(tot)} a day, not "
+            # (T1675, tests-3) P24 here too: "None more here. Fish from lakes count …", never "Keep 0 more here"
+            return (f"{_more_words(n if shares else k)}{lift}. Fish from {other}s count toward the {_js(tot)} a day, not "
                     f"toward the {_js(n)} from {wk}s.")
         if capped is not None and capped[1] < capped[0]:
             # (the re-review of 3f273c172) the line names the fish: one of the capped kinds kept at a lake leaves the cap
@@ -563,6 +592,10 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
         # keeps them on another water of that kind ("Kept 2 on another stream?"), never "elsewhere" (a lake's do not
         # count). False = the mutation pin (the sentence said "every water" and the line "elsewhere")
         wk = pool.f.get("water") if A_ONE_WATER_POOL_SAYS_ITS_WATER else None
+        if wk is None and both is not None and sc["share"] and nw is not None:
+            # on the line of two regions each prints its own "from streams" limit, for its own fish: the number shown is
+            # still a stream limit (r3-gear-6)
+            wk = nw.f["water"]
         if wk:
             says = f"Your own limit, counted across {every_of(s, wk, bool(both and s == both))} you fish today."
         else:
@@ -601,7 +634,8 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
             that = "that 1" if n == 1 else f"those {_js(n)}"
             says = (f"{whose}: {_js(n)} a day here. {common.cap(fish)} you kept anywhere else today count "
                     f"toward {that}.")
-        if sc["apart"]:
+        if sc["apart"] and T is pool:
+            # (RULINGS T17: a fish over the region's number still counts toward the total: never both sentences)
             says += " These fish are counted apart from the region’s total: they don’t use it up."
         if T is not pool and both is not None:
             # T623 F14: the total of two regions' tables (the stricter of each), said across both
@@ -652,6 +686,27 @@ def tables_words(grp: Optional[dict]) -> Optional[str]:
     return EID.region_words(_table_regions(grp)) if two_tables(grp) else None
 
 
+def _wide_sizes(P: "Part", model: dict, row: dict, said: Sequence[dict]) -> List[dict]:
+    """The size clauses of a WIDER total that hold the row's fish here though the row's group is another total (T1675):
+    Byers Lake's own "Trout/char daily quota = 2" is its group, and Zone A's "1 over 50 cm" still holds every fish of it
+    — the table says "only 1 over 50 cm", so the kept-elsewhere list says it too. `said`: the group's own clauses. In a
+    group's sub-cap form; a clause that one already there makes say nothing (the same fish, no
+    larger number, over the same or a smaller size: Wahleach Lake's own "one over 40 cm") is left out."""
+    out: List[dict] = []
+    for c in getattr(P, "cands", None) or ():
+        if c.k != "sizecap" or c.rank < 2 or c.f.get("water"):
+            continue
+        a, b, take = next(((a, b, t) for a, b, t in _bands(c) if t), (None, None, None))
+        of = [S for S in row["members"] if ((_kept(model, S) or {}).get("roles", {}).get(c.key) or {}).get("role") == "limit"]
+        if not a or b != INF or not of:
+            continue
+        if any(o["over_cm"] <= a and set(of) <= set(o["of"]) and o["take"] <= take for o in [*said, *out]):
+            continue
+        out.append({"r": c.key, "take": _num(take), "water": None, "over_cm": _num(a), "under_cm": None, "of": of,
+                    "lifted": []})
+    return out
+
+
 def over_elsewhere(P: "Part", model: dict, row: dict, grp: Optional[dict]) -> List[dict]:
     """RULINGS Q16 across waters (answers 2.8, A2): a size clause of the total holding the row's kinds
     counts fish kept anywhere today — said in the kept-elsewhere sheet, never on the card: "Kept a fish
@@ -659,10 +714,10 @@ def over_elsewhere(P: "Part", model: dict, row: dict, grp: Optional[dict]) -> Li
     them may be anything other than a hatchery steelhead." The line's basket: one of the kinds the
     smaller clause holds (not a steelhead) kept over the size on another water of this kind; at most
     the larger clause's number less one more over the size here."""
-    if grp is None:
-        return []
+    grp = grp or {"subcaps": []}
     sizes = [x for x in grp["subcaps"] if x["over_cm"] is not None and not x["water"]
              and set(x["of"]) & set(row["members"])]
+    sizes += _wide_sizes(P, model, row, sizes)
     if not sizes:
         return []
     by_band: Dict[tuple, List[dict]] = {}

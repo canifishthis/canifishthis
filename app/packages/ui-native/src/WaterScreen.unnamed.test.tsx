@@ -134,9 +134,9 @@ describe("(T53) <WaterScreen> for an unnamed reach: the store's page for the tap
     // (T1031 item 3, rule 33) pinned whole: the closure, then its Source line (its page by the synopsis's name, its rule's sheet).
     // The page is the sampled reach's receiving water's: taps.json re-draws its unnamed sample at every re-cut (the 0.10.0
     // atlas renumbered the sections), so the first such reach is a Harris Creek tributary (Region 1, p.16) where the
-    // 0.9.0 cut's was a Wahleach Lake tributary (p.26)
+    // 0.9.0 cut's was a Wahleach Lake tributary (p.26); the 1.1.0 atlas's is a Consort Creek tributary (Region 1, p.15)
     expect(screen.getByTestId("keep-banner").textContent)
-      .toBe("Closed all yearNo fishing for any game fish. From downstreamSourceB.C. Synopsis p.16 ↗Who says so ›");
+      .toBe("Closed all yearNo fishing for any game fish. From downstreamSourceB.C. Synopsis p.15 ↗Who says so ›");
     expect(b.big.join("") + b.paras.join("") + b.chain.map((c) => `${c.text} ${c.scope}`).join("")).toBe("Closed all yearNo fishing for any game fish. From downstream");
     // (T768) every rule of the chain is the receiving water's OWN rule (the reach was picked for being closed by
     // tributary rules; that they are all the one named water's, the water the page names, is not part of the pick)

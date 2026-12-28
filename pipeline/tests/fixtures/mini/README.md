@@ -5,7 +5,7 @@ Every water here is invented. The ids are in ranges of their own: blue lines fro
 code root is `920-123456`.
 
 - `world.json`: the waters as lines and boxes, plus everything a fetch would bring: the access land (`land_access`,
-  `aboriginal_lands`, `parcels`), the watershed groups, one gauge with its record and envelope, two places, the
+  `national_parks`, `aboriginal_lands`, `parcels`), the watershed groups, one gauge with its record and envelope, two places, the
   synopsis's period line, the HYDAT release and one obstacle. `python -m pipeline.tools.mini_release` writes from it,
   into scratch: an FWA-shaped GeoPackage, the coast pair and the obstacles file (`write_inputs`), and the fetched and
   fed tree the deliver steps read (`write_source`: roster, places, outline, a one-page synopsis PDF, HYDAT, clim.json,

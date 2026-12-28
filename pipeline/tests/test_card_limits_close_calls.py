@@ -71,7 +71,7 @@ def test_the_regions_over_50_line_still_shows_beside_the_waters_own_rainbow_limi
                       may_target=True, label="All game fish other than rainbow trout and crayfish — release all",
                       verbatim="catch and release all other species"))
     assert [k["sentence"] for k in got["tree"][0]["children"]] == [
-        "Up to 5 rainbow trout, any size — up to 1 over 50 cm (20 in)"]
+        "Up to 5 rainbow trout, any size — up to 1 over 50 cm (19.7 in)"]
 
 
 def test_a_smallest_size_is_the_only_size_the_card_prints(group):
@@ -83,5 +83,5 @@ def test_a_smallest_size_is_the_only_size_the_card_prints(group):
                       lengths=[{"min_cm": 25}, {"max_cm": 25, "take": 0}],
                       label="Trout and char — 2 per day, all species combined (none under 25 cm)",
                       exempts=[{"entry_id": WATER, "rule_id": "water.one", "species": ["TROUT_CHAR"], "note": "2 for 1"}]))
-    assert [k["detail"] for k in got["tree"][0]["children"]] == ["25 cm (10 in) or longer"]
+    assert [k["detail"] for k in got["tree"][0]["children"]] == ["25 cm (9.8 in) or longer"]
     assert [k["detail"] for b in got["buckets"] for k in b["kinds"]] == ["25 cm or longer"]

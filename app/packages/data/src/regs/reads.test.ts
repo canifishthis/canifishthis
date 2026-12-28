@@ -40,7 +40,7 @@ const DICT = Buffer.from(JSON.stringify(RULE));
 /** Two regions; akey 1 → region 1, akey 2 → region 2. Frame id 5 exists in BOTH region files with DIFFERENT content,
  *  so a read routed to the wrong file is seen. regs-sid: handle 4097 (block 1, slot 1) → akey 2, place 0. */
 function seed(o: { alien?: boolean; noTidal?: boolean; badCells?: boolean; ruleGap?: boolean; noDict?: boolean; badStrip?: boolean; tidalPart?: boolean; lengths?: boolean;
-                   partLine?: boolean; alias?: boolean; notes?: "rows" | "badShape" | "noWords" } = {}) {
+                   partLine?: boolean; alias?: boolean; notes?: "rows" | "badShape" | "noWords"; cw?: "law" | "old" | "gap" } = {}) {
   const asked: string[] = [];
   const spy = (name: string, d: Db): Db => ({
     all: (q, ...p) => { asked.push(`${name}: ${q.split(" FROM ")[1]?.split(" ")[0]}`); return d.all(q, ...p); },
@@ -149,10 +149,16 @@ function seed(o: { alien?: boolean; noTidal?: boolean; badCells?: boolean; ruleG
        : o.notes === "badShape" ? "CREATE TABLE section_note (sid INTEGER PRIMARY KEY, words TEXT);"
        : o.notes === "noWords" ? "CREATE TABLE section_note (sid INTEGER PRIMARY KEY, note TEXT); INSERT INTO section_note VALUES (20, NULL);"
        : ""));
+  // (T1940) cw-through: `old`, a file cut before the law's tables; `gap`, a section that names no note
+  const cw = openInMemory("", META({ format: "cw-through/1", section_handles: H }) + (o.cw === "old" ? "" : `
+    CREATE TABLE law_note (lx INTEGER PRIMARY KEY, unit_name TEXT NOT NULL, through TEXT NOT NULL);
+    CREATE TABLE section_law (sid INTEGER PRIMARY KEY, lx INTEGER NOT NULL) WITHOUT ROWID;
+    INSERT INTO law_note VALUES (0, 'Stellako River', '[["gnis:1","Endako River"]]'), (1, 'Thompson River', '[]');
+    INSERT INTO section_law VALUES (4098, 0), (4097, 0), (20, ${o.cw === "gap" ? 9 : 1});`));
   const dbs: Record<string, Db> = { water: spy("water", water), "regs-1": spy("regs-1", regs1), "regs-2": spy("regs-2", regs2),
-                                    "regs-sid": spy("regs-sid", sid), core: spy("core", core) };
+                                    "regs-sid": spy("regs-sid", sid), core: spy("core", core), "cw-through": spy("cw-through", cw) };
   const regionOf: Record<number, string> = { 1: "1", 2: "2" };
-  const manifest = { data_release: "r-t", files: { water: {} }, tiles: { current: null },
+  const manifest = { data_release: "r-t", files: { water: {}, ...(o.cw ? { "cw-through": {} } : {}) }, tiles: { current: null },
                      regulations: { valid_until: null, versions: VERSIONS } } as unknown as Manifest;
   const loader: RegsLoader = {
     release: "r-t", manifest, db: (async (n: string) => dbs[n]!) as RegsLoader["db"],
@@ -397,6 +403,19 @@ describe("cells and frames: routed to the key's region file", () => {
     asked.length = 0;
     expect((await st.rows(2, 13)).fish).toEqual({ RB: { hatchery: { status: "keep", win: 0 }, wild: { status: "release", win: 1 }, lead: "hatchery" } });
     expect(asked.filter((a) => a.startsWith("regs-"))).toEqual(["regs-2: rows_frame", "regs-2: rows_decided"]);
+  });
+});
+
+describe("(T1940) lawNotes: the classes that are the law's word (cw-through law_note, section_law)", () => {
+  it("each section's note, one object shared; none for a release without the file or cut before the tables", async () => {
+    const notes = await (await openRegsStore(seed({ cw: "law" }).loader)).lawNotes();
+    expect([...notes]).toEqual([[20, { unitName: "Thompson River", through: [] }],
+      [4097, { unitName: "Stellako River", through: [["gnis:1", "Endako River"]] }], [4098, { unitName: "Stellako River", through: [["gnis:1", "Endako River"]] }]]);
+    expect(notes.get(4097)).toBe(notes.get(4098));
+    for (const o of [{}, { cw: "old" }] as const) expect((await (await openRegsStore(seed(o).loader)).lawNotes()).size).toBe(0);
+  });
+  it("a section that names no note is a damaged release, said", async () => {
+    await expect((await openRegsStore(seed({ cw: "gap" }).loader)).lawNotes()).rejects.toThrow("cw-through section 20 names no law note 9");
   });
 });
 

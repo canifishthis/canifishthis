@@ -19,6 +19,7 @@
  */
 import type { BookBox } from "./answers.generated";
 import { LICENCE_ROWS } from "./menu/licences";
+import { CREDITS } from "./sources.generated";
 import { bookText, type Line, type Run } from "./regs/line";
 import type { RuleIndex } from "./regs/inputs";
 import type { RegsPage, SourceLineVM } from "./regs/model";
@@ -145,6 +146,9 @@ export function lineSourcesOf(line: Line, what: string, sheet?: SheetKey): TabSo
 export const inSeasonSourcesOf = (b: Pick<InSeasonBannerVM, "url">): TabSourcesVM =>
   sourceLineOf({ web: b.url ? [{ name: SOURCE_AUTHORITIES.inseason.name, url: b.url }] : [] });
 
+/** (T1940) "Where the class comes from": the law's page, as the Sources page names it. */
+export const classLawSourcesOf = (): TabSourcesVM => sourceLineOf({ web: [{ name: CREDITS.bclaw.name, url: CREDITS.bclaw.url }] });
+
 /**
  * The trout table's Source line: "Who says so ›", opening the table's every-rule sheet (`src:trout`), which lists each
  * rule with its pages. (#69 review) NO PAGE OF ITS OWN: a Source line cites exactly what its block draws, and the table
@@ -158,8 +162,10 @@ export function troutSourcesOf(page: Pick<RegsPage, "sheet">): TabSourcesVM {
   return sourceLineOf({ sheet: whoSaysSo(TROUT_SOURCES_KEY, TROUT_NAV.ENTRY) });
 }
 
-/** A rule-book closure on the salmon card: "Source  B.C. Synopsis p.9 ↗" (its pages, linked where `salmonWithPdf` gave them). */
-export const salmonBookSourcesOf = (b: Pick<SalmonBookVM, "pages">): TabSourcesVM => sourceLineOf({ pages: b.pages });
+/** A closure on the salmon card: "Source  B.C. Synopsis p.9 ↗" (its pages, linked where `salmonWithPdf` gave them), or
+ *  (T1720) a local authority's page, "Source  metrovancouver.org ↗". */
+export const salmonBookSourcesOf = (b: Pick<SalmonBookVM, "pages" | "cited">): TabSourcesVM =>
+  sourceLineOf({ pages: b.pages, web: b.cited ? [{ name: b.cited.link, url: b.cited.url }] : [] });
 
 /** The salmon card's DFO Source line: each DFO region page the card reads, "DFO notices, Region 6 Skeena ↗". */
 export const salmonDfoSourcesOf = (card: Pick<SalmonCardVM, "dfoPages">): TabSourcesVM =>

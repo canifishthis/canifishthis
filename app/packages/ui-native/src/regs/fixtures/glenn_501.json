@@ -112,9 +112,9 @@
         {
          "box": [
           43,
-          101.47,
+          528.46,
           139.15,
-          114.97
+          541.96
          ],
          "pdf": 10,
          "size": [
@@ -154,9 +154,9 @@
         {
          "box": [
           137.19,
-          101.47,
+          528.46,
           187.74,
-          114.97
+          541.96
          ],
          "pdf": 10,
          "size": [
@@ -167,9 +167,9 @@
         {
          "box": [
           43,
-          112.47,
+          539.46,
           171.15,
-          136.97
+          563.96
          ],
          "pdf": 10,
          "size": [
@@ -232,10 +232,10 @@
        "box": [
         {
          "box": [
-          215,
-          356.17,
-          368.6,
-          391.53
+          387,
+          67.32,
+          540.6,
+          102.68
          ],
          "pdf": 10,
          "size": [
@@ -276,9 +276,9 @@
       {
        "box": [
         43,
-        101.47,
+        528.46,
         139.15,
-        114.97
+        541.96
        ],
        "pdf": 10,
        "size": [
@@ -289,9 +289,9 @@
       {
        "box": [
         137.19,
-        101.47,
+        528.46,
         187.74,
-        114.97
+        541.96
        ],
        "pdf": 10,
        "size": [
@@ -302,9 +302,9 @@
       {
        "box": [
         43,
-        112.47,
+        539.46,
         171.15,
-        136.97
+        563.96
        ],
        "pdf": 10,
        "size": [
@@ -314,10 +314,10 @@
       },
       {
        "box": [
-        215,
-        356.17,
-        368.6,
-        391.53
+        387,
+        67.32,
+        540.6,
+        102.68
        ],
        "pdf": 10,
        "size": [
@@ -662,11 +662,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3147,
+           "by": 3206,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -676,17 +676,17 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3147,
+           "rule": 3206,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 1272,
+           "by": 1311,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3150,
+           "rule": 3209,
            "words": "No fishing in streams, Apr 1–Jun 14"
           },
           {
@@ -694,7 +694,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3138,
+           "rule": 3197,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -702,7 +702,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3140,
+           "rule": 3199,
            "words": "At most 2 trout and char a day from streams"
           }
          ]
@@ -723,16 +723,16 @@
          }
         ],
         "src": [
-         3138,
-         3147,
-         3140
+         3197,
+         3206,
+         3199
         ]
        },
        "split": false,
        "src": [
-        3138,
-        3147,
-        3140
+        3197,
+        3206,
+        3199
        ],
        "stamps": [],
        "sub": null,
@@ -754,11 +754,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3147,
+           "by": 3206,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -768,17 +768,17 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3147,
+           "rule": 3206,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 1272,
+           "by": 1311,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3150,
+           "rule": 3209,
            "words": "No fishing in streams, Apr 1–Jun 14"
           },
           {
@@ -786,7 +786,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3138,
+           "rule": 3197,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -794,7 +794,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3140,
+           "rule": 3199,
            "words": "At most 2 trout and char a day from streams"
           }
          ]
@@ -815,16 +815,16 @@
          }
         ],
         "src": [
-         3138,
-         3147,
-         3140
+         3197,
+         3206,
+         3199
         ]
        },
        "split": false,
        "src": [
-        3138,
-        3147,
-        3140
+        3197,
+        3206,
+        3199
        ],
        "stamps": [],
        "sub": null,
@@ -846,11 +846,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3147,
+           "by": 3206,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -860,17 +860,17 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3147,
+           "rule": 3206,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 1272,
+           "by": 1311,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3150,
+           "rule": 3209,
            "words": "No fishing in streams, Apr 1–Jun 14"
           },
           {
@@ -878,7 +878,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3138,
+           "rule": 3197,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -886,7 +886,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3140,
+           "rule": 3199,
            "words": "At most 2 trout and char a day from streams"
           }
          ]
@@ -907,30 +907,30 @@
          }
         ],
         "src": [
-         3138,
-         3147,
-         3140
+         3197,
+         3206,
+         3199
         ]
        },
        "split": false,
        "src": [
-        3138,
-        3147,
-        3140
+        3197,
+        3206,
+        3199
        ],
        "stamps": [],
        "sub": null,
        "tag": null
       },
       {
-       "a11y": "Cutthroat trout. only 1 over 50 cm (20 in). 2 total from these 4",
+       "a11y": "Cutthroat trout. only 1 over 50 cm (19.7 in). 2 total from these 4",
        "coming": [],
        "date": null,
        "fish": "CT",
        "key": "CT",
        "label": null,
        "lines": [
-        "only 1 over 50 cm (20 in)"
+        "only 1 over 50 cm (19.7 in)"
        ],
        "name": "Cutthroat trout",
        "origin": null,
@@ -940,11 +940,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3147,
+           "by": 3206,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -954,17 +954,17 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3147,
+           "rule": 3206,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 1272,
+           "by": 1311,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3150,
+           "rule": 3209,
            "words": "No fishing in streams, Apr 1–Jun 14"
           },
           {
@@ -972,7 +972,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3138,
+           "rule": 3197,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -980,7 +980,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3140,
+           "rule": 3199,
            "words": "At most 2 trout and char a day from streams"
           },
           {
@@ -988,8 +988,8 @@
            "effect": "A limit inside the total",
            "level": "Region 4 · base rule",
            "role": "caps",
-           "rule": 3139,
-           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (20 in) a day"
+           "rule": 3198,
+           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (19.7 in) a day"
           }
          ]
         },
@@ -1009,22 +1009,22 @@
          },
          {
           "bold": false,
-          "t": "Only 1 over 50 cm (20 in)."
+          "t": "Only 1 over 50 cm (19.7 in)."
          }
         ],
         "src": [
-         3138,
-         3139,
-         3147,
-         3140
+         3197,
+         3198,
+         3206,
+         3199
         ]
        },
        "split": false,
        "src": [
-        3138,
-        3139,
-        3147,
-        3140
+        3197,
+        3198,
+        3206,
+        3199
        ],
        "stamps": [],
        "sub": null,
@@ -1046,11 +1046,11 @@
          "answer": "Keep up to 5 a day here.",
          "aside": [
           {
-           "by": 3147,
+           "by": 3206,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1060,33 +1060,33 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3147,
+           "rule": 3206,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 1275,
+           "by": 1314,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3139,
-           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (20 in) a day"
+           "rule": 3198,
+           "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (19.7 in) a day"
           },
           {
-           "by": 1275,
+           "by": 1314,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3140,
+           "rule": 3199,
            "words": "At most 2 trout and char a day from streams"
           },
           {
-           "by": 1272,
+           "by": 1311,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3150,
+           "rule": 3209,
            "words": "No fishing in streams, Apr 1–Jun 14"
           },
           {
@@ -1094,7 +1094,7 @@
            "effect": "Counts toward this total",
            "level": "Region 4 · base rule",
            "role": "counts",
-           "rule": 3138,
+           "rule": 3197,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -1102,7 +1102,7 @@
            "effect": null,
            "level": "Lardeau River · its tributaries",
            "role": "sets",
-           "rule": 1412,
+           "rule": 1455,
            "words": "Keep up to 5 rainbow trout a day"
           }
          ]
@@ -1119,18 +1119,18 @@
          }
         ],
         "src": [
-         1412,
-         3138,
-         3147,
-         1275
+         1455,
+         3197,
+         3206,
+         1314
         ]
        },
        "split": false,
        "src": [
-        1412,
-        3138,
-        3147,
-        1275
+        1455,
+        3197,
+        3206,
+        1314
        ],
        "stamps": [],
        "sub": null,
@@ -1165,11 +1165,11 @@
          "answer": "Release every one here.",
          "aside": [
           {
-           "by": 3147,
+           "by": 3206,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3364,
+           "rule": 3423,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1179,49 +1179,49 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3147,
+           "rule": 3206,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 1272,
+           "by": 1311,
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3150,
+           "rule": 3209,
            "words": "No fishing in streams, Apr 1–Jun 14"
           },
           {
-           "by": 1573,
+           "by": 1616,
            "effect": "Replaced by Trout Lake",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3138,
+           "rule": 3197,
            "words": "Keep up to 5 trout and char a day"
           },
           {
-           "by": 1573,
+           "by": 1616,
            "effect": "Replaced by Trout Lake",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3140,
+           "rule": 3199,
            "words": "At most 2 trout and char a day from streams"
           },
           {
-           "by": 1573,
+           "by": 1616,
            "effect": "Replaced by Trout Lake",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3141,
+           "rule": 3200,
            "words": "At most 1 Dolly Varden/bull trout a day"
           },
           {
-           "by": 1573,
+           "by": 1616,
            "effect": "Replaced by Trout Lake",
            "level": "Duncan River · its tributaries",
            "role": "replaced",
-           "rule": 1276,
+           "rule": 1315,
            "words": "Keep up to 2 Dolly Varden/bull trout a day"
           },
           {
@@ -1229,7 +1229,7 @@
            "effect": null,
            "level": "Trout Lake · its tributaries",
            "role": "sets",
-           "rule": 1573,
+           "rule": 1616,
            "words": "Release all Dolly Varden/bull trout in tributaries"
           }
          ]
@@ -1237,14 +1237,14 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         1573,
-         3147
+         1616,
+         3206
         ]
        },
        "split": false,
        "src": [
-        1573,
-        3147
+        1616,
+        3206
        ],
        "stamps": [],
        "sub": null,
@@ -1262,8 +1262,8 @@
    ],
    "elsewhere": [
     "Trout and char: Your own limit, counted across every Region 4 stream you fish.",
-    "Trout and char: Kept 1 at a lake? Keep 4 more here. Fish from lakes count toward the 5 a day, not toward the 2 from streams.",
-    "Trout and char: Kept cutthroat trout over 50 cm (20 in) elsewhere? It counts here too: at most 1 over 50 cm (20 in) a day in all.",
+    "Trout and char: Kept 1 at a lake? Keep 2 more here, or 4 if they’re rainbow trout. Fish from lakes count toward the 5 a day, not toward the 2 from streams.",
+    "Trout and char: Kept cutthroat trout over 50 cm (19.7 in) elsewhere? It counts here too: at most 1 over 50 cm (19.7 in) a day in all.",
     "Rainbow trout: The Lardeau River’s rule: 5 a day here. Rainbow trout you kept anywhere else count toward those 5. They also count toward Region 4’s 5 trout and char a day."
    ],
    "elsewhereLink": "Fished elsewhere on May 1? ›",
@@ -1271,18 +1271,18 @@
     "date": null,
     "name": "Trout and char",
     "tone": "keep",
-    "value": "2 or 5 a day"
+    "value": "open to see"
    },
    "hatchLink": null,
    "kind": "table",
    "src": [
-    3138,
-    3147,
-    3140,
-    3139,
-    1412,
-    1275,
-    1573
+    3197,
+    3206,
+    3199,
+    3198,
+    1455,
+    1314,
+    1616
    ],
    "together": null,
    "top": {
@@ -1311,10 +1311,10 @@
        "box": [
         {
          "box": [
-          215,
-          616.29,
-          359.02,
-          651.79
+          387,
+          290.22,
+          531.02,
+          325.72
          ],
          "pdf": 11,
          "size": [
@@ -1344,10 +1344,10 @@
        "box": [
         {
          "box": [
-          215,
-          655.05,
-          362.54,
-          701.55
+          387,
+          328.98,
+          534.54,
+          375.48
          ],
          "pdf": 11,
          "size": [
@@ -1551,9 +1551,9 @@
        {
         "box": [
          250.73,
-         261.75,
+         628.78,
          364.05,
-         275.25
+         642.28
         ],
         "pdf": 10,
         "size": [
@@ -1564,9 +1564,9 @@
        {
         "box": [
          215,
-         272.75,
+         639.78,
          359.11,
-         286.25
+         653.28
         ],
         "pdf": 10,
         "size": [
@@ -1576,10 +1576,140 @@
        },
        {
         "box": [
-         309.55,
-         394.79,
-         357.81,
-         408.29
+         481.55,
+         105.94,
+         529.81,
+         119.44
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         116.94,
+         540.21,
+         163.44
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         166.7,
+         534.31,
+         191.2
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         495.53,
+         360.12,
+         523.85,
+         373.62
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         370.98,
+         458.93,
+         384.62
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         105.94,
+         483.51,
+         119.58
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         326.98,
+         540.68,
+         351.62
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         205.46,
+         534.93,
+         229.96
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         283.12,
+         540.42,
+         340.48
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         502.24,
+         348.98,
+         532.23,
+         362.48
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         359.98,
+         497.49,
+         373.48
         ],
         "pdf": 10,
         "size": [
@@ -1590,139 +1720,9 @@
        {
         "box": [
          215,
-         405.79,
-         368.21,
-         452.29
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         455.55,
-         362.31,
-         480.05
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         323.53,
-         648.97,
-         351.85,
-         662.47
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         659.83,
-         286.93,
-         673.47
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         394.79,
-         311.51,
-         408.43
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         615.83,
-         368.68,
-         640.47
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         494.31,
-         362.93,
-         518.81
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         571.97,
-         368.42,
-         629.33
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         330.24,
-         637.83,
-         360.23,
-         651.33
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         648.83,
-         325.49,
-         662.33
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         215,
-         328.41,
+         695.44,
          349.03,
-         352.91
+         708.94
         ],
         "pdf": 10,
         "size": [
@@ -1732,10 +1732,10 @@
        },
        {
         "box": [
-         215,
-         522.21,
-         349.44,
-         546.71
+         387,
+         50.56,
+         491.71,
+         64.06
         ],
         "pdf": 10,
         "size": [
@@ -1745,10 +1745,23 @@
        },
        {
         "box": [
-         215,
-         676.73,
-         357.11,
-         712.23
+         387,
+         233.36,
+         521.44,
+         257.86
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         387,
+         387.88,
+         529.11,
+         423.38
         ],
         "pdf": 10,
         "size": [
@@ -1761,13 +1774,17 @@
       "printed": 8
      },
      {
+      "pdf": 11,
+      "printed": 9
+     },
+     {
       "box": [
        {
         "box": [
          43,
-         326.27,
+         670.12,
          178.18,
-         361.63
+         705.48
         ],
         "pdf": 12,
         "size": [
@@ -1778,22 +1795,9 @@
        {
         "box": [
          43,
-         276.37,
+         620.22,
          193.63,
-         311.87
-        ],
-        "pdf": 12,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         43,
-         398.03,
-         166.76,
-         422.53
+         655.72
         ],
         "pdf": 12,
         "size": [
@@ -1804,9 +1808,22 @@
        {
         "box": [
          215,
-         72.53,
+         70.22,
+         338.76,
+         94.72
+        ],
+        "pdf": 12,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         381.62,
          368.97,
-         97.03
+         406.12
         ],
         "pdf": 12,
         "size": [
@@ -1816,10 +1833,10 @@
        },
        {
         "box": [
-         43,
-         652.45,
-         186.39,
-         676.95
+         215,
+         355.12,
+         358.39,
+         379.62
         ],
         "pdf": 12,
         "size": [
@@ -1829,10 +1846,10 @@
        },
        {
         "box": [
-         43,
-         624.69,
-         182.06,
-         649.19
+         215,
+         295.62,
+         354.06,
+         320.12
         ],
         "pdf": 12,
         "size": [
@@ -1843,9 +1860,9 @@
        {
         "box": [
          206,
-         111.43,
+         420.52,
          363.91,
-         163.55
+         472.64
         ],
         "pdf": 12,
         "size": [
@@ -1856,9 +1873,9 @@
        {
         "box": [
          215,
-         254.81,
+         562.64,
          354.49,
-         312.31
+         620.14
         ],
         "pdf": 12,
         "size": [
@@ -1869,9 +1886,9 @@
        {
         "box": [
          215,
-         343.33,
+         651.16,
          359.83,
-         378.83
+         686.66
         ],
         "pdf": 12,
         "size": [
@@ -1975,9 +1992,9 @@
        {
         "box": [
          43,
-         101.47,
+         528.46,
          187.74,
-         136.97
+         563.96
         ],
         "pdf": 10,
         "size": [
@@ -1988,9 +2005,9 @@
        {
         "box": [
          43,
-         140.23,
+         567.22,
          190.73,
-         175.73
+         602.72
         ],
         "pdf": 10,
         "size": [
@@ -2001,9 +2018,9 @@
        {
         "box": [
          215,
-         184.23,
+         551.26,
          369.98,
-         219.73
+         586.76
         ],
         "pdf": 10,
         "size": [
@@ -2013,10 +2030,10 @@
        },
        {
         "box": [
-         43,
-         578.31,
-         185.23,
-         602.81
+         215,
+         333.98,
+         357.23,
+         358.48
         ],
         "pdf": 10,
         "size": [
@@ -2026,10 +2043,10 @@
        },
        {
         "box": [
-         156.79,
-         589.31,
-         192.81,
-         602.81
+         328.79,
+         344.98,
+         364.81,
+         358.48
         ],
         "pdf": 10,
         "size": [
@@ -2039,10 +2056,10 @@
        },
        {
         "box": [
-         43,
-         600.31,
-         178.77,
-         613.81
+         215,
+         355.98,
+         350.77,
+         369.48
         ],
         "pdf": 10,
         "size": [
@@ -2053,9 +2070,9 @@
        {
         "box": [
          110.31,
-         239.75,
+         666.74,
          192.12,
-         253.25
+         680.24
         ],
         "pdf": 10,
         "size": [
@@ -2066,9 +2083,9 @@
        {
         "box": [
          43,
-         250.75,
+         677.74,
          189.03,
-         275.25
+         702.24
         ],
         "pdf": 10,
         "size": [
@@ -2078,23 +2095,10 @@
        },
        {
         "box": [
-         104.44,
-         550.55,
-         189.14,
-         564.05
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         43,
-         561.55,
-         180.87,
-         575.05
+         276.44,
+         306.22,
+         361.14,
+         319.72
         ],
         "pdf": 10,
         "size": [
@@ -2105,9 +2109,22 @@
        {
         "box": [
          215,
-         222.99,
+         317.22,
+         352.87,
+         330.72
+        ],
+        "pdf": 10,
+        "size": [
+         576,
+         756
+        ]
+       },
+       {
+        "box": [
+         215,
+         590.02,
          369.15,
-         247.49
+         614.52
         ],
         "pdf": 10,
         "size": [
@@ -2118,22 +2135,9 @@
        {
         "box": [
          215,
-         250.75,
+         617.78,
          349.67,
-         275.25
-        ],
-        "pdf": 10,
-        "size": [
-         576,
-         756
-        ]
-       },
-       {
-        "box": [
-         378,
-         383.57,
-         528.8,
-         419.07
+         642.28
         ],
         "pdf": 10,
         "size": [
@@ -2144,6 +2148,25 @@
       ],
       "pdf": 10,
       "printed": 8
+     },
+     {
+      "box": [
+       {
+        "box": [
+         34,
+         67.18,
+         184.8,
+         102.68
+        ],
+        "pdf": 11,
+        "size": [
+         576,
+         756
+        ]
+       }
+      ],
+      "pdf": 11,
+      "printed": 9
      }
     ],
     "who": "Province ›"
@@ -2198,6 +2221,16 @@
        "bare": true,
        "pdf": 10,
        "printed": 8,
+       "t": "book"
+      },
+      {
+       "s": " ",
+       "t": "text"
+      },
+      {
+       "bare": true,
+       "pdf": 11,
+       "printed": 9,
        "t": "book"
       }
      ]
@@ -2540,9 +2573,9 @@
            {
             "box": [
              34,
-             72.53,
+             406.5,
              193.45,
-             97.03
+             431
             ],
             "pdf": 11,
             "size": [
@@ -2694,7 +2727,7 @@
         "rule": "z4:daily_quotas::species_quotas.r6",
         "says": [
          {
-          "s": "At most 5 kokanee over 30 cm (12 in) a day",
+          "s": "At most 5 kokanee over 30 cm (11.8 in) a day",
           "t": "text"
          }
         ],
@@ -2991,9 +3024,9 @@
            {
             "box": [
              34,
-             72.53,
+             406.5,
              193.45,
-             97.03
+             431
             ],
             "pdf": 11,
             "size": [
@@ -3297,9 +3330,9 @@
            {
             "box": [
              34,
-             72.53,
+             406.5,
              193.45,
-             97.03
+             431
             ],
             "pdf": 11,
             "size": [
@@ -3593,9 +3626,9 @@
            {
             "box": [
              34,
-             72.53,
+             406.5,
              193.45,
-             97.03
+             431
             ],
             "pdf": 11,
             "size": [
@@ -4029,9 +4062,9 @@
            {
             "box": [
              34,
-             72.53,
+             406.5,
              193.45,
-             97.03
+             431
             ],
             "pdf": 11,
             "size": [
@@ -4325,9 +4358,9 @@
            {
             "box": [
              34,
-             72.53,
+             406.5,
              193.45,
-             97.03
+             431
             ],
             "pdf": 11,
             "size": [
@@ -4603,10 +4636,10 @@
           "box": [
            {
             "box": [
-             34,
-             633.25,
-             186.92,
-             657.75
+             206,
+             343.89,
+             358.92,
+             368.39
             ],
             "pdf": 11,
             "size": [
@@ -4649,10 +4682,10 @@
            "box": [
             {
              "box": [
-              34,
-              633.25,
-              186.92,
-              657.75
+              206,
+              343.89,
+              358.92,
+              368.39
              ],
              "pdf": 11,
              "size": [
@@ -4857,10 +4890,10 @@
        "box": [
         {
          "box": [
-          215,
-          394.79,
-          311.51,
-          408.43
+          387,
+          105.94,
+          483.51,
+          119.58
          ],
          "pdf": 10,
          "size": [
@@ -4940,10 +4973,10 @@
        "box": [
         {
          "box": [
-          323.53,
-          648.97,
-          351.85,
-          662.47
+          495.53,
+          360.12,
+          523.85,
+          373.62
          ],
          "pdf": 10,
          "size": [
@@ -4953,10 +4986,10 @@
         },
         {
          "box": [
-          215,
-          659.83,
-          286.93,
-          673.47
+          387,
+          370.98,
+          458.93,
+          384.62
          ],
          "pdf": 10,
          "size": [
@@ -5036,10 +5069,10 @@
        "box": [
         {
          "box": [
-          215,
-          455.55,
-          362.31,
-          480.05
+          387,
+          166.7,
+          534.31,
+          191.2
          ],
          "pdf": 10,
          "size": [
@@ -5119,10 +5152,10 @@
        "box": [
         {
          "box": [
-          215,
-          494.31,
-          362.93,
-          518.81
+          387,
+          205.46,
+          534.93,
+          229.96
          ],
          "pdf": 10,
          "size": [
@@ -5202,10 +5235,10 @@
        "box": [
         {
          "box": [
-          215,
-          571.97,
-          368.42,
-          629.33
+          387,
+          283.12,
+          540.42,
+          340.48
          ],
          "pdf": 10,
          "size": [
@@ -5295,9 +5328,9 @@
         {
          "box": [
           43,
-          326.27,
+          670.12,
           178.18,
-          361.63
+          705.48
          ],
          "pdf": 12,
          "size": [
@@ -5368,10 +5401,10 @@
        "box": [
         {
          "box": [
-          215,
-          676.73,
-          357.11,
-          712.23
+          387,
+          387.88,
+          529.11,
+          423.38
          ],
          "pdf": 10,
          "size": [
@@ -5451,10 +5484,10 @@
        "box": [
         {
          "box": [
-          215,
-          615.83,
-          368.68,
-          640.47
+          387,
+          326.98,
+          540.68,
+          351.62
          ],
          "pdf": 10,
          "size": [
@@ -5534,10 +5567,10 @@
        "box": [
         {
          "box": [
-          330.24,
-          637.83,
-          360.23,
-          651.33
+          502.24,
+          348.98,
+          532.23,
+          362.48
          ],
          "pdf": 10,
          "size": [
@@ -5547,10 +5580,10 @@
         },
         {
          "box": [
-          215,
-          648.83,
-          325.49,
-          662.33
+          387,
+          359.98,
+          497.49,
+          373.48
          ],
          "pdf": 10,
          "size": [
@@ -5631,9 +5664,22 @@
         {
          "box": [
           215,
-          328.41,
+          695.44,
           349.03,
-          352.91
+          708.94
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        },
+        {
+         "box": [
+          387,
+          50.56,
+          491.71,
+          64.06
          ],
          "pdf": 10,
          "size": [
@@ -5704,10 +5750,10 @@
        "box": [
         {
          "box": [
-          215,
-          522.21,
-          349.44,
-          546.71
+          387,
+          233.36,
+          521.44,
+          257.86
          ],
          "pdf": 10,
          "size": [
@@ -5778,10 +5824,10 @@
        "box": [
         {
          "box": [
-          309.55,
-          394.79,
-          357.81,
-          408.29
+          481.55,
+          105.94,
+          529.81,
+          119.44
          ],
          "pdf": 10,
          "size": [
@@ -5791,10 +5837,10 @@
         },
         {
          "box": [
-          215,
-          405.79,
-          368.21,
-          452.29
+          387,
+          116.94,
+          540.21,
+          163.44
          ],
          "pdf": 10,
          "size": [
@@ -5875,10 +5921,10 @@
        "box": [
         {
          "box": [
-          215,
-          616.29,
-          359.02,
-          651.79
+          387,
+          290.22,
+          531.02,
+          325.72
          ],
          "pdf": 11,
          "size": [
@@ -5959,10 +6005,10 @@
        "box": [
         {
          "box": [
-          215,
-          655.05,
-          362.54,
-          701.55
+          387,
+          328.98,
+          534.54,
+          375.48
          ],
          "pdf": 11,
          "size": [
@@ -6034,9 +6080,9 @@
         {
          "box": [
           43,
-          276.37,
+          620.22,
           193.63,
-          311.87
+          655.72
          ],
          "pdf": 12,
          "size": [
@@ -6107,10 +6153,10 @@
        "box": [
         {
          "box": [
-          43,
-          398.03,
-          166.76,
-          422.53
+          215,
+          70.22,
+          338.76,
+          94.72
          ],
          "pdf": 12,
          "size": [
@@ -6192,9 +6238,9 @@
         {
          "box": [
           250.73,
-          261.75,
+          628.78,
           364.05,
-          275.25
+          642.28
          ],
          "pdf": 10,
          "size": [
@@ -6205,9 +6251,9 @@
         {
          "box": [
           215,
-          272.75,
+          639.78,
           359.11,
-          286.25
+          653.28
          ],
          "pdf": 10,
          "size": [
@@ -6218,6 +6264,15 @@
        ],
        "pdf": 10,
        "printed": 8,
+       "t": "book"
+      },
+      {
+       "s": " ",
+       "t": "text"
+      },
+      {
+       "pdf": 11,
+       "printed": 9,
        "t": "book"
       }
      ]
@@ -6278,10 +6333,10 @@
        "box": [
         {
          "box": [
-          43,
-          624.69,
-          182.06,
-          649.19
+          215,
+          295.62,
+          354.06,
+          320.12
          ],
          "pdf": 12,
          "size": [
@@ -6352,10 +6407,10 @@
        "box": [
         {
          "box": [
-          43,
-          652.45,
-          186.39,
-          676.95
+          215,
+          355.12,
+          358.39,
+          379.62
          ],
          "pdf": 12,
          "size": [
@@ -6427,9 +6482,9 @@
         {
          "box": [
           215,
-          72.53,
+          381.62,
           368.97,
-          97.03
+          406.12
          ],
          "pdf": 12,
          "size": [
@@ -6501,9 +6556,9 @@
         {
          "box": [
           206,
-          111.43,
+          420.52,
           363.91,
-          163.55
+          472.64
          ],
          "pdf": 12,
          "size": [
@@ -6575,9 +6630,9 @@
         {
          "box": [
           215,
-          254.81,
+          562.64,
           354.49,
-          312.31
+          620.14
          ],
          "pdf": 12,
          "size": [
@@ -6649,9 +6704,9 @@
         {
          "box": [
           215,
-          343.33,
+          651.16,
           359.83,
-          378.83
+          686.66
          ],
          "pdf": 12,
          "size": [
@@ -7445,9 +7500,9 @@
         {
          "box": [
           250.73,
-          261.75,
+          628.78,
           364.05,
-          275.25
+          642.28
          ],
          "pdf": 10,
          "size": [
@@ -7458,9 +7513,9 @@
         {
          "box": [
           215,
-          272.75,
+          639.78,
           359.11,
-          286.25
+          653.28
          ],
          "pdf": 10,
          "size": [
@@ -7471,6 +7526,15 @@
        ],
        "pdf": 10,
        "printed": 8,
+       "t": "book"
+      },
+      {
+       "s": " ",
+       "t": "text"
+      },
+      {
+       "pdf": 11,
+       "printed": 9,
        "t": "book"
       }
      ],
@@ -7487,10 +7551,10 @@
        "box": [
         {
          "box": [
-          309.55,
-          394.79,
-          357.81,
-          408.29
+          481.55,
+          105.94,
+          529.81,
+          119.44
          ],
          "pdf": 10,
          "size": [
@@ -7500,10 +7564,10 @@
         },
         {
          "box": [
-          215,
-          405.79,
-          368.21,
-          452.29
+          387,
+          116.94,
+          540.21,
+          163.44
          ],
          "pdf": 10,
          "size": [
@@ -7530,10 +7594,10 @@
        "box": [
         {
          "box": [
-          215,
-          455.55,
-          362.31,
-          480.05
+          387,
+          166.7,
+          534.31,
+          191.2
          ],
          "pdf": 10,
          "size": [
@@ -7569,10 +7633,10 @@
        "box": [
         {
          "box": [
-          323.53,
-          648.97,
-          351.85,
-          662.47
+          495.53,
+          360.12,
+          523.85,
+          373.62
          ],
          "pdf": 10,
          "size": [
@@ -7582,10 +7646,10 @@
         },
         {
          "box": [
-          215,
-          659.83,
-          286.93,
-          673.47
+          387,
+          370.98,
+          458.93,
+          384.62
          ],
          "pdf": 10,
          "size": [
@@ -7621,10 +7685,10 @@
        "box": [
         {
          "box": [
-          215,
-          394.79,
-          311.51,
-          408.43
+          387,
+          105.94,
+          483.51,
+          119.58
          ],
          "pdf": 10,
          "size": [
@@ -7660,10 +7724,10 @@
        "box": [
         {
          "box": [
-          215,
-          615.83,
-          368.68,
-          640.47
+          387,
+          326.98,
+          540.68,
+          351.62
          ],
          "pdf": 10,
          "size": [
@@ -7709,9 +7773,9 @@
         {
          "box": [
           43,
-          326.27,
+          670.12,
           178.18,
-          361.63
+          705.48
          ],
          "pdf": 12,
          "size": [
@@ -7739,9 +7803,9 @@
         {
          "box": [
           43,
-          276.37,
+          620.22,
           193.63,
-          311.87
+          655.72
          ],
          "pdf": 12,
          "size": [
@@ -7768,10 +7832,10 @@
        "box": [
         {
          "box": [
-          43,
-          398.03,
-          166.76,
-          422.53
+          215,
+          70.22,
+          338.76,
+          94.72
          ],
          "pdf": 12,
          "size": [
@@ -7799,9 +7863,9 @@
         {
          "box": [
           215,
-          72.53,
+          381.62,
           368.97,
-          97.03
+          406.12
          ],
          "pdf": 12,
          "size": [
@@ -7828,10 +7892,10 @@
        "box": [
         {
          "box": [
-          43,
-          652.45,
-          186.39,
-          676.95
+          215,
+          355.12,
+          358.39,
+          379.62
          ],
          "pdf": 12,
          "size": [
@@ -7858,10 +7922,10 @@
        "box": [
         {
          "box": [
-          43,
-          624.69,
-          182.06,
-          649.19
+          215,
+          295.62,
+          354.06,
+          320.12
          ],
          "pdf": 12,
          "size": [
@@ -7889,9 +7953,9 @@
         {
          "box": [
           206,
-          111.43,
+          420.52,
           363.91,
-          163.55
+          472.64
          ],
          "pdf": 12,
          "size": [
@@ -7919,9 +7983,9 @@
         {
          "box": [
           215,
-          254.81,
+          562.64,
           354.49,
-          312.31
+          620.14
          ],
          "pdf": 12,
          "size": [
@@ -7949,9 +8013,9 @@
         {
          "box": [
           215,
-          343.33,
+          651.16,
           359.83,
-          378.83
+          686.66
          ],
          "pdf": 12,
          "size": [
@@ -7978,10 +8042,10 @@
        "box": [
         {
          "box": [
-          215,
-          494.31,
-          362.93,
-          518.81
+          387,
+          205.46,
+          534.93,
+          229.96
          ],
          "pdf": 10,
          "size": [
@@ -8017,10 +8081,10 @@
        "box": [
         {
          "box": [
-          215,
-          571.97,
-          368.42,
-          629.33
+          387,
+          283.12,
+          540.42,
+          340.48
          ],
          "pdf": 10,
          "size": [
@@ -8056,10 +8120,10 @@
        "box": [
         {
          "box": [
-          330.24,
-          637.83,
-          360.23,
-          651.33
+          502.24,
+          348.98,
+          532.23,
+          362.48
          ],
          "pdf": 10,
          "size": [
@@ -8069,10 +8133,10 @@
         },
         {
          "box": [
-          215,
-          648.83,
-          325.49,
-          662.33
+          387,
+          359.98,
+          497.49,
+          373.48
          ],
          "pdf": 10,
          "size": [
@@ -8109,9 +8173,22 @@
         {
          "box": [
           215,
-          328.41,
+          695.44,
           349.03,
-          352.91
+          708.94
+         ],
+         "pdf": 10,
+         "size": [
+          576,
+          756
+         ]
+        },
+        {
+         "box": [
+          387,
+          50.56,
+          491.71,
+          64.06
          ],
          "pdf": 10,
          "size": [
@@ -8138,10 +8215,10 @@
        "box": [
         {
          "box": [
-          215,
-          522.21,
-          349.44,
-          546.71
+          387,
+          233.36,
+          521.44,
+          257.86
          ],
          "pdf": 10,
          "size": [
@@ -8168,10 +8245,10 @@
        "box": [
         {
          "box": [
-          215,
-          676.73,
-          357.11,
-          712.23
+          387,
+          387.88,
+          529.11,
+          423.38
          ],
          "pdf": 10,
          "size": [
@@ -8324,9 +8401,9 @@
         {
          "box": [
           137.19,
-          101.47,
+          528.46,
           187.74,
-          114.97
+          541.96
          ],
          "pdf": 10,
          "size": [
@@ -8337,9 +8414,9 @@
         {
          "box": [
           43,
-          112.47,
+          539.46,
           171.15,
-          136.97
+          563.96
          ],
          "pdf": 10,
          "size": [
@@ -8388,9 +8465,9 @@
         {
          "box": [
           43,
-          101.47,
+          528.46,
           139.15,
-          114.97
+          541.96
          ],
          "pdf": 10,
          "size": [
@@ -8438,10 +8515,10 @@
        "box": [
         {
          "box": [
-          215,
-          356.17,
-          368.6,
-          391.53
+          387,
+          67.32,
+          540.6,
+          102.68
          ],
          "pdf": 10,
          "size": [
@@ -8490,9 +8567,9 @@
         {
          "box": [
           43,
-          101.47,
+          528.46,
           187.74,
-          136.97
+          563.96
          ],
          "pdf": 10,
          "size": [
@@ -8520,9 +8597,9 @@
         {
          "box": [
           43,
-          140.23,
+          567.22,
           190.73,
-          175.73
+          602.72
          ],
          "pdf": 10,
          "size": [
@@ -8550,9 +8627,9 @@
         {
          "box": [
           215,
-          184.23,
+          551.26,
           369.98,
-          219.73
+          586.76
          ],
          "pdf": 10,
          "size": [
@@ -8579,10 +8656,10 @@
        "box": [
         {
          "box": [
-          43,
-          578.31,
-          185.23,
-          602.81
+          215,
+          333.98,
+          357.23,
+          358.48
          ],
          "pdf": 10,
          "size": [
@@ -8609,10 +8686,10 @@
        "box": [
         {
          "box": [
-          156.79,
-          589.31,
-          192.81,
-          602.81
+          328.79,
+          344.98,
+          364.81,
+          358.48
          ],
          "pdf": 10,
          "size": [
@@ -8622,10 +8699,10 @@
         },
         {
          "box": [
-          43,
-          600.31,
-          178.77,
-          613.81
+          215,
+          355.98,
+          350.77,
+          369.48
          ],
          "pdf": 10,
          "size": [
@@ -8655,9 +8732,9 @@
         {
          "box": [
           110.31,
-          239.75,
+          666.74,
           192.12,
-          253.25
+          680.24
          ],
          "pdf": 10,
          "size": [
@@ -8668,9 +8745,9 @@
         {
          "box": [
           43,
-          250.75,
+          677.74,
           189.03,
-          275.25
+          702.24
          ],
          "pdf": 10,
          "size": [
@@ -8699,10 +8776,10 @@
        "box": [
         {
          "box": [
-          104.44,
-          550.55,
-          189.14,
-          564.05
+          276.44,
+          306.22,
+          361.14,
+          319.72
          ],
          "pdf": 10,
          "size": [
@@ -8712,10 +8789,10 @@
         },
         {
          "box": [
-          43,
-          561.55,
-          180.87,
-          575.05
+          215,
+          317.22,
+          352.87,
+          330.72
          ],
          "pdf": 10,
          "size": [
@@ -8743,9 +8820,9 @@
         {
          "box": [
           215,
-          222.99,
+          590.02,
           369.15,
-          247.49
+          614.52
          ],
          "pdf": 10,
          "size": [
@@ -8756,6 +8833,15 @@
        ],
        "pdf": 10,
        "printed": 8,
+       "t": "book"
+      },
+      {
+       "s": " ",
+       "t": "text"
+      },
+      {
+       "pdf": 11,
+       "printed": 9,
        "t": "book"
       }
      ],
@@ -8773,9 +8859,9 @@
         {
          "box": [
           215,
-          250.75,
+          617.78,
           349.67,
-          275.25
+          642.28
          ],
          "pdf": 10,
          "size": [
@@ -8786,6 +8872,15 @@
        ],
        "pdf": 10,
        "printed": 8,
+       "t": "book"
+      },
+      {
+       "s": " ",
+       "t": "text"
+      },
+      {
+       "pdf": 11,
+       "printed": 9,
        "t": "book"
       }
      ],
@@ -8799,23 +8894,32 @@
      "applies": [],
      "book": [
       {
+       "pdf": 10,
+       "printed": 8,
+       "t": "book"
+      },
+      {
+       "s": " ",
+       "t": "text"
+      },
+      {
        "box": [
         {
          "box": [
-          378,
-          383.57,
-          528.8,
-          419.07
+          34,
+          67.18,
+          184.8,
+          102.68
          ],
-         "pdf": 10,
+         "pdf": 11,
          "size": [
           576,
           756
          ]
         }
        ],
-       "pdf": 10,
-       "printed": 8,
+       "pdf": 11,
+       "printed": 9,
        "t": "book"
       }
      ],

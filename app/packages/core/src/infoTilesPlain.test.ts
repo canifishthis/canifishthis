@@ -10,7 +10,7 @@ import type { WaterFactsOf } from "./waterFacts";
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf =>
   ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-     access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
+     access_osm: null, falls_osm: [], fishways: [], access_points: [], park_near: null, ...over });
 const lake = (secchi: number | null, year: number | null): InfoWater => ({
   kind: "lake", areaHa: null,
   facts: facts({ lake: { max_depth: null, max_depth_source: null, max_depth_year: null, mean_depth: null, mean_depth_year: null,

@@ -292,7 +292,12 @@ def test_the_prechecks_over_the_corpus_say_every_fact_of_the_run(corpus_run):
     assert run_problems(entries, run, got) == []
     # owner 2026-10-26: no split is to-verify from its note (was 164)
     assert n["split_to_verify"] == 0
-    assert n["quote_not_in_row"] == 0, "the gate refuses a quote not in its row; the strip agrees"
+    # (T1876, owner 2026-12-24) a licence the LAW adds to a creek quotes the law's own words, which the creek's row lacks
+    by_law = {(e["entry_id"], x["id"]) for e in entries for x in e.get("licensing") or []
+              if (x.get("law") or {}).get("adds") == "water" and x["verbatim"] in x["law"]["verbatim"]}
+    stray_quotes = {(eid, f["rule_id"]) for eid, fs in got.items() for f in fs if f["code"] == "quote_not_in_row"}
+    assert stray_quotes - by_law == set(), "the gate refuses a quote not in its row; the strip agrees"
+    assert stray_quotes == {("r5:mckinley_creek@5-2", "mckinley_creek")}
     assert set(n) <= set(P.CHECKS)
     stray = replace(run, unresolved={**run.unresolved, "r9:no_such_entry@1-1": {"x.r1": {"reason": "planted"}}})
     assert run_problems(entries, stray, got) == ["unresolved: the run names entry r9:no_such_entry@1-1, which the corpus "

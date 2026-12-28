@@ -65,11 +65,11 @@ def _boundary_refs(build: Path) -> dict[str, set[str]]:
 
 def curated_boundary_files() -> list[Path]:
     """The curated files whose extents name boundary ids: the synopsis corpus, the DFO places and the DFO scope
-    places (T679 #2: the page defaults and cascade scopes, once code in `regs.dfo_salmon.entries`)."""
+    places (T679 #2: the page defaults and cascade scopes, once code in `regs.dfo_salmon.entries`) and the fishery notices' places (T1645)."""
     from pipeline.common.curated import CURATED
     files = [f for d in (CURATED.regulations.synopsis, CURATED.dfo_salmon.places)
              for f in sorted(Path(d).glob("*.json"))]
-    return files + [Path(CURATED.dfo_salmon.scope_places)]
+    return files + [Path(CURATED.dfo_salmon.scope_places), Path(CURATED.dfo_salmon.notice_places)]
 
 
 def split_ids_in(files) -> set[str]:

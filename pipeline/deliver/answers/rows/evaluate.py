@@ -185,6 +185,32 @@ def _inside(p: R, win: R) -> bool:
             and (win.f.get("unlimited") or (win.f.get("take") is not None and p.f["take"] <= win.f["take"])))
 
 
+#: (T1675) a clause outside the winner's own total that lowers the day for every fish of it (the other region's "2 from
+#: streams" on the line of two regions) is the answer's `narrow`, as one of its own is. False = the mutation pin
+A_PEERS_CLAUSE_NARROWS = True
+
+
+#: (T1675, r5-mutate-2) every quota that holds for a fish brings its own sizes, whichever number wins the day. False =
+#: the mutation pin: a "kokanee and burbot 4 combined (none under 30 cm)" beside the region's burbot 2 lost its size
+A_EVERY_QUOTA_BRINGS_ITS_SIZES = True
+
+
+def _refuse_a_larger_water_number(S: str, win: R, also: List[R], partly: List[R]) -> None:
+    """RULINGS Q4: a water's own number for a fish REPLACES its region's, larger or smaller. Where the reader leaves a
+    larger one speaking beside the region's smaller one (the book printed a shape `same_statement` cannot match), the
+    build stops here by name. A region line with sizes of its own, or one an origin's lift leaves standing, is a different
+    statement; a water quota naming a fish the region's does not is one too (both hold)."""
+    if win.rank < 2 or win.f.get("unlimited") or win.f.get("take") is None or win.f.get("lengths") or win in partly:
+        return
+    for p in also:
+        if p.rank == 0 and set(p.species) <= set(win.species) and \
+                (p.f.get("unlimited") or (p.f.get("take") or 0) > win.f["take"]):
+            raise AnswersError(
+                f"rows: {p.key} gives {S} {_js(p.f.get('take'))} a day and its region's {win.key} {_js(win.f['take'])}: "
+                "the water's number must replace the region's (RULINGS Q4), and both still speak. Settle how the water's "
+                "rule is read (`bundle/rules/predicates.statement`).")
+
+
 def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     """The decided answer for fish `S` of origin `o`: status, winner, the day's number after the
     winner's clauses, every line, every rule's role — or None (no rule in scope speaks)."""
@@ -220,7 +246,9 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     def tk(r):
         return 1e9 if r.f.get("unlimited") else r.f.get("take")
     by_take = _stable_sort(pools, key=lambda r: (tk(r), r.rank))
-    win = (closed or rel or by_take or [None])[0]
+    # RULINGS G12 (T1751): fly fishing only leaves no way to take crayfish, so no limit is said: the fly rule is what closes it
+    fly = P.no_crayfish_by(verdict) if S == "CRA" and not closed else None
+    win = fly or (closed or rel or by_take or [None])[0]
     if closed and win is closed[0]:
         _lift_note_shared_or_refused(P, S, win, closed)
     if win is None:
@@ -232,7 +260,9 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
         shut = _subcap_released(S, A, partly)                          # T846
     if shut is not None:
         win = shut
-    if win.k == "gate":
+    if fly is not None:
+        status = "closed"
+    elif win.k == "gate":
         status = "closed" if is_closure_gate(win.f, win.k) else "release"
     elif win.k == "size" or shut is not None:
         status = "release"
@@ -263,9 +293,10 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     for p in [p for p in also if restates(p, win)]:
         setr(p, "agrees", win.key)
         also.remove(p)
+    _refuse_a_larger_water_number(S, win, also, partly)
     for p in also:
         setr(p, "also")
-    if win.k == "gate" or (shut is not None and shut.k == "subcap"):
+    if fly is not None or win.k == "gate" or (shut is not None and shut.k == "subcap"):
         for p in pools:
             setr(p, "moot", win.key)
     res = {"S": S, "o": o, "status": status, "win": win, "daily": None, "lines": [],
@@ -319,7 +350,7 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
                 setr(r, "floor")
                 size_lines(r, daily, lines)
         for p in also:
-            if A_NAMED_POOL_IS_INSIDE and _inside(p, Pw):
+            if A_EVERY_QUOTA_BRINGS_ITS_SIZES or (A_NAMED_POOL_IS_INSIDE and _inside(p, Pw)):
                 # (Q87) a quota naming fewer fish, inside the winner's group: its own sizes hold for the fish —
                 # Beattie Lake's bull trout is kept only at the Liard's 30–50 cm, inside the lake's 1
                 size_lines(p, daily, lines)
@@ -335,6 +366,8 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
             lines[:] = [l for l in lines if l["t"] not in ("cap", "rel") or l["a"] < 50]
         for O in outers:
             lines.append({"t": "outer", "r": O})
+            if A_EVERY_QUOTA_BRINGS_ITS_SIZES:
+                size_lines(O, daily, lines)
             for r in chain(O):
                 if r.k == "subcap" and not all(x in r.species for x in O.species):
                     setr(r, "limit")
@@ -357,12 +390,19 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
         for r in A:
             if r.k in ("subcap", "sizecap") and r.key not in in_chain \
                     and not _ge(r.f.get("take"), daily):
+                if r.k == "subcap" and r.f.get("take") < daily and all(x in r.species for x in Pw.species):
+                    # the clause that lowers the day here, as one of the winner's own does: on the line of two regions
+                    # (Spanish Creek) Region 5's "2 from streams" under Region 3's equal total
+                    daily = r.f["take"]
+                    if A_PEERS_CLAUSE_NARROWS:
+                        setr(r, "narrows")
+                        res["narrow"] = r
+                    else:
+                        setr(r, "limit")
+                    continue
                 setr(r, "limit")
                 if r.k == "subcap":
-                    if r.f.get("take") < daily and all(x in r.species for x in Pw.species):
-                        daily = r.f["take"]
-                    else:
-                        lines.append({"t": "orphan", "r": r})
+                    lines.append({"t": "orphan", "r": r})
                 else:
                     size_lines(r, daily, lines)
         for r in partly:
@@ -408,7 +448,28 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
             setr(r, "falls", p)
         elif r.k in ("size", "subcap", "sizecap", "annual", "possession_cap", "duty"):
             setr(r, "moot", win.key)
+    if A_STRICTER_REGIONS_POSSESSION_REPLACES:
+        _one_possession(A, roles)
     return res
+
+
+#: (T1887, r34-fish-5) RULINGS Z4 for possession: on a water in two regions, the stricter region's days of quota is the fish's; the other
+#: region's is replaced by it. False = the mutation pin (Kinbasket's lake trout listed both as if both held)
+A_STRICTER_REGIONS_POSSESSION_REPLACES = True
+
+
+def _one_possession(A, roles: dict) -> None:
+    """Two regions' base multipliers for one fish ("2 daily quotas" in Region 4, "1 daily quota for lake trout" in Zone A): the fewest
+    days hold, every other region's looser one is `replaced` by it, so the sheet lists it under the rules that don't
+    apply. Equal ones, and one region's own, are left as they are (the ladder reads those)."""
+    per = [r for r in A if r.k == "possession" and r.rank == 3 and r.f.get("per_daily")
+           and roles.get(r.key, {}).get("role") == "possession"]
+    if len(per) < 2:
+        return
+    strict = min(per, key=lambda r: (float(r.f["per_daily"]), r.key))
+    for r in per:
+        if float(r.f["per_daily"]) > float(strict.f["per_daily"]) and r.entry_id != strict.entry_id:
+            roles[r.key] = {"role": "replaced", "by": strict.key}
 
 
 _SAME_FIELDS = ("species", "species_except", "take", "unlimited", "when", "lengths", "origin", "water",

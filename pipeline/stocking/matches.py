@@ -37,7 +37,7 @@ FORMAT = "stocking-matches/1"
 WORKER_FORMAT = FEED_FORMATS["stocking_lakes"]
 STATES = ("proven", "likely", "held")
 _CODE = re.compile(r"^(?:[0-9]{5}[A-Z]{4}|[A-Z]+[0-9]+)$")
-_ITEM = re.compile(r"^wbk:[0-9]+$")
+_ITEM = re.compile(r"^wbk:-?[0-9]+$")          # below zero: a lake we drew ourselves (added_lakes.geojson)
 _NEEDS = {"proven": {"name", "state", "items", "proof", "checked_by"},
           "likely": {"name", "state", "items", "proof", "checked_by", "called"},
           "held": {"name", "state", "items", "why"}}

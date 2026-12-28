@@ -3,7 +3,7 @@
  * a screen asks for it, and every one is in the conformance suite, which runs against every implementation.
  * Named for what it reads — waters, gauges, places — and not regulations, which the release loader reads (T62 3.7).
  */
-import type { Bbox, ChartSpan, IndexWater, SearchIndexData, WaterFix } from "@app/core";
+import type { OtherName, Bbox, ChartSpan, IndexWater, SearchIndexData, WaterFix } from "@app/core";
 import type {
   Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, GaugeWaters, ItemId, LakeInfo, NameHit, NearHit, Panel, Parameter, PanelRoute, PlaceHit, PlaceId, PointerHit, Reading, Release, SectionId, Series, StationId, Water,
 } from "./types";
@@ -57,6 +57,11 @@ export interface WaterSource {
    * Empty: no such water, or a core cut before the table (ADDITIVE in core/1) — never a made-up point.
    */
   itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>>;
+  /**
+   * (T1923) A water's other names as its page says them ("Also called Jones Lake"), the best known first (core `other_name`,
+   * pipeline `bundle.other_names`: a reviewed list, never the raw aliases). Empty: it has none, or a core cut before the table.
+   */
+  otherNames(item: ItemId): Promise<readonly OtherName[]>;
   /**
    * (T200) WHERE THESE WATERS ARE, for the marks of the Facts map: each one's sections (its parts' too, as `waterPoint` reads a
    * split lake), and a point on it (null: this release holds no geometry for it). A water the release lacks is not in the answer.

@@ -4759,6 +4759,13 @@
               "blk:355993381",
               "wsc:100-046202-028692-080600"
             ]
+          },
+          {
+            "op": "upstream_of",
+            "splits": [
+              "thompson_creek__northrop_spawning_channel"
+            ],
+            "item_id": "wsc:100-046202-028692"
           }
         ],
         "tributaries": null,

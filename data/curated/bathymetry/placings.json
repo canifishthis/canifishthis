@@ -42494,10 +42494,13 @@
      "applied": "to native x,y BEFORE the affine; the result is in the same native frame"
     }
    },
-   "units": "metres",
+   "units": "feet",
    "units_evidence": {
-    "from": "vector file",
-    "words": "DEPTHS IN METRES"
+    "from": "printed chart, over the vector file's DEPTHS IN METRES",
+    "words": "MAX. DEPTH 104' ; MEAN DEPTH 35.3'",
+    "where": "STATISTICS AT TIME OF SURVEY block",
+    "page": 1,
+    "pdf": "00302001.pdf"
    },
    "accepted_as": "right",
    "placed_from": {

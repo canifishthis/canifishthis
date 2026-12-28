@@ -96,6 +96,9 @@ export interface KeepVM {
    *  rows carried down to their tributaries ("Bella Coola River’s rule for its tributaries", sheets/trout.ts `troutFrom`).
    *  Kept beside the table, never in it: the table's words are Python's (T810). Absent: none, or only some rows. */
   readonly troutFrom?: string;
+  /** (T1881) the trout table's kept-elsewhere sentences (`TroutVM.elsewhere`, same order and words) where one names a page's
+   *  map: that page is a link to the book. Kept beside the table as `troutFrom` is. Absent: no sentence names a page. */
+  readonly troutAway?: readonly Line[];
   /** (T1563) the licence documents the whole Salmon group needs (the display frame's `salmon_stamps`), as lines "You need <stamp ›> <when>"
    *  for the Salmon card's head; absent: none (a tidal water, or a release before T1563) */
   readonly salmonStamps?: readonly Line[];
@@ -363,12 +366,14 @@ export interface DecidedStepVM {
 }
 export interface CaveatVM {                                           // page v36 inPartHtml / sideHtml / anglerClosures / timedHtml / uncertainHtml (T15b)
   /** (T796) `note`: a section's note from the release (core `section_note`), Python's own sentence as `title`, no items */
-  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed"; readonly hot: boolean;
+  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed" | "place"; readonly hot: boolean;
   readonly title: string; readonly calm: string | null;
   readonly items: readonly CaveatItemVM[]; readonly later: readonly CaveatItemVM[] | null;
   /** (T208, inpart) the distinct area tags of its items ("Outlet area only (see map 1)"), drawn on the folded head; `areaNow`:
    *  an area rule is in force on the day, so the block opens unfolded. Absent when no item has an area. */
   readonly areas?: readonly string[]; readonly areaNow?: boolean;
+  /** (T1722, place) the area is land the map draws in the park green, so the block's bar wears it as the area's tag does. Absent: the bar's own colour. */
+  readonly land?: "park";
 }
 export interface CaveatItemVM { readonly what: Line; readonly where: string | null; readonly rule: RuleKey | null; readonly fish: string | null; readonly book: Line;
   /** (T208) a rule held on an undrawn part of the water that the book shows on a map ("Outlet area only (see map 1)"): `what`
@@ -462,9 +467,12 @@ export interface NeedItemVM { readonly name: string; readonly terms: readonly st
   readonly book: readonly string[];
   /** (T973, owner 2026-11-20 13:22) a Classified Waters unit carried through a water whose own line prints none: why it
    *  may not apply, behind a fold; absent on every other row */
-  readonly why?: string }
+  readonly why?: string;
+  /** (T1940, owner 2026-12-24, q-words-97) where the class comes from, when the law says it and the water's own book line
+   *  does not: the words behind a closed line, the law's page under them (`tabSources.classLawSourcesOf`) */
+  readonly law?: string }
 export type LicenceBlockVM =
-  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string }
+  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string; law?: string }
   | { cls: "classbox youth"; head: string; terms: readonly string[]; body: string }
   | { cls: "flag"; text: string } | { cls: "scopenote"; text: string }
   | { cls: "needs"; label: string; items: readonly NeedItemVM[]; onlyIf: { label: string; items: readonly NeedItemVM[] } | null; priceNote: string | null }

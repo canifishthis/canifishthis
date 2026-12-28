@@ -45,6 +45,7 @@ describe("the layer registry against the style", () => {
       "parks and ecological reserves: park/protected park_closed/protected eco_reserve/protected [protected:false]",
       "Indigenous land (reserves): indigenous_land/access [access:false]",
       "no-access and permit-only land: no_access/access no_access_permit/access [access:false]",
+      "slide danger area: hazard_area/access [access:false]",
       "region and management-unit lines: region/admin mu/admin [admin:false]",
     ]);
   });

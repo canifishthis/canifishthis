@@ -21,6 +21,7 @@
  * rule is in both groups; a card the screen does not draw (a closed day's) opens no sheet, so nothing of it is listed.
  */
 import { ruleBook } from "../book";
+import { authorityOf } from "./breakdown";
 import type { RuleIndex, RuleView } from "../inputs";
 import type { InSeasonBannerVM } from "../../inseason";
 import { reportFailure } from "../../failure";
@@ -198,13 +199,12 @@ export function inSeasonRows(banners: readonly InSeasonBannerVM[]): SourceRowVM[
     ({ key: null, title: b.head, quote: b.text, role: "", book: [{ t: "web", s: ALL_SOURCES.PROVINCE_SITE, url: b.url }] }));
 }
 
-/** `rules` (and `more`, rows that are no rule of this page) by source (the synopsis, DFO, a local authority); empty groups
+/** `rules` (and `more`, rows that are no rule of this page) by source (the synopsis, DFO, the federal law, a local authority); empty groups
  *  are not drawn. */
 function groupsOf(rules: readonly RuleView[], more: readonly SourceRowVM[] = []): Group[] {
-  const local = rules.filter((r) => !!r.facts?.cited);
-  const dfo = rules.filter((r) => r.f.source === "dfo" && !local.includes(r));
-  const book = rules.filter((r) => !dfo.includes(r) && !local.includes(r));
-  const all: [string, SourceRowVM[]][] = [[ALL_SOURCES.BOOK, [...book.map(rowOf), ...more]], [ALL_SOURCES.DFO, dfo.map(rowOf)], [ALL_SOURCES.LOCAL, local.map(rowOf)]];
+  const of = (a: ReturnType<typeof authorityOf>) => rules.filter((r) => authorityOf(r) === a);
+  const [book, dfo, law, local] = [of("synopsis"), of("dfo"), of("law"), of("local")];
+  const all: [string, SourceRowVM[]][] = [[ALL_SOURCES.BOOK, [...book.map(rowOf), ...more]], [ALL_SOURCES.DFO, dfo.map(rowOf)], [ALL_SOURCES.LAW, law.map(rowOf)], [ALL_SOURCES.LOCAL, local.map(rowOf)]];
   return all.filter(([, rows]) => rows.length).map(([where, rows]) => ({ where, rows }));
 }
 
@@ -257,7 +257,7 @@ function sheetsRules(drawn: readonly unknown[], salmon: SalmonCardVM | null, she
  *  own rules (`sheet`: the sheets those presses open — always given, so no every-source sheet goes without its second
  *  group, review of PR 126): the sheet. */
 function drawnSheet(drawn: readonly unknown[], rules: Pick<RuleIndex, "get" | "has" | "byKey">, page: Pick<RegsPage, "header" | "day">,
-                    book: readonly Pick<SalmonBookVM, "rule" | "water" | "words" | "pages">[], sheet: RegsPage["sheet"],
+                    book: readonly Pick<SalmonBookVM, "rule" | "water" | "words" | "pages" | "cited">[], sheet: RegsPage["sheet"],
                     salmon: SalmonCardVM | null = null): SheetVM {
   const cited = drawnCitations(drawn, rules), listed = cited.rules, more: SourceRowVM[] = [];
   for (const k of cited.missing) reportFailure(new AllSourcesRuleMissing(k, "line"));
@@ -267,7 +267,7 @@ function drawnSheet(drawn: readonly unknown[], rules: Pick<RuleIndex, "get" | "h
     // (W46) never dropped: the closure as its card line says it, its pages linked as there
     reportFailure(new AllSourcesRuleMissing(b.rule, "closure"));
     more.push({ key: null, title: b.water, quote: b.words, role: "",
-                book: b.pages.flatMap((x, i): Run[] => [...(i ? [text(" ")] : []), { t: "book", printed: x.printed, pdf: x.pdf }]) });
+                book: b.cited ? [{ t: "web", s: b.cited.link, url: b.cited.url }] : b.pages.flatMap((x, i): Run[] => [...(i ? [text(" ")] : []), { t: "book", printed: x.printed, pdf: x.pdf }]) });
   }
   return sheetOfRules(listed, page, more, sheetsRules(drawn, salmon, sheet, rules, listed));
 }
@@ -287,7 +287,7 @@ export function withDrawnSources(page: Pick<RegsPage, "sheet" | "header" | "day"
                                  /** (T1945) this sheet is built after `buildRegsPage` put feet and inches on the page's own
                                   *  sheets, so it takes the same step here: "within 100 m (328 ft)" under Imperial */
                                  units: Units,
-                                 book: readonly Pick<SalmonBookVM, "rule" | "water" | "words" | "pages">[] = [],
+                                 book: readonly Pick<SalmonBookVM, "rule" | "water" | "words" | "pages" | "cited">[] = [],
                                  /** (review of PR 126) the salmon card drawn beside the page (its rows open `sp:` sheets the
                                   *  page alone does not hold: `withSalmonSheets`), or null */
                                  salmon: SalmonCardVM | null = null): RegsPage["sheet"] {

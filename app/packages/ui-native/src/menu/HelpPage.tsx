@@ -19,6 +19,7 @@ import { DottedSwatch, StripedSwatch } from "../Chrome";
 import { BellGlyph, SyncGlyph } from "../TopBar";
 import { TYPE } from "../type";
 import { SPACE, ungaugedColour, type Palette } from "../theme";
+import { AgeClosedSwatch } from "../shell/LandKey";
 import { FreshDot } from "./Fresh";
 
 const W = 34;
@@ -40,6 +41,7 @@ export function HelpSwatchView({ swatch, palette, theme }: { swatch: HelpSwatch;
       const t = tidalColours(theme);
       return <View testID="help-tidal" style={{ width: W, height: 16, backgroundColor: t.fill, borderWidth: 1, borderColor: t.edge }} />;
     }
+    case "ageclosed": return <AgeClosedSwatch palette={palette} />;
     case "notfishing": {
       const t = notFishingColours(theme);
       return <View testID="help-notfishing" style={{ width: W, height: 16, backgroundColor: t.fill, borderWidth: 1, borderColor: t.edge, borderStyle: "dashed" }} />;

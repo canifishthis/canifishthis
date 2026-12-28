@@ -1,0 +1,10 @@
+{
+ "_about": "AUTHORED (T1858). Parts of a lake cut into parts (added_lakes.geojson `part_of`) whose water level is NOT the level of the other parts. Every other part with no gauge of its own reads the gauges of its lake; a part listed here does not (pipeline/gauges/consume/lake_parts.py).",
+ "parts": {
+  "wbk:-22": {
+   "name": "Kootenay Lake - Lower West Arm",
+   "why": "Runs from McDonalds Landing (Six Mile) down to Corra Linn Dam, through Grohman Narrows, a natural restriction. In high and low flow the narrows hold the lake up, and below them the water stands at the dam's level, so the gauges of the Main Body (Queens Bay, Kuskonook) do not say how high it is there. No measured difference was found; with none, the part shows no level rather than one that may be wrong.",
+   "source": "International Kootenay Lake Board of Control: https://www.ijc.org/en/klbc/update-kootenay-lake-water-levels ; https://ijc.org/en/klbc/new-kootenay-lake-visualization-tool-helps-understand-water-levels (both read as search results on 2026-12-24, the pages themselves were not opened)"
+  }
+ }
+}

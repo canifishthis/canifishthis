@@ -38,10 +38,10 @@ def _tree(water, md=OCT10):
 
 # 2 ---------------------------------------------------------------------------------------------
 def test_2_sizes_in_cm_and_inches():
-    # ROUND19 2: the inches in brackets, "50 cm (20 in)"
+    # ROUND19 2: the inches in brackets, "50 cm (19.7 in)"
     assert [common.cm_in(c) for c in (30, 50, 25, 33, 60, 90)] == [
-        "30 cm (12 in)", "50 cm (20 in)", "25 cm (10 in)", "33 cm (13 in)", "60 cm (24 in)", "90 cm (35 in)"]
-    assert common.range_cm_in(25, 33) == "25–33 cm (10–13 in)"
+        "30 cm (11.8 in)", "50 cm (19.7 in)", "25 cm (9.8 in)", "33 cm (13 in)", "60 cm (23.6 in)", "90 cm (35.4 in)"]
+    assert common.range_cm_in(25, 33) == "25–33 cm (9.8–13 in)"
 
 
 # 1, 3, 7 (ROUND19 3 moved the size tier's kinds: test_answers_r19_tree.py pins the whole Vedder tree) ----------

@@ -217,15 +217,18 @@ def test_display_closing_is_the_closed_predicate(shipped):
 @pytest.mark.needs_bundle
 def test_the_shipped_fishway_buffers_are_where_you_cant_fish(shipped):
     """answers 2.8 (D2, RULINGS P9): the SHIPPED display rules carry `where` on exactly the fishway
-    and fish-facility buffers (p.9). The live build of 3a310d5b shipped none: `where_of` tested the
-    export's `may_target is False` against the bundle's 0."""
+    and fish-facility buffers (p.9) and the shore places a local law closes (T1723). The live build
+    of 3a310d5b shipped none: `where_of` tested the export's `may_target is False` against the bundle's 0."""
     from pipeline.deliver.answers.display import CANT_FISH_TITLE
     wire, export = shipped
     keys = export["rule_ids"]                       # the display rules are in the export's order
     got = {keys[i]: r["where"] for i, r in enumerate(wire["sections"]["display"]["rules"])
            if isinstance(r, dict) and r.get("where")}
-    assert got == {"zp:no_fishing_buffers::no_fishing_buffers.r1": CANT_FISH_TITLE,
-                   "zp:no_fishing_buffers::no_fishing_buffers.r2": CANT_FISH_TITLE}
+    # (T1723) a beach, pier or wharf a local law closes is a place on the shore too: its rules stand under the same title
+    shore = {k for k in keys if (export["entries"][k.split("::")[0]].get("authority") or {}).get("place") == "shore_place"}
+    assert len(shore) == 8
+    assert got == {k: CANT_FISH_TITLE for k in shore | {"zp:no_fishing_buffers::no_fishing_buffers.r1",
+                                                        "zp:no_fishing_buffers::no_fishing_buffers.r2"}}
 
 
 # --------------------------------------------------------------------------------------------

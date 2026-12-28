@@ -90,8 +90,9 @@ INSIDE_SHARE = 0.95
 BODY_TOUCH_M = 1.0
 #: The water kinds a channel can flow into on its river's main line: named lakes.
 LAKE_KINDS = ("lake", "reservoir")
-#: Area kinds of the catalogue that are never a part's name (a region, an MU group, a sign zone: lines, not places).
-NOT_A_PLACE = ("region", "mu_group", "sign_zone")
+#: Area kinds of the catalogue that are never a part's name (a region, an MU group, a sign zone: lines, not places;
+#: a hazard area: a warning about the ground, T1802).
+NOT_A_PLACE = ("region", "mu_group", "sign_zone", "hazard_area")
 #: (T1172, owner 2026-11-26) the kinds of a MEMBERSHIP-ONLY area (`cut` = 0) a part is measured against, reviewed or not
 #: (the answers step names a part by one only for a reviewed pair; its subtitle says it always): places with a name of
 #: their own. Never Indigenous land (`indigenous_land`) without the owner's word, never permit land or a watershed.

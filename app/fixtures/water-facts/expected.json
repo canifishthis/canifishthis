@@ -235,7 +235,7 @@
     "launch_type": null,
     "road": "4wd",
     "camp_sites": null,
-    "park_camping": null,
+    "park_camping": false,
     "dock": false
    },
    "access_osm": {
@@ -273,7 +273,10 @@
      "camp_sites": null,
      "possibly_private": true
     }
-   ]
+   ],
+   "park_near": {
+    "name": "Gamma Park (Old Gamma Park)"
+   }
   },
   "3": {
    "lake": {

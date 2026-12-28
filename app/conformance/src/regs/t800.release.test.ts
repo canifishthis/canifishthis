@@ -27,6 +27,8 @@ describe.skipIf(!at.dir)(`T800: a some-days angler closure reads the same on the
     return buildRegsPage(inp, { today: { month, day }, who: { age: "adult", residency: "resident" } }).keep.caveats
       .filter((c) => c.kind === kind).flatMap((c) => c.items.map((i) => ({ what: plain(i.what), where: i.where, rule: i.rule })));
   };
+  /** (T1885) the note on a day the closure holds says so; the line of another day does not */
+  const TODAY = " (applies today)";
   // 2026: Aug 12 is a Wednesday, Aug 15 a Saturday
   const both = async (item: string, partIx: number) => [
     (await notes(item, partIx, 8, 12, "Wednesday", "timed")).map((n) => [n.what, n.where]),
@@ -35,20 +37,20 @@ describe.skipIf(!at.dir)(`T800: a some-days angler closure reads the same on the
   it("Skeena Section 4, zone (b), Chimdemash Creek to 1.5 km above the Zymoetz (p.52): Wednesday's line says who and where", async () => {
     // (T801 item 4, d0df51fd0; first on the 0.8.0 release r-c7c6b2422c65) the cut's place name reads as the book prints
     // it: "1.5 km upstream of the Zymoetz River confluence", no longer "the Zymoetz River confluence (1500 m upstream)"
-    const S = "Angling closed to non-guided non-resident aliens, Jul 1-Dec 31, on Saturdays and Sundays — between the Chimdemash Creek confluence and 1.5 km upstream of the Zymoetz River confluence";
+    const S = "People from outside Canada may not fish here on Saturdays and Sundays, Jul 1–Dec 31, without a licensed guide — between the Chimdemash Creek confluence and 1.5 km upstream of the Zymoetz River confluence";
     const part = await names.part("gnis:2936", "skeena_river__zymoetz_river_into_skeena_river_u1500m", "skeena_river__chimdemash_creek_into_skeena_river");
-    expect(await both("gnis:2936", part)).toEqual([[[S, "Sat, Sun"]], [S]]);
+    expect(await both("gnis:2936", part)).toEqual([[[S, "Sat, Sun"]], [S + TODAY]]);
   });
 
   it("Skeena Section 4, zone (a), Sedan Creek to the Shegunia River (p.52): Wednesday's line names the zone", async () => {
-    const S = "Angling closed to non-guided non-resident aliens, Jul 1-Dec 31, on Saturdays and Sundays — between the Shegunia River confluence and the Sedan Creek confluence";
+    const S = "People from outside Canada may not fish here on Saturdays and Sundays, Jul 1–Dec 31, without a licensed guide — between the Shegunia River confluence and the Sedan Creek confluence";
     const part = await names.part("gnis:2936", "skeena_river__sedan_creek_into_skeena_river", "skeena_river__mill_creek_into_skeena_river");
-    expect(await both("gnis:2936", part)).toEqual([[[S, "Sat, Sun"]], [S]]);
+    expect(await both("gnis:2936", part)).toEqual([[[S, "Sat, Sun"]], [S + TODAY]]);
   });
 
   it("Suskwa River (p.52): Wednesday's line is the Saturday note's sentence", async () => {
-    const S = "Angling closed to non-guided non-resident aliens, on Saturdays and Sundays";
-    expect(await both("gnis:2637", await names.part("gnis:2637", "mouth", "source"))).toEqual([[[S, "Sat, Sun"]], [S]]);
+    const S = "People from outside Canada may not fish here on Saturdays and Sundays without a licensed guide";
+    expect(await both("gnis:2637", await names.part("gnis:2637", "mouth", "source"))).toEqual([[[S, "Sat, Sun"]], [S + TODAY]]);
   });
 
   it("province-wide: every weekday line of a some-days angler closure is, word for word, its note on a day it holds", async () => {
@@ -67,7 +69,7 @@ describe.skipIf(!at.dir)(`T800: a some-days angler closure reads the same on the
           if (!lines.length) continue;
           const said = new Map<string, string>();
           for (let k = 0; k < days.length; k += 1)
-            for (const n of await notes(it2.id, partIx, month, days[k]!, ends[k]!, "angler")) if (n.rule !== null) said.set(n.rule, n.what);
+            for (const n of await notes(it2.id, partIx, month, days[k]!, ends[k]!, "angler")) if (n.rule !== null) said.set(n.rule, n.what.replace(TODAY, ""));
           for (const l of lines) {
             const note = said.get(l.rule!);
             if (note === undefined) continue;   // a timed line of another kind (a closed hour, a closed day for everyone)

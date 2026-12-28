@@ -70,6 +70,11 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 - [x] 2026-12-28 — Turn on the daily stocking read on staging, so that the release candidate shows stocked lakes? → "We wanted stocked lakes in rc"
   (2026-12-28). On in staging's `wrangler.toml`; production stays off until the owner says so.
+- [x] 2026-12-27 — Hall Road Pond (Kelowna) stood on his list as "not on our map, you would have to draw it" → "we already have polygon for this". True: it is the
+  children's pond, `wbk:-3`, in `added_lakes.geojson`. Matched to it; the check refused our own shapes' ids, which start with a minus, and now takes them.
+- [x] 2026-12-27 — "make sure name variants call it proper name too. / those stocking records should only be on the one"; his pick on the card: "Move it, rename the
+  other pond". "Hall Road Pond" names only the stocked pond, `wbk:-3` (its label stays Children's Fishing Pond); the other pond, 329460964, is
+  "Mission Creek Park Pond" (with no name the atlas would give it the book's name again). The card's reason, "would lose its fishing rule", was wrong.
 - [x] 2026-12-25 — "Call a stocked trout of 700 g "Catchable size", also when GoFishBC says "Yearling"?" (big ones of 700 to 820 g at Prospect, Langford
   and Cottonwood; every other yearling weighs 113 g or less) → "Yes, go by weight from 150 g" (card, 2026-12-25). Built: core `BIG_GRAMS`.
 - [x] 2026-12-24 — The look of the Stocked map. First pictures → "For stocked lakes I'm not sure could we also get fresh eyes on it". A new helper built

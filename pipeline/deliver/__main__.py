@@ -9,7 +9,7 @@
     python -m pipeline.deliver store [--bundle FILE] [--export-dir DIR] [--out FILE] [--blobs CODEC]
     python -m pipeline.deliver export [--bundle FILE] [--out FILE]
     python -m pipeline.deliver lake_facts [--bundle FILE] [--tiles DIR] [--build DIR] [--out FILE]
-    python -m pipeline.deliver water_facts --lake-facts FILE [--bundle FILE] [--facts DIR] --out-dir DIR
+    python -m pipeline.deliver water_facts --lake-facts FILE [--bundle FILE] [--tiles DIR] [--facts DIR] --out-dir DIR
     python -m pipeline.deliver all --out-dir DIR [--build DIR] [--reaches DIR] [--entries DIR] [--tiles DIR] [--debug-json]
                                             [--facts DIR]     (T1332: the water facts sidecar's directory)
                                             [--hold-latest]   (T408: the new release waits in CANDIDATE)
@@ -286,7 +286,7 @@ def _all(a) -> int:
         # lake_facts): it reads the sidecar through SQLite, which the recorder cannot key, and it takes seconds; the
         # build's deliver stage is keyed by the sidecar's content (`build.facts_digest`). No --facts: the sidecar of the
         # atlas the bundle names (`water_facts_dir`), resolved by the step from the bundle it packs against.
-        _step(["water_facts", "--bundle", str(bundle), "--lake-facts", str(d / "lake-facts.bin"),
+        _step(["water_facts", "--bundle", str(bundle), "--lake-facts", str(d / "lake-facts.bin"), "--tiles", str(a.tiles or GENERATED.tiles),
                *(["--facts", str(a.facts)] if getattr(a, "facts", None) else []), "--out-dir", str(d)])
         # THE SHIPPED SET (P08): data/release/<data_release>/, from the files just made
         rel_root = (dest / "release") if dest else ROOTS.release
@@ -449,6 +449,8 @@ def main(argv=None) -> int:
     wf.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite")
     wf.add_argument("--lake-facts", type=Path, required=True,
                     help="the same release's lake-facts (lakes/2): a lake with no surveyed depth takes its chart's")
+    wf.add_argument("--tiles", type=Path, default=GENERATED.tiles,
+                    help="(T1930) the tile set whose placed depth lines say how much of a lake is shallow (default: the live tiles)")
     wf.add_argument("--facts", type=Path, default=None,
                     help="the facts sidecar's directory (default: GENERATED.water_facts/<the bundle's atlas name>)")
     wf.add_argument("--out-dir", type=Path, required=True, help="where water-facts.bin is written")
@@ -551,10 +553,12 @@ def main(argv=None) -> int:
     elif a.step == "water_facts":
         import json
         from pipeline.atlas.water_facts.schema import SIDECAR_NAME
-        from pipeline.deliver import water_facts as WF
+        from pipeline.deliver import lake_facts as LF, water_facts as WF
+        from pipeline.deliver.tiles.__main__ import placed_home
         facts = a.facts if a.facts is not None else water_facts_dir(a.bundle)
         try:
-            out, rep = WF.make(bundle=a.bundle, sidecar=Path(facts) / SIDECAR_NAME, lake_facts=a.lake_facts)
+            out, rep = WF.make(bundle=a.bundle, sidecar=Path(facts) / SIDECAR_NAME, lake_facts=a.lake_facts,
+                               shoal=LF.shoal_shares(placed_home(a.tiles)))
         except WF.WaterFactsError as e:
             raise SystemExit(f"pipeline.deliver water_facts: {e}")
         a.out_dir.mkdir(parents=True, exist_ok=True)

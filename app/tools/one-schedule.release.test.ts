@@ -1,8 +1,8 @@
 /**
  * T1207 (owner 2026-11-26, "One block "Salmon and game fish" with one year bar") ON THE LIVE RELEASE: the page the Keep tab
  * draws is ONE status block exactly where `closedWithSalmon`'s gate holds (core sets `banner.schedule`), two otherwise.
- * Nelson Creek (`gnis:20408`, the book's "No Fishing", all year) is one; Kirkup Creek (`gnis:12661`, two closures, the salmon's
- * only part of the year) and Old Kootenay River Channel (`gnis:2123`, salmon closed all year, game fish open in summer) stay two.
+ * Nelson Creek (`gnis:20408`, the book's "No Fishing", all year) is one, and since T1752 (r-fe932c00c8d0) so is Kirkup Creek
+ * (`gnis:12661`): it lost the Jordan's "upstream of Kirkup Creek" closure, a second one, and stays closed all year. Old Kootenay River Channel (`gnis:2123`, salmon closed all year, game fish open in summer) stays two.
  * Same pages as the app builds (`loadRegsInputs`, `buildRegsPage`, `salmonCardFor`), on Nov 26, 2026. No release on the machine: reported, as the
  * other release-backed tests do (`liveReleaseAt`), never a silent pass.
  */
@@ -32,8 +32,10 @@ describe.skipIf(!at.dir)("(T1207) the live release: one status block for both fi
   it("Nelson Creek: one block, \"Salmon and game fish\", tagged with the rule book", async () => {
     expect(await schedule("gnis:20408", 0)).toEqual({ title: "Salmon and game fish", tag: "B.C. Synopsis", label: "Salmon and game fish: closed all year" });
   }, 120_000);
-  it("Kirkup Creek (two closures, the salmon's part-year) and Old Kootenay River Channel (game fish open): two blocks", async () => {
-    expect(await schedule("gnis:12661", 0)).toBeUndefined();
+  it("Kirkup Creek (one closure, all year, since T1752): one block", async () => {
+    expect(await schedule("gnis:12661", 0)).toEqual({ title: "Salmon and game fish", tag: "B.C. Synopsis", label: "Salmon and game fish: closed all year" });
+  }, 120_000);
+  it("Old Kootenay River Channel (game fish open): two blocks", async () => {
     expect(await schedule("gnis:2123", 0)).toBeUndefined();
   }, 120_000);
 });

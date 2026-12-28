@@ -165,7 +165,10 @@ export function runSentence(row: HydRow, inp: RegsInputs, today: Day, seams: Pla
   const un = sg && !never ? y.runUntil(sg, today) : "";
   const rt = sg ? (never ? ((row.kind === "closed" ? "" : WORDS.NEVER_KEEP) + y.closedRuns(sg)).trim() : y.runTxt(sg, today, true)) : "";
   const until = un ? WORDS.UNTIL(un) : "";
-  return (row.kind === "closed" ? WORDS.SUM_CLOSED(until) : WORDS.SUM_RELEASE(until))
+  // (T1751, RULINGS G12) crayfish closed by a rule about gear: "fly fishing only" shuts the traps, and nothing bites a hook
+  const noTraps = row.kind === "closed" && row.win?.export.family === "gear_and_method" && row.members.length > 0
+    && row.members.every((m) => m === "CRA");
+  return (noTraps ? WORDS.SUM_NO_TRAPS : row.kind === "closed" ? WORDS.SUM_CLOSED(until) : WORDS.SUM_RELEASE(until))
     + (rt ? " " + rt : un ? "" : row.win?.wins.length ? " " + cap(winTxt(row.win.wins).slice(2)) + "." : "");
 }
 

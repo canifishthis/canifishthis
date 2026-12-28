@@ -213,7 +213,7 @@ describe("<LicenceTab>", () => {
     expect(termsOf("adult|resident")).toEqual([["From the B.C. Synopsis:",
       "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."], ["From the B.C. Synopsis:",
-      "If you are a B.C. resident: Your Classified Waters Licence is valid for the licencing year. This means you can fish on any Class I or Class II water in the province during the year."]]);
+      "If you are a B.C. resident: Your Classified Waters Licence permits you to angle in all classifed waters throughout the licence year. This means you can fish on any Class I or Class II water in the province during the year."]]);
     expect(termsOf("adult|non_resident")).toEqual([["From the B.C. Synopsis:",
       "If you are a NON-GUIDED “Non-Resident” or NON-GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days."]]);
     // a water that is not classified (the Vedder) carries no Classified term: the only book text on any other fixture is the Li13b fee lines, resident adult only
@@ -272,6 +272,23 @@ describe("<LicenceTab>", () => {
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(fold);
     expect(within(box).getByTestId("licence-why").textContent).toBe(WHY);
+  });
+
+  it("(T1940, q-words-97) where the class comes from: a closed line on its row; a tap opens the words and the law's link", () => {
+    const LAW = "The book’s line for this river has no class. B.C.’s law counts creeks and rivers that flow into a classified river.";
+    const vm = LIC_X5P1["adult|resident"]!;
+    const needs = vm.blocks.find((b) => b.cls === "needs") as Extract<Block, { cls: "needs" }>;
+    const items = [{ ...needs.items[0]!, law: LAW }, ...needs.items.slice(1)];
+    mountLicence({ ...vm, blocks: vm.blocks.map((b) => b === needs ? { ...needs, items } : b) });
+    const box = screen.getByTestId("licence-answer");
+    expect(within(box).getAllByTestId("licence-law-fold")).toHaveLength(1);
+    expect(within(box).queryByTestId("licence-law")).toBeNull();
+    const fold = within(box).getByRole("button", { name: "Where the class comes from" });
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(fold);
+    expect(within(box).getByTestId("licence-law").textContent).toBe(LAW);
+    expect(domLines(within(box).getByTestId("licence-law-source"))).toEqual(["Source B.C. fishing law, Schedule A ↗"]);
+    expect(within(box).getByRole("link", { name: "B.C. fishing law, Schedule A ↗" })).toBeTruthy();
   });
 
   it("vedder_615 (closed): no Licence section at all (owner 2026-11-04; the prototype drew only its heading, D16 a)", () => {

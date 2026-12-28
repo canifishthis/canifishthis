@@ -9,11 +9,12 @@ import { ALL_SOURCES, WORDS } from "../words";
 import { SOURCE_AUTHORITIES } from "../../tabSources";
 import { authorityOf, breakdown } from "./breakdown";
 
-const rule = (key: string, o: { dfo?: boolean; cited?: boolean; gate?: "closed" | "release"; box?: boolean } = {}): RuleView => ({
+const rule = (key: string, o: { dfo?: boolean; cited?: boolean; law?: boolean; gate?: "closed" | "release"; box?: boolean } = {}): RuleView => ({
   key, missing: false, kind: o.gate ? "gate" : "quota", f: o.dfo ? { source: "dfo" } : {},
   export: { verbatim: `words of ${key}`, label: key, fields: {} },
   facts: { title: `Title ${key}`, ...(o.gate === "closed" ? { closure: true } : {}), book: [[21, 23]], ...(o.box ? { book_box: [{ pdf: 23, box: [1, 2, 3, 4] }] } : {}),
-           ...(o.cited ? { cited: { link: "StanleyParkVan.com", url: "https://example.org/x", quote: "q" } } : {}) },
+           ...(o.cited ? { cited: { link: "StanleyParkVan.com", url: "https://example.org/x", quote: "q" } } : {}),
+           ...(o.law ? { cited: { link: "laws-lois.justice.gc.ca", url: "https://example.org/law", quote: "q", place: "federal_law" } } : {}) },
 } as unknown as RuleView);
 
 /** the block as drawn: each group's head, then each row "title · role · pages" */
@@ -43,7 +44,10 @@ describe("breakdown", () => {
   it("an authority with no rule draws no group; nothing at all is no group", () => {
     expect(drawn([{ r: rule("d", { dfo: true }), role: "" }])).toEqual([SOURCE_AUTHORITIES.dfo.name, "Title d · p.21"]);
     expect(drawn([])).toEqual([]);
-    expect([authorityOf(rule("x")), authorityOf(rule("x", { dfo: true })), authorityOf(rule("x", { dfo: true, cited: true }))])
-      .toEqual(["synopsis", "dfo", "local"]);
+    expect([authorityOf(rule("x")), authorityOf(rule("x", { dfo: true })), authorityOf(rule("x", { dfo: true, cited: true })), authorityOf(rule("x", { law: true }))])
+      .toEqual(["synopsis", "dfo", "local", "law"]);
+    // (T1947) the federal law stands under its own name, after the book
+    expect(drawn([{ r: rule("w", { law: true }), role: "" }, { r: rule("b"), role: "" }]))
+      .toEqual([SOURCE_AUTHORITIES.synopsis.name, "Title b · p.21", "Federal law", "Title w · laws-lois.justice.gc.ca"]);
   });
 });

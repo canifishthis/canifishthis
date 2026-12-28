@@ -26,6 +26,7 @@ it(`T1140 part labels on the release under test${at.dir ? "" : ` — SKIPPED: ${
 });
 
 const SQUAMISH = "gnis:25671", CAPILANO = "gnis:5922", GORDON = "gnis:18167", COMOX = "gnis:37437";
+const SIDE = (name: string) => name.startsWith("Side channel");
 const COUNT = /\bpart \d+ of \d+\b/i;
 const DAY = buildDayOf(new Date("2026-11-25T12:00:00"));
 
@@ -35,11 +36,16 @@ describe.skipIf(!at.dir)("(T1140) a part of a water of several is named, never n
   beforeAll(async () => { st = await openRegsStore(loader!); });
 
   /** the plain link's head: the lead part's header over the map's own entries (the live salmon's join), and the map's name for it */
-  async function lead(item: string) {
+  async function lead(item: string, named?: (name: string) => boolean) {
     const key = await salmonKeyOf(loader!, st, item as never);
     const g = mergeNav(await loadRawWaterGroup(st, item as never), key);
     const t = await targetFor(st, item, null);
     if (t.kind !== "part") throw new Error(`${item}: its plain link opens no part`);
+    if (named) {   // (T1759) the river's parts start at its mouth, so a side channel leads no more: the part of that name
+      const e = g.parts.findIndex((_, i) => named(partName(g, i)));
+      if (e < 0) throw new Error(`${item}: the map names no such part`);
+      Object.assign(t, { partIx: g.parts[e]!.partIx });
+    }
     const inp = await loadRegsInputs(st, t, DAY.day, DAY.weekday, DAY.year);
     const h = headerOf(inp, { today: DAY.day, status: "unknown", names: entryNames(g, item), places: entryPlaces(g, item, key) });
     const ix = partAt(g, item, t.partIx), places = entryPlaces(g, item, key);
@@ -47,7 +53,7 @@ describe.skipIf(!at.dir)("(T1140) a part of a water of several is named, never n
   }
 
   it("the Squamish and the Gordon: their side channels named by the area they lie inside, head and map alike", async () => {
-    const [sq, go] = [await lead(SQUAMISH), await lead(GORDON)];
+    const [sq, go] = [await lead(SQUAMISH, SIDE), await lead(GORDON, SIDE)];
     // (T1191) side channels are named as such by the one place composer, map and head alike: no water's name to drop
     // under the water's name (owner: "Drop the repeat"), so no separate screen-reader name
     expect([sq.map, sq.h.place?.short, sq.h.place?.aria, sq.h.others]).toEqual(["Side channels inside Baynes Island Eco Reserve",
@@ -57,7 +63,10 @@ describe.skipIf(!at.dir)("(T1140) a part of a water of several is named, never n
   }, 60_000);
 
   it("a side channel in no one area is said by the release's own words for it (owner 17:31: \"The data's own label\")", async () => {
-    const co = await lead(COMOX);
+    const co = await lead(COMOX, SIDE);
+    // (T1759) the plain link opens on the part with the mouth, on all three
+    expect([(await lead(SQUAMISH)).map, (await lead(GORDON)).map, (await lead(COMOX)).map])
+      .toEqual(["Tidal boundary → Source", "Mouth → Bugaboo Creek confluence", "Mouth → Century Sam Lake outlet"]);
     expect([co.map, co.h.place?.short]).toEqual(["Side channel", "Side channel"]);
   }, 60_000);
 

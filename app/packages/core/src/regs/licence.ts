@@ -150,8 +150,22 @@ export function mayWhyTxt(m: MayNeed): string {
   return LIC.MAY_WHY(m.unitName, m.classified, join(m.through), m.through.length > 1, m.part);
 }
 
-/** (T973) The carried unit's why and its designation records (those its answer holds that the part's own does not). */
-type Carried = { readonly why: string; readonly lix: ReadonlySet<number> };
+/**
+ * (T1940, owner 2026-12-24, q-words-97 "a") Where the class comes from, when it is the law's word: the water's own book line
+ * has no class ("this creek", "this river", else its name), a stream above such a water (that water's name), or the book does
+ * not say it here and no line of such a water stands between (the Thompson's and Deena's streams, McKinley Creek).
+ */
+export function classLawOf(inp: Pick<RegsInputs, "item" | "byLaw">): string | null {
+  const l = inp.byLaw;
+  if (!l) return null;
+  const own = l.through.some(([id]) => id === inp.item?.id), noun = /\b(creek|river)$/i.exec(inp.item?.name ?? "")?.[1]?.toLowerCase();
+  const names = l.through.map(([, name]) => name);
+  return !names.length ? LIC.LAW_ONLY(noun ?? null) : own && names.length === 1 && noun ? LIC.LAW_OWN(noun) : LIC.LAW_OF(join(names), names.length > 1);
+}
+
+/** What is said behind a fold about where a unit comes from, and the designation records it is about: (T973) a carried
+ *  unit's why (the records its answer holds that the part's own does not), or (T1940) the law's word. */
+type Carried = { readonly say: { readonly why: string } | { readonly law: string }; readonly on: (lix: number) => boolean };
 
 // ── the answer ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -176,7 +190,7 @@ export const isHolds = (h: LicenceValue["holds"]): h is Holds => !("tidal" in h)
  *  the answer for:", the under-16 residency list, the "Rules for other anglers" fold, "All licence sources" — are the
  *  prototype's removals; so is the "Where each one comes from" fold and its sheet, owner 2026-11-04). */
 function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: Who, P: ProfileAnswer,
-                      gloss: ReadonlySet<string>, carried: Carried | null = null, noStamps = false): LicenceBlockVM[] {
+                      gloss: ReadonlySet<string>, carried: Carried | null = null, noStamps = false, today: ReadonlySet<number> = new Set()): LicenceBlockVM[] {
   const sp = inp.statics.exportSpecies, H = F.holds, DOC = (d: string) => docName(inp, d);
   const gi = (id: string): string[] => gloss.has(id) ? [id] : [];
   // the B.C. resident adult's reduced-fee sentence lives on the DISABLED resident adult's answer (the app does not ask)
@@ -199,7 +213,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
         + (f.steelhead_stamp_during && !noStamps ? LIC.STAMP_DURING(datesOf(f.steelhead_stamp_during.when)) + (H.stamp_period ? LIC.IN_FORCE : "") + LIC.STAMP_OTHER_TIME : "")
         + (noStamps ? "" : d.stamp_waiver ? LIC.STOP + " " + d.stamp_waiver.says.replace(/\.$/, "") : f.steelhead_stamp_waived ? LIC.STAMP_WAIVED : "") + LIC.STOP
         + (d.non_resident_note ? " " + d.non_resident_note.says : ""),
-      ...(carried && !whyOnRow && carried.lix.has(H.designations![i]!) ? { why: carried.why } : {}) };
+      ...(carried && !whyOnRow && carried.on(H.designations![i]!) ? carried.say : {}) };
     // (T672, T462 audit G11) two designation records that say the same box, word for word (one licence unit printed on two
     // rows: the Elk's tributaries, the Stellako), are said once; a box that differs in any word is still drawn
     if (!out.some((o) => o.cls === "classbox" && o.head === box.head && o.body === box.body)) out.push(box);
@@ -212,8 +226,9 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   // T09 does not load yet (no item carries one in the current release) — not drawn
   if (P.exempt) out.push({ cls: "scopenote", text: LIC.EXEMPT_FROM(P.exempt.from.map(DOC).join(LIC.SEP)) });
   // (T789 G8, owner 2026-11-17 "Yes, ship it") "From outside Canada": each closure to the non-resident alien THIS part's
-  // rule set holds (`alien_closures`, only on those parts; never province-wide), its own note in the rule's own words
-  if (who.residency === "non_resident_alien") for (const c of F.alien_closures ?? []) out.push({ cls: "scopenote", text: c.says });
+  // rule set holds (`alien_closures`, only on those parts; never province-wide), its own note in the rule's own words;
+  // (T1885) one that holds on the page's day says so, as the stamp's dates do
+  if (who.residency === "non_resident_alien") for (const c of F.alien_closures ?? []) out.push({ cls: "scopenote", text: c.says + (today.has(c.rule) ? LIC.IN_FORCE : "") + LIC.STOP });
   const U = who.age === "u16" ? (F.under_16 ?? []).find((u) => u.residency === who.residency) : undefined;
   if (P.none_needed) out.push({ cls: "classbox", head: LIC.NONE_HEAD, terms: [],
     // (T1672) the stored sentence: "No licence or stamp needed, and you don't have to fish with a licence holder. ..."
@@ -243,7 +258,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     return { name: cap([DOC(b.doc), ...alts].join(` ${LIC.OR} `)), docs: [b.doc], terms: docGi(b.doc),
       when: [whenTxt(b.when), ...(b.also_when ?? []).map(alsoTxt)].join(LIC.ALSO_SEP) + (alts.length ? LIC.EITHER : ""),
       price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, A, b.doc, feeP, oldP),
-      ...(whyOnRow && b.doc === CLASSIFIED_DOC ? { why: carried!.why } : {}) };
+      ...(whyOnRow && b.doc === CLASSIFIED_DOC ? carried!.say : {}) };
   };
   const buy: Item[] = P.documents.map((b) => itemOf(b, P));
 
@@ -354,7 +369,7 @@ function asNeeds(blocks: LicenceBlockVM[], adult: readonly LicenceBlockVM[] | nu
   const at = blocks.indexOf(own[0]!);
   const needs: LicenceBlockVM = { cls: "needs", label: LIC.YOU_NEED, onlyIf: null, priceNote: null,
     items: own.map((b): Item => ({ name: b.head, terms: b.terms, when: b.body, price: null, docs: [], book: [],
-                                   ...("why" in b && b.why ? { why: b.why } : {}) })) };
+                                   ...("why" in b && b.why ? { why: b.why } : {}), ...("law" in b && b.law ? { law: b.law } : {}) })) };
   return [...blocks.slice(0, at), needs, ...blocks.slice(at).filter((b) => !own.includes(b as never))];
 }
 
@@ -397,7 +412,9 @@ const EMPTY: LicenceVM = Object.freeze({ question: null, questionTerms: [], axes
  * disappear"; it was the prototype's empty section, D16 (a)). A tidal key, page v36's "Tidal water" box with the stored
  * tidal licence words (decisions D33 (b)).
  */
-export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: boolean; readonly glossary: ReadonlySet<string> }): LicenceVM | null {
+export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: boolean; readonly glossary: ReadonlySet<string>;
+  /** the rules (rix) that close the water to some anglers on the page's day (`settled.anglerclosed`) */
+  readonly anglerClosed?: ReadonlySet<number> }): LicenceVM | null {
   if (!inp.key || ctx.closed) return null;
   if (!inp.frames) return EMPTY;
   const F0 = inp.frames.licence, pix = profileOf(who, inp.statics);
@@ -406,8 +423,12 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   const cm = isHolds(F0.holds) ? (inp.mayNeed ?? [])[0] : undefined;
   const F: LicenceValue = cm ? { ...cm.licence, ...(F0.alien_closures ? { alien_closures: F0.alien_closures } : {}) } : F0;
   const own = new Set(isHolds(F0.holds) ? F0.holds.designations ?? [] : []);
-  const carried: Carried | null = cm && isHolds(cm.licence.holds)
-    ? { why: mayWhyTxt(cm), lix: new Set((cm.licence.holds.designations ?? []).filter((x) => !own.has(x))) } : null;
+  const more = new Set(cm && isHolds(cm.licence.holds) ? (cm.licence.holds.designations ?? []).filter((x) => !own.has(x)) : []);
+  // (T1940) the class is the law's word: said under the licence it asks for, or on that unit's box
+  const law = classLawOf(inp), inForce = isHolds(F.holds) ? F.holds.designations ?? [] : [];
+  const ofLaw = (lix: number): boolean => lx(inp, lix).fields.unit_name === inp.byLaw?.unitName;
+  const carried: Carried | null = cm && isHolds(cm.licence.holds) ? { say: { why: mayWhyTxt(cm) }, on: (lix) => more.has(lix) }
+    : law && inForce.some(ofLaw) ? { say: { law }, on: ofLaw } : null;
   const head = { ...selectors(who, ctx.glossary), label: inp.statics.profileLabels[pix] ?? "" };
   if (!isHolds(F.holds)) {
     const t = F.holds.tidal as { licence?: string; note?: string };
@@ -423,8 +444,8 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   const notKokaneeIn = (A: unknown) => (it: Item): boolean => isAnswer(A) && it.docs.some((doc) => A.requirements.some((x) =>
     x.paths.some((p) => p.need?.includes(doc)) && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE)));
   const bare = (it: NeedItemVM): NeedItemVM => ({ name: it.name, terms: it.terms, when: it.when, price: it.price, book: it.book,
-                                                   ...(it.why ? { why: it.why } : {}) });
-  const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps), adult).map((b): LicenceBlockVM => {
+                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}) });
+  const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps, ctx.anglerClosed), adult).map((b): LicenceBlockVM => {
     if (b.cls !== "needs") return b;
     const items = b.items as readonly Item[], mine = items.filter((it) => it.own);
     // (T1672) a visiting child's own limit: its documents are the 16+ answer's of their residency, its labels with them

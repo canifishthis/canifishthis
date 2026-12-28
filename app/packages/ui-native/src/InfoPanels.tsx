@@ -10,9 +10,10 @@ import { Pressable } from "./Pressable";
 import { Chevron } from "./Chevron";
 import { Divider } from "./Divider";
 import { hitProps, MIN_HIT } from "./regs/hit";
-import { MAP_EDGE, SPACE, type Palette } from "./theme";
-import { CAPPED_SCALE, TYPE } from "./type";
+import { SPACE, type Palette } from "./theme";
+import { TYPE } from "./type";
 import { useCappedScale } from "./textScale";
+import { MapNameChip } from "./info/MapNameChip";
 import { MiniMap } from "./MiniMap";
 import { useMapFault } from "./info/mapFault";
 import { mapModes, useWindowClass } from "@app/ui";
@@ -204,19 +205,9 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {framed && name !== "" && (
-          // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
-          // map cards' hard shadow; the page's heading for a screen reader
-          <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-            {/* (T2050) the name ends before the layers button, on as many lines as it takes */}
-            <View pointerEvents="box-none" style={{ width: "100%", paddingRight: layersRoom(zoomControls), alignItems: "flex-start" }}>
-              <View testID={`${testID}-name`} onLayout={onName} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
-                                                      borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
-                <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
-                      style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
-              </View>
-            </View>
+          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName} room={layersRoom(zoomControls)}>
             {keyPlace === "inline" && (key.length > 0 || privateKey) && keyEl}
-          </View>
+          </MapNameChip>
         )}
         <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" raised={keyPlace === "bottom" && !chart.active && (key.length > 0 || !!privateKey)} />
         {/* (T1536 A, owner 2026-12-11) the access marks' key is ON the map, behind the Key button (the one key pattern), never a strip

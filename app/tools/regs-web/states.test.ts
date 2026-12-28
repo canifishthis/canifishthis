@@ -51,7 +51,8 @@ describe("regs-web states", () => {
     // tributary rules and is two parts, T1177 / RULINGS T19)
     // (T1333, the 0.12.0 re-cut) 115: and x27p2_1010 in `gone` — the West Road's mouth lies along the Region 5 / 7A line
     // and takes both regions' rules (T1399 / RULINGS Z17); the live cut's 116 holds until the release re-cuts taps.json
-    const n = (GONE as string[]).includes("x27p2_1010") ? 115 : 116;
+    // (T1493, the 1.1.0 re-cut) one more GONE, x16p0_1010 (Strathcona Dam stands where Upper Campbell Lake ends, T1800): 114
+    const gone = GONE as string[], n = gone.includes("x16p0_1010") ? 114 : gone.includes("x27p2_1010") ? 115 : 116;
     expect({ n: IDS.length, protos: protos.size, apps: apps.size, wrong }).toEqual({ n, protos: n, apps: n, wrong: [] });
     expect([...IDS, ...GONE].sort()).toEqual(Object.keys(G.states).sort());
     // (T183) the Fraser's gone states' reasons are T183's now (a straddling piece carries both regions' rules again)

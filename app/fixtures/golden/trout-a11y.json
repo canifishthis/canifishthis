@@ -1,47 +1,47 @@
 {
  "skeena-sedan-mill-jul15": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 5. until Dec 31, then closed to all fishing",
-  "LT": "Lake trout. 30 cm (12 in) or longer. counts toward the 5 · only 3. until Sep 14, then release",
-  "GB": "Brown trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 4",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 4",
-  "RB": "Rainbow trout. 30–50 cm (12–20 in). counts toward the 5 · 1 total from these 4",
-  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (20 in). after keeping 1, stop fishing this river today. Steelhead are known to be in this water. counts toward the 5 · 1 total from these 4",
+  "EB": "Brook trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "GB": "Brown trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. counts toward the 1. until Sep 14, then release",
+  "RB": "Rainbow trout. 30–50 cm (11.8–19.7 in). counts toward the 1",
+  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (19.7 in). after keeping 1, stop fishing this river today. Steelhead are known to be in this water. counts toward the 1",
   "DV": "Dolly Varden/bull trout. Release. until Dec 31, then closed to all fishing"
  },
  "skeena-sedan-mill-sep15": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 5. until Dec 31, then closed to all fishing",
-  "GB": "Brown trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 4",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 4",
-  "RB": "Rainbow trout. 30–50 cm (12–20 in). counts toward the 5 · 1 total from these 4",
-  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (20 in). after keeping 1, stop fishing this river today. Steelhead are known to be in this water. counts toward the 5 · 1 total from these 4",
+  "EB": "Brook trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "GB": "Brown trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "RB": "Rainbow trout. 30–50 cm (11.8–19.7 in). counts toward the 1",
+  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (19.7 in). after keeping 1, stop fishing this river today. Steelhead are known to be in this water. counts toward the 1",
   "DV": "Dolly Varden/bull trout. Release. until Dec 31, then closed to all fishing",
-  "LT": "Lake trout. Release. until Nov 30"
+  "LT": "Lake trout. Release. until Dec 31, then closed to all fishing"
  },
  "skeena-sedan-mill-nov15": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. only 1 over 50 cm (20 in). counts toward the 5",
   "RB": "Rainbow trout. Release",
   "ST": "Steelhead. Release. Steelhead are known to be in this water.",
   "CT": "Cutthroat trout. Release",
   "GB": "Brown trout. Release",
   "DV": "Dolly Varden/bull trout. Release",
-  "LT": "Lake trout. Release. until Nov 30"
+  "LT": "Lake trout. Release",
+  "EB": "Brook trout. Release"
  },
  "lois-jul15": {
-  "EB": "Brook trout. under 40 cm (16 in) if wild. counts toward the 4",
-  "GB": "Brown trout. under 40 cm (16 in) if wild. counts toward the 4",
-  "CT": "Cutthroat trout. under 40 cm (16 in) if wild. counts toward the 4",
-  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "RB": "Rainbow trout. under 40 cm (16 in) if wild. counts toward the 6",
+  "EB": "Brook trout. under 40 cm (15.7 in) if wild. counts toward the 4",
+  "GB": "Brown trout. under 40 cm (15.7 in) if wild. counts toward the 4",
+  "CT": "Cutthroat trout. under 40 cm (15.7 in) if wild. counts toward the 4",
+  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "RB": "Rainbow trout. under 40 cm (15.7 in) if wild. counts toward the 6",
   "ST": "Steelhead. Hatchery only. Steelhead are known to be in this water. counts toward the 6"
  },
  "khartoum-jul15": {
-  "EB": "Brook trout. under 40 cm (16 in) if wild. counts toward the 4",
-  "GB": "Brown trout. under 40 cm (16 in) if wild. counts toward the 4",
-  "CT": "Cutthroat trout. under 40 cm (16 in) if wild. counts toward the 4",
-  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "RB": "Rainbow trout. under 40 cm (16 in) if wild. counts toward the 6",
+  "EB": "Brook trout. under 40 cm (15.7 in) if wild. counts toward the 4",
+  "GB": "Brown trout. under 40 cm (15.7 in) if wild. counts toward the 4",
+  "CT": "Cutthroat trout. under 40 cm (15.7 in) if wild. counts toward the 4",
+  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "RB": "Rainbow trout. under 40 cm (15.7 in) if wild. counts toward the 6",
   "ST": "Steelhead. Hatchery only. Steelhead are known to be in this water. counts toward the 6"
  },
  "windsor-jul15": {
@@ -49,86 +49,86 @@
   "GB/hatchery": "Brown trout. hatchery. counts toward the 4",
   "CT/hatchery": "Cutthroat trout. hatchery. counts toward the 4",
   "RB/hatchery": "Rainbow trout. hatchery. counts toward the 4",
-  "EB/wild": "Brook trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "GB/wild": "Brown trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "CT/wild": "Cutthroat trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "RB/wild": "Rainbow trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them"
+  "EB/wild": "Brook trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "GB/wild": "Brown trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "CT/wild": "Cutthroat trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "RB/wild": "Rainbow trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them"
  },
  "dodd-jul15": {
   "EB/hatchery": "Brook trout. hatchery. counts toward the 4",
   "GB/hatchery": "Brown trout. hatchery. counts toward the 4",
   "CT/hatchery": "Cutthroat trout. hatchery. counts toward the 4",
   "RB/hatchery": "Rainbow trout. hatchery. counts toward the 4",
-  "EB/wild": "Brook trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "GB/wild": "Brown trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "CT/wild": "Cutthroat trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "RB/wild": "Rainbow trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them"
+  "EB/wild": "Brook trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "GB/wild": "Brown trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "CT/wild": "Cutthroat trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "RB/wild": "Rainbow trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them"
  },
  "horseshoe-jul15": {
   "EB/hatchery": "Brook trout. hatchery. counts toward the 4",
   "GB/hatchery": "Brown trout. hatchery. counts toward the 4",
   "CT/hatchery": "Cutthroat trout. hatchery. counts toward the 4",
   "RB/hatchery": "Rainbow trout. hatchery. counts toward the 4",
-  "EB/wild": "Brook trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "GB/wild": "Brown trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "CT/wild": "Cutthroat trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "RB/wild": "Rainbow trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them"
+  "EB/wild": "Brook trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "GB/wild": "Brown trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "CT/wild": "Cutthroat trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "RB/wild": "Rainbow trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them"
  },
  "nanton-jul15": {
   "EB/hatchery": "Brook trout. hatchery. counts toward the 4",
   "GB/hatchery": "Brown trout. hatchery. counts toward the 4",
   "CT/hatchery": "Cutthroat trout. hatchery. counts toward the 4",
   "RB/hatchery": "Rainbow trout. hatchery. counts toward the 4",
-  "EB/wild": "Brook trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "GB/wild": "Brown trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "CT/wild": "Cutthroat trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "RB/wild": "Rainbow trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them"
+  "EB/wild": "Brook trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "GB/wild": "Brown trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "CT/wild": "Cutthroat trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "RB/wild": "Rainbow trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them"
  },
  "ireland-jul15": {
   "EB/hatchery": "Brook trout. hatchery. counts toward the 4",
   "GB/hatchery": "Brown trout. hatchery. counts toward the 4",
   "CT/hatchery": "Cutthroat trout. hatchery. counts toward the 4",
   "RB/hatchery": "Rainbow trout. hatchery. counts toward the 4",
-  "EB/wild": "Brook trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "GB/wild": "Brown trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "CT/wild": "Cutthroat trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "RB/wild": "Rainbow trout. wild. 40 cm (16 in) or less. counts toward the 4 · only 2 wild in all",
-  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. Hatchery only. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them"
+  "EB/wild": "Brook trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "GB/wild": "Brown trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "CT/wild": "Cutthroat trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "RB/wild": "Rainbow trout. wild. 40 cm (15.7 in) or less. counts toward the 4 · only 2 wild in all",
+  "DV": "Dolly Varden/bull trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them"
  },
  "shamrock-jul15": {
-  "EB": "Brook trout. 20–30 cm (8–12 in). counts toward the 2",
-  "GB": "Brown trout. 20–30 cm (8–12 in). counts toward the 2",
-  "CT": "Cutthroat trout. 20–30 cm (8–12 in). counts toward the 2",
-  "RB": "Rainbow trout. 20–30 cm (8–12 in). counts toward the 2",
-  "ST": "Steelhead. Release. Steelhead rules apply here; steelhead may not be present in this water.",
+  "EB": "Brook trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "GB": "Brown trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "CT": "Cutthroat trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "RB": "Rainbow trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "ST": "Steelhead. Release. Steelhead are known to be in this water.",
   "DV": "Dolly Varden/bull trout. Release",
   "LT": "Lake trout. Release"
  },
  "kilgard-jul15": {
-  "EB": "Brook trout. 20–30 cm (8–12 in). counts toward the 2",
-  "GB": "Brown trout. 20–30 cm (8–12 in). counts toward the 2",
-  "CT": "Cutthroat trout. 20–30 cm (8–12 in). counts toward the 2",
-  "RB": "Rainbow trout. 20–30 cm (8–12 in). counts toward the 2",
-  "ST": "Steelhead. Release. Steelhead rules apply here; steelhead may not be present in this water.",
+  "EB": "Brook trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "GB": "Brown trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "CT": "Cutthroat trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "RB": "Rainbow trout. 20–30 cm (7.9–11.8 in). counts toward the 2",
+  "ST": "Steelhead. Release. Steelhead are known to be in this water.",
   "DV": "Dolly Varden/bull trout. Release",
   "LT": "Lake trout. Release"
  },
  "echoes-jul15": {
-  "EB": "Brook trout. 50 cm (20 in) or longer. counts toward the 1",
-  "GB": "Brown trout. 50 cm (20 in) or longer. counts toward the 1",
-  "CT": "Cutthroat trout. 50 cm (20 in) or longer. counts toward the 1",
-  "DV": "Dolly Varden/bull trout. 50 cm (20 in) or longer. counts toward the 1",
-  "LT": "Lake trout. 50 cm (20 in) or longer. counts toward the 1",
-  "RB": "Rainbow trout. 50 cm (20 in) or longer. counts toward the 1"
+  "EB": "Brook trout. 50 cm (19.7 in) or longer. counts toward the 1",
+  "GB": "Brown trout. 50 cm (19.7 in) or longer. counts toward the 1",
+  "CT": "Cutthroat trout. 50 cm (19.7 in) or longer. counts toward the 1",
+  "DV": "Dolly Varden/bull trout. 50 cm (19.7 in) or longer. counts toward the 1",
+  "LT": "Lake trout. 50 cm (19.7 in) or longer. counts toward the 1",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or longer. counts toward the 1"
  },
  "bowron-jul15": {
   "EB": "Brook trout. counts toward the 2",
@@ -139,11 +139,11 @@
   "DV": "Dolly Varden/bull trout. counts toward the 2 · only 1"
  },
  "istsi-jul15": {
-  "EB": "Brook trout. 30–50 cm (12–20 in). counts toward the 1",
-  "GB": "Brown trout. 30–50 cm (12–20 in). counts toward the 1",
-  "CT": "Cutthroat trout. 30–50 cm (12–20 in). counts toward the 1",
-  "RB": "Rainbow trout. 30–50 cm (12–20 in). counts toward the 1",
-  "LT": "Lake trout. 30–50 cm (12–20 in). counts toward the 1. until Sep 14, then release",
+  "EB": "Brook trout. 30–50 cm (11.8–19.7 in). counts toward the 1",
+  "GB": "Brown trout. 30–50 cm (11.8–19.7 in). counts toward the 1",
+  "CT": "Cutthroat trout. 30–50 cm (11.8–19.7 in). counts toward the 1",
+  "RB": "Rainbow trout. 30–50 cm (11.8–19.7 in). counts toward the 1",
+  "LT": "Lake trout. 30–50 cm (11.8–19.7 in). counts toward the 1. until Sep 14, then release",
   "DV": "Dolly Varden/bull trout. Release"
  },
  "nation-lakes-jul15": {
@@ -151,16 +151,16 @@
   "GB": "Brown trout. counts toward the 5",
   "CT": "Cutthroat trout. counts toward the 5",
   "RB": "Rainbow trout. counts toward the 5",
-  "LT": "Lake trout. 30 cm (12 in) or longer. 3 a day, but never more than 2 lake trout with you, and only 1 of them over 50 cm (20 in). only 2 in your possession. until Sep 14, then release",
-  "DV": "Dolly Varden/bull trout. 30–50 cm (12–20 in). in your possession: 1 day’s limit, not 2. counts toward the 5 · only 1. until Aug 14, then release"
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. 3 a day, but never more than 2 lake trout with you, and only 1 of them over 50 cm (19.7 in). only 2 in your possession. until Sep 14, then release",
+  "DV": "Dolly Varden/bull trout. 30–50 cm (11.8–19.7 in). in your possession: 1 day’s limit, not 2. counts toward the 5 · only 1. until Aug 14, then release"
  },
  "cunningham-jul15": {
   "EB": "Brook trout. counts toward the 5",
   "GB": "Brown trout. counts toward the 5",
   "CT": "Cutthroat trout. counts toward the 5",
   "RB": "Rainbow trout. counts toward the 5",
-  "LT": "Lake trout. 30 cm (12 in) or longer. 3 a day, but never more than 2 lake trout with you, and only 1 of them over 50 cm (20 in). only 2 in your possession. until Sep 14, then release",
-  "DV": "Dolly Varden/bull trout. 30–50 cm (12–20 in). in your possession: 1 day’s limit, not 2. counts toward the 5 · only 1. until Aug 14, then release"
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. 3 a day, but never more than 2 lake trout with you, and only 1 of them over 50 cm (19.7 in). only 2 in your possession. until Sep 14, then release",
+  "DV": "Dolly Varden/bull trout. 30–50 cm (11.8–19.7 in). in your possession: 1 day’s limit, not 2. counts toward the 5 · only 1. until Aug 14, then release"
  },
  "tagish-jul15": {
   "EB": "Brook trout. counts toward the 5",
@@ -168,39 +168,39 @@
   "CT": "Cutthroat trout. counts toward the 5",
   "RB": "Rainbow trout. counts toward the 5",
   "DV": "Dolly Varden/bull trout. counts toward the 5 · only 3 between them",
-  "LT": "Lake trout. release over 60 cm (24 in) and under 90 cm (35 in). only 2. only 1 over 90 cm (35 in). counts toward the 5 · only 3 between them"
+  "LT": "Lake trout. release over 60 cm (23.6 in) and under 90 cm (35.4 in). only 2. only 1 over 90 cm (35.4 in). in your possession: no more than 2 lake trout, only 1 over 90 cm (35.4 in). counts toward the 5 · only 3 between them"
  },
  "takla-jul15": {
   "EB": "Brook trout. counts toward the 5",
   "GB": "Brown trout. counts toward the 5",
   "CT": "Cutthroat trout. counts toward the 5",
   "RB": "Rainbow trout. counts toward the 5",
-  "LT": "Lake trout. 30 cm (12 in) or longer. in your possession: 1 day’s limit, not 2. counts toward the 5 · only 3. until Sep 14, then release",
-  "DV": "Dolly Varden/bull trout. 30–50 cm (12–20 in). in your possession: 1 day’s limit, not 2. counts toward the 5 · only 1. until Aug 14, then release"
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. in your possession: 1 day’s limit, not 2. counts toward the 5 · only 3. until Sep 14, then release",
+  "DV": "Dolly Varden/bull trout. 30–50 cm (11.8–19.7 in). in your possession: 1 day’s limit, not 2. counts toward the 5 · only 1. until Aug 14, then release"
  },
  "buckinghorse-jul15": {
-  "DV": "Dolly Varden/bull trout. 30–50 cm (12–20 in). counts toward the 2 · only 1. until Aug 14, then release",
+  "DV": "Dolly Varden/bull trout. 30–50 cm (11.8–19.7 in). in your possession: no more than 1 Dolly Varden/bull trout. counts toward the 2 · only 1. until Aug 14, then release",
   "EB": "Brook trout. counts toward the 2",
   "GB": "Brown trout. counts toward the 2",
   "CT": "Cutthroat trout. counts toward the 2",
   "RB": "Rainbow trout. counts toward the 2. until Apr 30, then release",
-  "LT": "Lake trout. 30 cm (12 in) or longer. in your possession: 1 day’s limit, not 2. counts toward the 2. until Sep 14, then release"
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. in your possession: 1 day’s limit, not 2. counts toward the 2. until Sep 14, then release"
  },
  "fraser-r2-mission-jul15": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 2",
-  "GB": "Brown trout. 30 cm (12 in) or longer. counts toward the 2",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. counts toward the 2",
-  "RB": "Rainbow trout. 30–50 cm (12–20 in). counts toward the 2",
-  "ST": "Steelhead. a rainbow over 50 cm (20 in). after keeping 2, stop fishing this river today. Steelhead are known to be in this water. counts toward the 2. until Aug 14, then closed for steelhead",
-  "DV": "Dolly Varden/bull trout. 60 cm (24 in) or longer. counts toward the 2 · only 1 between them",
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 2 · only 1 between them"
+  "EB": "Brook trout. 30 cm (11.8 in) or longer. counts toward the 2",
+  "GB": "Brown trout. 30 cm (11.8 in) or longer. counts toward the 2",
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. counts toward the 2",
+  "RB": "Rainbow trout. 30–50 cm (11.8–19.7 in). counts toward the 2",
+  "ST": "Steelhead. a rainbow over 50 cm (19.7 in). after keeping 2, stop fishing this river today. Steelhead are known to be in this water. counts toward the 2. until Aug 14, then closed for steelhead",
+  "DV": "Dolly Varden/bull trout. 60 cm (23.6 in) or longer. counts toward the 2 · only 1 between them",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. counts toward the 2 · only 1 between them"
  },
  "fraser-r3-sep15": {
   "EB": "Brook trout. counts toward the 2",
   "GB": "Brown trout. counts toward the 2",
   "CT": "Cutthroat trout. counts toward the 2",
   "LT": "Lake trout. counts toward the 2",
-  "RB": "Rainbow trout. 50 cm (20 in) or less. counts toward the 2",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 2",
   "DV": "Dolly Varden/bull trout. Release. until Sep 30, then closed to trout and char",
   "ST": "Steelhead. Closed. Steelhead are known to be in this water."
  },
@@ -218,7 +218,7 @@
   "GB": "Brown trout. counts toward the 2",
   "CT": "Cutthroat trout. counts toward the 2",
   "DV": "Dolly Varden/bull trout. counts toward the 2 · only 1. until Jul 31, then release",
-  "RB": "Rainbow trout. 50 cm (20 in) or less. counts toward the 2",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 2",
   "LT": "Lake trout. Release. until Nov 30",
   "ST": "Steelhead. Closed. Steelhead are known to be in this water."
  },
@@ -232,38 +232,38 @@
   "ST": "Steelhead. Closed. reopens Jun 16. Steelhead are known to be in this water."
  },
  "adams-jul15": {
-  "RB": "Rainbow trout. 30 cm (12 in) or longer. counts toward the 4 · only 2",
+  "RB": "Rainbow trout. 30–50 cm (11.8–19.7 in). counts toward the 4 · only 2",
   "EB": "Brook trout. counts toward the 4",
   "GB": "Brown trout. counts toward the 4",
   "CT": "Cutthroat trout. counts toward the 4",
-  "DV": "Dolly Varden/bull trout. 80 cm (31 in) or longer. counts toward the 4 · only 1 between them. rule changes Jul 31",
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them. until Oct 14, then release",
-  "ST": "Steelhead. Release. Steelhead rules apply here; steelhead may not be present in this water."
+  "DV": "Dolly Varden/bull trout. 80 cm (31.5 in) or longer. counts toward the 4 · only 1 between them. rule changes Jul 31",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them. until Oct 14, then release",
+  "ST": "Steelhead. Release. Steelhead are known to be in this water."
  },
  "adams-jul31": {
-  "RB": "Rainbow trout. 30 cm (12 in) or longer. counts toward the 4 · only 2",
+  "RB": "Rainbow trout. 30–50 cm (11.8–19.7 in). counts toward the 4 · only 2",
   "EB": "Brook trout. counts toward the 4",
   "GB": "Brown trout. counts toward the 4",
   "CT": "Cutthroat trout. counts toward the 4",
-  "DV": "Dolly Varden/bull trout. 80 cm (31 in) or longer. counts toward the 4 · only 1 between them. until Jul 31, then release",
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them. until Oct 14, then release",
-  "ST": "Steelhead. Release. Steelhead rules apply here; steelhead may not be present in this water."
+  "DV": "Dolly Varden/bull trout. 80 cm (31.5 in) or longer. counts toward the 4 · only 1 between them. until Jul 31, then release",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them. until Oct 14, then release",
+  "ST": "Steelhead. Release. Steelhead are known to be in this water."
  },
  "kamloops-lake-jan15": {
-  "DV": "Dolly Varden/bull trout. 60 cm (24 in) or longer. counts toward the 5 · only 1",
-  "RB": "Rainbow trout. 50 cm (20 in) or less. counts toward the 5 · only 2",
+  "DV": "Dolly Varden/bull trout. 60 cm (23.6 in) or longer. counts toward the 5 · only 1",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 5 · only 2",
   "EB": "Brook trout. counts toward the 5",
   "GB": "Brown trout. counts toward the 5",
   "CT": "Cutthroat trout. counts toward the 5",
   "LT": "Lake trout. Release. until Jan 31"
  },
  "kamloops-lake-jul15": {
-  "RB": "Rainbow trout. 50 cm (20 in) or less. counts toward the 5 · only 2",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 5 · only 2",
   "EB": "Brook trout. counts toward the 5",
   "GB": "Brown trout. counts toward the 5",
   "CT": "Cutthroat trout. counts toward the 5",
-  "DV": "Dolly Varden/bull trout. 60 cm (24 in) or longer. counts toward the 5 · only 1 between them",
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 5 · only 1 between them. until Oct 14, then release"
+  "DV": "Dolly Varden/bull trout. 60 cm (23.6 in) or longer. counts toward the 5 · only 1 between them",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. counts toward the 5 · only 1 between them. until Oct 14, then release"
  },
  "elk-nov15": {
   "RB": "Rainbow trout. Release",
@@ -278,13 +278,13 @@
   "GB": "Brown trout. counts toward the 1",
   "LT": "Lake trout. counts toward the 1",
   "RB": "Rainbow trout. counts toward the 1",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. counts toward the 1",
-  "DV": "Dolly Varden/bull trout. 75 cm (30 in) or longer. counts toward the 1"
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "DV": "Dolly Varden/bull trout. 75 cm (29.5 in) or longer. counts toward the 1"
  },
  "kootenay-main-nov15": {
   "EB": "Brook trout. counts toward the 5",
   "GB": "Brown trout. counts toward the 5",
-  "CT": "Cutthroat trout. only 1 over 50 cm (20 in). counts toward the 5",
+  "CT": "Cutthroat trout. only 1 over 50 cm (19.7 in). counts toward the 5",
   "LT": "Lake trout. counts toward the 5",
   "DV": "Dolly Varden/bull trout. counts toward the 5 · only 1",
   "RB": "Rainbow trout. counts toward the 10"
@@ -293,154 +293,154 @@
   "EB": "Brook trout. 2 total from these 4",
   "GB": "Brown trout. 2 total from these 4",
   "LT": "Lake trout. 2 total from these 4",
-  "CT": "Cutthroat trout. only 1 over 50 cm (20 in). 2 total from these 4",
-  "RB": "Rainbow trout. counts toward the 5",
-  "DV": "Dolly Varden/bull trout. Release"
+  "CT": "Cutthroat trout. only 1 over 50 cm (19.7 in). 2 total from these 4",
+  "RB": "Rainbow trout. Lardeau River’s tributaries. counts toward the 5",
+  "DV": "Dolly Varden/bull trout. Trout Lake’s tributaries. Release"
  },
  "madden-jul15": {
-  "EB": "Brook trout. 2 total from these 4",
-  "GB": "Brown trout. 2 total from these 4",
-  "LT": "Lake trout. 2 total from these 4",
-  "CT": "Cutthroat trout. only 1 over 50 cm (20 in). 2 total from these 4",
-  "DV": "Dolly Varden/bull trout. counts toward the 5 · only 2",
-  "RB": "Rainbow trout. counts toward the 5"
+  "DV": "Dolly Varden/bull trout. 2 total from these 5",
+  "EB": "Brook trout. 2 total from these 5",
+  "GB": "Brown trout. 2 total from these 5",
+  "LT": "Lake trout. 2 total from these 5",
+  "CT": "Cutthroat trout. only 1 over 50 cm (19.7 in). 2 total from these 5",
+  "RB": "Rainbow trout. Lardeau River’s tributaries. counts toward the 5"
  },
  "kaslo-jul15": {
   "DV": "Dolly Varden/bull trout. counts toward the 2",
   "EB": "Brook trout. counts toward the 2",
   "GB": "Brown trout. counts toward the 2",
   "LT": "Lake trout. counts toward the 2",
-  "CT": "Cutthroat trout. counts toward the 2 · only 1 over 50 cm (20 in) between them",
-  "RB": "Rainbow trout. counts toward the 2 · only 1 over 50 cm (20 in) between them"
+  "CT": "Cutthroat trout. counts toward the 2 · only 1 over 50 cm (19.7 in) between them",
+  "RB": "Rainbow trout. counts toward the 2 · only 1 over 50 cm (19.7 in) between them"
  },
  "keen-jul15": {
   "DV": "Dolly Varden/bull trout. counts toward the 2",
   "EB": "Brook trout. counts toward the 2",
   "GB": "Brown trout. counts toward the 2",
   "LT": "Lake trout. counts toward the 2",
-  "CT": "Cutthroat trout. counts toward the 2 · only 1 over 50 cm (20 in) between them",
-  "RB": "Rainbow trout. counts toward the 2 · only 1 over 50 cm (20 in) between them"
+  "CT": "Cutthroat trout. counts toward the 2 · only 1 over 50 cm (19.7 in) between them",
+  "RB": "Rainbow trout. counts toward the 2 · only 1 over 50 cm (19.7 in) between them"
  },
  "vedder-jul15": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. 2 total from these 6",
-  "GB": "Brown trout. 30 cm (12 in) or longer. 2 total from these 6",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. 2 total from these 6. until Apr 30, then release",
-  "ST": "Steelhead. a rainbow over 50 cm (20 in). after keeping 2, stop fishing this river today. Steelhead are known to be in this water. 2 total from these 6",
-  "DV": "Dolly Varden/bull trout. 60 cm (24 in) or longer. 2 total from these 6. only 1 between them",
-  "LT": "Lake trout. 60 cm (24 in) or longer. 2 total from these 6. only 1 between them",
-  "RB": "Rainbow trout. 50 cm (20 in) or less. counts toward the 4. until Apr 30, then release"
+  "EB": "Brook trout. 30 cm (11.8 in) or longer. 2 total from these 6",
+  "GB": "Brown trout. 30 cm (11.8 in) or longer. 2 total from these 6",
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. 2 total from these 6. until Apr 30, then release",
+  "ST": "Steelhead. a rainbow over 50 cm (19.7 in). after keeping 2, stop fishing this river today. Steelhead are known to be in this water. 2 total from these 6",
+  "DV": "Dolly Varden/bull trout. 60 cm (23.6 in) or longer. 2 total from these 6. only 1 between them",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. 2 total from these 6. only 1 between them",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 4. until Apr 30, then release"
  },
  "ross-lake-jul15": {
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 2 · only 1",
-  "GB": "Brown trout. 40 cm (16 in) or longer. counts toward the 2 · 1 total from these 3",
-  "CT": "Cutthroat trout. 40 cm (16 in) or longer. counts toward the 2 · 1 total from these 3",
-  "RB": "Rainbow trout. 40 cm (16 in) or longer. counts toward the 2 · 1 total from these 3",
+  "GB": "Brown trout. 40 cm (15.7 in) or longer. counts toward the 1",
+  "CT": "Cutthroat trout. 40 cm (15.7 in) or longer. counts toward the 1",
+  "RB": "Rainbow trout. 40 cm (15.7 in) or longer. counts toward the 1",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. counts toward the 1",
   "EB": "Brook trout. counts toward the 5",
   "DV": "Dolly Varden/bull trout. Release"
  },
  "kitimat-jul15": {
-  "RB/hatchery": "Rainbow trout. hatchery. counts toward the 5",
-  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (20 in). after keeping 2, stop fishing this river today. Steelhead are known to be in this water. counts toward the 5. until Oct 31, then release",
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 5",
-  "LT": "Lake trout. 30 cm (12 in) or longer. counts toward the 5 · only 3",
-  "GB": "Brown trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 3. until Oct 31, then release",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 3. until Oct 31, then release",
-  "RB/wild": "Rainbow trout. wild. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 3. until Oct 31, then release",
+  "EB": "Brook trout. 30 cm (11.8 in) or longer. 1 total from these 5. until Oct 31, then release",
+  "GB": "Brown trout. 30 cm (11.8 in) or longer. 1 total from these 5. until Oct 31, then release",
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. 1 total from these 5. until Oct 31, then release",
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. 1 total from these 5. until Oct 31, then release",
+  "RB/wild": "Rainbow trout. wild. 30–50 cm (11.8–19.7 in). 1 total from these 5. until Oct 31, then release",
+  "RB/hatchery": "Rainbow trout. hatchery. 50 cm (19.7 in) or less. counts toward the 5",
+  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (19.7 in). after keeping 2, stop fishing this river today. Steelhead are known to be in this water. counts toward the 5. until Oct 31, then release",
   "DV": "Dolly Varden/bull trout. Release"
  },
  "kitimat-nov01": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 5",
-  "LT": "Lake trout. 30 cm (12 in) or longer. counts toward the 5 · only 3",
-  "RB": "Rainbow trout. Hatchery only. 50 cm (20 in) or less. counts toward the 5. rule changes Jul 1",
-  "ST": "Steelhead. Release. Steelhead are known to be in this water. until May 14, then closed for steelhead",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 5",
+  "ST": "Steelhead. Release. a rainbow over 50 cm (19.7 in). Steelhead are known to be in this water. until May 14, then closed for steelhead",
   "CT": "Cutthroat trout. Release. until Jun 30",
   "GB": "Brown trout. Release. until Jun 30",
-  "DV": "Dolly Varden/bull trout. Release"
+  "DV": "Dolly Varden/bull trout. Release",
+  "LT": "Lake trout. Release. until Jun 30",
+  "EB": "Brook trout. Release. until Jun 30"
  },
  "humphrys-jul15": {
-  "RB/hatchery": "Rainbow trout. hatchery. counts toward the 5. until Mar 15, then closed to all fishing",
-  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (20 in). after keeping 2, stop fishing this water today. Steelhead are known to be in this water. counts toward the 5",
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 5. until Mar 15, then closed to all fishing",
-  "LT": "Lake trout. 30 cm (12 in) or longer. counts toward the 5 · only 3. until Mar 15, then closed to all fishing",
-  "GB": "Brown trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 3",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 3",
-  "RB/wild": "Rainbow trout. wild. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 3",
+  "EB": "Brook trout. 30 cm (11.8 in) or longer. 1 total from these 5",
+  "GB": "Brown trout. 30 cm (11.8 in) or longer. 1 total from these 5",
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. 1 total from these 5",
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. 1 total from these 5",
+  "RB/wild": "Rainbow trout. wild. 30–50 cm (11.8–19.7 in). 1 total from these 5",
+  "RB/hatchery": "Rainbow trout. hatchery. Kitimat River’s tributaries. 50 cm (19.7 in) or less. counts toward the 5. until Mar 15, then closed to all fishing",
+  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (19.7 in). after keeping 2, stop fishing this water today. Steelhead are known to be in this water. counts toward the 5",
   "DV": "Dolly Varden/bull trout. Release. until Mar 15, then closed to all fishing"
  },
  "humphrys-nov01": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 5",
-  "LT": "Lake trout. 30 cm (12 in) or longer. counts toward the 5 · only 3",
-  "RB": "Rainbow trout. Hatchery only. 50 cm (20 in) or less. counts toward the 5",
-  "ST": "Steelhead. Release. Steelhead are known to be in this water.",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 5",
+  "ST": "Steelhead. Release. a rainbow over 50 cm (19.7 in). Steelhead are known to be in this water.",
   "CT": "Cutthroat trout. Release",
   "GB": "Brown trout. Release",
-  "DV": "Dolly Varden/bull trout. Release"
+  "DV": "Dolly Varden/bull trout. Release",
+  "LT": "Lake trout. Release",
+  "EB": "Brook trout. Release"
  },
  "ruby-jul15": {
   "EB": "Brook trout. counts toward the 4",
   "GB": "Brown trout. counts toward the 4",
-  "CT": "Cutthroat trout. under 40 cm (16 in) if wild. only 2 wild. counts toward the 4",
+  "CT": "Cutthroat trout. under 40 cm (15.7 in) if wild. only 2 wild. counts toward the 4",
   "RB": "Rainbow trout. counts toward the 4",
-  "DV": "Dolly Varden/bull trout. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them"
+  "DV": "Dolly Varden/bull trout. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them"
  },
  "cultus-jul15": {
-  "EB": "Brook trout. counts toward the 4",
-  "GB": "Brown trout. 50 cm (20 in) or less if wild. counts toward the 4",
-  "CT": "Cutthroat trout. 50 cm (20 in) or less if wild. counts toward the 4",
-  "RB": "Rainbow trout. 50 cm (20 in) or less if wild. counts toward the 4",
-  "DV": "Dolly Varden/bull trout. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them",
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 4 · only 1 between them"
+  "EB": "Brook trout. 50 cm (19.7 in) or less if wild. counts toward the 4",
+  "GB": "Brown trout. 50 cm (19.7 in) or less if wild. counts toward the 4",
+  "CT": "Cutthroat trout. 50 cm (19.7 in) or less if wild. counts toward the 4",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less if wild. counts toward the 4",
+  "DV": "Dolly Varden/bull trout. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them",
+  "LT": "Lake trout. Hatchery only. 60 cm (23.6 in) or longer. counts toward the 4 · only 1 between them"
  },
  "bella-coola-mar15": {
-  "EB": "Brook trout. 25 cm (10 in) or longer. counts toward the 1",
-  "GB": "Brown trout. 25 cm (10 in) or longer. counts toward the 1",
-  "DV": "Dolly Varden/bull trout. 25 cm (10 in) or longer. counts toward the 1",
-  "LT": "Lake trout. 25 cm (10 in) or longer. counts toward the 1",
-  "RB": "Rainbow trout. 25–50 cm (10–20 in). counts toward the 1",
-  "CT": "Cutthroat trout. Release. until Mar 31, then 33 cm (13 in) or less",
+  "EB": "Brook trout. 25 cm (9.8 in) or longer. counts toward the 1",
+  "GB": "Brown trout. 25 cm (9.8 in) or longer. counts toward the 1",
+  "DV": "Dolly Varden/bull trout. 25 cm (9.8 in) or longer. counts toward the 1",
+  "LT": "Lake trout. 25 cm (9.8 in) or longer. counts toward the 1",
+  "RB": "Rainbow trout. 25–50 cm (9.8–19.7 in). counts toward the 1",
+  "CT": "Cutthroat trout. Release. until Mar 31",
   "ST": "Steelhead. Closed. Steelhead are known to be in this water."
  },
  "andi-jul15": {
-  "EB": "Brook trout. 30 cm (12 in) or longer. counts toward the 5. until Dec 31, then closed to all fishing",
-  "LT": "Lake trout. 30 cm (12 in) or longer. counts toward the 5 · only 3. until Sep 14, then release",
-  "GB": "Brown trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 4",
-  "CT": "Cutthroat trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 4",
-  "RB": "Rainbow trout. 30 cm (12 in) or longer. counts toward the 5 · 1 total from these 4",
-  "ST": "Steelhead. Hatchery only. 30 cm (12 in) or longer. after keeping 1, stop fishing this water today. Steelhead rules apply here; steelhead may not be present in this water. counts toward the 5 · 1 total from these 4",
+  "EB": "Brook trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "GB": "Brown trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "CT": "Cutthroat trout. 30 cm (11.8 in) or longer. counts toward the 1",
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. counts toward the 1. until Sep 14, then release",
+  "RB": "Rainbow trout. 30–50 cm (11.8–19.7 in). counts toward the 1",
+  "ST": "Steelhead. Hatchery only. a rainbow over 50 cm (19.7 in). after keeping 1, stop fishing this water today. Steelhead are known to be in this water. counts toward the 1",
   "DV": "Dolly Varden/bull trout. Release. until Dec 31, then closed to all fishing"
  },
  "denetiah-jun30": {
-  "DV": "Dolly Varden/bull trout. 30–50 cm (12–20 in). counts toward the 2 · only 1",
+  "DV": "Dolly Varden/bull trout. 30–50 cm (11.8–19.7 in). in your possession: no more than 1 Dolly Varden/bull trout. counts toward the 2 · only 1",
   "EB": "Brook trout. counts toward the 2",
   "GB": "Brown trout. counts toward the 2",
   "CT": "Cutthroat trout. counts toward the 2",
   "RB": "Rainbow trout. counts toward the 2",
-  "LT": "Lake trout. 30 cm (12 in) or longer. in your possession: 1 day’s limit, not 2. counts toward the 2"
+  "LT": "Lake trout. 30 cm (11.8 in) or longer. in your possession: 1 day’s limit, not 2. counts toward the 2"
  },
  "shuswap-jul15": {
   "GB": "Brown trout. counts toward the 5",
   "CT": "Cutthroat trout. counts toward the 5",
-  "EB": "Brook trout. 60 cm (24 in) or longer. counts toward the 5 · 1 total from these 4",
-  "DV": "Dolly Varden/bull trout. 60 cm (24 in) or longer. counts toward the 5 · 1 total from these 4",
-  "LT": "Lake trout. 60 cm (24 in) or longer. counts toward the 5 · 1 total from these 4. until Oct 14, then release",
-  "RB": "Rainbow trout. 50 cm (20 in) or longer. counts toward the 5 · 1 total from these 4"
+  "EB": "Brook trout. 60 cm (23.6 in) or longer. counts toward the 5 · 1 total from these 4",
+  "DV": "Dolly Varden/bull trout. 60 cm (23.6 in) or longer. counts toward the 5 · 1 total from these 4",
+  "LT": "Lake trout. 60 cm (23.6 in) or longer. counts toward the 5 · 1 total from these 4. until Oct 14, then release",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or longer. counts toward the 5 · 1 total from these 4"
  },
  "bruer-jul15": {
   "GB": "Brown trout. counts toward the 4",
   "CT": "Cutthroat trout. counts toward the 4",
   "LT": "Lake trout. counts toward the 4",
   "EB": "Brook trout. counts toward the 20",
-  "RB": "Rainbow trout. Release",
+  "RB": "Rainbow trout. Kettle River’s tributaries. Release",
   "DV": "Dolly Varden/bull trout. Release"
  },
  "mat-jul15": {
-  "EB": "Brook trout. 2 total from these 4. until Oct 31, then release",
-  "GB": "Brown trout. 2 total from these 4. until Oct 31, then release",
-  "LT": "Lake trout. 2 total from these 4. until Oct 31, then release",
-  "CT": "Cutthroat trout. only 1 over 50 cm (20 in). 2 total from these 4. until Oct 31, then release",
-  "DV": "Dolly Varden/bull trout. counts toward the 5 · only 2",
-  "RB": "Rainbow trout. counts toward the 5. until Oct 31, then release"
+  "DV": "Dolly Varden/bull trout. 2 total from these 5",
+  "EB": "Brook trout. 2 total from these 5. until Oct 31, then release",
+  "GB": "Brown trout. 2 total from these 5. until Oct 31, then release",
+  "LT": "Lake trout. 2 total from these 5. until Oct 31, then release",
+  "CT": "Cutthroat trout. only 1 over 50 cm (19.7 in). 2 total from these 5. until Oct 31, then release",
+  "RB": "Rainbow trout. Duncan River’s tributaries. counts toward the 5. until Oct 31, then release"
  },
  "burnt-jan15": {
   "RB": "Rainbow trout. Release",
@@ -453,8 +453,8 @@
  "nahwitti-jul15": {
   "GB": "Brown trout. counts toward the 2",
   "CT": "Cutthroat trout. counts toward the 2",
-  "RB": "Rainbow trout. 50 cm (20 in) or less. counts toward the 2",
-  "ST": "Steelhead. a rainbow over 50 cm (20 in). Steelhead are known to be in this water. counts toward the 2",
+  "RB": "Rainbow trout. 50 cm (19.7 in) or less. counts toward the 2",
+  "ST": "Steelhead. a rainbow over 50 cm (19.7 in). after keeping 2, stop fishing this water today. Steelhead are known to be in this water. counts toward the 2",
   "DV": "Dolly Varden/bull trout. Release",
   "LT": "Lake trout. Release",
   "EB": "Brook trout. Release"

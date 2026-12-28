@@ -38,13 +38,16 @@ const MOMENT_SPLITS: Readonly<Record<string, number>> = {
 // re-cuts taps.json (the live cut: neither gone; the 0.10.0 cut: both), as harness.parity's test 7 holds them
 // (T1333, the 0.12.0 re-cut) 1 more gone: x27p2_1010 (the West Road's mouth lies along the Region 5 / 7A line and takes
 // both regions' rules, T1399 / RULINGS Z17): 115 tapped + 17 gone + 2 tidal = 134
+// (T1493, the 1.1.0 re-cut, r-fe932c00c8d0) 1 more gone: x16p0_1010 (Strathcona Dam stands where Upper Campbell Lake ends,
+// so no river lies between them, T1800): 114 tapped + 18 gone + 2 tidal = 134
 const CUT_0100_GONE = ["x16p1_1010", "x16p2_1010"];
 const gone0100 = CUT_0100_GONE.filter((s) => s in T.gone).length;
 const gone0120 = "x27p2_1010" in T.gone;
+const gone110 = "x16p0_1010" in T.gone;
 it("the oracle: the tapped golden states (+ gone, 2 tidal = 134), 4 Feb 29 cases, at the golden this port targets", () => {
   expect([0, CUT_0100_GONE.length], "a partial set of the 0.10.0 cut's gone states").toContain(gone0100);
   expect([ids.length, Object.keys(T.gone).length, Object.keys(T.tidal).length, T.leap.length, T.meta.generator, T.meta.version, T.meta.year])
-    .toEqual([...(gone0120 ? [115, 17] : gone0100 ? [116, 16] : [118, 14]), 2, 4, "app/tools/regs-recut/taps.py", "v38", 2026]);
+    .toEqual([...(gone110 ? [114, 18] : gone0120 ? [115, 17] : gone0100 ? [116, 16] : [118, 14]), 2, 4, "app/tools/regs-recut/taps.py", "v38", 2026]);
   for (const [id, s] of Object.entries(MOMENT_SPLITS)) expect([id, T.states[id]!.s, T.states[id]!.moments !== null]).toEqual([id, s, true]);
 });
 

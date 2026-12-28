@@ -264,6 +264,20 @@ def test_the_index_goes_up_last_and_is_never_kept_by_a_browser(tmp_path, script,
         assert log.read_text().startswith("-m pipeline.bathymetry.chart_files --check --out SET")
 
 
+def test_a_depth_read_off_a_chart_says_that_charts_survey_year():
+    """`lake_surveys.json` (T1648) says some depths as the lake's chart prints them; the app shows that year beside the chart's own (T1910)."""
+    cur = under_test.curated()
+    charts = L.load(cur.bathymetry.charts)["charts"]
+    said = {(r["name"], k): (v[1], charts[r["chart"]]["year"]) for r in json.loads(Path(cur.bathymetry.lake_surveys).read_text(encoding="utf-8"))["lakes"]
+            for k, v in (r.get("say") or {}).items() if v and k in ("max_depth", "mean_depth") and charts.get(r.get("chart"), {}).get("year")}
+    assert len(said) > 50
+    assert {w: y for w, y in said.items() if y[0] != y[1]} == {}
+    # a shallow share worked out from another survey's areas says that survey's year, and its row says whose it is
+    rows = json.loads(Path(cur.bathymetry.lake_surveys).read_text(encoding="utf-8"))["lakes"]
+    other = {r["name"]: r["why"] for r in rows if (v := (r.get("say") or {}).get("shoal")) and (y := charts.get(r.get("chart"), {}).get("year")) and v[1] != y}
+    assert sorted(other) == ["Beatrice Lake", "Cleland Lake", "Telfer Lake"] and all("The areas are the survey's of" in w for w in other.values())
+
+
 def test_staging_uploads_nothing_when_the_set_is_not_whole(tmp_path):
     for rel in ("deploy/staging/charts.sh", "deploy/lib/charts.sh"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)

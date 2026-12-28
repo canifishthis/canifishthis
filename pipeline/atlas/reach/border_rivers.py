@@ -1,7 +1,8 @@
 """THE CURATED LIST OF RIVERS WHOSE OUT-OF-PROVINCE FEEDERS ARE THEIR TRIBUTARIES (T1240, RULINGS T22;
 `data/curated/waters/border_tributary_calls.json`). `graph.tributaries.border_mouths` links a stream FWA draws only to
-the border to its parent only when the parent lies at or below one of these rivers' FWA codes. One entry today (the
-Similkameen, the owner's pick of 2026-11-28); every other river waits for T1279."""
+the border to its parent only when the parent lies at or below one of these rivers' FWA codes. Two entries today: the
+Similkameen (the owner's pick of 2026-11-28) and the Flathead (his yes of 2026-12-23); every other river waits for its
+own yes (T1279)."""
 from __future__ import annotations
 
 import functools

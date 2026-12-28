@@ -3,7 +3,7 @@
  * (sheets.ts) are built on it, so the level words live once (WORDS.LEVEL_TAG_*). Words only: the rank is the store's.
  */
 import type { RuleView } from "./inputs";
-import { WORDS } from "./words";
+import { LOCAL_WORDS, WORDS } from "./words";
 
 /** page v36 levelTag over the part's view (`r.rank`, and the region the pipeline parsed from the rule's entry id,
  * `prov.region`: `z7a:` → "7a" → "Region 7A rule", T109). The app never reads an entry id itself: the region is shipped
@@ -21,6 +21,7 @@ export function levelTag(r: RuleView): string {
 
 /** A rule sheet's sub (openRule's `levelTag · entry_name`, then sheetHtml's "Region 2 rule · Region 2" → "Region 2"). */
 export function ruleSub(r: RuleView): string {
+  if (r.facts?.cited?.place === "federal_law") return LOCAL_WORDS.PLACE.federal_law.LEVEL;   // (T1947) of all B.C., no park's and no region's
   const name = r.export.prov?.entry_name;
   return `${levelTag(r)}${name ? WORDS.DOT + name : ""}`.replace(/^(.+?) rule · \1$/, "$1");
 }

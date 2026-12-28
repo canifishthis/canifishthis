@@ -242,9 +242,9 @@ def test_an_ambiguous_cut_is_tested_only_at_the_candidate_the_reach_used():
     g, reg = _ambiguous()
     b, d = B.build_reach(ENTRY, {"rule_id": "main.r1", "verbatim": "No Fishing",
                                  "extents": [PICK_LOWER]}, reg, g, owned=OWNED)
-    assert set(b.sections) == {"M:1000", "M:3000", "X:0", "Y:0", "Y:500"}
+    assert set(b.sections) == {"M:1000", "M:3000", "Y:0", "Y:500"}
     conf = [x.payload for x in d if x.kind == "confluence_cut"]
-    assert [(p["water"], p["with_cut"], p["kept_out"]) for p in conf] == [("X Creek", True, 0)]
+    assert [(p["water"], p["with_cut"], p["kept_out"]) for p in conf] == [("X Creek", False, 1)]
     rows = B.confluence_excludes(ENTRY, {"rule_id": "r", "verbatim": "", "extents": [PICK_LOWER]},
                                  reg, g, ["gnis:1"], owned=OWNED)
     assert [(r["split"], r["water"], r["m"]) for r in rows] == [("x", "X Creek", 1000)]

@@ -444,8 +444,8 @@ def t_guided(B: Book, D: Data) -> dict:
     return _term("guided", "Guided / non-guided angler",
                  "Guided means you fish with a licensed angling guide. Some rules differ for "
                  "non-residents depending on it: Classified Waters Licences are sold per day "
-                 "(guided anglers give the guide's number), and some rivers close on set days to "
-                 "non-guided non-resident aliens.",
+                 "(guided anglers give the guide's number), and on some rivers people from outside "
+                 "Canada may not fish on set days without a licensed guide.",
                  D.pages("zp:classified_waters_licence"),
                  "GUIDED Non-Resident or Non-Resident Alien: per day, date- and water-specific; a "
                  "valid angling guide number must be entered; max 8 consecutive days",

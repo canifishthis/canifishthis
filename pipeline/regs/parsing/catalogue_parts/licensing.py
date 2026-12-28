@@ -271,6 +271,28 @@ _CONDITIONAL_WAIVER = re.compile(r"\bunless\b")
 _UNIT_SAID = re.compile(r"([a-z][a-z .']*?) classified licence required for non-resident")
 
 
+class LawWords(_Terse):
+    """THE LAW'S OWN WORDS FOR A DESIGNATION THE BOOK DOES NOT PRINT, or prints on less water (owner 2026-12-24,
+    q-words-80 and -81; T1876, RULINGS Li5b): one item of B.C. Reg. 125/90, Schedule A (`LAW_URL`), which lists each
+    classified water as "includes unspecified tributaries unless indicated by an * before the name"."""
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+    #: The item's number in Schedule A, column 1.
+    item: int = Field(..., ge=1)
+    #: The item's row, copied: its water, and its periods as the table prints them ("Oct. 1 Dec. 31").
+    verbatim: str = Field(..., min_length=1)
+    #: What of this designation is the law's and not the row's: its `tributaries` (the Thompson's), or the whole `water`
+    #: (McKinley Creek, whose row prints no class).
+    adds: Literal["tributaries", "water"]
+
+
+#: A period of a Schedule A row, "June 1 Oct. 31": two columns, printed with no dash.
+_LAW_PERIOD = re.compile(r"\b([A-Z][a-z]{2,}\.? \d{1,2}) ([A-Z][a-z]{2,}\.? \d{1,2})\b")
+
+
+#: The law's page (B.C. Laws, King's Printer): the Angling and Scientific Collection Regulation, Schedule A.
+LAW_URL = "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90"
+
+
 class Designation(_Terse):
     """A FACT ABOUT A WATER: while the date is in `when` and a section is bound, that section is a
     Classified Water of class `classified`, in licence unit `unit`.
@@ -315,6 +337,8 @@ class Designation(_Terse):
     steelhead_stamp_during: Optional[StampPeriod] = None
     steelhead_stamp_waived: Optional[Quote] = None
     suspended_while: List[Suspension] = Field(default_factory=list)
+    #: (T1876) the law's words, where the class or its reach is the law's and not the row's.
+    law: Optional[LawWords] = None
     verbatim: str = Field(..., min_length=1)
     review_reason: str = ""
 
@@ -359,7 +383,17 @@ class Designation(_Terse):
                           + [s.verbatim for s in self.suspended_while])
         if "until reopened" in squash(quoted) and not self.suspended_while:
             e.append("'until reopened' is a suspension — name the closure in suspended_while")
-        for err in (_dates_are_printed(self.when, self.verbatim, "when"),
+        by_law = self.law is not None and self.law.adds == "water"
+        if self.law is not None and self.law.adds == "tributaries" and self.includes_tributaries is not True:
+            e.append("law adds the tributaries, but includes_tributaries is not true")
+        if by_law and squash(self.verbatim) not in squash(self.law.verbatim):
+            e.append("the row prints no class: verbatim must be the law's own words (law.verbatim)")
+        if by_law and (during or waived or self.suspended_while):
+            e.append("a designation that is the law's alone quotes no stamp or closure of the row")
+        if by_law and not (self.when and self.when.dates):
+            e.append("the law prints a period for every classified water: give its dates")
+        for err in (_dates_are_printed(self.when, _LAW_PERIOD.sub(r"\1-\2", self.law.verbatim) if by_law
+                                       else self.verbatim, "when"),
                     _dates_are_printed(during.when if during else None,
                                        during.verbatim if during else "",
                                        "steelhead_stamp_during.when")):
@@ -807,6 +841,8 @@ LicensingRecord = Annotated[
 
 def licensing_verbatims(rec) -> List[str]:
     """Every quote a record carries — each must be a contiguous run of the entry's passage."""
+    if isinstance(rec, Designation) and rec.law is not None and rec.law.adds == "water":
+        return []                      # the law's words, held to `law.verbatim` by the record itself, not the row's
     out = [rec.verbatim]
     if isinstance(rec, Designation):
         out += [x.verbatim for x in (rec.steelhead_stamp_during, rec.steelhead_stamp_waived) if x]

@@ -34,6 +34,7 @@ import pytest
 
 from pipeline.deliver import calendar as CAL
 from pipeline.deliver import status_index as SI
+from pipeline.regs import local_closures as LC
 from pipeline.tests import under_test
 from pipeline.tests.conftest import need, BUNDLE_HINT
 
@@ -308,9 +309,11 @@ def test_an_absent_section_is_truly_base(built):
         if sid not in built.sections:
             absent_sets.setdefault(set_id, sid)
     assert absent_sets
+    # (T1723) a town's docks and beaches leave the water open, so such a row alone gives the water no rule of its own
+    places = {k for k, e in LC.load(under_test.curated().regulations.local_closures).items() if LC.is_places(e)}
     for set_id, sid in absent_sets.items():
         # no water-table row is bound (SQL alone, not the builder's predicate)
-        assert all(e.startswith("z") for e in rows_of.get(set_id, ())), (set_id, sid)
+        assert all(e.startswith("z") or e in places for e in rows_of.get(set_id, ())), (set_id, sid)
         for m in range(1, 13):
             for d in (1, 15):
                 assert SI.status_by_reader(sid, (m, d), BUNDLE) == SI.BASE, (sid, m, d)

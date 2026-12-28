@@ -131,7 +131,9 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
         const kind = ruledName(g, i, n);
         kinds[kind ?? "ends"] = (kinds[kind ?? "ends"] ?? 0) + 1;
         // a water of several entries: each by its own two ends, unless a ruling's facts name it otherwise
-        if (kind === null && x !== spanName(g.ends, p.itemName, p)) bad.push(`${it.id} ${x}: not its ends`);
+        // (T1759) with the closed area that lies inside it: "Davie River confluence → Source, except Nimpkish River Eco Reserve"
+        const ends = spanName(g.ends, p.itemName, p), around = p.place!.around ?? [];
+        if (kind === null && x !== (around.length ? PLACE_WORDS.except(ends, around.map((a) => g.areas![a]!.short)) : ends)) bad.push(`${it.id} ${x}: not its ends`);
       });
       const dup = n.filter((x, i) => n.indexOf(x) !== i && g.parts[i]!.lo !== null);
       if (dup.length) bad.push(`${it.id} two entries named ${dup[0]}`);

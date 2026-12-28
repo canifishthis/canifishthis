@@ -106,6 +106,27 @@ def test_each_extra_packs_every_row_and_decodes_back_to_it():
     assert P.unclim3(shipped) == B.clim_f16(f32)
 
 
+def test_a_tall_levels_rest_brings_back_its_millimetres():
+    """(T2021) Kootenay Lake stands at 531 m, where a float16 holds half metres only: bands + rest is the level to 1 mm. A low level, and
+    any flow, ships no rest."""
+    level = [(4, (531.182, 531.571, 531.798, 531.862, 531.904)), (5, (531.2, 531.6, 531.8, 531.9, 532.31))]
+    low = [(4, (1.182, 1.571, 1.798, 1.862, 1.904))]
+    pack = lambda recs: b"".join(bytes([p]) + struct.pack("<5f", *v) for p, v in recs)  # noqa: E731
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE gauge_clim (station TEXT NOT NULL, parameter TEXT NOT NULL, bands BLOB NOT NULL)")
+    con.executemany("INSERT INTO gauge_clim VALUES (?, ?, ?)",
+                    [("tall", "level", pack(level)), ("tall", "discharge", pack(level)), ("low", "level", pack(low))])
+    B._climate_extra(con)
+    assert [r[1] for r in con.execute("PRAGMA table_info(gauge_clim)")] == C.FILES["climate"]["tables"]["gauge_clim"]
+    got = {(s, p): (b, r) for s, p, b, r in con.execute("SELECT station, parameter, bands, rest FROM gauge_clim")}
+    assert (got["tall", "discharge"][1], got["low", "level"][1]) == (None, None)
+    read = lambda b: [(b[i], struct.unpack_from("<5e", b, i + 1)) for i in range(0, len(b), 11)]  # noqa: E731
+    bands, rest = (read(P.unclim3(b)) for b in got["tall", "level"])
+    assert bands[0][1][2:] == (532.0, 532.0, 532.0)          # what 1.0.0 shows: middle, high and very high the same
+    for (p, want), (p1, a), (p2, r) in zip(level, bands, rest):
+        assert p == p1 == p2 and a and all(abs(x + y - w) < 0.001 for x, y, w in zip(a, r, want))
+
+
 def test_the_contract_names_the_packed_formats_and_their_layout():
     assert (C.FILES["near"]["format"], C.FILES["down"]["format"], C.FILES["climate"]["format"]) == \
         (P.NEAR_FORMAT, P.DOWN_FORMAT, P.CLIMATE_FORMAT) == ("near/2", "down/2", "climate/2")
@@ -162,7 +183,7 @@ def test_t975_a_release_writes_only_the_packed_formats():
     m = json.loads((rel / "manifest.json").read_text())
     assert {n: m["files"][n]["format"] for n in want} == want
     tables = {"near": ("place_water", ["place_id", "b"]), "down": ("section_down", ["block", "b"]),
-              "climate": ("gauge_clim", ["station", "parameter", "bands"])}
+              "climate": ("gauge_clim", ["station", "parameter", "bands", "rest"])}
     with tempfile.TemporaryDirectory() as tmp:
         for name, (table, cols) in tables.items():
             db = Path(tmp) / f"{name}.sqlite"
@@ -308,11 +329,40 @@ def test_t973_cw_through_is_optional_and_carries_each_section_one_note(tmp_path)
         (1, "Morice River", "II", '{"dates":[{"from_day":1,"from_month":9,"to_day":31,"to_month":10}]}',
          '[["gnis:2","Gosnell Creek"]]')]
     assert {t: [r[1] for r in got.execute(f"PRAGMA table_info({t})")] for t in ("cw_note", "cw_year", "section_cw")} == {
-        t: cols for t, cols in C.FILES["cw-through"]["tables"].items() if t != "meta"}
+        t: cols for t, cols in C.FILES["cw-through"]["tables"].items() if t.startswith(("cw_", "section_cw"))}
     bare = tmp_path / "bare.sqlite"
     sqlite3.connect(bare).close()
     with pytest.raises(ValueError, match="designation_carried"):
         B.copy_file(tmp_path / "cw2.sqlite", {"b": bare}, [], {"format": "cw-through/1"}, extra=B.cw_through)
+
+
+def test_t1876_the_release_says_which_sections_the_law_classifies(tmp_path):
+    """`law_note` / `section_law`: each by-law section with its unit's name and the silent rows passed, one note per
+    (unit, waters). With nothing carried the "may need" tables are there and empty, so an installed app reads none."""
+    from pipeline.deliver.bundle.build import SCHEMA
+    from pipeline.deliver.release import build as B
+    from pipeline.deliver.release import contract as C
+    bundle = tmp_path / "bundle.sqlite"
+    db = sqlite3.connect(bundle)
+    db.executescript(SCHEMA.read_text())
+    db.executemany("INSERT INTO designation (entry_id, designation_id, classified, unit, unit_name, placement, label, "
+                   "parts, verbatim, record) VALUES (?, 'd', 'II', ?, ?, 'sections', '', '{}', '', '{}')",
+                   [("r6:stellako@6-4", "stellako_river", "Stellako River"), ("r7:stellako@7-12", "stellako_river",
+                    "Stellako River"), ("r3:thompson@3-13", "thompson_river", "Thompson River")])
+    endako = '[["gnis:1","Endako River"]]'
+    db.executemany("INSERT INTO designation_by_law VALUES (?, ?, 'd', ?)",
+                   [(5, "r6:stellako@6-4", endako), (7, "r7:stellako@7-12", endako), (9, "r3:thompson@3-13", "[]")])
+    db.commit()
+    db.close()
+    got = sqlite3.connect(B.copy_file(tmp_path / "cw.sqlite", {"b": bundle}, [], {"format": "cw-through/1"},
+                                      extra=lambda con: (B.cw_through(con, year_of=None, bundle=bundle), B.by_law(con))))
+    assert got.execute("SELECT * FROM section_law ORDER BY sid").fetchall() == [(5, 0), (7, 0), (9, 1)]
+    assert got.execute("SELECT * FROM law_note ORDER BY lx").fetchall() == [
+        (0, "Stellako River", endako), (1, "Thompson River", "[]")]
+    want = C.FILES["cw-through"]["tables"]
+    assert {t: [r[1] for r in got.execute(f"PRAGMA table_info({t})")] for t in want} == want
+    assert C.ADDITIVE_TABLES["cw-through"] == {"law_note", "section_law"}
+    assert [got.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("section_cw", "cw_note", "cw_year")] == [0] * 3
 
 
 def test_t973_review_carried_sections_share_a_year_only_under_one_full_licence_key(tmp_path):

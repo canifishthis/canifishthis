@@ -147,9 +147,9 @@ ALL_YEAR = "all year"
 
 def alien_line(parts: dict, when: Optional[dict]) -> str:
     """T789 G8: an alien closure's own line — the catalogue's composer (`labels.compose`, the rule label's) over the
-    rule's parts, its `when` saying "all year" where the rule has no dates (none unread): "Angling closed to non-guided
-    non-resident aliens, on Saturdays and Sundays, all year", "… aliens, all year — between Lakelse Lake and power
-    line crossing"; a dated one as its label ("…, Sep 1-Oct 31, on Saturdays and Sundays")."""
+    rule's parts, its `when` saying "all year" where the rule has no dates (none unread): "People from outside Canada
+    may not fish here on Saturdays and Sundays, all year, without a licensed guide" (T1885), "… here all year without a
+    licensed guide — between Lakelse Lake and power line crossing"; a dated one as its label."""
     from pipeline.regs.parsing.catalogue_parts.labels import compose
     w = when or {}
     p = dict(parts)
@@ -160,8 +160,8 @@ def alien_line(parts: dict, when: Optional[dict]) -> str:
 
 def alien_says(line: str, of: Optional[str]) -> str:
     """The whole sentence a part says: its own line, or (a closure it holds by the tributary walk) its water's —
-    "Lakelse River and its tributaries: Angling closed to non-guided non-resident aliens, all year — between Lakelse
-    Lake and power line crossing"."""
+    "Lakelse River and its tributaries: People from outside Canada may not fish here all year without a licensed guide —
+    between Lakelse Lake and power line crossing"."""
     return line if of is None else ALIEN_OF_TRIBS.format(water=of, line=line)
 
 

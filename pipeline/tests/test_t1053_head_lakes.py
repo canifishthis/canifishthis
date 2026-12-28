@@ -139,11 +139,17 @@ def test_mutation_the_policy_switch_restores_the_stop(eagle, monkeypatch):
     ({"extents": [{"op": "whole", "item_id": "gnis:9405"}, {"op": "whole", "item_id": "gnis:1"}]}, True),
     ({"extents": [{"op": "downstream_of", "splits": ["x"]}]}, False),        # a stretch ending at the lake
     ({"extents": [{"op": "whole"}, {"op": "between", "splits": ["a", "b"]}]}, False),
+    # (T1665) "upstream of X" runs to the river's top, as a whole water does; beside a bounded stretch it does not climb
+    ({"extents": [{"op": "upstream_of", "splits": ["x"]}]}, True),
+    ({"extents": [{"op": "whole"}, {"op": "upstream_of", "splits": ["x"]}]}, True),
+    ({"extents": [{"op": "upstream_of", "splits": ["x"]}, {"op": "between", "splits": ["a", "b"]}]}, False),
     ({"extents": []}, False),
     # a DFO place: since T1177 one tributary logic (DFO prints no meaning of its own for "tributaries")
     ({"extents": [{"op": "whole"}], reach_build.JOINING_WATER_STAYS_OUT_KEY: True}, True),
+    # (T1665) but not a DFO stretch: "... upstream to the Great Central Lake Dam" is stored as `upstream_of`
+    ({"extents": [{"op": "upstream_of", "splits": ["x"]}], reach_build.JOINING_WATER_STAYS_OUT_KEY: True}, False),
 ])
-def test_only_a_rule_on_its_whole_water_climbs(rule, climbs):
+def test_only_a_rule_that_runs_to_its_waters_top_climbs(rule, climbs):
     assert reach_build.climbs_head_lakes(rule) is climbs
 
 
@@ -152,6 +158,48 @@ def test_a_dfo_place_climbs_only_with_one_logic(monkeypatch):
     rule = {"extents": [{"op": "whole"}], reach_build.JOINING_WATER_STAYS_OUT_KEY: True}
     monkeypatch.setattr(reach_build, "ONE_TRIBUTARY_LOGIC_FOR_DFO_PLACES", False)
     assert reach_build.climbs_head_lakes(rule) is False
+
+
+# ------------------------------------------------------------------ the Classified Waters licence climbs too (T1752, P2)
+
+def _licence_of(eagle, *more):
+    """What Eagle Creek's Class II record (its row covers tributaries) is placed on, by `build_reaches`, with any more
+    rows given."""
+    from pipeline.common.models.registry import RegistryItem
+    reg = {"gnis:1": RegistryItem(id="gnis:1", name="Eagle Creek", kind="stream", section_ids=("e_low", "e_top")),
+           "gnis:2": RegistryItem(id="gnis:2", name="Dick Creek", kind="stream", section_ids=("dick_creek",)),
+           "wbk:1": RegistryItem(id="wbk:1", name="Dick Lake", kind="lake", section_ids=("lake:dick",))}
+    row = {"entry_id": "r9:eagle_creek@9-1", "matched": ["gnis:1"], "includes_tributaries": True, "rules": [],
+           "extents": [{"op": "whole"}], "licensing": [_class_two("eagle_creek")]}
+    got = reach_build.build_reaches([row, *more], reg, eagle, steelhead_barriers=())
+    return {p.record_id: set(p.sections) | set(p.via_tributary) for p in got.licensing}
+
+
+def _class_two(rid):
+    return {"kind": "designation", "id": rid, "classified": "II", "unit": rid, "unit_name": rid,
+            "verbatim": "Class II water", "extents": [{"op": "whole"}]}
+
+
+ABOVE_THE_LAKE = {"dick_creek", "dick_up", "upper"}
+
+
+def test_a_licence_climbs_its_waters_head_lake(eagle):
+    """P2 (owner 2026-11-26): "this should follow the same rules as other tributary climbs"; asked again with the size,
+    2026-12-22: "Only the licence". The Stellako's Class II reaches the streams above Francois Lake, never the lake."""
+    assert _licence_of(eagle) == {"eagle_creek": {"e_low", "e_top", "low_trib"} | ABOVE_THE_LAKE}
+
+
+def test_a_classified_water_above_the_lake_keeps_its_own_licence(eagle):
+    """ "...and gets overridden by upstream cw titles the same way too": Dick Creek's own unit takes it and its creek."""
+    dick = {"entry_id": "r9:dick_creek@9-1", "matched": ["gnis:2"], "includes_tributaries": True, "rules": [],
+            "extents": [{"op": "whole"}], "licensing": [_class_two("dick_creek")]}
+    assert _licence_of(eagle, dick) == {"eagle_creek": {"e_low", "e_top", "low_trib", "upper"},
+                                        "dick_creek": {"dick_creek", "dick_up"}}
+
+
+def test_mutation_without_the_switch_the_licence_stops_below_the_lake(eagle, monkeypatch):
+    monkeypatch.setattr(reach_build, "LICENSING_CLIMBS_HEAD_LAKES", False)
+    assert _licence_of(eagle) == {"eagle_creek": {"e_low", "e_top", "low_trib"}}
 
 
 # ------------------------------------------------------------------ a walk covers a pond only as a piece of its stream

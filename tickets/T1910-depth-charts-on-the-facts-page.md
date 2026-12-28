@@ -21,6 +21,10 @@ files `depth-charts/`). Offline by region is T1911; where each chart lies on the
 - A lake cut into parts (Babine, Shannon) shows the whole lake's charts on every part. 45 lakes in charts.json are not waters in the app, so
   their charts are made but nothing opens them.
 - A lake with a chart but no depth lines in the app gets a Facts map too (its outline and the chart).
+- "Chart dated" is the year the lake was surveyed, as in the menu; it was the year the sheet was drawn (Heffley: 1950 and 1979 on one page). The data build puts it right.
+  The shallow share and the depths read off a chart in `lake_surveys.json` say the survey's year too. A chart that prints none (Kitwanga, Rainbow, Diana) gives none; Rainbow's two depths
+  keep 1972, the year of the survey table.
+- Diana Lake (00302001) is drawn in feet as its chart prints: its vector file says metres, and it was drawn 3.3 times too deep (`placings.UNITS_RULED`).
 
 ## Files
 `pipeline/bathymetry/chart_files.py` makes them from `data/curated/bathymetry/charts.json` and the chart PDFs, outside git:

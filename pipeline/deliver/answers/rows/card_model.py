@@ -99,8 +99,10 @@ def species_at(P: "Part") -> List[str]:
     return s
 
 
-def build_model(P: "Part") -> dict:
-    """The page's `buildModel`: the fish asked about, one answer per fish and origin, the rows."""
+def build_model(P: "Part", gates: bool = True) -> dict:
+    """The page's `buildModel`: the fish asked about, one answer per fish and origin, the rows. `gates` False: without the
+    rows of the open subjects (protected species), for a reader of the totals alone (`assemble.totals_groups`): those
+    rows have no total, and their verdicts are asked apart from the Part's own (`section.open_states`)."""
     from pipeline.regs.parsing.catalogue import BOOK_FAMILIES, PROTECTED_FISH
     steel_named = any("ST" in (r.f.get("species") or []) for r in P.cands)
     spp = [S for S in species_at(P)
@@ -210,7 +212,7 @@ def build_model(P: "Part") -> dict:
     rows.sort(key=lambda r: (-len(r["members"]), r["pool"].rank))
     # closures and releases of an OPEN SUBJECT (protected species): a row of their own
     opens = []
-    for r in P.open_gates():
+    for r in P.open_gates() if gates else ():
         sp = r.f.get("species") or []
         pr = all(c in PROTECTED_FISH for c in sp)
         shut = closure_grade(r.f) is not None           # the one closure predicate

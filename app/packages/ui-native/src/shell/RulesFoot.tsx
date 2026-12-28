@@ -23,7 +23,7 @@ import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
-import { LandKeyGroup } from "./LandKey";
+import { AgeClosedKeyRow, LandKeyGroup } from "./LandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 
@@ -112,6 +112,8 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
                       : [statusRows.filter((s) => s.key !== "no_access"), [...statusRows.filter((s) => s.key === "no_access"), ...gearRows, off]];
   // then the map's other marks: the region boundary (both modes draw it) and the obstacles while on
   const lines = <>
+    {/* (T2008) only where the release says which lakes: the map draws no stripes for another. Not in Salmon, whose map has none */}
+    {!salmon && col.mapStatus?.index.age && <AgeClosedKeyRow palette={palette} />}
     <LegendCount palette={palette} colour={region.colour} line boundary={region.dash} entryId="legend-region" tight label={MAP_KEY.region} />
     {obstacles}
     <LandKeyGroup palette={palette} theme={theme} />

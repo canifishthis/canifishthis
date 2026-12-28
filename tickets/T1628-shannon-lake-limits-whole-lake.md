@@ -1,10 +1,10 @@
 # T1628 — Shannon Lake: the lake row's bass 8 and perch 20 hold on the netted-off part too
 
-Status: OPEN — the owner picked it on 2026-12-17 (T1627 Q5); a lane makes the link change and proves it.
+Status: IN PROGRESS — built 2026-12-28, waits for the data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1628 | Shannon Lake: the lake row's bass 8 and perch 20 hold on the netted-off part too | OPEN | — | an Opus lane: the link change below, a rebuild beside live, the answers diff, a PR (W69 second review: it changes an angler answer) |
+| T1628 | Shannon Lake: the lake row's bass 8 and perch 20 hold on the netted-off part too | IN PROGRESS | fix(T1628) | waits for the atlas and data build, the answers diff |
 
 Release: this release
 Affects: data
@@ -39,3 +39,8 @@ Back the file up first (A2) and diff to show only these lines moved; write throu
 ## Acceptance
 The two answers above ship in the regulation correctness release; `node app/tools/check-tickets.mjs` passes.
 Depends: none.
+
+## Built (2026-12-28)
+- The link holds both pieces. The entry's own `matched` too: the reach build reads that list, not the link, so the link alone changed
+  nothing. Its `display_name` was "Shannon Lake — proper", which is wrong on the netted-off part: it is the book's "Shannon Lake" now.
+- Test: `test_t1628_shannon_lake.py`, by the water ids (a lake part has no anchor). The rebuild and the answers diff are the Mac's.

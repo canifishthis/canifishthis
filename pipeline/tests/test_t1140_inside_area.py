@@ -1117,6 +1117,29 @@ def test_a_part_that_needs_its_distance_and_has_none_stops_the_build():
     assert untold_side_parts(Water(one.id, side_facts(one.id, one.w, {}), one.doc)) == []
 
 
+def test_two_side_parts_in_two_areas_need_no_distance_and_two_in_one_do():
+    # the Okanagan River Oxbows in the 1.1.0 build: one part in Vaseux-Bighorn, one at Hayne's Lease, no channel measured
+    from pipeline.deliver.answers.display.builders import side_facts, untold_side_parts
+    from pipeline.deliver.answers.display.part import runs_label
+    W = _water([MAIN] + [[_run("source", "mouth", None, None, branch=True)]] * 2)
+    P_, Q = ("P PARK", "inside", True), ("Q PARK", "at", True)
+
+    def stops(one, two):
+        cr = {(W.id, "inside", i): a for i, a in ((1, one), (2, two)) if a}
+        F = Water(W.id, side_facts(W.id, W.w, cr), W.doc)
+        return len(untold_side_parts(F)), [runs_label(F.doc, p) for p in F.w["parts"][1:]]
+    n, labels = stops(P_, Q)
+    assert n == 0 and labels == ["Side channel inside P Park", "Side channel at Q Park"]
+    assert stops(P_, P_)[0] == 2
+    assert stops(None, None)[0] == 2
+    assert stops(P_, ("P PARK", "at", True))[0] == 2        # one area, two words for it: not told apart
+    assert stops(P_, None)[0] == 1                          # the one with no area still needs its distance
+    # one of its two channels measured: the label says that one's distance, so the other is still a stop
+    W = _water([MAIN, [_run("source", "mouth", None, None, branch=True), _run("source", "mouth", 9.0, 9.0, branch=True)],
+                [_run("source", "mouth", None, None, branch=True)]])
+    assert stops(P_, Q)[0] == 1
+
+
 def _produce(monkeypatch, parts_runs, crossings, iid="gnis:777"):
     """`produce_parts` over one water, its bundle, verdicts and licences stubbed: the facts and the log."""
     from types import SimpleNamespace as N

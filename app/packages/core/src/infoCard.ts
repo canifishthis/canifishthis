@@ -20,7 +20,7 @@ import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
-import { reachTile, reachWords } from "./infoReach";
+import { kmFromMouth, reachTile, reachWords } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
 import type { SheetKey } from "./regs/sheetKey";
 import type { SheetVM } from "./regs/model";
@@ -52,7 +52,8 @@ export interface InfoTiles {
 export interface InfoWater {
   readonly kind: string | null;
   readonly areaHa: number | null;
-  readonly facts: WaterFactsOf | null;
+  /** `outsideKm` (T1869): the river's km below the B.C. border, when its mouth is outside B.C. */
+  readonly facts: (WaterFactsOf & { readonly outsideKm?: number }) | null;
 }
 
 /** The water's own noun for the card's words: "lake"; a stream's from its size word ("creek", "river"), else "stream". */
@@ -85,7 +86,7 @@ const best = (a: AccessRow["launch_type"], b: AccessRow["launch_type"]): AccessR
 interface AccessTiles { readonly tiles: InfoTile[]; readonly caption: string | null; readonly dock: boolean | "osm";
                         readonly marina: boolean | "osm" }
 
-function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readonly AccessPointsRow[]): AccessTiles {
+function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readonly AccessPointsRow[], near: string | null): AccessTiles {
   const T = W.tiles;
   const tiles: InfoTile[] = [];
   const subjects: string[] = [];
@@ -113,8 +114,9 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     subjects.push(T.accessSubjects.camping);
     rec = true;
     parks ||= a?.park_camping === true;
-  } else if (a?.park_camping) {
-    tiles.push(tile("camping", T.camping, T.parkCampground, null));
+  } else if (a && a.park_camping !== null) {
+    // (T1939) false is an answer here: a park with camping is near, and the water is not in it
+    tiles.push(tile("camping", T.camping, a.park_camping ? T.parkCampground : T.parkCampgroundNear(near), null));
     subjects.push(T.accessSubjects.camping);
     parks = true;
   }
@@ -150,12 +152,14 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): I
   return out;
 }
 
-function streamTiles(s: StreamRow | null, units: Units): InfoTile[] {
+function streamTiles(s: StreamRow | null, units: Units, outside: boolean): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
   // (T1458) a river's length in km, or in miles under Imperial
-  const len = !s?.length ? null : units === "imperial" ? T.lengthKm(kmFigure(s.length, units), kmMark(units))
-    : T.lengthKm(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length)));
+  // (T1869) the length is the part in B.C.: a river whose mouth is outside says so
+  const long = outside ? T.lengthInBc : T.lengthKm;
+  const len = !s?.length ? null : units === "imperial" ? long(kmFigure(s.length, units), kmMark(units))
+    : long(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length)));
   if (s?.size_word) out.push(tile("big", T.big, s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1), len));
   else if (len) out.push(tile("big", T.big, len, null));
   if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
@@ -163,7 +167,7 @@ function streamTiles(s: StreamRow | null, units: Units): InfoTile[] {
     const warm = s.aug_temp_warmest !== null ? Math.round(s.aug_temp_mouth + s.aug_temp_warmest) : mouth;
     // (T1458) °F under Imperial: the mouth's and the warmest part's
     const said = (c: number) => (units === "imperial" ? waterTempText(c, units) : `${c} °C`);
-    out.push(tile("august", T.august, said(mouth), join([T.atMouth, warm > mouth && T.warmest(said(warm))]), true));
+    out.push(tile("august", T.august, said(mouth), join([outside ? T.atBorder : T.atMouth, warm > mouth && T.warmest(said(warm))]), true));
   }
   return out;
 }
@@ -179,16 +183,16 @@ export function infoTiles(w: InfoWater, units: Units = DEFAULT_UNITS): InfoTiles
   const unit: DepthUnit = depthUnitOf(units);
   const f = w.facts;
   if (!f && !(w.kind === "lake" && w.areaHa)) return null;
-  const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? []);
+  const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? [], f?.park_near?.name ?? null);
   const captions: string[] = [];
   let tiles: InfoTile[];
   if (w.kind === "lake") {
     tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit), ...acc.tiles];
   } else if (w.kind === "stream") {
     const noun = infoNoun(w.kind, f?.stream ?? null);
-    const reach = reachTile(f?.reach ?? null, noun);
-    tiles = [...streamTiles(f?.stream ?? null, units), ...(reach ? [reach] : []), ...acc.tiles];
-    const rw = reach ? reachWords(f?.reach ?? null, noun) : null;
+    const reach = reachTile(f?.reach ?? null, noun, f?.outsideKm);
+    tiles = [...streamTiles(f?.stream ?? null, units, f?.outsideKm !== undefined), ...(reach ? [reach] : []), ...acc.tiles];
+    const rw = reach ? reachWords(f?.reach ?? null, noun, f?.outsideKm) : null;
     if (rw) captions.push(rw.dam ?? rw.note);
   } else {
     return null;
@@ -335,7 +339,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       rows.push(row("shoreline", M.shoreline, `${km} ${mark}`));
       sum.push(S.shoreline(km, mark));
     }
-    const acc = accessTiles(f.access, f.access_osm, f.access_points);
+    const acc = accessTiles(f.access, f.access_osm, f.access_points, f.park_near?.name ?? null);
     if (acc.dock) {
       rows.push(row("dock", M.dock, acc.dock === "osm" ? `${M.yes} ${W.osmMark}` : M.yes, null, null, acc.dock === "osm"));
       sum.push(S.dock);
@@ -359,10 +363,11 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       const mouth = s.mouth_elev;
       const source = s.source_rise !== null ? s.mouth_elev + s.source_rise : null;
       // (T1687) both units, as a lake's height
-      rows.push(row("elevation", M.elevation, M.atMouth(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
+      const at = f.outsideKm !== undefined ? M.atBorder : M.atMouth;   // (T1931) the data's lowest point is the border there
+      rows.push(row("elevation", M.elevation, at(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
       if (source !== null) sum.push(S.rise(height(mouth, units), height(source, units)));
     }
-    for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(r.km))));
+    for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(kmFromMouth(r.km, f.outsideKm)))));
     if (f.rapids.length) sum.push(S.rapids(f.rapids.length));
   } else {
     return null;

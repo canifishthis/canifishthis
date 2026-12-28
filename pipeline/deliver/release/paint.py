@@ -12,7 +12,8 @@
                  section's own gauge, which leads the answer — owner 2026-10-22; panel.py "a water's own gauge"),
                  lake (0/1: its route to the section crosses a lake — T296, `panels.through_lake_panels`)
       basins     count; then per row in (basin_id, station) order: basin_id (u16 length + UTF-8), station index,
-                 area_km2 present (0/1) + its float64 (8 bytes: the column holds float32 values rounded to 16 digits, which only a
+                 area_km2 present (0 no; else 1 | regulated << 1 | round(inside_km2 × 10) << 2, T1857: an app before it
+                 asks only "is it 0?", so the format stays paint/6) + its float64 (8 bytes: the column holds float32 values rounded to 16 digits, which only a
                  double reproduces), discharge_years, level_years
     the ACCESS half (T54) — the bundle's `section_access` for tier `no_access` only (`PAINT_TIERS`), the one fact the
     map colours by (the fourth colour) and the Regulations tab's banner names:
@@ -122,14 +123,17 @@ def encode(status_index: bytes, bundle: sqlite3.Connection) -> bytes:
         for v in (o, six[st], {"up": 0, "down": 1}[role], _milli(area), dy, ly, int(reg), int(same or 0),
                   int(lead or 0), int(lake or 0)):
             _uv(out, v)
-    bm = bundle.execute("SELECT basin_id, station, area_km2, discharge_years, level_years FROM basin_member "
+    if not bundle.execute("SELECT 1 FROM pragma_table_info('basin_member') WHERE name = 'inside_km2'").fetchone():
+        raise ValueError("paint: the bundle's basin_member has no `inside_km2` — it predates T1857; rebuild it: "
+                         "python -m pipeline.deliver bundle")
+    bm = bundle.execute("SELECT basin_id, station, area_km2, discharge_years, level_years, regulated, inside_km2 FROM basin_member "
                         "ORDER BY basin_id, station").fetchall()
     _uv(out, len(bm))
-    for bid, st, area, dy, ly in bm:
+    for bid, st, area, dy, ly, reg, inside in bm:
         b = bid.encode("utf-8")
         out += struct.pack("<H", len(b)) + b
         _uv(out, six[st])
-        _uv(out, 0 if area is None else 1)
+        _uv(out, 0 if area is None else 1 | int(reg) << 1 | round(inside * 10) << 2)
         if area is not None:
             out += struct.pack("<d", area)
         _uv(out, dy)
@@ -333,7 +337,7 @@ def decode(b: bytes) -> Dict[str, object]:
         si, has = r.uv(), r.uv()
         area = struct.unpack("<d", r.raw(8))[0] if has else None
         dy = r.uv()
-        basin_member.append((bid, stations[si], area, dy, r.uv()))
+        basin_member.append((bid, stations[si], area, dy, r.uv(), has >> 1 & 1, (has >> 2) / 10))
     access = _read_access(r)
     mostly, prev = [], 0
     for _ in range(r.uv()):
