@@ -38,3 +38,8 @@ The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done 
   With RELEASE_DIR at r-b533cb47afd5 those three files pass, 274 of 274. All 94 must be green in step 7 (re-cut: app/tools/regs-recut/sync.mjs).
 - `test-full.sh` (strict, --with-data) was run by mistake and stopped at chunk 41 of 121: about 290 red with the old bundle, not all traced. They are step 7's to clear.
 - NEXT, once on power: step 5 from its first line (check main again, the two clim lines, then the build line). Nothing of step 5 has run.
+
+## Build tries, 12-28 (local time)
+- Power came 01:50. Try 1 (6badebac7) stopped 02:07 at the area-cut gate: Great Blue Heron, Peach Creek (Chilliwack). Two `whole` rows, reviewed, to be confirmed by the owner before production (08f67013f).
+- Try 2 (02:14, 08f67013f): map, parity, clim, facts ok. Reach stopped 02:38: 5 Morice side channel pieces straddle the Lamprey Creek cut.
+- Cause: T1686 atlas-5 (8ac157cda) `_nearest_exit` by the junction's point, also for a river's own side channels: 360213358 lost its join to the main river at 57,623 m. Proof: scratch `morice/probe.py`, `probe2.py` (trial fix: same watershed code keeps the old distance). Not fixed: waits for the owner's yes and a review.
