@@ -6,12 +6,6 @@ The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done 
 - **Backup on GitHub: branch `claude/project-thread-g7wpiy` = aa3ed4623**, no pull request. Not under the name data/1-1-0: this thread may push only to its own branch.
 - **The three faults are gone.** On the old chat's scratch copy: verdicts, answers (2,211 keys), card check (0 problems in 5,793 trout tables) and store all pass.
   "Kept 1 at a lake?": the same 11 sentences, on the same number of places, as before the fix; none gone, none new.
-- **Release step: stops at the access tags check, as it must on the old map.** "909 parts carry the reserve tag, the T1647 estimate is 1200". 909 is what the old
-  shapes shipped (check.py says so); the copy has the old map without the federal reserves. The guard was not skipped or changed.
-  So NOT TRIED on real data: everything after that check, the `core` size too (limit 1,650,000). The mini release does go through the whole release step.
-- To get that far the copy got what only a new build writes: `basin_member.inside_km2` (a stand-in, = area_km2), `regulated`, `cut_place.n`, `other_name` by its own
-  code (265 rows, 258 waters on the old map; expected 272 and 264), an empty `designation_by_law`. Made again in scratch by their own commands: depth lines (498 sheets, 8 min),
-  water facts (2.5 min). `water-parks` 3,386 bytes (limit 10,000).
 - Step 5's check against main (14d7d95a5): prints nothing, so main needs no merge now. NOT done yet: step 4 of the build steps.
 - GitHub code scanning: C/C++ taken off on Dawson's word (12-27), the other languages kept, read back.
 - NEXT: Dawson's yes for the build, then mac-build-steps.md from step 4.
@@ -53,3 +47,10 @@ The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done 
 - 12-28 morning: build 4 stopped only at deliver's own gates. HELD for Dawson (asked in the thread 05:1x): (a) four side channel names in `part.REVIEWED_INSIDE` + test_t1199; (b) cw-through size 132,740 B against 120,000 (`SIZE_GATES`). (c) test_water_facts_species allows 5 % undated, the build has 8.3 % (T1939).
 - data/1-1-0 = a8c04103c: four release-step fixes, classified pins, border fix (T1869/T1858), 14 test expectations; all reviewed OK. Everything else measured on a scratch trial copy, never promoted.
 - Next after his yes: apply (a)(b), review, `rtk proxy scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next` (no --atlas), goldens re-cut, trout-refresh, app suites, then steps 9-12. The trial's in-season resolve reds clear with the release's `follows` stage.
+
+## 2026-12-28, after 09:00 MST
+- Pushed `data/1-1-0` (46f749f6a) to claude/project-thread-g7wpiy: base rules check (2f6774c1a) and the last five test files, both reviewed.
+- The owner said "Yes" (15:33Z) to the two short creeks near Chilliwack being No Fishing all the way.
+- Every red test of the trial copy is explained. Still waiting: four side channel names, cw-through size limit, 5 % year limit.
+- test_phase3_rulings (7) and test_northrop_side_channel (3) pass on the trial; the slow tests have run (no data fault; the unnamed stream sweep needs its re-cut after the release).
+- Next: answers, then the real release step (no --atlas), goldens, app tests, data PR.
