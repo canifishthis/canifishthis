@@ -1,7 +1,7 @@
 {
  "bundle": {
-  "reach_digest": "0b236b379aede94f",
-  "rule_ids_sha256": "ba590a7c41f88045",
+  "reach_digest": "e25fd3906c904d8a",
+  "rule_ids_sha256": "33a42f00ef546d37",
   "section_handles": "42e856ad36449ff8"
  },
  "by_reason": {
@@ -131,5 +131,5 @@
   "r4:st_mary_river@4-20::st_mary_river.r3": 1
  },
  "unnamed_streams": 1175836,
- "walking_rules": 482
+ "walking_rules": 483
 }
