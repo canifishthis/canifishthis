@@ -128,7 +128,7 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   if (got && got.fetchedAt !== null && !got.kept && series) {
     // a day on or after the day the feed was written is not over in its record (S1's rule): never freeze a morning
     if (date >= localDate(got.fetchedAt)) return { kind: "pending" };
-    if (day.v !== null) return ranked(day.v, date.slice(0, 4) === series.from.slice(0, 4) ? "feed" : "hydat");
+    if (day.v !== null) return ranked(day.v, day.fed ? "feed" : "hydat");
   }
   if (!ports.hydat || (ports.online && !ports.online())) return { kind: "offline" };
   let h: HydatDay;

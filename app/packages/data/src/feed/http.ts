@@ -305,6 +305,8 @@ export interface StationFile {
    * day is absent (the chart breaks its line there); one older than ECCC's 30-day archive stays missing.
    */
   daily?: [string, number | null, number | null][];
+  /** (T2111) Last year's daily means that the archive (`priorYears`) does not have yet, as `daily`; absent when it has them all. */
+  lastYear?: [string, number | null, number | null][];
   /** `{parameter: {year: [366 daily values]}}` from the same HYDAT release as the envelope. */
   priorYears?: Record<string, Record<string, (number | null)[]>> | null;
 }
@@ -330,7 +332,7 @@ export interface Observations {
   at: readonly string[];
   discharge: readonly (number | null)[];
   level: readonly (number | null)[];
-  /** This calendar year's daily means: `[day, level, discharge]`, oldest first. */
+  /** This calendar year's daily means, after last year's that the archive lacks (T2111): `[day, level, discharge]`, oldest first. */
   daily: readonly [string, number | null, number | null][];
   /**
    * Every run, with BOTH quantities still in each.
@@ -874,7 +876,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         at: rows.map((r) => r[0]),
         level: rows.map((r) => r[1]),
         discharge: rows.map((r) => r[2]),
-        daily: f?.daily ?? [],
+        daily: [...(f?.lastYear ?? []), ...(f?.daily ?? [])],
         forecasts: f?.forecasts ?? {},
         priorYears: f?.priorYears ?? {},
         change: f?.change ?? null, ...(f?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),

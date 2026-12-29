@@ -403,7 +403,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Back in the app, a tap on the words closes the box. Also with the largest text, and with TalkBack or VoiceOver: both parts can be reached.
 68. T2110, at the release pass, on a phone: Fraser River near Prince George (a part whose estimate uses gauge 08KA004), Conditions, open "Sources and notes".
     Over each reason stands a name, such as "Fraser River at Hansard", and no code. The title of the gauge's box is a name too.
-69. T2120, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
+69. T2111. BEFORE December 31, evening: deploy the feeds worker to staging (`deploy/staging/feeds.sh`; it runs the new tests, which play New Year). Then
+    `curl -s https://data-staging.canifishthis.ca/feeds/live/08MH001.json | jq '[(.daily|length), .daily[0][0], .lastYear]'`: about 365 days from
+    2026-01-01, and null (the new list starts only in January). Check it once more after the next scheduled run; `/status` has no failed gauge job.
+    On January 1 after the first reading, staging and production: `jq '[.daily[0][0], (.lastYear|length), .lastYear[0][0], .lastYear[-1][0]]'` gives
+    2026-12-01, about 334, 2026-01-01, 2026-11-30. From February 1: about 365, to 2026-12-31. 07FD001 has no level there before 2026-08-05.
+    The line in the app, before January: after `scripts/dev-build.sh`, on the local feed (never staging), make this year's days last year's:
+    `cd data/generated/gauges/feeds && cp 08MH001.json /tmp/ && jq -c '.lastYear = [.daily[] | .[0] |= sub("^2026"; "2025") | .[2] |= (if . then . * 1.5 else . end)] | del(.priorYears[]?["2025"])' /tmp/08MH001.json > 08MH001.json`
+    Open that gauge in the local app, Year, flow: the 2025 line is there, half as high again as this year's. Then `cp /tmp/08MH001.json .` puts it back.
+70. T2112, at the release pass, on an Android phone or emulator and an iPhone or simulator: More > Offline maps > Depth charts by region, save region 4: it
+    reaches the end and is saved. Save region 2, close the app half way, open it and go on: it ends. Airplane mode: a chart of a lake there opens.
+71. T2120, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
        Bull River cuts change kind, which the reach run reads from the atlas), then `reach`, then `deliver`; the tiles should not change.
     a. The binding diff against the live reach run. Only these may move: `serpentine_river` gains Fleetwood Creek and two unnamed creeks (blue
        lines 356161149, 356287600, 356261871) and no ditch; `kootenay_lake_tributaries.r1` loses the East Branch (`gnis:39068`) and what
