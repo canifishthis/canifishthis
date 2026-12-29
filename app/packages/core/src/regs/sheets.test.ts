@@ -126,6 +126,41 @@ describe("rule: (page v36 openRule in the prototype's sheet)", () => {
   });
 });
 
+describe("(T1105) rule: a closure this water's own row replaces (Frosst Creek, Sweltzer River's No Fishing all year)", () => {
+  const REASONS = ["lifted", "own_row", "nearer_row", "ladder"], STATES = ["lifted", "displaced", "displaced", "displaced"];
+  const LINE = "This rule does not apply here. Frosst Creek’s own rule replaces it.";
+  type V = [number[], number[], number[], number[], [number, number[]][], [number, number, number][]];
+  const none: V = [[], [], [], [], [], []], lost = (reason: number): V => [[], [], [], [], [], [[90, reason, 91]]];
+  const holds: V = [[90], [], [], [], [], []];
+  const top = (common: V, rows: [string, V, V, V][], o: { via?: "reach" | "trib"; fields?: object; frames?: null } = {}) => {
+    const c = ctx();
+    const shut = new Map([[90, { facts: null, export: { ...RULE_ROWS[529]![0], entry_id: "r2:sweltzer_river", rule_id: "sweltzer_river.r1",
+      label: "No fishing", verbatim: "No Fishing", fields: { take: 0, may_target: false, ...o.fields } } as ExportRule }]]);
+    const inp = { ...c.inp, rules: ruleIndex(shut, new Map([[90, o.via ?? "trib"]]), BOOK),
+      statics: { ...c.inp.statics, ladderReasons: REASONS, ladderReasonState: STATES },
+      frames: o.frames === null ? null : { ...c.inp.frames, ladder: { common, rows } } } as unknown as RegsInputs;
+    const vm = sheetOf({ ...c, inp, page: { ...c.page, header: { ...c.page.header, name: "Frosst Creek" } } }, "rule:r2:sweltzer_river::sweltzer_river.r1");
+    return lines(vm).lines[0];
+  };
+  const every = (v: V): [string, V, V, V][] => [["RB", v, v, v], ["CT", v, v, v]];
+  it("says so first, under the title, in the owner's words", () => {
+    expect(top(lost(1), every(none))).toBe(LINE);
+    expect(top(none, every(lost(1)))).toBe(LINE);
+  });
+  // MUTATION: `some` for `every` in replacedByOwnRow -> the first line is said where the closure still closes for one fish
+  it("not where it still holds for one fish, or one origin of a fish", () => {
+    expect(top(none, [["RB", lost(1), lost(1), lost(1)], ["CT", holds, holds, holds]])).not.toBe(LINE);
+    expect(top(none, [["RB", lost(1), lost(1), holds]])).not.toBe(LINE);
+  });
+  it("not for another reason, a rule of this water's own row, a limit that is no closure, a frame without the rule, or no frame", () => {
+    for (const r of [0, 2, 3]) expect(top(lost(r), every(none)), REASONS[r]).not.toBe(LINE);
+    expect(top(lost(1), every(none), { via: "reach" })).not.toBe(LINE);
+    expect(top(lost(1), every(none), { fields: { take: 2, may_target: true } })).not.toBe(LINE);
+    expect(top(none, every(none))).not.toBe(LINE);
+    expect(top(lost(1), every(none), { frames: null })).not.toBe(LINE);
+  });
+});
+
 describe("pos: (prototype sheetHtml pos branch, rows 25 own examples)", () => {
   it("6. own examples (golden vedder_1010 pos): para, para, example head, list, fold, source", () => {
     const vm = sheetOf(ctx(), "pos:pos")!;

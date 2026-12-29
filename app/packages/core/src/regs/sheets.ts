@@ -20,6 +20,7 @@ import { plain, squash, text, type Line, type Run } from "./line";
 import type { FlowStepVM, GroupVM, SheetBlock, SheetCtx, SheetVM } from "./model";
 import { parseSheetKey, type SheetKey } from "./sheetKey";
 import { WORDS } from "./words";
+import { ladderAt } from "./ladder";
 import { ruleSub } from "./level";
 import { clean, lc } from "./names";
 import { rowTitle } from "./grouphead";
@@ -33,11 +34,24 @@ import { tableCovers } from "./others";
 
 const para = (s: string, tone?: "small" | "note" | "mono"): SheetBlock => (tone ? { k: "para", text: [text(s)], tone } : { k: "para", text: [text(s)] });
 
-/** sheetHtml rule branch over openRule: applies paragraphs, the exact words, the plain sentence, notes, the technical fold,
+/**
+ * (T1105) Whether an inherited closure gives way here to this water's own row, for every fish it speaks about: the pipeline's
+ * verdict (ladder step 3c, reason `own_row`), read off the day's frame. A closure carries that reason for nothing else, and
+ * on every day of the year alike. False without a frame, and where it still holds for one fish.
+ */
+function replacedByOwnRow(inp: RegsInputs, r: RuleView): boolean {
+  if (r.via !== "trib" || r.f.take !== 0 || r.f.may_target !== false || !inp.frames) return false;
+  const L = ladderAt(inp.frames.ladder, inp.statics.ladderReasons as readonly string[], inp.statics.ladderReasonState as readonly string[]);
+  const said = [...(L?.values() ?? [])].flatMap((o) => [o.none, o.hatchery, o.wild]).flatMap((m) => m.get(r.rix) ?? []);
+  return said.length > 0 && said.every((v) => v.state === "displaced" && v.reason === "own_row");
+}
+
+/** (T1105: first, where it holds, that this water's own rule replaces it.) sheetHtml rule branch over openRule: applies paragraphs, the exact words, the plain sentence, notes, the technical fold,
  *  the book pages. */
-function ruleSheet(key: SheetKey, r: RuleView): SheetVM {
+function ruleSheet(key: SheetKey, r: RuleView, ctx: SheetCtx): SheetVM {
   const f = r.facts;
   const blocks: SheetBlock[] = [
+    ...(replacedByOwnRow(ctx.inp, r) ? [para(WORDS.SHEET_REPLACED(ctx.page.header.name))] : []),
     ...[f?.applies, f?.applies_trib].filter((a): a is string => !!a).map((a) => para(a)),
     { k: "head", text: WORDS.SHEET_EXACT },
     { k: "quote", text: clean(r.export.verbatim) },
@@ -208,7 +222,7 @@ function hatchSheet(key: SheetKey, inp: RegsInputs): SheetVM {
 /** The sheet a key opens on this page; null when the key does not apply here (or its kind is not built yet). Never throws. */
 export function sheetOf(ctx: SheetCtx, key: SheetKey): SheetVM | null {
   if (!parseSheetKey(key)) return null;
-  if (key.startsWith("rule:")) { const r = ctx.inp.rules.byKey?.(key.slice(5)) ?? null; return r ? ruleSheet(key, r) : null; }
+  if (key.startsWith("rule:")) { const r = ctx.inp.rules.byKey?.(key.slice(5)) ?? null; return r ? ruleSheet(key, r, ctx) : null; }
   if (key.startsWith("gl:")) return glossSheet(key, ctx.inp, key.slice(3).split(","));
   if (key === "pos:pos") return possessionSheet(key, ctx);
   if (key === "hatch") return hatchSheet(key, ctx.inp);

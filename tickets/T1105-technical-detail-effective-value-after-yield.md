@@ -1,13 +1,13 @@
 # T1105 — Sources "Technical detail" should show the effective value when an inherited closure yields to a nearer row
 
-Status: OPEN — the owner picked the words and the timing 2026-12-03 (## Owner); left (Claude): build way A with the next data release.
+Status: IN PROGRESS — the top line is built, app only, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1105 | Sources "Technical detail" should show the effective value when an inherited closure yields to a nearer row | OPEN — words picked 2026-12-03; with the next data release | | left (Claude): build way A (a per-part bundle field) and the top line, with the next data release |
+| T1105 | Sources "Technical detail" should show the effective value when an inherited closure yields to a nearer row | IN PROGRESS | — | a look on a phone; the nearer-row case and the "own row" line below |
 
-Release: future
-Affects: data, both apps
+Release: next release
+Affects: both apps
 
 Source: 0.9.1 chat 2026-11-24 ~23:55, a proposal left unbuilt by T1053 (draft PR #166): with the head-lake walk and
 the "own row wins" rule (`read.ladder.ALL_YEAR_INHERITED_CLOSURE_YIELDS`), an inherited all-year "No Fishing" can
@@ -67,3 +67,15 @@ sheet says "This water's own row … Sweltzer River" while it is opened on Fross
   sheet, under its title: "This rule does not apply here. Frosst Creek's own rule replaces it." (2026-12-03)
 - [x] 2026-12-03 — When to build it (only a bundle field reaches every way in) → "With next data release (Recommended)":
   the bundle field and the sheet line, shipped with the next data release and app build (2026-12-03)
+
+## Built (2026-12-29), without a new bundle field
+- The sheet does not need a row: every way in builds it from the page's inputs (`SheetCtx`), which hold the day's ladder frame of this part.
+  That frame already says, per fish, that step 3c took the closure out (`lost`, reason `own_row`). A closure carries that reason for nothing
+  else, and the yield is the same every day. So `sheets.ts` `replacedByOwnRow` reads it, and no data build or release size is spent.
+- Said only for an inherited closure lost to this water's own row for every fish the frame names. Seen on staging's data: Frosst Creek says it
+  first, under the title; Sweltzer River's own page does not.
+- Not said for a nearer river's row (Comox Creek): his words name the water's OWN rule, and the answer there is the same.
+
+## His to say
+- The same sheet still says "This water's own row … Sweltzer River" while it is opened on Frosst Creek. It is the rule's stored line; changing it
+  needs his words.

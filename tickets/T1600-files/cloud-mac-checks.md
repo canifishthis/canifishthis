@@ -138,6 +138,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
   More, Notifications: the lake is in "Stocked lake alerts" with On and Delete. A real notice needs a new stocking in the file: on the test channel,
   add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts
   with that stocking in it, also when that page was already open.
+- T1105 (after 1.1.0). On a phone, Frosst Creek (Cultus Lake), Jul 15: Sources, then Sweltzer River's "No fishing". Its first line says "This rule
+  does not apply here. Frosst Creek's own rule replaces it." Sweltzer River's own page does not say it.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
