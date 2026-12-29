@@ -2689,7 +2689,8 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
                        + "), then rerun: only the tags are left")
     tags.update(want)
     r["tags"] = tags
-    r["ship_commit"], r["app_version"] = ship, version
+    # (T2130) a release sent AGAIN from a newer commit (its data came back) keeps the commit its data tag names: no tag is ever moved
+    r["ship_commit"], r["app_version"] = tags.get(data_tag) or ship, version
     # (T1641) the rc tag THIS run pushed, if any: only a pushed v*-rc.* starts staging-deploy.yml
     r["rc_pushed"] = next((t for t in send if t != data_tag), None) or r.get("rc_pushed")   # a rerun keeps it
     if data_only:
@@ -2732,6 +2733,10 @@ def stage_staging(ctx: Ctx) -> str:
            **({"SITE_CHECK_SKIP": f"release --site-after-tag: {ctx.site_after_tag}"}
               if ctx.site_after_tag is not None else {}),
            "SMOKE": "0"}                   # (T537) the smoke runs on its own below, so a smoke failure reruns only it
+    # (T2130) of an earlier time on staging: gone BEFORE the upload, so one that fails half way is never read as done, and the smoke runs again
+    for k in ("uploaded_at", "staged_at", "smoked_at", "smoke_deferred", "rc_pushed"):
+        r.pop(k, None)
+    save_ledger(ctx.led)
     with timed(ctx, "upload"):               # (T1161) inside the staging stage: the upload, then the smoke
         rc = run_cmd(upload_cmd(rid), env=env)
     if rc == RC_WORKFLOW_NOT_STARTED:
@@ -2754,8 +2759,7 @@ def stage_staging(ctx: Ctx) -> str:
                    "— the build, checks and promote are done and are skipped")
     r["uploaded_at"] = now()                 # the upload stamped the manifest; the fingerprint ignores the stamps
     r["uploaded_commit"] = git_head()        # (T995 review) what the upload shipped: the tags name this commit
-    for k in ("staged_at", "smoked_at", "replaced_by"):   # (T2130) of an earlier time there: it is back, and its smoke is still to run
-        r.pop(k, None)
+    r.pop("replaced_by", None)               # (T2130) it is back on staging
     for old in handed_for_prod(ctx.led, rid):
         ctx.led["releases"][old]["replaced_by"] = rid
     save_ledger(ctx.led)

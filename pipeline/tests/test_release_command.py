@@ -758,6 +758,16 @@ def test_a_release_replaced_on_staging_is_sent_again(world, capsys, monkeypatch)
     led["releases"][NEW]["replaced_by"] = "r-other0000000"
     R.LEDGER.write_text(json.dumps(led))
     world["staging_serves"] = "r-other0000000"
+    world["fail"] = {"upload"}                                           # after the pointer moved: staging serves it, half done
+    assert _staging() == 1
+    world["staging_serves"] = NEW
+    rec = json.loads(R.LEDGER.read_text())["releases"][NEW]
+    assert not {"uploaded_at", "staged_at", "smoked_at"} & set(rec)
+    world["staging_serves"] = "r-other0000000"
+    led = json.loads(R.LEDGER.read_text())
+    led["releases"][NEW]["uploaded_at"] = led["releases"][NEW]["staged_at"] = "2026-12-01T00:00:00Z"
+    R.LEDGER.write_text(json.dumps(led))
+    capsys.readouterr()
     world["fail"] = {"smoke"}
     before = len(_names(world))
     assert _staging() == 1
@@ -775,6 +785,27 @@ def test_a_release_replaced_on_staging_is_sent_again(world, capsys, monkeypatch)
     monkeypatch.setattr(R, "staging_release", unreadable)
     assert _staging() == 1
     assert "could not be read (offline)" in capsys.readouterr().err
+
+
+def test_a_release_sent_again_from_a_newer_commit_can_still_go_to_production(world):
+    """(T2130) A, then B, then B's change taken back: A again at a new HEAD. Its data tag never moves, so A keeps the commit it names;
+    named by the new HEAD, `--prod` refused it for ever."""
+    assert _staging() == 0
+    first = json.loads(R.LEDGER.read_text())["releases"][NEW]
+    world["staging_serves"], world["head"] = "r-other0000000", "def456"
+    upload = R.run_cmd
+
+    def lands(cmd, **kw):
+        world["staging_serves"] = NEW if "upload.sh" in " ".join(map(str, cmd)) else world["staging_serves"]
+        return upload(cmd, **kw)
+    R.run_cmd = lands
+    try:
+        assert _staging() == 0
+    finally:
+        R.run_cmd = upload
+    rec = json.loads(R.LEDGER.read_text())["releases"][NEW]
+    assert rec["uploaded_commit"] == "def456" and rec["ship_commit"] == first["ship_commit"] == "abc123"
+    assert not [p for p in R.tag_problems(NEW, rec) if p.startswith("data/")]
 
 
 def test_a_rerun_after_the_promote_keeps_the_first_runs_min_app(world, capsys):
