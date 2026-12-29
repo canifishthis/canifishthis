@@ -1,10 +1,15 @@
 // T2083 (bug hunt on rc.2). (1) A DFO page that opens but cannot be used was marked as read, so the app's "last checked" warning never
 // came: `used` is the time of the last page whose rows ARE the region's answers. (2) One new or reworded row held a whole small region:
-// both limits now also need more than a few places, a close match counts as known, and a page that looks rebuilt or empty still holds.
+// one or two added or reworded rows are read while every place we have is still on the page; a page that lost a place, that changes
+// several, that looks rebuilt or is empty holds as before.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runDfo } from "../src/dfo";
+import { byFingerprint, loadEntryFile, reconcile } from "../src/dfo/entries";
+import { extract, fingerprint } from "../src/dfo/locations";
+import { parseRegion } from "../src/dfo/parse";
+import { untangle } from "../src/dfo/untangle";
 import { dfoAnswersChanged } from "../src/push";
 import { MemStore, privStore } from "./dfo.scenario";
 
@@ -22,6 +27,19 @@ const withRows = (html: string, n: number) => {
 const cutTo = (html: string, n: number) => {
   const a = html.indexOf("<tr", html.indexOf("</tr>")), b = html.lastIndexOf("</tr>") + "</tr>".length;
   return html.slice(0, a) + WATERS.slice(0, n).map(row).join("") + html.slice(b);
+};
+/** the page without every row of `waters` (a water's first cell spans its rows) */
+const without = (html: string, ...waters: string[]) => {
+  let left = 0, dropped = 0;
+  const out = html.replace(/<tr\b[\s\S]*?<\/tr>/g, (tr) => {
+    if (!left && waters.some((w) => new RegExp(`^<tr[^>]*>\\s*<td[^>]*>${w}\\s*</td>`).test(tr))) {
+      left = Number(/^<tr[^>]*>\s*<td[^>]*rowspan="(\d+)"/.exec(tr)?.[1] ?? 1);
+      dropped++;
+    }
+    return left ? (left--, "") : tr;
+  });
+  expect(dropped).toBe(waters.length);
+  return out;
 };
 type Region = { checked: string; used: string | null; asof: string | null; held: string | null; stale: boolean };
 function feedOf(slug: string) {
@@ -90,6 +108,37 @@ describe("(T2083) one or two new rows hold no region", () => {
       const now = await run("2026-10-29T14:15:00Z", html);
       expect(now.r.held).toEqual(expect.any(String));
       expect(now.got.index.locs).toEqual(was.got.index.locs);
+    }
+  });
+
+  it.each([["5b", ["Long Lake", "Wannock River"], "9 -> 7"], ["3", ["South Thompson River", "Thompson River"], "6 -> 4"], ["8", ["Mabel Lake"], "3 -> 2"]] as const)(
+    "region %s without %j (a page cut short or misread) is held: their closures stay", async (slug, waters, moved) => {
+      const { run } = feedOf(slug);
+      const was = await run("2026-10-28T14:15:00Z", page(slug));
+      const now = await run("2026-10-29T14:15:00Z", without(page(slug), ...waters));
+      expect(now.r).toMatchObject({ held: expect.stringContaining(`location count moved ${moved}`), used: "2026-10-28T14:15:00Z" });
+      expect(now.got.index.locs).toEqual(was.got.index.locs);
+    });
+
+  it("a place gone while one or two new rows stand in its stead is held too: the count alone does not show it", async () => {
+    for (const n of [1, 2]) {
+      const { run } = feedOf("8");
+      const was = await run("2026-10-28T14:15:00Z", page("8"));
+      const now = await run("2026-10-29T14:15:00Z", withRows(without(page("8"), "Shuswap River"), n));
+      expect(now.r.held).toEqual(expect.any(String));
+      expect(now.got.index.locs).toEqual(was.got.index.locs);
+    }
+  });
+
+  const shorter = (t: string) => { const w = t.split(" "); return w.slice(0, Math.max(4, Math.floor(w.length * 0.6))).join(" "); };
+  it.each(["1", "2", "3", "5b", "6", "8"])("region %s with many places reworded (shortened, or words put in front) is held, close matches or not", async (slug) => {
+    const ef = loadEntryFile(slug, await entries(slug)), known = byFingerprint(ef);
+    for (const reword of [shorter, (t: string) => `The waters ${t}`]) {
+      const [locs, , shape] = extract(untangle(parseRegion(page(slug), slug)));
+      expect(reconcile(ef, locs, shape).structural).toEqual([]);
+      const now = locs.map((l) => ({ ...l, specific_area: reword(l.specific_area), fingerprint: fingerprint(l.section, l.water, reword(l.specific_area)) }));
+      expect(now.filter((l) => !known.has(l.fingerprint)).length).toBeGreaterThan(2);
+      expect(reconcile(ef, now, shape).structural.join()).toContain("locations unbound");
     }
   });
 

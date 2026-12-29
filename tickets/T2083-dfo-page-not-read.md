@@ -35,24 +35,27 @@ Source: the bug hunt on v1.1.0-rc.2 (2026-12-28), hunt-dfo-held, hunt-dfo-small 
   shows, as when DFO's site is down. More shows the oldest region's time. No word on screen is new.
 - An older app reads the new feed and ignores `used`; a newer app on an older feed uses `checked`, as before.
 - The owner is told once a day while a region is held, also on a day when DFO's page does not open. The phones are not woken for it.
-- A region is held when its places change by more than a fifth, or more than a quarter are unknown, and in both cases by more than two
-  places. A place whose words are a close match counts as known. Still held at any size: a page with no places, a page with none of our
-  places, a change of the section list.
+- A region is held as before: its number of waters moves by more than a fifth, more than a quarter of its places are new or reworded, or
+  its section list changes. One exception: one or two added or reworded places hold no region, however few it lists, while every place we
+  have is still on the page, itself or as a close match.
+- So a page that lost a place, a page with several reworded places and a page with nothing we know are held just as before the fix. The
+  first build of this ticket read them; the review found that closures went with the lost rows (Long Lake and Wannock in Region 5B).
 
 ## What the recorded pages say
-115 readings: each recorded page of 2017 to 2026 against the curated places, and against the page before it. 8 were held before, 5 are held
-now. These three are now read; each is one or two reworded or new rows:
+115 readings: each recorded page of 2017 to 2026 against the curated places, and against the page before it. 8 were held before, 6 are held
+now. These two are now read:
 - Region 7, page of 2025-08-21: its one place reworded, a close match.
 - Region 5A, page of 2025-08-21: both places reworded, two close matches.
-- Region 3, from the page of 2025-04-01 to the one of 2026-08-14: one new place, one reworded, five the same.
 
-Still held: Region 6's 2020 rebuild, its pages of 2017 and 2018 against today's places, and Region 2's two changes of 2023.
-Region 1 to 8 each still hold with their table emptied, or with only made-up places in it.
-One thing passes that was held: a page of 2 to 9 places that loses one or two of them and keeps the rest. The lost place then follows
-the wider rule and the owner is told at once (`dfo-gone`), as in the big regions.
+Still held: Region 6's 2020 rebuild, its pages of 2017 and 2018 against today's places, Region 2's two changes of 2023, and Region 3 from
+the page of 2025-04-01 to the one of 2026-08-14: one place reworded, and "Mainstem waters of the Fraser River" gone for one stretch of it.
+Region 1 to 8 each still hold with their table emptied, or with only made-up places in it. Regions 1, 2, 3, 5B, 6 and 8 hold with their
+place texts shortened or with words put in front; Regions 3, 5B and 8 hold with places dropped.
+As before this ticket, a loss under both limits is read, and the owner is told of each lost place at once (`dfo-gone`).
 
 ## Acceptance
-Tests: the feeds worker's `dfo.t2083.test.ts`; two cases in the shared vectors (`small_region_new_row`, `small_region_reworded`);
+Tests: the feeds worker's `dfo.t2083.test.ts`; four cases in the shared vectors (`small_region_new_row`, `small_region_reworded`,
+`small_region_rows_lost`, `small_region_three_reworded`);
 `test_dfo_salmon.py`, `test_dfo_live.py` and `test_dfo_vectors.py` (`t2083`); in the app `dfoClosures.test.ts` and
 `dfoCheckedAt.render.test.tsx`. Each failed on the old code, except those that say a broken page still holds.
 - [x] A test that fails today and pins this: The “DFO closures last checked” warning counts from the last day the rules were really read.

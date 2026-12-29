@@ -260,6 +260,8 @@ def _live_cases(pages: dict) -> list:
     at6 = _unique_at(r6, j)
     r8 = pages["8"]
     at8 = _unique_at(r8, r8.rindex("<tr", 0, r8.rindex("</table>")))
+    r5b = pages["5b"]
+    cut = r5b.rindex("<tr", 0, r5b.index("<td>Long Lake</td>"))
     return [
         # (T758) the page no longer prints its default sentence: the default place answers nothing, never dormant
         {"name": "no_default_sentence", "slug": "3", "edits": [[R3_SENTENCE, "<p></p>"]]},
@@ -321,6 +323,11 @@ def _live_cases(pages: dict) -> list:
         {"name": "small_region_new_row", "slug": "8", "edits": [[at8, unseen + at8]]},
         {"name": "small_region_reworded", "slug": "7", "edits": [
             [">from the downstream edge of the Foothills Boulevard Bridge to", ">downstream of the Foothills Boulevard Bridge to"]]},
+        # (T2083) held: the last two rows gone (a page cut short, two closures with them); three rows reworded, close or not
+        {"name": "small_region_rows_lost", "slug": "5b", "edits": [[r5b[cut:r5b.rindex("</tr>") + len("</tr>")], ""]]},
+        {"name": "small_region_three_reworded", "slug": "8", "edits": [
+            ["<td>Northerly of a line drawn", "<td>Waters north of a line drawn"], ["(middle) between", "(middle) part between"],
+            ["(lower) upstream from", "(lower) part upstream from"]]},
         # unread: the region's page does not parse (held), its fetch fails (stale); (T1658) a region not asked keeps its issues
         {"name": "unread_held", "slug": "1", "edits": [], "page": "<html>nothing</html>"},
         {"name": "unread_stale", "slug": "1", "edits": [], "fail": True},

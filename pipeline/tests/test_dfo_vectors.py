@@ -68,9 +68,10 @@ def _recorded(slug):
 
 
 def test_t2083_which_recorded_page_changes_hold_a_region():
-    """(T2083) Every recorded page read by a file seeded from the one before it. What still holds: Region 6's 2020 rebuild
-    and Region 2's page of 2023 that lost a third of its places. Three changes held before and are read now: Region 7's one
-    place and both of 5A's reworded (close matches), and Region 3's one new place beside one reworded."""
+    """(T2083) Every recorded page read by a file seeded from the one before it. What still holds: Region 6's 2020 rebuild,
+    Region 2's page of 2023 that lost a third of its places, and Region 3's, whose "Mainstem waters of the Fraser River"
+    gave way to one stretch of it. Two changes held before and are read now: Region 7's one place and both of 5A's
+    reworded (close matches)."""
     from pipeline.regs.dfo_salmon.entries import EntryFile, apply_seed, reconcile
     from pipeline.regs.dfo_salmon.fetch import PAGES
     held, read = [], {}
@@ -83,7 +84,7 @@ def test_t2083_which_recorded_page_changes_hold_a_region():
             if rep.structural:
                 held.append((slug, a, b))
             read[slug, a, b] = rep.counts()
-    assert held == [("2", "20230215", "20230919"), ("6", "20180524", "20200408")]
+    assert held == [("2", "20230215", "20230919"), ("3", "20250618", "live"), ("6", "20180524", "20200408")]
     assert read["7", "20250518", "20250930"] == {"drift": 1, "dormant": 1}
     assert read["5a", "20250320", "20250930"] == {"drift": 2, "dormant": 2}
     assert read["3", "20250618", "live"] == {"ok": 5, "new": 1, "drift": 1, "dormant": 2}

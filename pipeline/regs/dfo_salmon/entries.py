@@ -56,8 +56,9 @@ ENTRIES_DIR = CURATED.dfo_salmon.places
 _STRUCTURAL_UNBOUND = 0.25
 #: Fractional change in location count that counts as the table being rebuilt.
 _STRUCTURAL_COUNT = 0.20
-#: (T2083) Both limits also need MORE than this many places: Regions 4, 5A, 7 and 8 list one to three, so one new or
-#: reworded row was over both and held the region. A page with no places, or none we know, holds whatever its size.
+#: (T2083) Up to this many ADDED or REWORDED places hold no region, whatever share they are: Regions 4, 5A, 7 and 8 list
+#: one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or a
+#: close match): a place that is gone may be a page cut short, and its closure would go with it.
 _STRUCTURAL_FEW = 2
 
 SEVERITY = {"ok": 0, "dormant": 0, "revived": 0, "drift": 1, "new": 2,
@@ -883,13 +884,6 @@ def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Repo
         if old_secs != new_secs:
             rep.structural.append(
                 f"section set changed: {old_secs} -> {new_secs}")
-        old_n = ef.structure.get("n_locations") or 0
-        new_n = structure.get("n_locations") or 0
-        if old_n and abs(new_n - old_n) / old_n > _STRUCTURAL_COUNT and (
-                not new_n or abs(new_n - old_n) > _STRUCTURAL_FEW):
-            rep.structural.append(
-                f"location count moved {old_n} -> {new_n} "
-                f"({(new_n - old_n) / old_n:+.0%}, threshold ±{_STRUCTURAL_COUNT:.0%})")
 
     for loc in locations:
         hit = index.get(loc.fingerprint)
@@ -926,10 +920,18 @@ def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Repo
                 cand.water, cand.source_text.get("specific_area", ""),
                 detail="absent from the page; binding kept"))
 
-    # (T2083) a close match is a place we know: its rule applies (T759), so it is no sign of a rebuilt table
-    unbound = sum(1 for o in rep.outcomes if o.status in ("drift", "new")) - len(close_matches(ef, rep))
-    if locations and unbound / len(locations) > _STRUCTURAL_UNBOUND and (
-            unbound > _STRUCTURAL_FEW or unbound == len(locations)):
+    unbound = sum(1 for o in rep.outcomes if o.status in ("drift", "new"))
+    close = {l.location_id for l in close_matches(ef, rep).values()}
+    # (T2083) every place we have is on the page, and the page has one we know: a few more rows are no rebuilt table
+    whole = len(locations) - unbound + len(close) > 0 and all(
+        o.location_id in close for o in rep.outcomes if o.status == "dormant")
+    old_n, new_n = ef.structure.get("n_locations") or 0, structure.get("n_locations") or 0
+    if old_n and abs(new_n - old_n) / old_n > _STRUCTURAL_COUNT and not (
+            whole and 0 < new_n - old_n <= _STRUCTURAL_FEW):
+        rep.structural.append(
+            f"location count moved {old_n} -> {new_n} "
+            f"({(new_n - old_n) / old_n:+.0%}, threshold ±{_STRUCTURAL_COUNT:.0%})")
+    if locations and unbound / len(locations) > _STRUCTURAL_UNBOUND and not (whole and unbound <= _STRUCTURAL_FEW):
         rep.structural.append(
             f"{unbound}/{len(locations)} locations unbound "
             f"({unbound / len(locations):.0%} > {_STRUCTURAL_UNBOUND:.0%}) — "

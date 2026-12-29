@@ -100,8 +100,9 @@ const STRUCTURAL_UNBOUND = 0.25;
 /** entries.PAGE_DEFAULT: a curated location that is the page's own sentence (`cascade.statement_locators`) */
 const PAGE_DEFAULT = "page_default";
 const STRUCTURAL_COUNT = 0.2;
-/** (T2083, entries._STRUCTURAL_FEW) both limits also need MORE than this many places: Regions 4, 5A, 7 and 8 list one to three, so one
- *  new or reworded row was over both and held the region. A page with no places, or none we know, holds whatever its size. */
+/** (T2083, entries._STRUCTURAL_FEW) up to this many ADDED or REWORDED places hold no region, whatever share they are: Regions 4, 5A, 7
+ *  and 8 list one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or a
+ *  close match): a place that is gone may be a page cut short, and its closure would go with it. */
 const STRUCTURAL_FEW = 2;
 
 /** (T1677, entries.SURE_TEXT) how alike two wordings must read before a guess may OPEN a fish */
@@ -197,12 +198,6 @@ export function reconcile(ef: EntryFile, locations: Location[], structure: Struc
     const newSecs = structure.sections || [];
     if (oldSecs.length !== newSecs.length || oldSecs.some((s, i) => s !== newSecs[i]))
       rep.structural.push(`section set changed: ${reprList(oldSecs)} -> ${reprList(newSecs)}`);
-    const oldN = (ef.structure.n_locations as number | undefined) || 0;
-    const newN = structure.n_locations || 0;
-    if (oldN && Math.abs(newN - oldN) / oldN > STRUCTURAL_COUNT && (!newN || Math.abs(newN - oldN) > STRUCTURAL_FEW))
-      rep.structural.push(
-        `location count moved ${oldN} -> ${newN} (${formatPercent((newN - oldN) / oldN, true)}, threshold ±${formatPercent(STRUCTURAL_COUNT)})`,
-      );
   }
   for (const loc of locations) {
     const hit = index.get(loc.fingerprint);
@@ -248,9 +243,17 @@ export function reconcile(ef: EntryFile, locations: Location[], structure: Struc
         detail: "absent from the page; binding kept",
         candidates: [],
       });
-  // (T2083) a close match is a place we know: its rule applies (T759), so it is no sign of a rebuilt table
-  const unbound = rep.outcomes.filter((o) => o.status === "drift" || o.status === "new").length - closeMatches(ef, rep).size;
-  if (locations.length && unbound / locations.length > STRUCTURAL_UNBOUND && (unbound > STRUCTURAL_FEW || unbound === locations.length))
+  const unbound = rep.outcomes.filter((o) => o.status === "drift" || o.status === "new").length;
+  const close = new Set([...closeMatches(ef, rep).values()].map((l) => l.location_id));
+  // (T2083) every place we have is on the page, and the page has one we know: a few more rows are no rebuilt table
+  const whole = locations.length - unbound + close.size > 0 && rep.outcomes.every((o) => o.status !== "dormant" || close.has(o.location_id!));
+  const oldN = (ef.structure.n_locations as number | undefined) || 0;
+  const newN = structure.n_locations || 0;
+  if (oldN && Math.abs(newN - oldN) / oldN > STRUCTURAL_COUNT && !(whole && newN > oldN && newN - oldN <= STRUCTURAL_FEW))
+    rep.structural.push(
+      `location count moved ${oldN} -> ${newN} (${formatPercent((newN - oldN) / oldN, true)}, threshold ±${formatPercent(STRUCTURAL_COUNT)})`,
+    );
+  if (locations.length && unbound / locations.length > STRUCTURAL_UNBOUND && !(whole && unbound <= STRUCTURAL_FEW))
     rep.structural.push(
       `${unbound}/${locations.length} locations unbound (${formatPercent(unbound / locations.length)} > ${formatPercent(STRUCTURAL_UNBOUND)}) — the table was probably rebuilt; hold the region`,
     );

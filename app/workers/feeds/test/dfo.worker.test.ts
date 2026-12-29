@@ -277,8 +277,9 @@ describe("an unplaced row names its water's app items (T521)", () => {
 // Gone (no row explains it): listed in the region's `gone`, the owner told once per page it left on.
 describe("a curated place that leaves DFO's page (T549 item 4)", () => {
   const MABEL = "8:mabel-lake:northerly-of-a-line-drawn-from-a-w";
-  // Region 8's table is 3 waters: one dropped row is a third of it, and (T2083) one row alone never holds a region
-  const entries = async () => readFileSync(join(FIX, "entries/region-8.json"), "utf-8");
+  // the entry file without its recorded page structure: Region 8's table is 3 waters, so one dropped row is a third of
+  // it and trips the STRUCTURAL hold (the whole region held, its own notice) — a bigger region loses a row without it
+  const entries = async () => JSON.stringify({ ...JSON.parse(readFileSync(join(FIX, "entries/region-8.json"), "utf-8")), structure: {} });
   const run = (feed: MemStore, priv: MemStore, now: string, html: string) =>
     runDfo({ fetch: async () => new Response(""), feed, priv, entries, now, regions: ["8"], fetcher: async () => [html, null] });
   const reworded = page("8").replace("approximately 1&nbsp;km from Wap Creek", "approximately 2&nbsp;km from Wap Creek");
