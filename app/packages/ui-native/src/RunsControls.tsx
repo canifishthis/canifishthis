@@ -23,14 +23,13 @@ import { GUTTER, round, type Palette } from "./theme";
 const CHIP_HIT = hitProps({ w: 72, h: 40 });
 
 /**
- * THE SPECIES CHIPS: a row of checkboxes, the last one chosen cannot be cleared. (T367, owner 2026-11-04: "relocated to
- * the bar at the bottom … a clean way to select multiple and be able to reduce quickly") Compact square toggles in the
+ * THE SPECIES CHIPS (T367, owner 2026-11-04: "relocated to the bar at the bottom"): compact square buttons in the
  * Runs bar, each with its colour — the histogram's, so a chip names its band — and (where the app hands them) its
- * spawning fish. A tap shows or hides it; a LONG PRESS shows it alone; "All" (first) brings every species back.
+ * spawning fish. (T2107, ui-water-4) A TAP SHOWS THAT FISH ALONE: a tap on Coho left Steelhead, the one the app starts with, on and out
+ * of sight, both in the map's one purple. "All" (first) shows every fish.
  */
-export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fishImages, palette }: {
-  species: readonly RunSpecies[]; chosen: readonly RunSpecies[]; onToggle: (name: string) => void;
-  onOnly?: (name: string) => void; onAll?: () => void;
+export function RunSpeciesChips({ species, chosen, onOnly, onAll, fishImages, palette }: {
+  species: readonly RunSpecies[]; chosen: readonly RunSpecies[]; onOnly: (name: string) => void; onAll?: () => void;
   fishImages?: FishImages; palette: Palette;
 }) {
   const everyOn = chosen.length === species.length;
@@ -38,10 +37,9 @@ export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fish
   // stopping at each chip's start (the offsets are the chips' measured x)
   const starts = useRef<Record<string, number>>({});
   const [offsets, setOffsets] = useState<number[]>([]);
-  const chip = (key: string, on: boolean, body: ReactNode, said: string, press: () => void, long?: () => void,
-                role: "checkbox" | "button" = "checkbox", enabled = true) => (
-    <Pressable key={key} testID={`run-species-${key}`} onPress={press} onLongPress={long} disabled={!enabled}
-               accessibilityRole={role} {...(role === "checkbox" ? { "aria-checked": on } : {})} aria-disabled={!enabled}
+  const chip = (key: string, on: boolean, body: ReactNode, said: string, press: () => void, enabled = true) => (
+    <Pressable key={key} testID={`run-species-${key}`} onPress={press} disabled={!enabled}
+               accessibilityRole="button" {...(key === "all" ? {} : { "aria-pressed": on })} aria-disabled={!enabled}
                accessibilityLabel={said} {...CHIP_HIT} style={{ flexShrink: 0 }}
                onLayout={(e) => { starts.current[key] = e.nativeEvent.layout.x; setOffsets(Object.values(starts.current).sort((a, b) => a - b)); }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 10, flexShrink: 0,
@@ -60,7 +58,7 @@ export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fish
           style={wide ? { flexDirection: "row", flexWrap: "wrap", gap: 6, width: "100%" } : { flexDirection: "row", gap: 6, flexShrink: 0 }}>
         {onAll && chip("all", false,
           <Text style={{ ...TYPE.micro, fontSize: 13, lineHeight: 17, fontWeight: "600", color: palette.ink }}>{RUN_WORDS.allSpecies}</Text>,
-          RUN_WORDS.allSpeciesSaid, onAll, undefined, "button", !everyOn)}
+          RUN_WORDS.allSpeciesSaid, onAll, !everyOn)}
         {species.map((s) => {
           const on = chosen.some((c) => c.name === s.name);
           // (T367, owner 2026-11-03) the run's own look: the spawning picture, where the species has one
@@ -76,7 +74,7 @@ export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fish
             )}
             <Text style={{ ...TYPE.micro, fontSize: 13, lineHeight: 17, fontWeight: on ? "700" : "500",
                            color: on ? palette.ink : palette.sub }}>{s.name}</Text>
-          </>, RUN_WORDS.chipSaid(s.name, on), () => onToggle(s.name), onOnly ? () => onOnly(s.name) : undefined);
+          </>, RUN_WORDS.chipSaid(s.name, on), () => onOnly(s.name));
         })}
       </View>
   );

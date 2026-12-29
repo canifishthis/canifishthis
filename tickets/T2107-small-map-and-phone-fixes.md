@@ -33,6 +33,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-find-10: the browse map's place is kept in a small file on the device a second after the map rests, and is the start value of the
   next open. The reader's location, a link and a map held over a restart of the screen still come first.
 - ui-read-18: Offline maps draws the setting that Settings has (Always, Ask, Wi-Fi only), on the one stored value.
+- ui-water-4: a tap on a fish shows that fish alone, "All" shows every fish. Two or three fish at once can no longer be chosen (the card
+  said so); the long press that did the same is gone.
 
 ## Acceptance
 - A test per item that fails on the old code. Pictures of each changed screen at 390 and 320 wide.

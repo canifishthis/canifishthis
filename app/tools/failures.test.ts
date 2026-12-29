@@ -242,7 +242,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/async.ts": { n: 1, why: "(T1342) `useAsyncQuiet`: a read made beside the view that reads the same thing and reports it (\"one fault, one report\"); the failure is still the returned state (`failed`, with its error), and `tools/quiet-reads.test.ts` lets it be named only beside that loud reader" },
   "packages/ui/src/regs.ts": { n: 12, why: `${WARM} (T737: the opener's geo, warmWaterPage; T1816: access-tags with the page's own files, useAccessNotices; and an unnamed tap's regs-sid, down, water slice and access, warmUnnamedPage — the loader forgets a failed open and the page's own reads of the same files ask again and say it); the warm of an open its own asker is told failed; a probe` },
   "packages/ui/src/replaced.ts": { n: 2, why: "T1016: reloadOnce, T1330: reloadOncePerRelease — session storage that throws (a blocked or private window) means NO automatic reload (it could loop); the reason is returned, and createReplacedState shows it on the notice and reports it (ReplacedRefreshNotMade)" },
-  "packages/ui/src/runTiming.ts": { n: 3, why: PREF },
+  "packages/ui/src/runTiming.ts": { n: 2, why: PREF },
   "packages/ui/src/spots.ts": { n: 3, why: "T314: one spot's fill kept and asked again next refresh; the retry runner (write() shows and reports); T1732: the Refresh button waits for that same write" },
   "packages/ui/src/sync.ts": { n: 2, why: "stamps: the update service shows these failures (SyncErrorSheet) and reports them (failSource)" },
   // (T431) the feeds worker: a server job, so "handled" is WORKER_HANDLES (logged / answered / recorded); what is left is
