@@ -29,8 +29,6 @@ const ROWS: readonly { key: keyof Lab; label: string; hint: string; on: Lab[keyo
   { key: "marks", label: "Water marks", hint: "test only: off hides route arrows, flow arrows, obstacles", on: true, off: false },
   { key: "paintDefault", label: "Paint against the default", hint: "label tests list only what differs (same look; T903)", on: true, off: false },
   { key: "labelMatch", label: "Label tests hashed", hint: "with the default: a lookup, not a scan (same look; T903)", on: true, off: false },
-  { key: "lookWait", label: "River labels wait for a new look", hint: "after a tab switch, until the map is drawn (today: on; T2149)", on: true, off: false },
-  { key: "paintFade", label: "Colours fade in", hint: "test only: off changes them at once (today: on; T2149)", on: true, off: false },
 ];
 
 export function MapLab({ chrome }: { chrome: MapChrome }) {

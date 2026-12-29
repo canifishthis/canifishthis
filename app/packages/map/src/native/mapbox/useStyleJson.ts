@@ -12,7 +12,6 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject
 import type { MapView } from "@rnmapbox/maps";
 import { stylePatch, type LayerWrite } from "../stylePatch";
 import { tabProbe } from "../tabProbe";
-import type { LookWait } from "./lookWait";
 
 interface Plan { json: string; style: object; writes: LayerWrite[] | null }
 
@@ -26,11 +25,9 @@ export function useStyleJson(o: {
   labelling: number;
   /** the look is on the map and nothing was dropped: every source, tile and feature-state stands */
   onPatched: () => void;
-  /** told of every write and every whole load, so section labels wait for the look (`lookWait.ts`) */
-  wait: LookWait;
   report: (e: unknown) => void;
 }): { json: string; loaded: () => void } {
-  const { style, view, wait } = o;
+  const { style, view } = o;
   const now = useRef(o);
   now.current = o;
   /** what was last handed to the map: its `styleJSON` text, and the look it wears after any writes */
@@ -55,15 +52,13 @@ export function useStyleJson(o: {
   const write = useCallback((p: Plan, writes: readonly LayerWrite[], done: () => void) => {
     const v = view.current;
     if (!v) return;               // the map is gone: nothing to write to
-    if (writes.length) wait.writing();
-    void Promise.all(writes.map(async (w) => v.setStyleLayerProperty(w.layer, w.property, w.value as never))).then(
-      () => { if (worn.current === p) wait.written(); done(); },
+    void Promise.all(writes.map(async (w) => v.setStyleLayerProperty(w.layer, w.property, w.value as never))).then(done,
       (e: unknown) => {
         if (view.current !== v) return;      // refused because the map went away
         now.current.report(e);
         if (worn.current?.json === p.json) setAgain((n) => n + 1);
       });
-  }, [view, wait]);
+  }, [view]);
   useLayoutEffect(() => {
     if (worn.current === plan) return;
     const reload = plan.json !== worn.current?.json;
@@ -75,12 +70,11 @@ export function useStyleJson(o: {
   }, [plan, again, write]);
   const loaded = useCallback(() => {
     isLoaded.current = true;
-    wait.drop();                  // before any write below begins a wait of its own
     const p = worn.current;
     if (!p || !base.current || p.style === base.current) return;
     const writes = stylePatch(base.current, p.style, new Set(now.current.held));
     if (writes) write(p, writes, () => {});
     else setAgain((n) => n + 1);
-  }, [write, wait]);
+  }, [write]);
   return { json: plan.json, loaded };
 }

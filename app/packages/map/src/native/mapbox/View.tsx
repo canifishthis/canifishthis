@@ -59,8 +59,6 @@ import { HeldLabels } from "./HeldLabels";
 import { SpecLayer, specStyle, type Spec } from "./SpecLayer";
 import { mapLoadingError, type MapLoadingError } from "./log";
 import { useStyleJson } from "./useStyleJson";
-import { LookWait } from "./lookWait";
-import { useLab } from "../../lab";
 
 type Pos = [number, number];
 /** `CAMERA_BOUNDS` (`[[w, s], [e, n]]`) as the binding's `{ ne, sw }`. */
@@ -114,14 +112,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
   const step = useFirstSteps();
   useEffect(() => { step("map mounted"); }, [step]);
   const heldIds = useMemo(() => Object.values(adopted).flat(), [adopted]);
-  // (T2149) section labels wait while a written look is taken in
-  const lab = useLab(), labNow = useRef(lab);
-  labNow.current = lab;
-  const look = useRef<LookWait | null>(null);
-  look.current ??= new LookWait(() => labNow.current.lookWait);
-  const wait = look.current;
-  useEffect(() => () => wait.drop(), [wait]);
-  const { json: styleJSON, loaded } = useStyleJson({ view: binding.view, wait, style: mapStyle as object, held: heldIds, labelling,
+  const { json: styleJSON, loaded } = useStyleJson({ view: binding.view, style: mapStyle as object, held: heldIds, labelling,
                                                      onPatched: onStylePatched, report: onStyleRefused });
   const declared = useMemo(() => new Set(Object.keys((mapStyle as { sources?: object } | null)?.sources ?? {})), [mapStyle]);
   /** the style's atlas source url now: the archive whose tag the atlas handle answers (`handle.ts`) */
@@ -134,8 +125,8 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
     binding.view.current = v;
     binding.map.current = v ? mapHandle(v) : null;
     binding.copy.current = v ? copyHandle(() => binding.view.current) : null;
-    attach.current(v ? atlasHandle(() => binding.view.current, () => atlasUrl.current, wait) : null);
-  }, [binding, wait]);
+    attach.current(v ? atlasHandle(() => binding.view.current, () => atlasUrl.current) : null);
+  }, [binding]);
   const onCamera = useCallback((c: Camera | null) => {
     binding.cam.current = c;
     binding.camera.current = c ? cameraHandle(c) : null;
@@ -164,7 +155,6 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       onRegionDidChange(regionOf(s, u));
     }
     step("map idle");
-    wait.idle();
     // (T1506) the Facts window's fit was sent to this map: its next rest is the lake drawn in the card's slot
     const g = globalThis as { __t1506Fit?: boolean; __openProbe?: boolean };
     if (g.__t1506Fit && g.__openProbe) { g.__t1506Fit = false; console.log(`[info] ${JSON.stringify({ at: now(), ev: "window idle" })}`); }

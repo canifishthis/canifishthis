@@ -51,10 +51,6 @@ export interface Lab {
   paintDefault: boolean;
   /** (T903) and each label test a hashed `match` instead of a scanned `in` (with `paintDefault`) */
   labelMatch: boolean;
-  /** (T2149) section labels wait until a look written to the layers is drawn (`native/mapbox/lookWait.ts`; today: on, phone only) */
-  lookWait: boolean;
-  /** (T2149) a colour written to a layer fades in, Mapbox's own 0.3 s (today: on); off: at once */
-  paintFade: boolean;
 }
 
 /** (T876) The lab switch of each kind of label. */
@@ -65,7 +61,7 @@ export const LABEL_SWITCH: Readonly<Record<LabelGroup, keyof Lab>> = {
 export const LAB_DEFAULT: Readonly<Lab> = Object.freeze({
   pixelCap: true, prefetch: 4, streamsOneBucket: false, roads: true, landuse: true, labels: true, stateGapMs: 0, hideInvisible: true,
   waterNames: true, placeNames: true, roadNames: true, areaNames: true, gaugePills: true, marks: true, holdLabels: true,
-  paintDefault: true, labelMatch: true, lookWait: true, paintFade: true,
+  paintDefault: true, labelMatch: true,
 });
 
 /** Read once: Metro inlines `EXPO_PUBLIC_*` at build time. */
@@ -109,7 +105,6 @@ const drawsNothing = (l: Layer & { paint?: Record<string, unknown> }): boolean =
 
 /** The style with the lab's switches applied; the SAME object when every style switch is at its default. */
 export function labStyle<S>(style: S, lab: Readonly<Lab>, values: ChannelValues | null = null): S {
-  if (!lab.paintFade) return labStyle({ ...style, transition: { duration: 0, delay: 0 } }, { ...lab, paintFade: true }, values);
   // (T903) the label tests against the day's default, before the other switches
   if (lab.paintDefault) return labStyle(paintDefaultStyle(style, values, { match: lab.labelMatch }), { ...lab, paintDefault: false }, values);
   const s = style as unknown as Style;

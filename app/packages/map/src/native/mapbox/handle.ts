@@ -18,7 +18,6 @@
  *                  the ids it has set per source-layer (and on the water copy) and removes each: what it set, it can
  *                  clear. (A style swap drops every state on the map; an id kept from before one is removed again
  *                  harmlessly.)
- *   a new look     (T2149) while a look written to the layers is taken in, the atlas's feature-state waits (`lookWait.ts`).
  *   the tag        the atlas handle's `nativeTag()` is the atlas ARCHIVE's tag on the tile server (the tile events'
  *                  `tag`, `tiles.ts`), read from the url of the style's atlas source, not a view's.
  *   a gone map     a call after the map view is gone is dropped, as `../goneView.ts` drops a call to a view known
@@ -30,7 +29,6 @@ import type { ClusterSource, AtlasHandle, CameraHandle, CopySourceHandle, Querie
 import { burstProbe } from "../probe";
 import { panProbe } from "../panProbe";
 import { COPY_SOURCE } from "../../water-copy";
-import type { LookWait } from "./lookWait";
 import { tileServer } from "./tileServer";
 
 type Box = [[number, number], [number, number]];
@@ -135,16 +133,11 @@ export function copyHandle(view: () => MapView | null): CopySourceHandle {
  * The atlas source's handle (the shell's `atlasAttached`): feature-state one by one and per burst, the source's
  * features, the tile server's watch and tag. `atlasUrl()` is the style's atlas source url now (`View.tsx`).
  */
-export function atlasHandle(view: () => MapView | null, atlasUrl: () => string | undefined, look: LookWait): AtlasHandle {
+export function atlasHandle(view: () => MapView | null, atlasUrl: () => string | undefined): AtlasHandle {
   const worn = new Worn();
   const set = (v: MapView, layer: string, id: string, s: Record<string, unknown>) => {
     worn.add(layer, id);
     return v.setFeatureState(id, s as State, ATLAS, layer);
-  };
-  /** the map view to write feature-state to, once no written look is being taken in; null: not to be sent (the map is gone, or a load dropped it) */
-  const ready = async (): Promise<MapView | null> => {
-    while (look.waits) if (!await look.turn()) return null;
-    return view();
   };
   const tag = () => {
     const url = atlasUrl();
@@ -159,11 +152,11 @@ export function atlasHandle(view: () => MapView | null, atlasUrl: () => string |
   };
   return {
     setFeatureState: async (f, s) => {
-      const v = look.waits ? await ready() : view();
+      const v = view();
       if (v) await set(v, f.sourceLayer, String(f.id), s);
     },
     removeFeatureState: async (f, key) => {
-      const v = look.waits ? await ready() : view();
+      const v = view();
       if (!v) return;
       const ids = f.id === undefined ? worn.take(f.sourceLayer) : [String(f.id)];
       await Promise.all(ids.map((id) => v.removeFeatureState(id, key ?? null, ATLAS, f.sourceLayer)));
@@ -178,7 +171,7 @@ export function atlasHandle(view: () => MapView | null, atlasUrl: () => string |
     },
     // NO BATCH IN MAPBOX: one call per section, sent together, timed per burst for the probe
     setFeatureStates: async (layer, ids, states) => {
-      const v = look.waits ? await ready() : view();
+      const v = view();
       if (!v) return;
       const t0 = performance.now();          // a duration, not a time of day: the frame timer
       await Promise.all(ids.map((id, i) => set(v, layer, id, states[i]!)));
