@@ -33,6 +33,7 @@
 import { CONDITIONS_WORDS } from "./conditions";
 import { daysOn, figure, figureIn, levelName } from "./standing";
 import { bcClockTime } from "./clock";
+import { TIDAL_MEAN } from "./tidal";
 import { buildSearchIndex, queryIndex } from "./searchIndex";
 import { calendarDayOfYear, localStamp, shortMoment } from "./day";
 import { monthAbbr, valueAtPercentile, type Band } from "./flow";
@@ -595,7 +596,7 @@ export const NOTIFY_WORDS = {
       `${where}: ${quantityWord(q)} ${d === "above" && pct > 50 ? "is high for the day" : d === "below" && pct < 50 ? "is low for the day" : "alert"}`,
     now: (reading: string, unit: string, time: string) => `Now ${reading} ${unit} (${time}).`,
     /** (T1850) at a gauge the tide moves */
-    mean: (reading: string, unit: string) => `The average of the last 25 hours, high and low tides together, is ${reading} ${unit}.`,
+    mean: TIDAL_MEAN,
     againstValue: (d: AlertDirection, line: string, unit: string) => `That is ${d} your line of ${line} ${unit}.`,
     againstDays: (d: AlertDirection, n: number, day: string) => `That is ${daysOn(d === "above", n, day)}.`,
     gauge: (name: string) => `Gauge: ${name}.`,

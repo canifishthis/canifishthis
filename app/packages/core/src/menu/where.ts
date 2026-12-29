@@ -24,7 +24,7 @@ export const showsOn = (where: Where, surface: Surface): boolean => where === "b
 
 /** the Data block's parts other than a source's own row */
 export type DataPart = "sync" | "inseason" | "updates" | "reload";
-export type SettingsRow = "mobileData" | "lowData" | "crash" | "colours" | "zoomButtons" | "units";
+export type SettingsRow = "mobileData" | "lowData" | "crash" | "colours" | "textSize" | "zoomButtons" | "units";
 export type HelpPart = "bell" | "offlineButton" | "walkthrough";
 /** (T1633) More's own blocks other than Data and Contact */
 export type MoreBlock = "getApp";
@@ -67,6 +67,8 @@ export const MORE_WHERE = {
     lowData: "web",
     crash: "both",
     colours: "both",
+    // a browser has its own zoom and does not follow the phone's text size (T2144)
+    textSize: "app",
     zoomButtons: "both",
     units: "both",
   } satisfies Record<SettingsRow, Where>,

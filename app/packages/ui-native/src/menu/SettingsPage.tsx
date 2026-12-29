@@ -15,9 +15,9 @@ import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting, useWindowClass } from "@app/ui";
-import { labelled, MORE_WHERE, showsOn, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES } from "@app/core";
+import { labelled, OPEN_SETTINGS, MORE_WHERE, showsOn, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES } from "@app/core";
 import { TYPE } from "../type";
-import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
+import { SPACE, THEMES, type Palette, type ThemePick, round } from "../theme";
 import { radioKeyProps } from "../radioKeys";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
@@ -27,6 +27,8 @@ import { zoomButtonsShown } from "../MapRail";
 import { SwitchControl } from "../Switch";
 import { surface } from "../surface";
 import { UnitsChoice } from "../UnitsChoice";
+import { Button } from "../Button";
+import { openTextSize } from "./textSizeWay";
 
 
 export interface SettingsPageProps {
@@ -34,8 +36,8 @@ export interface SettingsPageProps {
   onBack: () => void;
   palette: Palette;
   /** the palette in use and how to change it (App's theme state) */
-  theme: ThemeName;
-  onTheme: (t: ThemeName) => void;
+  theme: ThemePick;
+  onTheme: (t: ThemePick) => void;
   /** the mobile-data setting: a phone only (the web downloads no large set); absent: no row */
   metered?: MobileDataControl | null;
 }
@@ -80,6 +82,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
           )}
           <Section title={W.sections.display} palette={palette} testID="display-palette">
             {on("colours") && <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />}
+            {on("textSize") && <TextSizeRow palette={palette} />}
             {zoom && on("zoomButtons") && !zoomStack && <ZoomRow palette={palette} zoom={zoom} />}
             {units && on("units") && <UnitsRow palette={palette} units={units} />}
           </Section>
@@ -171,36 +174,53 @@ function UnitsRow({ palette, units }: { palette: Palette; units: NonNullable<Ret
   );
 }
 
+/** A palette in small: its ground, a card on it, a title stroke and the three status lines. */
+function Miniature({ p }: { p: Palette }) {
+  return (
+    <View style={{ flex: 1, height: 58, backgroundColor: p.wash, padding: 8, justifyContent: "flex-end" }}>
+      <View style={{ backgroundColor: p.card, borderWidth: 1, borderColor: p.line, padding: 6, gap: 4 }}>
+        <View style={{ width: "55%", height: 4, backgroundColor: p.ink }} />
+        {WATER_STATUSES.map((s, i) => (
+          WATER_STATUS_LINE[s] === "dotted"
+            ? <DottedSwatch key={s} colour={p.waterStatus[s]} width={36} />
+            : <View key={s} style={{ width: `${88 - i * 18}%`, height: 3, backgroundColor: p.waterStatus[s] }} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** (T2144) TEXT SIZE, a phone app: it is the phone's own; the button opens the phone's settings. */
+function TextSizeRow({ palette }: { palette: Palette }) {
+  const d = MENU_WORDS.display;
+  return (
+    <View testID="display-text-size" style={ROW(palette, false)}>
+      <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{d.textSize}</Text>
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{d.textSizeHint}</Text>
+      <Button palette={palette} kind="ghost" label={OPEN_SETTINGS.label} testID="display-text-size-open" onPress={() => { void openTextSize(); }} />
+    </View>
+  );
+}
+
 /**
- * DISPLAY: the three palettes as preview tiles — each drawn in ITS OWN palette's tokens (its ground, its card, its ink
+ * DISPLAY: the three palettes, and (T2144) "Same as phone" first, as preview tiles in two rows of two — each drawn in ITS OWN palette's tokens (its ground, its card, its ink
  * and its three water status colours), so the reader sees what they pick. A radiogroup: each tile a radio named by
  * its word; the one in use ringed in the CURRENT palette's accent with a filled mark.
  */
-function DisplayTiles({ palette, theme, onTheme }: { palette: Palette; theme: ThemeName; onTheme: (t: ThemeName) => void }) {
+function DisplayTiles({ palette, theme, onTheme }: { palette: Palette; theme: ThemePick; onTheme: (t: ThemePick) => void }) {
   const d = MENU_WORDS.display;
   return (
     <View style={{ padding: SPACE.s3, gap: SPACE.s3 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel={d.palette} {...radioKeyProps()}
-            style={{ flexDirection: "row", gap: SPACE.s2 }}>
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.s2 }}>
         {d.options.map((o) => {
-          const on = o.k === theme;
-          const p = THEMES[o.k];
+          const on = o.k === theme, looks = (o.k === "auto" ? [THEMES.light, THEMES.dark] : [THEMES[o.k]]).map((p, i) => <Miniature key={i} p={p} />);
           return (
             <Pressable {...hitProps({ w: 90, h: 60 })} key={o.k} testID={`theme-${o.k}`} onPress={() => onTheme(o.k)} accessibilityRole="radio"
                        aria-checked={on} accessibilityLabel={o.t}
-                       style={{ flex: 1, minWidth: 0, borderWidth: on ? 2 : 1, borderColor: on ? palette.accent : palette.line,
+                       style={{ flexGrow: 1, flexBasis: "45%", minWidth: 0, borderWidth: on ? 2 : 1, borderColor: on ? palette.accent : palette.line,
                                 padding: on ? 0 : 1, backgroundColor: palette.card }}>
-              {/* the miniature: that palette's ground, a card on it, a title stroke and the three status lines */}
-              <View style={{ height: 58, backgroundColor: p.wash, padding: 8, justifyContent: "flex-end" }}>
-                <View style={{ backgroundColor: p.card, borderWidth: 1, borderColor: p.line, padding: 6, gap: 4 }}>
-                  <View style={{ width: "55%", height: 4, backgroundColor: p.ink }} />
-                  {WATER_STATUSES.map((s, i) => (
-                    WATER_STATUS_LINE[s] === "dotted"
-                      ? <DottedSwatch key={s} colour={p.waterStatus[s]} width={36} />
-                      : <View key={s} style={{ width: `${88 - i * 18}%`, height: 3, backgroundColor: p.waterStatus[s] }} />
-                  ))}
-                </View>
-              </View>
+              <View style={{ flexDirection: "row" }}>{looks}</View>
               {/* (T703, owner 2026-11-13: "fix clipping") the mark over its word, the word whole: never one line cut short
                   ("Colour-b…") at 360 dp or a larger font — it wraps instead */}
               <View style={{ alignItems: "center", gap: 4, paddingHorizontal: 4, paddingVertical: 7,

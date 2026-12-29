@@ -76,6 +76,8 @@ export const UPDATE_WORDS = {
     none: "No notifications",
     /** the empty sheet's title */
     noneTitle: "Notifications",
+    /** (T2144) a phone: opens More's Notifications page, where alerts are set */
+    alerts: "Alert settings",
     /** (T263) the "Data update" section: a release of regulations, map and salmon data, by state */
     release: {
       title: "Data update",

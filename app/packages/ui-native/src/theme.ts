@@ -439,6 +439,8 @@ export const RANGE_FILL = { band: 0.12, middle: 0.26 } as const;
 
 export const THEMES = { light: LIGHT, dark: DARK, cvd: CVD } as const;
 export type ThemeName = keyof typeof THEMES;
+/** (T2144) what Settings offers: a palette, or "auto", the phone's own light or dark as it changes */
+export type ThemePick = ThemeName | "auto";
 
 /**
  * (refinement pass) THE RAMP AS THE MAP INTERPOLATES IT: each colour at the percentile its stop names (0, 10, 25, 50, 75,

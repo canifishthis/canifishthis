@@ -238,7 +238,8 @@ const splitPane = (win: { width: number; height: number }) => ({
  * their `map` alone in the pane beside them. `onMap`: whether this water's Facts have a map at all (until then, or never, the rules map stays).
  * `onAgain`: Try again pressed on the card, so the map asks again too.
  */
-export type DeskFacts = { side: "facts"; onAgain: () => void } | { side: "map"; onMap: (has: boolean) => void };
+export type DeskFacts = { side: "facts"; onAgain: () => void; /** (T2144) the "Depth charts" link: opens the menu on the map beside it */ onCharts: () => void }
+  | { side: "map"; onMap: (has: boolean) => void; /** how often the link was pressed */ charts: number };
 
 export function WaterInfo(p: Omit<Parameters<typeof WaterInfoBody>[0], "onRetry">) {
   return <Again>{(again) => <WaterInfoBody {...p} onRetry={again} />}</Again>;
@@ -313,6 +314,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1910) the Province's scanned charts of this lake: a lake the app draws no depth lines of has the map too, for them
   // (they are the whole lake's, as its facts are: a lake cut into parts (Babine, Shannon) is listed by its own id, never a part's)
   const wholeItem = facts?.whole?.item ?? item;
+  const [chartsAsked, setChartsAsked] = useState(0);
   const chartList = waterKind === "lake" && wholeItem !== null ? depthCharts?.index?.lakes.get(wholeItem) ?? null : null;
   const chartUrl = depthCharts?.url ?? null;
   const charts = useMemo(() => (chartList && chartUrl && wholeItem !== null ? { item: wholeItem, list: chartList, url: chartUrl } : null), [chartList, chartUrl, wholeItem]);
@@ -402,8 +404,11 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     ...(chart.deepest ? [cell("deep", W.deepestShort, chart.deepest, null)] : []),
     ...(chart.year ? [cell("year", W.year, chart.year, null)] : []),
   ] : [];
-  const tileCells: readonly TileCell[] = [...chartCells, ...base];
   const pinned = lakeMap && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
+  // (T2144, "in the Deepest box on every lake with a chart") the way to the scanned charts in words, beside the map's small picture
+  const showCharts = () => { if (desk?.side === "facts") desk.onCharts(); else setChartsAsked((n) => n + 1); };
+  const link = charts && pinned ? { words: DEPTH_CHART_WORDS.title, testID: "info-depth-charts", onPress: showCharts } : null;
+  const tileCells: readonly TileCell[] = [...chartCells, ...base].map((t) => (link && t.key === "deep" ? { ...t, link } : t));
   // (T1507, owner: "A: pinned at top") one Facts layout for every water: a stream's map is pinned at the top as a lake's is, with no
   // expand button, and the page has no "About this water" block
   const streamPinned = waterKind === "stream" && streamMap.state === "ready" && !!streamMap.value?.view.map && !!tiles && section !== null;
@@ -412,7 +417,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const chipped = !desk && (!!pinned && (sideways || frame !== null)) || (!desk && streamPinned && !wide);
   const depthMap = pinned && (
     <DepthMap key={item} testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
-              label={chart ? W.map : !charts ? lakeAccessMapLabel(access) : access?.length ? DEPTH_CHART_WORDS.mapToo(lakeAccessMapLabel(access)) : DEPTH_CHART_WORDS.map} charts={charts} page={pageHeight}
+              label={chart ? W.map : !charts ? lakeAccessMapLabel(access) : access?.length ? DEPTH_CHART_WORDS.mapToo(lakeAccessMapLabel(access)) : DEPTH_CHART_WORDS.map} charts={charts} chartsAsked={desk?.side === "map" ? desk.charts : chartsAsked} page={pageHeight}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
               box={box} lockTo={mapLock} fill={!!splitMap} height={frame?.height}
               name={chipped ? name ?? "" : null}

@@ -115,11 +115,11 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     const asked = await mount(STOCKED);
     expect([names(), asked.places]).toEqual([["Runs", "Stocked", "Depth"], 0]);   // the places are read when Stocked is chosen
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
-    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["plain stocked", "2 surveyed, 2 stocked"]));
+    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["quiet stocked", "2 surveyed, 2 stocked"]));
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
-    expect(text("map-modes")).toBe("plain plain");
+    expect(text("map-modes")).toBe("quiet quiet");
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
-    expect(text("map-modes")).toBe("plain stocked");
+    expect(text("map-modes")).toBe("quiet stocked");
     const marks = JSON.parse(text("map-stocked")!) as Record<string, unknown>[];
     expect(marks.map((m) => [m.item, m.lon, m.lat, m.sid, m.size, m.likely])).toEqual([["wbk:1", -120.5, 50.5, 12, "big", false], ["wbk:2", -123, 49, 15, "tiny", true]]);
     if (!screen.queryByTestId("info-stocked-key-card")) act(() => { fireEvent.click(screen.getByRole("button", { name: /key/i })); });

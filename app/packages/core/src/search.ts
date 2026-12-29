@@ -155,11 +155,11 @@ export function describeBy(near: readonly NearPlace[]): NearPlace | null {
   return near.filter((p) => !NEAR_NEVER.includes(p.name)).sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name))[0] ?? null;
 }
 
-/** "near Fernie · 3 km", "at Hope", or "near Fernie · under 1 km". */
+/** "near Fernie · 3 km away", "at Hope", or "near Fernie · under 1 km away" ("away", T2144: without it the number read as the river's length). */
 export function wherePhrase(p: { name: string; km: number } | null): string | null {
   if (!p) return null;
   if (p.km < 0.05) return `at ${p.name}`;
-  return `near ${p.name} · ${p.km < 1 ? "under 1 km" : `${Math.round(p.km)} km`}`;
+  return `near ${p.name} · ${p.km < 1 ? "under 1 km" : `${Math.round(p.km)} km`} away`;
 }
 
 /*
@@ -170,12 +170,12 @@ export function wherePhrase(p: { name: string; km: number } | null): string | nu
 /** What the atlas calls a water, said in a row: `waterNoun`'s row form (T116). An unknown kind is said as spelled. */
 const kindWord = (kind: string): string => waterNoun(kind, "row");
 
-/** A distance in a near-list row: "under 1 km", or one decimal ("7.9 km"). */
+/** (T2144) A distance in a near-list row: "under 1 km away", or one decimal ("7.9 km away"). */
 export function kmWords(km: number): string {
-  return km < 1 ? "under 1 km" : `${km.toFixed(1)} km`;
+  return `${km < 1 ? "under 1 km" : `${km.toFixed(1)} km`} away`;
 }
 
-/** The line under a water in "Water near <town>": "Stream · 1.5 km". */
+/** The line under a water in "Water near <town>": "Stream · 1.5 km away". */
 export function nearRowSub(kind: string, km: number): string {
   return `${kindWord(kind)} · ${kmWords(km)}`;
 }
@@ -297,6 +297,8 @@ export const SEARCH_BAR = {
   /** The sheet before two letters are typed. */
   start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
   none: "Nothing found with that name.",
+  /** (T2144) under it: what to try next (then the help as before anything is typed) */
+  noneTry: ["Try fewer letters, or a town near it.", "You can also close search and tap the water on the map."],
   /** (T2125, look-speak-change) said aloud: how many waters are listed, and that a pick is on the map */
   found: (n: number) => (n === 1 ? "1 water found" : `${n} waters found`),
   shown: (name: string) => `${name}, shown on the map`,

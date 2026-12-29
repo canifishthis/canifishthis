@@ -2088,6 +2088,8 @@ export interface SalmonStripVM {
   /** the next change, as the game-fish bar says it ("Opens Nov 16" / "Closed from Nov 1"), or the last
    *  day of today's word before days that are neither ("Open until Sep 22", T1678), else null */
   readonly soon: { readonly kind: "soonOpen" | "soon"; readonly text: string } | null;
+  /** (T2144) the next closure when it is further off than `soon` says, in the same words ("Closed from Nov 1"); null: none, or not decided first */
+  readonly later: string | null;
   /** (T934) `gear`: the B.C. gear bits the run's days carry (fly only 4, artificial flies 8, bait ban 16; 0 none), on days
    *  salmon may be fished only (open / release): a closed day is the closed stripe */
   readonly runs: readonly { readonly drawn: SalmonDrawn; readonly days: number; readonly gear: number }[];
@@ -2135,7 +2137,7 @@ export function salmonStripOf(card: SalmonCardVM, general: {
     if (last && last.drawn === dr && last.gear === gear) last.days++; else runs.push({ drawn: dr, days: 1, gear });
   });
   const i = Math.round((general?.todayAt ?? 0) * BOOK_YEAR_DAYS);
-  let soon: SalmonStripVM["soon"] = null;
+  let soon: SalmonStripVM["soon"] = null, later: string | null = null;
   if (bar.today === "closed") {
     // (T1678, r3-year-2) an opening only a one-year notice gave is not promised again, nor the days it runs on: the next day
     // said is that of a row that stands every year, or the first after a closed day. On Dec 22 2026 the bar said "Opens Nov 3",
@@ -2160,6 +2162,14 @@ export function salmonStripOf(card: SalmonCardVM, general: {
         : SALMON_WORDS.status[bar.today] + WORDS.UNTIL(bookDayWords((at + BOOK_YEAR_DAYS - 1) % BOOK_YEAR_DAYS)) };
       break;
     }
+    // (T2144) further off: the first closed day, with only fishing days before it (an undecided day first: nothing is promised) and
+    // never a date that a one-year notice gave
+    for (let k = SOON_DAYS + 1; soon === null && k < BOOK_YEAR_DAYS; k++) {
+      const at = (i + k) % BOOK_YEAR_DAYS, dr = days[at], date = bookDayWords(at);
+      if (dr === "open" || dr === "release") continue;
+      if (dr === "closed" && !card.year.notice?.once.includes(date)) later = WORDS.CLOSED_FROM(date);
+      break;
+    }
   }
   const present = new Set(runs.map((r) => r.drawn));
   return {
@@ -2174,7 +2184,7 @@ export function salmonStripOf(card: SalmonCardVM, general: {
     mark: answerMark(bar.today),
     word: bar.today === "check" && bar.todayTbd ? SALMON_WORDS.tbd.status : SALMON_WORDS.status[bar.today],
     when: general?.line.find((l) => l.kind === "when")?.text ?? null,
-    soon, runs,
+    soon, later, runs,
     generalTitle: SALMON_WORDS.barGeneral,
     legend: [
       ...(["open", "release", "unknown", "closed"] as const).filter((d) => present.has(d))

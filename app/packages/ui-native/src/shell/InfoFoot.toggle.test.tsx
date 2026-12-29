@@ -40,6 +40,20 @@ describe("the Info foot's body", () => {
     }
   });
 
+  it("(T2144) an empty Stocked map says so and offers the nearest lake; nothing of it with a lake in view, or on Runs", () => {
+    // MUTATION: the line drawn whatever is in view; the button without its press
+    const showNearest = vi.fn();
+    const draw = (picked: "runs" | "stocked", noStocked: boolean) => {
+      render(at(<InfoFoot col={{ ...(info("runs") as object), infoStocked: picked === "stocked", stocking: { data: null, state: "ready" }, stockedSegment: "ready", noStocked, showNearest } as never} palette={LIGHT} theme="light" />));
+      const said = screen.queryByTestId("info-stocked-none")?.textContent ?? null;
+      if (said) fireEvent.click(screen.getByTestId("info-stocked-nearest"));
+      cleanup();
+      return said;
+    };
+    expect([draw("stocked", true), draw("stocked", false), draw("runs", true)]).toEqual(["No stocked lakes on this screen.Show the nearest", null, null]);
+    expect(showNearest).toHaveBeenCalledTimes(1);
+  });
+
   it("(T1294, T1307) the Depth key says the chart can pass the Atlas shore, and its no-chart swatch is the map's grey", () => {
     render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />));
     fireEvent.click(screen.getByTestId("map-key-chip"));

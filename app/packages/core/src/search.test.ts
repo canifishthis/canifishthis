@@ -107,8 +107,8 @@ describe("where a water is described from", () => {
   });
 
   it("says so in one composed phrase", () => {
-    expect(wherePhrase({ name: "Fernie", km: 0.44 })).toBe("near Fernie · under 1 km");
-    expect(wherePhrase({ name: "Gold River", km: 12.06 })).toBe("near Gold River · 12 km");
+    expect(wherePhrase({ name: "Fernie", km: 0.44 })).toBe("near Fernie · under 1 km away");
+    expect(wherePhrase({ name: "Gold River", km: 12.06 })).toBe("near Gold River · 12 km away");
     expect(wherePhrase({ name: "Hope", km: 0 })).toBe("at Hope");
     expect(wherePhrase(null)).toBeNull();
   });
@@ -127,6 +127,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
              near: SEARCH_BAR.near("Hope"), placeSub: SEARCH_BAR.placeSub("Town"), show: SEARCH_BAR.show("Hope"),
              showPlace: SEARCH_BAR.showPlace("Hope", "5 km N of Hope") })
       .toEqual({
+        noneTry: ["Try fewer letters, or a town near it.", "You can also close search and tap the water on the map."],
         label: "Search waters and towns",
         close: "Close search",
         clear: "Clear search text",
@@ -316,20 +317,20 @@ describe("refining the camera against loaded geometry", () => {
 
 describe("distance words (P12): the search rows' sub-lines, composed whole in core", () => {
   it("a distance in a near-list row", () => {
-    expect(kmWords(0.44)).toBe("under 1 km");
-    expect(kmWords(1)).toBe("1.0 km");
-    expect(kmWords(7.93)).toBe("7.9 km");
+    expect(kmWords(0.44)).toBe("under 1 km away");
+    expect(kmWords(1)).toBe("1.0 km away");
+    expect(kmWords(7.93)).toBe("7.9 km away");
   });
 
   it("the line under a water in 'Water near <town>'", () => {
-    expect(nearRowSub("stream", 1.48)).toBe("Stream · 1.5 km");
-    expect(nearRowSub("lake", 0.2)).toBe("Lake · under 1 km");
-    expect(nearRowSub("wetland", 3)).toBe("Wetland · 3.0 km");
-    expect(nearRowSub("canal", 3)).toBe("canal · 3.0 km");
+    expect(nearRowSub("stream", 1.48)).toBe("Stream · 1.5 km away");
+    expect(nearRowSub("lake", 0.2)).toBe("Lake · under 1 km away");
+    expect(nearRowSub("wetland", 3)).toBe("Wetland · 3.0 km away");
+    expect(nearRowSub("canal", 3)).toBe("canal · 3.0 km away");
   });
 
   it("the line under a searched water", () => {
-    expect(waterRowSub("stream", { name: "Fernie", km: 3.2 }, false)).toBe("Stream · near Fernie · 3 km");
+    expect(waterRowSub("stream", { name: "Fernie", km: 3.2 }, false)).toBe("Stream · near Fernie · 3 km away");
     expect(waterRowSub("lake", { name: "Hope", km: 0 }, true)).toBe("Lake · at Hope");
     expect(waterRowSub("stream", null, true)).toBe("Stream · no town within 25 km");
     expect(waterRowSub("stream", null, false)).toBe("Stream");
@@ -345,11 +346,11 @@ describe("distance words (P12): the search rows' sub-lines, composed whole in co
     expect(waterRowWords({ ...moose, mus: [] }, true, "Peace · 12 km NE of Fort Nelson"))
       .toEqual({ sub: "Lake · Peace · 12 km NE of Fort Nelson", spoken: "Moose Lake, Peace, 12 km NE of Fort Nelson" });
     expect(waterRowWords(moose, false, null))
-      .toEqual({ sub: "Lake · Region 5 · MU 5-2 · near 100 Mile House · 20 km", spoken: "Moose Lake, Region 5, MU 5-2, near 100 Mile House, 20 km" });
+      .toEqual({ sub: "Lake · Region 5 · MU 5-2 · near 100 Mile House · 20 km away", spoken: "Moose Lake, Region 5, MU 5-2, near 100 Mile House, 20 km away" });
   });
 
   it("a searched water's name, as spoken", () => {
-    expect(spokenName("Elk River", { name: "Fernie", km: 3.2 })).toBe("Elk River, near Fernie, 3 km");
+    expect(spokenName("Elk River", { name: "Fernie", km: 3.2 })).toBe("Elk River, near Fernie, 3 km away");
     expect(spokenName("Coquihalla River", { name: "Hope", km: 0 })).toBe("Coquihalla River, at Hope");
     expect(spokenName("Elk River", null)).toBe("Elk River");
   });

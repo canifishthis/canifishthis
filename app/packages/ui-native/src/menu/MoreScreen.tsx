@@ -30,7 +30,7 @@ import { dataTooNew, labelled, menuVM, syncRowWords, WORDS, type DataInput, type
 import { SyncButton, TOP_BAR } from "../TopBar";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { GUTTER, MORE_WIDE, SPACE, type Palette, type ThemeName } from "../theme";
+import { GUTTER, MORE_WIDE, SPACE, type Palette, type ThemePick } from "../theme";
 import { FreshDot, FreshBadge } from "./Fresh";
 import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
@@ -54,8 +54,8 @@ export interface MoreScreenProps {
   /** the app's ONE contact value (config), or null */
   contact: string | null;
   /** the palette in use and how to change it (App's theme state) */
-  theme: ThemeName;
-  onTheme: (t: ThemeName) => void;
+  theme: ThemePick;
+  onTheme: (t: ThemePick) => void;
   /** open a page over the tab */
   onPick: (page: MenuPageKey) => void;
   /** (T300) the SYNC BUTTON of the map's top bar — its state (`syncVM`) and its tap — beside the sources; absent: none */

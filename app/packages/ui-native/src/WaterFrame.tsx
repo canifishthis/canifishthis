@@ -126,11 +126,11 @@ export function WaterFrame({ palette, face, onBack, backLabel, name, title, blee
 }
 
 /**
- * (T2144) THE NAME IN THE BACK ROW: one line (as many as the text size at the phone's larger text), its other names' press beside it. A name the
- * line cuts is shown whole by a press on it, and cut again by the next; a screen reader always has it whole.
+ * (T2144) THE NAME IN THE BACK ROW: one line, a second where a long name needs it (and one more at the phone's larger text), its other names' press
+ * beside it. A name these lines still cut is shown whole by a press on it, and cut again by the next; a screen reader always has it whole.
  */
 function BarName({ name, palette }: { name: string | null; palette: Palette }) {
-  const scale = useCappedScale(), lines = Math.ceil(scale);
+  const scale = useCappedScale(), lines = Math.ceil(scale) + 1;
   const [room, setRoom] = useState(0);
   const [whole, setWhole] = useState<string | null>(null);   // the name shown whole: another water's starts cut
   const heading = usePageName(name);

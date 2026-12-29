@@ -347,6 +347,19 @@ describe("(T227) the salmon year at the top of the Keep tab", () => {
     expect([`${o.mark} ${o.word}`, o.soon]).toEqual(["✓ Open", { kind: "soon", text: "Closed from Aug 24" }]);
   });
 
+  it("(T2144) a closure further off than 21 days is said quietly: its first day; never past an undecided day, never a one-year notice's day", () => {
+    // MUTATION: the undecided days skipped over; the notice's own dates said as if every year had them
+    const g = { runs: [{ bits: 0 }], line: [{ kind: "when", text: "today" }], todayAt: 10 / 365 };
+    const year = (runs: readonly (readonly [string, number])[], once: readonly string[] | null = null) => ({ headlineStatus: "open", year: {
+      bars: [{ label: null, unmapped: false, today: "open", todayWord: "open", runs: runs.map(([status, days]) => ({ status, days })) }], by: "dfo", notice: once && { once } } }) as never;
+    const said = (c: never) => { const s = salmonStripOf(c, g)!; return [s.soon?.text ?? null, s.later]; };
+    expect(said(year([["open", 120], ["closed", 245]]))).toEqual([null, "Closed from May 1"]);
+    expect(said(year([["open", 120], ["closed", 245]], ["May 1"]))).toEqual([null, null]);
+    expect(said(year([["open", 100], ["undecided", 20], ["closed", 245]]))).toEqual([null, null]);
+    expect(said(year([["open", 20], ["closed", 345]]))).toEqual(["Closed from Jan 21", null]);
+    expect(said(year([["open", 365]]))).toEqual([null, null]);
+  });
+
   it("(owner 2026-11-13, Capilano) salmon closed all year beside a provincial bar closed all year: its own bar, like game fish's", () => {
     const card = { headlineStatus: "closed", year: {
       bars: [{ label: null, unmapped: false, today: "closed", todayWord: "closed", runs: [{ status: "closed", days: 365 }] }], by: "dfo" } } as never;

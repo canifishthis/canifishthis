@@ -62,6 +62,7 @@ export function GaugeReading({ source, station, palette, theme, feed, notes, tid
             <Text testID="gauge-figure" style={{ ...TYPE.title, color: palette.ink }}>{r.figure}</Text>
             {r.trend && <Text testID="gauge-trend" style={{ ...TREND_FACE, color: palette.sub }}>{`· ${r.trend}`}</Text>}
           </View>
+          {r.mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{r.mean}</Text>}
           {(noRecord ?? r.standing) && <Text testID={noRecord ? "reading-no-record" : "gauge-standing"} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r.standing}</Text>}
         </View>
       )}

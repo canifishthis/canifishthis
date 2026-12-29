@@ -42,9 +42,9 @@ describe("(T1943) from January 1 the regulations still end on March 31: no note 
       return [0, 1, 2, 3].map((mo) => monthVM(2027, mo, null, now, r).reason);
     };
     const before = "You cannot choose days before January 1, 2027.";
-    const after = "You cannot choose days after March 31. These regulations end on March 31.";
-    expect(notes(new Date(2027, 0, 1, 9))).toEqual([before, null, after, after]);
-    expect(notes(new Date(2027, 2, 31, 9))).toEqual([before, null, after, after]);
+    const after = "You can choose days until March 31, 2027. For later months, open a water and look at its year bar.";   // (T2144) said in every month from the start
+    expect(notes(new Date(2027, 0, 1, 9))).toEqual([`${before} ${after}`, after, after, after]);
+    expect(notes(new Date(2027, 2, 31, 9))).toEqual([`${before} ${after}`, after, after, after]);
     expect(notes(new Date(2027, 3, 5, 9))).toEqual([before, null, null, "You cannot choose later days. These regulations ended on March 31, 2027."]);
   });
 });
@@ -108,7 +108,7 @@ describe("the month grid", () => {
   it("a release cut mid-year: the days after it are disabled, labelled so, and the reason names the last day", () => {
     const r = dayRange(NOW, "2026-11-20");
     const m = monthVM(2026, 10, null, NOW, r);
-    expect([m.prev, m.next, m.reason]).toEqual([true, false, "You cannot choose days after November 20. These regulations end on November 20."]);
+    expect([m.prev, m.next, m.reason]).toEqual([true, false, "You can choose days until November 20, 2026. For later months, open a water and look at its year bar."]);
     expect(draw(m)).toEqual([
       "  1   2   3   4   5   6   7",
       "  8   9  10  11  12  13  14",
@@ -126,9 +126,9 @@ describe("T1026 (a tester: synopsis valid to March 31, 2027, the calendar stoppe
   const dec = monthVM(2026, 11, null, NOW, R);
   it("December has a next month; the last day offered is the release's, its words derived from it", () => {
     expect(dec.next).toBe(true);
-    expect(dec.reason).toBeNull();
+    expect(dec.reason).toBe("You can choose days until March 31, 2027. For later months, open a water and look at its year bar.");
     const mar = monthVM(2027, 2, null, NOW, R);
-    expect([mar.next, mar.reason]).toEqual([false, "You cannot choose days after March 31, 2027. These regulations end on March 31, 2027."]);
+    expect([mar.next, mar.reason]).toEqual([false, dec.reason]);
     expect(monthVM(2027, 3, null, NOW, R).weeks.flat().every((c) => c === null || c.disabled)).toBe(true);
   });
   it("a day in 2027 is offered with its REAL weekday, and the grid's columns are that weekday", () => {
@@ -141,7 +141,7 @@ describe("T1026 (a tester: synopsis valid to March 31, 2027, the calendar stoppe
   });
   it("the start is said as a date when the range spans years, and the room holds the longest reason", () => {
     const jan = monthVM(2026, 0, null, NOW, R);
-    expect(jan.reason).toBe("You cannot choose days before January 1, 2026.");
+    expect(jan.reason).toBe(`You cannot choose days before January 1, 2026. ${dec.reason}`);
     expect(R.last >= "2027-01-01" && monthVM(2027, 2, null, NOW, R).reasonRoom.length).toBeGreaterThan(0);
   });
   it("a month step across New Year is allowed, one past the end is refused (not clamped)", () => {
@@ -160,7 +160,7 @@ describe("T915 (owner 2026-11-19: \"calendar still jumpy in size from january\")
   it("a cut in January: both reasons in one month, so the room holds both", () => {
     const r = dayRange(new Date(2026, 0, 10), "2026-01-20");
     const m = monthVM(2026, 0, null, new Date(2026, 0, 10), r);
-    expect(m.reason).toBe("You cannot choose days before January 1, 2026. You cannot choose days after January 20. These regulations end on January 20.");
+    expect(m.reason).toBe("You cannot choose days before January 1, 2026. You can choose days until January 20, 2026. For later months, open a water and look at its year bar.");
     expect(m.reasonRoom).toBe(m.reason);
   });
 });

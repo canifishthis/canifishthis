@@ -464,7 +464,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     headlineSuffix: aheadDay ? CONDITIONS_WORDS.byThen : null,
     sentence: estimateSentence(e, o.horizon, value.changeEnds, unsure),
     range: estimateRange(e, o.day, o.horizon),
-    rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null),
+    rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null, sides && o.noun && rows.some((r) => r.weight > 0) && rows.every((r) => !(r.weight > 0) || !isDonorSide(sideOf(r))) ? o.noun : null),
     change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by, than) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },

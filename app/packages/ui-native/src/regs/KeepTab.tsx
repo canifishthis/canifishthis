@@ -128,7 +128,8 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
   // the one axis: under the last bar drawn; no bar, no axis
   const axis = (salmonBars || gameBar) && (
     <CalendarAxis key="calendar-axis" months={keep.strip?.months ?? MONTH1} palette={palette}
-                  game={gameBar ? keep.strip!.legend : null} salmon={salmonBars ? salmonStrip!.legend : null} />
+                  game={gameBar ? keep.strip!.legend : null} salmon={salmonBars ? salmonStrip!.legend : null}
+                  later={gameBar ? keep.strip!.line.find((l) => l.kind === "later")?.text ?? null : null} />
   );
   // (T1514) the calendar block's one answer column: beside the bars, or above them where the bars would be squeezed
   const answers = useAnswerColumn();

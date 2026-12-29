@@ -60,17 +60,17 @@ describe("(T2144, owner 2026-12-29, ui-late-top B) the name beside Back", () => 
     page(390, null);
     expect([screen.queryByRole("heading"), !!screen.getByTestId("water-title"), screen.queryByTestId("water-under-name")]).toEqual([null, true, null]);
   });
-  it("a name the line cuts is shown whole by a press, and cut again by the next; one that fits has no press", () => {
+  it("a name two lines cut is shown whole by a press, and cut again by the next; one that fits has no press", () => {
     // jsdom lays nothing out: the row is told its width as the browser would
     const width = (px: number) => { const e = screen.getByTestId("water-title") as unknown as { __reactLayoutHandler?: (e: unknown) => void };
       act(() => e.__reactLayoutHandler!({ nativeEvent: { layout: { x: 0, y: 0, width: px, height: 32 } }, timeStamp: 0 })); };
-    const long = "East Branch of the Little Qualicum River", cut = () => getComputedStyle(screen.getByRole("heading")).whiteSpace === "nowrap";
-    page(390, long); width(250);
+    const long = "East Branch of the Little Qualicum River", cut = () => getComputedStyle(screen.getByRole("heading")).textOverflow === "ellipsis";
+    page(390, long); width(130);
     const seen = [cut()];
     for (let i = 0; i < 2; i++) { fireEvent.click(screen.getByRole("heading")); seen.push(cut()); }
     cleanup();
-    page(390, "Vedder River"); width(250);
-    fireEvent.click(screen.getByRole("heading"));
-    expect([seen, cut()]).toEqual([[true, false, true], true]);
+    const fits = (name: string, px: number) => { page(390, name); width(px); fireEvent.click(screen.getByRole("heading")); const c = cut(); cleanup(); return c; };
+    // a long name takes the second line before anything is cut
+    expect([seen, fits("Vedder River", 250), fits(long, 250)]).toEqual([[true, false, true], true, true]);
   });
 });

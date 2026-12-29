@@ -296,8 +296,11 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const bought = new Set([...own, ...toBuy.map((b) => b.doc)]);
     for (const b of asP?.documents ?? []) if (!bought.has(b.doc)) buy.push({ ...itemOf(b, asP!), own: true });
   }
+  // (T2144) where to buy, once, right under the basic licence (or under the last row, where that one is not in the list)
+  const priced = buy.some((b) => b.price) || inlinePrices, basic = buy.findIndex((b) => b.docs.includes(BASIC_DOC));
+  if (priced) { const i = basic < 0 ? buy.length - 1 : basic; buy[i] = { ...buy[i]!, buy: { label: LIC.BUY_LINK, url: LIC.BUY_URL } }; }
   if (buy.length) out.push({ cls: "needs", label: LIC.YOU_NEED, items: buy, onlyIf: null,
-    priceNote: buy.some((b) => b.price) || inlinePrices ? LIC.PRICE_NOTE : null });
+    priceNote: priced ? LIC.PRICE_NOTE : null });
 
   // the paper licence: the record duties that reach this part (answers display part paper_licence)
   const paperRules = (inp.item ? inp.item.parts[inp.partIx]?.paper_licence ?? [] : sectionPaperRules(inp)).map((r) => inp.rules.get(r));
@@ -444,7 +447,7 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   const notKokaneeIn = (A: unknown) => (it: Item): boolean => isAnswer(A) && it.docs.some((doc) => A.requirements.some((x) =>
     x.paths.some((p) => p.need?.includes(doc)) && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE)));
   const bare = (it: NeedItemVM): NeedItemVM => ({ name: it.name, terms: it.terms, when: it.when, price: it.price, book: it.book,
-                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}) });
+                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}), ...(it.buy ? { buy: it.buy } : {}) });
   const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps, ctx.anglerClosed), adult).map((b): LicenceBlockVM => {
     if (b.cls !== "needs") return b;
     const items = b.items as readonly Item[], mine = items.filter((it) => it.own);
@@ -461,7 +464,7 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
 
 const marks = (terms: readonly string[]): string[] => terms.map(() => WORDS.TERM_ONE);
 /** One need as the golden's li text: name, ⓘ per term, when, price. */
-export const needLine = (it: NeedItemVM): string => [it.name, ...marks(it.terms), it.when, it.price, ...(it.book.length ? [LIC.BOOK_TERMS, ...it.book] : [])].filter(Boolean).join(" ");
+export const needLine = (it: NeedItemVM): string => [it.name, ...marks(it.terms), it.when, it.price, it.buy?.label ?? null, ...(it.book.length ? [LIC.BOOK_TERMS, ...it.book] : [])].filter(Boolean).join(" ");
 
 /** A block's plain lines, one per drawn element — the golden's `blocks[].lines`. */
 export function licenceBlockLines(b: LicenceBlockVM): readonly string[] {

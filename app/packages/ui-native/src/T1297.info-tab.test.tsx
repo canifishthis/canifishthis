@@ -58,7 +58,7 @@ describe("(T1297) a charted lake: the map pinned, then the facts", () => {
   it("hands the pinned map the shared style's Depth colouring and keeps the lake's own line; the key strip and Depth chart say metres AND feet", async () => {
     mount(source("lake", [12]));
     const map = JSON.parse((await screen.findByTestId("mini-map")).textContent!);
-    expect(map).toEqual({ modes: { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" },
+    expect(map).toEqual({ modes: { stream: "quiet", lake: "surveyed", lake_flowing: "quiet", wetland_flowing: "quiet", under_lake: "quiet", gauges: "standing", basin: "plain" },
                           depth: true, water: [12], lakes: true, bare: true, chip: true });
     // the credits stay behind the (c) button: the bare map is handed it, and a look with the Depth colouring on credits "Lake depth"
     // (credits.ts `creditLines`, pinned in packages/map T1269.tint-credit.test.ts)
