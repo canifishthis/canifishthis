@@ -30,7 +30,7 @@ import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState,
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StatusSource,
-         feedMoved, useAppUpdate } from "@app/ui";
+         feedMoved, useAppUpdate, createAddressHold } from "@app/ui";
 import { keepTheme, readTheme } from "./themeChoice";
 import { useLinks } from "./useLinks";
 import { useFirstDownload } from "./useFirstDownload";
@@ -86,13 +86,14 @@ const START_CAMERA = startCamera(START);
  * where it was. (Declaring `fontScale` handled instead left text laid out at the old size: Fabric's text measurements
  * do not hear the change.) A cold start begins empty, from the start link.
  */
-const place: { route: Route | null; address: AddressState | null; cameras: NonNullable<ShellProps["cameraHold"]> } =
-  { route: null, address: null, cameras: START_CAMERA ? { browse: { current: START_CAMERA } } : {} };
+const address = createAddressHold();   // (T2092) read as of today: a day picked ahead may have come since
+const place: { route: Route | null; readonly address: AddressState | null; cameras: NonNullable<ShellProps["cameraHold"]> } =
+  { route: null, get address() { return address.read(); }, cameras: START_CAMERA ? { browse: { current: START_CAMERA } } : {} };
 if (START_CAMERA) routeCamera(START_CAMERA);
 // (T221) and on the web the address bar follows it, so a refresh opens where the reader was
 const holdPlace = (r: Route) => { place.route = r; routeUrl(r); };
 // (T369 D10/D12) the day and the Conditions horizon: the address keeps them, and so does a recreated activity
-const holdAddress = (a: AddressState) => { place.address = a; routeAddress(a); };
+const holdAddress = (a: AddressState) => { address.hold(a); routeAddress(a); };
 if (START?.who) setAnglerProfile(START.who);
 
 /**
