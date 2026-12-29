@@ -176,9 +176,10 @@ const PIECE = 8 << 20;
  */
 const piecesFill = (signal: AbortSignal, tries = 4): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
   ensureParent(part);
-  const f = fileAt(part), tail = fileAt(`${part}.tail`);
+  const f = fileAt(part);
   const stopped = () => new Error(`${url}: stopped`);
   for (let failed = 0; ;) {
+    const tail = fileAt(`${part}.tail`); // (T2112) made new each round: `move` gives the object itself the new name, and it would then be the `.part`
     const have = f.exists ? f.size : 0;
     if (have >= total) return;
     if (signal.aborted) throw stopped();

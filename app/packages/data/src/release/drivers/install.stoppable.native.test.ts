@@ -15,8 +15,10 @@ vi.mock("expo-file-system", () => {
     get exists() { return disk.has(this.uri); }
     get size() { return disk.get(this.uri)?.length ?? 0; }
     delete() { disk.delete(this.uri); }
-    async move(to: File) { disk.set(to.uri, disk.get(this.uri)!); disk.delete(this.uri); }
+    // (T2112) as on a phone: the object moved is the new file from then on, and a file that is not there does not open
+    async move(to: File) { disk.set(to.uri, disk.get(this.uri)!); disk.delete(this.uri); this.uri = to.uri; }
     open() {
+      if (!disk.has(this.uri)) throw new Error(`No such file: ${this.uri}`);
       const uri = this.uri;
       return { offset: 0, get size() { return disk.get(uri)?.length ?? 0; }, close() {},
         readBytesSync(n: number) { const b = disk.get(uri)!.slice(this.offset, this.offset + n); this.offset += b.length; return b; },
