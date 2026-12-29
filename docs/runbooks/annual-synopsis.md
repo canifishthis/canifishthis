@@ -141,8 +141,8 @@ removed rows go only on the owner's confirmation. The law's list too (T1942): sa
 
 ## 11. Staging (Claude) and 12. Production (Owner only)
 
-Staging and production are the release command: `docs/runbooks/release.md` (`python -m pipeline release
---staging`; production `CONFIRM_PROD=<r-id> python -m pipeline release --prod <r-id>`, never Claude).
+The release command, `docs/runbooks/release.md`. Staging may go early. **Production goes out on the new book's first day (April 1), never before**,
+the website's pages too: a book's rules show from the moment they are out. `--prod` (the owner's) refuses the data until then (T2093).
 
 ## Rehearsal (no credits, Claude)
 
