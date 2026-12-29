@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2109 | "Open Settings" is inside the location notice | IN PROGRESS — built, in its pull request | — | the merge; the owner picks A or B |
+| T2109 | "Open Settings" is inside the location notice | IN PROGRESS — built, in its pull request | — | the merge |
 
 Release: this release
 Affects: mobile app
@@ -13,7 +13,7 @@ Source: the checks of 1.1.0-rc.2 on the real phones, 2026-12-28.
 
 ## Owner
 - [x] 2026-12-28 — in the chat, "Fix the six new small bugs for 1.1.0": "Yes, all six".
-- [ ] 2026-12-28 — A or B? Pictures are made (AGENTS 34d). A is built as the default.
+- [x] 2026-12-29 — card "Pick how 'Open Settings' looks inside the location box": "A: words you can tap", with pictures of both.
 
 ## What was wrong
 - After location was refused, a tap on My location shows a box with the reason. "Open Settings" stood under that box, straight on the map,
