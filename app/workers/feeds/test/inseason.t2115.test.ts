@@ -17,7 +17,7 @@ async function world(notices: object) {
   await link(notices);
   let hour = 0;
   return {
-    link,
+    link, priv,
     run: async (html: string) => {
       const r = await runInSeason({ fetch: async () => new Response(""), priv, feed, html, now: new Date(Date.UTC(2026, 8, 1, hour++)) });
       const doc = JSON.parse((await feed.get("index.json"))!) as InSeasonFeed;
@@ -47,17 +47,30 @@ describe("a reworded in-season notice (T2115)", () => {
     expect([a.on, a.inBook]).toEqual([[["Okanagan River", NEW, "gnis:1", true]], []]);
   });
   it("two notices of one water that both changed: neither is placed by a guess, and the owner is told", async () => {
-    const w = await world({ [id(OLD)]: { waters: RIVER }, [id("Bait ban")]: { waters: RIVER } });
-    await w.run(page(["Okanagan River", OLD], ["Okanagan River", "Bait ban"]));
-    const a = await w.run(page(["Okanagan River", NEW], ["Okanagan River", "Bait ban, all year"]));
-    expect([a.on, a.bell]).toEqual([[], [NEW, "Bait ban, all year"]]);
-    expect(a.r.events[0]!.text).toContain("Okanagan River: its words changed, so it left its water's page and is only in the app's bell. Match it again.");
+    const w = await world({ [id(OLD)]: { waters: RIVER }, [id("No fishing")]: { waters: RIVER } });
+    await w.run(page(["Okanagan River", OLD], ["Okanagan River", "No fishing"]));
+    const before = await w.priv.get("latest.json");
+    const a = await w.run(page(["Okanagan River", NEW], ["Okanagan River", "No fishing at the weir"]));
+    expect([a.on, a.bell]).toEqual([[], [NEW, "No fishing at the weir"]]);
+    const told = `"${NEW}": a matched notice of this water was replaced, and the app cannot tell by which. This one is only in the app's bell: match it.`;
+    expect(a.r.events[0]!.text).toContain(told);
+    // the snapshot was not saved: the next run says the same though the feed is written
+    await w.priv.put("latest.json", before!);
+    expect((await w.run(page(["Okanagan River", NEW], ["Okanagan River", "No fishing at the weir"]))).r.events[0]!.text).toContain(told);
+  });
+  it("a reworded closure beside a new notice of another kind keeps its waters, and the new one is neither placed nor said to be it", async () => {
+    const w = await world({ [id(OLD)]: { waters: RIVER } });
+    await w.run(page(["Okanagan River", OLD]));
+    const a = await w.run(page(["Okanagan River", "Daily quota = 1 trout"], ["Okanagan River", NEW]));
+    expect([a.on, a.bell]).toEqual([[["Okanagan River", NEW, "gnis:1", true]], ["Daily quota = 1 trout"]]);
+    expect(a.r.feed!.standIns).toEqual([{ row: expect.objectContaining({ change: NEW }), kept: true }]);
   });
   it("a second notice with the same words and other dates moves the first one's id, not its waters", async () => {
     const w = await world({ [id(OLD)]: { waters: RIVER } });
     await w.run(page(["Okanagan River", OLD]));
     const a = await w.run(page(["Okanagan River", OLD], ["Okanagan River", OLD, "July 30, 2025"]));
     expect(a.doc.rows.map((r) => r.was)).toEqual([id(OLD), undefined]);
+    expect([a.on, a.bell, a.r.feed!.standIns]).toEqual([[["Okanagan River", OLD, "gnis:1", false]], [], []]);
   });
   it("the email says it on the notice's row; a notice that was never matched, and one beside it, say nothing", async () => {
     const w = await world({ [id(OLD)]: { waters: RIVER } });
@@ -65,6 +78,6 @@ describe("a reworded in-season notice (T2115)", () => {
     const { r } = await w.run(page(["Okanagan River", NEW], ["Mabel Lake", "No fishing at all"], ["Nicola Lake", "Bait ban"]));
     const mail = inSeasonSection(r.events, "s").blocks.flatMap((b) => b.items.map((i) => i.note)).join("\n");
     expect(mail.match(/The app keeps it on the old notice's waters, marked "Updated", until you match it again/g)).toHaveLength(1);
-    expect(mail).not.toContain("left its water's page");
+    expect(mail).not.toContain("a matched notice of this water");
   });
 });

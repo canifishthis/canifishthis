@@ -20,11 +20,12 @@ Source: bug hunt r1-1, 2026-12-29.
   river's page showed no closure, only the bell had it, and the email did not say so.
 
 ## What it does now
-- The feeds worker names the matched notice that the new one stands for (`was`), where one notice of that water left and one came. The app shows
+- The feeds worker names the matched notice that the new one stands for (`was`), where one notice of that water left and one came, or one each of
+  the same kind (a closure and a closure, beside a new limit). The app shows
   the new words on the old one's waters, marked "Updated" until it is matched. It also holds when it is reworded again.
-- A notice whose id only moved (a second one with the same words came) keeps its waters the same way.
+- A notice whose id only moved (a second one with the same words came) keeps its match whole, and says no "Updated".
 - Dates set by hand and "the book holds it" do not go with it: they were said of the old words.
-- Two that changed at once are not placed by a guess. The email says on each notice's row whether it kept its waters or left its page.
+- Two closures that changed at once are not placed by a guess. The email says on each such row that it needs a new match, and where it is.
 
 ## Acceptance
 - [x] `inseason.t2115.test.ts` (worker and the app's own join), `inseason.render.test.tsx` (the mark).

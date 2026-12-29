@@ -535,7 +535,7 @@ describe("(T1049 review) the page's in-season notices may still come: `pending`,
   });
   it("(T2115) useInSeasonBanners: a reworded notice on the old one's waters says Updated, also once it is read, and is marked read once", async () => {
     const store = { navRows: async () => ({ sections: [{ sid: 1, partIx: 0 }] }), statics: async () => ({ ends: {} }) } as never;
-    const row = (id: string, was?: string) => ({ id, was, region: "8", water: "Okanagan River", effective: "", from: null, to: null, change: "No fishing" });
+    const row = (id: string, was?: string) => ({ id, ...(was ? { was, reworded: true as const } : {}), region: "8", water: "Okanagan River", effective: "", from: null, to: null, change: "No fishing" });
     const feed = { format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [], rows: [row("is-new", "is-old"), row("is-own")] };
     const all = { waters: { "gnis:1": { all: true as const } } };
     const data = { feed, links: { format: INSEASON_LINKS_FORMAT, notices: { "is-old": all, "is-own": all } } };
