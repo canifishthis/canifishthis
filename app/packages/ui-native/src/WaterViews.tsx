@@ -338,7 +338,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   askStream.watch(streamMap.state === "failed");
   const units = useUnits();   // (T1458) a river's length and August temperature follow the Units choice too
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
-  const fish = useMemo(() => fishSeen(facts?.species), [facts]);
+  const fish = useMemo(() => fishSeen(facts?.species, facts?.reach ?? null, infoNoun(waterKind, facts?.stream ?? null)), [facts, waterKind]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const today = useBcToday();
   // (T200) and so is its stocking: listed, and alerted, by the whole lake

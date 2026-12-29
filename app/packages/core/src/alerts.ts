@@ -96,6 +96,8 @@ export interface AlertRuleState {
   readonly silentTold?: number | null;
   /** (T1990) `true` only, while the alert's quantity is silent: the gauge sends its other one now (its level, and no flow for the ice) */
   readonly other?: true;
+  /** (T2138) while the alert's gauge is silent because the app itself has no new gauge data: since when (`feedStoodSince`, epoch ms) */
+  readonly still?: number;
 }
 
 const HOUR = 3_600_000;
@@ -319,39 +321,62 @@ export interface AlertsResult {
 
 /** EVERY ALERT, ONE CHECK: each switched-on alert against its gauge's newest reading. An alert switched off is skipped.
  *  (T1990) `otherOf`: the newest reading of the gauge's other quantity, asked only where the alert's own is silent.
- *  (T2089) `betweenOf`: every reading the feed holds of the alert's quantity (`heldReadings`). */
+ *  (T2089) `betweenOf`: every reading the feed holds of the alert's quantity (`heldReadings`).
+ *  (T2138) `stood`: since when no gauge at all has a new reading (`feedStoodSince`). After a day of it one alert speaks for all, once, and
+ *  no gauge is called silent; when the readings come back, a gauge that stays silent is told as before. One told before keeps its own words. */
 export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonly<Record<string, AlertRuleState>>,
                                readingOf: (r: GaugeAlertRule) => AlertReading | null, nowMs: number,
                                offRecord: (r: GaugeAlertRule) => boolean = () => false,
                                otherOf: (r: GaugeAlertRule) => AlertReading | null = () => null,
-                               betweenOf: (r: GaugeAlertRule) => readonly AlertReading[] = () => []): AlertsResult {
+                               betweenOf: (r: GaugeAlertRule) => readonly AlertReading[] = () => [], stood: number | null = null): AlertsResult {
   const out: Record<string, AlertRuleState> = {};
   const fire: AlertFire[] = [];
   const skipped: AlertSkip[] = [];
   const silent: GaugeAlertRule[] = [];
+  let told = rules.some((r) => r.on && stood !== null && states[r.id]?.still !== undefined && states[r.id]!.silentTold);
   for (const r of rules) {
     if (!r.on) continue;
     const reading = readingOf(r);
-    const { other: _was, ...held } = states[r.id] ?? { past: null };
+    const { other: _was, still: was0, ...was } = states[r.id] ?? { past: null };
+    const held: AlertRuleState = was0 !== undefined && stood === null ? { ...was, silentTold: null } : was;
     const e0 = evaluateAlert(r, states[r.id] ? held : null, reading, nowMs, offRecord(r), betweenOf(r));
     const other = silentGauge(e0.state) ? otherOf(r) : null;
-    const e = other && nowMs - Date.parse(other.at) <= ALERT_STALE_MS ? { ...e0, state: { ...e0.state, other: true as const } } : e0;
+    const e = other && nowMs - Date.parse(other.at) <= ALERT_STALE_MS ? { ...e0, state: { ...e0.state, other: true as const } }
+      : stood !== null && silentGauge(e0.state) && (was0 !== undefined || !e0.state.silentTold) ? { ...e0, state: { ...e0.state, still: stood } } : e0;
     if (e.skipped) skipped.push(e.skipped);
     out[r.id] = e.due ? { ...e.state, firedAt: nowMs, rang: reading!.value } : e.state;
     if (e.due) fire.push({ rule: r, reading: reading!, line: e.line! });
     const s = e.state;
     // (T1694) an old reading in hand says since when; with none (the gauge left the feed), since this phone first saw that
-    const from = s.skipped === "stale" ? silentFrom(s) : s.skippedSince!;
+    const from = s.still !== undefined ? s.still : s.skipped === "stale" ? silentFrom(s) : s.skippedSince!;
     if (silentGauge(s) && !s.silentTold && nowMs - from >= ALERT_SILENT_TELL_MS) {
+      if (s.still !== undefined) {
+        if (told) continue;
+        told = true;
+      }
       out[r.id] = { ...s, silentTold: nowMs };
       silent.push(r);
     }
   }
+  // (T2138) told for every alert, so that none speaks again when the one that spoke is edited, switched off or deleted
+  if (told) for (const [id, s] of Object.entries(out)) if (s.still !== undefined && !s.silentTold) out[id] = { ...s, silentTold: nowMs };
   return { states: out, fire, skipped, silent };
 }
 
 type Row = readonly [string, number | null, number | null];
 const valueOf = (r: Row, q: AlertQuantity) => (q === "level" ? r[1] : r[2]);
+
+/** (T2138, owner 2026-12-29) Since when the app itself has no new gauge data: the newest reading of all gauges, where even that is too old
+ *  to use. Null: some gauge has a new one. A feed with no reading at all (it keeps the last 6 hours only, and is still written while the
+ *  government's service stands) counts from the newest the alerts have seen; null where they have seen none. */
+export function feedStoodSince(stations: Readonly<Record<string, readonly Row[]>>, nowMs: number,
+                               states: Readonly<Record<string, AlertRuleState>> = {}): number | null {
+  let newest = -Infinity;
+  for (const rows of Object.values(stations)) for (const r of rows) { const t = Date.parse(r[0]); if (t > newest) newest = t; }
+  if (Number.isFinite(newest)) return nowMs - newest > ALERT_STALE_MS ? newest : null;
+  for (const s of Object.values(states)) newest = Math.max(newest, s.still ?? -Infinity, newestSeen(s) ?? -Infinity);
+  return Number.isFinite(newest) ? newest : null;
+}
 
 /** (T2089) Every reading of a quantity in the feed's rows (about the last 6 hours), as they stand there. */
 export const heldReadings = (rows: readonly Row[] | undefined, quantity: AlertQuantity): readonly AlertReading[] =>
@@ -544,6 +569,8 @@ export const NOTIFY_WORDS = {
     notFired: "not fired yet",
     /** (T554 item 1) the alert's gauge gave no usable reading at the last check */
     silent: (ms: number) => `gauge not reporting since ${localStamp(ms)}`,
+    /** (T2138) the same place, while the app itself has no new gauge data */
+    still: (ms: number) => `no new gauge data since ${localStamp(ms)}`,
     /** (T1990, owner's yes 2026-12-25 to the first) the same place, while the gauge sends its other quantity */
     onlyOther: (q: AlertQuantity) => (q === "level" ? "This gauge sends no water level now, only its flow." : "This gauge sends no flow now, only its water level."),
     off: "off",
@@ -701,7 +728,7 @@ const silentFrom = (s: AlertRuleState): number => newestSeen(s) ?? s.skippedSinc
 export function alertListLine(r: GaugeAlertRule, s: AlertRuleState | null | undefined, closed = false): string {
   const W = NOTIFY_WORDS.alerts;
   const parts = [r.stationName, alertLine(r), !r.on ? W.off : s?.firedAt ? W.lastFired(s.firedAt) : W.notFired];
-  if (r.on && !closed && silentGauge(s)) parts.push(s!.other ? W.onlyOther(r.quantity) : W.silent(silentFrom(s!)));
+  if (r.on && !closed && silentGauge(s)) parts.push(s!.other ? W.onlyOther(r.quantity) : s!.still !== undefined ? W.still(s!.still) : W.silent(silentFrom(s!)));
   return parts.join(" · ");
 }
 
@@ -711,7 +738,7 @@ export function alertRowLines(r: GaugeAlertRule, s: AlertRuleState | null | unde
   const line = r.threshold.kind === "percentile" && PERCENTILE_PRESETS.includes(r.threshold.pct as never)
     ? `“${dayLevelName(r.threshold.pct)}” for the day` : thresholdWords(r);
   const status = !r.on ? W.off : s?.firedAt ? W.lastFired(s.firedAt) : W.notFired;
-  const silent = !(r.on && !closed && silentGauge(s)) ? null : s!.other ? W.onlyOther(r.quantity) : W.silent(silentFrom(s!));
+  const silent = !(r.on && !closed && silentGauge(s)) ? null : s!.other ? W.onlyOther(r.quantity) : s!.still !== undefined ? W.still(s!.still) : W.silent(silentFrom(s!));
   // what can never ring, or waits for the ice, says so, and when it did ring stays beside it
   const cannot = alertCannotRing(r, s, closed) ?? alertWaits(r, s);
   if (cannot) return { gauge: r.stationName, when: `${CONDITIONS_WORDS.quantity[r.quantity]} goes ${r.direction} ${line}`, status: s?.firedAt ? `${cannot} ${status.charAt(0).toUpperCase() + status.slice(1)}.` : cannot };
@@ -724,6 +751,7 @@ export function alertRowLines(r: GaugeAlertRule, s: AlertRuleState | null | unde
 export function alertSilentNotification(r: GaugeAlertRule, s: AlertRuleState): { title: string; body: string } {
   const where = r.water?.name ?? r.stationName;
   const title = `${where}: ${quantityWord(r.quantity)} alert`;
+  if (s.still !== undefined) return { title: "No new gauge data", body: `The app has had no new gauge data since ${localStamp(s.still)}, so your alerts cannot be checked.` };
   // (T1990) the gauge works, and sends its other quantity
   if (s.other) return { title, body: `${NOTIFY_WORDS.alerts.onlyOther(r.quantity)} So this alert cannot be checked. It is checked again as soon as the gauge sends its ${quantityWord(r.quantity)}. ${NOTIFY_WORDS.notice.gauge(r.stationName)}` };
   return {

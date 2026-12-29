@@ -1,10 +1,10 @@
 # T1645 — Show the salmon rules DFO prints only in fishery notices
 
-Status: OPEN — approved by the owner; step 1 merged (PR 1132), step 2 in its pull request
+Status: OPEN — approved by the owner; steps 1 and 2 merged (PR 1132, PR 1247), step 3 is a plan and comes after 1.1.0
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1645 | Show the salmon rules DFO prints only in fishery notices | OPEN | `6573efa28` (step 1) | deploy step 1 (staging, then production); steps 2 and 3 |
+| T1645 | Show the salmon rules DFO prints only in fishery notices | OPEN | `6573efa28` (step 1) | production's worker, data and sync for steps 1 and 2, with 1.1.0; step 3, after 1.1.0 |
 
 Release: next release
 Affects: both apps, data
@@ -70,16 +70,29 @@ streams only (T759). 132 of the 290 waters are lakes. A mark for lakes is a new 
 - Before any Taku sockeye opening is read, Silver Salmon River must be its own place, or the opening would cover it.
   FN0780 prints that opening's first day as "July 15, 2025" and its last as "September 01, 2026": the year needs a person.
 
-## Step 3: reading the notices every day
-The worker reads DFO's notice lists, a free model proposes water, fish, dates and limit, plain code checks every date, number and
-quote against the notice, and the owner accepts or rejects on one page. Nothing reaches the app before he accepts. A notice that
-needs a new place cannot be accepted there. First test: this year's 36 notices, against the reading made by hand.
+## Step 3: reading the notices every day (a plan, not built)
+The owner, on the findings page: "We need to make notices handled by feed too". Shown this plan and asked if it may come after 1.1.0,
+he answered "Yes this is okay after 1.1.0" (2026-12-29). Nothing of it is on main.
+
+1. **Where from.** The feeds worker reads DFO's notice list (notices.dfo-mpo.gc.ca, by year and number) every day and keeps the
+   notices on sport salmon fishing in B.C.'s fresh water.
+2. **Which water.** The names in a notice are matched to the app's DFO places. A name that fits several places, or none, is never
+   guessed.
+3. **Reading.** A free model proposes the fish, the dates and the limit. Plain code checks each date, number and quote against the
+   notice's own words.
+4. **A notice it can't read.** The waters it could match show the banner "A DFO rule to check on this water" with a link to the
+   notice. Nothing opens because of it. The owner gets a message.
+5. **By hand.** The owner accepts or rejects each reading with one tap, and nothing closes or opens before that. A notice that needs
+   a new place, or whose year looks wrong (DFO misprints them), can't be accepted there and stays work by hand.
+
+First test: this year's 36 notices, against the reading made by hand. Not looked at yet: a real notice list (only the site's front
+page was seen), and which free model is good enough.
 
 **Owed, a notice that says catch and release.** FN1167, chum on the Squamish, Ashlu, Cheakamus and Mamquam, October 30 to December
 31, 2026: the notice says catch and release, DFO's page says non-retention, and the app reads closed. Asked "When the notice says
 “catch and release only”, what should the app say?" the owner picked, on the findings page (q-salmon-1, 2026-12-23): "Catch and
-release :: Once the app can read the notices. Until then it stays closed, the safe side." Step 3 as built does not do it: an
-accepted notice is a banner and opens no water, and a notice DFO's page links is not asked about.
+release :: Once the app can read the notices. Until then it stays closed, the safe side." So step 3 must
+be able to do it: an accepted notice can then open a water for catch and release, also where DFO's page links the notice.
 
 ## Not found by this
 Until step 3, a notice sent after 2026-12-22, or one DFO changes or cancels, is not noticed by anything.
