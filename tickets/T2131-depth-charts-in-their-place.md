@@ -29,7 +29,7 @@ Source: the second bug hunt of 1.1.0 (h6-1 to h6-4, r4-4 to r4-6, y4-3). Owner 2
 | Sooke | 00214301, 00214302 | measured in 1959, the dam is of 1971 | no chart, depth lines or depths |
 | Knot Lakes | 00258401 | every depth line went to the north lake | each lake has its own |
 
-- A lake 6 m deep or less shows no shallow share under 95 %, and no lake over 6 m shows its deepest depth as its average, also when the two
+- A lake 6 m deep or less shows no shallow share of a survey under 95 % (a share measured from drawn lines, T1930, is not judged), and no lake over 6 m shows its deepest depth as its average, also when the two
   numbers come from two surveys. Isobel Lake's average (0.3 m) is taken off by hand.
 - Left as they are: Sharpe Lake's average (2 of 41 m) and Tobin Lake's (2.7 of 36 m) are odd, not proven wrong.
 
@@ -39,5 +39,6 @@ its printed scale with its north arrow 3 degrees off north, in one place only. S
 
 ## For the Mac
 1. Make the depth lines and colours again (`placed_contours`, `depth_bands`): Knot Lakes and Sooke change, nothing else.
+   `wbk:329504245` (Sooke) must not stand under `digitised.drawn` in `placed/report.json`: the Province's own depth layer would bring the old depths back.
 2. Make the chart files again (`python -m pipeline.bathymetry.chart_files`) and look at the 14 sheets above on their lakes.
 3. After the data build: Upper Ketcham, Roselle and Nancy show no shallow share; Sooke Lake shows no depth.
