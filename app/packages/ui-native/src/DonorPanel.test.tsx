@@ -295,6 +295,14 @@ describe("the donor panel", () => {
     expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("60% of the estimate comes from this gauge");   // both rows weigh 0.6 here
   });
 
+  it("(T2110) under Sources and notes each gauge is said by its name, the code only where it has none", () => {
+    const at = (station: string, name: string | null) => row(station, { route: { station: station as never, name, lat: 49, lon: -122, role: "up", path: ["a"] as never } });
+    draw({ value: { ...answer(), rows: [at("08KA004", "Fraser River at Hansard"), at("08MH024", null)] } });
+    openFold();
+    expect(["08KA004", "08MH024"].map((s) => screen.getByTestId(`donor-because-${s}`).firstElementChild!.textContent))
+      .toEqual(["Fraser River at Hansard", "08MH024"]);
+  });
+
   // MUTATION: the name back in the share's row, or held to one line -> three gauges of one river all read "Chilliwack R…"
   it("(T2027) a gauge's name has its line to itself and is never cut", () => {
     const name = "Chilliwack River at Outlet of Chilliwack Lake";
