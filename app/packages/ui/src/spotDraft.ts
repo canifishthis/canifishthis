@@ -2,7 +2,8 @@
  * (T2039) AN UNFINISHED SPOT, KEPT. An iPhone ends the app when its camera switch is changed in Settings, and "Open Settings"
  * under the camera sends the reader there from the middle of a spot. What the add page holds lives in memory alone, so it is
  * written to the phone when that button is pressed (`useAddSpot`'s `keep`), and the next start offers it (`useSpotDraft`).
- * (T2087) Android can end the app while its camera or photo picker is open: it is written before either opens too.
+ * (T2087) Android can end the app, or take the page away and make it again, whenever another app is in front (its camera and photo picker
+ * too): it is written before either opens and each time the app goes to the background, and a page made again opens with it.
  *
  * The page lets it go when it is saved or left for good. An app that was ended never did that, and a page that failed did not either.
  */
@@ -31,6 +32,8 @@ export interface SpotDraft {
   handles: string | null;
   /** (T2087) written while the camera or the picker was open: the phone may still hold the photo. Absent: it was not */
   picking?: true;
+  /** (T2087) a pin and at most its water, nothing typed, written because the app went away: for the page made again alone, never offered */
+  bare?: true;
 }
 
 const isText = (x: unknown): x is string => typeof x === "string";
@@ -47,7 +50,7 @@ const SHAPE: { [K in keyof SpotDraft]-?: (x: unknown) => boolean } = {
   point: orNull(isPoint), water: orNull(isWater), title: isText, about: isText, parking: orNull(isPoint), folder: orNull(isText),
   notes: isText, rating: orNull(isNum), clarity: orNull(isNum), visitedAt: isNum, photos: (x) => Array.isArray(x) && x.every(isText),
   moved: (x) => typeof x === "boolean", coords: isText, handles: orNull(isText),
-  picking: (x) => x === undefined || x === true,
+  picking: (x) => x === undefined || x === true, bare: (x) => x === undefined || x === true,
 };
 
 const V = 1;
@@ -74,12 +77,20 @@ const keptNow = (store: DraftStore): SpotDraft[] => {
   return got;
 };
 
+/** (T2087) The spot the add page wrote down last, held outside React: when Android takes the page away the JS runtime lives on, and the
+ *  page made again (the route still stands on it) is that one's. `saving`: its save was under way, and ends without the page. */
+let last: { id: string; saving: boolean } | null = null;
+/** An add page has opened, with draft `id` or none: a page made again after this is that one's, never an earlier page's. */
+export const draftPageOpened = (id: string | null): void => { if (last?.id !== id) last = null; };
+
 /** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported: the page goes on. */
-export function keepDraft(store: DraftStore, d: SpotDraft): void {
+export function keepDraft(store: DraftStore, d: SpotDraft, saving = false): void {
+  last = { id: d.id, saving };
   try { writeDrafts(store, [d, ...keptNow(store).filter((x) => x.id !== d.id)]); } catch (e) { reportFailure(e); }
 }
 /** Saved or thrown away: nothing left to offer of it. */
 export function forgetDraft(store: DraftStore, id: string): void {
+  if (last?.id === id) last = null;
   try {
     const was = keptNow(store), left = was.filter((x) => x.id !== id);
     if (left.length !== was.length) writeDrafts(store, left);
@@ -110,18 +121,26 @@ export interface SpotDraftOffer {
 export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource, "handles">, photos: Pick<PhotoStore, "remove"> | undefined,
                              spots: readonly Spot[] | null, held: boolean, adding: boolean): SpotDraftOffer {
   // read once, at the start: what is kept later is this run's own page
-  const [found, setFound] = useState<SpotDraft | null>(() => {
-    if (!store) return null;
+  const [start] = useState<{ found: SpotDraft | null; resume: SpotDraft | null }>(() => {
+    const none = { found: null, resume: null };
+    if (!store) return none;
     try {
       const got = readDrafts(store.read());
-      if (!(got instanceof Error)) return got[0] ?? null;
+      if (!(got instanceof Error)) {
+        const d = got[0];
+        // (T2087) the app was made again with the add page open: its own spot, and only that, is taken up with nothing asked
+        if (d && adding && last?.id === d.id) return last.saving ? none : { found: null, resume: draftHere(source, d) };
+        for (const x of got) if (x.bare) forgetDraft(store, x.id);
+        return { found: got.find((x) => !x.bare) ?? null, resume: null };
+      }
       reportFailure(got);
     } catch (e) { reportFailure(e); }
     // reported once: the text no one can read is let go
     try { store.write(""); } catch (w) { reportFailure(w); }
-    return null;
+    return none;
   });
-  const [resume, setResume] = useState<SpotDraft | null>(null);
+  const [found, setFound] = useState(start.found);
+  const [resume, setResume] = useState(start.resume);
   // the page it opened has closed: the next one opens empty
   const was = useRef(false);
   useEffect(() => { if (was.current && !adding) setResume(null); was.current = adding; }, [adding]);
