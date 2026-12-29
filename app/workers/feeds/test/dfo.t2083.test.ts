@@ -130,6 +130,25 @@ describe("(T2083) one or two new rows hold no region", () => {
     }
   });
 
+  it("a closed place swapped for one that reads like it is held: another landmark is no rewording", async () => {
+    const swap = (html: string, ...edits: [string, string][]) => edits.reduce((h, [a, b]) => { expect(h).toContain(a); return h.replaceAll(a, b); }, html);
+    const closed7 = swap(page("7"), ["2 per day, bait ban", "No fishing for sockeye"], ["4 per day, bait ban", "No fishing for pink"]);
+    const cases = [
+      ["7", closed7, swap(page("7"), ["Foothills Boulevard Bridge", "Cottonwood Island Bridge"])],
+      ["8", page("8"), swap(page("8"), ["Trinity Valley Road Bridge", "Trinity Creek"], ["(middle) between", "(middle) that portion between"])
+        .replace(/(Trinity Creek\.<\/td>\s*<td>Chinook<\/td>\s*<td>Apr 1 until further notice<\/td>\s*<td>)No fishing for chinook/, "$14 per day")],
+    ] as const;
+    expect(cases[1][2]).toContain("<td>4 per day</td>");
+    for (const [slug, before, after] of cases) {
+      const { run } = feedOf(slug);
+      const was = await run("2026-10-28T14:15:00Z", before);
+      expect(was.r.held).toBeNull();
+      const now = await run("2026-10-29T14:15:00Z", after);
+      expect(now.r.held).toContain("locations unbound");
+      expect(now.got.index.locs).toEqual(was.got.index.locs);
+    }
+  });
+
   const shorter = (t: string) => { const w = t.split(" "); return w.slice(0, Math.max(4, Math.floor(w.length * 0.6))).join(" "); };
   it.each(["1", "2", "3", "5b", "6", "8"])("region %s with many places reworded (shortened, or words put in front) is held, close matches or not", async (slug) => {
     const ef = loadEntryFile(slug, await entries(slug)), known = byFingerprint(ef);

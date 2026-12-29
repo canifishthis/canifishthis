@@ -101,8 +101,8 @@ const STRUCTURAL_UNBOUND = 0.25;
 const PAGE_DEFAULT = "page_default";
 const STRUCTURAL_COUNT = 0.2;
 /** (T2083, entries._STRUCTURAL_FEW) up to this many ADDED or REWORDED places hold no region, whatever share they are: Regions 4, 5A, 7
- *  and 8 list one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or a
- *  close match): a place that is gone may be a page cut short, and its closure would go with it. */
+ *  and 8 list one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or
+ *  plainly reworded, `samePlace`): a place that is gone may be a page cut short, and its closure would go with it. */
 const STRUCTURAL_FEW = 2;
 
 /** (T1677, entries.SURE_TEXT) how alike two wordings must read before a guess may OPEN a fish */
@@ -129,6 +129,17 @@ export function anotherPlace(a: string, b: string): boolean {
 /** (T1677, entries.sure) a row's words are almost the same as a candidate place's: `SURE_TEXT`, and not `anotherPlace` */
 export const sure = (area: string, c: Pick<Candidate, "text_similarity" | "specific_area">): boolean =>
   Number(c.text_similarity) >= SURE_TEXT && !anotherPlace(area, c.specific_area);
+
+/** (T2083, entries._PLAIN) words that name no place: all that may differ between two wordings of one place */
+const PLAIN = new Set("a the of at on in to from and as waters water located that portion part known british columbia bc upstream downstream".split(" "));
+/** (T2083, entries.same_place) two wordings are plainly ONE place: every other word the same, on the same side, nothing swapped. A name
+ *  gone or added may be another stretch ("Cottonwood Island Bridge" for "Foothills Boulevard Bridge" reads 0.9 alike): any doubt is a no */
+export function samePlace(water: string, a: string, b: string): boolean {
+  const words = (t: string) => new Set(normalize(t).split(" ").filter((w) => w));
+  const [x, y, own] = [words(a), words(b), words(water)];
+  const differ = [...[...x].filter((w) => !y.has(w)), ...[...y].filter((w) => !x.has(w))];
+  return differ.every((w) => PLAIN.has(w) || own.has(w)) && sideOf(a) === sideOf(b) && !anotherPlace(a, b);
+}
 
 function candidates(loc: Location, ef: EntryFile, limit = 3): Candidate[] {
   const out: { c: Candidate; s: number; t: number; idle: number }[] = [];
@@ -244,7 +255,11 @@ export function reconcile(ef: EntryFile, locations: Location[], structure: Struc
         candidates: [],
       });
   const unbound = rep.outcomes.filter((o) => o.status === "drift" || o.status === "new").length;
-  const close = new Set([...closeMatches(ef, rep).values()].map((l) => l.location_id));
+  const near = closeMatches(ef, rep);
+  const close = new Set(rep.outcomes.flatMap((o) => {
+    const l = o.status === "drift" ? near.get(o.fingerprint) : undefined;
+    return l && samePlace(o.water, l.source_text.specific_area ?? "", o.specific_area) ? [l.location_id] : [];
+  }));
   // (T2083) every place we have is on the page, and the page has one we know: a few more rows are no rebuilt table
   const whole = locations.length - unbound + close.size > 0 && rep.outcomes.every((o) => o.status !== "dormant" || close.has(o.location_id!));
   const oldN = (ef.structure.n_locations as number | undefined) || 0;

@@ -68,7 +68,7 @@ to the same output. Nothing needs credits or secrets; never a GitHub schedule (t
 - `reconcile` outcomes by severity: `ok`, `dormant`, `revived` 0; `drift` 1 (confirm the rebind); `new` 2;
   `section_moved` 3; `structural` 4 (banner set changed, locator count moved over 20%, or over 25% unbound:
   hold the region. One or two added or reworded places never hold it, however few it lists, while every place we have
-  is still on the page, itself or as a close match, T2083). A held locator keeps its last binding and only that water is withheld.
+  is still on the page, itself or plainly reworded (`same_place`), T2083). A held locator keeps its last binding and only that water is withheld.
 
 ## Region 6 is a cascade
 

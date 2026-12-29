@@ -71,7 +71,7 @@ def test_t2083_which_recorded_page_changes_hold_a_region():
     """(T2083) Every recorded page read by a file seeded from the one before it. What still holds: Region 6's 2020 rebuild,
     Region 2's page of 2023 that lost a third of its places, and Region 3's, whose "Mainstem waters of the Fraser River"
     gave way to one stretch of it. Two changes held before and are read now: Region 7's one place and both of 5A's
-    reworded (close matches)."""
+    reworded (`same_place`)."""
     from pipeline.regs.dfo_salmon.entries import EntryFile, apply_seed, reconcile
     from pipeline.regs.dfo_salmon.fetch import PAGES
     held, read = [], {}

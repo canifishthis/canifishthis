@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { statementLocators } from "../src/dfo/cascade";
 import { livePieceRules } from "../src/dfo/closures";
 import { readDates } from "../src/dfo/dates";
-import { byFingerprint, loadEntryFile, reconcile } from "../src/dfo/entries";
+import { byFingerprint, loadEntryFile, reconcile, samePlace } from "../src/dfo/entries";
 import { digest, parseHeader, resolve } from "../src/dfo/header";
 import { build } from "../src/dfo/feed";
 import { carry, QUEUE_ACTION, ROW_HELD_VERDICT, STATE_KEYS, typePage } from "../src/dfo/live";
@@ -37,6 +37,8 @@ interface Vectors {
   species: string[];
   text: { section: string | null; water: string; specific_area: string; fingerprint: string; normalize: [string, string]; landmarks: string[] }[];
   names: [string, string][];
+  /** (T2083) entries.same_place: water, old words, new words, one place */
+  same_place: [string, string, string, boolean][];
   rows: Record<string, { rules: Record<string, unknown>[]; calendar: Calendar; error?: string }>;
   pages: Record<string, { structure: unknown; locations: Record<string, unknown>[]; locators: PyLocator[]; entries: Join; header: Header;
                           /** T757: piece id -> its rules and calendar (closures.live_piece_rules) */
@@ -156,6 +158,11 @@ describe("T757: the pieces the saved pages carry are not empty", () => {
     expect(Object.fromEntries(Object.entries(V.pages).map(([s, p]) => [s, Object.keys(p.pieces).length]).filter(([, n]) => n)))
       .toEqual({ "3": 3, "6": 13, "8": 1 });
   });
+});
+
+it("(T2083) entries.same_place: which rewordings are plainly one place", () => {
+  expect(V.same_place.map(([w, a, b]) => [w, a, b, samePlace(w, a, b)])).toEqual(V.same_place);
+  expect(new Set(V.same_place.map((c) => c[3])).size).toBe(2);
 });
 
 describe("T676: the join's hand cases and the pages' coverage", () => {
@@ -309,7 +316,7 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
   it("the cases the vectors hold: every kind of issue, a removal, the regions not read", () => {
     expect(Object.keys(L.cases).sort()).toEqual(["bullet_in_limits", "closed_area_back", "closed_area_unbound", "closed_areas_except", "drift_close_match", "drift_confirmed",
       "drift_guess_opens_nothing", "drift_proposed_variant", "drift_two_sides", "exact_rewording", "gone",
-      "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "small_region_new_row", "small_region_reworded", "small_region_rows_lost", "small_region_three_reworded", "text_below_the_table", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
+      "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "small_region_new_row", "small_region_place_swapped", "small_region_reworded", "small_region_rows_lost", "small_region_three_reworded", "text_below_the_table", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
       "unread_held", "unread_not_asked_keeps", "unread_stale"]);
   });
   it.each(Object.keys(L.cases))("%s: the worker's run == the Python's (locs, issues, dfo, gone, notices)", async (name) => {

@@ -82364,14 +82364,130 @@
      }
     ]
    },
+   "small_region_place_swapped": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      "Foothills Boulevard Bridge",
+      "Cottonwood Island Bridge"
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "7": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {
+      "7": "held"
+     },
+     "waters": {}
+    },
+    "locs": {
+     "7:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "7:nechako-river:from-the-downstream-edge-of-the-fo": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "small_region_place_swapped",
+    "notices": [
+     [
+      "dfo-held:7:a8bb296df8d7:2026-10-28",
+      "DFO Region 7 held at the last feed: 1/1 locations unbound (100% > 25%) — the table was probably rebuilt; hold the region"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "checked",
+     "gone",
+     "held",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "7",
+    "unplaced": 0,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "c": "7:closed:761cfd81",
+      "s": "closed",
+      "t": "There is no fishing for salmon in Region 7 until further notice."
+     }
+    ]
+   },
    "small_region_reworded": {
     "dfo": {
      "pieces": 1
     },
     "edits": [
      [
-      ">from the downstream edge of the Foothills Boulevard Bridge to",
-      ">downstream of the Foothills Boulevard Bridge to"
+      ">from the downstream edge of the Foothills",
+      ">that portion of the Nechako River from the downstream edge of the Foothills"
      ]
     ],
     "gears": [],
@@ -82388,9 +82504,9 @@
        ],
        "list": [
         {
-         "area": "downstream of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River",
-         "fingerprint": "7c69db861b840f63",
-         "key": "drift:7c69db861b840f63",
+         "area": "that portion of the Nechako River from the downstream edge of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River",
+         "fingerprint": "d4fcdf867293317c",
+         "key": "drift:d4fcdf867293317c",
          "kind": "drift",
          "place": "7:nechako-river:from-the-downstream-edge-of-the-fo",
          "rows": [
@@ -82468,8 +82584,8 @@
     "name": "small_region_reworded",
     "notices": [
      [
-      "dfo-drift:7:7c69db861b840f63",
-      "DFO Region 7: new wording on Nechako River: 'downstream of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River' — read as 7:nechako-river:from-the-downstream-edge-of-the-fo (0.94), whose answer it now gives; every stretch of Nechako River shows a banner quoting it, and its line the issue look, until you confirm it in DFO review. Confirm (or refute) it in DFO review after: python -m pipeline.regs.dfo_salmon.live queue --regions 7"
+      "dfo-drift:7:d4fcdf867293317c",
+      "DFO Region 7: new wording on Nechako River: 'that portion of the Nechako River from the downstream edge of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River' — read as 7:nechako-river:from-the-downstream-edge-of-the-fo (0.88), whose answer it now gives; every stretch of Nechako River shows a banner quoting it, and its line the issue look, until you confirm it in DFO review. Confirm (or refute) it in DFO review after: python -m pipeline.regs.dfo_salmon.live queue --regions 7"
      ]
     ],
     "region_keys": [
@@ -170747,6 +170863,86 @@
    ]
   }
  },
+ "same_place": [
+  [
+   "Nechako River",
+   "upstream from the boundary signs at the confluence with the Fraser River to the downstream edge of the Foothills Boulevard Bridge",
+   "from the downstream edge of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River",
+   true
+  ],
+  [
+   "Quesnel Lake",
+   "In the waters of Horsefly Bay located on Quesnel Lake inside a line",
+   "that portion of Quesnel Lake known as Horsefly Bay, inside a line",
+   true
+  ],
+  [
+   "Quesnel River",
+   "between the powerlines and Highway 97 Bridge near Quesnel, BC",
+   "that portion of the Quesnel River between the powerlines and Hwy 97 Bridge near Quesnel, British Columbia (BC)",
+   true
+  ],
+  [
+   "Nechako River",
+   "downstream of the Foothills Boulevard Bridge",
+   "downstream of the Cottonwood Island Bridge",
+   false
+  ],
+  [
+   "Shuswap River",
+   "50 m upstream of the Trinity Valley Road Bridge",
+   "50 m upstream of Trinity Creek",
+   false
+  ],
+  [
+   "Kispiox River",
+   "downstream of the Highway 16 Bridge",
+   "downstream of the Highway 37 Bridge",
+   false
+  ],
+  [
+   "Fraser River",
+   "upstream of the bridge at Hope",
+   "downstream of the bridge at Hope",
+   false
+  ],
+  [
+   "Fraser River",
+   "downstream of the bridge at Hope",
+   "from the bridge at Hope downstream",
+   false
+  ],
+  [
+   "Fraser River",
+   "from 100 m upstream of Hope to Yale",
+   "from 100 m downstream of Hope to Yale",
+   false
+  ],
+  [
+   "Fraser River",
+   "downstream of the bridge at Hope",
+   "downstream of the bridge at Hope to Agassiz",
+   false
+  ],
+  [
+   "Stamp River",
+   "to the Great Central Lake Dam, including tributaries",
+   "to the Great Central Lake Dam",
+   false
+  ],
+  [
+   "Babine Lake",
+   "Babine Lake",
+   "Babine River",
+   false
+  ],
+  [
+   "Docee River",
+   "",
+   "Entire river",
+   false
+  ]
+ ],
  "species": [
   "CH",
   "CO",

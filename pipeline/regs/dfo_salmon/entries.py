@@ -57,8 +57,8 @@ _STRUCTURAL_UNBOUND = 0.25
 #: Fractional change in location count that counts as the table being rebuilt.
 _STRUCTURAL_COUNT = 0.20
 #: (T2083) Up to this many ADDED or REWORDED places hold no region, whatever share they are: Regions 4, 5A, 7 and 8 list
-#: one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or a
-#: close match): a place that is gone may be a page cut short, and its closure would go with it.
+#: one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or
+#: plainly reworded, `same_place`): a place that is gone may be a page cut short, and its closure would go with it.
 _STRUCTURAL_FEW = 2
 
 SEVERITY = {"ok": 0, "dormant": 0, "revived": 0, "drift": 1, "new": 2,
@@ -820,6 +820,19 @@ def sure(area: str, candidate: dict) -> bool:
     return candidate["text_similarity"] >= SURE_TEXT and not another_place(area, candidate["specific_area"])
 
 
+#: (T2083) words that name no place: all that may differ between two wordings of one place
+_PLAIN = frozenset("a the of at on in to from and as waters water located that portion part known british columbia bc "
+                   "upstream downstream".split())
+
+
+def same_place(water: str, a: str, b: str) -> bool:
+    """(T2083) Are two wordings plainly ONE place: every other word the same ("that portion of" added, the two ends told
+    the other way round), on the same side, nothing swapped? A name gone or added may be another stretch ("Cottonwood
+    Island Bridge" for "Foothills Boulevard Bridge" reads 0.9 alike), so any doubt is a no."""
+    x, y = (set(normalize(t).split()) for t in (a, b))
+    return not ((x ^ y) - _PLAIN - set(normalize(water).split())) and side_of(a) == side_of(b) and not another_place(a, b)
+
+
 def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     """Rank existing locations that might be `loc` reworded. Proposals only.
 
@@ -921,7 +934,9 @@ def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Repo
                 detail="absent from the page; binding kept"))
 
     unbound = sum(1 for o in rep.outcomes if o.status in ("drift", "new"))
-    close = {l.location_id for l in close_matches(ef, rep).values()}
+    near = close_matches(ef, rep)
+    close = {near[o.fingerprint].location_id for o in rep.outcomes if o.status == "drift" and o.fingerprint in near
+             and same_place(o.water, near[o.fingerprint].source_text.get("specific_area", ""), o.specific_area)}
     # (T2083) every place we have is on the page, and the page has one we know: a few more rows are no rebuilt table
     whole = len(locations) - unbound + len(close) > 0 and all(
         o.location_id in close for o in rep.outcomes if o.status == "dormant")
