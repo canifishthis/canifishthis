@@ -156,11 +156,11 @@ export interface WaterOpener {
   served(station: StationId, item: ItemId): Promise<boolean>;
   /**
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
-   * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
-   * (T1810) Of several parts: the list of parts open, on the main river's first part, or the part nearest the town whose
-   * list it was picked from (`from`). Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
+   * opens on its Map (T203), framed on its part (T747). (T1810) Of several parts: the list of parts open, on the main river's
+   * first part, or the part nearest the town whose list it was picked from (`from`). (T2100, owner 2026-12-28: "any with one
+   * part should go straight to regs") Of ONE part: on `view`, the tab it was searched from. Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
    */
-  searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null): Promise<boolean>;
+  searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null, view?: View): Promise<boolean>;
   /** (T1922) Whether a tapped section (`item`: its water, null: unnamed) is outside B.C., where nothing opens; a failed read is reported: no. */
   outside(item: ItemId | null, sid: SectionId): Promise<boolean>;
   /** (T716) Drop any open still being looked up (a tap's lift whose click never came): it dispatches nothing. */
@@ -321,12 +321,12 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
     }),
     outside: async (item, sid) => (o.outside ? o.outside(item, sid).catch(reported(false)) : false),
     cancel: () => { s.latest += 1; quiet(); },
-    // (T203) a result opens the water's Map, from Conditions or Regs alike — (T925) a water of one part too (T221 had
-    // opened that one on its Regulations, with no Map view). (T747, owner 2026-11-14: "it is the section view but it is
+    // (T203) a result of several parts opens the water's Map, from Conditions or Regs alike; (T2100) one of one part `view`; one
+    // whose parts could not be read, its Map. (T747, owner 2026-11-14: "it is the section view but it is
     // fully zoomed out instead of on the first section") framed on THE PART ITS BAR NAMES (the frame's part,
     // `useFrameView`), never the whole water: T203 opened it whole while the bar said "Part 1 of 18", and on the wide
     // desktop strip (243 px tall) the whole Skeena read as the province. ⤢ "Whole river" is one press away.
-    searched: (item, at = null, from = null) => {
+    searched: (item, at = null, from = null, view = "regs") => {
       if (at && o.placePart) {
         // (T927) a boundary place: the water opens on the part it stands on; a later open overtakes it, as any open that
         // waits. (T1658) A place with no part, or one that could not be read: the WHOLE water, its list of parts open, and the reader is told —
@@ -335,7 +335,9 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         const placed = o.placePart(item, at).catch(reported(null));
         return settle(async () => {
           const p = await placed;
-          return openWater({ item, view: "map", fromSearch: true, ...(p && !p.missed ? { part: p.part } : { whole: true, parts: true }) });
+          // (T2100) no part named and none missed: the water has one part (`placePartOf`)
+          return openWater({ item, view: p && !p.missed && p.part === null ? view : "map", fromSearch: true,
+                             ...(p && !p.missed ? { part: p.part } : { whole: true, parts: true }) });
         }, undefined, "map").then(async (opened) => {
           const p = await placed;
           if (opened && (!p || p.missed)) o.placeMissed?.(item, p ? "gone" : "unread");
@@ -348,8 +350,8 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         // (T1810) a failed read is reported, and the water opens on its own first part
         return settle(async () => {
           const p = await own(item, from).catch(reported(null));
-          return openWater({ item, view: "map", fromSearch: true, part: p?.part ?? null, parts: p?.parts ?? false });
-        }, undefined, "map");
+          return openWater({ item, view: p?.parts === false ? view : "map", fromSearch: true, part: p?.part ?? null, parts: p?.parts ?? false });
+        }, undefined, view);
       }
       s.latest += 1; quiet(); o.warm?.(item); go(openWater({ item, view: "map", fromSearch: true })); return Promise.resolve(true);
     },

@@ -15,7 +15,7 @@ const sheet = (pick: object, town: object, waters: object[]) => {
                       source={{} as never} day={new Date(2026, 1, 1)} pick={pick as never}
                       session={{ results: { waters, places: [], pointers: [] }, typed: true, busy: false, failed: false, none: false,
                                  focus: null, town, size: "full" } as never} />);
-  fireEvent.click(screen.getByRole("button", { name: /^Open Test River/ }));
+  fireEvent.click(screen.getByTestId("search-open"));
   return open.mock.calls;
 };
 const selected = { kind: "water", item: NEAR.item, name: NEAR.name };

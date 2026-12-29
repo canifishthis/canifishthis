@@ -923,7 +923,7 @@
     },
     "packages/ui-native/src/search/SheetRow.tsx": {
       "U3": {
-        "count": 14,
+        "count": 13,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
@@ -999,7 +999,7 @@
     },
     "packages/ui-native/src/spot/Confirm.tsx": {
       "U3": {
-        "count": 3,
+        "count": 1,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },

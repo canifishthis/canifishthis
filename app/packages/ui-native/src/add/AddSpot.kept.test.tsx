@@ -181,5 +181,18 @@ describe("the offer", () => {
     expect([UNFINISHED_SPOT_WORDS.visit, screen.getByTestId("unfinished-spot").textContent])
       .toEqual(["You did not finish a visit", "The app kept what you wrote.Keep addingDiscard"]);
     expect(screen.getByText("You did not finish a visit")).toBeTruthy();
+    // (T2097) and asked about as one
+    fireEvent.click(screen.getByTestId("unfinished-spot-discard"));
+    expect([screen.getByText("Discard this visit?") !== null, screen.getByTestId("unfinished-spot").textContent])
+      .toEqual([true, "The day, stars, notes and photos you added will be deleted. The spot stays.Keep addingDiscard"]);
+  });
+  it("(T2097) is asked about as what would be deleted: a visit left on step 1 is a visit, one over a half-written new spot is that spot", () => {
+    offer({ step: 1, point: null, water: null, title: "" });
+    expect(screen.getByText("You did not finish a visit")).toBeTruthy();
+    cleanup();
+    offer({ visitOf: "s1", about: "park at the pull-out" });
+    fireEvent.click(screen.getByTestId("unfinished-spot-discard"));
+    expect([screen.getByText("Discard this spot?") !== null, screen.getByTestId("unfinished-spot").textContent])
+      .toEqual([true, "The name, notes and photographs you added to it will be thrown away.Keep addingDiscard"]);
   });
 });

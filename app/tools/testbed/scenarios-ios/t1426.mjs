@@ -226,7 +226,7 @@ export const t1426Ios = {
         const chip = node((n) => label(n) === quick);
         if (!chip) throw new Error(`${name}: no "${quick}" chip`);
         // typing the notes scrolls the page to the field: the chips are then under the header, not on screen to tap
-        const header = node((n) => n.id === 'add-steps');
+        const header = node((n) => n.id === 'add-visit-spot');
         if (header && (chip.box.y0 + chip.box.y1) / 2 < header.box.y1) return `${name}: "${quick}" is scrolled under the header (not tapped)`;
         tapNode(chip);
         await d.sleep(1200);

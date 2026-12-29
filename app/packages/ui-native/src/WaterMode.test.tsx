@@ -149,10 +149,10 @@ describe("one water screen, whichever map you tapped", () => {
     seen.condRegulations = look();
 
     expect(seen).toEqual({
-      mapFront: "Rules | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
-      mapConditions: `Rules | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      condFront: `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      condRegulations: "Conditions | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
+      mapFront: "Back | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
+      mapConditions: `Back | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      condFront: `Back | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      condRegulations: "Back | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
     });
     // the same screen: strip, title and body equal view for view — only where back goes (each map) differs
     const strip = (s: string) => s.replace(/^\w+ \| /, "");
@@ -178,11 +178,11 @@ describe("one water screen, whichever map you tapped", () => {
     seen.push(look());
     expect(seen).toEqual([
       "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
-      `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      "Conditions | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
-      `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
-      "Conditions | Rules · Conditions · Facts* · Map | Chilliwack River | no panel | no bar",
-      "Conditions | Rules · Conditions · Facts · Map* | Chilliwack River | no place for a map | no bar",
+      `Back | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      "Back | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
+      `Back | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
+      "Back | Rules · Conditions · Facts* · Map | Chilliwack River | no panel | no bar",
+      "Back | Rules · Conditions · Facts · Map* | Chilliwack River | no place for a map | no bar",
       // back from any view leaves the water: the Conditions map, as it was
       "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
     ]);
@@ -215,12 +215,12 @@ describe("one water screen, whichever map you tapped", () => {
     const on = screen.getByTestId("regs-on").textContent;
     act(() => { fireEvent.click(screen.getByLabelText(BACK)); });
     expect([opened, swiped, backed, mapOpened, on, look()]).toEqual([
-      `Conditions | Rules · Conditions* · Facts · Map | no title | panel for ${UNNAMED} at 49.1 | no bar`,
-      "Conditions | Rules* · Conditions · Facts · Map | no title | regs page | no bar",
+      `Back | Rules · Conditions* · Facts · Map | no title | panel for ${UNNAMED} at 49.1 | no bar`,
+      "Back | Rules* · Conditions · Facts · Map | no title | regs page | no bar",
       // a view move replaced the frame: one back leaves the reach
       "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
       // the Map tab opens the very same screen with Regulations in front; only where back goes differs
-      "Rules | Rules* · Conditions · Facts · Map | no title | regs page | no bar",
+      "Back | Rules* · Conditions · Facts · Map | no title | regs page | no bar",
       "regs on null part null",
       "no back | no strip | no title | the map | Rules* Conditions Facts Spots More",
     ]);
@@ -330,8 +330,8 @@ describe("the water's Map view and the rest of the water screen agree (P15 follo
     seen.push(screen.queryByTestId("water-place") ? where() : "the Map tab");
     expect(seen).toEqual([
       vedderTop,
-      // one system: the Chilliwack replaced the Vedder, so its ‹ names the tab the system was opened from
-      `${chwMouth} | Rules`, `${vedderTop} | Rules`, `${chwMouth} | Rules`,
+      // one system: the Chilliwack replaced the Vedder, so one ‹ leaves them both
+      `${chwMouth} | Back`, `${vedderTop} | Back`, `${chwMouth} | Back`,
       "the Map tab"]);
   }, 40_000);
 });
@@ -349,9 +349,9 @@ describe("ONE MAP ENTRY (T71, owner call 3, 2026-10-22: \"Keep only one Map entr
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), { timeout: 20_000 });
   }
   /** Every control on the water screen whose name says Map: [role, name]. A control's name is its aria-label, else its
-   *  words. The ‹ (named "Back to Map" (T405), its words the tab it returns to) and the × ("Close, back to Map") LEAVE the
-   *  water for the Map tab — they are not a way to this water's map, so they are left out by name, exactly. */
-  const LEAVING = new Set(["Back to Map", "Close, back to Map"]);
+   *  words. The × ("Close, back to Map") LEAVES the water for the Map tab —
+   *  it is not a way to this water's map, so it is left out by name, exactly (the ‹ says "Back", T2101). */
+  const LEAVING = new Set(["Close, back to Map"]);
   const mapEntries = () => [...screen.getByTestId("water-frame").querySelectorAll("[role=button],[role=tab],[role=link]")]
     .map((e) => [e.getAttribute("role"), e.getAttribute("aria-label") ?? e.textContent ?? ""])
     .filter(([, name]) => /\bmap\b/i.test(name!) && !LEAVING.has(name!));
@@ -373,7 +373,7 @@ describe("ONE MAP ENTRY (T71, owner call 3, 2026-10-22: \"Keep only one Map entr
     // (T1483) the map's bar draws no name: the part it opened on is the parts list's checked row
     fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
     seen.push(within(screen.getByTestId("water-map-parts-list")).getAllByRole("radio").map((r) => r.getAttribute("aria-checked")));
-    expect(seen).toEqual([["Rules", "Close, back to Rules"], [["tab", "Map"]], null, [WATER_MAP_WORDS.partsOthers],
+    expect(seen).toEqual([["Back", "Close, back to Rules"], [["tab", "Map"]], null, [expect.stringMatching(new RegExp(`→.+\\. ${WATER_MAP_WORDS.partsOthers}$`))],
                           (await group(CHILLIWACK)).parts.map((_, k) => String(k === 1))]);
   }, 40_000);
 });
@@ -416,5 +416,21 @@ describe("THE PARTS LIST IN THE MAP VIEW (T150, owner 2026-10-23: \"dont we want
     await waitFor(() => expect(screen.getByTestId("regs-place")).toBeTruthy(), { timeout: 20_000 });
     expect([...after, screen.getByTestId("regs-place").getAttribute("aria-label")])
       .toEqual([placeLine(name2!), gc.parts.map((_, k) => String(k === 2)), "Hide the list of parts", expect.stringContaining(name2!.split(" → ")[0]!)]);
+  }, 60_000);
+
+  // (T2101, owner 2026-12-28, ui-find-12) it took two taps: the first only shut the list
+  it("one tap on Back leaves the river, the list of parts open or not", async () => {
+    const start: Route = { mode: "water", from: { ...HOME, tab: "map" },
+                           stack: [{ item: CHILLIWACK as ItemId, part: 0, tapSid: null, at: null, view: "map", parts: true }] };
+    render(
+      <GestureHandlerRootView>
+        <Shell source={makeReleaseSource(openRegsFixture())} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={start} loader={openRegsFixture()} />
+      </GestureHandlerRootView>);
+    await waitFor(() => expect(screen.getByTestId("water-map-parts-list")).toBeTruthy(), { timeout: 20_000 });
+    const back = screen.getByLabelText(BACK);
+    expect([back.textContent, back.getAttribute("aria-label")]).toEqual(["Back", "Back"]);
+    act(() => { fireEvent.click(back); });
+    expect([screen.queryByTestId("water-frame"), screen.queryByRole("tab", { name: "Spots" }) !== null]).toEqual([null, true]);
   }, 60_000);
 });

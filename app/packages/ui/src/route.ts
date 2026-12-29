@@ -58,6 +58,8 @@ export type BrowseTab = "map" | "conditions" | "runs" | "spots" | "more";
  *  the other maps'. Spots and More have no map behind them to search on. */
 export const SEARCH_TABS: readonly BrowseTab[] = ["map", "conditions", "runs"];
 export type View = WaterView;
+/** The water's view a browse tab stands for: what a tap on that map, and (T2100) a water picked in its search, opens on. */
+export const tabView = (tab: BrowseTab): Exclude<View, "map"> => (tab === "runs" ? "info" : tab === "conditions" ? "conditions" : "regs");
 export type SpotId = string;
 /** Where on a reach a Conditions tap landed: the "you are here" end of its route map. */
 export interface LatLon { lat: number; lon: number }
@@ -77,8 +79,8 @@ export interface WaterFrame {
   /** (T203) The water Map opens on the WHOLE water (a search result's: the reader picks the section there). A step to another part drops it. */
   whole?: boolean;
   /**
-   * (T1140) The water Map opens with its list of parts OPEN: the Regulations or Conditions head's "Other parts of this water
-   * have different rules" (`{type: "view", view: "map", parts: true}`). Any other move drops it (a pick, a step, another
+   * (T1140) The water Map opens with its list of parts OPEN: the Regulations or Conditions head's "Other parts have
+   * different rules" (`{type: "view", view: "map", parts: true}`). Any other move drops it (a pick, a step, another
    * view); never in the address — a reload opens the map as a plain switch to it does.
    */
   parts?: true;

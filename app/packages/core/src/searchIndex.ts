@@ -115,6 +115,10 @@ export interface IndexAnswer<W extends IndexWater, P extends IndexPlace> {
   area: AreaAsk | null;
   /** the waters in the answer were found by a typo-tolerant match (none matched as typed) */
   fuzzy: boolean;
+  /** (T2100) the `item` of each water and the `place` of each town in the answer whose very name (or other name) was typed */
+  exact: ReadonlySet<string>;
+  /** (T2100) some water was found by the letters typed: not only by a close spelling, nor only for the town it is near */
+  named: boolean;
   /** (T927) the boundary places the query names, best first (none for an area alone or a town) */
   cuts: CutMatch<W>[];
   /** (T1835) towns typed after a name no water of which is known there: their stored lists may hold it. Read them and ask again with `lists`. */
@@ -495,7 +499,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
     ix: SearchIndex<W, P>, query: string, limit: number, placeLimit: number, lists: TownLists | null, spelling = true): IndexAnswer<W, P> {
   const typed = foldKey(query);
   const key = ix._e.some((e) => e.key === typed) ? typed : typed.replace(PROVINCE_RE, "");
-  if (key.length < 2) return { waters: [], places: [], area: null, fuzzy: false, cuts: [], askTowns: [] };
+  if (key.length < 2) return { waters: [], places: [], area: null, fuzzy: false, exact: new Set(), named: false, cuts: [], askTowns: [] };
   // "near creek" is Near Creek; "near cr" is still a town being typed
   const parsed = parseQuery(key, (words) => words.length >= 9 && ix._e.some((e) => e.alias === null && e.key.startsWith(words)));
   const waters = ix.waters;
@@ -506,6 +510,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
   const areaOnly = parsed.muPrefix !== null || (parsed.area !== null && parsed.rest === "");
   const areaAsk: AreaAsk | null = parsed.area ?? (parsed.muPrefix !== null ? { kind: "mu", code: parsed.muPrefix } : null);
   const sizeOf = ix._size;
+  const placeKey = parsed.town ?? NEAR_RE.exec(key)?.[1] ?? key;
   /** (T926) the waters found by a name or alias typed EXACTLY: never cut off by the limit */
   const exact = new Set<string>();
   const finish = (best: Map<number, { w: number; tier: number; e: Entry }>, fuzzy: boolean, places: P[],
@@ -527,7 +532,8 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
         shown = all.filter((h) => exact.has(h.item) || room-- > 0);
       }
     }
-    return { waters: shown, places, area: areaAsk, fuzzy, cuts, askTowns };
+    for (const p of places) if (foldKey(p.name) === placeKey) exact.add(p.place);
+    return { waters: shown, places, area: areaAsk, fuzzy, exact, named: ranked.some((r) => r.tier < FUZZY_BASE), cuts, askTowns };
   };
 
   // AN AREA ALONE: its biggest waters.
@@ -537,7 +543,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
     return finish(best, false, []);
   }
 
-  const places = queryPlaces(ix, parsed.town ?? NEAR_RE.exec(key)?.[1] ?? key, placeLimit);
+  const places = queryPlaces(ix, placeKey, placeLimit);
   // A TOWN named: "near Chilliwack".
   if (parsed.town !== null) {
     const best = new Map<number, { w: number; tier: number; e: Entry }>();
@@ -573,6 +579,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
   // A NAME (inside the area, if one was given).
   const q = parsed.rest || key;
   const qWord = !hasSep(q);
+  const river = q.replace(/ r$/, " river");   // (T2100) "fraser r" is the Fraser River's name too
   const best = new Map<number, { w: number; tier: number; e: Entry }>();
   const offer = (e: Entry, tier: number) => {
     const had = best.get(e.water);
@@ -589,7 +596,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
     if (scoped && !inArea(waters[e.water]!)) continue;
     const t = tierOf(q, qWord, e.key, e.wordKey, e.alias !== null);
     if (t !== null) offer(e, t);
-    if (e.key === q) exact.add(waters[e.water]!.item);
+    if (e.key === q || e.key === river) exact.add(waters[e.water]!.item);
   }
   // (T1835, r31-trips-2) a lake's other name that has no kind word, typed with it: "LOWER CAMPBELL" is Lower Campbell Lake
   if (!best.size && q.endsWith(" lake")) for (const e of ix._e) {

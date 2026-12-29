@@ -190,7 +190,7 @@ describe("(T1140) headerOf: the line to the other parts, never a count", () => {
   const differ = new Map([[0, { differs: true }], [1, { differs: true }]]);
   it("a part whose water has other parts with other rules: the line, and no number anywhere in the head", () => {
     const h = headerOf(sq(1), { today, status: "open", places: differ });
-    expect([h.others, h.place?.short]).toEqual(["Other parts of this water have different rules", "Mouth → Source"]);
+    expect([h.others, h.place?.short]).toEqual(["Other parts have different rules", "Mouth → Source"]);
     expect(/\bpart \d+ of \d+\b/i.test(JSON.stringify(h))).toBe(false);
   });
   it("a part whose others share its rules: no line", () => {
