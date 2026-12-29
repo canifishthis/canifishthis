@@ -2,10 +2,11 @@
 own R-trees (no layer is read whole), and point -> the nearest private parcel.
 
 THE MATCH RADII (the access lane's, `access/report.md`): a point is AT A LAKE within LAKE_M of its polygon, or within
-LAKE_NAMED_M when the point's own name holds the lake's GNIS name (a Rec Sites point is the site's centre, often a
-campground back from the shore); else AT A STREAM within STREAM_M of a blue line, or WIDE_STREAM_M of the centreline of a
+LAKE_NAMED_M when the point's own name holds one of the lake's names (a Rec Sites point is the site's centre, often a
+campground back from the shore): the FWA's, or one the app adds (`name_variants.json`, T2137: "Graveyard Lake West" is on
+Eulatazella Lake, which its stocking records call Graveyard); else AT A STREAM within STREAM_M of a blue line, or WIDE_STREAM_M of the centreline of a
 wide (double-line) river (EDGE_TYPE 1200 / 1250: a bank launch sits far from it), a wide river winning over a creek mouth
-beside it. Among the polygons / lines in reach, the nearest one an atlas water owns wins; a point in reach of a lake
+beside it. Among the polygons / lines in reach, a lake whose name the point holds, then the nearest one an atlas water owns wins; a point in reach of a lake
 polygon no atlas water owns is that lake's (unmatched), never the creek beside it; an unowned wetland polygon claims
 nothing (a marsh beside a river).
 """
@@ -25,6 +26,7 @@ STREAM_M = 100.0
 WIDE_STREAM_M = 250.0
 WIDE_EDGES = frozenset({1200, 1250})
 #: the polygon layers a lake point is matched on (wetlands: a lake item may be a wetlands-layer polygon)
+GNIS = ("GNIS_NAME_1", "GNIS_NAME_2", "GNIS_NAME_3")
 LAKE_LAYERS = ("lakes", "manmade_waterbodies", "wetlands")
 
 
@@ -38,6 +40,26 @@ class Pt:
 
 def nm(s) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (s if isinstance(s, str) else "").lower()).strip()
+
+
+_LAKE_WORD = re.compile(r"\b(?:lakes?|ponds?|reservoir)\b")
+
+
+def holds_name(point: str, names) -> bool:
+    """(T2137) Whether the point's name holds one of a lake's names, as whole words. A name without a word for a lake ("GRAVEYARD") counts
+    with "lake" after it only: a site called "Bear Creek" is not at the lake BEAR."""
+    said = f" {nm(point)} "
+    keys = (nm(n) for n in names)
+    return any(k and f" {k if _LAKE_WORD.search(k) else k + ' lake'} " in said for k in keys)
+
+
+def added_names(entries: Sequence[dict]) -> Dict[int, List[str]]:
+    """(T2137) waterbody key -> the names `name_variants.json` gives that lake."""
+    out: Dict[int, List[str]] = {}
+    for e in entries:
+        for w in e["target"].get("wbks") or ():
+            out.setdefault(int(w), []).extend(n["name"] for n in e["names"])
+    return out
 
 
 def rtree_hits(con, table: str, pts: Sequence[Pt], buf: float) -> Dict[int, List[int]]:
@@ -85,12 +107,12 @@ def wbk_items(ix: AtlasIndex) -> Dict[int, str]:
     return out
 
 
-def match_points(pts: Sequence[Pt], ix: AtlasIndex, src: Sources) -> Tuple[List[Optional[str]], List[str]]:
-    """(item per point or None, the reason per point: "lake" / "stream" / why unmatched)."""
+def match_points(pts: Sequence[Pt], ix: AtlasIndex, src: Sources, added: Dict[int, List[str]]) -> Tuple[List[Optional[str]], List[str]]:
+    """(item per point or None, the reason per point: "lake" / "stream" / why unmatched). `added`: `added_names`."""
     from shapely.geometry import Point
     owner = wbk_items(ix)
     P = [Point(p.x, p.y) for p in pts]
-    best: Dict[int, Tuple[float, str]] = {}          # point -> (distance, item) among item polygons
+    best: Dict[int, Tuple[bool, float, str]] = {}    # point -> (not named for it, distance, item) among item polygons
     in_reach_unowned: Dict[int, float] = {}
     for key in LAKE_LAYERS:
         con = open_ro(src.path(key))
@@ -98,28 +120,30 @@ def match_points(pts: Sequence[Pt], ix: AtlasIndex, src: Sources) -> Tuple[List[
             hits = rtree_hits(con, src.layer(key), pts, LAKE_NAMED_M)
         finally:
             con.close()
-        rows = load(src, key, [f for v in hits.values() for f in v], ["WATERBODY_KEY", "GNIS_NAME_1"])
+        rows = load(src, key, [f for v in hits.values() for f in v], ["WATERBODY_KEY", *GNIS])
         for i, fids in hits.items():
             for f in fids:
                 g, r = rows[f]
                 d = g.distance(P[i])
-                gn = r.get("GNIS_NAME_1")
-                if not (d <= LAKE_M or (d <= LAKE_NAMED_M and gn and nm(gn) and nm(gn) in nm(pts[i].name))):
-                    continue
                 w = r.get("WATERBODY_KEY")
+                gn = r.get("GNIS_NAME_1")
+                named = bool(isinstance(gn, str) and nm(gn) and nm(gn) in nm(pts[i].name)) or holds_name(
+                    pts[i].name, [n for c in GNIS if isinstance(n := r.get(c), str)] + (added.get(int(w), []) if w is not None and w == w else []))
+                if not (d <= LAKE_M or (d <= LAKE_NAMED_M and named)):
+                    continue
                 iid = owner.get(int(w)) if w is not None and w == w else None
                 if iid is None:
                     if key == "wetlands":            # an unlisted marsh beside a river claims no point
                         continue
                     in_reach_unowned[i] = min(d, in_reach_unowned.get(i, d))
-                elif i not in best or (d, iid) < best[i]:
-                    best[i] = (d, iid)
+                elif i not in best or (not named, d, iid) < best[i]:
+                    best[i] = (not named, d, iid)
     items: List[Optional[str]] = [None] * len(pts)
     why = [""] * len(pts)
     rest = []
     for i in range(len(pts)):
         if i in best:
-            items[i], why[i] = best[i][1], "lake"
+            items[i], why[i] = best[i][2], "lake"
         elif i in in_reach_unowned:
             why[i] = "at a lake polygon no atlas water owns"
         else:
