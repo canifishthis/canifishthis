@@ -137,7 +137,7 @@ describe("another app comes in front of a half-written spot (T2087)", () => {
   });
   it("a pin alone opens on the page made again, and is not offered at the next start; one with a word typed is", async () => {
     const store = { text: "" }, at = { lat: 49.1, lon: -121.9 };
-    const start = () => renderHook(() => useSpotDraft({ read: () => store.text, write: (t) => { store.text = t; } }, { handles: null }, undefined, [], false, false)).result.current.offered;
+    const start = () => renderHook(() => useSpotDraft({ read: () => store.text, write: (t) => { store.text = t; } }, {}, undefined, [], false, false)).result.current.offered;
     page(null, store, null, at);
     await settle();
     app("hidden");
