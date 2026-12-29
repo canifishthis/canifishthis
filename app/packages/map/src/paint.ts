@@ -761,12 +761,14 @@ export interface StreamWidths {
   within(guard: unknown | null): unknown;
 }
 
+/** (T1688, T2122) the mode drawn while a day's colours are not in: the grey of "not asked", never a colour of the key */
+const UNREAD = "waiting";
+
 /** (T848) The stream's widths in `mode` — `paintFor("stream", …)["line-width"]` is their `drawn`. */
 export function streamWidths(mode: string, tokens: Tokens, given: ChannelValues | null = NO_VALUES): StreamWidths {
   const values = given ?? NO_VALUES;
   const m = STYLE_META.colorModes["stream"]?.[mode];
-  // a profile mode with no day is the plain map (`paintFor`)
-  const eff = profileChannel(m) && profileDay(m, values) === null ? "plain" : mode;
+  const eff = profileChannel(m) && profileDay(m, values) === null ? UNREAD : mode;   // (`paintFor`)
   const spec = STYLE_META.widths["stream"];
   if (spec === undefined || typeof spec === "string" || (spec.mode ?? "linear") !== "linear")
     throw new Error("streamWidths: the stream's width is no longer a linear ramp over order");
@@ -871,12 +873,12 @@ export function paintFor(layerId: string, mode: string, tokens: Tokens,
   // null is "nothing installed", the same as `NO_VALUES` — what a caller with no channel at hand passes
   const values = given ?? NO_VALUES;
   /*
-   * A PROFILE MODE WITH NO DAY IS THE PLAIN MAP. The day is installed only on a proven pair whose index passed its digest
-   * checks (`setChannel`); without one there is no answer to draw, and the app's rule is that "not asked" stays plain
-   * rather than going grey or — worse — keeping another release's colours.
+   * A PROFILE MODE WITH NO DAY IS GREY (`waiting`). It is asked for only where the day is read and proven (`mapModes`: else the mode is
+   * "plain" or "waiting" itself), so with none installed the colours are on their way: a map just built has its look before its values.
+   * (T2122) It was the plain map, whose blue is the key's "Region rules only", so for a moment a closed river looked open.
    */
   if (profileChannel(STYLE_META.colorModes[layerId]?.[mode]) && profileDay(STYLE_META.colorModes[layerId]?.[mode], values) === null)
-    return paintFor(layerId, "plain", tokens);
+    return paintFor(layerId, UNREAD, tokens);
   const type = (MAP_STYLE.layers.find((l) => l.id === layerId) as { type?: string } | undefined)
     ?.type;
   /**
