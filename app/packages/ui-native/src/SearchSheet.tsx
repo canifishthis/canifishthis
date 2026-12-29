@@ -224,6 +224,15 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   // Keyed on the picked ROW (its key), not its index: another water picked at the same index scrolls too; the same pick
   // re-rendered (a drag, a status update) does not move the list again under the reader.
   const picked = open ? pickedRow(rows, pick) : -1;
+  // The list keeps where each row WAS drawn, and a row that only moved is not measured again (web): the picked row then stopped behind the
+  // count line. A list whose rows moved is a new list, from its top; rows added at the end, or drawn anew in place, are not.
+  const drawn = useRef<{ keys: readonly string[]; n: number }>({ keys: [], n: 0 });
+  const keys = useMemo(() => rows.map((r) => r.key), [rows]);
+  if (drawn.current.keys !== keys) {
+    const moved = drawn.current.keys.some((k, i) => k !== keys[i]);
+    if (moved) listTop.current = 0;
+    drawn.current = { keys, n: drawn.current.n + (moved ? 1 : 0) };
+  }
   const pickedKey = picked >= 0 ? rows[picked]!.key : null;
   const pickedAt = useRef(picked);
   pickedAt.current = picked;
@@ -320,6 +329,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                   style={{ flex: 1, marginBottom: short }}>
               <CoachScrollContext.Provider value={coach.scroller}>
               <FlatList
+                key={drawn.current.n}
                 ref={listRef}
                 testID="search-list"
                 data={rows}
