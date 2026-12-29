@@ -43,6 +43,14 @@ describe("hasSameSpot", () => {
       expect(r.ok && hasSameSpot([{ title, lat: S.lat, lon: S.lon }], r.spot), title).toBe(true);
     }
   });
+  // MUTATION: compare only as this app sends a name -> false: a link an older app sent makes a second copy
+  it("(T1838) a link of 1.0.0 or 1.1.0, which left the joiners out, still knows your spot", () => {
+    for (const title of ["👨‍👩‍👧 family beach", "رودخانه‌ی چیلیواک"]) {
+      const name = title.replace(/[\u200C\u200D]/gu, "");
+      expect(name).not.toBe(title);
+      expect(hasSameSpot([{ title, lat: S.lat, lon: S.lon }], { name, lat: S.lat, lon: S.lon }), title).toBe(true);
+    }
+  });
   it("another name, or another place, is not", () => {
     expect(hasSameSpot(saved, { name: "Bar 2", lat: 49.0962, lon: -121.9651 })).toBe(false);
     expect(hasSameSpot(saved, { name: "Bar", lat: 49.0962, lon: -121.9601 })).toBe(false);
