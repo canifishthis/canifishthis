@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { placeInBand, type Band } from "@app/core";
 import { captureSpot } from "./capture";
-import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
-import { weekGauge } from "./leadup";
+import { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
+import { archiveDue, gaugeDayPending, weekGauge } from "./leadup";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { spotOf, visitSpot } from "./visits";
 import type { DailyGauge, DailyWeather, VisitSpot as Spot } from "./model";
@@ -91,7 +91,7 @@ describe("the lead-up, captured", () => {
       { date: "2026-08-24", discharge: 40, level: null, dischargePlace: 0.5, levelPlace: null },
       { date: "2026-08-25", discharge: 30, level: null, dischargePlace: 0.375, levelPlace: null },
       // a day the feed had published past and holds nothing for: asked, and nothing there — settled
-      { date: "2026-08-26", discharge: null, level: null, dischargePlace: null, levelPlace: null, none: true },
+      expect.objectContaining({ date: "2026-08-26", discharge: null, level: null, dischargePlace: null, levelPlace: null, none: true }),
       { date: "2026-08-27", discharge: 9, level: null, dischargePlace: "below", levelPlace: null },
       { date: "2026-08-28", discharge: 120, level: null, dischargePlace: "above", levelPlace: null },
       { date: "2026-08-29", discharge: 20, level: 1.0, dischargePlace: 0.25, levelPlace: "below" },
@@ -284,6 +284,14 @@ describe("a visit in the first week of January", () => {
     expect(got![0]!.dischargePlace).toBe(placeInBand(3, HIGH));
     expect(got![5]!.dischargePlace).toBe(placeInBand(5, LOW));
   });
+  it("(T2116) a day of the last two years the archive does not hold is settled, with when it was asked; an older one is final", async () => {
+    const now = new Date(2027, 0, 9, 12).getTime();
+    const src = source({ gaugeParameters: async () => ["discharge"], gaugeSeries: async () => ({ ...s, value: { ...s.value, priorYears: [] } }) });
+    const got = (await weekGauge(src, "08MH001", ["2024-12-30", "2025-01-03", "2026-11-20", "2027-01-02"], undefined, now))!;
+    expect(got.map((d) => [d.none, d.unpublished])).toEqual([[true, undefined], [true, now], [true, now], [true, now]]);
+    expect(got.some(gaugeDayPending)).toBe(false);                     // the page says nothing is missing and offers no button
+    expect([archiveDue(now, now + 13 * 86_400_000), archiveDue(now, now + 14 * 86_400_000), archiveDue(undefined, now)]).toEqual([false, true, false]);
+  });
 });
 
 /**
@@ -351,6 +359,18 @@ describe("the refresh fills the week before (owner bug 2026-10-22)", () => {
     expect(got.leadUp!.filledIn).toEqual({ gauge: true });
     expect(got.updatedAt).toBeGreaterThanOrEqual(s.updatedAt);
     expect(needsRefresh(got)).toBe(false);
+  });
+
+  it("(T2116) an unpublished day is asked again after two weeks, silently: still nothing is no filling in, a value is", async () => {
+    const s = { ...(await captureSpot({ ...base, source: later, weather: fullWeather() })), weather: { at: "x" } as never };
+    const asked = Date.now() - 15 * 86_400_000;
+    const waiting = { ...s, leadUp: { ...s.leadUp!, gauge: s.leadUp!.gauge!.map((d, i) => (i ? d : { ...pending(d.date), none: true as const, unpublished: asked })) } };
+    expect([needsRefresh(waiting), refreshReason(waiting), spotWantsRefresh(waiting)]).toEqual([false, null, true]);
+    const got = await refreshSpot(waiting, fullWeather(), later);
+    expect([got.leadUp!.gauge![0]!.discharge, got.leadUp!.filledIn, spotWantsRefresh(got)]).toEqual([51, { gauge: true }, false]);
+    const without = source({ gaugeParameters: async () => ["discharge"], gaugeSeries: async () => series("discharge", { "2026-08-24": 41 }) });
+    const nothing = await refreshSpot(waiting, fullWeather(), without);
+    expect([nothing.leadUp!.gauge![0]!.none, nothing.leadUp!.filledIn, spotWantsRefresh(nothing)]).toEqual([true, undefined, false]);
   });
 
   it("a refresh before the feed has moved on changes nothing, so nothing is written", async () => {

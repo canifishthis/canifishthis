@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { percentileInBand, setFailureSink, type Band } from "@app/core";
-import { dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, panelOnDay, readingIsTheDays, savedGauges,
+import { capturePanelOnDay, dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, panelOnDay, readingIsTheDays, savedGauges,
          type HydatDaily, type HydatDay } from "./dayFlow";
 import { fastPorts } from "./fastFail";
 import { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
@@ -152,6 +152,19 @@ describe("flowOnDay — the feed's record first, then HYDAT when online", () => 
     expect((await panelOnDay(panel, "2026-10-20", { source: src(false), hydat: hydat({ kind: "none" }) })).state).toBe("day");
   });
 
+  it("(T2116) a day the archive has not published at any gauge is read and marked for later; one flow, or an old day, is final", async () => {
+    const src = { gaugeParameters: async () => ["discharge"], gaugeSeries: async () => series({}) } as unknown as WaterSource;
+    const panel = { areaKm2: 40, members: ["08MH001", "08MH999"].map((station) => ({ station, role: "up", areaKm2: 60,
+      years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true })) } as never;
+    const on = async (one: HydatDay, other: HydatDay, ago = 1) => {
+      const got = await panelOnDay(panel, `${new Date().getFullYear() - ago}-11-20`, { source: src, hydat: { day: async (st: string) => (st === "08MH001" ? one : other) } });
+      return [got.state, got.state === "day" && !!got.unpublished];
+    };
+    const none = { kind: "none" } as const, q = { kind: "day", discharge: 50, level: null } as const, nothing = { kind: "day", discharge: null, level: null } as const;
+    expect([await on(none, none), await on(none, nothing), await on(nothing, nothing), await on(none, q), await on(none, none, 3)])
+      .toEqual([["day", true], ["day", true], ["day", false], ["day", false], ["day", false]]);
+  });
+
   it("the feed unreachable (no age): its envelope still ranks HYDAT's value; its days are not read", async () => {
     const h = hydat({ kind: "day", discharge: 50, level: null });
     expect(await flowOnDay("08MH001", "2026-10-20", { source: source(series({ "2026-10-20": 30 }, {}, null)), hydat: h }))
@@ -220,6 +233,24 @@ describe("the visit day's flow on a spot", () => {
                                        percentile: 0.375, place: 0.375, source: "feed", filledAt: SAVED });
     expect(dayFlowLine(got.spot.dayFlow)).toBe("30 m³/s, less water than on 6 of 10 days at this time of year — filled in from the day's "
       + "record (ECCC's daily mean, provisional, Tue 20 Oct 2026).");
+  });
+
+  // MUTATION: the members read back from the panel shown -> no weights in it, so the river's own gauge no longer leads
+  it("(T2116) a panel the archive had nothing for: asked again after two weeks, it answers as a direct read, the leading gauge kept", async () => {
+    const PANEL = { areaKm2: 100, members: [["08MH001", 35, 1], ["08MH002", 60], ["08MH003", 80], ["08MH004", 90]].map(([station, areaKm2, lead]) => ({ station, areaKm2,
+      role: "up", years: { discharge: 40, level: 40 }, regulated: false, sameRiver: !!lead, ...(lead ? { lead } : {}) })) } as never;
+    const src = { gaugeParameters: async () => ["discharge"], gaugeSeries: async () => series({}) } as unknown as WaterSource;
+    const flows: Record<string, number> = { "08MH001": 70, "08MH002": 30, "08MH003": 35, "08MH004": 25 };
+    const ports = (out: boolean) => ({ source: src, hydat: { day: async (st: string): Promise<HydatDay> => (out ? { kind: "day", discharge: flows[st]!, level: null } : { kind: "none" }) } });
+    const visitedAt = new Date(2025, 10, 20, 9).getTime(), day = "2025-11-20";
+    const direct = await capturePanelOnDay(PANEL, day, ports(true)), early = await capturePanelOnDay(PANEL, day, ports(false));
+    const s = backdated({ visitedAt, ...early }), now = Date.now() + 15 * 86_400_000;
+    expect([needsRefresh(s), direct.panel!.answer.ok, early.panel!.answer.ok, (await fillDayPanel(s, ports(true)))]).toEqual([expect.any(Boolean), true, false, s]);
+    const got = await fillDayPanel(s, ports(true), now);
+    expect([got.panel, got.panelDay]).toEqual([direct.panel, { state: "day", date: day }]);
+    // still nothing: the members stay for the next time
+    const again = await fillDayPanel(s, ports(false), now);
+    expect(again.panelDay).toEqual({ state: "day", date: day, unpublished: { at: now, members: PANEL } });
   });
 
   it("(T1956) a series that missed its time is not an empty record: the day waits, and the next refresh fills it", async () => {
