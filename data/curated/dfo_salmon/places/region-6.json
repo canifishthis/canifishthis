@@ -6593,7 +6593,8 @@
         "tributary_excludes": [
           {
             "op": "whole",
-            "item_id": "gnis:2637"
+            "item_id": "gnis:2637",
+            "walk_past": true
           }
         ],
         "sections_cached": null,
@@ -10821,7 +10822,8 @@
           },
           {
             "op": "whole",
-            "item_id": "gnis:30327"
+            "item_id": "gnis:30327",
+            "walk_past": true
           }
         ],
         "sections_cached": null,

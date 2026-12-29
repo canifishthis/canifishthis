@@ -416,7 +416,9 @@ def _carve_rows(extents: Sequence[Mapping], excludes: Sequence[Mapping], clauses
         want = set().union(*(_tokens(_name(i, ctx)) for i in items)) if items else set()
         for s in sp:
             want |= _cut_words(s, ctx, items)
-        taken.append((f"the tributaries into {name} not walked", want,
+        # T880: `walk_past` leaves out the named stream alone
+        taken.append((f"{name} taken out, its tributaries kept" if x.get("walk_past") else
+                      f"the tributaries into {name} not walked", want,
                       {**_items_anchor(items, ctx), **({"cuts": sp} if sp else {})}))
     for ours, want, anchor in taken:
         c = _best(clauses, want, prefer=_EXCEPT)
