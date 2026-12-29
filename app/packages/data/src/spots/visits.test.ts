@@ -3,7 +3,7 @@
  * back alone; a visit removed takes its photos; a refresh fills each visit as of its own day; a new visit is read the way
  * a spot is. The conversion of an older app's spots is `migrate.test.ts`.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { leadUpDays, percentileInBand, setFailureSink, type Band } from "@app/core";
 import { panelOfAnswer, savedGauges } from "./dayFlow";
 import { openSpotsWith, type SpotsFs } from "./core";
@@ -208,6 +208,8 @@ const SRC = {
 const sky = { at: async () => ({ tempC: 9 }) as never, days: async () => null };
 
 describe("captureVisit — a new visit to a saved spot", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); });   // two saves compared whole: one clock (`unpublished` holds when it was asked)
+  afterEach(() => { vi.useRealTimers(); });
   const saved = () => captureSpot({ source: SRC, weather: sky, at: { lat: 49.1, lon: -121.96 }, item: null,
     section: 1 as SectionId, waterName: "Chilliwack River", title: "", now: NOW, visitedAt: NOW,
     feed: { index: async () => LIVE }, id: () => "s1" }).then(spotOf);

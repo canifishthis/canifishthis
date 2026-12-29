@@ -34,6 +34,8 @@ export const isRating = (v: unknown): v is number =>
  */
 export const CLARITY = { max: 5, words: ["Blown out", "Dirty", "Stained", "Fair", "Gin clear"] } as const;
 
+/** "water 4 of 5 (Fair)": a clarity on a visit's line */
+export const clarityText = (n: number): string => `water ${n} of ${CLARITY.max} (${CLARITY.words[n - 1]})`;
 /** A stored clarity that is one: a whole number in 1 … CLARITY.max. Anything else reads as not said. */
 export const isClarity = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= CLARITY.max;
@@ -120,9 +122,12 @@ export interface DayPrediction {
   /** True when even the most alike visit is not "similar" (below LIKE_READS.similar). */
   far: boolean;
   /** (T1989) what the score leaves out or is less sure of: no flow forecast for the day (then `NO_FLOW_MAX` holds the stars), else no flow
-   *  in it for any of its visits, else the closest visit's low-water caveat; null: none of these */
+   *  in it for any of its visits, else the closest visit's doubts of its flow (`likeDoubts`); null: none of these */
   note: string | null;
 }
+
+/** What makes the day's flow less sure, one sentence each: the river page's doubt of its forecast (T2117), the low-water caveat (T171). */
+export const likeDoubts = (d: Pick<LikeDay, "unsure" | "caveat">): string[] => [d.unsure, d.caveat].filter((x): x is string => !!x);
 
 /** One day's prediction from its rated visits' likenesses (the header's formula). */
 export function predictDay(date: string, scored: readonly RatedLike[]): DayPrediction {
@@ -138,7 +143,7 @@ export function predictDay(date: string, scored: readonly RatedLike[]): DayPredi
   const value = mean !== null && noFlow ? Math.min(mean, NO_FLOW_MAX) : mean;
   const dry = counted.every((s) => s.day.basis === "weather") ? top.day.note : null;
   return { date, value, rests: counted.length, top, far: top.day.score! < LIKE_READS.similar * 100,
-           note: noFlow ? PREDICT_WORDS.noFlow(NO_FLOW_MAX) : dry ?? top.day.caveat };
+           note: noFlow ? PREDICT_WORDS.noFlow(NO_FLOW_MAX) : dry ?? (likeDoubts(top.day).join(" ") || null) };
 }
 
 /** (T2032) the fewest stars a day may have and still be called the best one. */

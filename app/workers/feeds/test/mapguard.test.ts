@@ -14,7 +14,7 @@ class MemBucket implements R2BucketLike {
   async head(k: string) { return this.m.has(k) ? {} : null; }
   async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => v, etag: `"${v.length}"` }; }
   async put(k: string, b: string) { this.m.set(k, b); }
-  async delete(k: string) { this.m.delete(k); this.up.delete(k); }
+  async delete(k: string | string[]) { for (const x of [k].flat()) { this.m.delete(x); this.up.delete(x); } }
   async list(o: { prefix: string; cursor?: string; limit?: number }) {
     const all = [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).sort();
     const from = o.cursor ? Number(o.cursor) : 0, n = o.limit ?? 1000;
@@ -122,7 +122,7 @@ describe("POST /map/start", () => {
     for (let i = 1; i <= 50; i++) expect((await handleMapStart(post(idN(i), "192.0.2.1"), env(b), NOW)).status).toBe(200);
     expect(months(b)).toHaveLength(50);
     const c = new MemBucket();
-    c.m.set(`${LIMIT_PREFIXES[3]}${(await sha256hex(`${SALT}:192.0.2.1`)).slice(0, 32)}.json`, JSON.stringify({ last: NOW.getTime(), day: "2026-12-15", n: MAP_PER_DAY }));
+    c.m.set(`${LIMIT_PREFIXES[3]}2026-12-15/${(await sha256hex(`${SALT}:192.0.2.1`)).slice(0, 32)}.json`, JSON.stringify({ last: NOW.getTime(), day: "2026-12-15", n: MAP_PER_DAY }));
     expect((await handleMapStart(post(idN(1), "192.0.2.1"), env(c), NOW)).status).toBe(429);   // a real flood from one address still stops
   });
 

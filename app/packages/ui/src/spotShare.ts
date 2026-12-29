@@ -16,10 +16,12 @@ export function sharedSpotOf(s: Spot, withVisits: boolean): SharedSpot {
   const f = bcFields(s.createdAt);
   const latest = [...s.visits].sort((a, b) => b.visitedAt - a.visitedAt).find((v) => v.reading?.station);
   const station = s.gauge?.station ?? latest?.reading?.station ?? undefined;
+  // (T2118) the warning that this water is much smaller than its gauge's river goes along, or the receiver's visits show that river's flow as its own
+  const small = !!(s.gauge?.station ? s.gauge.smallWater : latest?.smallWater);
   return {
     lat: s.lat, lon: s.lon, name: s.title || s.waterName || "", note: s.about, date: `${f.year}-${pad2(f.month)}-${pad2(f.day)}`,
     ...(s.parking ? { parking: s.parking } : {}),
-    ...(s.item ? { item: s.item } : {}), ...(s.waterName ? { waterName: s.waterName } : {}), ...(station ? { station } : {}),
+    ...(s.item ? { item: s.item } : {}), ...(s.waterName ? { waterName: s.waterName } : {}), ...(station ? { station, ...(small ? { smallWater: true as const } : {}) } : {}),
     visits: withVisits ? s.visits.map((v) => ({ at: v.visitedAt, rating: v.rating, clarity: v.clarity, notes: v.notes })) : [],
   };
 }

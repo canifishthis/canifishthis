@@ -153,7 +153,8 @@ export interface R2BucketLike {
   head(key: string): Promise<object | null>;
   /** (T558) with `onlyIf`, R2 answers null when the condition failed; (T1699) `etagDoesNotMatch: "*"`: only when the key holds nothing */
   put(key: string, body: string, opts?: { httpMetadata?: { contentType?: string; cacheControl?: string }; onlyIf?: { etagMatches: string } | { etagDoesNotMatch: "*" } }): Promise<unknown>;
-  delete(key: string): Promise<void>;
+  /** (T2128) one key, or up to 1,000 at once */
+  delete(key: string | string[]): Promise<void>;
   /** (T237) listing a prefix (the reports); optional so the feed jobs' stores need not provide it */
   list?(o: { prefix: string; cursor?: string; limit?: number }): Promise<{ objects: { key: string; uploaded?: Date }[]; truncated: boolean; cursor?: string }>;
 }

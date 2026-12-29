@@ -10,7 +10,7 @@ import { useUnits } from "./units";
 import { useBcToday } from "./today";
 import { useEffect, useMemo, useState } from "react";
 import { bestDate, imperialDeep, isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayHeadSaid, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
-         likeVisitHead, oneBarred, PREDICT_WORDS, SPOT_DAY_WORDS, WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
+         likeDoubts, likeVisitHead, oneBarred, PREDICT_WORDS, SPOT_DAY_WORDS, WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
          visitDateText, type CaveatVM, type Units } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
          visitSpot, writeLike, type LikeFetched, type LikeSources, type LikeStore, type Spot,
@@ -147,7 +147,7 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
                         closest: p.top ? { stars: starsText(p.top.rating), date: visitDateText(p.top.visitedAt, now), pct: p.top.day.score! } : null,
                         factors: p.top ? p.top.day.factors.flatMap((f) => (f.plain === null ? [] : [f.plain])) : [] },
              why: p.top ? [...(p.top.day.note ? [p.top.day.note] : []), ...p.top.day.factors.map((x) => x.line),
-                           ...(p.top.day.caveat ? [p.top.day.caveat] : [])] : [] };
+                           ...likeDoubts(p.top.day)] : [] };
     return isClosed(rules, p.date) ? closedDay(vm, now) : barredOn(rules, p.date) ? barredDay(vm) : vm;
   });
   return { mode: "predict", heading: LIKE_WORDS.heading, intro: PREDICT_WORDS.intro, best: PREDICT_WORDS.best,
@@ -187,10 +187,11 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number,
              // under the score: "weather only" with no flow, "low-water model" when ELF forecast the flow (T171)
              basis: d.basis === "weather" ? d.note ?? LIKE_WORDS.weatherOnly : d.caveat ? LIKE_WORDS.lowWater : null,
              best: d.date === closest,
-             reasons: d.factors.flatMap((x) => (x.plain === null ? [] : [x.plain])),
+             // (T2117) the river page's doubt of the forecast, right under what is said of the flow
+             reasons: d.factors.flatMap((x) => (x.plain === null ? [] : x.key === "flow" && d.unsure ? [x.plain, d.unsure] : [x.plain])),
              lead: likeBiggest(d.factors),
              label: likeDayLabel(d, now),
-             why: [...(d.note ? [d.note] : []), ...d.factors.map((x) => x.line), ...(d.caveat ? [d.caveat] : [])] };
+             why: [...(d.note ? [d.note] : []), ...d.factors.map((x) => x.line), ...likeDoubts(d)] };
     return isClosed(rules, d.date) ? closedDay(vm, now) : barredOn(rules, d.date) ? barredDay(vm) : vm;
   });
   return { ...base, days: vms, note: null, ...barredView(vms, rules, units) };

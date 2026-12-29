@@ -24,6 +24,16 @@ describe("T1845: a gauge in ice water", () => {
   it("the higher of its two ranks decides: a level can be all that is compared, or all that is high", () => {
     expect([iced({ discharge: undefined }), iced({ discharge: 0.4 }), iced({ discharge: 0.4, level: undefined })]).toEqual([true, true, false]);
   });
+  // MUTATION: ask the rank of a marked gauge too -> the lower Nechako in ice is "Normal" as soon as it stands under the highest quarter
+  it("(T2117) stays marked in water that cold when the reading falls under the highest quarter", () => {
+    const today = { ice: true, iceAt: "2026-12-23T00:00:00-08:00" }, low = { discharge: 0.72, level: 0.25 };
+    expect([iced(low), iced(low, today), iced({ ...low, temperatureC: 1 }, today), iced({ ...low, temperatureC: 1.1 }, today)]).toEqual([false, true, true, false]);
+  });
+  it("(T2117) a thermometer stuck at the freezing point hides a normal river in the months of ice only", () => {
+    const today = { ice: true, iceAt: "2026-12-23T00:00:00-08:00" }, on = (now: string) =>
+      (iceGate(entry({ temperatureC: 0, discharge: 0.4, level: 0.4 }), today, Date.parse(now)) as { ice?: true }).ice === true;
+    expect([on("2027-01-20T20:00:00Z"), on("2027-06-20T20:00:00Z")]).toEqual([true, false]);
+  });
   it("stays marked over a missed temperature, and until the water is clearly warmer", () => {
     const was = (iceAt: string) => ({ ice: true, iceAt }), today = was("2026-12-23T00:00:00-08:00");
     // (T2085) longer than a day too: it was "Far higher than normal" again on the second day without a thermometer

@@ -40,7 +40,7 @@ class Bucket implements CardBucket {
   m = new Map<string, string | Uint8Array>();
   async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => String(v) }; }
   async put(k: string, b: string | Uint8Array) { this.m.set(k, b); }
-  async delete(k: string) { this.m.delete(k); }
+  async delete(k: string | string[]) { for (const x of [k].flat()) this.m.delete(x); }
   async list(o: { prefix: string }) { return { objects: [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).map((key) => ({ key })), truncated: false }; }
 }
 // (T1337) the station files are held in the feed's 16 shards (`<station>.json` keys here are laid into them)
@@ -189,6 +189,11 @@ describe("the forecast in words: core's, from the publisher's change (T622 G9)",
     expect(cardModel("08MH001", "X", station({ change: steady }), NOW).change).toBe("little change");
     const fall = { ...RISE, dir: "fall" as const, trough: { day: "2026-11-11", ratio: 0.6, value: 13, back: null } };
     expect(cardModel("08MH001", "X", station({ change: fall }), NOW).change).toBe("falls to 0.6× (Wed)");
+  });
+  it("(T2118) where the app is not sure of the forecast, or ELF alone gives a rise, the picture is not sure either", () => {
+    const said = (extra: object) => cardModel("08MH001", "X", station({ change: { ...RISE, ...extra } }), NOW).change;
+    const fall = { dir: "fall" as const, trough: { day: "2026-11-11", ratio: 0.6, value: 13, back: null } };
+    expect([said({ far: true }), said({ apart: true }), said({ lowWater: true }), said({ ...fall, lowWater: true })]).toEqual(["not sure", "not sure", "not sure", "falls to 0.6× (Wed)"]);
   });
   it("a +15 % forecast is the app's 'little change', not the card's own 'rising' (the finding's case)", () => {
     // the publisher says steady for a ratio inside core's STEADY_RATIO (1.25); the card repeats it

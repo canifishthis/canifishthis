@@ -157,6 +157,12 @@ const withoutEnds = (v: any): any => (Array.isArray(v) && v.length === 3 && v[2]
 const withoutApart = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutApart)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "apart").map(([k, x]) => [k, withoutApart(x)])) : v;
 
+/** (T2113) A day of these three also carries the forecast's last value of that day, which Python did not save; its lowest and highest are compared as they were. */
+const withoutLast = (fn: string, v: any): any => {
+  const cut = (days: any[]) => days.map((d) => { expect(d).toHaveLength(4); return d.slice(0, 3); });
+  return !v ? v : fn === "change.daily_extremes" ? cut(v) : fn === "change.run_days" ? [v[0], cut(v[1])] : fn === "change.change_source" ? { ...v, days: cut(v.days) } : v;
+};
+
 describe("the worker gives the retired Python program's saved answers (T1790)", () => {
   it("asks for every saved function, and saves no other", () => {
     expect(Object.keys(ASK).sort()).toEqual(Object.keys(SAVED.calls).sort());
@@ -174,7 +180,7 @@ describe("the worker gives the retired Python program's saved answers (T1790)", 
         }
         return;
       }
-      const answer = plain(ASK[fn]!(args)), said = fn === "change.station_change" ? withoutEnds(answer) : answer;
+      const answer = plain(ASK[fn]!(args)), said = fn === "change.station_change" ? withoutEnds(answer) : withoutLast(fn, answer);
       const saved = plain(read(out)), still = withoutElfAfterFlood(fn, withoutElfLevel(fn, saved), i);
       if (firstDiff(saved, still)) gone.push(i);
       if (firstDiff(withoutApart(said), said)) since.push(i);

@@ -13,7 +13,7 @@ const it_ = (text: string, o: Partial<Item> = {}): Item => ({ text, book: [], ..
 type Run = { bits: number | null; days: number };
 /** a part with a year strip: runs of (bits, days); closed = bit 1 */
 const part = (sections: Section[], runs: Run[] | null = [{ bits: 0, days: 365 }], marks: PartModel["marks"] = []): PartModel => ({
-  partIx: 0, akey: 0, regions: [], label: "x", closedBy: null, opener: null, someClosed: false, adultsClosed: null, status: "open", today: "", sections, marks, yearBits: runs,
+  partIx: 0, akey: 0, regions: [], label: "x", closedBy: null, opener: null, someClosed: false, hoursClosed: false, adultsClosed: null, status: "open", today: "", sections, marks, yearBits: runs,
   year: runs ? runs.map((r) => ({ closed: r.bits === null ? null : (r.bits & 1) === 1, days: r.days })) : null });
 const boats = (t: string): Section => ({ title: "Boats", items: [it_(t)] });
 const licence: Section = { title: "Licence", items: [it_("If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.")] };
@@ -229,6 +229,24 @@ describe("(T1988, owner 2026-12-25) a closed part, and a closure Parks Canada ma
     const first: AccessOf = (ix) => (ix === 0 ? { tag: "No public access", all: false } : null);
     expect(descriptionOf(lake(some()), "Dinosaur Lake", null, null, first))
       .toBe(`Dinosaur Lake, B.C. (Region 4): Open all year. Some parts have no public access. Some parts are closed. ${APP}`);
+  });
+  it("(T2118) after the open days: closed at some hours; a build whose text leaves it out stops", () => {
+    const night = (p: PartModel): PartModel => ({ ...p, hoursClosed: true }), w = lake(night(part([])));
+    expect(SEARCH_RESULT_WORDS.hoursClosed).toBe("Closed at some hours.");
+    expect(say(night(part([])))).toBe(`${HEAD}Open all year. Closed at some hours. ${APP}`);
+    expect(say(night(some()))).toBe(`${HEAD}Open all year. Some parts are closed. Closed at some hours. ${APP}`);
+    expect(say(night(part([], [{ bits: 1, days: 365 }])))).toBe(`${HEAD}Closed all year. ${APP}`);
+    expect([descriptionProblem(w, none, `${HEAD}Open all year.`), descriptionProblem(w, none, descriptionOf(w, "Dinosaur Lake"))])
+      .toEqual([`does not say Closed at some hours. ${HEAD}Open all year.`, null]);
+  });
+  // MUTATION: the open days written without the warnings when nothing holds them all -> the build stops on a long name
+  it("(T2118) any name of up to 80 letters: a text the build takes, and the land nobody may enter always said", () => {
+    const first: AccessOf = (ix) => (ix === 0 ? { tag: "No public access", all: false } : null);
+    const w = lake({ ...some(), hoursClosed: true });
+    for (const access of [none, first]) for (let n = 1; n <= 80; n++) {
+      const d = descriptionOf(w, "x".repeat(n), "Harrison Hot Springs", null, access);
+      expect([descriptionProblem(w, access, d), d.length <= 155], d).toEqual([null, true]);
+    }
   });
   it("a water closed all year, or with no days said, does not add it", () => {
     expect(say(some([{ bits: 1, days: 365 }]))).toBe(`${HEAD}Closed all year. ${APP}`);

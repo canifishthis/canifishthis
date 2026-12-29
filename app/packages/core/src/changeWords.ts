@@ -112,6 +112,8 @@ export function changeMore(c: SourceChange, parts: readonly { model: string; cha
     const { high, end } = last, still = `The river still has ${high ? "more" : "less"} water than ${than}`;
     if (end.back) out.push(`The water is back ${high ? "down" : "up"} ${dayWords(end.back, today, "by")}.`);
     else if (end.until) out.push(`${still} when the ${c.models.filter((m) => c.reach[m] === end.until).join(" and ")} forecast ends.`);
+    // (T2113) `turned`: a new storm on the last day, after its low. How it ends stands on the chart; there are no words for it here
+    else if (end.turned) { /* nothing said */ }
     else if (end.day === lastDay) out.push(`The water is still ${high ? "rising" : "falling"} on the last day shown.`);
     else if (high) out.push(`${still} after that.`);
   }

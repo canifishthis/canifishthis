@@ -23,6 +23,11 @@ describe("the spot's share link", () => {
     expect(spotShareLink(SPOT, true)).not.toMatch(/photo|secret/);
     expect(JSON.stringify(sharedSpotOf(SPOT, true))).not.toMatch(/photos|weather|secret|discharge/);
   });
+  it("(T2118) says that the water is much smaller than its gauge's river: the kept gauge's warning, else the visit's the station is from", () => {
+    const small = (gauge: object | null, extra: object) => sharedSpotOf({ ...SPOT, gauge, visits: [visit("a", 1_765_000_000_000, extra)] } as unknown as Spot, false).smallWater;
+    expect([small(null, { smallWater: "x" }), small(null, {}), small({ station: "08XX999", smallWater: "x" }, {}), small({ station: "08XX999" }, { smallWater: "x" })])
+      .toEqual([true, undefined, true, undefined]);
+  });
   it("a spot with no title is named by its water; its own gauge wins over a visit's", () => {
     const s = { ...SPOT, title: "", gauge: { members: null, station: "08XX999", trace: null } } as unknown as Spot;
     expect(sharedSpotOf(s, false)).toMatchObject({ name: "Vedder River", station: "08XX999" });

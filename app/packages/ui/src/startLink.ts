@@ -15,7 +15,7 @@
  * the session's profile (D8), the sheet a `SheetKey` the page opens like any press would. A bad value throws, naming it,
  * so a typo in a test never opens some other page silently.
  */
-import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, loadOnceBy, reportFailure, reportOnce } from "@app/core";
+import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, isIsoDay, isoDayNumber, loadOnceBy, reportFailure, reportOnce, shiftDay } from "@app/core";
 import { isItemId, timedFetch, type ItemId, type StationId } from "@app/data";
 import { openGauge, openWater } from "./openWater";
 import type { StreamPlace } from "@app/data/regs/place";
@@ -27,10 +27,10 @@ import { HOME, reduce, waterFrame, type BrowseTab, type LatLon, type Route, type
 /** The query keys a route owns (`routeSearch` writes them; the rest — angler, theme — are left as they were). `show`
  *  is read once at start and gone at the first write; `ix` is read, never written. (T369, owner
  *  2026-11-04: the address holds what defines the view a reader would share or reload into) `here` / `tap` the tapped
- *  point, `browse` the tab, `spot` an open spot, `date` the chosen day when not today, `horizon` the Conditions
+ *  point, `browse` the tab, `spot` an open spot, `date` the chosen day when not today, `forecast` / `horizon` the Conditions
  *  forecast day; transient UI (folds, scroll memory) is not in it. */
 export const ROUTE_KEYS = ["regs", "blk", "m", "whole", "ix", "part", "view", "tab", "sheet", "scroll", "show", "fit",
-                          "here", "tap", "browse", "spot", "date", "horizon", "gauge"] as const;
+                          "here", "tap", "browse", "spot", "date", "forecast", "horizon", "gauge"] as const;
 const BROWSE_TABS: readonly BrowseTab[] = ["map", "conditions", "runs", "spots", "more"];
 /** (T369 D11, T2090) `browse=<tab>`: the tab the map's address was copied on, read one way for the web and the phone's app link. Null: not named. */
 export function linkTab(q: URLSearchParams, bad: LinkBad): BrowseTab | null {
@@ -92,7 +92,7 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
                             part: number | null = null): string {
   const q = new URLSearchParams(current);
   // (T369) the day and horizon are the address's only when the Shell says them (`extra`); else as they were
-  for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "horizon")) q.delete(k);
+  for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "forecast" && k !== "horizon")) q.delete(k);
   const f = waterFrame(r);
   // (T1683) a card opened at its gauge's own section (`openGaugeHome`: a tap AND a gauge): the gauge says where, so no place is
   // written. A reload and the phone app both find that stretch from it, also after a data update has cut the river anew
@@ -129,7 +129,9 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
   }
   if (extra) {
     if (extra.day && ymd(extra.day) !== ymd(now)) q.set("date", ymd(extra.day));
-    if (extra.horizon !== 0) q.set("horizon", String(extra.horizon));
+    // (T2118) a forecast day by its DATE: "4 days from now" was another day for a friend who opened the link later
+    if (extra.horizon === "change") q.set("horizon", extra.horizon);
+    else if (extra.horizon !== 0) q.set("forecast", ymd(shiftDay(now, extra.horizon)));
   }
   // an item id's colon and a point's comma read as typed; a URL query allows both
   const out = q.toString().replace(/%3A/gi, ":").replace(/%2C/gi, ",");
@@ -353,7 +355,8 @@ export function reportDropped(l: Pick<StartLink, "dropped"> | null): void {
 export type LinkBad = (k: string, what: string) => never;
 /**
  * (T1038) THE LINK'S DAY AND HORIZON, READ ONE WAY for the web's start link and the phone's app link (`appLink.ts`): `date`
- * (null: today; a day gone by opens as today, `past`, and the start says so) and `horizon` (null: Now).
+ * (null: today; a day gone by opens as today, `past`, and the start says so) and the Conditions horizon (null: Now): `forecast`, the day
+ * itself (T2118; one gone by opens on Now, `past` too), or `horizon`, days from now, of an older link and of Change.
  */
 export function linkDay(q: URLSearchParams, bad: LinkBad, now: Date = bcNow()): { day: Date | null; past: boolean; horizon: Horizon | null } {
   const dateS = q.get("date");
@@ -368,8 +371,15 @@ export function linkDay(q: URLSearchParams, bad: LinkBad, now: Date = bcNow()): 
     // (T620 G12) a day already gone by opens as today, and the start says so
     if (day !== null && at < new Date(now.getFullYear(), now.getMonth(), now.getDate())) { day = null; past = true; }
   }
-  const horizonS = q.get("horizon");
-  const named: Horizon | null = horizonS === null ? null
+  const horizonS = q.get("horizon"), forecastS = q.get("forecast");
+  let ahead: number | null = null;
+  if (forecastS !== null) {
+    if (!isIsoDay(forecastS)) bad("forecast", "a YYYY-MM-DD day");
+    ahead = isoDayNumber(forecastS) - isoDayNumber(ymd(now));
+    // said only where no other day is shown: "today is shown" would be false over the rules of a `date` to come
+    if (ahead < 0) { ahead = null; past ||= day === null; }
+  }
+  const named: Horizon | null = forecastS !== null ? HORIZONS.find((h) => h === ahead) ?? null : horizonS === null ? null
     : HORIZONS.find((h) => String(h) === horizonS) ?? bad("horizon", HORIZONS.join("|"));
   // (T1189, T1284, DELIBERATE) the Conditions map asks for Now .. +7 and Change (the foot's cells), so a link that names a later
   // day (+8..+10) is still a good link, and opens on Now: the one horizon state never holds a day with no control

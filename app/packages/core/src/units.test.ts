@@ -1,6 +1,6 @@
 /** (T1458, owner 2026-12-08 "B: its own step"; size limits "cm, inches in brackets") One units choice for the whole app. */
 import { describe, expect, it } from "vitest";
-import { airText, DEFAULT_UNITS, depthUnitOf, fishWeightText, imperialDeep, imperialLine, kmFigure, kmMark, parseUnits, rainText, UNITS_WORDS,
+import { airText, DEFAULT_UNITS, depthUnitOf, fishWeightText, gaugeTempText, imperialDeep, imperialLine, kmFigure, kmMark, parseUnits, rainText, UNITS_WORDS,
          waterTempText, windText, withImperial } from "./units";
 import { weatherFigure } from "./weatherFigure";
 import type { Line } from "./regs/line";
@@ -84,5 +84,11 @@ describe("(T200) a stocked fish's weight", () => {
     [820, "820 g", "1.8 lb"], [454, "450 g", "1 lb"], [440, "440 g", "1 lb"], [256, "260 g", "9 oz"], [14.6, "15 g", "0.5 oz"], [3, "3 g", "0.1 oz"], [0.4, "under 1 g", "under 0.1 oz"],
   ])("%d g", (g, metric, imperial) => {
     expect([fishWeightText(g, "metric"), fishWeightText(g, "imperial")]).toEqual([metric, imperial]);
+  });
+});
+
+describe("(T2126) a gauge's water just under zero", () => {
+  it("is 0.0, never -0.0; colder keeps its sign", () => {
+    expect([gaugeTempText(-0.04, "metric"), gaugeTempText(-17.8, "imperial"), gaugeTempText(-0.06, "metric")]).toEqual(["0.0 °C", "0.0 °F", "-0.1 °C"]);
   });
 });

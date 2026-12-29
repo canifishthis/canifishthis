@@ -135,7 +135,7 @@ export function removeVisit(spot: Spot, id: string, now: number = clockNow()): S
  * members (the frozen answer's, else those still waiting to be read), its lead station, its route and its warning.
  */
 export function gaugeOf(v: VisitSpot): SpotGauge {
-  const members = v.panel ? panelOfAnswer(v.panel) : v.panelDay?.state === "pending" ? v.panelDay.members : null;
+  const members = v.panelDay?.state === "day" && v.panelDay.unpublished ? v.panelDay.unpublished.members : v.panel ? panelOfAnswer(v.panel) : v.panelDay?.state === "pending" ? v.panelDay.members : null;
   return { members, station: dayFlowStation(v), trace: v.trace ?? null, ...(v.smallWater ? { smallWater: v.smallWater } : {}) };
 }
 

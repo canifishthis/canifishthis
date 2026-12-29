@@ -64,6 +64,8 @@ describe("what the fold says", () => {
       "The river still has more water than today when the COFFEE forecast ends."],
     ["still rising on the last day", rise("2027-01-01", 1.6), "The water is still rising on the last day shown."],
     ["still falling on the last day", fall("2027-01-01", 0.6), "The water is still falling on the last day shown."],
+    ["(T2113) a last day that turns up again after its low", fall("2027-01-01", 0.6, { turned: true }), "This is the CLEVER forecast."],
+    ["(T2113) a last day that turns down again after its top", rise("2027-01-01", 1.6, { turned: true }), "This is the CLEVER forecast."],
     ["one model, no more to say: whose forecast it is", { ...rise("2026-12-25", 1.05), dir: "steady" }, "This is the CLEVER forecast."],
     ["(T1903) a day told by both its ends: no one rank and no one way it ends", change("both", end("2027-01-01", 12.6, { percentile: 0.99 }), end("2027-01-01", 0.45, { percentile: 0.1 })),
       "This is the CLEVER forecast."],
