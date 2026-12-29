@@ -15,7 +15,7 @@
  */
 import { LoadingState } from "../LoadingState";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { ScrollView, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, partSays, placeLine, type PartAnswer } from "@app/core";
@@ -552,25 +552,37 @@ function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, p
 
 /**
  * (T2120, ui-g-map 4) THE SHOWN PART STAYS IN THE LIST'S VIEW: after a step, or a tap on the map, the list moves just enough to show row `here`
- * (-1: shut). A row the reader tapped is in view already, and the reader's own scroll is never undone: only a change of `here` moves it.
+ * (-1: shut), and again as the box or a row changes size (the bar settles, the answers come in), until the reader scrolls: that is never undone
+ * before `here` changes.
  */
 function useRowInView(here: number) {
   const ref = useRef<ScrollViewInstance>(null);
   const at = useRef({ y: 0, h: 0 }), rows = useRef<{ y: number; height: number }[]>([]);
-  const due = useRef(-1);
+  const due = useRef(-1), asked = useRef<number[]>([]);   // the row kept in view (-1: none, or the reader scrolled); every y the list itself moved to for it
   const show = () => {
     const r = rows.current[due.current], { y, h } = at.current;
     if (!r || h <= 0) return;                       // not laid out yet: asked again as it is
-    due.current = -1;
     const to = r.y < y ? r.y : r.y + r.height > y + h ? r.y + r.height - h : null;
-    if (to !== null) ref.current?.scrollTo({ y: to, animated: false });
+    if (to === null) return;
+    at.current.y = to; asked.current.push(to);
+    ref.current?.scrollTo({ y: to, animated: false });
   };
-  useEffect(() => { if (here < 0) { at.current = { y: 0, h: 0 }; rows.current = []; } due.current = here; show(); }, [here]);   // eslint-disable-line react-hooks/exhaustive-deps -- `show` reads refs only
+  useEffect(() => { if (here < 0) { at.current = { y: 0, h: 0 }; rows.current = []; } due.current = here; asked.current = [at.current.y]; show(); }, [here]);   // eslint-disable-line react-hooks/exhaustive-deps -- `show` reads refs only
   return {
     scroll: { ref, scrollEventThrottle: 50,
-              onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => { at.current.y = e.nativeEvent.contentOffset.y; },
+              onScroll: ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
+                const y = at.current.y = e.contentOffset.y, end = e.contentSize.height - e.layoutMeasurement.height;
+                // the list's own move, or one cut short at the list's end; any other is the reader's
+                if (!asked.current.some((a) => Math.abs(a - y) <= 1 || (end > 0 && y >= end - 1 && a > y))) due.current = -1;
+              },
               onLayout: (e: { nativeEvent: { layout: { height: number } } }) => { at.current.h = e.nativeEvent.layout.height; show(); } },
-    onRow: (i: number, l: { y: number; height: number }) => { rows.current[i] = { y: l.y, height: l.height }; if (i === due.current) show(); },
+    onRow: (i: number, l: { y: number; height: number }) => {
+      const all = rows.current;
+      all[i] = { y: l.y, height: l.height };
+      // the web reports a row that grew, not the rows it pushed down
+      for (let k = i + 1; all[k]; k++) all[k]!.y = all[k - 1]!.y + all[k - 1]!.height;
+      if (i <= due.current) show();
+    },
   };
 }
 

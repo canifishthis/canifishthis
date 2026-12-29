@@ -155,6 +155,59 @@ describe("<WaterMapView> (T150 / T151)", () => {
     expect(moves).toBeGreaterThan(0);
   });
 
+  describe("(T2120) the shown part stays in the list's view until the reader scrolls", () => {
+    const HERE = 4, LOW = HERE + 1;                          // the shown row, and the rows down to its lower edge
+    const laidOut = (e: Element, y: number, height: number) => act(() => (e as unknown as { __reactLayoutHandler: (x: object) => void }).__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y, width: 300, height } } }));
+    const scrolled = async (list: HTMLElement) => { act(() => { fireEvent.scroll(list); }); await act(() => new Promise((r) => setTimeout(r, 150))); };   // past the web's scroll throttle
+    const mountHere = async () => {
+      render(<WaterMapView loader={loader} item={CHW_ITEM as ItemId} part={HERE} tapSid={null} palette={LIGHT} map={MAP} onOtherSection={() => {}} onCross={() => {}} onOpenWater={() => {}} onShowRegs={() => {}} onPart={() => {}} />);
+      await ready();
+    };
+    /** opened with rows of 44 px in a box of 176 px; the list's own move is reported back, as a browser does */
+    const open = async () => {
+      fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
+      const list = screen.getByTestId("water-map-parts-list"), rows = within(list).getAllByRole("radio");
+      expect(rows[HERE]!.getAttribute("aria-checked")).toBe("true");
+      rows.forEach((e, i) => laidOut(e, i * 44, 44));
+      laidOut(list, 0, 176);
+      expect(list.scrollTop).toBe(LOW * 44 - 176);
+      await scrolled(list);
+      return { list, rows };
+    };
+
+    it("the box shrinks as the bar settles", async () => {
+      await mountHere();
+      const { list } = await open();
+      laidOut(list, 0, 120);
+      expect(list.scrollTop).toBe(LOW * 44 - 120);
+      await scrolled(list);
+      list.scrollTop = 20;                                   // the reader's own scroll
+      await scrolled(list);
+      laidOut(list, 0, 90);
+      expect(list.scrollTop).toBe(20);
+      fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
+      const again = await open();                            // shut and opened: kept in view again
+      laidOut(again.list, 0, 120);
+      expect(again.list.scrollTop).toBe(LOW * 44 - 120);
+    });
+
+    it("the rows grow as their answers come in", async () => {
+      await mountHere();
+      const { list, rows } = await open();
+      // the rows above grow; the shown one has no answer yet, so on the web it reports nothing itself
+      for (let i = 0; i < HERE; i++) laidOut(rows[i]!, i * 64, 64);
+      expect(list.scrollTop).toBe(HERE * 64 + 44 - 176);
+      await scrolled(list);
+      laidOut(rows[HERE]!, HERE * 64, 64);
+      expect(list.scrollTop).toBe(LOW * 64 - 176);
+      await scrolled(list);
+      list.scrollTop = 20;
+      await scrolled(list);
+      laidOut(rows[HERE]!, HERE * 64, 84);
+      expect(list.scrollTop).toBe(20);
+    });
+  });
+
   it("T150: the parts list — the toggle, the radio rows (normal weight), a pick handed to the frame, the list still open on it (T1833)", async () => {
     const calls = mount("gnis:8634", 0);
     await ready();
