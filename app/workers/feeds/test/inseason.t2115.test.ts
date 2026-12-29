@@ -57,6 +57,8 @@ describe("a reworded in-season notice (T2115)", () => {
     // the snapshot was not saved: the next run says the same though the feed is written
     await w.priv.put("latest.json", before!);
     expect((await w.run(page(["Okanagan River", NEW], ["Okanagan River", "No fishing at the weir"]))).r.events[0]!.text).toContain(told);
+    // one of them is reworded again: it still has no match
+    expect((await w.run(page(["Okanagan River", NEWER], ["Okanagan River", "No fishing at the weir"]))).r.events[0]!.text).toContain(told.replace(NEW, NEWER));
   });
   it("a reworded closure beside a new notice of another kind keeps its waters, and the new one is neither placed nor said to be it", async () => {
     const w = await world({ [id(OLD)]: { waters: RIVER } });
@@ -64,6 +66,7 @@ describe("a reworded in-season notice (T2115)", () => {
     const a = await w.run(page(["Okanagan River", "Daily quota = 1 trout"], ["Okanagan River", NEW]));
     expect([a.on, a.bell]).toEqual([[["Okanagan River", NEW, "gnis:1", true]], ["Daily quota = 1 trout"]]);
     expect(a.r.feed!.standIns).toEqual([{ row: expect.objectContaining({ change: NEW }), kept: true }]);
+    expect(a.r.diff!.changed.map((c) => [c.before.change, c.after.change])).toEqual([[OLD, NEW]]);
   });
   it("a second notice with the same words and other dates moves the first one's id, not its waters", async () => {
     const w = await world({ [id(OLD)]: { waters: RIVER } });

@@ -225,8 +225,9 @@ export function diff(before: Row[], after: Row[]): Diff {
   let added = after.filter((r) => !b.has(rowKey(r)));
   let removed = before.filter((r) => !a.has(rowKey(r)));
   const changed: Diff["changed"] = [];
-  for (const r of [...added]) {
-    const was = removed.find((x) => placeKey(x) === placeKey(r));
+  // (T2115) of one water, a closure is read against the closure before the page's order pairs what is left
+  for (const alike of [true, false]) for (const r of [...added]) {
+    const was = removed.find((x) => placeKey(x) === placeKey(r) && (!alike || kindOf(x.change) === kindOf(r.change)));
     if (was) {
       changed.push({ before: was, after: r });
       added = added.filter((x) => x !== r);
@@ -721,6 +722,9 @@ const onePartsRange = (text: string): boolean => {
   return parts.some((p) => dated.test(p) && RULE_WORDS.test(p)) && parts.some((p) => !dated.test(p) && RULE_WORDS.test(p));
 };
 
+/** (T2115) what a notice does first (closure, release, limit …); "" when it does not read */
+const kindOf = (change: string): string => parseChange(change)?.kinds[0] ?? "";
+
 const SPECIES = ["steelhead", "rainbow trout", "bull trout", "lake trout", "cutthroat trout", "brook trout", "dolly varden", "kokanee", "whitefish", "burbot", "salmon", "trout", "char"];
 /** only what reads confidently; undefined when nothing does */
 export function parseChange(text: string): FeedRow["parsed"] | undefined {
@@ -849,7 +853,6 @@ export function buildFeed(rows: Row[], prev: InSeasonFeed | null, now: string, p
   // (T2115) WHICH NEW ROW STANDS FOR WHICH OLD ONE: the only one that left and the only one that came for a water, else the only one
   // each of a kind (a closure and a closure, beside a new limit). Where that leaves a linked notice, the rows that may be it are `adrift`
   const pairs = new Map<number, FeedRow>(), adrift = new Set<number>();
-  const kindOf = (change: string) => parseChange(change)?.kinds[0] ?? "";
   for (const [k, olds] of replaced) {
     const news = came.get(k) ?? [];
     if (olds.length === 1 && news.length === 1) pairs.set(news[0]!, olds[0]!);
@@ -859,8 +862,9 @@ export function buildFeed(rows: Row[], prev: InSeasonFeed | null, now: string, p
     }
     const paired = new Set(pairs.values()), rest = olds.filter((p) => !paired.has(p));
     replaced.set(k, rest);
-    if (rest.some((p) => linked(p.id) ?? linked(p.was))) for (const i of news) if (!pairs.has(i)) adrift.add(i);
+    if (rest.some((p) => p.adrift || (linked(p.id) ?? linked(p.was)))) for (const i of news) if (!pairs.has(i)) adrift.add(i);
   }
+  for (const [i, p] of pairs) if (p.adrift) adrift.add(i);
   const out: FeedRow[] = rows.map((r, i) => {
     const region = regionOf(r.section);
     const id = ids[i]!;
