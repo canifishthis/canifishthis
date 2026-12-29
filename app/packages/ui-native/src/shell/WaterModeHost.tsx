@@ -25,7 +25,7 @@ import type { MapColouring } from "./useMapColouring";
 import { part } from "../part";
 import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
 import { View, type ViewInstance } from "react-native";
-import { LAYOUT_BREAKPOINTS, LayoutWidthContext, WindowWidthContext } from "@app/ui";
+import { LAYOUT_BREAKPOINTS, LayoutWidthContext, PaneShownContext, WindowWidthContext } from "@app/ui";
 import { WaterPlaceShownContext } from "../water/waterPlace";
 import { DESK_SPLIT, deskCardWidth, deskSplitShape, type DeskSplitShape } from "./deskSplit";
 
@@ -267,14 +267,18 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
       <WaterViewsContext.Provider value={mapCtx}>
         <View ref={rulesMap} aria-hidden={factsShown} style={{ flex: 1 }}>
           <LayoutWidthContext.Provider value={Math.min(mapW, LAYOUT_BREAKPOINTS.tablet - 1)}>
-            <WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} />
+            <PaneShownContext.Provider value={!factsShown}>
+              <WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} />
+            </PaneShownContext.Provider>
           </LayoutWidthContext.Provider>
         </View>
         {facts.of === water && (
           <View ref={factsMap} aria-hidden={!factsShown} pointerEvents={factsShown ? "auto" : "none"}
                 style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: factsShown ? 1 : 0 }}>
             <LayoutWidthContext.Provider value={mapW}>
-              <WaterBody key={`${water}:${facts.asked}`} {...p} frame={{ ...p.frame, view: "info" }} deskFacts={factsSide.map} />
+              <PaneShownContext.Provider value={factsShown}>
+                <WaterBody key={`${water}:${facts.asked}`} {...p} frame={{ ...p.frame, view: "info" }} deskFacts={factsSide.map} />
+              </PaneShownContext.Provider>
             </LayoutWidthContext.Provider>
           </View>
         )}

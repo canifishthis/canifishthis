@@ -43,12 +43,13 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-wide-5: no button in the pane; "Other parts of this water have different rules" lights the list for 1.5 s and gives it the keyboard.
 - ui-wide-1: `leaveWheelToPage` (a map in a page that scrolls), `useChartWheel`; words "Ctrl and scroll to zoom. Point to read a value."
 - ui-wide-3: `searchStaysTall`, the website only; an upright tablet under 1100 wide keeps its half list.
-- ui-g-wide: Escape closes the list of parts first; the fish buttons go on to a second line; the wide search list has no handle and no
+- The hidden one of the two maps takes no Back and no Escape (`PaneShownContext`): a list left open on Rules did, on Facts.
+- ui-g-wide: Enter in search, beside the map: the water of that name, else the first row; again: it opens (`enterStop`). Escape closes the list of parts first; the fish buttons go on to a second line; the wide search list has no handle and no
   count of all waters; no Zoom buttons switch in a wide window; the word Key stays on a phone held sideways. The website only.
-- Tests: `T2105.desk-facts.shell`, `T2105.search-height`, `T2105.wide-repairs`, `pageWheel.render`, `useMapInstance.errors`, `ConditionsChart`.
+- Tests: `T2105.desk-facts.shell`, `T2105.search-height`, `T2105.wide-repairs`, `Search.keys.shell`, `SearchSheet.largeText`, `gestures.render`, `pageWheel.render`, `useMapInstance.errors`, `ConditionsChart`.
 
 ## Left (ui-g-wide)
-- Enter in search (after T2100). Layers and the calendar as side panels from 900 wide. Search right after the tabs for the keyboard. The list
+- Layers and the calendar as side panels from 900 wide. Search right after the tabs for the keyboard. The list
   of spots held to 680 on an Android tablet (the app, not the website).
 
 ## Acceptance

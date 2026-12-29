@@ -52,6 +52,16 @@ describe("(T1418) a picked water, (T2100) at every text size", () => {
     expect(to).not.toHaveBeenCalled();
   });
 
+  it("(T2105) beside the map in a wide window the picked row stays under the mouse", () => {
+    const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {}), was = document.documentElement.clientWidth;
+    const wide = (w: number) => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w }); window.dispatchEvent(new Event("resize")); };
+    wide(1280);
+    render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={PICK} onAct={() => {}}
+                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
+    wide(was);
+    expect(to).not.toHaveBeenCalled();
+  });
+
   it("the scroll follows the picked ROW: another water at once, the same pick re-rendered never again", () => {
     vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
     const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});

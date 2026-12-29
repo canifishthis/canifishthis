@@ -13,7 +13,8 @@ import { makeFixtureSource } from "@app/data/fixture";
 import { HOME, LayoutWidthContext, openWater, reduce } from "@app/ui";
 import { LIGHT } from "./theme";
 
-const made = { rules: 0, facts: 0 };
+const made = { rules: 0, facts: 0 }, facts = { map: true };
+let back = () => false;
 const once = (of: keyof typeof made) => function Stub() { useEffect(() => { made[of] += 1; }, []); return <View testID={`stub-${of}`}><Text>map</Text></View>; };
 vi.mock("./MapScreen", () => ({ MapScreen: once("rules") }));
 vi.mock("./MiniMap", () => ({ MiniMap: once("facts") }));
@@ -27,27 +28,27 @@ vi.mock("@app/ui", async (orig) => {
     access_points: [], park_near: null, stream: { size_word: "river", order: 5, length: 39.9, drainage: null, mouth_elev: 1, source_rise: 600, aug_temp_mouth: null, aug_temp_warmest: null },
   } as never, { stem, lakeName: () => null, units: "metric" });
   const value = { view, stem, box: [-122, 49, -121.4, 49.2], key: "test:1" };
-  return { ...real, useWaterStreamMap: () => ({ state: "ready", value, error: null }) };
+  return { ...real, useWaterStreamMap: () => ({ state: "ready", value: facts.map ? value : null, error: null }) };
 });
 const { Shell } = await import("./Shell");
 const { openRegsFixtureWithLines } = await import("@app/data/release/node");
 
-const size = (w: number) => {
+const size = (w: number, h = 820) => {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w });
-  Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 820 });
+  Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: h });
   window.dispatchEvent(new Event("resize"));
 };
-afterEach(() => { cleanup(); made.rules = 0; made.facts = 0; });
+afterEach(() => { cleanup(); made.rules = 0; made.facts = 0; facts.map = true; });
 beforeAll(() => size(1180));
 
 const CHILLIWACK = "gnis:8634" as ItemId;
-const mount = (width: number, view: "regs" | "info") => {
-  size(width);
+const mount = (width: number, view: "regs" | "info", height?: number) => {
+  size(width, height);
   render(
     <LayoutWidthContext.Provider value={width}><GestureHandlerRootView>
       <Shell source={makeFixtureSource()} loader={openRegsFixtureWithLines()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={reduce(HOME, openWater({ item: CHILLIWACK, part: 1, view }))}
-             systemBack={() => ({ sync: () => {}, dispose: () => {} })}
+             systemBack={(b) => { back = b; return { sync: () => {}, dispose: () => {} }; }}
              feed={{ index: async () => ({ fetchedAt: new Date().toISOString(), stations: {} }) } as never}
              spots={[]} onSaveSpot={async () => {}} />
     </GestureHandlerRootView></LayoutWidthContext.Provider>);
@@ -89,8 +90,8 @@ it("no big button beside the rules; the card's line lights the list of parts for
   mount(1440, "regs");
   await steps();
   expect(screen.queryByTestId("water-map-regs")).toBeNull();
-  await waitFor(() => expect(card().queryByText(/^Other parts of this water have/)).not.toBeNull(), { timeout: 20_000 });
-  fireEvent.click(card().getByText(/^Other parts of this water have/));
+  await waitFor(() => expect(card().queryByTestId("regs-parts-row")).not.toBeNull(), { timeout: 20_000 });
+  fireEvent.click(card().getByTestId("regs-parts-row"));
   await settle();
   expect(pane().queryByTestId("parts-lit")).not.toBeNull();
   expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
@@ -102,4 +103,47 @@ it("no big button beside the rules; the card's line lights the list of parts for
   expect([screen.queryByTestId("water-map-parts-list"), screen.queryByTestId("desk-card") !== null]).toEqual([null, true]);
   fireEvent.keyDown(document.body, { key: "Escape" });
   await waitFor(() => expect(screen.queryByTestId("desk-card")).toBeNull());
+}, 60_000);
+
+it("a list left open on Rules takes neither the first Back nor the first Escape on Facts; on Rules again it does", async () => {
+  for (const leave of [() => { act(() => { back(); }); }, () => { fireEvent.keyDown(document.body, { key: "Escape" }); }]) {
+    mount(1440, "regs");
+    await steps();
+    fireEvent.click(pane().getByTestId("water-map-parts-toggle"));
+    await settle();
+    await tab("Facts");
+    await waitFor(() => expect(live("stub-facts")).toBe(1), { timeout: 20_000 });
+    await tab("Rules");
+    leave();
+    await settle();
+    expect([screen.queryByTestId("water-map-parts-list"), screen.queryByTestId("desk-card") !== null]).toEqual([null, true]);
+    fireEvent.click(pane().getByTestId("water-map-parts-toggle"));
+    await tab("Facts");
+    expect([live("stub-facts"), pane().queryByTestId("water-map-parts-list") !== null]).toEqual([1, true]);
+    leave();
+    await waitFor(() => expect(screen.queryByTestId("desk-card")).toBeNull());
+    cleanup();
+  }
+}, 90_000);
+
+it("in a low window the card's line lights the list too and gives it the keyboard; one Escape closes it", async () => {
+  mount(1440, "regs", 470);
+  await steps();
+  expect(pane().queryByTestId("water-map-more-toggle")).not.toBeNull();   // the short card
+  await waitFor(() => expect(card().queryByTestId("regs-parts-row")).not.toBeNull(), { timeout: 20_000 });
+  fireEvent.click(card().getByTestId("regs-parts-row"));
+  await settle();
+  expect([pane().queryByTestId("parts-lit") !== null, document.activeElement?.getAttribute("aria-checked")]).toEqual([true, "true"]);
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  await settle();
+  expect([screen.queryByTestId("water-map-parts-list"), screen.queryByTestId("desk-card") !== null]).toEqual([null, true]);
+}, 60_000);
+
+it("a water whose Facts have no map keeps the rules map", async () => {
+  facts.map = false;
+  mount(1440, "regs");
+  await steps();
+  await tab("Facts");
+  await settle(); await settle();
+  expect([card().getByRole("tab", { name: "Facts" }).getAttribute("aria-selected"), live("stub-rules"), live("stub-facts"), made.rules]).toEqual(["true", 1, 0, 1]);
 }, 60_000);

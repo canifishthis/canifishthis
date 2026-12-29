@@ -77,6 +77,10 @@ export interface BackLayers {
 
 export const BackLayerContext = createContext<BackLayers | null>(null);
 
+/** (T2105) Is the pane this is drawn in the one shown? A computer keeps two maps beside a water's card, one over the other: what is open on
+ *  the hidden one takes no back and no Escape until it is shown again. */
+export const PaneShownContext = createContext(true);
+
 /**
  * A surface's registration while `open` — EVERY surface that back must close before it pops the route registers here:
  * a sheet (`<Sheet>` does it for you), a menu, a dialog, a confirm, an in-screen step (a spot being captured, a town's
@@ -91,7 +95,7 @@ export const BackLayerContext = createContext<BackLayers | null>(null);
  * one to register with, else the surface's own close.
  */
 export function useBackLayer(open: boolean, close: () => void, /** (T2101) `Back.leave` goes past it */ passed = false): () => void {
-  const layers = useContext(BackLayerContext);
+  const layers = useContext(BackLayerContext), shown = useContext(PaneShownContext);
   const latest = useRef(close);
   latest.current = close;
   const pass = useRef(passed);
@@ -99,9 +103,9 @@ export function useBackLayer(open: boolean, close: () => void, /** (T2101) `Back
   // bumped by every back that reached this layer: still open afterwards -> registered again (the effect re-runs)
   const [reached, setReached] = useState(0);
   useEffect(() => {
-    if (!open || !layers) return;
+    if (!open || !shown || !layers) return;
     return layers.register(() => { latest.current(); setReached((n) => n + 1); }, () => pass.current);
-  }, [open, layers, reached]);
+  }, [open, shown, layers, reached]);
   return useCallback(() => { if (layers) layers.back(); else latest.current(); }, [layers]);
 }
 
