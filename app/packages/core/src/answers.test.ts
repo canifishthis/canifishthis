@@ -100,8 +100,9 @@ describe("(T2101) a part's two answers, in the list of parts", () => {
     const check = (v: number) => ({ l: [0], sp: Array.from({ length: 5 }, () => [0, v]), m: [0, 4] }), chain = { TBD: 0, UNREAD: 1, SHUT: 2 };
     const unset = { ...facts, payload: { ...facts.payload, p: {}, unmapped: [], verdicts: [{ s: "check", t: "To be determined" }, { s: "check", t: "See the notice" }, { s: "closed", t: "" }],
       chains: [check(0), check(1), { ...check(2), m: [0, 3] }] } } as unknown as SalmonFacts;
-    expect(partAnswers(book("own"), unset, [at(OWN, 0)], JUL, false, NONE, true)[0]!.word).toBe("Open today until noon");   // (T2125)
-    expect(partAnswers(book("own"), unset, [at(CLOSED, 0)], JUL, false, NONE, true)[0]!.word).toBe("Closed");
+    expect(partAnswers(book("own"), unset, [at(OWN, 0)], JUL, false, NONE, "today")[0]!.word).toBe("Open today until noon");   // (T2125)
+    expect(partAnswers(book("own"), unset, [at(OWN, 0)], JUL, false, NONE, "that day")[0]!.word).toBe("Open until noon");   // (T2144)
+    expect(partAnswers(book("own"), unset, [at(CLOSED, 0)], JUL, false, NONE, "today")[0]!.word).toBe("Closed");
     const salmon = (...chains: number[]) => partAnswers(book("own"), unset, chains.map((c) => at(OWN, c)), JUL, false, NONE)[1]!.word;
     expect([salmon(chain.TBD), salmon(chain.TBD, chain.TBD), salmon(chain.UNREAD), salmon(chain.TBD, chain.UNREAD), salmon(chain.TBD, chain.SHUT)])
       .toEqual(["To be determined", "To be determined", "Check DFO", "Check DFO", "Differs"]);
