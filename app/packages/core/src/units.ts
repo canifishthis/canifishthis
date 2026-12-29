@@ -53,6 +53,8 @@ const KG_PER_LB = 0.45359237;
 
 const round = (v: number, places: number): string => String(Math.round(v * 10 ** places) / 10 ** places);
 
+const tenth = (v: number): string => { const s = v.toFixed(1); return s === "-0.0" ? "0.0" : s; };
+
 /** °C as °F, whole. */
 export const fahrenheitOf = (c: number): number => Math.round(c * 9 / 5 + 32);
 
@@ -60,8 +62,8 @@ export const fahrenheitOf = (c: number): number => Math.round(c * 9 / 5 + 32);
 export const airText = (c: number, u: Units): string => (u === "imperial" ? `${fahrenheitOf(c)}°F` : `${Math.round(c)}°C`);
 /** A water temperature, as the Facts tiles say it: "15 °C" / "59 °F". */
 export const waterTempText = (c: number, u: Units): string => (u === "imperial" ? `${fahrenheitOf(c)} °F` : `${Math.round(c)} °C`);
-/** A gauge's own water temperature, to a tenth: "4.1 °C" / "39.4 °F" (T1855). */
-export const gaugeTempText = (c: number, u: Units): string => (u === "imperial" ? `${(c * 9 / 5 + 32).toFixed(1)} °F` : `${c.toFixed(1)} °C`);
+/** A gauge's own water temperature, to a tenth: "4.1 °C" / "39.4 °F" (T1855); (T2126) never "-0.0". */
+export const gaugeTempText = (c: number, u: Units): string => (u === "imperial" ? `${tenth(c * 9 / 5 + 32)} °F` : `${tenth(c)} °C`);
 /** A wind speed: "8 km/h" / "5 mph". */
 export const windText = (kmh: number, u: Units): string => (u === "imperial" ? `${Math.round(kmh / KM_PER_MI)} mph` : `${Math.round(kmh)} km/h`);
 /** A fish's weight: "250 g", "4 g", "0.8 g" as "under 1 g" / "1.8 lb", "8 oz", "0.5 oz", "under 0.1 oz" (T200). */

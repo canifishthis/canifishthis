@@ -66,6 +66,8 @@ export interface BuildOpts {
   readonly slugMap: SlugMap; readonly previous: Snapshot | null;
   /** (T1837) addresses that open another water's page (moved-slugs.json); absent: none */
   readonly moved?: MovedSlugs;
+  /** (T2126) what the release says a gone id became (`item_alias`), or null; absent: not asked */
+  readonly becomes?: (id: string) => Promise<string | null>;
   /** (T1811) the release's access tags, for the text search engines show; null: a release (the regs fixture) that ships none */
   readonly access: AccessTagsFile | null;
   /** the release's salmon, for DFO's closures to all fishing (T1780, model.ts `appPage`) and the salmon list (T1705, topics.ts); null: the
@@ -212,7 +214,15 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     if (liveSlugs.has(slug)) throw new Error(`seo: moved-slugs.json moves ${slug}, which is the address of a page`);
     return { slug, to: live.has(id) ? `/water/${e.slug}` : `/region/${e.region}` };
   });
-  const removed = gonePages.filter((r) => !(r.slug in (o.moved ?? {})));
+  // (T2126) a gone water that is part of another one now opens that one: the 35 Okanagan oxbows that were pages of their own
+  const became = new Map<string, string>();
+  for (const r of gonePages) {
+    if (r.slug in (o.moved ?? {})) continue;
+    const now = await o.becomes?.(r.id) ?? null;
+    if (now !== null && live.has(now)) became.set(r.slug, `/water/${live.get(now)!}`);
+  }
+  moved.push(...[...became].map(([slug, to]) => ({ slug, to })));
+  const removed = gonePages.filter((r) => !(r.slug in (o.moved ?? {})) && !became.has(r.slug));
 
   const pages: PageRec[] = [];
   const files = new Map<string, string>(), binary = new Map<string, Uint8Array>();

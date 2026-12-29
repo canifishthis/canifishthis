@@ -12,6 +12,7 @@ vi.mock("react-native", () => ({ Linking: {
   },
 } }));
 vi.mock("@app/ui", () => ({
+  AppLinkGone: class extends Error {},
   holdLink: () => () => {},
   reportFailure: (e: unknown) => failed(String(e)),
   linkCanRetry: (e: unknown) => !/refused/.test(String(e)),

@@ -144,10 +144,10 @@ const AREA_WORDS: ReadonlySet<string> = new Set(["region", "reg", "zone", "r", "
 /**
  * (T1702) The search key with its full stops off: "St. Mary River" is "st mary river". (T1835, Dawson 2026-12-24) A "#" counts for nothing, a
  * comma is a space, a short kind is written out and "saint" with a name after it is "st", in the names as in what is typed: "clearwater lk"
- * is every Clearwater Lake, a record's "PETE LK" among them. In memory only; the stored keys keep them.
+ * is every Clearwater Lake, a record's "PETE LK" among them. (T2126) Double quotes count for nothing: the book's “Diana” Creek is Diana Creek. In memory only; the stored keys keep them.
  */
 function foldKey(s: string): string {
-  const t = searchKey(searchKey(s).replace(/[.#]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ").split(" ");
+  const t = searchKey(searchKey(s).replace(/[.#"“”]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ").split(" ");
   // an area's figures stay figures ("region 2", "(region 2", "2 - 8", "2- 8"), and so does one typed alone: "10" may become "100 mile"
   const ofArea = (i: number) => { const last = (t[i - 1] ?? "").replace(/^\(/, ""); return AREA_WORDS.has(last) || /[-–]$/.test(last) || /^[-–]/.test(t[i + 1] ?? ""); };
   return t.map((x, i) => {
@@ -603,6 +603,13 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
     const water = waters[e.water]!;
     if (e.alias === null || water.kind !== "lake" || e.key !== q.slice(0, -5) || (scoped && !inArea(water))) continue;
     offer(e, 2);
+    exact.add(water.item);
+  }
+  // (T2126) a lake whose NAME has no kind word, typed with it: "churchill lake" is Churchill; above another lake that only once had the name
+  if (q.endsWith(" lake")) for (const e of ix._e) {
+    const water = waters[e.water]!;
+    if (e.alias !== null || water.kind !== "lake" || e.key !== q.slice(0, -5) || (scoped && !inArea(water))) continue;
+    offer(e, 1);
     exact.add(water.item);
   }
   // (T1835, r32-names-5, Dawson 2026-12-24: "yes") creek for river, or river for creek: the water of that very name, below what fits as typed
