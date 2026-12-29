@@ -164,7 +164,7 @@ def test_no_second_area_name_cleaner():
 
 @pytest.mark.parametrize("raw, shown", [
     ("HelenaLake", "Helena Lake"), ("CoxCreek", "Cox Creek"), ("OgLake", "Og Lake"), ("FourteenMileLake", "Fourteen Mile Lake"),
-    ("MacKenzieLake", "MacKenzie Lake"), ("McLake", "McLake"), ("MacLake", "MacLake"),
+    ("MacKenzieLake", "MacKenzie Lake"), ("McLake", "McLake"), ("MacLake", "MacLake"), ("Beaver Creek BioPond North", "Beaver Creek BioPond North"),
     ("Cat'S Eye", "Cat's Eye"), ("Kentucky Ne Pothole", "Kentucky NE Pothole"), ("Collier Lower (Nw)", "Collier Lower (NW)"),
     ("SW DENISON (UPPER)", "SW Denison (Upper)"), ("CLARK 2 (SE) LOWER LAKE", "Clark 2 (SE) Lower Lake"),
     ("Mccrae", "McCrae"), ("Mckay Creek", "McKay Creek"),
