@@ -12,10 +12,10 @@ vi.mock("react-native", () => ({ Linking: {
   },
 } }));
 /** (T2127) Android's module (null: the iPhone): `task` is the task's number, `tapped` a link that came by a tap on a standing task */
-const android = { on: false, task: 1, tapped: false, note: null as string | null };
+const android = { on: false, task: 1, tapped: false, note: { task: 0, urls: [] as string[] } };
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => (android.on ? {
-  wasOpened: (url: string) => !android.tapped && android.note === `${android.task} ${url}`,
-  opened: (url: string) => { if (url === phone.first) android.tapped = false; android.note = `${android.task} ${url}`; },
+  wasOpened: (url: string) => !android.tapped && android.note.task === android.task && android.note.urls.includes(url),
+  opened: (url: string) => { if (url === phone.first) android.tapped = false; const had = android.note.task === android.task ? android.note.urls.slice(0, 1) : []; android.note = { task: android.task, urls: [...had, url] }; },
 } : null) }));
 vi.mock("@app/ui", () => ({
   holdLink: () => () => {},
@@ -29,7 +29,7 @@ vi.mock("@app/ui", () => ({
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe("onAppLink (native)", () => {
-  beforeEach(() => { Object.assign(android, { on: false, task: 1, tapped: false, note: null }); vi.resetModules(); phone.first = null; phone.listeners.length = 0; answers.clear(); failed.mockClear(); });
+  beforeEach(() => { Object.assign(android, { on: false, task: 1, tapped: false, note: { task: 0, urls: [] } }); vi.resetModules(); phone.first = null; phone.listeners.length = 0; answers.clear(); failed.mockClear(); });
   afterEach(() => vi.restoreAllMocks());
   const start = async () => {
     const open = vi.fn();
@@ -59,6 +59,10 @@ describe("onAppLink (native)", () => {
     expect(await again()).toEqual([]);                             // from Recents or the launcher
     android.tapped = true;                                         // the same link tapped on the standing task
     expect(await again()).toEqual([[{ water: "one" }]]);
+    expect(await again()).toEqual([]);
+    phone.first = "link:two"; android.tapped = true;               // another one tapped; then Android ends the app and hands out the FIRST again
+    expect(await again()).toEqual([[{ water: "two" }]]);
+    phone.first = "link:one";
     expect(await again()).toEqual([]);
     android.task = 2;                                              // swiped away, then the same link tapped
     expect(await again()).toEqual([[{ water: "one" }]]);
