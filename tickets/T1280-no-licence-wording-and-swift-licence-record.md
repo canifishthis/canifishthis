@@ -1,10 +1,10 @@
 # T1280 — "No document listed" where no licence is needed; the Swift River's main line lacks its licence record
 
-Status: OPEN — not started; whether it fits 0.10.0 is the open question below
+Status: OPEN — traced 2026-12-29 (## Trace): the Swift River has its record; the "no licence needed" half waits for the owner's yes
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1280 | "No document listed" where no licence is needed; the Swift River's main line lacks its licence record | OPEN | — | trace the composer wording and the six profiles; decide small fix (0.10.0) or more |
+| T1280 | "No document listed" where no licence is needed; the Swift River's main line lacks its licence record | OPEN | — | the owner's yes to the fix under ## Trace, then build it with a second review |
 
 Release: this release
 Affects: data, both apps
@@ -41,4 +41,17 @@ An angler who needs no licence reads "no licence needed" on the Rancheria tribut
 alternative record applies; the Swift River main line carries its record; an answers diff shows exactly which lines
 changed (none in open / closed or limits).
 
-Depends: none. Size: S. Owner: none.
+Depends: none. Size: S. Owner: the yes under ## Owner.
+
+## Trace (2026-12-29, on staging's r-afcbbb3fdac8)
+- Item 2 is no longer so: both parts of the Swift River's main line (`gnis:2728`) carry the Yukon licence as an alternative, as its
+  tributaries do. Read per part, not section by section.
+- Item 1 is real. `documents()` in `pipeline/deliver/answers/licence.py` says a licence is needed as soon as ANY of the ways to be
+  licensed needs one, so an angler whom the first way already frees (status First Nations, for one) is not told "No licence needed to
+  fish here": the app shows no such line at all. "No document listed" is the audit tool's word (`answers_diff.py`), not the app's.
+- 6 of the 60 profiles (1, 6, 21, 26, 41, 46), on the seven border waters with a Yukon licence as an alternative: Swift, Rancheria, Morley,
+  Bennett, Laidlaw, Tagish and Teslin. No answer on open, closed or limits reads it.
+- The fix: a licence is needed only where no way is already met. Existing words, a data build, a second review.
+
+## Owner
+- [ ] 2026-12-29 — Fix it for rc 4: an angler who needs no licence reads "No licence needed to fish here" on the seven border waters too? Default: yes.

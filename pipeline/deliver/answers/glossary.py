@@ -34,7 +34,7 @@ from pipeline.common import entry_id as EID
 VERSION = 5
 
 #: The p.4 legend lines whose words the PDF's text flow does not hold in one piece (`passage_boxes.locate`): their page opens
-#: with nothing marked. Any other line, and every p.80 definition, must be located, or the build stops (`Pages.boxes`).
+#: with nothing marked. Any other line a term quotes, and every p.80 definition, must be located, or the build stops (`Pages.boxes`).
 LEGEND_NOT_LOCATED = frozenset({"bait ban", "tributaries"})
 
 
