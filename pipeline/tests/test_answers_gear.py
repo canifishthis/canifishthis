@@ -38,7 +38,7 @@ def page():
 
 def _rule(fx, k, rank, g1=False):
     r = fx["rules"][k]
-    x = {**r["fields"], "type": r["type"], "family": r["family"], "dimension": r["dimension"]}
+    x = {**r["fields"], "entry": k.split("::")[0], "type": r["type"], "family": r["family"], "dimension": r["dimension"]}
     if not g1:
         x.pop("when_targeting", None)
     par = fx["rules"].get(f"{k.split('::')[0]}::{x['condition_of']}") \

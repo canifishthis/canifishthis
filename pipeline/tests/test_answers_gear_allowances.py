@@ -22,6 +22,16 @@ R3 = G.Rule("zp:bait::bait.r3", 2, {"gear": DEAD, "when_targeting": ["WSG"]})
 R2 = G.Rule("zp:bait::bait.r2", 4, {"gear": DEAD, "while": ["set_lining"], "water": "lake"})
 
 
+def _named(rule):
+    """`rule` with the `entry` the bundle's reader puts on every rule (`bundle/read/records.py`)."""
+    rule.x["entry"] = str(rule.key).split("::", 1)[0]
+    return rule
+
+
+for _r in (BAN, FRASER, R3, R2):
+    _named(_r)
+
+
 def fin(active, kind):
     return next(b for b in G.resolve(active, kind, list(G.METHODS))["bait"] if b["element"] == "fin_fish")
 
@@ -47,11 +57,12 @@ def test_one_rule_says_it_once_and_the_set_lining_allowance_is_kept():
 
 
 SET_OK = G.Rule("z6:set_lining::set_lining.r1", 3, {"gear": [{"allow": ["set_lining"], "slot": "method"}], "water": "lake"})
+_named(SET_OK)
 NILKITKWA = "r6:nilkitkwa_lake@6-8"
 
 
 def _own(entry, *gear, r="r1", **x):
-    return G.Rule(f"{entry}::own.{r}", 0, {"gear": list(gear), **x})
+    return _named(G.Rule(f"{entry}::own.{r}", 0, {"gear": list(gear), **x}))
 
 
 @pytest.mark.parametrize("on", [True, False], ids=["the lake's ban wins", "mutation: every allowance shown"])
@@ -63,6 +74,24 @@ def test_a_lakes_own_bait_ban_covers_set_lines(monkeypatch, on):
     b = fin([BAN, R2, SET_OK, ban], "lake")
     assert (b["ok"], b["why"]) == (False, "bait_ban")
     assert [a["says"] for a in b.get("allowances", [])] == ([] if on else ["Dead fin fish may be used while set lining."])
+
+
+def _by_number(rules):
+    """The rules keyed as a build keys them: by their number in the export, which names no row."""
+    return [G.Rule(n, r.rank, r.x, r.cond_methods) for n, r in enumerate(rules)]
+
+
+@pytest.mark.parametrize("name,own,says", [
+    ("Ogston: a plain bait ban", [_own("r6:ogston_lake@6-15", {"ban": ["any_bait"], "slot": "bait"})], []),
+    ("Nilkitkwa: its row prints the exception", [
+        _own(NILKITKWA, {"ban": ["any_bait"], "slot": "bait"}),
+        _own(NILKITKWA, *DEAD, r="r2", **{"while": ["set_lining"]})], ["Dead fin fish may be used while set lining."]),
+], ids=lambda v: v if isinstance(v, str) else "")
+def test_the_lakes_own_ban_is_known_by_its_row_when_rules_are_numbered(name, own, says):
+    """T1675: the build passes rule numbers as keys (`section_prepare`'s `ref`), and the row was read from the key: the
+    line stayed on 25 lakes of rc.2. With text keys the same rules passed."""
+    b = fin(_by_number([BAN, R2, SET_OK, *own]), "lake")
+    assert (b["ok"], [a["says"] for a in b.get("allowances", [])]) == (False, says)
 
 
 def test_a_water_with_its_own_bait_ban_keeps_the_sturgeon_allowance():
