@@ -96,6 +96,11 @@ describe("flowAhead — the feed index's own percentiles, by day", () => {
     expect(Object.values(got.models).map((m) => m.far ?? false)).toEqual([...Array(9).fill(true), false]);
     const f = { ...NOTHING_FETCHED, flow: got.flow, flowModels: got.models };
     expect(comingConditions(f, ["2026-10-24", "2026-11-02"], "09:00").map((c) => c.flowFar ?? false)).toEqual([true, false]);
+    // the two flood forecasts apart on one day: that day alone
+    const two = { ...CHILLIWACK, ahead: { ...CHILLIWACK.ahead, "3": { ...CHILLIWACK.ahead["3"], apart: true as const } } };
+    const apart = flowAhead({ fetchedAt: new Date(AT).toISOString(), stations: { "08MH001": two } }, "08MH001", AT)!;
+    expect(Object.entries(apart.models).filter(([, m]) => m.apart).map(([d]) => d)).toEqual(["2026-10-26"]);
+    expect(comingConditions({ ...NOTHING_FETCHED, flow: apart.flow, flowModels: apart.models }, ["2026-10-26"], "09:00")[0]!.flowApart).toBe(true);
   });
 
   it("every forecast day from aheadDays, by its own date, with its model; ELF's day marked low-water", () => {

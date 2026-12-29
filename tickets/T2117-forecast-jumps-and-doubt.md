@@ -26,10 +26,11 @@ Source: bug hunt x6-2, y1-1, y1-2, n1-1 and n1-2, 2026-12-29.
 
 ## What it does now
 - A gauge that sent no flow for more than a week shows no flow for the days ahead, whatever the model says. Hope speaks for the lower Fraser.
-- A forecast that moves by less than 15 % to tomorrow, and puts it in another band at least 15 of 100 away from the reading, carries the mark `far`.
-- A gauge marked for ice stays marked until its water is above 1 °C. So more gauges give no answer in a long frost.
+- A forecast that moves by less than 15 % to tomorrow, and puts it in another band at least 15 of 100 away from the reading, carries the mark `far`;
+  not where the reading is too old to compare with.
+- A gauge marked for ice stays marked until its water is above 1 °C, from October to April. So more gauges give no answer in a long frost.
 - The forecast row: a day is pale and "forecast unsure" where half or more of its vote is from marked forecasts, the half of the river's page.
-- A saved spot's day says the river page's sentence under its flow, or at the top of the day when visits are rated. The score stays.
+- A saved spot's day says the river page's sentence under its flow (also where two flood forecasts stand apart), or at the top of the day when visits are rated. The score stays.
 
 ## Acceptance
 - [x] `gauges.old-flow`, `gauges.far-start`, `gauges.ice` and `gauges.robust` tests; `forecastRow`, `likeVisit` and `visits` tests of the app.

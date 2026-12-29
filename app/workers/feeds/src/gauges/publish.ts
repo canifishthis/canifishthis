@@ -219,7 +219,7 @@ const iceSeason = (now: number): boolean => { const m = new Date(now).getUTCMont
  * Chilcotin had no answer today and "Far higher than normal" tomorrow. Only a model that starts far from the reading (`far`, `farModels`) stands on its own.
  * (T2085) WITH NO TEMPERATURE OF ITS OWN, the nearest gauges that send one speak (`near`): all of them in water that cold mark it, one of them
  * measured warmer than `ICE_OUT_C` ends a mark, and with none known a mark stays. More than a third of the gauges send none.
- * (T2117) A mark stays while the water is that cold, also when the rank falls: the lower Nechako stood in ice and was "Normal" as soon as it was under the line.
+ * (T2117) A mark stays while the water is that cold, in the months of ice also when the rank falls: the lower Nechako stood in ice and was "Normal" as soon as it was under the line.
  * `before`: the gauge's entry in the last index.
  */
 export function iceGate<T extends Record<string, any>>(entry: T, before: Record<string, any> | null | undefined, now: number, far: readonly string[] = [], near: IceNear = { temps: [], speak: false }): T {
@@ -228,7 +228,7 @@ export function iceGate<T extends Record<string, any>>(entry: T, before: Record<
   const cold = typeof c === "number" ? c <= (marked ? ICE_OUT_C : ICE_MAX_C)
     : was !== null && now - (instant(was)?.ms ?? -Infinity) <= ICE_KEPT_MS ? true
     : iceSeason(now) && (marked ? !near.temps.some((t) => t > ICE_OUT_C) : near.speak && near.temps.every((t) => t <= ICE_MAX_C));
-  if (!cold || (!marked && rank < ICE_MIN_RANK)) return entry;
+  if (!cold || (!(marked && iceSeason(now)) && rank < ICE_MIN_RANK)) return entry;
   const { discharge: _d, level: _l, ...rest } = offReading(entry, (m) => !far.includes(m)) as Record<string, any>;
   // `iceAt`: when the water was last measured this cold here; absent: it never was, the gauges around say so
   const iceAt = typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was;
@@ -1554,7 +1554,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const onOld = onOldOf(starts);
     const silent = silentPeaks(runsNow, now, flowNow, rankDay, high);   // (T2113) none in a reused block: no peak model is in one
     const daysRanked = reuseF ? ((cprev!.base.ahead as Record<string, any>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }, silent);
-    const doubted = [...far, ...offStepModels(daysRanked["1"], per.discharge ?? null).filter((m) => m in (starts?.flow ?? {}) && !far.includes(m))];
+    const doubted = [...far, ...offStepModels(daysRanked["1"], flowNow === null ? null : per.discharge ?? null).filter((m) => m in (starts?.flow ?? {}) && !far.includes(m))];
     const ahead = withoutFlowOf(markDaysFar(daysRanked, doubted), onOld);
     const ranked: Record<string, any> = { aheadDays: reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay, silent),
       change: markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], doubted) };

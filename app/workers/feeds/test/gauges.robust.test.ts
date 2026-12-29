@@ -507,6 +507,22 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const st of on) expect([models(kept[st]).includes("CLEVER"), JSON.parse((await readStation(july.feed, st))!).lastFlow], st).toEqual([false, ["2026-07-06", 99999]]);
   });
 
+  // MUTATION: `offStepModels` asked with the rank of an old reading -> a gauge silent since the morning says its forecast is far from a reading nobody sees
+  it("(T2117) a reading too old to compare with marks no forecast as unsure", async () => {
+    const layers = withLayers({ v: 1 }), marked = async (scale: number, hours: number) => {
+      const lower: Fetch = async (url, init) => {
+        const r = await layers(url, init);
+        if (!url.includes("_hourly_hydrometric.csv") || !r.ok) return r;
+        return new Response((await r.text()).split("\n").map((l, i) => (i === 0 || !l ? l : l.split(",").map((c, k) => (k === 6 && c ? String(Number(c) * scale) : c)).join(","))).join("\n"));
+      };
+      const all = await told((await runOn(seeded(), lower, { now: later(hours) })).feed);
+      return Object.keys(all).filter((st) => all[st]!.entry.ahead?.["1"]?.far);
+    };
+    const fresh = await marked(0.72, 0), old = await marked(0.72, 10);
+    expect(fresh.length).toBeGreaterThan(0);
+    expect(old).toEqual([]);
+  });
+
   it("(T1904) a gauge with a level record alone has no days ahead by ELF, and is not said to have no past years", async () => {
     const all = await told((await runOn(seeded(), withLayers({ v: 1 }))).feed);
     const { stations } = JSON.parse(readFileSync(join(FIX, "seed/feed/clim.json"), "utf-8")) as { stations: Record<string, object> };

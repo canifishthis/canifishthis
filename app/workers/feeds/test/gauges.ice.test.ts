@@ -29,6 +29,11 @@ describe("T1845: a gauge in ice water", () => {
     const today = { ice: true, iceAt: "2026-12-23T00:00:00-08:00" }, low = { discharge: 0.72, level: 0.25 };
     expect([iced(low), iced(low, today), iced({ ...low, temperatureC: 1 }, today), iced({ ...low, temperatureC: 1.1 }, today)]).toEqual([false, true, true, false]);
   });
+  it("(T2117) a thermometer stuck at the freezing point hides a normal river in the months of ice only", () => {
+    const today = { ice: true, iceAt: "2026-12-23T00:00:00-08:00" }, on = (now: string) =>
+      (iceGate(entry({ temperatureC: 0, discharge: 0.4, level: 0.4 }), today, Date.parse(now)) as { ice?: true }).ice === true;
+    expect([on("2027-01-20T20:00:00Z"), on("2027-06-20T20:00:00Z")]).toEqual([true, false]);
+  });
   it("stays marked over a missed temperature, and until the water is clearly warmer", () => {
     const was = (iceAt: string) => ({ ice: true, iceAt }), today = was("2026-12-23T00:00:00-08:00");
     // (T2085) longer than a day too: it was "Far higher than normal" again on the second day without a thermometer

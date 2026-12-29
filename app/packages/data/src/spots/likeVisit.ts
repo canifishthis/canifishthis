@@ -55,7 +55,7 @@ export interface LikeFetched {
 }
 
 /** The model behind a forecast day's flow (T171): its name as the feed carries it, and `lowWater` when it is ELF's. */
-export interface FlowModel { model: string; lowWater?: true; /** (T2117) the feed marks its flow as starting far from the reading */ far?: true }
+export interface FlowModel { model: string; lowWater?: true; /** (T2117) the feed marks its flow as starting far from the reading */ far?: true; /** and the two flood forecasts of the day stand apart */ apart?: true }
 
 export const NOTHING_FETCHED: LikeFetched =
   { weather: null, weatherAt: null, flow: null, flowAt: null, flowNow: null };
@@ -126,6 +126,7 @@ export function flowAhead(index: LikeIndex, station: string, now: number):
   const low = new Set(days.lowWater ?? []);
   // (T2117) the mark is on the days of `ahead`, by the models that made them: it holds for each day of those models
   const far = new Set(Object.values(row.ahead ?? {}).flatMap((d) => (d.far && d.model ? [d.model] : [])));
+  const apart = new Set(Object.entries(row.ahead ?? {}).flatMap(([n, d]) => (d.apart ? [wallIso(shiftDay(bcNow(now), Number(n)))] : [])));
   const [y, m, d] = days.from.split("-").map(Number) as [number, number, number];
   days.discharge.forEach((p, i) => {
     const date = wallIso(new Date(y, m - 1, d + i));
@@ -134,7 +135,8 @@ export function flowAhead(index: LikeIndex, station: string, now: number):
     if (date in flow) return;
     flow[date] = p ?? null;
     const by = days.model[i];
-    if (p != null && by) models[date] = { model: by, ...(low.has(i) ? { lowWater: true as const } : {}), ...(far.has(by) ? { far: true as const } : {}) };
+    if (p != null && by) models[date] = { model: by, ...(low.has(i) ? { lowWater: true as const } : {}), ...(far.has(by) ? { far: true as const } : {}),
+                                               ...(apart.has(date) ? { apart: true as const } : {}) };
   });
   return { flow, models };
 }
@@ -168,7 +170,7 @@ export function comingConditions(f: LikeFetched, days: readonly string[], hour: 
     const h = f.weather?.hours.find((x) => x.at === `${date}T${hour}`);
     const by = f.flowModels?.[date];
     return { date, flow: f.flow?.[date] ?? null,
-             ...(by ? { flowModel: by.model, flowLowWater: !!by.lowWater, ...(by.far ? { flowFar: true } : {}) } : {}),
+             ...(by ? { flowModel: by.model, flowLowWater: !!by.lowWater, ...(by.far ? { flowFar: true } : {}), ...(by.apart ? { flowApart: true } : {}) } : {}),
              tempC: h?.tempC ?? null, rainMm: rainOf(date), windKph: h?.windKph ?? null, cloudPct: h?.cloudPct ?? null,
              pressureHpa: h?.pressureHpa ?? null };
   });
