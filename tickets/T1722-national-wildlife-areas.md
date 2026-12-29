@@ -1,12 +1,12 @@
 # T1722 — National Wildlife Areas: add the five areas and their fishing rules
 
-Status: OPEN — built in the cloud; waits for the Mac's build.
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1722 | National Wildlife Areas: add the five areas and their fishing rules | OPEN | — | PR 1181: the Mac's atlas build, binding diff and a look on a phone |
+| T1722 | National Wildlife Areas: add the five areas and their fishing rules | IN PROGRESS — merged, in v1.1.0-rc.2 | 0bcc6fbcb | a look on a phone; owner: the colour of the area's tag (## Owner) |
 
-Release: next release
+Release: this release
 Affects: data
 
 It is in PR 1181 with T1720: both need the same one atlas and tile build.

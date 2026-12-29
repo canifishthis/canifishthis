@@ -1,12 +1,12 @@
 # T1733 — A search row says closed where DFO closes the river to all fishing
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1733 | A search row says closed where DFO closes the river to all fishing | IN PROGRESS | — | the pull request |
+| T1733 | A search row says closed where DFO closes the river to all fishing | IN PROGRESS — merged, in v1.1.0-rc.2 | a9f14a551 | 1.1.0 in production |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: r7-overlay-2 of the bug hunt of 2026-12-22. Dawson said yes on the All findings page (2026-12-22, no note), and on what a DFO
