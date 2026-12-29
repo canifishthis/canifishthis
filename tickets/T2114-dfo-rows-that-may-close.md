@@ -25,7 +25,8 @@ Source: bug hunt h2-1 and h2-3, 2026-12-29.
   closure stays. The feeds worker and the pipeline answer alike.
 - A refused row whose words say that something is closed: the place keeps its last answers but for that row's days and fish, which read "check
   DFO". The box shows its words. Dates that do not read are every day; a fish that does not read is every salmon.
-- As before: "To be determined", bait and gear rows, and a refused row that closes nothing (D6).
+- Also where the reader takes gear from such a row ("Closed to salmon fishing. Bait ban"), or stops at a number ("…, 0 retention").
+- As before: "To be determined", new words that only speak of gear on a gear row, and a refused row that closes nothing (D6).
 
 ## Acceptance
 - [x] `dfo.t2114.test.ts` on the real Region 2 page; two shared rows in `dfo-rows.json`, read by both languages.

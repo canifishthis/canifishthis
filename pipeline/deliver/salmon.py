@@ -275,10 +275,28 @@ def unread_row(rule: dict) -> bool:
             and not str(rule.get("review_reason") or "").startswith(GEAR_PERMISSION))
 
 
-def _new_words(rule: dict) -> bool:
-    """(T2114) Such a row in words the registry does not hold (`wording.NEW_WORDING`), never one that only says TBD."""
+def _new_words(rule: dict) -> str:
+    """(T2114) The row's words that the registry does not hold (`wording.NEW_WORDING`), as its reason quotes them."""
     from pipeline.regs.dfo_salmon.wording import NEW_WORDING
-    return unread_row(rule) and str(rule.get("review_reason") or "").startswith(NEW_WORDING)
+    why = str(rule.get("review_reason") or "")
+    return why[len(NEW_WORDING):] if why.startswith(NEW_WORDING) else ""
+
+
+def _may_close(rule: dict) -> bool:
+    """(T2114) A row that may close its fish though nobody could read that in it: in words the registry does not hold, or
+    one that says so beside a number not read, or gear read from a row whose new words say it ("Closed to salmon
+    fishing. Bait ban"). Other new words on a gear row close nothing."""
+    from pipeline.regs.dfo_salmon.typed import says_closed
+    if rule.get("within"):
+        return False
+    if unread_row(rule):
+        return bool(_new_words(rule)) or says_closed(rule.get("verbatim"))
+    return _is_gear(rule) and says_closed(_new_words(rule))
+
+
+def _said_whole(rule: dict) -> dict:
+    """Such a row in its own words: a gear rule quotes only its gear."""
+    return {**rule, "verbatim": re.sub(r"^'([^']*)'$", r"\1", _new_words(rule))} if _is_gear(rule) else rule
 
 
 def _reads_for(rule: dict, sp: str) -> bool:
@@ -335,10 +353,12 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
             else:
                 s, why = "closed", own
             # (T2114, owner 2026-12-29) words DFO never used before may close it: "check DFO" on that row's days, never
-            # the known opening
-            strange = [r for r in unread if _new_words(r) and holds_kind(r, md) == "dated"] if s in ("open", "release") else []
-            if strange:
-                s, why = "check", strange
+            # the known opening (one "until further notice" speaks before its start only where the opening is such too)
+            kinds = ("dated", "open") if holds_kind(held[0], md) == "open" else ("dated",)
+            if s in ("open", "release"):
+                strange = [r for r in rules if _may_close(r) and _reads_for(r, sp) and holds_kind(r, md) in kinds]
+                if strange:
+                    s, why = "check", [_said_whole(r) for r in strange]
             out = {"s": s, "t": _text(why, subs)}
             if s == "open":
                 # T320 / T332: the species' numbers under the region's bucket (`regs.dfo_salmon.quota`) — `tree`, a

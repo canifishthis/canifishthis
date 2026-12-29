@@ -2234,6 +2234,30 @@
     ["Coho", "Sep 1 to Dec 31", "To be determined"]
    ],
    "own": [["SK", 1009, "release"], ["CO", 1009, "release"], ["SK", 1015, "check"]]
+  },
+  {
+   "name": "words that close, on a row with gear or a number not read (T2114)",
+   "about": "the gear is read from the row, and its other words may close the fish; new words that only speak of gear close nothing",
+   "rows": [
+    ["Coho", "Sep 1 to Dec 31", "2 per day"],
+    ["All", "Oct 10 to Oct 20", "Closed to salmon fishing. Bait ban"],
+    ["All", "Nov 1 to Nov 5", "Closed to salmon fishing, single barbless hook"],
+    ["All", "Nov 10 to Nov 15", "Closed to salmon fishing, 0 retention"],
+    ["All", "Dec 1 to Dec 5", "Bait ban, weights under the float only"]
+   ],
+   "own": [
+    ["CO", 1009, "open"], ["CO", 1015, "check"], ["CO", 1021, "open"], ["CO", 1103, "check"], ["CO", 1112, "check"], ["CO", 1203, "open"]
+   ],
+   "says": [["CO", 1015, "Closed to salmon fishing (Oct 10\u201320)"]]
+  },
+  {
+   "name": "new words and the known opening both until further notice (T2114)",
+   "about": "past the new year both run on, so the new words still speak, as a known closure would",
+   "rows": [
+    ["Coho", "Sep 1 until further notice", "2 per day"],
+    ["All", "Oct 10 until further notice", "Closed to salmon fishing"]
+   ],
+   "own": [["CO", 905, "open"], ["CO", 1015, "check"], ["CO", 115, "check"]]
   }
  ]
 }

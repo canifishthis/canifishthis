@@ -64,6 +64,14 @@ describe("(T2114) a new DFO row that may be a closure", () => {
     const r = await river(add("All", "the second week of October", "No fishing for all species"));
     expect([r.on("CO", 901), r.on("CO", 1015), r.on("CO", 1115)]).toEqual(["check", "check", "check"]);
   });
+  it("that sets the limit to zero", async () => {
+    const r = await river(add("All", "Oct 10 to Oct 20", "0 per day for all species, fishing from 25:00 to 06:00"));
+    expect([r.on("CO", 1015), r.on("CO", 1021), r.x.length]).toEqual(["check", "open", 1]);
+  });
+  it("until further notice: from its start on, past the new year too, and not on the days until a start still ahead", async () => {
+    const r = await river(add("All", "Oct 15 until further notice", "No fishing for all species"));
+    expect([1010, 1014, 1015, 1115, 115].map((d) => r.on("CH", d))).toEqual(["open", "open", "check", "check", "check"]);
+  });
   it("a row that cannot be read and closes nothing: the last answers stand, as before (D6)", async () => {
     const r = await river(add("Coho", "Oct 10 to Oct 20", "2 per day, fishing from 25:00 to 06:00"));
     expect(r.holds).toMatchObject([{ kept: "carried" }]);
