@@ -314,7 +314,11 @@ export function descriptionOf(m: WaterModel, label: string = m.name, town: strin
     if (got.length && got[0] === from[0]) return `${head}${got.join("; ")}.${more}`;
   }
   if (some) for (const head of heads) if ((head + some.trim()).length <= DESC_MAX) return head + some.trim();
-  for (const head of heads) { const got = said(head, facts, ""); if (got.length) return `${head}${got.join("; ")}.`; }
+  // (T2118) a name so long that no head holds them all: never the open days without their warnings; the land nobody may enter is still said
+  const barred = some.includes(SEARCH_RESULT_WORDS.someBarred) ? SEARCH_RESULT_WORDS.someBarred : null;
+  if (barred) for (const head of heads) if ((head + barred).length <= DESC_MAX) return head + barred;
+  const bare = some ? facts.filter((f) => !f.startsWith("Open ")) : facts;
+  for (const head of heads) { const got = said(head, bare, ""); if (got.length) return `${head}${got.join("; ")}.`; }
   for (const head of heads) for (const tail of [FACTLESS_TAIL, FACTLESS_SHORT]) if ((head + tail).length <= DESC_MAX) return head + tail;
   return clip(`${label} (${where})`);   // a name too long for any whole sentence: the name, cut at a word
 }

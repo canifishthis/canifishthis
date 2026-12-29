@@ -239,6 +239,15 @@ describe("(T1988, owner 2026-12-25) a closed part, and a closure Parks Canada ma
     expect([descriptionProblem(w, none, `${HEAD}Open all year.`), descriptionProblem(w, none, descriptionOf(w, "Dinosaur Lake"))])
       .toEqual([`does not say Closed at some hours. ${HEAD}Open all year.`, null]);
   });
+  // MUTATION: the open days written without the warnings when nothing holds them all -> the build stops on a long name
+  it("(T2118) any name of up to 80 letters: a text the build takes, and the land nobody may enter always said", () => {
+    const first: AccessOf = (ix) => (ix === 0 ? { tag: "No public access", all: false } : null);
+    const w = lake({ ...some(), hoursClosed: true });
+    for (const access of [none, first]) for (let n = 1; n <= 80; n++) {
+      const d = descriptionOf(w, "x".repeat(n), "Harrison Hot Springs", null, access);
+      expect([descriptionProblem(w, access, d), d.length <= 155], d).toEqual([null, true]);
+    }
+  });
   it("a water closed all year, or with no days said, does not add it", () => {
     expect(say(some([{ bits: 1, days: 365 }]))).toBe(`${HEAD}Closed all year. ${APP}`);
     expect(say(some(), some([{ bits: 1, days: 181 }, { bits: 0, days: 184 }]))).not.toContain("Some parts are closed");

@@ -22,6 +22,10 @@ export function WaterRecord({ spot: visit, palette, names }: {
   const fig = spotReadingFigure(r);   // the quantity the reading shows (T106), never whichever value is present
   // Q161: a trip on an earlier day than the save shows that day's gauges, never the save day's (`savedGauges`)
   const gauges = savedGauges(spot);
+  // (T819 item 3 → T823) the release's "small next to its gauge" sentence, frozen with the visit: Python decides when and words it. (T2118) Under every
+  // number of that gauge, the estimate's, a plain reading's and "Flow that day" below: a spot from a share link has no estimate
+  const small = spot.smallWater ? (
+    <Text selectable testID="spot-small-water" style={{ ...TYPE.small, color: palette.ink }}>{spot.smallWater}</Text>) : null;
   return (
     <Block palette={palette} title={SPOT_RECORD_WORDS.water}>
       {/*
@@ -43,18 +47,17 @@ export function WaterRecord({ spot: visit, palette, names }: {
           {DAY_PANEL_WORDS.pending(visitDay(spot))}
         </Text>
       ) : gauges === "flow" ? (
-        <Text selectable testID="spot-gauges-flow" style={{ ...TYPE.small, color: palette.sub }}>
-          {DAY_PANEL_WORDS.flowOnly}
-        </Text>
+        <>
+          <Text selectable testID="spot-gauges-flow" style={{ ...TYPE.small, color: palette.sub }}>
+            {DAY_PANEL_WORDS.flowOnly}
+          </Text>
+          {small}
+        </>
       ) : spot.panel && !spot.panelLate ? (
         <>
           <DonorPanel palette={palette} value={spot.panel}
                       day={new Date(spot.visitedAt)} />
-          {/* (T819 item 3 → T823) the release's "small next to its gauge" sentence, frozen with the estimate: Python
-              decides when and words it */}
-          {spot.smallWater ? (
-            <Text selectable testID="spot-small-water" style={{ ...TYPE.small, color: palette.ink }}>{spot.smallWater}</Text>
-          ) : null}
+          {small}
           {gauges === "day" ? (
             <Text selectable testID="spot-gauges-day" style={{ ...TYPE.small, color: palette.sub }}>
               {DAY_PANEL_WORDS.ofTheDay(visitDay(spot))}
@@ -78,8 +81,7 @@ export function WaterRecord({ spot: visit, palette, names }: {
               </Text>
             )}
           </View>
-          {/* (T2118) a visit at a spot from a share link holds no estimate, and its warning all the same */}
-          {spot.smallWater ? <Text selectable testID="spot-small-water" style={{ ...TYPE.small, color: palette.ink }}>{spot.smallWater}</Text> : null}
+          {small}
           <Meta palette={palette} at={r.at} backfilled={r.backfilled} station={r.station} names={names} />
         </>
       ) : (

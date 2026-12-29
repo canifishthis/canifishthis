@@ -376,7 +376,8 @@ export function linkDay(q: URLSearchParams, bad: LinkBad, now: Date = bcNow()): 
   if (forecastS !== null) {
     if (!isIsoDay(forecastS)) bad("forecast", "a YYYY-MM-DD day");
     ahead = isoDayNumber(forecastS) - isoDayNumber(ymd(now));
-    if (ahead < 0) { ahead = null; past = true; }
+    // said only where no other day is shown: "today is shown" would be false over the rules of a `date` to come
+    if (ahead < 0) { ahead = null; past ||= day === null; }
   }
   const named: Horizon | null = forecastS !== null ? HORIZONS.find((h) => h === ahead) ?? null : horizonS === null ? null
     : HORIZONS.find((h) => String(h) === horizonS) ?? bad("horizon", HORIZONS.join("|"));

@@ -53,6 +53,7 @@ describe("(T385) the shared link is the reload address, and parses back to the s
     const app = (now: Date, u = url) => { const l = parseAppLink(u, now)!; return [l.days.horizon, l.days.past, l.problems]; };
     for (const [now, h] of [[at(4, 23), 3], [at(5), 2], [at(7), 0]] as const) expect([web(now), app(now)]).toEqual([[h, null], [h, false, []]]);
     expect([web(at(8)), app(at(8))]).toEqual([[null, "day-past"], [null, true, []]]);
+    expect(web(at(8), url.replace("&forecast", "&date=2026-11-20&forecast"))).toEqual([null, null]);   // the rules of the 20th stand: not "today is shown"
     const old = `${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&horizon=3`;
     expect([web(at(8), old), app(at(8), old)]).toEqual([[3, null], [3, false, []]]);
     expect(await shareLink(null, r, { day: null, horizon: "change" }, undefined, NOW)).toBe(`${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&horizon=change`);

@@ -20,6 +20,8 @@ export function spotFromSharedLink(s: SharedSpot, now: number = clockNow(), id: 
   const visits: Visit[] = s.visits.map((v, i) => ({
     id: `visit_${now.toString(36)}_${i}_${rand()}`, visitedAt: v.at, createdAt: now, notes: v.notes, photos: [],
     rating: v.rating, clarity: v.clarity, reading: null, weather: null, trace: null, panel: null,
+    // the refresh fills "Flow that day" from the same gauge
+    ...(s.smallWater && smallText ? { smallWater: smallText } : {}),
   })).sort((a, b) => a.visitedAt - b.visitedAt);
   return {
     id: id(), createdAt: now, updatedAt: now, lat: s.lat, lon: s.lon,

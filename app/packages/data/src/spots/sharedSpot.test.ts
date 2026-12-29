@@ -29,6 +29,8 @@ describe("spotFromSharedLink", () => {
     expect([s.gauge, spotFromSharedLink(none.spot, NOW).gauge]).toEqual([{ members: null, station: "08MG005", trace: null, smallWater: "Much smaller than its gauge's river." },
       { members: null, station: "08MG005", trace: null }]);
     expect(() => spotFromSharedLink(link.spot, NOW)).toThrow("small-water");
+    const old = spotFromSharedLink({ ...link.spot, visits: [{ at: NOW - 9 * 86_400_000, rating: 4, clarity: null, notes: "" }] }, NOW, undefined, "Much smaller than its gauge's river.");
+    expect(old.visits[0]!.smallWater).toBe("Much smaller than its gauge's river.");   // its "Flow that day" is that gauge's too
     const source = { gaugeNow: async () => null, gaugeSeries: async () => null, gaugeParameters: async () => [] } as never;
     expect((await captureVisit(s, { source, visitedAt: NOW, now: NOW })).smallWater).toBe("Much smaller than its gauge's river.");
   });
