@@ -13,6 +13,11 @@ const C = (d: string) => `#${d.repeat(6)}`;
 const [A, B, G, W, K] = [C("1"), C("e"), C("c"), C("f"), C("0")];
 
 describe("mergeThemes", () => {
+  it("(T2140) leaves out the dir=\"auto\" that react-native-web writes on every text, and nothing else", () => {
+    const h = '<div dir="auto" class="a">Open<span dir="auto">now</span></div><p dir="rtl">x</p>';
+    expect(mergeThemes(h, h, new ThemeVars())).toBe('<div class="a">Open<span>now</span></div><p dir="rtl">x</p>');
+  });
+
   it("one markup: a colour the themes share stays, one they do not is a variable; paint attributes move into style", () => {
     const v = new ThemeVars();
     const light = `<div style="color:${A};border-color:${G}">Open</div><svg><rect fill="${W}"></rect></svg>`;
