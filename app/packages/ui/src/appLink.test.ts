@@ -64,6 +64,18 @@ describe("(T625) a shared link opened by the installed app", () => {
       ["lat", "lon", "z"].map((k) => `app link: ${k}= does nothing beside a water, a box or a gauge: dropped`)]);
   });
 
+  it("(T2090) the same address copied on another tab opens the same place on that tab; beside a water the tab is said and dropped", async () => {
+    const at = "lat=49.1&lon=-121.9&z=9", none = async () => { throw new Error("no fetch"); };
+    const plain = await resolveAppLink(`https://canifishthis.ca/?${at}`, none, NOW) as unknown as { fit: number[] };
+    for (const tab of ["map", "conditions", "runs", "spots", "more"])
+      expect(await resolveAppLink(`https://canifishthis.ca/?browse=${tab}&${at}`, none, NOW)).toEqual({ ...plain, tab });
+    expect(await resolveAppLink("https://canifishthis.ca/?browse=conditions", none, NOW)).toEqual({ home: true, tab: "conditions", ...D0 });
+    expect(() => parseAppLink(`https://canifishthis.ca/?browse=lakes&${at}`, NOW)).toThrow("app link: browse=lakes is not map|conditions|runs|spots|more");
+    expect(() => parseAppLink("https://canifishthis.ca/?browse=conditions&gauge=08MH024", NOW)).toThrow("app link: browse=conditions is not a tab beside a gauge (a link opens one place)");
+    const beside = parseAppLink("https://canifishthis.ca/?regs=gnis:1&browse=conditions", NOW)!;
+    expect([beside.item, beside.tab, beside.problems]).toEqual(["gnis:1", undefined, ["app link: browse= does nothing on a link that names a water: dropped"]]);
+  });
+
   it("(T1194) a web-app `/?gauge=<station>` opens that gauge's page on the phone; a bad station, or one beside a water or a box, throws by name", async () => {
     expect(parseAppLink("https://canifishthis.ca/?gauge=08MH024", NOW))
       .toEqual({ slug: null, item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [], gauge: "08MH024" });

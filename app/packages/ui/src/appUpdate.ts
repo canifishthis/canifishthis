@@ -28,6 +28,7 @@ import { appUpdateVM, inExternalFlow, isEnvironment, isNoPlayService, isNeededKe
          type AppUpdateVM, type UpdatePopupVM } from "@app/core";
 import { draftOpen } from "./drafts";
 import { frontInterval } from "./frontTimer";
+import { linkOpening } from "./linkHold";
 
 /** What the store tells after a start: `stopped` (refused on its screen, cancelled, or the download failed), or
  *  `downloaded` (waiting for `finish`). */
@@ -157,7 +158,7 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
     const finish = port.finish;
     let quiet = QUIET_LOOKS;
     const look = () => {
-      if (draftOpen() || inExternalFlow()) { quiet = 0; return; }
+      if (draftOpen() || inExternalFlow() || linkOpening()) { quiet = 0; return; }
       if (++quiet < QUIET_LOOKS) return;
       stop();
       // the restart ends this run; if Play took the install and the app still stands, or refused it, the button is back

@@ -545,3 +545,53 @@ describe("(T1694) a phone with no free space still rings, once", () => {
     } finally { undo(); }
   });
 });
+
+describe("(T2089) high water that came between two checks", () => {
+  /** the flow at each hour, a reading every 30 minutes, the last 6 hours held, as the gauge file has them */
+  const file = (flow: (h: number) => number, hour: number): ObsFile => ({ fetchedAt: new Date(T0).toISOString(), stations: { "08MH001":
+    Array.from({ length: 13 }, (_, i) => hour - 6 + i / 2).map((h) => [stamp(h * 60), 1.1, flow(h)] as const) } }) as ObsFile;
+  const rang = async (flow: (h: number) => number, checks: readonly number[], o: Partial<GaugeAlertRule> = {}) => {
+    const r = { ...rule, threshold: { kind: "value", value: 30 }, ...o } as GaugeAlertRule;
+    const h = harness({ on: true, rules: [r], ruleState: { r1: { past: false, at: stamp(0) } } }, { obs: async () => file(flow, (h.deps.now() - T0) / 3_600_000) });
+    const at: number[] = [];
+    let last = 0;
+    for (const c of checks) {
+      h.tick((c - last) * 3_600_000);
+      last = c;
+      const n = h.told.length;
+      await runBackgroundCheck(h.deps);
+      if (h.told.length > n) at.push(c);
+    }
+    return { at, state: h.settings.read().ruleState.r1!, told: h.told };
+  };
+  const dip = (h: number) => (h < 1 ? 25 : h < 30 ? 35 : h < 35 ? 24 : 90);
+
+  it("the water went down and crossed the line again: it rings, once", async () => {
+    const r = await rang(dip, [1, 10, 20, 29, 38, 39]);
+    expect(r.at).toEqual([1, 38]);
+    expect(r.told[1]!.body).toContain("Now 90 m³/s");
+  });
+  it("an alert for water going below the line does the same", async () => {
+    expect((await rang((h) => 60 - dip(h), [1, 20, 29, 38], { direction: "below" })).at).toEqual([1, 38]);
+  });
+  it("a dip inside the margin is no crossing", async () => {
+    expect((await rang((h) => (h >= 30 && h < 35 ? 29.8 : 35), [1, 20, 29, 38])).at).toEqual([1]);
+  });
+  it("a peak that is over is not told, and a dip read by the check before is not counted twice", async () => {
+    expect((await rang((h) => (h >= 2 && h < 7 ? 60 : 20), [0.5, 8.5])).at).toEqual([]);
+    expect((await rang(dip, [1, 20, 32, 36, 38])).at).toEqual([1, 36]);
+  });
+  it("in the 12 quiet hours it stays quiet, unless the rise is big", async () => {
+    const at = (top: number) => rang((h) => (h < 1 ? 25 : h < 4 ? 35 : h < 7 ? 24 : top), [1, 3, 9]);
+    const small = await at(40);
+    expect([small.at, small.state.untold]).toEqual([[1], true]);
+    expect((await at(90)).at).toEqual([1, 9]);
+  });
+  it("a level that goes by the tide's average is judged on the average alone", async () => {
+    const h = harness({ on: true, rules: [{ ...rule, quantity: "level", threshold: { kind: "value", value: 1 } }],
+                        ruleState: { r1: { past: true, at: stamp(-300), value: 1.2, mean: true } } },
+                      { obs: async () => ({ ...obs(40), stations: { "08MH001": [[stamp(-60), 0.2, 40], [stamp(0), 1.6, 40]] }, tidal: { "08MH001": 1.2 } }) });
+    await runBackgroundCheck(h.deps);
+    expect(h.told).toEqual([]);
+  });
+});

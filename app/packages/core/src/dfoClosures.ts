@@ -64,9 +64,9 @@ export function dfoGapOfMap(f: SalmonFacts | null, missing: boolean, now: number
 }
 
 /** The day a list was read, by B.C.'s clock: "Dec 19". */
-const dayOf = (at: string): string => { const b = bcFields(Date.parse(at)); return `${MONTHS[b.month - 1]} ${b.day}`; };
+export const checkedDayOf = (at: string): string => { const b = bcFields(Date.parse(at)); return `${MONTHS[b.month - 1]} ${b.day}`; };
 
 export const dfoGapPage = (g: DfoGap): { readonly head: string; readonly note: string } =>
-  ({ head: g.kind === "old" ? DFO_GAP_WORDS.page.old(dayOf(g.at)) : DFO_GAP_WORDS.page.missing, note: DFO_GAP_WORDS.page.note });
+  ({ head: g.kind === "old" ? DFO_GAP_WORDS.page.old(checkedDayOf(g.at)) : DFO_GAP_WORDS.page.missing, note: DFO_GAP_WORDS.page.note });
 
-export const dfoGapMap = (g: DfoGap): string => (g.kind === "old" ? (g.regions ? DFO_GAP_WORDS.map.oldIn(g.regions.map((r) => r.toUpperCase()).join(", "), dayOf(g.at)) : DFO_GAP_WORDS.map.old(dayOf(g.at))) : DFO_GAP_WORDS.map.missing);
+export const dfoGapMap = (g: DfoGap): string => (g.kind === "old" ? (g.regions ? DFO_GAP_WORDS.map.oldIn(g.regions.map((r) => r.toUpperCase()).join(", "), checkedDayOf(g.at)) : DFO_GAP_WORDS.map.old(checkedDayOf(g.at))) : DFO_GAP_WORDS.map.missing);
