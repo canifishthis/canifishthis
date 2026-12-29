@@ -224,8 +224,9 @@ def answer_of(frame: dict, row: str, *, water_closed: bool = False,
         scope = closure_scope(scope_of(dec["win"]))
         # (owner 2026-12-29, "New words are okay yes") the rule closes them all, but another rule holds some of them open that
         # day (the Nicola's trout, January 1): the line names the fish that are closed
+        # (a fish closed for one origin only keeps the rule's words: no name says "wild rainbow trout" here)
         shut = tuple(sorted(f for f, x in frame["fish"].items() if f in TC and _shut(x)))
-        if scope == "trout_char" and any(f in TC and f not in shut for f, x in frame["fish"].items() if x):
+        if scope == "trout_char" and S in shut and any(f in TC and f not in shut for f, x in frame["fish"].items() if x):
             scope = shut
     poss = (possession or {}).get(S) if state == "keep" else None
     return Answer(state, lead, laws, poss, scope)

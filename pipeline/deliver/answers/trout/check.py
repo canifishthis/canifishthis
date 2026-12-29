@@ -1541,10 +1541,23 @@ def answer(frame: dict, display: dict, key: str, rule: Callable, poss: Optional[
         return ("closed", "water")
     st = _STATE[dec["status"]]
     if st == "closed":
-        return ("closed", _scope(rule(dec["win"]).get("species") or ()))
+        return ("closed", _closing(frame["fish"], S, _scope(rule(dec["win"]).get("species") or ())))
     if st == "release":
         return ("release",)
     return ("keep", laws, poss)
+
+
+def _closing(fish: dict, S: str, scope) -> object:
+    """(owner 2026-12-29, "then closed for bull trout") a rule that closes every trout and char, on a day other rules keep some of
+    them open: what closes is the fish with no origin open. Worked out here from the stored statuses, apart from the
+    builder (`timeline.answer_of`). A row whose fish is open for one origin says the rule's own words."""
+    if scope != "trout_char":
+        return scope
+    still = {f for f, fa in fish.items() for o in common.ORIGINS
+             if f in TC and fa and fa.get(o) is not None and _STATE[fa[o]["status"]] != "closed"}
+    if not still or S in still:
+        return scope
+    return tuple(sorted(f for f, fa in fish.items() if f in TC and fa and f not in still and any(fa.get(o) for o in common.ORIGINS)))
 
 
 def _scope(species) -> object:

@@ -491,3 +491,22 @@ def test_a_closure_that_leaves_some_trout_open_names_the_fish_it_closes():
     assert [said(little, 1, S) for S in ("CT", "GB", "RB")] == ["until Dec 31, then closed for brown trout and cutthroat trout"] * 2 + [None]
     # one origin open is not closed
     assert said(year([1, D(7, 1)], [fr(RB=(REL, CLOSED), DV=CLOSED), fr(RB=REL, DV=REL)]), 1, "DV") == "until Dec 31, then closed for bull trout"
+    # a fish closed for one origin only: the rule's own words, never a blank or another fish's name
+    split = year([1, D(7, 1)], [fr(RB=(REL, CLOSED), DV=CLOSED), fr(RB=REL, DV=REL)])
+    assert said(split, 1, "RB/wild") == "until Dec 31, then closed to trout and char"
+
+
+@pytest.mark.parametrize("fish", [dict(RB=REL, LT=REL, DV=CLOSED), dict(RB=REL, CT=CLOSED, GB=CLOSED), dict(RB=CLOSED, DV=CLOSED),
+                                  dict(RB=(REL, CLOSED), DV=CLOSED), dict(RB=(CLOSED, REL), DV=CLOSED), dict(RB=REL, ST=ST_CLOSED)])
+def test_the_proof_works_out_the_same_closed_fish(fish):
+    """The proof (`trout/check.py`) reads the closed fish apart from the builder, and refuses a line that names others: both must
+    say the same, or the data build stops on the Nicola. MUTATION: `_closing` returning `scope` fails the first two."""
+    from pipeline.deliver.answers.trout import check as J
+    frame = fr(**fish)
+    for S in fish:
+        for row in (S, f"{S}/hatchery", f"{S}/wild"):
+            mine = T.answer_of(frame, row, scope_of=lambda w: RULE_FISH[w])
+            proof = J.answer(frame, {"status": "open"}, row, lambda w: {"species": RULE_FISH[w]}, None)
+            assert proof[0] == mine.state
+            if mine.state == "closed":
+                assert proof[1] == mine.scope, row

@@ -68,7 +68,9 @@ async function keyed(store: InputsStore, key: AkeyRow, day: Day, weekday: Weekda
   const trout = { trout: cell.trout === null ? null : await store.trout(a, cell.trout) };
   // (T2143) the gear of the days that begin soon: a rule is said ahead only where its first day's frame holds it
   const soon = [...new Set(soonStarts(segStarts, day).flatMap((x) => x.segs))];
-  const gearSoon = new Map(await Promise.all(soon.map(async (j) => [j, await store.gear(a, cells[j]!.gear)] as const)));
+  const ids = [...new Set(soon.map((j) => cells[j]!.gear))]; // each distinct frame read once, today's not again
+  const read = new Map(await Promise.all(ids.map(async (id) => [id, id === cell.gear ? gear : await store.gear(a, id)] as const)));
+  const gearSoon = new Map(soon.map((j) => [j, read.get(cells[j]!.gear)!] as const));
   return { s, cell, year, frames, ruleset: { reach: ruleset.reach, trib: ruleset.trib }, trout, gearSoon };
 }
 
