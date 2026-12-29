@@ -5,7 +5,8 @@
  * (nothing is ever sure on a river with one such side channel); a part with no rules left out (a tidal spot is closed by the rules upstream);
  * DFO's closure not asked; no answer from the device while the feed is slow; every -> some ("partly" said as closed);
  * (T2088) `barredOf` never asked, or said as closed; `regsLapsedOn` -> false, or the last day itself taken for ended;
- * (T2098) the line of today: `every` -> some; the salmon not asked on a closed page; any one of the open page's guards left out.
+ * (T2098) the line of today: `every` -> some; the salmon not asked on a closed page; any one of the open page's guards left out;
+ * the lake's other areas not asked.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -18,7 +19,7 @@ import { InSeasonContext } from "./inseason";
 import { closedDaysAt, spotTodayAt, useSpotRules, useSpotToday, type ClosedDays } from "./spotRules";
 
 const ADULT = { age: "adult", residency: "resident" } as const;
-const VEDDER = "gnis:3062", NITINAT = "gnis:23318", WAHLEACH = "gnis:22472", COQUITLAM = "gnis:19986", PEACE = "gnis:14619", ZYMOETZ = "gnis:3137";
+const VEDDER = "gnis:3062", NITINAT = "gnis:23318", WAHLEACH = "gnis:22472", COQUITLAM = "gnis:19986", KITIMAT = "gnis:3225", UPPER_ARM = "wbk:-21", LOWER_ARM = "wbk:-22", PEACE = "gnis:14619", ZYMOETZ = "gnis:3137";
 const LOW = "People from outside Canada may not fish here on Fridays, Saturdays and Sundays, Jul 24–May 31, without a licensed guide — downstream of the Limonite Creek confluence";
 const HIGH = "People from outside Canada may not fish here on Fridays, Saturdays and Sundays, Jul 24–Dec 31, without a licensed guide — upstream of the Limonite Creek confluence";
 const loader = openRegsFixture();
@@ -124,13 +125,14 @@ describe("useSpotRules", () => {
 });
 
 /** DFO read `days` ago, every salmon with this map status (`SALMON_MAP_STATUSES` order: 0 open, 1 release, 2 closed, 3 check)
- *  every day but Oct 10, which is a closure of all fishing. */
+ *  every day but Oct 10, which is a closure of all fishing (`only`: on these sections alone). */
 const OPEN = 1, RELEASE = 2, CLOSED = 3;
-const dfoOf = (status: number, days = 0) => {
+const dfoOf = (status: number, days = 0, only?: ReadonlySet<number>) => {
   const iso = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   const { payload: p, ...rest } = DFO, v = status === CLOSED ? 0 : 2;
-  return pickSalmon({ ...rest, payload: { ...p, regions: { "2": { asof: iso } }, verdicts: [...p.verdicts, { s: "open", t: "2 per day", n: 2 }],
-    chains: [{ r: [], w: "", l: [], sp: [0, 1, 2, 3, 4].map(() => [0, v, 283, 1, 284, v]), g: [0, -1], m: [0, status] }] } } as unknown as SalmonFacts,
+  const chain = (sp: number[]) => ({ r: [], w: "", l: [], sp: [0, 1, 2, 3, 4].map(() => sp), g: [0, -1], m: [0, status] });
+  return pickSalmon({ ...rest, chains: 2, chainOf: (sid: number) => (!only || only.has(sid) ? 0 : 1), payload: { ...p, regions: { "2": { asof: iso } }, verdicts: [...p.verdicts, { s: "open", t: "2 per day", n: 2 }],
+    chains: [chain([0, v, 283, 1, 284, v]), chain([0, v])] } } as unknown as SalmonFacts,
     { at: "2020-01-01T00:00:00Z" } as never);
 };
 const tags = (tier: string) => async () => ({ part: () => ({ tags: [{ tier, tag: "x", warn: true, areas: [] }], text: "" }) }) as never;
@@ -164,6 +166,18 @@ describe("(T2098) spotTodayAt: the line under a spot's name", () => {
     expect(await say(VEDDER, BRIDGE, "2027-04-01", { until: "2027-03-31" })).toBeNull();
     expect(await say("gnis:404", BRIDGE, "2026-12-29")).toBeNull();
   });
+  it("a bank closed to all fishing (the west half by the Kitimat hatchery's outfall): the spot may be on it, so nothing is said; up the river it is open", async () => {
+    expect(await say(KITIMAT, { lat: 54.0392, lon: -128.6756 }, "2026-12-29")).toBeNull();
+    expect(await say(KITIMAT, { lat: 54.12, lon: -128.6132 }, "2026-12-29")).toBe("open");
+  });
+  it("by the edge of a split lake's other area, that area is asked too: another answer there, and nothing is said; away from it, its own answer (Kootenay Lake's west arms)", async () => {
+    const store = await loadRegsStore(loader), arm = new Set<number>((await store.navRows((await store.itemOrd(LOWER_ARM))!)).sections.map((s) => s.sid));
+    const edge = { lat: 49.57, lon: -117.215 }, up = { lat: 49.6, lon: -117.15 }, day = "2026-10-10";   // the day DFO closes the arm alone
+    const dfo = dfoOf(OPEN, 0, arm);
+    expect([await say(UPPER_ARM, edge, "2026-12-29", { dfo }), await say(UPPER_ARM, edge, day, { dfo }), await say(UPPER_ARM, up, day, { dfo })]).toEqual(["open", null, "open"]);
+    const notice = { id: "n", waters: { [LOWER_ARM]: { all: true } } } as unknown as InSeasonChange;
+    expect([await say(UPPER_ARM, edge, "2026-12-29", { notices: [notice] }), await say(UPPER_ARM, up, "2026-12-29", { notices: [notice] })]).toEqual([null, "open"]);
+  });
   it("DFO's closures not read, read too long ago, or read into a feed the app cannot use: nothing is said, open or closed", async () => {
     for (const dfo of [null, dfoOf(CLOSED, 60), pickSalmon(DFO, null), DFO])
       for (const day of ["2026-12-29", "2027-06-15"]) expect(await say(VEDDER, BRIDGE, day, { dfo })).toBeNull();
@@ -187,6 +201,7 @@ describe("(T2098) useSpotToday", () => {
     const l = { ...loader, manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: null } }, salmon: async () => dfoOf(CLOSED), accessTags: async () => null } as never;
     const { result } = renderHook(() => useSpotToday(l, spot));
     expect(result.current).toBe("reading");
+    // 5000: how long the test waits, in ms; no number of the release
     await waitFor(() => expect(result.current).toBe(says), { timeout: 5000 });
     expect(renderHook(() => useSpotToday(l, { ...spot, item: null })).result.current).toBeNull();
     expect(renderHook(() => useSpotToday(null, spot)).result.current).toBeNull();
