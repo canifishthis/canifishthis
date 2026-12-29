@@ -45,6 +45,12 @@ rclone cat "$STAGING/release/manifest.json" --s3-no-check-bucket > "$LIVE"
 cmp -s "$M" "$LIVE" || { echo "upload (prod): staging's live manifest is not $M ($(q "m['data_release']")) — upload it to staging" \
   "(deploy/staging/upload.sh $REL), check it there, then promote" >&2; exit 1; }
 MIN_APP_VERSION= .venv/bin/python -m pipeline.deliver.release.app_gate "$M"
+# (T2093) a rule book that has not started yet: apps would show its rules as today's. No escape. Anglers read production
+# only, so a rehearsal bucket is told and goes on (the steps after this one can be rehearsed before the book's first day).
+if ! .venv/bin/python -m pipeline.deliver.release.book_gate "$M"; then
+  [[ $BUCKET != "$PROD_BUCKET" ]] || exit 1
+  echo "book gate: production would refuse this release today (above); the rehearsal on $BUCKET goes on" >&2
+fi
 # (T573/T757) bound closed-area pieces need a worker that emits them: production's, or FEEDS_URL for a rehearsal bucket
 if [[ $BUCKET == "$PROD_BUCKET" ]]; then PIECES_FEEDS=https://feeds.canifishthis.ca; else PIECES_FEEDS=${FEEDS_URL:-}; fi
 FEEDS_URL=$PIECES_FEEDS .venv/bin/python -m pipeline.deliver.release.pieces_gate "$M"

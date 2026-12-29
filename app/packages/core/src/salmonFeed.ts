@@ -40,6 +40,9 @@ export interface SalmonFeedRegion {
   /** when this region's page was last read; `stale`: its last good read is older than the feed's 30 h limit (T851: one failed
    *  fetch inside that limit is not stale — these are the answers of the last good read, `checked`) */
   readonly checked: string | null; readonly stale: boolean; readonly held: string | null;
+  /** (T2083) when the page these answers are from was last read: a page that opened and could not be used moves `checked`, never this.
+   *  Absent: a feed from before it (`checked` answers) */
+  readonly used?: string | null;
   /** (owner 2026-10-28) the region page's header as typed notes — the feed's win over the release's */
   readonly notes?: readonly SalmonNote[];
   /** (T320) the salmon bucket read from those notes (`quota.bucket`) */
@@ -386,7 +389,8 @@ function wordsWithFeed(release: Readonly<Record<string, readonly SalmonWords[]>>
 /** What a salmon file read through a feed says about the feed (absent: the release's own file). */
 export interface SalmonFeedFacts {
   readonly at: string; readonly stale: readonly string[];
-  /** (T851) each region's last good read (ISO), as the feed states it: a region whose fetch failed keeps its older time.
+  /** (T851) each region's last good read (ISO), as the feed states it: a region whose fetch failed, or (T2083) whose new page
+   *  could not be used, keeps its older time.
    *  The card's "Checked with DFO" and the page's "salmon feed … ago" read it per card (`salmonReadAt`) */
   readonly read?: Readonly<Record<string, string>>;
   /** (T521) places the feed lists that no curated location knows, whose list (`unplaced.json`) could not be read */
@@ -399,7 +403,10 @@ type WithFeed = SalmonFacts & { readonly [FEED]?: SalmonFeedFacts };
 const SAME_RUN_MS = 15 * 60_000;
 function regionReads(feed: SalmonFeed): { read?: Record<string, string> } {
   const read: Record<string, string> = {};
-  for (const [id, r] of Object.entries(feed.regions)) if (r.checked && !Number.isNaN(Date.parse(r.checked))) read[id] = r.checked;
+  for (const [id, r] of Object.entries(feed.regions)) {
+    const t = r.used === undefined ? r.checked : r.used;
+    if (t && !Number.isNaN(Date.parse(t))) read[id] = t;
+  }
   return Object.keys(read).length ? { read } : {};
 }
 
@@ -418,6 +425,9 @@ export function salmonReadAt(live: SalmonFeedFacts, regions: readonly string[] |
   }
   return at - oldest > SAME_RUN_MS ? new Date(oldest).toISOString() : live.at;
 }
+
+/** (T2083) When DFO was last read for the WHOLE feed (More's one line): the oldest of every region's last good read. */
+export const feedReadAt = (feed: SalmonFeed): string => salmonReadAt({ at: feed.at, stale: [], ...regionReads(feed) }, Object.keys(feed.regions));
 
 /** The release's salmon with the feed's answers: same sections, same chains, the feed's verdicts, gears and page
  *  dates. A region the feed does not carry keeps the release's page date. */

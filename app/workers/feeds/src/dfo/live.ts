@@ -26,7 +26,7 @@ import { FEED_FORMATS, FEED_MIN_APP } from "../../../../packages/core/src/feedFo
 import { contentHash, loadManifest, rev, skipSameStore, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
 import { activeEntries, livePieces, pieceId, PIECES_SHAPE } from "./closures";
-import { byFingerprint, loadEntryFile, reconcile, sideOf, sure, waterById, type EntryFile, type EntryLocation, type Outcome, type Report, type WaterBinding } from "./entries";
+import { byFingerprint, closeMatches, loadEntryFile, reconcile, sure, waterById, type EntryFile, type EntryLocation, type Outcome, type Report, type WaterBinding } from "./entries";
 import { build, type TypedFeed } from "./feed";
 import { ALL_SLUGS, fetchRegion, isoSeconds, normalizeSlug, PAGES, pageUrl, REAL_SLUGS, type FetchRegionOptions, type RegionSnapshot } from "./fetch";
 import { sha256 } from "./hash";
@@ -214,29 +214,6 @@ const waterKnown = (ef: EntryFile, water: string): boolean => {
   const k = key(water || "");
   return !k || ef.waters.some((w) => key(w.name) === k || w.aliases.some((a) => key(a) === k));
 };
-
-/** (T759, live.close_matches; owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a
- *  `drift` row is read as: its TOP candidate (`entries.reconcile`, same water, score >= 0.5), when no row of today's page
- *  joins that place exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`guessed`: an opening
- *  only where the words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording
- *  in DFO review. (T1677) Where the top one is taken, a later one is read only when its words are almost the same
- *  (`sure`); a place on the OTHER SIDE of its landmark (`sideOf`) is never one. Else the row stays unplaced (its
- *  rules held) and is an `unmatched` issue (`near_place_taken`). */
-export function closeMatches(ef: EntryFile, report: Report): Map<string, EntryLocation> {
-  const byId = new Map(ef.locations.map((l) => [l.location_id, l] as const));
-  const taken = new Set(report.outcomes.filter((o) => ["ok", "revived", "section_moved"].includes(o.status) && o.location_id).map((o) => o.location_id!));
-  const out = new Map<string, EntryLocation>();
-  for (const o of report.outcomes) {
-    if (o.status !== "drift" || !o.candidates.length) continue;
-    const side = sideOf(o.specific_area);
-    const near = o.candidates.filter((c) => !side || !sideOf(c.specific_area) || side === sideOf(c.specific_area));
-    const c = near.find((c, i) => !taken.has(c.location_id) && byId.has(c.location_id) && (i === 0 || sure(o.specific_area, c)));
-    if (!c) continue;
-    taken.add(c.location_id);
-    out.set(o.fingerprint, byId.get(c.location_id)!);
-  }
-  return out;
-}
 
 /** (T1677, live.GUESSED) the `review_reason` of a row that would open a fish on a guessed place (never shown) */
 const GUESS_GIVES = 'a guess (the words are not almost the same): what it closes is closed there, what it opens reads "check DFO"';
@@ -754,6 +731,9 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
       sha256: was.sha256 ?? null,
       changed: was.changed ?? null,
       checked: was.checked ?? null,
+      // (T2083) when the page whose rows ARE these answers was last read: a held page moves `checked`, never this. An index from
+      // before it: `checked`, and for a region held then, the day its page changed (its last good read is no newer)
+      used: was.used !== undefined ? was.used : ((was.held ? was.changed : was.checked) ?? null),
       stale: false,
       held: null,
       failures: 0,
@@ -772,12 +752,15 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     if (robust) reg.holds = was.holds || [];
     regionOut[slug] = reg;
     const tellGone = () => { for (const g of (reg.gone || []) as Gone[]) notices.push(goneNotice(slug, g)); };
-    const hold = (why: string, k: string) => {
+    // (T2083) told again each day while the region is held: the day is in the key (the outbox tells a key once)
+    const tellHeld = (why: string) =>
+      notices.push({ key: `dfo-held:${slug}:${String(reg.sha256).slice(0, 12)}:${at.slice(0, 10)}`, text: `DFO Region ${slug} held at the last feed: ${why}`, data: { region: slug, kind: "held", affects: `the whole region is held at the last feed: ${why}` } });
+    const hold = (why: string) => {
       reg.held = why;
       unread[slug] = "held";
       Object.assign(locs, carry(prev, slug, verdicts, gears));
       unplaced.push(...prevUnplacedOf(slug));
-      notices.push({ key: `dfo-held:${slug}:${k}`, text: `DFO Region ${slug} held at the last feed: ${why}`, data: { region: slug, kind: "held", affects: `the whole region is held at the last feed: ${why}` } });
+      tellHeld(why);
     };
 
     let html: string;
@@ -789,6 +772,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
       reg.stale = staleAt(was.checked, at);
       reg.failures = Number(was.failures || 0) + 1;
       reg.held = was.held ?? null; // (T1677) a page that could not be read is still unread
+      if (reg.held) tellHeld(reg.held);
       unread[slug] = "stale";
       Object.assign(locs, carry(prev, slug, verdicts, gears));
       unplaced.push(...prevUnplacedOf(slug));
@@ -821,6 +805,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
       const usable = last && last.page === key.page && last.entries === key.entries && !was.held && slug in prevRegions;
       if (usable) {
         inputsOut[slug] = key;
+        reg.used = reg.checked;
         Object.assign(locs, carry(prev, slug, verdicts, gears));
         // (T759) the same page and entries give the same issues: the last feed's for this region, carried (the Python
         // re-reads them; this is what it would read) — and their notices re-offered with the rest
@@ -846,16 +831,17 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     try {
       [typed, found, structure] = typePage(html, slug, robust, wordingReg);
     } catch (e) {
-      hold(`the page did not parse (${pyTypeName(e)}: ${[...pyStrOf(e)].slice(0, 120).join("")})`, sha.slice(0, 12));
+      hold(`the page did not parse (${pyTypeName(e)}: ${[...pyStrOf(e)].slice(0, 120).join("")})`);
       continue;
     }
-    reg.asof = typed.date_modified;
     const ef = await loadEf(slug);
     const rep = reconcile(ef, found, structure);
     if (rep.structural.length) {
-      hold(rep.structural.join("; "), sha.slice(0, 12));
+      hold(rep.structural.join("; "));
       continue;
     }
+    reg.asof = typed.date_modified; // (T2083) with `used`: a held page's date is not the date of the rows shown
+    reg.used = reg.checked;
     readHeader(slug, html, reg, was, ef, notices);
     readTexts(slug, html, reg, was, notices);
     const closure = headerClosure(reg.notes || [], slug); // T320: the header's closure wins over the table's rows
