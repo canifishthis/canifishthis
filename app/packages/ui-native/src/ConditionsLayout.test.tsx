@@ -136,6 +136,8 @@ const precedes = (a: Element, b: Element) =>
  * reader's clock with its zone named (P16 item 5, core's `localStamp`). A silent donor (QUIET) draws no row; one line
  * names it instead (owner 2026-10-22, "yes they should be hidden but mentioned with a last data time").
  */
+/** (T2110) a gauge with a name is said by it, never by its code */
+const CODES = ["LEAD", "DAM"];
 const SILENT_ROW = ["Quiet River", "not counted today"];
 const SILENT_LINE = "Not reporting: Quiet River (last report date unknown)";
 const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
@@ -150,13 +152,11 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "2 gauges nearby",
     "Now",
     "2 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
-    "LEAD",
     "Lead Creek near Town",
     "80% of the estimate comes from this gauge",
     // (T920 round 3) the legend row's second line: what it reads and its facts, one line
     "Reads lower than normal · less water than on 9 of 10 days · upstream · same size · on this water",
     "This gauge counts this much for these reasons. Almost the same land drains to this gauge as to this spot.",
-    "DAM",
     "Dam Creek below the Dam",
     "20% of the estimate comes from this gauge",
     "Reads higher than normal · more water than on 8 of 10 days · downstream · same size · dam-controlled · on this water",
@@ -198,7 +198,7 @@ describe("P16: the same content", () => {
       const drawn = new Set(lines());
       expect(SAYS[s].filter((l) => !drawn.has(l))).toEqual([]);
       // the silent donor's row is not drawn
-      expect(SILENT_ROW.filter((l) => drawn.has(l))).toEqual([]);
+      expect([...SILENT_ROW, ...CODES].filter((l) => drawn.has(l))).toEqual([]);
     });
   }
 

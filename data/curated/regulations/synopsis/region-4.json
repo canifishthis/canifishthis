@@ -7451,6 +7451,33 @@
      ],
      "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1661)",
      "undrawn_part": "from CPR Bridge near Creston downstream 2 km to navigation dolphin"
+    },
+    {
+     "rule_id": "kootenay_river_lower.r9",
+     "type": "retention_limit",
+     "verbatim": "Burbot catch and release from Idaho border near Creston to Kootenay Lake, including tributaries to that part",
+     "species": [
+      "BB"
+     ],
+     "take": 0,
+     "may_target": true,
+     "includes_tributaries": true,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "gnis:39068"
+      }
+     ],
+     "tributary_excludes": [
+      {
+       "op": "between",
+       "item_id": "gnis:14097",
+       "splits": [
+        "kootenay_river__kootenay_lake_main_body",
+        "kootenay_river__kootenay_idaho_border"
+       ]
+      }
+     ]
     }
    ]
   },

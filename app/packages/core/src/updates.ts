@@ -124,6 +124,9 @@ export function dataUpdatePopupVM(r: { readonly phase: UpdateReleaseInput["phase
   return { text: P.text, apply: P.apply, later: P.later };
 }
 
+/** (T2096) Newer data waits: downloaded and not in use yet, or held for Wi-Fi. Not while it downloads, nor when it needs a newer app. */
+export const newDataWaiting = (r: { readonly phase: UpdateReleaseInput["phase"] } | null): boolean => r?.phase === "ready" || r?.phase === "waiting-wifi";
+
 export interface UpdateSourceInput {
   readonly k: UpdateSourceKey;
   /** when this device last reached the origin for it (epoch ms), or null */
