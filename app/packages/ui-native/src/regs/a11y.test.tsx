@@ -110,7 +110,7 @@ describe("roles", () => {
     mount();
     const names = screen.getAllByRole("heading").map((h) => h.textContent);
     expect(names).toContain("Vedder River");
-    expect(names).toContain("Trout and char");
+    expect(names).toContain("Trout, char and steelhead");
   });
 
   it("3. who selectors: Licence holds two radiogroups; picking Under 16 checks it and only it", () => {
@@ -126,7 +126,7 @@ describe("roles", () => {
   it("the strip's bar is an image named by the status line; the legend stays text", () => {
     mount();
     const bar = within(screen.getByTestId("keep-strip")).getByRole("img");
-    expect(bar.getAttribute("aria-label")).toBe("Open today");
+    expect(bar.getAttribute("aria-label")).toBe("Open today. Closed Jun 1–30.");   // (T2125) and its closed dates
     expect(screen.getByTestId("keep-strip").textContent).toContain("Open");
   });
 

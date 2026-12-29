@@ -207,9 +207,9 @@ export const INFO_CARD_WORDS = {
     /** ... said whole, above the runs once they are opened */
     doubtWhy: (fish: string, noun: string) =>
       `The app's fish map says that ${fish} cannot swim up this ${noun}. The runs below can be for a bigger area, or from old counts.`,
-    /** the season key's names (the colours are named, never a swatch alone) */
+    /** the season key's names (the colours are named, never a swatch alone); (T2144) a run with no season's name is a "run" */
     season: { "early": "early", "spring": "spring", "early summer": "early summer", "summer": "summer", "fall": "fall",
-              "late": "late", "winter": "winter", "other": "no season given" },
+              "late": "late", "winter": "winter", "other": "run" },
     /** the one lane of a fish whose runs carry no season */
     run: "Run",
     other: "Other",

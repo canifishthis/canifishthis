@@ -18,6 +18,7 @@ vi.mock("expo", () => ({ requireOptionalNativeModule: () => (android.on ? {
   opened: (url: string) => { if (url === phone.first) android.tapped = false; const had = android.note.task === android.task ? android.note.urls.slice(0, 1) : []; android.note = { task: android.task, urls: [...had, url] }; },
 } : null) }));
 vi.mock("@app/ui", () => ({
+  AppLinkGone: class extends Error {},
   holdLink: () => () => {},
   reportFailure: (e: unknown) => failed(String(e)),
   linkCanRetry: (e: unknown) => !/refused/.test(String(e)),

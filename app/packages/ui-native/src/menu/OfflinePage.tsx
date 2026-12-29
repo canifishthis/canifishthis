@@ -16,6 +16,7 @@ import { Icon } from "../icons";
 import { Button } from "../Button";
 import { MobileData } from "./MobileData";
 import { CorridorRoomLine } from "../corridors/CorridorRoomLine";
+import { PickSaveRow } from "../corridors/PickSave";
 import { hitProps } from "../regs/hit";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
@@ -106,7 +107,9 @@ function ResumeUpdate({ r, onResume, palette }: {
   );
 }
 
-export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palette }) {
+export function OfflinePage({ c, palette, onPickWater }: { c: OfflineControls; palette: Palette;
+  /** (T2144) "Pick a water on the map", as the Layers sheet's row does; null / absent: no button */
+  onPickWater?: (() => void) | null }) {
   const v = c.vm;
   return (
     <View testID="offline-page" style={{ gap: SPACE.s4 }}>
@@ -161,12 +164,14 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
           {v.regions.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} />)}
         </View>
       </View>}
-      {/* (T1154, T1411) the satellite kept by area: a phone's saved corridors, only when one is held */}
+      {/* (T1154, T1411) the satellite kept by area: a phone's saved corridors; (T2144) none yet: said, with the way to save one */}
       {v.imagery && (
         <View testID="offline-imagery" style={{ gap: SPACE.s1 }}>
           <Kicker palette={palette}>{v.imagery.head}</Kicker>
           {/* (T1503) the device's satellite space: used, and the river left to save */}
-          <CorridorRoomLine palette={palette} />
+          {v.imagery.none === null && <CorridorRoomLine palette={palette} />}
+          {v.imagery.none !== null && <Text testID="offline-imagery-none" style={{ ...TYPE.body, color: palette.ink }}>{v.imagery.none}</Text>}
+          {v.imagery.none !== null && onPickWater && <PickSaveRow palette={palette} onPick={onPickWater} />}
           <View>
             {v.imagery.rows.map((r, i) => (
               <Row key={r.k} r={r} palette={palette} first={i === 0}

@@ -12,6 +12,8 @@ import type { Route } from "./route";
 export interface LinkFail {
   /** ask the site again: resolves once it is known whether the link opened. Null: asking again cannot open it */
   readonly again: (() => Promise<void>) | null;
+  /** (T2126) the water the link names is gone: the bar says that (`WATER_GONE_WORDS.title`) */
+  readonly gone?: true;
   /** the reader shut it or moved on: the link is not opened any more */
   drop(): void;
 }

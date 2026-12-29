@@ -24,7 +24,7 @@ import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, p
 import type { Panel, PanelMember, WaterSource, StationId } from "../index";
 import { answerFrom, type PanelAnswer } from "../panel";
 import { toKeep } from "./fastFail";
-import { dayIn } from "./leadup";
+import { archiveDue, archiveMayCome, dayIn } from "./leadup";
 import { stripRoutes } from "./migrate";
 import type { DayFlow, VisitSpot } from "./model";
 
@@ -247,21 +247,24 @@ function dayIndex(members: readonly PanelMember[], answers: readonly DayFlowAnsw
 /**
  * THE PANEL ON A DAY: every member's flow that day (`flowOnDay`), then `answerFrom` over them. `pending` when any member
  * could not be read yet (offline, or the day not over in its record): a panel half made of another day is never
- * frozen. A member with no flow that day (level only, no record, not published) is silent in it, as a quiet gauge is.
+ * frozen. A member with no flow that day (level only, no record, not published) is silent in it, as a quiet gauge is. (T2116)
+ * `unpublished`: none has a flow, and the archive may still publish one of them.
  */
 export async function panelOnDay(panel: Panel, date: string, ports: DayFlowPorts):
-  Promise<{ state: "day"; answer: PanelAnswer } | { state: "pending" }> {
+  Promise<{ state: "day"; answer: PanelAnswer; unpublished?: true } | { state: "pending" }> {
   const answers = await Promise.all(panel.members.map((m) => flowOnDay(m.station, date, ports)));
   if (answers.some((a) => a.kind === "offline" || a.kind === "pending")) return { state: "pending" };
-  return { state: "day", answer: stripRoutes(answerFrom(panel, dayIndex(panel.members, answers), "discharge")) };
+  const later = answers.some((a) => a.kind === "not-published") && !answers.some((a) => a.kind === "flow") && archiveMayCome(date, clockNow());
+  return { state: "day", answer: frozen(panel, answerFrom(panel, dayIndex(panel.members, answers), "discharge")), ...(later ? { unpublished: true as const } : {}) };
 }
 
 /**
  * A panel back out of a frozen answer — for a spot saved before Q161 (its section is not kept, AGENTS 5): each row's
- * station, side, catchment, record and the two flags. `lead` is not in a row; the member whose frozen share was raised
- * above its plain one (core `leadShares`) led, and keeps leading.
+ * station, side, catchment, record and the two flags. Who leads: the ranks the rows keep (`frozen`), else the member whose
+ * frozen share was raised above its plain one (core `leadShares`) led, and keeps leading.
  */
 export function panelOfAnswer(p: PanelAnswer): Panel {
+  const kept = p.rows.some((r) => r.lead);
   // the members the frozen answer counted (weight over 0): a quiet or stood-back one weighed nothing
   // (T296) with the through-lake rule applied as the answer was: a damped member's share is not a lead's
   const plain = lakeDamped(p.rows.map((r) => (!(r.weight > 0) || !r.factors ? 0
@@ -274,8 +277,18 @@ export function panelOfAnswer(p: PanelAnswer): Panel {
                                             // the frozen answer is a flow panel: its rows carry the discharge
                                             // record, and the day's panel is read in discharge only
                                             years: { discharge: r.years, level: 0 }, regulated: r.regulated,
-                                            sameRiver: r.sameRiver, ...(i === led ? { lead: 1 } : {}),
+                                            sameRiver: r.sameRiver, ...(kept ? (r.lead ? { lead: r.lead } : {}) : i === led ? { lead: 1 } : {}),
                                             ...(r.throughLake ? { throughLake: true as const } : {}) })) };
+}
+
+/**
+ * AN ANSWER AS A VISIT KEEPS IT: no routes, and (T2146) each gauge's lead rank where the shares do not give it back. With every
+ * gauge in ice no share is over 0, and a gauge that answered alone has no raised share: the next visit put another gauge first.
+ */
+function frozen(panel: Panel, got: PanelAnswer): PanelAnswer {
+  const answer = stripRoutes(got), ranks = new Map(panel.members.map((m) => [m.station, m.lead ?? 0]));
+  if (panelOfAnswer(answer).members.every((m) => (m.lead ?? 0) === (ranks.get(m.station) ?? 0))) return answer;
+  return { ...answer, rows: answer.rows.map((r) => (ranks.get(r.station) ? { ...r, lead: ranks.get(r.station)! } : r)) };
 }
 
 /**
@@ -286,7 +299,7 @@ export async function capturePanelOnDay(panel: Panel | undefined, date: string, 
   Promise<Pick<VisitSpot, "panel" | "panelDay">> {
   if (!panel) return { panel: null };
   const got = await panelOnDay(panel, date, ports);
-  return got.state === "day" ? { panel: got.answer, panelDay: { state: "day", date } }
+  return got.state === "day" ? { panel: got.answer, panelDay: { state: "day", date, ...(got.unpublished ? { unpublished: { at: clockNow(), members: panel } } : {}) } }
     : { panel: null, panelDay: { state: "pending", date, members: panel } };
 }
 
@@ -305,13 +318,20 @@ export function needsDayPanel(spot: VisitSpot): boolean {
   return (isBackdated(spot) || readingOfOtherDay(spot)) && !!spot.panel;
 }
 
+/** (T2116) A trip day's panel with no flow in it that the archive may have by now (`archiveDue`). */
+export const dayPanelDue = (spot: VisitSpot, now: number): boolean =>
+  spot.panelDay?.state === "day" && spot.panelDay.date === visitDay(spot) && !!spot.panel && !readingIsTheDays(spot) && archiveDue(spot.panelDay.unpublished?.at, now);
+
 /** Read the trip day's panel onto a spot that needs it (`needsDayPanel`); the same spot back when nothing is learned. */
 export async function fillDayPanel(spot: VisitSpot, ports: DayFlowPorts, now: number = clockNow()): Promise<VisitSpot> {
-  if (!needsDayPanel(spot)) return spot;
+  const due = dayPanelDue(spot, now);
+  if (!needsDayPanel(spot) && !due) return spot;
   const date = visitDay(spot);
-  const members = spot.panelDay?.state === "pending" ? spot.panelDay.members : panelOfAnswer(spot.panel!);
+  const members = spot.panelDay?.state === "pending" ? spot.panelDay.members
+    : (due && spot.panelDay?.state === "day" && spot.panelDay.unpublished?.members) || panelOfAnswer(spot.panel!);
   const got = await panelOnDay(members, date, ports);
-  if (got.state === "day") return { ...spot, panel: got.answer, panelDay: { state: "day", date }, updatedAt: now };
+  if (got.state === "day") return { ...spot, panel: got.answer, panelDay: { state: "day", date, ...(got.unpublished ? { unpublished: { at: now, members } } : {}) }, updatedAt: now };
+  if (due) return spot;
   // still not readable: a spot saved before Q161 is marked pending (its save-day panel is never shown for the trip)
   return spot.panelDay?.state === "pending" ? spot : { ...spot, panelDay: { state: "pending", date, members }, updatedAt: now };
 }
@@ -348,7 +368,7 @@ export interface LiveIndex { index(): Promise<Parameters<typeof answerFrom>[1] |
 /** A panel answered over the live index: only a real answer is frozen (a "no panel" is a fact about the app). */
 export function livePanel(members: Panel, idx: Parameters<typeof answerFrom>[1]): PanelAnswer | null {
   const got = answerFrom(members, idx, "discharge");
-  return got.answer.ok || got.rows.length ? stripRoutes(got) : null;
+  return got.answer.ok || got.rows.length ? frozen(members, got) : null;
 }
 
 /** A visit whose pending panel was read (T314): the panel, no longer pending. */

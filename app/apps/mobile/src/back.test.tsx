@@ -12,7 +12,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { configure, act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
@@ -68,6 +68,8 @@ const { Shell, LIGHT } = await import("@app/ui-native");
 const { systemBack: nativeBack } = await import("./systemBack.native");
 const { systemBack: webBack } = await import("./systemBack.web");
 
+// (T2125) the words said to a screen reader stay in a hidden region some seconds: they are not on the screen this file reads
+configure({ defaultIgnore: "script, style, [data-said]" });
 afterEach(() => { cleanup(); android.exits.length = 0; });
 beforeAll(() => {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });

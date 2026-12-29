@@ -18,14 +18,15 @@ import { useFonts } from "expo-font";
 // (T741, T910) the faces per platform: the phone's TTF, each from its own weight's folder (`fonts.native.ts`); the web's
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
+import { useBrowserLook } from "./browserLook";
 import "./highContrast";
 import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
-import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
+import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
+import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, type ThemePick, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
@@ -113,7 +114,9 @@ const VERSION_HEADERS = WEB
   ? (APP_ENV.env === "local" ? {} : versionHeaders(APP_VERSION, { platform: "web", ua: false }))
   : versionHeaders(APP_VERSION, { platform: platformLine(), ua: true });
 // (T265) one request per URL in the air: the update service's check and the feed loader's read of the same index share it
-const SHARED_FETCH = shareFetch((u, i) => fetch(u, i));
+// (T2129) on a phone "no kept copy" goes as a header too: its fetch drops the `cache` option
+const FRESH_FETCH: typeof fetch = WEB ? (u, i) => fetch(u, i) : freshFetch((u, i) => fetch(u, i));
+const SHARED_FETCH = shareFetch(FRESH_FETCH);
 const DATA_FETCH: typeof fetch = Object.keys(VERSION_HEADERS).length
   ? versionedFetch(SHARED_FETCH, VERSION_HEADERS) : SHARED_FETCH;
 const CHECK_FETCH = timedFetch(DATA_FETCH);
@@ -192,7 +195,7 @@ const FONT_WAIT_MS = 4000;
 export default function App() {
   const scheme = useColorScheme();
   const [theme, setTheme] = useState<ThemeName | null>(() => START?.theme ?? readTheme(themeStore));
-  const chooseTheme = useCallback((t: ThemeName) => { setTheme(t); keepTheme(themeStore, t); }, []);
+  const chooseTheme = useCallback((t: ThemePick) => { setTheme(t === "auto" ? null : t); keepTheme(themeStore, t); }, []);
 
   // The Layers sheet's choice (the Spots switch and the rest), kept beside the spots so a reload opens the maps as left
   const layerStore = useMemo(() => openLayerStore(), []);
@@ -217,14 +220,14 @@ export default function App() {
     onLate: () => feedMoved("gauges") }), []);   // (T1951) the saved copy stood in on a weak line; the feed's own is in now
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
   // T211: the live DFO salmon rules, the last capture kept on the device for offline
-  const salmonFeed = useMemo(() => httpSalmonFeed(ENDPOINTS.dfoFeed, openSalmonFeedStore(), timedFetch(fetch), { gate: feedGate }), []);
+  const salmonFeed = useMemo(() => httpSalmonFeed(ENDPOINTS.dfoFeed, openSalmonFeedStore(), timedFetch(FRESH_FETCH), { gate: feedGate }), []);
   // (T1671) DFO's not-yet-placed list came on a later try: the open page and the bell read it in place
   useEffect(() => salmonFeed.onMore?.(() => feedMoved("dfo")), [salmonFeed]);
   // T230: the provincial in-season changes and where each applies, the last capture kept for offline; the ids shown
-  const inSeason = useMemo(() => httpInSeason(ENDPOINTS.inSeason, openInSeasonStore(), timedFetch(fetch), { gate: feedGate }), []);
+  const inSeason = useMemo(() => httpInSeason(ENDPOINTS.inSeason, openInSeasonStore(), timedFetch(FRESH_FETCH), { gate: feedGate }), []);
   // T200: the stocked fish, read when a Facts page or the Facts map asks; the last capture kept for offline
-  const depthCharts = useMemo(() => httpDepthCharts(ENDPOINTS.charts, openDepthChartStore(), timedFetch(fetch), { gate: feedGate }), []);
-  const stocking = useMemo(() => httpStocking(ENDPOINTS.stocking, openStockingStore(), timedFetch(fetch), { gate: feedGate }), []);
+  const depthCharts = useMemo(() => httpDepthCharts(ENDPOINTS.charts, openDepthChartStore(), timedFetch(FRESH_FETCH), { gate: feedGate }), []);
+  const stocking = useMemo(() => httpStocking(ENDPOINTS.stocking, openStockingStore(), timedFetch(FRESH_FETCH), { gate: feedGate }), []);
   const inSeasonSeen = useMemo(() => openInSeasonSeenStore(), []);
   const inSeasonInbox = useMemo(() => openInSeasonInboxStore(), []);
   // T236: the first-run notice (not legal advice), once per device
@@ -360,7 +363,7 @@ export default function App() {
       ? { url: `${ENDPOINTS.release}${synopsis.url}`, sha256: synopsis.sha256, bytes: synopsis.bytes, append: synopsis.append ?? null,
           // (T285) this release's files may be gone (404): the live manifest names the same synopsis under the live release
           alternate: async () => {
-            const live = (await loadManifest(ENDPOINTS.manifest, undefined, timedFetch(fetch))).synopsis;
+            const live = (await loadManifest(ENDPOINTS.manifest, undefined, timedFetch(FRESH_FETCH))).synopsis;
             return live?.sha256 === synopsis.sha256 && live?.url ? `${ENDPOINTS.release}${live.url}` : null;
           } } : null);
   }, [synopsis]);
@@ -372,6 +375,7 @@ export default function App() {
   const splashLine = useMemo(() => splashLineFor(Math.random() * 1e6), []);
   const name: ThemeName = theme ?? (scheme === "dark" ? "dark" : "light");
   const palette = THEMES[name];
+  useBrowserLook(name === "dark", palette.page);
 
   // The faces are named in @app/ui-native/type.ts and loaded here, so that package stays
   // free of platform imports. Until they land, hold the splash rather than paint the whole
@@ -465,7 +469,7 @@ export default function App() {
                // (T253) its background tier's steps go to the Updates log (development and staging builds)
                prefetchLog={updateLog ? updateLog.append : null}
                layerStore={layerStore} likeStore={likeStore}
-               theme={name} themeName={name}
+               theme={name} themeName={name} themePicked={theme ?? "auto"}
                onTheme={chooseTheme} tiles={data.tiles}
                status={data.status} pairing={data.pairing}
                spots={spotsApp.spots} spotsReady={spotsApp.spotsReady}

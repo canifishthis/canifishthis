@@ -9,7 +9,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { percentileInBand, type Band } from "@app/core";
 import { captureSpot } from "./capture";
-import { needsDayFlow, needsDayPanel, panelOfAnswer, savedGauges, type HydatDaily, type HydatDay } from "./dayFlow";
+import { livePanel, needsDayFlow, needsDayPanel, panelOfAnswer, panelOnDay, savedGauges, type HydatDaily, type HydatDay } from "./dayFlow";
 import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
 import { DAY_PANEL_WORDS } from "./words";
 import { answerFrom, type PanelAnswer } from "../panel";
@@ -164,5 +164,29 @@ describe("a spot saved before Q161 for an earlier day (migration)", () => {
     // and answered again with the same readings it gives the same answer
     expect(answerFrom(panelOfAnswer(frozen), { stations: { "08MH001": { percentile: 0.3, discharge: 0.3, parameter: "discharge" },
       "08MH999": { percentile: 0.6, discharge: 0.6, parameter: "discharge" } } }).answer).toEqual(frozen.answer);
+  });
+
+  describe("(T2146) a visit keeps which gauge leads where its shares do not show it", () => {
+    const led: Panel = { ...PANEL, members: PANEL.members.map((m, i) => (i === 1 ? { ...m, areaKm2: 4000, lead: 1 } : m)) };
+    const at = (a: number | null, b: number | null) => ({ stations: {
+      "08MH001": a === null ? { percentile: null, parameter: "discharge" as const, ice: true as const } : { percentile: a, discharge: a, parameter: "discharge" as const },
+      "08MH999": b === null ? { percentile: null, parameter: "discharge" as const, ice: true as const } : { percentile: b, discharge: b, parameter: "discharge" as const } } });
+    const leads = (p: PanelAnswer) => panelOfAnswer(p).members.filter((m) => m.lead).map((m) => [m.station, m.lead]);
+    it.each([["every gauge in ice", null, null], ["the leading gauge in ice", 0.3, null], ["the other gauge in ice", null, 0.6], ["none in ice", 0.3, 0.6]] as const)("%s", (_, a, b) => {
+      const kept = livePanel(led, at(a, b))!;
+      expect(leads(kept)).toEqual([["08MH999", 1]]);
+      // the next visit, with both gauges reading, answers as the water's own page does
+      expect(answerFrom(panelOfAnswer(kept), at(0.3, 0.6)).answer).toEqual(answerFrom(led, at(0.3, 0.6)).answer);
+      // and a visit read through that one keeps it again
+      expect(leads(livePanel(panelOfAnswer(kept), at(null, null))!)).toEqual([["08MH999", 1]]);
+    });
+    it("a panel whose gauges may not lead keeps none, and a shown lead adds nothing to the record", () => {
+      expect(leads(livePanel(PANEL, at(null, null))!)).toEqual([]);
+      for (const p of [livePanel(PANEL, at(null, null))!, livePanel(led, at(0.3, 0.6))!]) expect(p.rows.some((r) => "lead" in r)).toBe(false);
+    });
+    it("a trip day with no flow at any gauge keeps it too", async () => {
+      const got = await panelOnDay(led, "2026-10-19", { source: source().src, hydat: hydat({ kind: "none" }), online: () => true });
+      expect(got.state === "day" && leads(got.answer)).toEqual([["08MH999", 1]]);
+    });
   });
 });

@@ -9,6 +9,14 @@ import { FEED_FORMATS } from "./feedFormats.generated";
 
 export const DEPTH_CHARTS_FORMAT = FEED_FORMATS.depthCharts;
 
+/** (T2125, ui-water-5v2) before this zoom the Depth map draws how many lakes have a chart, from it every lake's own mark */
+export const CHARTS_NEAR_Z = 10;
+/** the mark of a lake with depth lines, on the icons' 24 grid: two shores of a kidney of a lake (two round rings would be an eye). The map draws them, the key too */
+export const LAKE_RINGS: readonly (readonly (readonly [x: number, y: number])[])[] = [9.4, 4.6].map((r) => Array.from({ length: 41 }, (_, i) => {
+  const a = (i / 40) * 2 * Math.PI, at = r * (1 + 0.2 * Math.cos(2 * a - 0.9) + 0.13 * Math.cos(3 * a + 0.5));
+  return [12 + at * Math.cos(a), 12.2 + 0.82 * at * Math.sin(a)] as const;
+}));
+
 type LonLat = readonly [lon: number, lat: number];
 /** the sheet's four corners as it is read: top left, top right, bottom right, bottom left */
 export type SheetCorners = readonly [LonLat, LonLat, LonLat, LonLat];

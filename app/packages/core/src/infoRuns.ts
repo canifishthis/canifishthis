@@ -209,7 +209,8 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
   const month = pentadMonth(p);
   return {
     title: RW.title, fish,
-    key: SEASONS.filter((s) => used.has(s)).map((s) => ({ season: s, words: RW.season[s], token: SEASON_TOKEN[s] })),
+    // (T2144) the one colour of runs with no season's name tells nothing apart: no key
+    key: SEASONS.filter((s) => used.has(s) && !(s === "other" && used.size === 1)).map((s) => ({ season: s, words: RW.season[s], token: SEASON_TOKEN[s] })),
     monthLetters: RW.monthLetters,
     day: { pentad: p, words: pentadLabel(p), x: p / PENTADS, month, inMonth: (p - MONTH_PENTADS[month]!) / pentadsOfMonth(month) },
     caption: RW.caption, riverEntry: vm.riverEntry, countsNote: vm.countsNote, credit: vm.credit,

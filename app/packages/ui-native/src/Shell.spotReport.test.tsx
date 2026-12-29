@@ -43,6 +43,7 @@ describe("(T1926) Report a problem over a spot", () => {
     fireEvent.click(screen.getByTestId("menu-report"));
     await waitFor(() => screen.getByTestId("report-what"));
     await ended();
+    fireEvent.click(screen.getByText(/^Details sent with your report/));   // (T2144) folded under Send
     expect(screen.getByTestId("report-diag-where").textContent).toContain("Spot spot_ab12");
     fireEvent.keyUp(document, { key: "Escape" });
     await ended();

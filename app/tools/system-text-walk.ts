@@ -67,7 +67,7 @@ const MEASURE = `(() => {
   const cut = [], broken = [], clamps = [];
   // DESIGNED CLAMPS (header, exclusion 3): these Texts are cut to two lines with an ellipsis at every size on purpose (T214 / T875:
   // "a longer name is cut; its full words are the accessible label"; the inbox row's first lines, the notice opens on a tap).
-  // They are not skipped: the clamp must be that clamp (two lines at most), and every OTHER element is judged as any other.
+  // They are not skipped: the clamp must be that clamp (two lines at most; three for a step above 1x, T2125, whose room is kept), and every OTHER element is judged as any other.
   const DESIGNED = /water-map-(name|step-)|inbox-row/;
   // an id (a tile version, a release) breaks where it must; a hyphenated word may break at its hyphen
   const ID_LIKE = /^[0-9A-Za-z._@\\/-]{12,}$/, HYPHENATED = /^\\p{L}{3,}-\\p{L}{3,}$/u;
@@ -77,7 +77,8 @@ const MEASURE = `(() => {
     const clamp = s.webkitLineClamp !== 'none' && s.webkitLineClamp !== '';
     if (clamp && DESIGNED.test(tid)) {
       const lh = parseFloat(s.lineHeight) || 16, shown = Math.round(e.clientHeight / lh);
-      if (shown > 2) clamps.push(name(e) + ' shows ' + shown + ' lines (designed: 2)');
+      const most = /water-map-step-/.test(tid) && parseFloat(s.fontSize) > 15 ? 3 : 2;
+      if (shown > most) clamps.push(name(e) + ' shows ' + shown + ' lines (designed: ' + most + ')');
       continue;
     }
     // NOT COVERED (header, exclusion 2): the glossary's rows are cells of a virtual list; this static render gives each cell a height

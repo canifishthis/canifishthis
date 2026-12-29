@@ -31,6 +31,7 @@ import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
 import { ParkingBlock } from "./Parking";
 import { Block, Section } from "./parts";
+import { usePageName } from "../useSay";
 import { SpotDays } from "./SpotDays";
 import { PAGE_END, PageFrame } from "./PageFrame";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
@@ -102,6 +103,7 @@ export const actionsStack = (room: number, fontScale: number, words: readonly st
 export function SpotPage(p: SpotPageProps) {
   const { palette, vm } = p;
   const editing = p.edit !== null;
+  const heading = usePageName(vm.title);
   const [menu, setMenu] = useState(false);
   /** Share pressed with no share port: said, not silent */
   const [noShare, setNoShare] = useState(false);
@@ -130,8 +132,8 @@ export function SpotPage(p: SpotPageProps) {
     ...(p.onDelete ? [{ key: "delete", label: W.menu.delete, detail: W.menu.deleteDetail(vm.cards.length), danger: true,
                        onPress: () => setConfirm("delete") }] : []),
   ];
-  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
-                       borderColor: palette.line, borderRadius: palette.r.box, padding: 12 };
+  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1.5,
+                       borderColor: palette.ink, borderRadius: palette.r.box, padding: 12 };
   const actions: { word: string; icon: IconName; testID: string; a11y: string; press?: () => void; busy?: boolean }[] = [
     ...(p.onRules ? [{ word: W.rules, icon: "chart" as const, testID: "spot-rules", a11y: W.rulesLabel(p.waterName ?? null), press: p.onRules, busy: p.openingRules }] : []),
     { word: W.map, icon: "map", testID: "spot-map", a11y: W.mapLabel, press: p.onMap },
@@ -156,7 +158,7 @@ export function SpotPage(p: SpotPageProps) {
                           // (T1700) the question closes with its answer
                           onSaveInstead={shown === "discard" && p.onSave ? () => { setConfirm(null); p.onSave!(); } : undefined} />
                )}
-               overlay={<>{menu && <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} />}{p.overlay}</>}>
+               covered={menu} overlay={<>{menu && <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} />}{p.overlay}</>}>
       {p.edit ? (
         <View testID="spot-edit" style={{ gap: 22 }}>
           <CoachSpot k="spot:title">
@@ -182,7 +184,7 @@ export function SpotPage(p: SpotPageProps) {
       ) : (
         <>
           <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" testID="spot-title" style={{ ...TYPE.title, color: palette.ink }}>{vm.title}</Text>
+            <Text ref={heading} accessibilityRole="header" testID="spot-title" style={{ ...TYPE.title, color: palette.ink }}>{vm.title}</Text>
             <Text testID="spot-subtitle" style={{ ...TYPE.small, color: palette.sub }}>{vm.subtitle}</Text>
             {todayRoom.current && (
               <View testID="spot-today-room" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: 4 }}>

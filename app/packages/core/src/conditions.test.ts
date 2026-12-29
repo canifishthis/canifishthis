@@ -48,8 +48,8 @@ describe("the horizons", () => {
   it("names ten days ahead in full (owner 2026-10-20)", () => {
     expect(HORIZON_LABELS[10]).toEqual({ chip: "+10d", heading: "FORECAST · 10 DAYS AHEAD",
                                          accessible: "Forecast 10 days ahead" });
-    expect(horizonChipLabel(10, true)).toBe("Forecast 10 days ahead, showing");
-    expect(horizonChipLabel(10, false)).toBe("Forecast 10 days ahead");
+    expect(horizonChipLabel(10, true, new Date(2026, 11, 28, 9))).toBe("Thursday, January 7, forecast 10 days ahead, showing");
+    expect(horizonChipLabel(4, false, new Date(2026, 11, 28, 9))).toBe("Friday, January 1, forecast 4 days ahead");
   });
 
   it("names now and each forecast day in full", () => {
@@ -64,8 +64,8 @@ describe("the horizons", () => {
   });
 
   it("says which chip is the one showing", () => {
-    expect(horizonChipLabel(3, true)).toBe("Forecast 3 days ahead, showing");
-    expect(horizonChipLabel(0, false)).toBe("Conditions now");
+    expect(horizonChipLabel(3, true, new Date(2026, 5, 1, 9))).toBe("Thursday, June 4, forecast 3 days ahead, showing");
+    expect(horizonChipLabel(0, false, new Date(2026, 5, 1, 9))).toBe("Conditions now");
   });
 });
 

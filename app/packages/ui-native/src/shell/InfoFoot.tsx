@@ -7,7 +7,7 @@
  * `MapKeyChip` in the floating line opens (`InfoKey.tsx`), as on the Rules tab. What stays here is the controls: the picker, the species
  * chips and the date slider (Runs), and the fault line.
  */
-import { depthWaitAria, INFO_PICKER, infoSegments, LAYER_WORDS, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
+import { depthWaitAria, INFO_PICKER, infoSegments, LAYER_WORDS, RUN_WORDS, slotsFor, STOCKING_WORDS, type InfoSegment } from "@app/core";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
@@ -21,6 +21,7 @@ import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { SPACE, MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FOOT_ROW_GAP, FootLine, KeyOver } from "./FootLine";
+import { hitProps, MIN_HIT } from "../regs/hit";
 import { FOOT_TAB_H, FootTabs } from "./FootTabs";
 import { useSidePanel } from "../sidePanel";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
@@ -119,8 +120,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const keyCard = key.open || keyStands ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
-                                                                     : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} />
-                                                                     : <RunsKeyGroups theme={theme} palette={palette} today={col.runs.pentad === col.runs.today} />}
+                                                                     : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} all={col.stockedAll} />
+                                                                     : <RunsKeyGroups theme={theme} palette={palette} today={col.runs.pentad === col.runs.today} areas={col.fieldOn} />}
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
                                                  <LandKeyGroup palette={palette} theme={theme} />
@@ -134,12 +135,24 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
       <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
     </View>
   ) : null;
+  // (T2144) an empty Stocked map says so, with the way to the nearest lake
+  const noneLine = !fault && picked === "stocked" && col.noStocked ? (
+    <View testID="info-stocked-none" style={{ backgroundColor: palette.card, paddingLeft: MAP_EDGE, paddingTop: SPACE.s1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3,
+                                              ...(phone ? { borderTopWidth: 1, borderTopColor: palette.line } : { alignSelf: "flex-start", marginLeft: MAP_EDGE, marginBottom: FOOT_ROW_GAP, borderWidth: 1, borderColor: palette.line2, ...palette.lift }) }}>
+      <Text style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{STOCKING_WORDS.mapNone}</Text>
+      <Pressable testID="info-stocked-nearest" accessibilityRole="button" accessibilityLabel={STOCKING_WORDS.mapNearest} onPress={col.showNearest} {...hitProps({ w: 120, h: MIN_HIT })}
+                 style={{ minHeight: MIN_HIT, justifyContent: "center", paddingRight: MAP_EDGE }}>
+        <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.accent }}>{STOCKING_WORDS.mapNearest}</Text>
+      </Pressable>
+    </View>
+  ) : null;
   // (T1534 A) the Runs card and a fault line stand over the docked bar, and the open key over them: the bar never moves on a switch to
   // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
   return (
     <>
       <KeyOver card={keyCard} fault={faultLine} onLow={setLow} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
         {faultLine}
+        {noneLine}
         {/* (T1607 item 5, owner 2026-12-16 "same with white bar on other tabs like facts on webapp desktop") a desktop's runs panel is a card
             on the map (`RunsLegend` card), not a band across the window: no white ground behind it, in the map's edge */}
         <View testID="info-foot-body" style={phone ? { backgroundColor: picked === "runs" && !held ? palette.card : undefined }

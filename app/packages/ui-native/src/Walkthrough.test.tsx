@@ -183,11 +183,14 @@ describe("the guided walkthrough (T293, T984)", { timeout: 30_000 }, () => {
     }
   });
 
-  it("is a non-modal dialog whose step is said as it comes up", () => {
-    render(<Harness store={memory()} reg={useRegistry()} out={{}} />);
+  it("is a dialog whose step is said as it comes up; it has the keyboard, and the app beside it is out of reach until it ends", () => {
+    render(<><button data-testid="beside">b</button><Harness store={memory()} reg={useRegistry()} out={{}} /></>);
+    expect([document.activeElement?.id, screen.getByTestId("beside").hasAttribute("inert")]).toEqual(["guide-title", true]);
     const card = screen.getByTestId("guide-step-search");
-    expect([card.getAttribute("role"), card.getAttribute("aria-modal")]).toEqual(["dialog", "false"]);
+    expect([card.getAttribute("role"), card.getAttribute("aria-modal")]).toEqual(["dialog", "true"]);
     expect(screen.getByText(GUIDE_STEPS[0]!.title).closest("[aria-live='polite']")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("guide-skip"));
+    expect(screen.getByTestId("beside").hasAttribute("inert")).toBe(false);
   });
 
   it("stays down once seen, and with no store; re-opens on request at the first step", () => {

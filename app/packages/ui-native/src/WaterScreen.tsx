@@ -258,13 +258,14 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
 
   // EVERY STATE IS DRAWN IN THE WATER FRAME (T44): the header (back, the view strip) and the name row sit where they sit
   // on the Conditions and Map views; this view draws only its content.
-  const frame = (title: React.ReactNode, body: React.ReactNode) => (
-    <WaterFrame palette={palette} face="regulations" onBack={onBack} backLabel={WATER_BACK} title={title}>{body}</WaterFrame>
+  const frame = (name: string | null, body: React.ReactNode, ownTitle = false) => (
+    <WaterFrame palette={palette} face="regulations" onBack={onBack} backLabel={WATER_BACK} name={name}
+                title={ownTitle ? null : <WaterTitle name={name} palette={palette} />}>{body}</WaterFrame>
   );
 
   // an unnamed reach has no water sheet: its name is the store's, on the page
   if (item !== null && (sheet.state === "loading" || sheetWait.pending)) {
-    return frame(<WaterTitle name={null} palette={palette} />, (
+    return frame(null, (
       <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading} shown={sheetWait.shown}
                     style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <RegsWaiting palette={palette} />
@@ -272,7 +273,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     ));
   }
   if (item !== null && (sheet.state === "failed" || !sheet.value)) {
-    return frame(<WaterTitle name={null} palette={palette} />, (
+    return frame(null, (
       <WaterInset style={{ paddingTop: SPACE.s4 }}>
         {/* (T254) a dead line: ask again (and by itself when the device comes back online) */}
         {sheet.state === "failed"
@@ -289,7 +290,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     const { page, salmonStrip, tabs, licence, sources, trout } = shown;
     return (
       <>
-      {frame(null, (
+      {frame(page.header.name, (
       <RegsScreen page={page} palette={palette} images={fishImages} onDate={() => setDayOpen(true)} layout={layout} sun={sun} daylight={daylight} sources={sources} troutSources={trout}
                   start={start} onStarted={onStarted} scrollKey={regsScrollKey(item, part, section)}
                   // (T1049 cold start) the salmon card above the sections still on its way: a start link waits for it to land
@@ -334,7 +335,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   methods={tabs.methods ? (a) => <MethodsTab vm={tabs.methods!} palette={palette} actions={a} boats={page.boats} /> : undefined}
                   licence={licence ? (a) => <LicenceTab vm={licence} who={page.who} palette={palette} actions={a} onWho={setWho} />
                     : undefined} />
-      ))}
+      ), true)}
       {daySheet}
       </>
     );
@@ -362,7 +363,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // the day sheet in the SAME place as beside the page above, so a reload's loading frame keeps it (it does not remount)
   return (
     <>
-    {frame(<WaterTitle name={s?.name ?? null} palette={palette} />, (
+    {frame(s?.name ?? null, (
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         {swipe ? <ViewSwipe swipe={swipe} testId="view-swipe-body">{page}</ViewSwipe> : page}
       </ScrollView>

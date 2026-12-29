@@ -1,12 +1,12 @@
 # T1690 — In-season notices: wrong dates, missed news and needless wake-ups
 
-Status: IN PROGRESS — the pull request below; then a feeds worker deploy
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1690 | In-season notices: wrong dates, missed news and needless wake-ups | IN PROGRESS | — | the pull request, then the owner's feeds worker deploy |
+| T1690 | In-season notices: wrong dates, missed news and needless wake-ups | IN PROGRESS — merged, in v1.1.0-rc.2 | 2b107d312 | 1.1.0 in production, with its feeds worker |
 
-Release: next release
+Release: this release
 Affects: both apps, data
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to each on the All findings page, 2026-12-22, with no note.

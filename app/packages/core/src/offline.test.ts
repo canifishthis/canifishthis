@@ -57,8 +57,8 @@ describe("the rule book (owner 2026-10-29: part of a phone's first download)", (
 
 describe("(T1154, T1411) the satellite kept by area", () => {
   it("none held (the web, always): no heading, no rows, storage unchanged", () => {
-    expect([offlineVM(PHONE).imagery, offlineVM({ ...PHONE, imagery: [] }).imagery, offlineVM({ ...PHONE, imagery: null }).imagery,
-            offlineVM({ ...PHONE, imagery: [] }).total!.value]).toEqual([null, null, null, "500.8 MB"]);
+    expect([offlineVM(PHONE).imagery, offlineVM({ ...PHONE, imagery: [] }).imagery!.rows, offlineVM({ ...PHONE, imagery: null }).imagery,
+            offlineVM({ ...PHONE, imagery: [] }).total!.value]).toEqual([null, [], null, "500.8 MB"]);
   });
 
   it("each area's row whole: state, note and share; its size; its one action; every byte held counts in storage", () => {

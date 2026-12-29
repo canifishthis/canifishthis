@@ -605,6 +605,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       const w = await wakePhones(env, (u, i) => fetch(u, i), new Date(), why || null, rel, logErr);
       push = w.push;
       pushStatusLost = w.statusLost;
+      await tell("push", env, new Date(), w.events);
     }
   }
   return { job, ok: error === null && !pushStatusLost, error, wallMs, meter: m, sources: health.sources, failingParts: Object.keys(health.parts).length, summary, notify, push, stepErrors, log: logs.slice(-40) };
@@ -709,8 +710,8 @@ const authed = (req: Request, env: Env) => bearerOk(req, env.RUN_TOKEN);
  * an outbox that cannot be read or written is LOGGED with the job's name (console.error: the worker's logs, `wrangler
  * tail`), never swallowed: it used to be a bare catch "logged below" with nothing below logging it.
  */
-async function tell(job: string, env: Env, now: Date, events: FeedEvent[]): Promise<{ failed: number; error?: string }> {
-  if (!events.length) return { failed: 0 };
+async function tell(job: string, env: Env, now: Date, events: FeedEvent[], open = false): Promise<{ failed: number; error?: string }> {
+  if (!events.length && !open) return { failed: 0 };
   try {
     const r = await deliver(events, { store: r2Store(env.BUCKET, STATUS_PREFIX), config: notifyConfig(env), fetch, now,
                                       log: (s) => console.log(JSON.stringify({ job, notify: s })) });
@@ -766,12 +767,12 @@ async function purge(env: Env, now = new Date()) {
   // report-retention.json and a failure is told, like the report purge's (the 90-day promise must not lapse unseen)
   const testReports = await purgeTestReports(env.BUCKET, now);
   const crashes = await purgeCrashes(env.BUCKET, now);
-  // (T559) the per-address counters, once their day is over (privacy page: "for a day's counting")
-  const limits = await purgeLimits(env.BUCKET, now);
   // (T1116) push tokens not registered again for PUSH_TOKEN_MAX_AGE_DAYS (privacy page)
   const pushTokens = await purgePushTokens(env.BUCKET, now);
   // (T1386) map-start markers older than 3 months and install ids not seen for 400 days (privacy page)
   const mapGuard = await purgeMapGuard(env.BUCKET, now);
+  // (T559) the per-address counters, once their day is over (privacy page: "for a day's counting"); (T2128) last: they are the many
+  const limits = await purgeLimits(env.BUCKET, now);
   const out = { ...r, ok: r.ok && limits.ok && crashes.ok && testReports.ok && pushTokens.ok && mapGuard.ok, limits, crashes, testReports, pushTokens, mapGuard };
   try {
     await env.BUCKET.put(RETENTION_STATUS_KEY, JSON.stringify(out), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
@@ -800,6 +801,9 @@ async function purge(env: Env, now = new Date()) {
 /** (T1386) the hourly Mapbox usage check: the month's distinct phone installs counted, a mark reached told once */
 async function mapGuard(env: Env, now = new Date()) {
   const r = await checkMapGuard(env.BUCKET, now, (events) => tell("mapguard", env, now, events));
+  // (T2128) every hour the outbox is opened, also with nothing new: from November to May the other jobs run before the daily email's hour, so
+  // with the gauge job dead its own "stale" waited there for good
+  await tell("mapguard", env, now, [], true);
   console.log(JSON.stringify({ job: "mapguard", ...r }));
   if (!r.ok) console.error(JSON.stringify({ job: "mapguard", error: r.error }));
   return r;
@@ -907,6 +911,7 @@ async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolea
   if (r.wake) {
     const w = await wakePhones(env, (u, i) => fetch(u, i), now, "stocking", null, logErr);
     push = w.push;
+    await tell("push", env, now, w.events);
   }
   const out = { ...r.status, ok: r.status.ok && !statusLost, events: r.events.map((e) => e.key), told, push, ...(errors.length ? { errors } : {}) };
   (out.ok ? console.log : console.error)(JSON.stringify({ job: "stocking", ...out }));

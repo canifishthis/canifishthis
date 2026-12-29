@@ -30,7 +30,7 @@ import { dataTooNew, labelled, menuVM, syncRowWords, WORDS, type DataInput, type
 import { SyncButton, TOP_BAR } from "../TopBar";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { GUTTER, MORE_WIDE, SPACE, type Palette, type ThemeName } from "../theme";
+import { GUTTER, MORE_WIDE, SPACE, type Palette, type ThemePick } from "../theme";
 import { FreshDot, FreshBadge } from "./Fresh";
 import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
@@ -54,8 +54,8 @@ export interface MoreScreenProps {
   /** the app's ONE contact value (config), or null */
   contact: string | null;
   /** the palette in use and how to change it (App's theme state) */
-  theme: ThemeName;
-  onTheme: (t: ThemeName) => void;
+  theme: ThemePick;
+  onTheme: (t: ThemePick) => void;
   /** open a page over the tab */
   onPick: (page: MenuPageKey) => void;
   /** (T300) the SYNC BUTTON of the map's top bar — its state (`syncVM`) and its tap — beside the sources; absent: none */
@@ -242,8 +242,9 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
             return (
               <View key={r.k} testID={`data-row-${r.k}`} accessible role="group" accessibilityLabel={r.label}
                     style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: ruled ? 34 : 32,
-                             ...(grown ? { flexWrap: "wrap" as const } : null),
-                             borderTopWidth: ruled && i ? 1 : 0, borderTopColor: palette.line }}>
+                             // (T2125) large text: the date right under its own name, and a line between the rows
+                             ...(grown ? { flexWrap: "wrap" as const, rowGap: 0, paddingVertical: SPACE.s2 } : null),
+                             borderTopWidth: (ruled || grown) && i ? 1 : 0, borderTopColor: palette.line }}>
                 <FreshDot palette={palette} kind={r.badge.kind} />
                 {/* (T1201) reading text, not a fixed-size label: at a large text size the name and its status WRAP, never cut */}
                 <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink, flexShrink: 1 }}>
@@ -251,7 +252,7 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
                 </Text>
                 <Text testID={`data-shown-${r.k}`}
                       style={{ ...(stale ? TYPE.metaBold : TYPE.meta), color: stale ? palette.ink : palette.sub,
-                               ...(grown ? { width: "100%" } : { flex: 1 }), textAlign: "right" }}>
+                               ...(grown ? { width: "100%" } : { flex: 1, textAlign: "right" }) }}>
                   {r.shown}
                 </Text>
               </View>
@@ -322,7 +323,7 @@ function Pages({ vm, palette, onPick, onSettings }: { vm: MoreVM; palette: Palet
  * page, and one action has one surface here (T60).
  */
 function ContactBlock({ vm, palette }: { vm: MoreVM["contact"]; palette: Palette }) {
-  const c = vm.vm;
+  const c = vm.vm, grown = useCappedScale() > LABEL_SCALE;   // (T2125) large text: the address under its label, the whole width for it
   return (
     <>
       <Kicker palette={palette}>{vm.title}</Kicker>
@@ -334,9 +335,9 @@ function ContactBlock({ vm, palette }: { vm: MoreVM["contact"]; palette: Palette
             : (
               <Pressable {...hitProps({ w: 120, h: 32 })} onPress={linkTo(c.url)} accessibilityRole="link"
                          accessibilityLabel={labelled(c.label, c.value)}
-                         style={{ flexDirection: "row", alignItems: "baseline", gap: SPACE.s2, minHeight: 32 }}>
+                         style={{ ...(grown ? { gap: 0 } : { flexDirection: "row", alignItems: "baseline", gap: SPACE.s2 }), minHeight: 32 }}>
                 <Text style={{ ...TYPE.section, color: palette.sub }}>{c.label}</Text>
-                <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{c.value}</Text>
+                <Text testID="contact-value" style={{ ...TYPE.bodyStrong, color: palette.accent, flexShrink: 1 }}>{c.value}</Text>
               </Pressable>
             )}
         </View>

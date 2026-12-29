@@ -145,17 +145,19 @@ export function useMethodColour(i: { source: WaterSource; paired: boolean; statu
 /**
  * (T759) THE ISSUE STRIPE's feed: the sections of every water the salmon feed carries a shown issue for
  * (`salmonIssueItems`: the rows behind the river page's banner), from the salmon facts the map already holds, so no
- * file is read for it. Handed to the map whatever the toggle says (the toggle is a mode change and nothing else); the
+ * file is read for it. (T2125, look-first-visit) Where those waters' sections come over the line (the web) they are
+ * asked for once Salmon is pressed: they are in the core file, which a first visit does not need. Handed to the map whatever the toggle says (the toggle is a mode change and nothing else); the
  * map's style draws the stripe in the Salmon view alone (`paint.ts` `issuePaint`). Null: no issue water, or no facts.
  */
 export interface IssueFeedVM { readonly sections: ReadonlySet<number> }
-export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | null; mapTab: boolean }): IssueFeedVM | null {
+export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | null; mapTab: boolean;
+                                    /** (T2125) false: the waters are not asked for (the web, until Salmon is pressed) */ wanted?: boolean }): IssueFeedVM | null {
   const items = useMemo(() => (i.facts ? [...salmonIssueItems(i.facts.payload)] : []), [i.facts]);
   const key = `issuesections:${sourceKey(i.source)}:${items.join(",")}`;
   const read = useAsync(async () => {
     const waters = await Promise.all(items.map((it) => i.source.water(it as never)));
     return new Set(waters.flatMap((w) => (w ? w.sections.map((s) => Number(s)) : [])));
-  }, key, i.mapTab && items.length > 0);
+  }, key, i.mapTab && i.wanted !== false && items.length > 0);
   const sections = read.state === "ready" ? read.value : null;
   return useMemo(() => (i.mapTab && sections && sections.size ? { sections } : null), [i.mapTab, sections]);
 }

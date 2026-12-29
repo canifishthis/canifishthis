@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * T396 — the regulations key in two rows in both fishery modes, so the bottom bar stands the same height in Trout & more
- * and in Salmon, and Trout & more fits those two rows at a 390 dp phone (owner 2026-11-05: it wrapped to three).
+ * T396, T2125 — the regulations key in three rows (two before T2125's longer words) in both fishery modes, so the bottom bar stands the same height in Trout & more
+ * and in Salmon, and Trout & more fits those rows at a 390 dp phone (owner 2026-11-05: it wrapped to three).
  *
  * Here in tools/ (not beside MapLegend) because it reads the font file, which packages/ui-native may not (node:fs).
  * jsdom lays nothing out, so the fit is checked against the font itself: every row's width is its entries' swatches,
@@ -80,12 +80,12 @@ const rowWidths = () => screen.getAllByTestId("legend-row").map((row) => {
 /** a 390 dp phone, less the strip's side padding */
 const ROOM = 390 - 2 * LEGEND_ROWS.padX;
 
-describe("(T396) the regulations key: two rows in both modes, Trout & more fitting a 390 dp phone", () => {
-  it("Trout & more and Salmon each lay their key in exactly two rows, with every entry kept", () => {
+describe("(T396) the regulations key: three rows in both modes, Trout & more fitting a 390 dp phone", () => {
+  it("Trout & more and Salmon each lay their key in exactly three rows, with every entry kept", () => {
     for (const mode of ["standard", "salmon"] as const) {
       render(h(MapLegend, { col: col(mode), conditions: false, palette: LIGHT, theme: "light", mapDay: null }));
       openKey();
-      expect(screen.getAllByTestId("legend-row").length, mode).toBe(2);
+      expect(screen.getAllByTestId("legend-row").length, mode).toBe(3);
       expect(screen.getAllByTestId("legend-entry").length, mode).toBe(7);
       cleanup();
     }

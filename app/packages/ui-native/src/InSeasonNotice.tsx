@@ -23,8 +23,10 @@ import { errorTone } from "@app/core";
 import type { DownloadsVM } from "@app/core/corridor-download";
 import { toneColour } from "./tone";
 
-export function InSeasonNotice({ open, inbox = null, downloads = null, palette, onClose, sync = null, release = null, app = null, dfo = null, standing = [] }: {
+export function InSeasonNotice({ open, inbox = null, downloads = null, palette, onClose, sync = null, release = null, app = null, dfo = null, standing = [], onAlerts }: {
   open: boolean; palette: Palette; onClose: () => void;
+  /** (T2144) "Alert settings": the bell closes and More's Notifications opens; absent: none here (the web) */
+  onAlerts?: () => void;
   /** (T700) the in-season inbox (`@app/ui` `useInSeasonInbox`); null: no section */
   inbox?: InboxProps | null;
   /** (T1549) the satellite downloads going or just ended (`useCorridorDownloads`); none: no section */
@@ -174,6 +176,7 @@ export function InSeasonNotice({ open, inbox = null, downloads = null, palette, 
         )}
         {/* (T2122) with nothing to read, "Done" in the title row is the one way out */}
         {!empty && <Button palette={palette} label={INSEASON_WORDS.noticeClose} onPress={onClose} />}
+        {onAlerts && <Button palette={palette} kind="ghost" label={UPDATE_WORDS.bell.alerts} testID="notice-alerts" onPress={onAlerts} />}
       </View>
     </Sheet>
   );

@@ -141,6 +141,9 @@ export function KeyOver({ card, children, fault, besideWidth, onLow }: {
   // so what is decided does not change with the key
   const [bodyH, setBodyH] = useState(0);
   const low = desktop && w > 0 && !beside && keyHasNoRoomOver(room.overBar, bodyH);
+  // (T2125, the owner's pick look-key A, "Maybe only when it needs to?") a phone's open key that would show less than that takes the place of the
+  // days (or the runs), as it does beside the map; they come back when it closes. Their height is kept from before, so nothing goes back and forth
+  const folds = !desktop && !!card && keyHasNoRoomOver(room.overBar, bodyH - creditsRowHeight());
   const lowSaid = useRef(onLow);
   lowSaid.current = onLow;
   useEffect(() => { lowSaid.current?.(low); }, [low]);
@@ -172,7 +175,7 @@ export function KeyOver({ card, children, fault, besideWidth, onLow }: {
           {card}
         </View>
       )}
-      {children ? <View pointerEvents="box-none" onLayout={(e) => { const b = Math.round(e.nativeEvent.layout.height); setBodyH(b); room.onBody?.(b); }}>{children}</View> : null}
+      {folds ? fault : children ? <View pointerEvents="box-none" onLayout={(e) => { const b = Math.round(e.nativeEvent.layout.height); setBodyH(b); room.onBody?.(b); }}>{children}</View> : null}
     </View>
   );
 }

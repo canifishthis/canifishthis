@@ -500,12 +500,12 @@ describe("(T892, owner 2026-11-19 \"The table should say if it came from tributa
     expect(screen.getByText("Whitefish").closest("[role=button]")!.querySelector("[data-testid=row-from]")).toBeNull();
   });
 
-  it("the trout fold: every row from the same water's rule — the line under 'Trout and char', in its spoken name once", () => {
+  it("the trout fold: every row from the same water's rule — the line under the fold's name, in its spoken name once", () => {
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={{ ...keepOf(vedder1010), troutFrom: LINE }} palette={LIGHT} actions={actions} glance={{ salmon }} />);
     const fold = within(screen.getByTestId("glance:trout"));
     expect(fold.getByTestId("row-from").textContent).toBe(LINE);
     const name = fold.getByRole("button").getAttribute("aria-label")!;
-    expect([name.startsWith(`Trout and char ${LINE} `), count(name, LINE)]).toEqual([true, 1]);
+    expect([name.startsWith(`Trout, char and steelhead ${LINE} `), count(name, LINE)]).toEqual([true, 1]);
     // the table under it gets no app words (T810): its rows say nothing of it
     fireEvent.click(fold.getByRole("button"));
     expect(within(screen.getByTestId("keep-trout")).queryByText(LINE)).toBeNull();

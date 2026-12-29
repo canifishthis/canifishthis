@@ -10,14 +10,14 @@ const base: MapModeInput = {
 const at = (over: Partial<MapModeInput>) => mapModes({ ...base, ...over });
 
 /** the Game fish colours: what a water's own map is drawn in, on every tab (T1745) */
-const GAME_FISH = { stream: "profile", lake: "profile", lake_flowing: "profile", wetland_flowing: "profile", gauges: "standing", basin: "plain" };
+const GAME_FISH = { stream: "profile", lake: "profile", under_lake: "plain", lake_flowing: "profile", wetland_flowing: "profile", gauges: "standing", basin: "plain" };
 
 describe("mapModes (P12): the Shell's colouring decision, pure", () => {
   it("the Map tab with the day's status in: every water wears it, through the profile mode (colour-latency AP)", () => {
     expect(at({})).toEqual({
       onConditions: false, quantity: "flow", standingParam: "discharge", standingHorizon: 3, fieldOn: false,
       horizonsShown: false, asksVisible: false,
-      modes: { stream: "profile", lake: "profile", lake_flowing: "profile", wetland_flowing: "profile",
+      modes: { stream: "profile", lake: "profile", under_lake: "plain", lake_flowing: "profile", wetland_flowing: "profile",
                gauges: "standing", basin: "plain" },
       waterModes: GAME_FISH,
       activeGroups: { depth: false, admin: true },
@@ -38,7 +38,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
   });
 
   it("(T1745) a water's own map is in the Game fish colours whatever the browse map shows: Salmon and the other tabs are the browse map's", () => {
-    expect(at({ salmon: true }).modes).toEqual({ ...GAME_FISH, stream: "salmon", lake: "salmon", lake_flowing: "salmon", wetland_flowing: "salmon" });
+    expect(at({ salmon: true }).modes).toEqual({ ...GAME_FISH, stream: "salmon", lake: "salmon", under_lake: "plain", lake_flowing: "salmon", wetland_flowing: "salmon" });
     expect(at({ salmon: true }).waterModes).toEqual(GAME_FISH);
     expect(at({ tab: "conditions" }).waterModes).toEqual(GAME_FISH);
     expect(at({ tab: "runs", runs: true, infoDepth: true }).waterModes).toEqual(GAME_FISH);
@@ -76,7 +76,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
 
   it("the Map tab before the index is in: plain, never 'base'", () => {
     expect(at({ statusOk: false }).modes).toEqual({
-      stream: "plain", lake: "plain", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing",
+      stream: "plain", lake: "plain", under_lake: "plain", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing",
       basin: "plain" });
   });
 
@@ -95,15 +95,15 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     };
     expect([look("regulations"), look("stocked"), look("stocked", { statusOk: false }), look("stocked", { paired: false })]).toEqual([
       "profile profile profile profile",
-      "plain stocked plain plain",
-      "plain stocked plain plain",
+      "quiet stocked quiet quiet",
+      "quiet stocked quiet quiet",
       "plain plain plain plain",
     ]);
   });
 
   it("MUTATION PIN: no rule lets a stream keep the day's status while the lakes show a measure", () => {
     const m = at({ water: "stocked" }).modes;
-    expect([m.stream, m.lake_flowing, m.wetland_flowing]).toEqual(["plain", "plain", "plain"]);
+    expect([m.stream, m.lake_flowing, m.wetland_flowing]).toEqual(["quiet", "quiet", "quiet"]);
   });
 
   it("the water colouring is the Map tab's: Conditions answers its own question for every water", () => {
@@ -118,7 +118,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect(at({ tab: "conditions", zoomedOut: true })).toEqual({
       onConditions: true, quantity: "flow", standingParam: "discharge", standingHorizon: 3, fieldOn: true,
       horizonsShown: true, asksVisible: true,
-      modes: { stream: "standing", lake: "standing", lake_flowing: "standing", wetland_flowing: "standing",
+      modes: { stream: "standing", lake: "standing", under_lake: "plain", lake_flowing: "standing", wetland_flowing: "standing",
                gauges: "standing", basin: "standing" },
       waterModes: GAME_FISH,
       activeGroups: { depth: false, admin: true },
@@ -126,11 +126,11 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     });
   });
 
-  it("(T1189 lane ii, T1288) Info with the Depth segment: lakes wear the survey tint, every other water plain, no runs, no field, depth lines on; Stocked is no Info segment", () => {
+  it("(T1189 lane ii, T1288) Info with the Depth segment: lakes wear the survey tint, every other water grey (T2144), no runs, no field, depth lines on; Stocked is no Info segment", () => {
     const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, ...over });
     const depth = m({ infoDepth: true });
     expect([depth.modes, depth.fieldOn, depth.activeGroups]).toEqual([
-      { stream: "plain", lake: "surveyed", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" }, false,
+      { stream: "quiet", under_lake: "quiet", lake: "surveyed", lake_flowing: "quiet", wetland_flowing: "quiet", gauges: "standing", basin: "plain" }, false,
       { depth: true, admin: true }]);
     // Runs and a kept Stocked stay on the runs; off a proven pair nothing is tinted
     expect([m({}).modes.stream, m({ water: "stocked" }).modes.lake, m({ infoDepth: true, paired: false }).modes.lake])
@@ -142,14 +142,14 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect([m({}).fieldOn, m({}).modes.basin]).toEqual([true, "runs"]);
   });
 
-  it("(T200) Info with the Stocked segment: lakes wear how long ago they were stocked, the rest plain, no runs and no depth lines; no other tab carries it", () => {
+  it("(T200) Info with the Stocked segment: lakes wear how long ago they were stocked, the rest grey (T2144), no runs and no depth lines; no other tab carries it", () => {
     const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, infoStocked: true, ...over });
     expect([m({}).modes, m({}).fieldOn, m({}).activeGroups.depth]).toEqual([
-      { stream: "plain", lake: "stocked", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" }, false, false]);
+      { stream: "quiet", under_lake: "quiet", lake: "stocked", lake_flowing: "quiet", wetland_flowing: "quiet", gauges: "standing", basin: "plain" }, false, false]);
     expect([m({ paired: false }).modes.lake, m({ tab: "map" }).modes.lake, m({ tab: "conditions" }).modes.lake, m({ infoStocked: false }).modes.lake])
       .toEqual(["plain", at({ tab: "map" }).modes.lake, at({ tab: "conditions" }).modes.lake, "runs"]);
     // far out the map draws numbers and its key has no colours: no lake wears one, and the runs keep theirs
-    expect([m({ stockedFar: true }).modes.lake, m({ stockedFar: true }).modes.stream, m({ stockedFar: true, infoStocked: false }).modes.lake]).toEqual(["plain", "plain", "runs"]);
+    expect([m({ stockedFar: true }).modes.lake, m({ stockedFar: true }).modes.stream, m({ stockedFar: true, infoStocked: false }).modes.lake]).toEqual(["quiet", "quiet", "runs"]);
   });
 
   it("(T1288, owner: \"Depth will only be on the info map\") the Info Depth pick tints NOTHING on the Rules or Conditions map, and its lines do not draw there", () => {
@@ -171,10 +171,15 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       .toEqual([off, off, off, off]);
   });
 
+  it("(T2125) Runs still on their way: the waters wait in grey; on Depth in the grey that stays (T2144), and once they are read or lost, plain as before", () => {
+    const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: false, runsWaiting: true, ...over }).modes;
+    expect([m({}).stream, m({}).lake, m({ infoDepth: true }).stream, m({ runsWaiting: false }).stream, m({ runs: true }).stream, at({ tab: "map", runsWaiting: true }).modes.stream])
+      .toEqual(["waiting", "waiting", "quiet", "plain", "runs", at({ tab: "map" }).modes.stream]);
+  });
   it("(T261) Runs: every water by the runs, whatever the Map tab's colouring; the watershed groups zoomed out", () => {
     const out = at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, water: "stocked" });
     expect([out.modes, out.fieldOn, out.horizonsShown, out.asksVisible]).toEqual([
-      { stream: "runs", lake: "runs", lake_flowing: "runs", wetland_flowing: "runs", gauges: "standing", basin: "runs" },
+      { stream: "runs", lake: "runs", under_lake: "plain", lake_flowing: "runs", wetland_flowing: "runs", gauges: "standing", basin: "runs" },
       true, false, false]);
     expect(at({ tab: "runs", runs: true, runsField: true, zoomedOut: false }).fieldOn).toBe(false);
     // a feed without the field: the rivers at every zoom, no field drawn
@@ -197,7 +202,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect(at({ tab: "conditions", flowParam: "temperature", zoomedOut: true })).toEqual({
       onConditions: true, quantity: "temperature", standingParam: "discharge", standingHorizon: 0, fieldOn: false,
       horizonsShown: false, asksVisible: true,
-      modes: { stream: "plain", lake: "plain", lake_flowing: "plain", wetland_flowing: "plain",
+      modes: { stream: "plain", lake: "plain", under_lake: "plain", lake_flowing: "plain", wetland_flowing: "plain",
                gauges: "temperature", basin: "plain" },
       waterModes: { ...GAME_FISH, gauges: "temperature" },
       activeGroups: { depth: false, admin: true },
@@ -215,7 +220,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     // a mixed pair paints real readings onto the wrong rivers
     for (const tab of ["map", "conditions"] as const)
       expect(at({ tab, paired: false, zoomedOut: true }).modes).toEqual({
-        stream: "plain", lake: "plain", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing",
+        stream: "plain", lake: "plain", under_lake: "plain", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing",
         basin: "plain" });
   });
 });

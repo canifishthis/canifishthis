@@ -43,7 +43,7 @@
         "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       },
       "U9": {
-        "count": 3,
+        "count": 2,
         "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
       }
     },
@@ -63,12 +63,6 @@
       "U7": {
         "count": 1,
         "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
-      }
-    },
-    "packages/map/src/web/WebMap.tsx": {
-      "U3": {
-        "count": 1,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
     "packages/map/src/web/legacy-filter.ts": {
@@ -745,7 +739,7 @@
     },
     "packages/ui-native/src/regs/KeepBox.tsx": {
       "U3": {
-        "count": 27,
+        "count": 21,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },

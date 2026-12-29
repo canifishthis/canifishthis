@@ -547,11 +547,14 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       };
       // no geometry file (a release cut without it, as in `waterBox`): the sections alone
       const hasGeo = !!loader.manifest.files[at(CROSS.PART_GEO_FOR_ORDS(1))];
-      const [sections, geo] = await Promise.all([chunked(ords, (c) => all(CROSS.SECTIONS_FOR_ORDS(c.length), ...c)).then(byItem),
+      const [names, sections, geo] = await Promise.all([chunked([...held, ...asked.keys()], (c) => all(CROSS.NAMES_FOR_ITEMS(c.length), ...c))
+                                                          .then((rs) => new Map(rs.map((r) => [asked.get(str(r.of)) ?? str(r.of), str(r.name)]))),
+                                                        chunked(ords, (c) => all(CROSS.SECTIONS_FOR_ORDS(c.length), ...c)).then(byItem),
                                                  (hasGeo ? chunked(ords, (c) => all(CROSS.GEO_FOR_ORDS(c.length), ...c)) : Promise.resolve([])).then(byItem)]);
       return new Map([...sections].map(([item, rs]) => {
         const p = pointOfGeoRows(geo.get(item) ?? [], 1_000_000);
-        return [item, { sections: [...new Set(rs.map((r) => sid(r.sid)))],
+        const name = names.get(item);
+        return [item, { ...(name ? { name } : {}), sections: [...new Set(rs.map((r) => sid(r.sid)))],
                         at: p?.sid === undefined ? null : { lat: p.lat, lon: p.lon, sid: sid(p.sid) } }] as const;
       }));
     },
@@ -658,6 +661,8 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       }
       return out;
     },
+
+    smallWaterSentence: () => smallSentence(),
 
     async basinMembers() {
       return basinsOf();

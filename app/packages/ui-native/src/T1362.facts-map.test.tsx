@@ -54,17 +54,17 @@ const handed = async () => JSON.parse((await screen.findByTestId("mini-map-props
 afterEach(() => { cleanup(); onView.mockClear(); });
 
 describe("(T1362) the Facts map on a phone", () => {
-  it("the name is a framed chip on the map and the page's heading; the title row above the map is gone", async () => {
+  it("(T2144) the name is in the back row and the page's one heading; the map says it no more", async () => {
     open(390);
-    const chip = await screen.findByTestId("info-depth-map-name");
-    expect(within(chip).getByRole("heading").textContent).toBe("Wahleach Lake");
-    expect(screen.queryByTestId("water-title")).toBeNull();
+    const title = await screen.findByTestId("water-title");
+    expect([within(title).getByRole("heading").textContent, title.parentElement!.contains(screen.getByTestId("water-back"))]).toEqual(["Wahleach Lake", true]);
+    expect(screen.queryByTestId("info-depth-map-name")).toBeNull();
     expect(screen.getAllByRole("heading").filter((h) => h.textContent === "Wahleach Lake")).toHaveLength(1);
   });
 
   it("(T1507, owner: the expand button can be dropped) the Facts map has no expand button", async () => {
     open(390);
-    await screen.findByTestId("info-depth-map-name");
+    await screen.findByTestId("info-depth-map");
     expect(screen.queryByTestId("info-depth-map-open")).toBeNull();
   });
 
@@ -95,15 +95,15 @@ describe("(T1362) the Facts map on a phone", () => {
 const tall = (h: number) => Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: h });
 describe("(T1817) a low window", () => {
   afterEach(() => tall(844));
-  it("a phone held sideways: the facts at the left, the map beside them with the name on it; under 640 px one column", async () => {
+  it("a phone held sideways: the facts at the left, the map beside them, the name in the back row above both (T2144); under 640 px one column", async () => {
     tall(390);
     const seen = async () => {
       await handed();
       const two = screen.queryByTestId("water-info-sideways"), facts = screen.getByTestId("water-info"), map = screen.getByTestId("info-depth-map");
       return { two: !!two, factsFirst: !!(facts.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING), inside: facts.contains(map),
-               name: screen.getByTestId("info-depth-map-name").textContent, title: !!screen.queryByTestId("water-title") };
+               chip: !!screen.queryByTestId("info-depth-map-name"), title: screen.getByTestId("water-title").textContent };
     };
-    const both = { two: true, factsFirst: true, inside: false, name: "Wahleach Lake", title: false };
+    const both = { two: true, factsFirst: true, inside: false, chip: false, title: "Wahleach Lake" };
     open(640);
     expect(await seen()).toEqual(both);
     cleanup();

@@ -6,7 +6,7 @@ Status: OPEN — before 2027-02-15 (owner 2026-12-09 asked to look at the Play d
 |---|---|---|---|---|
 | T1479 | Play memory + DEX requirements (2027-02-15): check we pass | OPEN | — | measured 12-09: peak 426 MB fg, 330 MB bg (limits 2048 / 1024); left: bitmaps on a phone (Claude); owner: Android vitals Memory + bundle explorer DEX; items 3-4 (T360, T740) |
 
-Release: this release
+Release: next release
 Affects: mobile app
 
 Source: Play developer update email (2026-12-09) and its pages: blog "app-broader-memory-limits" (2026-08-19) and Play
@@ -50,3 +50,7 @@ Acceptance: each limit has a number beside it here, all under. Size: S.
 ## Merged in 2026-12-15 (T1599): T360 and T740 — memory leftovers (full text in tickets/archive/closed-2026.tar.gz: T360-app-memory-footprint.md)
 3. From T360 item 3: the test-bed memory scenario's rule-book step needs a tap on Regulations first (a search result opens the water on its Map view); the Salmon step taps `regs-paint-salmon`; check "one viewer per trace" (the second PDF open's shot and its `drawPdf` lines). Then the rule-book viewer's memory is in the run.
 4. From T740 (kept-map memory, in T360's text): the map kept under a water's page cost iPhone +49 to +66 MB (peak 389 MB with the rule book opened twice over a page; about 180 MB held while a page is up). Android never had a like-for-like pair. Do one pair on each platform (kept map off by a test-bed flag against on: page up, rule book open, rule book closed, page left); if the kept map is the cost, drop what is cheap to get back while hidden and re-run `back-flash` (0 flash frames must hold). Aim: a page up costs no more than about 25 MB over the map alone.
+
+## Owner
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.

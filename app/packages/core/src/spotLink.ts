@@ -20,6 +20,7 @@
  */
 import { isIsoDay, localDate } from "./day";
 import { monthAbbr } from "./flow";
+import { clarityText } from "./spotVisits";
 import { inflateSync, deflateSync, strFromU8, strToU8 } from "fflate";
 
 /** The longest name, note and visit note a link carries, in characters. The sender's text is cut to these (`mintSpotLink`); a longer one is refused. */
@@ -44,6 +45,8 @@ export interface SharedSpot {
   readonly parking?: { readonly lat: number; readonly lon: number };
   /** the water's durable id and name, and the gauge that speaks for it */
   readonly item?: string; readonly waterName?: string; readonly station?: string;
+  /** (T2118) `true` only: the water is much smaller than the river that gauge measures (the release's warning, `SpotGauge.smallWater`) */
+  readonly smallWater?: true;
   /** empty unless the sharer included them */
   readonly visits: readonly SharedVisit[];
 }
@@ -122,6 +125,7 @@ export function mintSpotLink(origin: string, s: SharedSpot): string {
   if (s.parking) o.p = [rnd(s.parking.lat), rnd(s.parking.lon)];
   const item = s.item && itemOk(s.item) ? s.item : "";   // an id the reader would refuse is left out, never sent
   if (item || s.waterName || s.station) o.w = [item, cut(clean(s.waterName ?? "", true), SPOT_LINK_LIMITS.name), s.station ?? ""];
+  if (s.station && s.smallWater) o.s = 1;   // (T2118) an app from before it reads past the key
   if (s.visits.length) {
     const newest = [...s.visits].sort((a, b) => b.at - a.at).slice(0, SPOT_LINK_LIMITS.visits).reverse();
     o.v = newest.map((v) => [Math.floor(v.at / 1000), rating(v.rating) ?? 0, rating(v.clarity) ?? 0, cut(clean(v.notes, false), SPOT_LINK_LIMITS.visitNote)]);
@@ -175,6 +179,7 @@ export function parseSpotLink(input: string): SpotLinkReading {
     if (typeof i !== "string" || (i !== "" && !itemOk(i)) || wname === null || /[\n\t]/.test(wname) || typeof st !== "string" || (st !== "" && !STATION.test(st))) return { ok: false, why: "water" };
     spot = { ...spot, ...(i ? { item: i } : {}), ...(wname.trim() ? { waterName: wname.trim() } : {}), ...(st ? { station: st } : {}) };
   }
+  if (spot.station && o.s === 1) spot = { ...spot, smallWater: true };
   if (o.v !== undefined) {
     if (!Array.isArray(o.v) || o.v.length > SPOT_LINK_LIMITS.visits) return { ok: false, why: "visits" };
     const visits: SharedVisit[] = [];
@@ -200,6 +205,10 @@ export function spotLinkDay(date: string): string {
 /** A visit's day as a reader sees it, on the app's one B.C. clock (`localDate`: UTC-8 in the winters before March 2026): "14 Dec 2026". */
 export const spotLinkVisitDay = (at: number): string => spotLinkDay(localDate(at));
 
+/** (T2118) A visit's stars, clarity and note as both readers list them, after its day; `stars`: how the reader draws them. */
+export const spotLinkVisit = (v: SharedVisit, stars: (n: number) => string): string =>
+  [spotLinkVisitDay(v.at), v.rating ? stars(v.rating) : "", v.clarity ? clarityText(v.clarity) : "", v.notes].filter(Boolean).join(" · ");
+
 /** A place as a reader sees it: "49.38120, -121.94450" (the same five decimals the link holds). */
 export const spotLinkPlace = (s: Pick<SharedSpot, "lat" | "lon">): string => `${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`;
 
@@ -221,6 +230,7 @@ export const SPOT_LINK_WORDS = {
   noteLabel: "Note",
   waterLabel: "Water",
   dayLabel: "Made on",
+  parkingLabel: "Parking",
   /** under the facts: what the link does not carry */
   notCarried: "Photos are not in the link.",
   /** the page's heading and its lines */

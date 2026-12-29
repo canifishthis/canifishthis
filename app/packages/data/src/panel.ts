@@ -38,6 +38,8 @@ export interface DonorRow {
   sameRiver: boolean;
   /** (T296) `true` only: its route crosses a lake (`PanelMember.throughLake`) — so a frozen answer keeps it. */
   throughLake?: true;
+  /** (T2146) In a SAVED answer only, and only where its shares do not show it: this gauge's `PanelMember.lead`, for the next visit. */
+  lead?: number;
   /**
    * Why this donor is worth what it is worth, before normalising — the three factors the
    * model multiplies. Carried so a screen can show the working rather than assert a

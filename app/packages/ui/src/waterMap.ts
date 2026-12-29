@@ -24,7 +24,7 @@
 import { useContext, useMemo, useRef, useState } from "react";
 import {
   reportOnce, crossLabel, crossDown, crossUp, entryNames, entryPieces, entryPlaces, exitLabel, groupBounds, mergeNav, itemNote, markA11y, markLabel, mouthA11y, mouthLabel, navSections, partAt, partBounds, partKind,
-  dfoGap, dfoReadAt, inSeasonGap, inSeasonOldAt, isoDayOf, joinInSeason, mayNotBeForAll, nameUnder, now as clockNow, onePartLabel, openNotForAll, partAnswers, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
+  bcToday, closesAtNoon, dfoGap, dfoReadAt, inSeasonGap, inSeasonOldAt, isoDayOf, joinInSeason, mayCloseAtNoon, mayNotBeForAll, nameUnder, now as clockNow, onePartLabel, openNotForAll, partAnswers, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
   type NavCross, type NavExit, type PartAnswer, type PartPlaces, type StatusIndex, type WaterGroup,
 } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
@@ -404,20 +404,23 @@ export function useSalmonKey(loader: SalmonLoader | null, store: Pick<RegsStore,
   return r.state === "ready" ? r.value : null;
 }
 
-/** (T2101) Whether "Open" would not be true for all on part `partIx` of `item` that day (core `openNotForAll`); its page is read only where a rule may say so. */
-export async function partNotForAll(store: RegsStore, item: string, partIx: number, on: Date): Promise<boolean> {
+/** (T2101) What "Open" would leave out on part `partIx` of `item` that day: `some`, it is not true for all (core `openNotForAll`); (T2125) `noon`,
+ *  the book closes it from noon (`closesAtNoon`). Its page is read only where a rule may say so. */
+export async function partOpenBut(store: RegsStore, item: string, partIx: number, on: Date): Promise<{ readonly some: boolean; readonly noon: boolean }> {
   const ord = await store.itemOrd(item), akey = ord === null ? null : (await store.parts(ord))[partIx]?.akey ?? null;
-  if (akey === null) return false;
+  const no = { some: false, noon: false };
+  if (akey === null) return no;
   const [own, rules] = await Promise.all([store.akey(akey).then((k) => store.ruleset(k.ruleset)), store.rules()]);
-  if (![...own.reach, ...own.trib].some((ix) => mayNotBeForAll(rules.get(ix)!))) return false;
+  if (![...own.reach, ...own.trib].some((ix) => mayNotBeForAll(rules.get(ix)!) || mayCloseAtNoon(rules.get(ix)!))) return no;
   const d = regsDay(on);
-  return openNotForAll(await loadRegsInputs(store, { kind: "part", item, partIx }, d.day, d.weekday, d.calendarYear));
+  const page = await loadRegsInputs(store, { kind: "part", item, partIx }, d.day, d.weekday, d.calendarYear);
+  return { some: openNotForAll(page), noon: closesAtNoon(page) };
 }
 
 /**
  * (T2101) THE TWO ANSWERS OF EACH ROW IN THE OPEN LIST OF PARTS (core `partAnswers`), on the map's day; null: the rows say names alone.
  * They are said only when all that can change them is known: DFO's salmon and the in-season notices, neither checked too long ago (`dfoGap`,
- * `inSeasonOldAt`), and each part's closures to some (`partNotForAll`). Else a closed part could say "Open".
+ * `inSeasonOldAt`), and each part's closures to some (`partOpenBut`). Else a closed part could say "Open".
  * `status`: the map's own day and rule-book index. `noticed`: the sections of `item` that notices in force cover; null: not known yet. A split
  * lake's other areas are asked by the notice's water alone: one on any of an area leaves all its rows with no answer.
  */
@@ -430,17 +433,17 @@ export function usePartAnswers(loader: SalmonLoader | null, store: RegsStore | n
   const key = `part-answers:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${iso}:${rows.map((r) => `${r.item}/${pieces![r.ix]!.join("+")}`).join("|")}`;
   const dfo = useFeedVersion("dfo");
   const read = answerFor(useAsync(askedFor(key, async () => {
-    const [facts, some] = await Promise.all([salmonOf(loader!, store!, [...new Set(rows.map((r) => r.item as ItemId))]),
-      Promise.all(rows.map((r) => Promise.all(pieces![r.ix]!.map((p) => partNotForAll(store!, r.item, p, status!.day)))))]);
-    return facts && { facts, some: some.map((r) => r.includes(true)) };
+    const [facts, but] = await Promise.all([salmonOf(loader!, store!, [...new Set(rows.map((r) => r.item as ItemId))]),
+      Promise.all(rows.map((r) => Promise.all(pieces![r.ix]!.map((p) => partOpenBut(store!, r.item, p, status!.day)))))]);
+    return facts && { facts, some: but.map((r) => r.some((b) => b.some)), noon: but.map((r) => r.length > 0 && r.every((b) => b.noon)) };
   }), `${key}#${dfo}`, !!loader && !!store && rows.length > 0, key), key);
   const got = rows.length ? read.value : null, sids = vm?.partSids, list = vm?.list?.rows, index = status?.index, day = status?.day.getTime();
   return useMemo(() => {
     if (!got || !placed || !sids || !list || !index || day === undefined
       || dfoGap({ missing: false, readAt: dfoReadAt(got.facts, sids.flat()), now: clockNow() })) return null;
-    const on = new Date(day), there = season.data ? joinInSeason(season.data.feed, season.data.links, iso).matched.filter((c) => c.phase !== "upcoming") : [];
+    const on = new Date(day), isToday = iso === isoDayOf(bcToday()), there = season.data ? joinInSeason(season.data.feed, season.data.links, iso).matched.filter((c) => c.phase !== "upcoming") : [];
     const shut = new Set([...placed, ...sids.flatMap((s, i) => (list[i]!.item !== item && there.some((c) => c.waters?.[list[i]!.item]) ? s : []))]);
-    return sids.map((s, i) => partAnswers(index, got.facts, s, on, got.some[i]!, shut));
+    return sids.map((s, i) => partAnswers(index, got.facts, s, on, got.some[i]!, shut, got.noon[i]! ? (isToday ? "today" : "that day") : null));
   }, [got, placed, sids, list, index, day, iso, item, season.data]);
 }
 

@@ -14,7 +14,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { CONDITIONS_WORDS, donorReason, forecastRunLine, localStamp, noGaugeSentence } from "@app/core";
+import { bcNow, CONDITIONS_WORDS, donorReason, horizonChipLabel, type Horizon, forecastRunLine, localStamp, noGaugeSentence } from "@app/core";
 
 /** (T920) the gauge legend sits in its own fold, closed by default: open it as a reader would (absent: nothing to open) */
 const openGauges = () => {
@@ -294,12 +294,12 @@ describe("P16: one reading order", () => {
     await draw("estimate");
     // (T1938) all of them in one row, nothing to open first
     expect([...screen.getByTestId("panel-horizons-list").children].map((e) => e.getAttribute("aria-label")))
-      .toEqual(["Conditions now, showing", "Forecast 1 day ahead", ...[2, 3, 4, 5, 6, 7].map((d) => `Forecast ${d} days ahead`)]);
+      .toEqual(["Conditions now, showing", ...[1, 2, 3, 4, 5, 6, 7].map((d) => horizonChipLabel(d as Horizon, false, bcNow()))]);
   });
 
   it("hands the tapped horizon to the caller from the header", async () => {
     const { onHorizon } = await draw("estimate");
-    fireEvent.click(screen.getByLabelText("Forecast 3 days ahead"));
+    fireEvent.click(screen.getByLabelText(/, forecast 3 days ahead$/));
     expect(onHorizon).toHaveBeenCalledWith(3);
   });
 

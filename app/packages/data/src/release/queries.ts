@@ -84,6 +84,8 @@ export const CROSS = {
   /** (T200) the ords many waters' geometry and sections are read by, each with the water it is of (`GEO_ORDS`, for a list) */
   GEO_ORDS_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT ord, item_id AS of FROM item WHERE item_id IN (${ids(n)})` }),
   PART_ORDS_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT ord, part_of AS of FROM item WHERE part_of IN (${ids(n)})` }),
+  /** (T2125) and their names */
+  NAMES_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT item_id AS of, name FROM item WHERE item_id IN (${ids(n)}) AND name IS NOT NULL` }),
   SECTIONS_FOR_ORDS: (n: number) => ({ file: "core", sql: `SELECT ord, sid FROM item_section WHERE ord IN (${ids(n)}) ORDER BY sid` }),
   GEO_FOR_ORDS: (n: number) => ({ file: "geo", sql:
     `SELECT ord, w, s, e, n, mid_lon, mid_lat, mid_sid FROM part_geo WHERE ord IN (${ids(n)})` }),

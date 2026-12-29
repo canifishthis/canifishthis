@@ -175,6 +175,7 @@
         "hazard_area__edge": "plain",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -254,6 +255,7 @@
         "hazard_area__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -321,6 +323,7 @@
         "hazard_area__edge": "plain",
         "lake__edge": "stocked",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -388,6 +391,7 @@
         "hazard_area__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -513,6 +517,7 @@
     "hazard_area__edge": "access",
     "lake__edge": "water",
     "not_fishing_water__edge": "water",
+    "lake_uncharted__backing": "depth",
     "lake_uncharted__edge": "depth",
     "region__edge": "admin",
     "mu__edge": "admin",
@@ -815,6 +820,13 @@
           "token": "color.water.ungauged"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -1024,6 +1036,13 @@
           "token": "color.water.ungauged"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -1157,11 +1176,11 @@
             "token": "color.stock.old"
           },
           "never": {
-            "token": "color.lake.fill"
+            "token": "color.water.ungauged"
           }
         },
         "missing": {
-          "token": "color.lake.fill"
+          "token": "color.water.ungauged"
         },
         "data": {
           "provider": "stocking",
@@ -1284,6 +1303,13 @@
       },
       "waiting": {
         "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
         "scale": "static",
         "color": {
           "token": "color.water.ungauged"
@@ -1664,6 +1690,13 @@
         "color": {
           "token": "color.water.route"
         }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
+        }
       }
     },
     "region": {
@@ -1706,6 +1739,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.ungauged"
+        }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
         }
       },
       "standing": {
@@ -2165,6 +2205,14 @@
           "shade": "shade.lake.edge"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -2320,11 +2368,13 @@
             "shade": "shade.lake.edge"
           },
           "never": {
-            "token": "color.water.mapped"
+            "token": "color.water.ungauged",
+            "shade": "shade.lake.edge"
           }
         },
         "missing": {
-          "token": "color.water.mapped"
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
         },
         "data": {
           "provider": "stocking",
@@ -2460,6 +2510,15 @@
         "scale": "static",
         "color": {
           "token": "color.notfishing.edge"
+        }
+      }
+    },
+    "lake_uncharted__backing": {
+      "plain": {
+        "label": "lake_uncharted__backing outline",
+        "scale": "static",
+        "color": {
+          "token": "color.chartshore.backing"
         }
       }
     },
@@ -2629,6 +2688,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.ungauged"
+        }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
         }
       },
       "standing": {
@@ -3209,6 +3275,24 @@
         ]
       ]
     },
+    "lake_uncharted__backing": {
+      "token": "width.chartshore",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          1.6
+        ],
+        [
+          14,
+          2.6
+        ],
+        [
+          18,
+          3.4
+        ]
+      ]
+    },
     "lake_uncharted__edge": {
       "token": "width.chartshore",
       "mode": "zoom",
@@ -3596,6 +3680,7 @@
     "park__edge": "opacity.park.edge",
     "park_closed__edge": "opacity.closure.edge",
     "hazard_area__edge": "opacity.closure.edge",
+    "lake_uncharted__backing": "opacity.chartshore.backing",
     "region__edge": "opacity.region.edge",
     "mu__edge": "opacity.mu.edge",
     "sign_zone__edge": "opacity.closure.edge"
@@ -3837,6 +3922,7 @@
       "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#A3AEB4",
+      "color.water.quiet": "#9AA1A6",
       "color.lake.fill": "#94C9E0",
       "color.lake.edge": "#4E88A6",
       "color.wetland.fill": "#75AE8C",
@@ -3862,6 +3948,8 @@
       "width.contour": 1,
       "width.contour.index": 1,
       "color.chartshore": "#002823",
+      "color.chartshore.backing": "#002823",
+      "opacity.chartshore.backing": 0,
       "width.chartshore": 1,
       "color.uncharted": "#002823",
       "opacity.uncharted": 1,
@@ -4126,6 +4214,7 @@
       "color.status.base": "#4C70FC",
       "color.status.no_access": "#9C9A98",
       "color.water.route": "#3F5C6B",
+      "color.water.quiet": "#66727B",
       "color.lake.fill": "#205579",
       "color.lake.edge": "#6FA8C4",
       "color.wetland.fill": "#3F7759",
@@ -4151,6 +4240,8 @@
       "width.contour": 1,
       "width.contour.index": 1,
       "color.chartshore": "#D2C8FA",
+      "color.chartshore.backing": "#0A0B0D",
+      "opacity.chartshore.backing": 1,
       "width.chartshore": 1,
       "color.uncharted": "#D2C8FA",
       "opacity.uncharted": 1,
@@ -4210,15 +4301,15 @@
       "color.change.fall2": "#8A5524",
       "color.change.fall1": "#D8C27C",
       "color.change.steady": "#948F7A",
-      "color.change.rise1": "#63ACF2",
-      "color.change.rise2": "#2A44D0",
+      "color.change.rise1": "#8FC5FF",
+      "color.change.rise2": "#8488FF",
       "color.gauge.only": "#F4F8F5",
       "color.gauge.dot": "#F4F8F5",
       "color.temp.warm": "#FC9C28",
       "color.water.ungauged": "#39434B",
       "color.mask": "#595956",
       "opacity.route": 0.4,
-      "color.label.water": "#2498FC",
+      "color.label.water": "#50C2FF",
       "color.parcel.private": "#C49377",
       "opacity.parcel": 0.08,
       "width.parcel.edge": 0.8,
@@ -4415,6 +4506,7 @@
       "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#2E62A8",
+      "color.water.quiet": "#9AA1A6",
       "color.lake.fill": "#64B5F6",
       "color.lake.edge": "#4E88A6",
       "color.wetland.fill": "#81C784",
@@ -4440,6 +4532,8 @@
       "width.contour": 1,
       "width.contour.index": 1,
       "color.chartshore": "#002823",
+      "color.chartshore.backing": "#002823",
+      "opacity.chartshore.backing": 0,
       "width.chartshore": 1,
       "color.uncharted": "#002823",
       "opacity.uncharted": 1,
@@ -4831,6 +4925,11 @@
       "themeable": true,
       "$comment": "the under-lake route a river takes through a lake — drawn, never fishable"
     },
+    "color.water.quiet": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T2144, owner 2026-12-29, ui-late-grey A) A stream on the Stocked and Depth maps, which are about lakes: a grey that shows where the water runs and asks for nothing. Lakes with nothing to say there take color.water.ungauged."
+    },
     "color.lake.fill": {
       "type": "color",
       "themeable": true,
@@ -4915,6 +5014,16 @@
       "type": "number",
       "themeable": true,
       "$comment": "(T1289) the uncharted hatch's opacity (the hatch image carries its own stripe alpha)"
+    },
+    "color.chartshore.backing": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "the plain line under a charted lake's dotted shore, so the pale dots can be seen on the pale shallow colours of the dark map"
+    },
+    "opacity.chartshore.backing": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "the backing line's opacity: 0 on the light maps, whose dots are near black already"
     },
     "width.chartshore": {
       "type": "number",

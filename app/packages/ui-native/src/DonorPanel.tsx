@@ -37,6 +37,7 @@
  * in core (`conditions.ts`, pinned whole) and every choice — which notes show, which pin
  * absorbs "you are here", the day the range is for — is made in `donorView` in @app/ui.
  */
+import { useNarrowWindow } from "./NameValue";
 import type { SectionKey } from "@app/core";
 import { InkMark } from "./InkMark";
 import { Divider } from "./Divider";
@@ -450,9 +451,10 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
 export function Kicker({ palette, children, oneLine }: {
   palette: Palette; children: ReactNode; oneLine?: boolean;
 }) {
+  const narrow = useNarrowWindow();   // (T2125) there it wraps: half its words were cut
   return (
     // (T1203) a one-line kicker is a fixed row's label: it follows the system size to LABEL_SCALE and stays whole
-    <Text numberOfLines={oneLine ? 1 : undefined} maxFontSizeMultiplier={oneLine ? LABEL_SCALE : undefined}
+    <Text numberOfLines={oneLine && !narrow ? 1 : undefined} maxFontSizeMultiplier={oneLine ? LABEL_SCALE : undefined}
           style={{ ...TYPE.kicker, color: palette.faint }}>{children}</Text>
   );
 }

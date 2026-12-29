@@ -1,7 +1,7 @@
 // T1841: a forecast that starts far from the gauge's reading is marked, so the app says that it is not sure. Only a model that is not put on
 // the reading (CLEVER, ELF) can start far from it: COFFEE is scaled to it (`PEAK_MODELS`).
 import { describe, expect, it } from "vitest";
-import { farModels, forecastStarts, markDaysFar, markFar, stationChange } from "../src/gauges/change";
+import { farModels, forecastStarts, markDaysFar, markFar, offStepModels, stationChange } from "../src/gauges/change";
 
 const NOW = Date.parse("2026-12-23T20:00:00Z");   // 12:00 on the Centre's clock
 /** a daily run that stands at `flow` for five days from today */
@@ -36,6 +36,13 @@ describe("T1841: a forecast that starts far from the reading", () => {
     const days = { 1: { discharge: 0.5, model: "COFFEE" }, 3: { discharge: 0.5, model: "CLEVER+COFFEE", far: true }, 5: { discharge: 0.5, model: "ELF" }, 10: { level: 0.5, model: "ELF" } };
     expect(markDaysFar(days, ["ELF"])).toEqual({ 1: { discharge: 0.5, model: "COFFEE" }, 3: { discharge: 0.5, model: "CLEVER+COFFEE" },
       5: { discharge: 0.5, model: "ELF", far: true }, 10: { level: 0.5, model: "ELF" } });
+  });
+  it("(T2117) a forecast that hardly moves and puts tomorrow in another band than the reading is marked too; one that moves there is not", () => {
+    const off = (now: number | null, discharge: number, move: number | undefined = 1, model = "CLEVER") => offStepModels({ discharge, move, model }, now);
+    expect(off(0.77, 0.95)).toEqual(["CLEVER"]);                                              // the Peace, 2026-12-29
+    expect([off(0.77, 0.95, 1.2), off(0.77, 0.95, 0.8), off(null, 0.95), offStepModels({ discharge: 0.95, model: "CLEVER" }, 0.5)]).toEqual([[], [], [], []]);
+    expect([off(0.3, 0.7), off(0.7, 0.8), off(0.7, 0.86)]).toEqual([[], [], ["CLEVER"]]);     // one band; a hair over the line; past it
+    expect(offStepModels({ level: 0.9, model: "ELF" }, 0.2)).toEqual([]);
   });
   it("a stored forecast is compared at the hour of the new reading: a river that rises as forecast is not far, one that stays is", () => {
     const at = Array.from({ length: 24 }, (_, h) => `2026-12-23T${String(h).padStart(2, "0")}:00:00-08:00`);

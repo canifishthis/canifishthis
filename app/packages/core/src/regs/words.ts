@@ -490,13 +490,13 @@ function deepWords(t: object): string[] {
 export const TROUT_NAV = Object.freeze({
   /** the folded entry's name (the entry exists today) */
   ENTRY: "Trout and char",
+  /** (T2144) its name on a water where steelhead are known and steelhead rules apply (`rows.steelhead_line`) */
+  ENTRY_STEELHEAD: "Trout, char and steelhead",
   /** (T2015) the folded entry's answer where every fish must go back. The payload's "release" alone becomes "publish" when a browser
    *  translates the page into Chinese, and so does "release it" */
   RELEASE: WORDS.ROW_RELEASE,
   HATCH: "How to tell a hatchery fish ›",
   ELSEWHERE: "Fished elsewhere {day}? ›",
-  /** (T810 O) the small mark in a row picture's corner: the picture opens the fish's sheet */
-  MORE: "›",
 } as const);
 
 /** (T810 P) the trout fish sheet's section heads and its link to the table's every rule (app words; none states a rule). */
@@ -657,7 +657,9 @@ export const LIC = Object.freeze({
   YOUTH_ALSO: "For your own limit you also need:",
   // the needs list (prototype render: the "Also, only if…" split; the kokanee words)
   YOU_NEED: "You need", ONLY_IF_HEAD: "Also, only if…",
-  PRICE_NOTE: `Prices as printed in the ${RULE_BOOK}, before tax. Today’s prices: gov.bc.ca/fish-licence`,
+  PRICE_NOTE: `Prices as printed in the ${RULE_BOOK}, before tax.`,
+  /** (T2144) the link on its own line right under the basic licence, and its page */
+  BUY_LINK: "Get a licence or see today’s prices ↗", BUY_URL: "https://www.gov.bc.ca/fish-licence",
   /** (T670 G7, RULINGS Li13) the heading over a document's p.7 terms, drawn in the book's own words */
   BOOK_TERMS: `From the ${RULE_BOOK}:`,
   /** (T1674, proposed words for the owner) p.5's price for people of 65 and over, said as the book says the one for disabled people */

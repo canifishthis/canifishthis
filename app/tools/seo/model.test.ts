@@ -200,6 +200,20 @@ describe("(T1988) a part of the water is closed", () => {
     }
     expect(warned).toBeGreaterThan(0);
   }, 60_000);
+  it("(T2118) closed at some hours: the same on every build day, and only where a page of the year warns of no fishing at certain hours", async () => {
+    const { store } = await openFixture(); const said = new Map<string, boolean>(), read = new Map<string, boolean>();
+    for (const month of [1, 5, 8, 11]) {
+      const on = buildDayOf(new Date(2026, month - 1, 7, 12));
+      for (const ord of await listWaterOrds(store)) for (const p of (await waterModel(store, null, ord, on))!.parts) {
+        const k = `${ord}/${p.partIx}`, items = p.sections.filter((s) => /certain times/.test(s.title)).flatMap((s) => s.items);
+        expect(said.get(k) ?? p.hoursClosed, k).toBe(p.hoursClosed);
+        said.set(k, p.hoursClosed);
+        if (items.some((i, n) => /No fishing for any game fish/.test(i.text) && /\d:\d\d|sunset/.test(items[n + 1]?.text ?? ""))) read.set(k, true);
+      }
+    }
+    expect([...said].filter(([, h]) => h).map(([k]) => k).sort()).toEqual([...read.keys()].sort());
+    expect(read.size).toBeGreaterThan(0);
+  }, 120_000);
   it("who may open a closure is read from the page's banner; none where one of its closures nobody may open", async () => {
     const { store } = await openFixture(), PARKS = "Closed unless opened by Parks Canada";
     const m = (await waterModel(store, null, (await listWaterOrds(store))[0]!, TODAY))!, page = await appPage(store, null, m.id, m.parts[0]!.partIx, TODAY);

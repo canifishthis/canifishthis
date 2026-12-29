@@ -15,7 +15,7 @@ app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.md`. Ideas: `IDEAS.md
 
 ## This release (T1606; 1.1.0 by its feat commits, owner 2026-12-17: "No we can make next release 1.1.0")
 Bigger since 2026-12-22. Owner: "I think we might make 1.1.0 a much bigger release and add everything into it even stocking?", then
-his pick: "All fixes, stocking next". rc.1 does not become the final. What goes in, the cutoff and the steps: `T1606-files/plan-1-1-0.md`.
+his pick: "All fixes, stocking next"; on 2026-12-24 the stocked lakes came in after all ("Both in 1.1.0"). rc.1 does not become the final. What goes in, the cutoff and the steps: `T1606-files/plan-1-1-0.md`.
 ### Scope (frozen by the owner 2026-12-16: "Fixes + your app items")
 - Fixes: T1594 offline satellite pictures, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play
   update file (owner), T1196 the data line.
@@ -87,6 +87,8 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   T2120 small map and phone fixes, T2121 five small repairs on the Spots pages.
 - Added 2026-12-29, the audit's cards of small fixes (owner: "Yes, all"): T2122 the map, search and two website problems.
   T2123 tiny fixes on the Rules page, in More, in Conditions and Facts.
+- Added 2026-12-29, for rc 4 (owner: "Rc4 is good"): T2143 nearby gauges for many more streams, if its test on the Mac is good enough;
+  T2144 the UI audit's approved small fixes and three looks (owner: "Want UI fixes in rc4").
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)
@@ -107,25 +109,33 @@ need to look to see." So no audit finding is built before he has gone through it
 - Riding the same data build (Claude's proposal): T1406 every Classified Water part drawn, T795 the reserve check, T1248
   Kinbasket tributaries, T1191 naming model; and one basemap change, not two: T1119 boat launches, T1615 zstd basemap.
 - T1153 the web offers the store app (a new feature; needs both store apps public).
+- Rules and places: T880 a DFO exception without "and tributaries" (PR 1490), T1105 the sheet of a closure that a water's own rule replaces
+  (PR 1496), T1782 creeks behind a lake (PR 1497; not covered by it: nameless creeks with no flow line in the data, and two creeks through
+  Allenby Lake and Garrison Lakes), T1178 the Nation River, T1721 drinking-water areas cut at their line, T1645 DFO's notices read every day.
+- Map and app: T1796 named places on rivers, T2145 the UI audit's ideas that need pictures first,
+  T1838 the rest of the spots and help fixes (PR 1488), T1795 the last two jobs of the Shell split.
+- Leftovers of 1.1.0, none started before the owner has gone through them (2026-12-29): T1082 star-rating prompt, T1132 performance monitor,
+  T1169 signed data (its item 3 is in 1.1.0), T1525 major library updates, T1261 Android 15 warning, T1611 side channels, T1164 distance words, T1576 app size (measure
+  again), T1601 (its code is in use: close it?), T1479 Play's memory check (due 2027-02-15), T726 iPhone large text and VoiceOver, T1413 tiny ones.
+- Tools: T1714 and T1715 (PR 1209), T1493 website-only deploys (once 1.1.0 is live and one staging website deploy from GitHub has worked).
 - Web: T1152 the site says what the app is today (the owner reads the words first). Phone: T1543 small gaps in saved satellite
   areas (a proposal).
 - Tooling: T1327 the credit-saving picks (A to F), T560, T603, T667, T1089, T1141, T1455, T1539, T1158, T178, T240 (with T404).
 - T1984 add a new spot by the name of a water near it (owner 2026-12-25: "Yes, after 1.1.0"; pictures first).
+- T2142 check every stocked lake match and every name variant (owner 2026-12-29: "We want to do this after 1.1.0 is out").
 
 ## Future work (no release; pulled in by the owner's word)
-- Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T1178, T1257, T1259, T1279, T1359,
+- Regulation correctness, the rest. Rules and places: T797, T840, T885, T1257, T1259, T1279, T1359,
   T1566, T1602 per-member facts.
 - Map shapes and cuts: T678, T708, T1150, T1199, T1254, T1319 (with T1320), T1457, T1529 city streams, T1562 boundary
   side channel, T281 in-part lake areas, T55 sloughs (owner marks).
-- Sources and checks: T1610 441 streams missing from the atlas, T593, T631, T633, T782, T827, T974, T1065, T1105,
+- Sources and checks: T1610 441 streams missing from the atlas, T593, T631, T633, T782, T827, T974, T1065,
   T1329, T1472, T1352 depth wedge, T1583 smaller rule data, T1442 obstacle details into the data.
-- Places audit, check again before any fix (owner 2026-12-22): T1646 closed rec sites, T1647 missing reserves, T1648 depth
-  chart numbers, T1649 side-creek falls on main rivers. T1654 falls,
+- Places audit, check again before any fix (owner 2026-12-22): T1646 closed rec sites, T1649 side-creek falls on main rivers. T1654 falls,
   dams and fish fences our map is missing.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
   T1318 best-day prediction, T1804 the evidence behind each split, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
-  sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data
-  (security; item 3 is in this release).
+  sharper offline satellite, T1180 lake zones, T1256 name candidates.
 - Kept, no date (owner 2026-12-15: "keep all"): T219 lake depth from scanned charts, T223 accounts, T389 reach links
   without `lines`, T447 artist icon, T635 fishways and hatcheries, T1129 give back to OpenStreetMap, T1143
   Contributors write-up, T1260 creek loops, T1452 "added streams" names, T1521 private rc copies, T1589 drop z12.

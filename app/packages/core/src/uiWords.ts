@@ -75,4 +75,6 @@ export const SEARCH_RESULT_WORDS = {
   someBarred: "Some parts have no public access.",
   /** (T1988, owner 2026-12-25) after the open days, when a part of the water is closed on some day of the year */
   someClosed: "Some parts are closed.",
+  /** (T2118) after the open days, when on some day of the year fishing is closed at some hours and open at others */
+  hoursClosed: "Closed at some hours.",
 } as const;

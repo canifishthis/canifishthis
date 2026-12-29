@@ -11,17 +11,18 @@
  * finished from `useConditionsView` in @app/ui (rule 25, P12a); the chart's words are
  * core's (`conditions.ts`). What is left here is drawing, and the chart's own controls.
  */
+import { useNarrowWindow } from "./NameValue";
 import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, OWN_LAKE_WORDS, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
-         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel } from "@app/core";
+         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel, gaugeApart, donorCounted } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
-import { changeView, currentFigure, memberMap, useReadingTrend, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
+import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
@@ -33,6 +34,7 @@ const feedStamp = (o: { fetchedAt: number | null } | null): string | null =>
 import { GaugeShare } from "./GaugeShare";
 import { SharePortContext } from "./SharePortContext";
 import { AlertMe } from "./AlertMe";
+import { Button } from "./Button";
 import { Icon } from "./icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Credits } from "./Credits";
@@ -182,6 +184,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   usePrefetchGauges(source, vm.gauges.map((g) => g.station as StationId), span, picked, sc.pickState.model ?? undefined);
   // (T2103) under Change the page's own headline is what is to come, in the same words: what the water did is not said beside it
   const trend = useReadingTrend(source, station, shown, horizon === "change" ? null : vm.reading, !!vm.reading?.ice);
+  const mean = useTidalMean(source, station, shown, vm.reading);
   const tint = colour ?? palette.live;
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
   // The Centre's disclaimer, verbatim, while its forecast is drawn (the same condition the chart draws it under).
@@ -256,6 +259,10 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const at = others ?? reading;
   /** the figure's place among past years, for its dot and a lake's own answer; null: not ranked */
   const rank = at?.percentile != null && !noRecord ? at.percentile : null;
+  // (T2144) the box above and this gauge say different words: one line says why. Today's, in the quantity the box is ranked in
+  const apart = rank !== null && horizon === 0 && shown === vm.estimateQuantity && vm.panel.answer.ok && station
+    ? gaugeApart({ estimate: vm.panel.answer.value.percentile, gauge: rank, name: reading!.title, station,
+                   counted: vm.panel.rows.filter((r) => r.weight > 0 && donorCounted(r)).map((r) => r.station) }) : null;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
   const undecided = reading && !known && !sc.recordLost && reading.figures[shown] == null;
@@ -265,6 +272,10 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
             {reading.notNow ? reading.standing : OTHER_QUANTITY_WORDS[reading.quantity].reads}
           </Text>
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
+          {/* (T2144) the way to the reading, where the sentence is read */}
+          {!reading.notNow && reading.quantity === "level" && (
+            <Button palette={palette} kind="ghost" label={CONDITIONS_WORDS.seeLevel} testID="reading-see-level" onPress={() => (onParameter ?? sc.pick)("level")} />
+          )}
         </View>
   ) : reading ? (
         <View ref={readingRing} collapsable={false} style={{ gap: SPACE.s1 }}>
@@ -287,6 +298,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
               <Text style={{ ...TYPE.name, color: palette.ink, flexShrink: 1 }}>{trend.word}</Text>
             </View>
           )}
+          {/* (T2144) a tidal gauge is ranked by a whole day's average, not by the figure above */}
+          {mean && rank !== null && <Text testID="reading-mean" style={{ ...TYPE.body, color: palette.ink }}>{mean}</Text>}
           {/* (T1845) in ice water the rank is left out: the ice line says why */}
           {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
             {rank !== null && theme ? (
@@ -297,6 +310,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
               {noRecord ?? others?.standing ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
             </Text>
           </View>}
+          {apart && <Text testID="reading-apart" style={{ ...TYPE.body, color: palette.ink }}>{apart}</Text>}
           {shown === "level" && !noRecord && reading.levelApart && <Text testID="reading-level-apart" style={{ ...TYPE.meta, color: palette.ink }}>{reading.levelApart}</Text>}
           {reading.ice && <Text testID="reading-ice" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.ice}</Text>}
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
@@ -463,15 +477,16 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
   const [open, setOpen] = useState(false);
   useEscapeClosesFirst(open, () => setOpen(false));
   // (T1487) at a large text size the name takes the field's whole width and "2 gauges" and the chevron go under it, so the name wraps only between words
-  const grown = useCappedScale() > LABEL_SCALE;
+  const grown = [useCappedScale() > LABEL_SCALE, useNarrowWindow()].some(Boolean);   // (T2125) and in a very narrow window
   const head = <Text testID="gauge-title" style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>{title}</Text>;
   const bar = (name: ReactNode) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2 }}>
-      <View style={{ flexGrow: 1, flexBasis: 220, flexDirection: "row" }}>{name}</View>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220, flexDirection: "row" }}>{name}</View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>{share && <GaugeShare share={share} palette={palette} />}</View>
     </View>
   );
   if (gauges.length < 2) return bar(head);
+  const now = gauges.filter((g) => !g.quiet).length;   // (T2144) those that report: the box above counts no other
   const row = (g: GaugeChoiceVM, first: boolean) => (
     <Pressable {...hitProps({ w: 120, h: 40 })} key={g.station} onPress={() => { setOpen(false); onPick(g.station); }}
                accessibilityRole="radio" aria-checked={g.on} accessibilityLabel={g.label}
@@ -499,7 +514,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
                             borderWidth: 1, borderColor: open ? palette.accent : palette.line2, borderRadius: palette.r.box,
                             backgroundColor: palette.tint }}>
           <View style={grown ? { flexBasis: "100%", minWidth: 0 } : { flex: 1, minWidth: 0 }}>{head}</View>
-          <Text testID="gauge-pick-count" style={{ ...TYPE.metaBold, color: palette.accent }}>{W.card.count(gauges.length)}</Text>
+          {now > 0 && <Text testID="gauge-pick-count" style={{ ...TYPE.metaBold, color: palette.accent }}>{W.card.count(now)}</Text>}
           <Icon name={open ? "collapse" : "expand"} colour={palette.accent} size={20} />
         </Pressable>
       )}

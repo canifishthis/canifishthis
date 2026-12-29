@@ -162,6 +162,13 @@ export async function look(device, { busyOk = false } = {}) {
   return ns;
 }
 
+/**
+ * (T1367) A tab of the BOTTOM BAR by its label, never a page's own button of the same word: the bar writes its labels in capitals
+ * ("RULES"), and a saved spot's page has a "Rules" button above it (T2098). Of two in capitals the lowest. null when none is drawn.
+ */
+export const barTab = (nodes, label) => nodes.filter((n) => n.text === label.toUpperCase() && shown(n))
+  .sort((a, b) => b.box.y0 - a.box.y0)[0] ?? null;
+
 export function screenSize(device) {
   const [W, H] = device.sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
   return { W, H };
