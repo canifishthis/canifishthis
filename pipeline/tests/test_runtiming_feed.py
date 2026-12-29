@@ -426,5 +426,6 @@ def test_a_survey_of_the_upper_river_stays_above_the_lake():
         return sorted(B.observed([(0, r)], by, a))
     assert on("Pitt River - Upper", 49.41) == [4, 5]
     assert on("Pitt River - Lower", 49.1) == [1, 2]
+    assert on("Pitt River - Upper", 49.1) == [1, 2, 4, 5]             # counted below a lake: the river above it stays "upper" (the Nicola)
     assert on("Pitt River", 49.41) == [1, 2, 4, 5]                    # no word for a part: the whole river, as before
     assert on("Pitt River - Upper", 50.2) == [1, 2, 4, 5]             # its point is on no part of the river: nothing to tell by
