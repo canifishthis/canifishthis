@@ -76,6 +76,11 @@ describe("the shared water facts fixture (T1332)", () => {
        { kind: "marina", lon: -121.49, lat: 49.51, name: "Gamma Bay Marina", source: "osm", camp_sites: null,
          possibly_private: true }], []]);
   });
+  it("(T1119) accessPoints: every water's points, the same rows its waters answer with", () => {
+    const f = decodeWaterFacts(bin(), expect3), each = Array.from({ length: 11 }, (_, o) => f.of(o).access_points).flat();
+    expect(each.length).toBeGreaterThan(9);
+    expect(f.accessPoints()).toEqual(each);
+  });
   it("refuses another atlas's, another core's, a wrong magic, a truncated file", () => {
     expect(() => decodeWaterFacts(bin(), { ...expect3, handles: "ffffffffffffffff" })).toThrow(/built for handles/);
     expect(() => decodeWaterFacts(bin(), { ...expect3, items: "ffffffffffffffff" })).toThrow(/another core/);

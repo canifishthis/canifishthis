@@ -4,7 +4,7 @@
  */
 // A feature id on our own layers IS a section handle — an integer. `SectionKey` keeps
 // this honest without `map` having to know which artifact minted it.
-import type { FishSize, MapCover, NotFishingKind, StockRecency, SectionKey, SpotPoint } from "@app/core";
+import type { AccessPoint, FishSize, MapCover, NotFishingKind, StockRecency, SectionKey, SpotPoint } from "@app/core";
 import type { ComponentType, ReactNode } from "react";
 import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
@@ -269,6 +269,8 @@ export interface MapProps {
   lakes?: LakeFeed | null;
   /** (T200) The stocked lakes' badges, on the Facts map's Stocked segment (`stocked-marks.ts`); a tap on one is a tap on its lake. Absent or null: none. */
   stocked?: readonly StockedMapMark[] | null;
+  /** (T1119) The boat launches, marinas and piers of the browse map (`launch-marks.ts`), drawn only. Absent or null: none. */
+  launches?: readonly AccessPoint[] | null;
   /**
    * (T211) THE SALMON COLOURING, for every layer in the `salmon` mode — the same engine again (`colouring.ts`, the
    * `salmon` channel): each section's DFO chain label as its tile arrives, the day in the style. Handed over on the Map

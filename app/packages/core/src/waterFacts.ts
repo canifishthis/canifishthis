@@ -22,11 +22,11 @@
 import {
   WATER_FACTS_CODINGS, WATER_FACTS_ENUMS, WATER_FACTS_FILES, WATER_FACTS_LAYOUT_VERSION, WATER_FACTS_MAGIC,
   WATER_FACTS_ORD_CODINGS, WATER_FACTS_TABLES,
-  type WaterFactsColumn, type WaterFactsFile, type WaterFactsTable, type WaterFactsTables,
+  type AccessPointsRow, type WaterFactsColumn, type WaterFactsFile, type WaterFactsTable, type WaterFactsTables,
 } from "./waterFacts.generated";
 import { hex2 } from "./format";
 
-export type { WaterFactsTables } from "./waterFacts.generated";
+export type { AccessPointsRow, WaterFactsTables } from "./waterFacts.generated";
 
 /** The release file, and the small one beside it with the names of the parks a water is near (T1939; `schema.RELEASE_FILES` says why). */
 export const WATER_FACTS_FILE = "water-facts" satisfies WaterFactsFile;
@@ -52,6 +52,8 @@ export interface WaterFacts {
   readonly items: string;
   /** the facts of the water with core `item.ord` = `ord` */
   of(ord: number): WaterFactsOf;
+  /** (T1119) every water's access points, as the file has them: a point two waters share is there twice (`launchMarks` keeps one) */
+  accessPoints(): readonly AccessPointsRow[];
 }
 
 type Value = number | string | boolean | null;
@@ -256,9 +258,14 @@ function decodeWaterFactsFile(file: WaterFactsFile, b: Uint8Array, expect: Water
  */
 export function decodeWaterFacts(b: Uint8Array, expect: WaterFactsExpect, parks: Uint8Array | null = null): WaterFacts {
   const tables = new Map([...decodeWaterFactsFile(WATER_FACTS_FILE, b, expect), ...(parks ? decodeWaterFactsFile(WATER_PARKS_FILE, parks, expect) : [])]);
+  const row = (d: Decoded, j: number): Record<string, Value> => Object.fromEntries(d.table.columns.map((c, ci) => [c.name, d.cols[ci]![j] ?? null]));
   return {
     handles: expect.handles,
     items: expect.items,
+    accessPoints() {
+      const d = tables.get("access_points");
+      return Array.from({ length: d?.cols[0]?.length ?? 0 }, (_, j) => row(d!, j)) as unknown as AccessPointsRow[];
+    },
     of(ord) {
       const out: Record<string, unknown> = {};
       for (const t of WATER_FACTS_TABLES) {
@@ -267,7 +274,7 @@ export function decodeWaterFacts(b: Uint8Array, expect: WaterFactsExpect, parks:
         const rows: Record<string, Value>[] = [];
         if (d && span) {
           for (let j = span[0]; j < span[0] + span[1]; j++)
-            rows.push(Object.fromEntries(t.columns.map((c, ci) => [c.name, d.cols[ci]![j] ?? null])));
+            rows.push(row(d, j));
         }
         out[t.name] = t.many ? rows : (rows[0] ?? null);
       }
