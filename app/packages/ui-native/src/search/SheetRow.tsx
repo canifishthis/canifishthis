@@ -209,8 +209,8 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
 const NOTE = { paddingHorizontal: 18, paddingTop: 10 } as const;
 
 /** A water's row: `Hit` with the dots its water wears on the map's day, in the map's view. */
-function WaterHit({ item, dots, ...row }: { item: ItemId; dots: DotReads } & Omit<ComponentProps<typeof Hit>, "status" | "salmon">) {
-  return <Hit {...row} {...useRowDots(item, dots)} />;
+function WaterHit({ item, dots, ...row }: { item: ItemId; dots: DotReads } & Omit<ComponentProps<typeof Hit>, "status" | "salmon" | "day">) {
+  return <Hit {...row} {...useRowDots(item, dots)} day={dots.day} />;
 }
 
 /** (T858) which of a result's two controls the keyboard highlights: the row, its open action, or neither. */

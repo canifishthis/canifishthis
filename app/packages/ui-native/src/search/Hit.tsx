@@ -3,7 +3,8 @@ import { useRef, useState } from "react";
 import { View, type GestureResponderEvent } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { MAP_KEY, SEARCH_BAR, WATER_STATUS, hitAria, type SalmonDot, type SalmonMapStatus, type WaterStatus } from "@app/core";
+import { SEARCH_BAR, hitAria, type SalmonDot, type SalmonMapStatus, type WaterStatus } from "@app/core";
+import { dotWord } from "@app/ui";
 import { Button } from "../Button";
 import { TYPE, wholeWordScale } from "../type";
 import { round, SPACE, type Palette } from "../theme";
@@ -23,7 +24,7 @@ import { stopProps } from "./listKeys";
  * down its edge so the two groups cannot be mistaken for each other at a glance.
  */
 export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, strongSub, selected, label, onPress,
-               goLabel, onGo, status = null, salmon = null, stop, highlight = null }: {
+               goLabel, onGo, status = null, salmon = null, day = null, stop, highlight = null }: {
   palette: Palette; tone: string; bar?: boolean;
   /**
    * On the places band. The row takes the band's warm ground, and its secondary line is drawn in the place colour,
@@ -43,6 +44,8 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
   status?: WaterStatus | null;
   /** (T1734) the Salmon view's dots instead, one per answer the map draws the water in ([]: not read yet, none drawn) */
   salmon?: readonly SalmonDot[] | null;
+  /** (T2100) the day the dots are for when another than today is picked (null: today): what their words may say (`dotWord`) */
+  day?: Date | null;
   /** (T858) the row's stop for the web's keyboard (`keyStops`): its element ids; its open action's is `goStop(stop)` */
   stop?: string;
   /**
@@ -51,10 +54,9 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
    */
   highlight?: "row" | "go" | null;
 }) {
-  const dots: readonly { colour: string; word: string }[] = (salmon ?? (status ? [status] : [])).map((s) =>
-    s === "no_access" ? { colour: palette.waterStatus.no_access, word: MAP_KEY.status.no_access }
-      : salmon ? { colour: palette.salmon[s as SalmonMapStatus], word: MAP_KEY.salmon[s as SalmonMapStatus] }
-        : { colour: palette.waterStatus[s as WaterStatus], word: WATER_STATUS[s as WaterStatus].label });
+  const dots: readonly { colour: string; word: string | null }[] = (salmon ?? (status ? [status] : [])).map((s) =>
+    ({ colour: salmon && s !== "no_access" ? palette.salmon[s as SalmonMapStatus] : palette.waterStatus[s as WaterStatus],
+       word: dotWord(s, salmon !== null, day) }));
   const opens = !!(selected && onGo && goLabel);
   const [focus, setFocus] = useState(false);
   // (T1418) the name's line, measured: at a large text size the name grows only as far as its longest word fits it
@@ -73,7 +75,7 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
       {/* The edge bar: a town's colour always, a water's only while it is selected. */}
       <View style={{ width: 4, backgroundColor: bar ? tone : selected ? tone : "transparent" }} />
       <Pressable {...hitProps({ w: 200, h: 50 })} onPress={opens ? onGo : onPress} accessibilityRole="button"
-                 accessibilityLabel={hitAria(opens ? said : label, dots.map((d) => d.word).join(", "))}
+                 accessibilityLabel={hitAria(opens ? said : label, dots.flatMap((d) => d.word ?? []).join(", "))}
                  aria-pressed={!!selected}
                  onPressIn={press}
                  onFocus={() => { if (!pressing.current) setFocus(true); }} onBlur={blur}
@@ -91,10 +93,10 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
                 style={{ ...TYPE.name, fontSize: 20, lineHeight: 23, color: palette.ink, flexShrink: 1 }}>
             {name}
           </Text>
-          {dots.map((d) => (
-            <View key={d.word} testID="hit-dot" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+          {dots.map((d, at) => (
+            <View key={at} testID="hit-dot" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
               <View style={{ ...CIRCLE, backgroundColor: d.colour }} />
-              <Text style={{ ...TYPE.small, color: palette.ink, flexShrink: 1 }}>{d.word}</Text>
+              {d.word !== null && <Text style={{ ...TYPE.small, color: palette.ink, flexShrink: 1 }}>{d.word}</Text>}
             </View>
           ))}
         </View>

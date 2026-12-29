@@ -336,7 +336,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}
                 renderItem={({ item: r }) => (
                   <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onAddSpot={onAddSpot}
-                            dots={{ source, index: statusIndex, facts: salmon, salmon: salmonView, on: today }} onRecent={onRecent}
+                            dots={{ source, index: statusIndex, facts: salmon, salmon: salmonView, on: today, day }} onRecent={onRecent}
                             onClearRecents={onClearRecents} active={active} />
                 )}
               />

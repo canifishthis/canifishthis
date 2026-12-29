@@ -2,12 +2,13 @@
  * (T620 G1) A search row's status dot answers for the day the MAP is on, not for today: pick Saturday on the date
  * pill and the row, the line it lights and the water page say the same thing. 
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { SearchSheet } from "./SearchSheet";
 import { LIGHT } from "./theme";
 
-afterEach(cleanup);
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 5, 1, 12) }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 // the day decides: the 30th is closed, any other day the water has its own regulations (the real index is gated in tools/one-answer.test.ts)
 const INDEX = { waterCodeOn: (_i: string, on: Date) => (on.getDate() === 30 ? "closed" : "own") } as never;
@@ -27,10 +28,23 @@ function rowLabel(day: Date | null): string {
 }
 
 describe("the search row's status is the picked day's", () => {
-  it("the closed day says Closed, the next day says it has its own regulations, whatever today is", () => {
-    expect(rowLabel(new Date(2025, 2, 30))).toMatch(/Closed$/);
+  const dot = () => (screen.getByTestId("hit-dot").firstElementChild as HTMLElement).style.backgroundColor;
+  const colour = (hex: string) => { const d = document.createElement("i"); d.style.backgroundColor = hex; return d.style.backgroundColor; };
+
+  // MUTATION (T2100): say "Closed" or "Its own rules" with no day -> reads as today's answer, on a phone where no day is in sight
+  it("another day picked: closed names the day; open to its own rules is its dot alone, on screen and aloud", () => {
+    expect(rowLabel(new Date(2027, 2, 30))).toBe("Show Test Creek on the map. Closed Mar 30");
+    expect([screen.getByTestId("hit-dot").textContent, dot()]).toEqual(["Closed Mar 30", colour(LIGHT.waterStatus.closed)]);
     cleanup();
-    expect(rowLabel(new Date(2025, 2, 31))).toMatch(/Its own rules$/);
+    expect(rowLabel(new Date(2027, 2, 31))).toBe("Show Test Creek on the map");
+    expect([screen.getByTestId("hit-dot").textContent, dot()]).toEqual(["", colour(LIGHT.waterStatus.own)]);
+  });
+
+  it("today: the map key's words, with no day", () => {
+    expect(rowLabel(null)).toBe("Show Test Creek on the map. Its own rules");
+    cleanup();
+    vi.setSystemTime(new Date(2026, 5, 30, 12));
+    expect(rowLabel(null)).toBe("Show Test Creek on the map. Closed");
   });
 });
 
@@ -42,7 +56,9 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
     chains: [{ sp: [[0, 0]], m: [0, 3] }, { sp: [[0, 0, 250, 1, 270, 0]], m: [0, 1, 250, 3, 270, 1] }, { l: ["bank"], sp: [[0, 0]], m: [0, 1] }] } } as never;
   const FRESH = { profiles: 1, profileOf: () => 0, profileCodeOn: () => "own" };
   const own = { waterCodeOn: () => "own", codeOn: () => "own", access: null, ...FRESH } as never;
-  const label = async (sections: number[], day: Date, index = own, salmonView = false) => {
+  /** The row's words with `today` as today, or with another day picked */
+  const label = async (sections: number[], today: Date, index = own, salmonView = false, day: Date | null = null) => {
+    vi.setSystemTime(today.getTime() + 12 * 3_600_000);
     const source = { water: async () => ({ sections }) } as never;
     render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={NO_PICK} onAct={() => {}} source={source} salmon={facts} salmonView={salmonView}
                         onOpenWater={() => {}} onClose={() => {}} statusIndex={index} day={day} />);
@@ -91,5 +107,15 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
                     profileCodeOn: (p: number) => (p === 1 ? "tidal" : "own") } as never;
     expect([await label([13], nov15, tidal, true), await label([11, 13], nov15, tidal, true)])
       .toEqual(["Show Test Creek on the map", "Show Test Creek on the map. Keep salmon"]);
+  });
+
+  // MUTATION: leave the day off DFO's closure or the Salmon view's -> "Closed" for a day the reader is not told
+  it("(T2100) another day picked: DFO's closure and the Salmon view's name the day, the open answers say nothing; land with no public access is so every day", async () => {
+    const jun1 = new Date(2026, 5, 1), sep15 = new Date(2026, 8, 15), nov15 = new Date(2026, 10, 15);
+    const noAccess = { waterCodeOn: () => "no_access", codeOn: () => "own", access: { mostly: () => true }, ...FRESH } as never;
+    expect([await label([11, 12], jun1, own, false, sep15), await label([11, 13], jun1, own, false, sep15), await label([11, 13], jun1, own, true, nov15),
+            await label([11], jun1, noAccess, true, nov15)])
+      .toEqual(["Show Test Creek on the map. Closed Sep 15", "Show Test Creek on the map", "Show Test Creek on the map. Closed Nov 15",
+                "Show Test Creek on the map. No access"]);
   });
 });
