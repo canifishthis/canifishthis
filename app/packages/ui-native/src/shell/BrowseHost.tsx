@@ -138,10 +138,11 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine,
                                       // (T1735, T2031) the results list stands over the map: the pick is framed above it, or beside it
                                       cover: searchCover(insetTop, screenWidth, screenHeight) }
-    // (T2144) "Show the nearest" stocked lake; the next fly, pick or arrival drops it (below)
+    // (T2144) "Show the nearest" stocked lake; the next fly, pick, arrival or tab drops it (below)
     : col.stockedGo ?? arrive;
   const goArrive = arrive?.key ?? null, dropGo = col.dropStockedGo;
-  useEffect(() => { dropGo(); }, [rail.fly?.key, searching, goArrive, dropGo]);
+  // the reader goes on (a tab, a water: `route`, as `arrive` is dropped): the next map opens where they left it, not at that lake again
+  useEffect(() => { dropGo(); }, [rail.fly?.key, searching, goArrive, route, dropGo]);
   const shellKey = shellFit?.key ?? null;
   const restored = useRef<RestoreHold | null>(null);
   restored.current = nextRestoreHold(restored.current, { winOpen, win: factsWin ?? null, shellKey });

@@ -2162,12 +2162,13 @@ export function salmonStripOf(card: SalmonCardVM, general: {
         : SALMON_WORDS.status[bar.today] + WORDS.UNTIL(bookDayWords((at + BOOK_YEAR_DAYS - 1) % BOOK_YEAR_DAYS)) };
       break;
     }
-    // (T2144) further off: the first closed day, with only fishing days before it (an undecided day first: nothing is promised) and
-    // never a date that a one-year notice gave
-    for (let k = SOON_DAYS + 1; soon === null && k < BOOK_YEAR_DAYS; k++) {
+    // (T2144) further off: the first closed day, with only fishing days before it (an undecided day first: nothing is promised). A date
+    // that a one-year notice gave, an opening or a closing, ends the look ahead: the days after it are that one year's
+    for (let k = 1; soon === null && k < BOOK_YEAR_DAYS; k++) {
       const at = (i + k) % BOOK_YEAR_DAYS, dr = days[at], date = bookDayWords(at);
+      if (card.year.notice?.once.includes(date)) break;
       if (dr === "open" || dr === "release") continue;
-      if (dr === "closed" && !card.year.notice?.once.includes(date)) later = WORDS.CLOSED_FROM(date);
+      if (dr === "closed") later = WORDS.CLOSED_FROM(date);
       break;
     }
   }

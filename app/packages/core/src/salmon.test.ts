@@ -355,6 +355,8 @@ describe("(T227) the salmon year at the top of the Keep tab", () => {
     const said = (c: never) => { const s = salmonStripOf(c, g)!; return [s.soon?.text ?? null, s.later]; };
     expect(said(year([["open", 120], ["closed", 245]]))).toEqual([null, "Closed from May 1"]);
     expect(said(year([["open", 120], ["closed", 245]], ["May 1"]))).toEqual([null, null]);
+    // an opening that a one-year notice gave runs on into the closed day: that day is not next year's (the Quinsam's coho, FN0939)
+    expect(said(year([["open", 120], ["closed", 245]], ["Mar 1"]))).toEqual([null, null]);
     expect(said(year([["open", 100], ["undecided", 20], ["closed", 245]]))).toEqual([null, null]);
     expect(said(year([["open", 20], ["closed", 345]]))).toEqual(["Closed from Jan 21", null]);
     expect(said(year([["open", 365]]))).toEqual([null, null]);

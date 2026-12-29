@@ -244,8 +244,11 @@ export function troutOf(inp: RegsInputs, day: Day, today: Day): TroutVM | TroutR
     return { kind: "refused", why: e.why, covers: f.covers };
   }
   const t = f.table, d = f.dates;
-  // (T2144) the answers' own word that steelhead are known here, and the table holds them
-  const steelheadHere = inp.frames?.rows.steelhead_line === "known_with_rules" && t.boxes.some((x) => x.rows.some((r) => r.fish === "ST"));
+  // (T2144) the answers' own word that steelhead are known here, and the closed list's answer is theirs too: never "4 a day" beside the
+  // name of a fish this table closes or releases
+  const theirs = t.boxes.filter((x) => x.rows.some((r) => r.fish === "ST")).map((x) => x.kind), tone = t.fold.tone;
+  const steelheadHere = inp.frames?.rows.steelhead_line === "known_with_rules" && theirs.length > 0
+    && (tone === "none" ? !theirs.includes("keep") : theirs.includes(tone));
   const said = new Set<string>();   // (T1563) a stamp two rows share (Shuswap Lake char: Dolly Varden + lake trout) is said once, under the first
   const boxes = t.boxes.map((x, b): TroutBoxVM => {
     const bands = x.bands.map((y, k): TroutBandVM => ({ from: y.from, to: y.to, text: y.text, kind: y.kind, date: d?.band[`${b}:${k}`] ?? null }));

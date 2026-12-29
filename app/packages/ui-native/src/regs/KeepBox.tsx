@@ -225,7 +225,7 @@ function Words({ b, palette, testID }: { b: KeepBandVM; palette: Palette; testID
 /** The right band's cell beside one stretch of a group's rows (a group is one stretch, or, where a nested band sits,
  *  the stretches before, inside and after it). An `upto` band: its free words. Any other band: one slice of its ONE
  *  column, the slices flush so its heavy line runs the group's full height, its words in the first slice only; a nested band's
- *  words under a hairline in the slice beside its rows. No band: an empty cell (salmon: an open species with no number). */
+ *  words under a hairline in the slice beside its rows, with a second one where the group goes on below them. No band: an empty cell (salmon: an open species with no number). */
 function BandCell({ b, nest, first, last, palette }: {
   b: KeepBandVM | null; nest: KeepBandVM | null; first: boolean; last: boolean; palette: Palette }) {
   if (!b) return <View testID="keep-band-empty" style={{ width: BAND_W }} />;
@@ -241,7 +241,8 @@ function BandCell({ b, nest, first, last, palette }: {
             style={{ flex: 1, paddingLeft: 8, paddingRight: 6, paddingTop: first ? 6 : 0, paddingBottom: last ? 6 : 0 }}>
         {first && <Words b={b} palette={palette} testID="keep-band" />}
         {nest && (
-          <View testID="keep-inner" style={{ flex: 1, borderTopWidth: 1, borderTopColor: palette.line2, paddingTop: 5, marginTop: first ? 6 : 0 }}>
+          <View testID="keep-inner" style={{ flex: 1, borderTopWidth: 1, borderTopColor: palette.line2, paddingTop: 5, marginTop: first ? 6 : 0,
+                                              ...(last ? {} : { borderBottomWidth: 1, borderBottomColor: palette.line2 }) }}>
             <Words b={nest} palette={palette} testID="keep-inner" />
           </View>
         )}
