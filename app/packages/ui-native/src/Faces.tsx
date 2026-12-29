@@ -19,6 +19,7 @@
  * Both labels stay visible rather than showing only the alternative: which questions this water answers is itself
  * information, and a reader who does not know Conditions exists will never go looking for it.
  */
+import { useNarrowWindow } from "./NameValue";
 import { useContext, useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
@@ -140,12 +141,13 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
   const roomNow = room !== null && room > 0 ? room : win > 0 ? win - 2 * VIEWS_GUTTER : 0;
   const needNow = need !== null && need > 0 ? need : estNeed;
   const short = roomNow > 0 && needNow > roomNow;
+  const tight = useNarrowWindow();   // (T2125) a phone's browser at 200 % zoom: the four short words fit only closer together
   const text = { ...TYPE.regsTab, fontSize: 14, lineHeight: 18, paddingBottom: 6 };
   return (
     <View testID="water-views-room" onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
     <View accessibilityRole="tablist" accessibilityLabel={WATER_VIEWS_LABEL}
           // (T1401) "Facts" is a letter longer than "Info": the shortened strip closes its gaps to 18 so the four words still fit the narrowest row
-          style={{ flexDirection: "row", gap: short ? 18 : 22, borderBottomWidth: 1, borderBottomColor: palette.line }}>
+          style={{ flexDirection: "row", gap: short ? (tight ? SPACE.s2 : 18) : 22, borderBottomWidth: 1, borderBottomColor: palette.line }}>
       {shown.map((v) => {
         const sel = v === on;
         const tab = viewTab(v, conditionsFit);   // (T1342) grey on a known no-gauge water: a look and a name, never aria-disabled (it opens)

@@ -15,7 +15,7 @@ import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standin
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
 import { interval, type Estimate, type NoEstimate } from "./trust";
 import { isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
-import { monthAbbr, weekdayAbbr, type Standing } from "./flow";
+import { fullDay, monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
@@ -83,9 +83,13 @@ function horizonLabel(d: Horizon): HorizonLabel {
 export const HORIZON_LABELS: Readonly<Record<Horizon, HorizonLabel>> =
   Object.fromEntries(HORIZONS.map((d) => [d, horizonLabel(d)])) as Record<Horizon, HorizonLabel>;
 
-/** The chip's screen-reader name, saying which one is on. */
-export function horizonChipLabel(d: Horizon, on: boolean): string {
-  return HORIZON_LABELS[d].accessible + (on ? ", showing" : "");
+/** The chip's screen-reader name, saying which one is on. (T2125) A day ahead says its day and date first: "Friday, January 1, forecast 4 days ahead". */
+export function horizonChipLabel(d: "change", on: boolean): string;
+export function horizonChipLabel(d: Horizon, on: boolean, now: Date): string;
+export function horizonChipLabel(d: Horizon, on: boolean, now?: Date): string {
+  const said = HORIZON_LABELS[d].accessible;
+  const words = typeof d === "number" && d > 0 && now ? `${fullDay(horizonDay(now, d))}, ${said.charAt(0).toLowerCase()}${said.slice(1)}` : said;
+  return words + (on ? ", showing" : "");
 }
 
 /** (T1938) THE DAY PICKER'S NAME, for a screen reader: Now and the seven days stand in one row on the card. */
@@ -97,7 +101,7 @@ export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYe
 /**
  * (T367, owner 2026-11-03: "more control … to show more days") A DAY'S CHIP BY ITS DATE: "Wed 5", never "+1d" — the
  * reader plans by the day, and the strip can grow to every day the publisher forecasts without its words changing.
- * Now and Change keep their words; the screen-reader name stays how far ahead it is (`horizonChipLabel`).
+ * Now and Change keep their words; the screen-reader name says the whole date and how far ahead it is (`horizonChipLabel`).
  */
 export function horizonDateChip(d: Horizon, now: Date): string {
   if (typeof d !== "number" || d === 0) return HORIZON_LABELS[d].chip;

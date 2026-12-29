@@ -148,8 +148,8 @@ export function StripedSwatch({ colour, stripe, width = 14, thick = 4, casing }:
 
 /**
  * (T396) THE REGULATIONS KEY'S MEASURES, in Trout & more and in Salmon alike: the wrap strip's side padding, and a tight
- * entry's swatch widths, the gap to its label and the gap between entries. Chosen so Trout & more's longer row (No
- * access · Fly only · Bait ban · Not fishable, in Archivo at `LEGEND_TEXT`) fits a 390 dp phone with room to spare —
+ * entry's swatch widths, the gap to its label and the gap between entries. Chosen so that every row
+ * (in Archivo at `LEGEND_TEXT`) fits a 390 dp phone:
  * pinned by tools/legend-rows.test.ts against the font's own advance widths.
  */
 export const LEGEND_ROWS = { padX: 12, column: 8, gap: 4, line: 14, edge: 16, square: 12 } as const;
@@ -158,8 +158,8 @@ export const LEGEND_ROWS = { padX: 12, column: 8, gap: 4, line: 14, edge: 16, sq
 export const WIDE_LEGEND = 900;
 
 /**
- * (T396) THE KEY IN TWO FIXED ROWS: each mode decides which entries share a row, so Trout & more and Salmon both stand two
- * lines tall at a phone's width and the bottom bar does not jump between them. A row too wide for a narrow screen still
+ * (T396) THE KEY IN FIXED ROWS (three since T2125): each mode decides which entries share a row, so Trout & more and Salmon both stand as
+ * tall at a phone's width and the bottom bar does not jump between them. A row too wide for a narrow screen still
  * wraps (nothing is cut).
  */
 export function LegendRows({ rows }: { rows: readonly React.ReactNode[] }) {

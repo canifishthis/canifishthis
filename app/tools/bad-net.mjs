@@ -393,7 +393,7 @@ async function offlineBack(site, o) {
 export function serve(dir, port) {
   const packed = new Map();
   const gz = (p) => { let b = packed.get(p); if (!b) { b = zlib.gzipSync(fs.readFileSync(p), { level: 6 }); packed.set(p, b); } return b; };
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
                   '.wasm': 'application/wasm', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
                   '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
   return new Promise((res) => {

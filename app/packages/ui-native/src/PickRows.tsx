@@ -4,6 +4,7 @@
  * WHEN (a day; the chart's 72 h | 1 week | Year) is a row of plain CELLS, the chosen one filled. Neither has a box or a shadow
  * of its own: they are part of the card they stand on. The maps keep their own strip (`CornerStrip`), which floats on a map.
  */
+import { useNarrowWindow } from "./NameValue";
 import { PixelRatio, View } from "react-native";
 import { useCoachTarget } from "./CoachMarks";
 import { Pressable } from "./Pressable";
@@ -40,11 +41,11 @@ const TAB_PAD = SPACE.s3;
 
 /** One of several THINGS to look at: tabs across the top of a card, edge to edge. */
 export function TabRow({ palette, options, testID, label, coach }: RowProps) {
-  const ring = useCoachTarget(coach);
+  const ring = useCoachTarget(coach), narrow = useNarrowWindow();
   const min = Math.max(...options.map((o) => labelMinWidth(o.chip, TYPE.regsBodyBold, labelScale(), TAB_PAD, WORD_EM)));
   return (
     <View ref={ring} collapsable={false} testID={testID} accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
-          style={{ flexDirection: "row", alignSelf: "stretch", backgroundColor: palette.wash }}>
+          style={{ flexDirection: "row", alignSelf: "stretch", backgroundColor: palette.wash, ...(narrow ? { flexWrap: "wrap" } : null) }}>
       {options.map((o, i) => (
         <Pressable key={o.key} testID={`${testID}-${o.key}`} onPress={o.onPress} {...hitProps({ w: min, h: MIN_HIT })}
                    accessibilityRole="radio" accessibilityLabel={o.label} aria-checked={o.on}
@@ -79,11 +80,11 @@ const CELL_MAX = 120;
 
 /** One of a few TIMES (the chart's 72 h | 1 week | Year): cells that share the width. */
 export function CellRow({ palette, options, testID, label, coach }: RowProps) {
-  const ring = useCoachTarget(coach);
+  const ring = useCoachTarget(coach), narrow = useNarrowWindow();
   const min = Math.max(MIN_HIT, ...options.map((o) => labelMinWidth(o.chip, TYPE.regsBodyBold, labelScale(), SPACE.s3, WORD_EM)));
   return (
     <View ref={ring} collapsable={false} testID={testID} accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
-          style={{ flexDirection: "row", alignSelf: "stretch" }}>
+          style={{ flexDirection: "row", alignSelf: "stretch", ...(narrow ? { flexWrap: "wrap" } : null) }}>
       {options.map((o) => (
         <Pressable key={o.key} testID={`${testID}-${o.key}`} onPress={o.onPress} {...hitProps({ w: min, h: MIN_HIT })}
                    accessibilityRole="radio" accessibilityLabel={o.label} aria-checked={o.on}

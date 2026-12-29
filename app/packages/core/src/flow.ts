@@ -100,6 +100,9 @@ export const WEEKDAY_NAMES: readonly string[] = [
 export const weekdayAbbr = (day0: number): string =>
   (WEEKDAY_NAMES[day0] ?? "").slice(0, 3);
 
+/** "Saturday, June 15". Here, beside its names, and not with the day picker's words: the shared spot's page reads it and has 60 kB in all. */
+export const fullDay = (d: Date): string => `${WEEKDAY_NAMES[d.getDay()]!}, ${MONTHS[d.getMonth()]!} ${d.getDate()}`;
+
 /** The month a reader would name, from a date — "early September", "late June". */
 export function seasonPhrase(when: Date): string {
   const month = MONTHS[when.getMonth()]!;

@@ -1,12 +1,13 @@
 /**
  * (T200) THE STOCKED LAKES' BADGES ON THE FACTS MAP (`MapProps.stocked`): the square a lake wears on its Facts tab, on the lake. Zoomed out
  * the map says how many lakes (owner 2026-12-25, "C: Numbers far out"): a badge with a number is a group, and a tap on it zooms in to where it
- * parts. From `STOCKED_NEAR_Z` a small square stands on every stocked lake, and the badges show where they have room, over the squares.
+ * parts. (T2125, owner 2026-12-29, "Small and big") From `STOCKED_NEAR_Z` the lakes in those numbers have the big mark and their name, or are a number still where
+ * two marks would lie on each other; every other lake is a small quiet square. From `STOCKED_ALL_Z` those have their badges too, where there is room, over squares.
  * A lake that is only most likely the right one says "?" in its corner: that badge always shows, for a small square cannot say it.
  *
  * Platform-free (both maps read it): the source's data, the layer specs, the images as RGBA, what a tap hit.
  */
-import { FISH_AT, FISH_PATH, FISH_SIZES, STOCK_RECENCY, STOCKED_NEAR_Z, type FishSize, type StockRecency } from "@app/core";
+import { FISH_AT, FISH_PATH, FISH_SIZES, STOCK_RECENCY, STOCKED_ALL_Z, STOCKED_NEAR_Z, type FishSize, type StockRecency } from "@app/core";
 import { colour } from "./chrome";
 import type { MarkImage } from "./here-mark";
 import { clusterTap } from "./info-marks";
@@ -19,54 +20,88 @@ export const STOCKED_BADGE = "t200-stocked-badge";
 export const STOCKED_GROUP_SOURCE = "t200-stocked-groups";
 export const STOCKED_GROUP = "t200-stocked-group";
 export const STOCKED_LIKELY = "t200-stocked-likely";
-export const STOCKED_LAYER_IDS: readonly string[] = [STOCKED_GROUP, STOCKED_LIKELY, STOCKED_BADGE, STOCKED_DOT];
-/** The groups' source: every group has parted by `STOCKED_NEAR_Z`, where the lakes' own badges take over. */
-export const STOCKED_CLUSTER = { cluster: true, clusterRadius: 46, clusterMaxZoom: STOCKED_NEAR_Z - 1 };
+export const STOCKED_GROUP_NEAR = "t2125-stocked-group-near";
+export const STOCKED_BIG = "t2125-stocked-big";
+export const STOCKED_NAME = "t2125-stocked-name";
+export const STOCKED_QUIET = "t2125-stocked-quiet";
+export const STOCKED_QUIET_LIKELY = "t2125-stocked-quiet-likely";
+/** the layers whose marks a tap finds */
+export const STOCKED_LAYER_IDS: readonly string[] = [STOCKED_GROUP, STOCKED_GROUP_NEAR, STOCKED_BIG, STOCKED_NAME, STOCKED_QUIET, STOCKED_QUIET_LIKELY, STOCKED_LIKELY, STOCKED_BADGE, STOCKED_DOT];
+/** The counted lakes' source: two whose marks would lie on each other stay one number to this zoom, so the marks always add up to the number tapped. */
+export const STOCKED_CLUSTER = { cluster: true, clusterRadius: 46, clusterMaxZoom: 13 };
 const GROUP_W = 46, GROUP_H = 24;
-const RATIO = 3, BADGE = 26, DOT = 10, EDGE = 1.5, SHADOW = 2;
+const RATIO = 3, DOT = 10, EDGE = 1.5;
+/** a mark's frame, its hard shadow (`SHADOW`) in it */
+export const BADGE = 26, SHADOW = 2;
 
 const badgeName = (theme: string, b: StockRecency, z: FishSize, likely: boolean) => `t200-stk-${theme}-${b}-${z}${likely ? "-likely" : ""}`;
 const groupName = (theme: string) => `t200-stk-${theme}-group`;
 const dotName = (theme: string, b: StockRecency) => `t200-stk-${theme}-dot-${b}`;
+const quietName = (theme: string, b: StockRecency | "likely") => `t2125-stk-${theme}-quiet-${b}`;
 
 type Fc = { type: "FeatureCollection"; features: unknown[] };
 const NONE: Fc = { type: "FeatureCollection", features: [] };
 
-/** The marks' source. `order`: the newest stocking takes the room first. */
+/** The other lakes' source: those in no number. `order`: the newest stocking takes the room first. */
 export function stockedData(marks: readonly StockedMapMark[] | null | undefined, theme: string): Fc {
-  if (!marks?.length) return NONE;
-  return { type: "FeatureCollection", features: marks.map((m, order) => ({
+  const others = marks?.filter((m) => !m.counted) ?? [];
+  if (!others.length) return NONE;
+  return { type: "FeatureCollection", features: others.map((m, order) => ({
     type: "Feature", geometry: { type: "Point", coordinates: [m.lon, m.lat] },
-    properties: { sid: m.sid, lon: m.lon, lat: m.lat, order, likely: m.likely, dot: dotName(theme, m.band), badge: badgeName(theme, m.band, m.size, m.likely) } })) };
+    properties: { sid: m.sid, lon: m.lon, lat: m.lat, order, likely: m.likely, quiet: quietName(theme, m.likely ? "likely" : m.band), dot: dotName(theme, m.band), badge: badgeName(theme, m.band, m.size, m.likely) } })) };
 }
 
 /** The groups' source: a point per lake in the numbers (`StockedLake.counted`). */
-export function stockedGroupData(marks: readonly StockedMapMark[] | null | undefined): Fc {
+export function stockedGroupData(marks: readonly StockedMapMark[] | null | undefined, theme: string): Fc {
   const counted = marks?.filter((m) => m.counted) ?? [];
   return counted.length ? { type: "FeatureCollection", features: counted.map((m) => ({
-    type: "Feature", geometry: { type: "Point", coordinates: [m.lon, m.lat] }, properties: { sid: m.sid, lon: m.lon, lat: m.lat } })) } : NONE;
+    type: "Feature", geometry: { type: "Point", coordinates: [m.lon, m.lat] }, properties: { sid: m.sid, lon: m.lon, lat: m.lat, badge: badgeName(theme, m.bigBand ?? m.band, "big", false), ...(m.name ? { name: m.name } : {}) } })) } : NONE;
 }
 
-/** The groups' layer: the fish and the number; a lake alone says 1. */
+const GROUPED = ["has", "point_count"], ALONE = ["!", GROUPED];
+/** (T2125) a mark's lake name, as the map's own lake names, where it has room */
+export const markNameLayer = (theme: string, id: string, source: string, minzoom: number, order?: unknown) => ({
+  id, type: "symbol" as const, source, minzoom, filter: ["all", ALONE, ["has", "name"]],
+  layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": ["interpolate", ["linear"], ["zoom"], 8, 13, 12, 15], "text-variable-anchor": ["top", "bottom", "left", "right"],
+            "text-radial-offset": 1.5, "text-justify": "auto", "text-max-width": 9, "text-line-height": 1.1, "text-padding": 1, ...(order ? { "symbol-sort-key": order } : {}) },
+  paint: { "text-color": colour(theme, "color.label.water"), "text-halo-color": colour(theme, "color.outside"), "text-halo-width": 2 },
+});
+/** The counted lakes' layers: the fish and the number (far out a lake alone says 1); from `STOCKED_NEAR_Z` a lake alone has its big mark and its name. */
 export const stockedGroupLayers = (theme: string) => [
-  { id: STOCKED_GROUP, type: "symbol" as const, source: STOCKED_GROUP_SOURCE, maxzoom: STOCKED_NEAR_Z,
+  markNameLayer(theme, STOCKED_NAME, STOCKED_GROUP_SOURCE, STOCKED_NEAR_Z),
+  { id: STOCKED_BIG, type: "symbol" as const, source: STOCKED_GROUP_SOURCE, minzoom: STOCKED_NEAR_Z, filter: ALONE,
+    layout: { "icon-image": ["get", "badge"], "icon-allow-overlap": true } },
+  { id: STOCKED_GROUP_NEAR, minzoom: STOCKED_NEAR_Z, filter: GROUPED, ...groupLook(theme) },
+  { id: STOCKED_GROUP, maxzoom: STOCKED_NEAR_Z, ...groupLook(theme) },
+];
+const groupLook = (theme: string) => ({
+    type: "symbol" as const, source: STOCKED_GROUP_SOURCE,
     layout: { "icon-image": groupName(theme), "icon-allow-overlap": true, "text-allow-overlap": true, "text-field": ["to-string", ["coalesce", ["get", "point_count"], 1]],
               "text-font": ["Noto Sans Medium"], "text-size": 13, "text-offset": [0.8, 0] },
-    paint: { "text-color": colour(theme, "color.ui.ink") } },
-];
+    paint: { "text-color": colour(theme, "color.ui.ink") }
+});
 
 const LIKELY = ["==", ["get", "likely"], true];
 export const stockedLayers = () => [
-  { id: STOCKED_DOT, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: ["!", LIKELY],
+  { id: STOCKED_QUIET, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, maxzoom: STOCKED_ALL_Z, filter: ["!", LIKELY],
+    layout: { "icon-image": ["get", "quiet"], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
+  { id: STOCKED_QUIET_LIKELY, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, maxzoom: STOCKED_ALL_Z, filter: LIKELY,
+    layout: { "icon-image": ["get", "quiet"], "icon-allow-overlap": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
+  { id: STOCKED_DOT, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_ALL_Z, filter: ["!", LIKELY],
     layout: { "icon-image": ["get", "dot"], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
-  { id: STOCKED_BADGE, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: ["!", LIKELY],
+  { id: STOCKED_BADGE, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_ALL_Z, filter: ["!", LIKELY],
     layout: { "icon-image": ["get", "badge"], "icon-padding": 3, "symbol-sort-key": ["get", "order"] } },
-  { id: STOCKED_LIKELY, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: LIKELY,
+  { id: STOCKED_LIKELY, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_ALL_Z, filter: LIKELY,
     layout: { "icon-image": ["get", "badge"], "icon-allow-overlap": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
 ];
 
 /** What a tap on the marks found: a lake and the point on it, or a group and where it stands. */
 export type StockedHit = { readonly sid: number; readonly lat: number; readonly lon: number } | { readonly clusterId: number; readonly lat: number; readonly lon: number };
+
+/** The layers a tap asks, in turn: the marks, then their names. A name stands off its mark, so among the marks it would count from there
+ *  and lose to another lake's. */
+const isName = (id: string) => id.endsWith("-name");
+export const markTaps = (ids: readonly string[]): readonly string[][] => [ids.filter((id) => !isName(id)), ids.filter(isName)];
 
 /** The lake or the group whose mark stands nearest to the tap, of those the map drew in its box; null: none. The map answers the top one
  *  first, and a badge is always over the small squares beside it: a tap on a square would open the badge's lake. */
@@ -133,9 +168,9 @@ function fishMask(size: FishSize): Uint8Array {
   return mask;
 }
 
-type Rgb = readonly [number, number, number];
-/** a fill's fish: the theme's ink or its card, whichever stands out more (as the badge of the Facts tab, `inkOn`) */
-function inkOver(fill: Rgb, ink: Rgb, card: Rgb): Rgb {
+export type Rgb = readonly [number, number, number];
+/** a fill's sign: the theme's ink or its card, whichever stands out more (as the badge of the Facts tab, `inkOn`) */
+export function inkOver(fill: Rgb, ink: Rgb, card: Rgb): Rgb {
   const lum = (c: Rgb) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a: Rgb, b: Rgb) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   return ratio(ink, fill) >= ratio(card, fill) ? ink : card;
@@ -147,7 +182,7 @@ const QUESTION = [".#####.", "##...##", ".....##", "....##.", "...##..", "...##.
 const TAB_W = 11, TAB_H = 13;
 
 /** `size` by `high` (a square without it), each device pixel the mean of 3 x 3 samples of `at` (null: clear) */
-function draw(size: number, at: (x: number, y: number) => Rgb | null, high = size): MarkImage {
+export function draw(size: number, at: (x: number, y: number) => Rgb | null, high = size): MarkImage {
   const n = size * RATIO, tall = high * RATIO, data = new Uint8Array(n * tall * 4);
   for (let j = 0; j < tall; j++) for (let i = 0; i < n; i++) {
     let r = 0, g = 0, b = 0, hit = 0;
@@ -169,7 +204,11 @@ export function stockedImages(theme: string): readonly (MarkImage & { id: string
     const edge = Math.min(x, y, GROUP_W - x, GROUP_H - y);
     return edge < 1 ? card : edge < 2.5 || inside(FISH, (x - 4.5) / 0.88, (y - 6.6) / 0.88) ? ink : card;
   }, GROUP_H) };
-  return [group, ...STOCK_RECENCY.flatMap(({ band }) => {
+  // (T2125) the quiet squares: the lake's colour in a thin line of card, no ink, no shadow; a lake not confirmed says "?"
+  const Q = 9, L = 13;
+  const quiet = [...STOCK_RECENCY.map(({ band }) => ({ id: quietName(theme, band), ...draw(Q, (x, y) => (Math.min(x, y, Q - x, Q - y) < 1 ? card : at(`color.stock.${band}`))) })),
+    { id: quietName(theme, "likely"), ...draw(L, (x, y) => (Math.min(x, y, L - x, L - y) < 1 || QUESTION[Math.floor(y - 2)]?.[Math.floor(x - 3)] === "#" ? ink : card)) }];
+  return [group, ...quiet, ...STOCK_RECENCY.flatMap(({ band }) => {
     const fill = at(`color.stock.${band}`), fish = inkOver(fill, ink, card);
     const dot = { id: dotName(theme, band), ...draw(DOT, (x, y) => (Math.min(x, y, DOT - x, DOT - y) < 1.2 ? ink : fill)) };
     const badges = FISH_SIZES.flatMap((size) => [false, true].map((likely) => ({ id: badgeName(theme, band, size, likely), ...draw(BADGE, (x, y) => {

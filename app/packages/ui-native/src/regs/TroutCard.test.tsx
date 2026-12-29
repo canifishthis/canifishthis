@@ -100,7 +100,7 @@ describe("(T810 O) every vector drawn", { timeout: 30_000 }, () => {
     expect(drawn).not.toContain("elk-jul15");
     mount(byName("elk-nov15"));
     expect([screen.getByTestId("trout-year-title").textContent, screen.getByTestId("trout-year-bar").getAttribute("aria-label")])
-      .toEqual(["Trout and char through the year", "Trout and char through the year"]);
+      .toEqual(["Trout and char through the year", "Trout and char through the year. Closed Apr 1–Jun 14."]);
   });
 
   it("(T1028) the bar's keep run is the salmon bar's open colour (palette.salmon.open) in light, dark and colour-blind", () => {

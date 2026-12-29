@@ -16,8 +16,8 @@
  */
 import { View, type TextStyle } from "react-native";
 import { Text } from "./Text";
-import Svg, { Circle, Ellipse, Path, Polygon, Rect } from "react-native-svg";
-import { OBSTACLE_ICON_GRID, OBSTACLE_ICON_HALO, OBSTACLE_ICON_SHAPES, obstacleIconKind, type IconShape, type ObstacleIconKind } from "@app/core";
+import Svg, { Circle, Ellipse, Path, Polygon, Polyline, Rect } from "react-native-svg";
+import { LAKE_RINGS, OBSTACLE_ICON_GRID, OBSTACLE_ICON_HALO, OBSTACLE_ICON_SHAPES, obstacleIconKind, type IconShape, type ObstacleIconKind } from "@app/core";
 
 export type IconName =
   | "map" | "conditions" | "spots" | "more" | "layers" | "locate"
@@ -307,5 +307,14 @@ export function ObstacleIcon({ type, ink, halo, size = 16 }: { type: unknown; in
         {shapes.map((s, i) => draw(s, ink, 0, `i${i}`))}
       </Svg>
     </View>
+  );
+}
+
+/** (T2125) A lake's depth lines, as the mark on the Depth map draws them (`@app/map` `chart-marks.ts`: the same rings and line). */
+export function LakeRings({ colour, size }: { colour: string; size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {LAKE_RINGS.map((l, i) => <Polyline key={i} points={l.map((p) => p.join(",")).join(" ")} stroke={colour} strokeWidth={2.2} fill="none" />)}
+    </Svg>
   );
 }

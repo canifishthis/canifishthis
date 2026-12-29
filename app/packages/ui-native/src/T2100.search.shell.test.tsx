@@ -95,7 +95,7 @@ describe("(T2100) the row", () => {
   });
   it("each dot has the map key's own word beside it, the dots 10 px", () => {
     const said = (["closed", "own", "base", "no_access"] as const).map((status) => { hit({ status }); const d = dots(); cleanup(); return d; });
-    expect(said).toEqual([[["Closed", "10px", "10px"]], [["Its own rules", "10px", "10px"]], [["Region rules only", "10px", "10px"]], [["No access", "10px", "10px"]]]);
+    expect(said).toEqual([[["Closed", "10px", "10px"]], [["Its own rules", "10px", "10px"]], [["Region rules only", "10px", "10px"]], [["No public access", "10px", "10px"]]]);
     hit({ salmon: ["open", "closed"] });
     expect(dots()).toEqual([["Keep salmon", "10px", "10px"], ["Closed", "10px", "10px"]]);
     cleanup();

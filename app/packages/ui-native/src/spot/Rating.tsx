@@ -32,7 +32,7 @@ export function Stars({ vm, palette, size = 16, onPress, testID }: {
   return (
     <View testID={testID} style={{ flexDirection: "row", alignItems: "center" }}>
       {vm.stars.map((s) => (
-        <Pressable key={s.n} {...hitProps({ w: 44, h: 44 })} onPress={() => onPress(s.n)} accessibilityRole="button" aria-pressed={s.on}
+        <Pressable key={s.n} {...hitProps({ w: 44, h: 44 })} onPress={() => onPress(s.n)} accessibilityRole="button" aria-pressed={s.n === vm.value}
                    testID={`${testID ?? "stars"}-${s.n}`}
                    accessibilityLabel={s.n === vm.value ? SPOT_PAGE_WORDS.visit.dayClear(s.n) : VISIT_WORDS.rateLabel(s.n)}
                    style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}>
@@ -63,7 +63,7 @@ export function Drops({ vm, palette, size = 14, onPress, testID }: {
   return (
     <View testID={testID} style={{ flexDirection: "row", alignItems: "center" }}>
       {vm.drops.map((d) => (
-        <Pressable key={d.n} {...hitProps({ w: 44, h: 44 })} onPress={() => onPress(d.n)} accessibilityRole="button" aria-pressed={d.on}
+        <Pressable key={d.n} {...hitProps({ w: 44, h: 44 })} onPress={() => onPress(d.n)} accessibilityRole="button" aria-pressed={d.n === vm.value}
                    testID={`${testID ?? "drops"}-${d.n}`}
                    accessibilityLabel={d.n === vm.value ? SPOT_PAGE_WORDS.visit.clarityClear(d.n) : SPOT_PAGE_WORDS.visit.clarityLabel(d.n)}
                    style={{ width: 36, height: 44, alignItems: "center", justifyContent: "center" }}>

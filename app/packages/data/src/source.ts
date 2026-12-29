@@ -13,6 +13,8 @@ import type { Basin } from "./basinGrid";
 export interface WaterPlace {
   readonly sections: readonly SectionId[];
   readonly at: { readonly lat: number; readonly lon: number; readonly sid: SectionId } | null;
+  /** (T2125) its name, for the mark on the map; absent: it has none */
+  readonly name?: string;
 }
 
 export interface WaterSource {

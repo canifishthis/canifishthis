@@ -13,9 +13,9 @@
  * first ask (nothing shown yet) or another quantity (the old days would answer a different question) draws `loading`.
  */
 import { useMemo, useRef } from "react";
-import { basinDaysVM, bcNow, BASIN_DAYS_WORDS, ROW_HORIZONS, environmentError, wallIso, type BasinDaysVM, type DayHorizon,
+import { basinDaysVM, bcNow, BASIN_DAYS_WORDS, ROW_HORIZONS, environmentError, unsureDays, wallIso, type BasinDaysVM, type DayHorizon,
          type Horizon } from "@app/core";
-import { basinStandings, type Basin, type BasinMember, type Parameter, type WaterSource } from "@app/data";
+import { basinForecastDays, basinStandings, type Basin, type BasinMember, type Parameter, type WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
 import { useFeedVersion } from "./feedVersion";
@@ -77,13 +77,14 @@ export function useBasinDays(i: {
     // the day the horizons were read on goes with them, so a day's name and its value are always of one ask
     const members = classes.basins.get(id) ?? [];
     return { id, quantity, from: bcNow(), unread: !idx, standings: basinDayStandings(members, idx, quantity),
+             pale: unsureDays(basinForecastDays(members, idx, quantity, ROW_HORIZONS.length - 1) ?? []),
              noSignal: members.some((m) => idx?.stations[m.station]?.noSignal !== undefined) };
   }, `basin-days:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}#${v}:${today}`, asks,
      // the same group and quantity again (a feed refresh): the last days stay up until the new ones are in
      `basin-days:${sourceKey(source)}:${id}:${quantity}`);
   const now = i.now;
   // (T417) the last group whose days were shown, and for which quantity: held on screen while the next group's load
-  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; standings: Map<DayHorizon, number | null>; noSignal: boolean } | null>(null);
+  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; standings: Map<DayHorizon, number | null>; noSignal: boolean; pale: ReadonlySet<DayHorizon> } | null>(null);
   return useMemo((): BasinDaysState => {
     if (basin.state === "failed") return { state: "failed", error: basin.error };
     if (group === null && basin.state === "ready") {
@@ -99,16 +100,16 @@ export function useBasinDays(i: {
     // the days of THIS group: shown, and remembered as what is on screen
     // (the answer is tagged with its group AND quantity: the render right after a new question still holds the last one)
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
-      shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, standings: days.value.standings, noSignal: days.value.noSignal };
+      shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, standings: days.value.standings, noSignal: days.value.noSignal, pale: days.value.pale };
       return { state: "ready", basin: group,
-               vm: basinDaysVM(group.name, days.value.standings, answered, quantity, now ?? days.value.from, days.value.noSignal) };
+               vm: basinDaysVM(group.name, days.value.standings, answered, quantity, now ?? days.value.from, days.value.noSignal, days.value.pale) };
     }
     // the next group (or the group itself) still loading: the last group's days stay up, as that group's — never
     // shown as the new one's — unless they answer another quantity, or come from another release
     const held = shown.current;
     if (held && held.quantity === quantity && held.src === sourceKey(source))
       return { state: "ready", basin: held.basin,
-               vm: basinDaysVM(held.basin.name, held.standings, answered, quantity, now ?? held.from, held.noSignal) };
+               vm: basinDaysVM(held.basin.name, held.standings, answered, quantity, now ?? held.from, held.noSignal, held.pale) };
     return { state: "loading" };
   }, [source, basin, group, days, answered, quantity, now, i.for]);
 }

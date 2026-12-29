@@ -84,7 +84,7 @@ describe("usePhotoEdit", () => {
     expect([out.api!.busy, out.api!.many, out.api!.refs.length]).toEqual([true, true, 2]);   // "Adding the photos…", and no save meanwhile
     await act(async () => { last(); });
     expect([taken, out.api!.refs, out.api!.busy, out.api!.error]).toEqual(
-      [["a", "b", "c"], ["photos/s1-1.jpg", "photos/s1-2.jpg", "photos/s1-3.jpg"], false, "The photo was not added (disk full). Nothing else changed."]);
+      [["a", "b", "c"], ["photos/s1-1.jpg", "photos/s1-2.jpg", "photos/s1-3.jpg"], false, "1 photo could not be added. The others were added."]);
   });
 
   it("a photo that cannot be added is said whole, and nothing else changes", async () => {

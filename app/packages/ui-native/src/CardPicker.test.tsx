@@ -24,14 +24,14 @@ describe("<CardPicker>", () => {
   it("shows Now and every forecast day at once, by its date, with nothing to open first", () => {
     picker(0);
     expect(kids("panel-horizons-list").map((e) => [[...e.firstElementChild!.children].map((t) => t.textContent), e.getAttribute("aria-label")]))
-      .toEqual(ROW_HORIZONS.map((d) => [d === 0 ? ["Now"] : horizonDateChip(d, bcNow()).split(" "), horizonChipLabel(d, d === 0)]));
+      .toEqual(ROW_HORIZONS.map((d) => [d === 0 ? ["Now"] : horizonDateChip(d, bcNow()).split(" "), horizonChipLabel(d, d === 0, bcNow())]));
   });
 
   it("says which day is showing to a screen reader, and fills that day alone", () => {
     picker(7);
     const days = kids("panel-horizons-list");
     expect(days.map((e) => e.getAttribute("aria-pressed"))).toEqual([...Array(7).fill("false"), "true"]);
-    expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBe(days[7]);
+    expect(screen.getByLabelText(/, forecast 7 days ahead, showing$/)).toBe(days[7]);
     expect(new Set(days.slice(0, 7).map(fill)).size).toBe(1);
     expect(fill(days[7]!)).not.toBe(fill(days[0]!));
   });

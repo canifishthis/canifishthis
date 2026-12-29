@@ -22,7 +22,7 @@ export interface HorizonChipVM {
 export function horizonChips(on: Horizon, now: Date = bcNow()): HorizonChipVM[] {
   return ROW_HORIZONS.map((d) =>
     // (T367) a day's chip is its date ("Wed 5"), the device's today the count's start
-    ({ day: d, chip: horizonDateChip(d, now), label: horizonChipLabel(d, d === on), on: d === on }));
+    ({ day: d, chip: horizonDateChip(d, now), label: horizonChipLabel(d, d === on, now), on: d === on }));
 }
 
 /**

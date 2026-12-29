@@ -15,7 +15,7 @@
  * Pure: every function takes `now`, and a day is the reader's LOCAL calendar day (`day.ts`).
  */
 import { isIsoDay, shiftDay, wallIso } from "./day";
-import { MONTHS, WEEKDAY_NAMES, monthAbbr, weekdayAbbr } from "./flow";
+import { MONTHS, WEEKDAY_NAMES, fullDay, monthAbbr, weekdayAbbr } from "./flow";
 
 /** The picker's words: one table, so the map's button, the sheet and its cells say the same thing. */
 export const DAY_PICKER = {
@@ -86,11 +86,6 @@ export const inRange = (r: DayRange, d: Date): boolean => { const i = isoOf(d); 
 export const afterRange = (r: DayRange, d: Date): boolean => isoOf(d) > r.last;
 /** The same local date, year included. */
 const sameDate = (a: Date, b: Date) => isoOf(a) === isoOf(b);
-
-/** "Saturday, June 15" */
-export function fullDay(d: Date): string {
-  return `${DAY_PICKER.weekdays[d.getDay()]![1]}, ${DAY_PICKER.months[d.getMonth()]} ${d.getDate()}`;
-}
 
 /** The map's calendar button: "Today", or the day it shows ("Sat, Jun 15"). */
 export function dayButtonVM(day: Date | null, now: Date): { text: string; label: string } {

@@ -1,5 +1,5 @@
 /** The spot screens' confirm: a destructive or lossy step, asked before it happens. */
-import { View } from "react-native";
+import { View, type TextInstance } from "react-native";
 import { Text } from "../Text";
 import { DRAFT_WORDS } from "@app/data/spots";
 import { ADD_SPOT_WORDS, SPOT_CONFIRM_WORDS, VISIT_CONFIRM_WORDS } from "@app/core";
@@ -8,6 +8,7 @@ import type { Palette } from "../theme";
 import { Button } from "../Button";
 import { errorTone } from "@app/core";
 import { toneColour } from "../tone";
+import { useReadFirst } from "../useSay";
 
 const { keep, discard: go } = DRAFT_WORDS;
 const WORDS = {
@@ -30,6 +31,7 @@ export function Confirm({ palette, kind, spot, onCancel, onConfirm, onSaveInstea
   /** the save is running already, or waits for a photo */
   saving?: boolean;
 }) {
+  const title = useReadFirst<TextInstance>();   // (T2125) said as it comes up
   const { delete: ask } = SPOT_CONFIRM_WORDS;
   const w = kind === "delete" ? { ...ask, title: ask.title(spot!.name), detail: ask.detail(spot!.visits) } : WORDS[kind], del = kind === "delete" || kind === "visit", draft = kind === "draft" || kind === "draftVisit";
   return (
@@ -37,7 +39,7 @@ export function Confirm({ palette, kind, spot, onCancel, onConfirm, onSaveInstea
           style={{ marginHorizontal: draft ? 0 : 18, marginBottom: draft ? 4 : 8, padding: 16, borderRadius: palette.r.box,
                    borderWidth: 1, borderColor: toneColour(palette, errorTone(del, "line2")),
                    backgroundColor: palette.wash, gap: 12 }}>
-      <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>
+      <Text ref={title} style={{ ...TYPE.bodyStrong, color: palette.ink }}>
         {w.title}
       </Text>
       <Text style={{ ...TYPE.small, color: palette.sub }}>

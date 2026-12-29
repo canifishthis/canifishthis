@@ -34,6 +34,22 @@ describe("what is read", () => {
     expect([source, epoch, release, await holds("gnis:1"), await holds("gnis:9")]).toEqual(["source", 3, "r2", true, false]);
     expect([result.current.inSeason, result.current.inbox, result.current.downloads]).toEqual([NOW, INBOX, "downloads"]);
   });
+  it("(T2125) the web asks the release for the waters only once a page or the bell is opened, and keeps the answer; a phone at once", () => {
+    const asks = () => typeof h.season.at(-1)![3];
+    const args = (o: Partial<Args>) => ({ loader: LOADER, syncState: {}, nav: {}, menu: {}, searching: false, ...o } as unknown as Args);
+    const t = renderHook((o: Partial<Args>) => useBell(args({ onDemand: true, ...o })), { initialProps: { waterOpen: false } });
+    expect(h.season.at(-1)![3]).toBeNull();
+    t.rerender({ waterOpen: true });
+    expect(asks()).toBe("function");
+    t.rerender({ waterOpen: false });
+    expect(asks()).toBe("function");
+    const bell = renderHook(() => useBell(args({ onDemand: true, waterOpen: false })));
+    expect(h.season.at(-1)![3]).toBeNull();
+    act(() => bell.result.current.setOpen(true));
+    expect(asks()).toBe("function");
+    renderHook(() => useBell(args({ onDemand: false, waterOpen: false })));
+    expect(asks()).toBe("function");
+  });
   it("the inbox's own stores, and what the app did: its release (T1030) and its version", () => {
     setup();
     const [now, store, seen, , track] = h.inbox.at(-1)!;

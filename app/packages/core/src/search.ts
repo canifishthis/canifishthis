@@ -297,6 +297,9 @@ export const SEARCH_BAR = {
   /** The sheet before two letters are typed. */
   start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
   none: "Nothing found with that name.",
+  /** (T2125, look-speak-change) said aloud: how many waters are listed, and that a pick is on the map */
+  found: (n: number) => (n === 1 ? "1 water found" : `${n} waters found`),
+  shown: (name: string) => `${name}, shown on the map`,
   failed: "Search could not load its data.",
   /** (T180) The sheet's head: what the count counts, and the spinner's name aloud while search reads. */
   namedWaters: "named waters",
