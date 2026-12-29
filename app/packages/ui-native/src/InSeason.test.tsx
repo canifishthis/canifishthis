@@ -150,6 +150,7 @@ describe("in-season", () => {
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} sync={{ failed: [], checking: false, onRetry: () => {} }} />);
     expect(screen.getByTestId("notice-empty").textContent).toBe("No notifications");
     expect(screen.getByText("Notifications")).toBeTruthy();
+    expect(screen.getAllByRole("button").map((b) => b.textContent).filter(Boolean)).toEqual(["Done"]);   // (T2122) one way out, not two
     expect(bellLabel(null, 0)).toBe("No notifications");
   });
 });
