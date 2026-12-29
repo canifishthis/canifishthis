@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
+import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
@@ -219,6 +219,7 @@ const iceSeason = (now: number): boolean => { const m = new Date(now).getUTCMont
  * Chilcotin had no answer today and "Far higher than normal" tomorrow. Only a model that starts far from the reading (`far`, `farModels`) stands on its own.
  * (T2085) WITH NO TEMPERATURE OF ITS OWN, the nearest gauges that send one speak (`near`): all of them in water that cold mark it, one of them
  * measured warmer than `ICE_OUT_C` ends a mark, and with none known a mark stays. More than a third of the gauges send none.
+ * (T2117) A mark stays while the water is that cold, also when the rank falls: the lower Nechako stood in ice and was "Normal" as soon as it was under the line.
  * `before`: the gauge's entry in the last index.
  */
 export function iceGate<T extends Record<string, any>>(entry: T, before: Record<string, any> | null | undefined, now: number, far: readonly string[] = [], near: IceNear = { temps: [], speak: false }): T {
@@ -227,7 +228,7 @@ export function iceGate<T extends Record<string, any>>(entry: T, before: Record<
   const cold = typeof c === "number" ? c <= (marked ? ICE_OUT_C : ICE_MAX_C)
     : was !== null && now - (instant(was)?.ms ?? -Infinity) <= ICE_KEPT_MS ? true
     : iceSeason(now) && (marked ? !near.temps.some((t) => t > ICE_OUT_C) : near.speak && near.temps.every((t) => t <= ICE_MAX_C));
-  if (!cold || rank < ICE_MIN_RANK) return entry;
+  if (!cold || (!marked && rank < ICE_MIN_RANK)) return entry;
   const { discharge: _d, level: _l, ...rest } = offReading(entry, (m) => !far.includes(m)) as Record<string, any>;
   // `iceAt`: when the water was last measured this cold here; absent: it never was, the gauges around say so
   const iceAt = typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was;
@@ -246,14 +247,13 @@ export function lastFlow(daily: readonly unknown[][]): readonly [string, number]
 
 /**
  * (T1903, Dawson 2026-12-24) THE MODELS THAT START FROM A FLOW THE GAUGE SENT LONG AGO. The Petitot sent its last flow on October 24, 27.4 m³/s, and CLEVER said
- * 27.2 for each day of late December: "Far higher than normal". Where no flow came for more than `FLOW_SILENT_DAYS`, a model that begins near that last flow
- * is built on it, and with no last flow known none can be shown to stand on its own. One that begins far from it does (the Fraser at Mission: no flow since the July high
- * water, and CLEVER follows the river above). `today`: the day of the run; the reading's own can be weeks old too.
+ * 27.2 for each day of late December: "Far higher than normal". Where no flow came for more than `FLOW_SILENT_DAYS`, or none is known, no model's flow can be
+ * held against the river, so none is shown. (T2117) Mission too: it was kept as one that stands on its own, and said 3,240 m³/s in late December where Hope
+ * and the rivers below it bring 1,100. `today`: the day of the run; the reading's own can be weeks old too.
  */
-export function oldFlowModels(starts: Starts, now: number, flowNow: Num, last: readonly [string, number] | null, today: string): string[] {
+export function oldFlowModels(starts: Starts, flowNow: Num, last: readonly [string, number] | null, today: string): string[] {
   if (flowNow !== null || (last !== null && (Date.parse(today) - Date.parse(last[0])) / (24 * HOUR) <= FLOW_SILENT_DAYS)) return [];
-  const far = last === null ? [] : farModels(starts, now, last[1]);
-  return Object.keys(starts.flow).filter((m) => !far.includes(m));
+  return Object.keys(starts.flow);
 }
 
 /** (T1903) the ranked days ahead (`forecastPercentiles`) without the flow of these models; the level of the day stays */
@@ -1522,7 +1522,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // reading is too old), for the ranks of the change are the reading's too; nor from a file made in ice, whose change has no ranks
     // (T1903) the last flow it sent: from its record, else what its last file says, for the record starts again each January
     const sent = lastFlow([...prior.get(st)!.daily, ...[...seenBy.get(st)!].map(([d, [lv, q]]) => [d, lv, q])]) ?? prior.get(st)!.lastFlow;
-    const onOldOf = (s: Starts | undefined) => oldFlowModels(s ?? { from: 0, flow: {} }, now, flowNow, sent, nowDay);
+    const onOldOf = (s: Starts | undefined) => oldFlowModels(s ?? { from: 0, flow: {} }, flowNow, sent, nowDay);
     const reuseF = !!(cprev && cprev.fsig === fsigOf(runs, now) && prevFile?.ok && prevFile.forecastsText !== undefined
       && cprev.flow === flowNow && !cprev.iced && String(cprev.old ?? "") === String(onOldOf(cprev.starts)) && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
     const high = flowNow === null ? null : dayHigh(r.recent, now);   // (T2082) has today's forecast peak been?
@@ -1553,9 +1553,11 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const far = farModels(starts, now, flowNow);
     const onOld = onOldOf(starts);
     const silent = silentPeaks(runsNow, now, flowNow, rankDay, high);   // (T2113) none in a reused block: no peak model is in one
-    const ahead = withoutFlowOf(markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }, silent), far), onOld);
+    const daysRanked = reuseF ? ((cprev!.base.ahead as Record<string, any>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }, silent);
+    const doubted = [...far, ...offStepModels(daysRanked["1"], per.discharge ?? null).filter((m) => m in (starts?.flow ?? {}) && !far.includes(m))];
+    const ahead = withoutFlowOf(markDaysFar(daysRanked, doubted), onOld);
     const ranked: Record<string, any> = { aheadDays: reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay, silent),
-      change: markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], far) };
+      change: markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], doubted) };
     const { aheadDays: days, change: idxChange } = onOld.length ? offReading(ranked, (m) => onOld.includes(m)) : ranked;
     const hasRun = reuseF ? cprev!.base.forecast : Object.values(runsNow || {}).some((run) => truthy(run.series));
     const unknown = reuseF ? cprev!.base.changeUnknown === true : !changed[2] && changeUnknown(runsNow, now);
@@ -1598,7 +1600,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const run = runsNow![mdl]!;
       forecasts[mdl] = mdl in changed[0] ? { ...run, change: changed[0][mdl] } : run;
     }
-    const stChange0 = markFar(reuseF ? (prevFile!.change as Record<string, any> | undefined) : changed[1], far);
+    const stChange0 = markFar(reuseF ? (prevFile!.change as Record<string, any> | undefined) : changed[1], doubted);
     // (T1845) its ranks are worked out from the reading, as the index's are
     const stChange = stChange0 && (index[st].ice || onOld.length) ? withoutRanks(stChange0) : stChange0;
     const FC = "\u0000forecasts\u0000";

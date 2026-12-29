@@ -524,6 +524,10 @@ function marked(mark: "far" | "apart", row: NonNullable<Index>["stations"][strin
   return quantity === "discharge" && row?.ahead?.[String(horizon)]?.[mark] === true;
 }
 
+/** (T2117) Does the feed mark the station's forecast of this day as not sure, in either way? */
+export const dayUnsure = (row: Parameters<typeof marked>[1], quantity: Quantity, horizon: Horizon): boolean =>
+  marked("far", row, quantity, horizon) || marked("apart", row, quantity, horizon);
+
 /**
  * What a panel's donors contribute to `estimate` for one quantity and horizon: every member reporting a reading, while
  * the section has a target area. THE ONE RULE for it — `answerFrom` (the sheet, and the rows under the answer) and

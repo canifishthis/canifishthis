@@ -498,13 +498,13 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const f of [STATION_CACHE, FORECAST_STATE]) rmSync(join(none, "priv", f));
     const late = await told((await runOn(none, noFlow, { now: later(1) })).feed);
     for (const st of on) expect([models(late[st]), late[st]!.entry.aheadDays?.model.filter((m: string | null) => m?.includes("CLEVER")) ?? [], late[st]!.entry.change && "percentile" in late[st]!.entry.change], st).toEqual([[], [], false]);
-    // its last file still knows the flow of July, far from the forecast (the Fraser at Mission), though the station cache went with a deploy in January
+    // its last file still knows the flow of July, far from the forecast (the Fraser at Mission): no flow ahead from it either (T2117), though the station cache went with a deploy in January
     const files = mkdtempSync(join(tmpdir(), "gauges-july-"));
     for (const f of ["priv/temp_history.json", "feed/clim.json"]) cpSync(join(none, f), join(files, f));
     for (const st of on) writeFileSync(join(files, "feed", `${st}.json`), JSON.stringify({ daily: [], lastFlow: ["2026-07-06", 99999] }));
     const july = await runOn(files, noFlow, { now: later(1) });
     const kept = await told(july.feed);
-    for (const st of on) expect([models(kept[st]).includes("CLEVER"), JSON.parse((await readStation(july.feed, st))!).lastFlow], st).toEqual([true, ["2026-07-06", 99999]]);
+    for (const st of on) expect([models(kept[st]).includes("CLEVER"), JSON.parse((await readStation(july.feed, st))!).lastFlow], st).toEqual([false, ["2026-07-06", 99999]]);
   });
 
   it("(T1904) a gauge with a level record alone has no days ahead by ELF, and is not said to have no past years", async () => {

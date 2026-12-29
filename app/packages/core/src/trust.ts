@@ -641,7 +641,7 @@ export function basinStanding(votes: readonly BasinVote[]): number | null {
  * Comox 0.43-0.47), 2 partly (Campbell River, Toba Inlet), all within 0.08 of the line.
  *
  * THE FEED HAS NO UNCERTAINTY MEASURE (no spread, no ensemble). This is COVERAGE, "how much of the water's gauges have a
- * forecast that day", not forecast skill: never word a pale day as a shaky forecast. Mutation pin in `forecastRow.test.ts`.
+ * forecast that day", not forecast skill. (T2117) A day is pale too where the feed itself marks its forecasts as not sure (`doubt`). Mutation pin in `forecastRow.test.ts`.
  */
 export const FORECAST_SURE_COVER = 0.5;
 
@@ -663,6 +663,8 @@ export interface ForecastGauge {
   readonly readings: readonly (number | null)[];
   /** (T1299) its flow over the day before per day (index 0 unused; null: none). Flow only; absent: no move known */
   readonly moves?: readonly (number | null)[];
+  /** (T2117) per day: the feed marks its forecast as not sure (`far`, `apart`); absent: none */
+  readonly doubts?: readonly boolean[];
 }
 
 /**
@@ -681,6 +683,8 @@ export interface GroupForecastDay {
    * gauges that vote the day (the vote's own weights); null on Now, under Level, or where none of them carries a move
    */
   readonly move: number | null;
+  /** (T2117) `true` only: half or more of the day's vote is from forecasts the feed marks as not sure, the same half as on the river's own page */
+  readonly doubt?: true;
 }
 
 /**
@@ -732,7 +736,9 @@ export function forecastGroup(all: readonly ForecastGauge[], last: number): Grou
   return days.map((d) => {
     const present = speaking.filter((g) => reads(g, d) !== null);
     const percentile = vote(present, d);
+    const votes = present.reduce((a, g) => a + weight(g), 0), unsure = present.reduce((a, g) => a + (g.doubts?.[d] ? weight(g) : 0), 0);
     return { day: d, percentile, cover: total > 0 ? present.reduce((a, g) => a + weight(g), 0) / total : 0,
-             unweighed: present.length > 0 && percentile === null, move: d === 0 || percentile === null ? null : moveOf(present, d) };
+             unweighed: present.length > 0 && percentile === null, move: d === 0 || percentile === null ? null : moveOf(present, d),
+             ...(d > 0 && votes > 0 && unsure >= votes / 2 ? { doubt: true as const } : {}) };
   });
 }

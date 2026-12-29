@@ -338,7 +338,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
     let state: TileState = "now";
     if (d > 0) {
       if (p === null) state = "missing";
-      else state = g!.cover >= FORECAST_SURE_COVER ? "sure" : "unsure";
+      else state = g!.cover >= FORECAST_SURE_COVER && !g!.doubt ? "sure" : "unsure";
     }
     // (T1299) the arrows: the group's flow move from the day before, on a day that has a band (a missing day draws none)
     const move = d === 0 || band === null || quantity !== "discharge" ? null : dayMove(g?.move);

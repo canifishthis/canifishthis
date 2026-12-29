@@ -28,7 +28,7 @@
  */
 import { basinStanding, donorCounted, whoSpeaks, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
          type Horizon } from "@app/core";
-import { answerFrom, dayMove, panelStanding, reading, turnedByPast, type Asked, type Quantity } from "./panel";
+import { answerFrom, dayMove, dayUnsure, panelStanding, reading, turnedByPast, type Asked, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
 
 /** The live feed's index, as `answerFrom` reads it. */
@@ -331,6 +331,7 @@ export function basinForecastDays(members: readonly BasinMember[], idx: FeedInde
     areaKm2: m.areaKm2, years: recordYears(m.years, quantity), regulated: m.regulated, insideKm2: m.insideKm2,
     readings: Array.from({ length: last + 1 }, (_, d) => reading(idx.stations[m.station as string], quantity, d as Horizon)),
     moves: Array.from({ length: last + 1 }, (_, d) => dayMove(idx.stations[m.station as string], quantity, d)),
+    doubts: Array.from({ length: last + 1 }, (_, d) => dayUnsure(idx.stations[m.station as string], quantity, d as Horizon)),
   }));
   return forecastGroup(gauges, last);
 }

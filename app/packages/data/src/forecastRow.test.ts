@@ -32,6 +32,12 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     expect(covers("CAMB")).toEqual([0.52, 0.52, 0.52, 0.5, 0.5, 0.5, 0.5]);
     expect(covers("TOBA")).toEqual([0.53, 0.53, 0.53, 0.53, 0.53, 0.53, 0.53]);
   });
+  it("(T2117) a day the feed is not sure of at the group's gauges is pale, a day ahead and in flow alone", () => {
+    const g = fx.groups["TOBA"]!, stations = structuredClone(fx.stations) as Record<string, { ahead?: Record<string, { far?: true; apart?: true }> }>;
+    for (const m of g.members) for (const [n, mark] of [["2", "far"], ["3", "apart"]] as const) if (stations[m.station]?.ahead?.[n]) stations[m.station]!.ahead![n]![mark] = true;
+    const doubts = (q: "discharge" | "level") => basinForecastDays(g.members, { stations } as unknown as typeof idx, q, 4)!.map((d) => d.doubt ?? false);
+    expect([doubts("discharge"), doubts("level")]).toEqual([[false, false, true, true, false], Array(5).fill(false)]);
+  });
   it("the four are pale all week, Campbell River and Toba Inlet are sure, and the sure groups are sure", () => {
     const states = (id: string) => row(id).vm.tiles.slice(1).map((t) => t.state);
     for (const id of ["HARR", "OKAN", "DUNC", "COMX"]) expect(states(id), id).toEqual(Array(7).fill("unsure"));
