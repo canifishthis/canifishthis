@@ -7,8 +7,8 @@
  * A text field names ONE bar by `inputAccessoryViewID` (React Native hands an InputAccessoryView to the FIRST field that names
  * it): the page gives each of its fields an id from `bars` and the frame draws a bar per id.
  */
-import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, View, useWindowDimensions } from "react-native";
+import { useRef, type ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, View, useWindowDimensions, type ViewInstance } from "react-native";
 import { PageScroll } from "../PageScroll";
 import { Selectable } from "../Text";
 import { ErrorState } from "../ErrorState";
@@ -22,6 +22,8 @@ import type { KeepInView } from "./useKeepInView";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { hitProps } from "../regs/hit";
+import { useInert } from "../inert";
+import { useGiveBack } from "../useSay";
 
 /** the scroll's own padding; `FrameRows` goes back over it */
 const PAGE_PAD = 18;
@@ -30,7 +32,7 @@ export const PAGE_END = 40;
 const MEASURE = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
 
 export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave, saving = false,
-                            saveLabel, bars, foot, scroll, overlay }: {
+                            saveLabel, bars, foot, scroll, overlay, covered = false }: {
   palette: Palette;
   /** the ‹ link: its words and press; null: none */
   back: { text: string; onPress: () => void } | null;
@@ -55,13 +57,19 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
   scroll?: KeepInView["scroll"];
   /** drawn over the whole page (the ⋯ menu, the folder picker) */
   overlay?: ReactNode;
+  /** (T2125) the ⋯ menu is open: the page under it takes no focus and is not read out */
+  covered?: boolean;
 }) {
   const wide = useWindowDimensions().width >= WIDE_PANEL;
   const measure = wide ? { ...MEASURE, maxWidth: 1120 } : MEASURE;
+  const page = useRef<ViewInstance>(null);
+  useInert(page, covered);
+  useGiveBack(covered || !!ask);
   return (
     <Selectable>
       <KeyboardAvoidingView behavior={Platform.select({ android: "padding" as const, default: undefined })}
                             style={{ flex: 1, backgroundColor: palette.card }}>
+        <View ref={page} collapsable={false} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s2,
                        paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6, ...measure }}>
           {editing ? (
@@ -103,6 +111,7 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
             <Button palette={palette} testID={`${id}-save`} label={saveLabel} onPress={onSave} busy={saving} />
           </KeyboardBar>
         ))}
+        </View>
         {overlay}
       </KeyboardAvoidingView>
     </Selectable>

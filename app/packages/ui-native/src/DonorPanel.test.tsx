@@ -176,7 +176,7 @@ describe("the donor panel", () => {
     draw({ value: { answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
                     routesReady: true }, horizon: 7, onHorizon });
     expect(screen.getByText("The app cannot show the flow for this day. The gauges here have no forecast that far ahead.")).toBeTruthy();
-    expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBeTruthy();
+    expect(screen.getByLabelText(/, forecast 7 days ahead, showing$/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
   });
@@ -199,7 +199,7 @@ describe("the donor panel", () => {
     const level = said({ quantity: "level", rankedIn: "discharge", horizon: 3 });
     expect(level.out).toEqual(["No level forecast", false]);
     expect(screen.getByText("The forecast here is for flow, not water level.")).toBeTruthy();
-    expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();   // the picked day stays lit
+    expect(screen.getByLabelText(/, forecast 3 days ahead, showing$/)).toBeTruthy();   // the picked day stays lit
     fireEvent.click(screen.getByRole("button", { name: "See the flow forecast" }));
     expect([level.onQuantity.mock.calls, level.onHorizon.mock.calls]).toEqual([[["discharge"]], []]);
     cleanup();
@@ -223,7 +223,7 @@ describe("the donor panel", () => {
                     routesReady: true }, horizon: 3, onHorizon });
     expect(screen.getByText("The app cannot show the water level for this day. The gauges here have no level forecast to compare with past years. Choose Flow to see their flow forecast.")).toBeTruthy();
     expect(screen.queryByText(/No forecast this far ahead/)).toBeNull();
-    expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();
+    expect(screen.getByLabelText(/, forecast 3 days ahead, showing$/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
   });
@@ -419,14 +419,14 @@ describe("the donor panel", () => {
     const row = screen.getByTestId("panel-horizons-list");
     expect([...row.children].map((e) => [...e.firstElementChild!.children].map((t) => t.textContent).join(" ")))
       .toEqual(["Now", ...[1, 2, 3, 4, 5, 6, 7].map((d) => horizonDateChip(d as Horizon, bcNow()))]);
-    expect(row.children[3]!.getAttribute("aria-label")).toBe("Forecast 3 days ahead, showing");
+    expect(row.children[3]!.getAttribute("aria-label")).toMatch(/^[A-Z][a-z]+day, [A-Z][a-z]+ \d+, forecast 3 days ahead, showing$/);
     expect(row.compareDocumentPosition(screen.getByText("FORECAST · 3 DAYS AHEAD")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("hands back the horizon that was tapped", () => {
     const onHorizon = vi.fn();
     draw({ value: answer(), horizon: 0, onHorizon });
-    fireEvent.click(screen.getByLabelText("Forecast 5 days ahead"));
+    fireEvent.click(screen.getByLabelText(/, forecast 5 days ahead$/));
     expect(onHorizon).toHaveBeenCalledWith(5);
   });
 

@@ -17,7 +17,7 @@ import type { RunState } from "./runTiming";
 
 export const MAP_KEY = {
   // (T1211, owner 2026-11-26: "Its own rules / Region rules only") the same words as the status's own label (`WATER_STATUS`)
-  status: { own: "Its own rules", base: "Region rules only", no_access: "No access" } satisfies Record<Exclude<WaterStatus, "closed">, string>,
+  status: { own: "Its own rules", base: "Region rules only", no_access: "No public access" } satisfies Record<Exclude<WaterStatus, "closed">, string>,
   /** (T1211) the key floating over the map: what its chip says aloud, and what a press does. (T1408, owner 2026-12-04 "key with hamburger icon with
    *  different colors") the chip is a three-bar icon in the key's colours and PRINTS NO WORD (the word did not fit one line at 320 px beside a picker whose
    *  cells stay 44 px); it is named aloud "Key" (`chipLabel`) and its open state is `aria-expanded`, said once. `label` names the card. */
@@ -30,7 +30,7 @@ export const MAP_KEY = {
           showAll: "Show all", showAllHint: "Shows all the colours on the map again" },
   /** (T1208) the region boundary's entry: the dash-dot grey line with its band, the line between two regulation regions */
   region: "Region boundary",
-  gear: { fly: "Fly only", bait: "Bait ban" } satisfies Record<GearMark, string>,
+  gear: { fly: "Fly fishing only", bait: "Bait ban" } satisfies Record<GearMark, string>,
   notFishing: "Not fishable",
   /** (T759) the issue stripe's entry (Salmon key only): the banner on the water's page says what the rule is */
   issue: "Check rule",
@@ -41,7 +41,9 @@ export const MAP_KEY = {
   stockedNone: "Not stocked",
   /** (T1269) the Depth colouring's states in few words: lines drawn, a chart with no lines, neither (never "Not surveyed":
    *  a plain lake may have a paper chart nobody has placed) */
-  depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" },
+  depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines",
+           /** (T2125, ui-water-5v2) the map's marks: a lake with both, and far out the numbers */
+           both: "Depth lines and chart", far: "The numbers say how many lakes. Tap to zoom in." },
   /** (T1401) the key row for private land, while the Layers sheet's "Private land" switch has it drawn */
   privateLand: "Private land",
   /** (T1822) the land areas the map always draws, in the key's own small group: one word or two for each */
@@ -53,6 +55,9 @@ export const MAP_KEY = {
   obstacleFar: "Fish obstacles: zoom in to see them",
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
+  /** (T2125, the owner's yes to look-runs-key 2026-12-29) under the Runs key: what its colours cannot say, far out and close */
+  runsMore: { areas: "One river can colour the whole area. Zoom in to see the rivers.",
+              stop: "Falls and dams can stop the fish.", stopTap: "Falls and dams can stop the fish. Tap a water to see." },
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
   runs: {
     title: "Fish runs",

@@ -87,10 +87,10 @@ function MoveMark({ move, colour }: { move: NonNullable<ForecastTile["move"]>; c
 const SWATCH_W = 18;
 const SWATCH_H = 16;
 /** a band's swatch: its typical colour, no mark (the tile's own look, small, for the key; the word beside it names the band) */
-function BandSwatch({ palette, band, pale = false }: { palette: Palette; band: StandingBand; pale?: boolean }) {
+export function BandSwatch({ palette, band, pale = false, width = SWATCH_W, height = SWATCH_H }: { palette: Palette; band: StandingBand; pale?: boolean; width?: number; height?: number }) {
   const fill = pale ? laid(palette.band[band], palette.card, FORECAST_PALE_ALPHA) : palette.band[band];
   return (
-    <View style={{ width: SWATCH_W, height: SWATCH_H, borderWidth: 1.5,
+    <View style={{ width, height, borderWidth: 1.5,
                    borderColor: palette.band[band], borderStyle: pale ? "dashed" : "solid", backgroundColor: fill }} />
   );
 }

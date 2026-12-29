@@ -182,7 +182,7 @@ function Counts({ c, palette }: { c: RunCountsVM | null; palette: Palette }) {
                                           opacity: b.n > 0 ? 0.75 : 0.25 }} />
             ))}
           </View>
-          <Text style={{ ...TYPE.small, color: palette.sub }}>{`${s.bars[0]!.year}–${s.bars[s.bars.length - 1]!.year}`}</Text>
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{s.bars.length > 1 ? `${s.bars[0]!.year}–${s.bars[s.bars.length - 1]!.year}` : `${s.bars[0]!.year}`}</Text>
           <Text style={{ ...TYPE.small, color: palette.ink }}>{s.latest}</Text>
           {s.trend && <Text style={{ ...TYPE.small, color: palette.sub }}>{s.trend}</Text>}
         </View>

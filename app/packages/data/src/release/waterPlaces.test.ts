@@ -26,6 +26,7 @@ const source = (files: string[]) => {
       if (sql === CROSS.ITEM_CURRENT.sql) return p[0] === "wbk:old" ? [{ item_id: "wbk:4" }] : [];
       if (sql === CROSS.GEO_ORDS_FOR_ITEMS(p.length).sql) return among(items, "of", p);
       if (sql === CROSS.PART_ORDS_FOR_ITEMS(p.length).sql) return among(parts, "of", p);
+      if (sql === CROSS.NAMES_FOR_ITEMS(p.length).sql) return among([{ of: "wbk:1", name: "Stake Lake" }, { of: "wbk:4", name: "New Lake" }], "of", p);
       if (sql === CROSS.SECTIONS_FOR_ORDS(p.length).sql) return among(sections, "ord", p);
       if (name === "geo" && sql === CROSS.GEO_FOR_ORDS(p.length).sql) return among(geo, "ord", p);
       return [];
@@ -38,10 +39,10 @@ const source = (files: string[]) => {
 describe("(T200) waterPlaces", () => {
   it("each water's sections and a point on it; a split lake by its parts; one the release lacks is not in the answer", async () => {
     expect([...await source(["core", "geo"]).waterPlaces(["wbk:1", "wbk:2", "wbk:3"])]).toEqual([
-      ["wbk:1", { sections: [10, 11], at: { lat: 50.5, lon: -120.5, sid: 11 } }],
+      ["wbk:1", { name: "Stake Lake", sections: [10, 11], at: { lat: 50.5, lon: -120.5, sid: 11 } }],
       ["wbk:2", { sections: [20, 21], at: { lat: 49.5, lon: -123.5, sid: 21 } }]]);
   });
   it("(T555) an id the release calls something else now answers under the id asked", async () => {
-    expect([...await source(["core"]).waterPlaces(["wbk:old", "wbk:3"])]).toEqual([["wbk:old", { sections: [40], at: null }]]);
+    expect([...await source(["core"]).waterPlaces(["wbk:old", "wbk:3"])]).toEqual([["wbk:old", { name: "New Lake", sections: [40], at: null }]]);
   });
 });

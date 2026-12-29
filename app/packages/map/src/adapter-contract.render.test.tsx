@@ -376,15 +376,13 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     expect(atlasLog()).toEqual([]);
   });
 
-  it("P15: a boundary mark is a finger-sized button with its label, and a tap names it", async () => {
-    const press = vi.fn();
-    render(<P.Map {...base({ data: undefined, onPressMark: press, marks: [
+  it("(T2125) the boundary marks are for the eye: no unseen button stands in the way of the keyboard or a screen reader (the list of parts has them)", async () => {
+    render(<P.Map {...base({ data: undefined, onPressMark: () => {}, marks: [
       { lon: -121.83788, lat: 49.071839, label: "Tamihi Rapids Bridge", a11y: "Boundary: Tamihi Rapids Bridge", on: false },
       { lon: -121.710609, lat: 49.078392, label: null, a11y: "Boundary: Slesse", on: true }] })} />);
-    const b = await screen.findByLabelText("Boundary: Tamihi Rapids Bridge");
-    expect([b.textContent, screen.getByLabelText("Boundary: Slesse").textContent]).toEqual(["Tamihi Rapids Bridge", ""]);
-    fireEvent.click(screen.getByLabelText("Boundary: Slesse"));
-    expect(press.mock.calls).toEqual([[1]]);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    await act(async () => { await new Promise((d) => setTimeout(d, 50)); });
+    expect(screen.queryAllByLabelText(/^Boundary/)).toEqual([]);
   });
 
   it("(T1332, owner) `lockTo` holds the camera to the water's box; a map without it keeps the province's", async () => {

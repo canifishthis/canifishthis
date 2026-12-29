@@ -82,6 +82,8 @@ export interface MapModeInput {
    */
   runs?: boolean;
   runsField?: boolean;
+  /** (T2125) the runs are on their way: the waters wait in grey, as under the regulations, never in a blue the key does not have */
+  runsWaiting?: boolean;
 }
 
 export interface MapModesVM {
@@ -185,7 +187,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
   const unread = i.waiting ? "waiting" : "plain";
   const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : unread;
   const river = !i.paired ? unread
-    : onRuns ? (runsOn ? "runs" : "plain")
+    : onRuns ? (runsOn ? "runs" : i.runsWaiting && !infoDepth && !infoStocked ? "waiting" : "plain")
     : onConditions ? (temperature ? "plain" : "standing")
     : lakeMeasure ? "plain"
     : regsMode;
@@ -239,11 +241,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
  */
 export function useMapModes(i: MapModeInput): MapModesVM {
   const { tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs,
-          runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff } = i;
+          runsField, runsWaiting, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff } = i;
   const vm = useMemo(
     () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp,
-                     salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff }),
-    [tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff]);
+                     salmon, runs, runsField, runsWaiting, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff }),
+    [tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs, runsField, runsWaiting, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff]);
   const modes = useSameContent(vm.modes);
   const waterModes = useSameContent(vm.waterModes);
   const activeGroups = useSameContent(vm.activeGroups);

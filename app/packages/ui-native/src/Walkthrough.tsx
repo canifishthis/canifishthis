@@ -20,11 +20,12 @@
  * resumes there. More -> Help replays it from the start (the replay does move the app to the Map tab: the tour's own
  * start, as a first run begins there).
  *
- * ACCESSIBLE. The card is a non-modal dialog named by its title; each step's title and words are a polite live region
- * (and, on a phone, announced), so a screen reader hears every step; focus is never moved or trapped.
+ * ACCESSIBLE. The card is a dialog named by its title; each step's title and words are a polite live region
+ * (and, on a phone, announced), so a screen reader hears every step. (T2125) It has the keyboard and the screen reader while
+ * it is up: the app under it takes neither, and gets the focus back after.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, Platform, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Animated, Platform, ScrollView, View, useWindowDimensions, type LayoutChangeEvent, type TextInstance, type ViewInstance } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { guideAnnounce, guideProgress, now, WALKTHROUGH_VERSION, WALKTHROUGH_WORDS, guideResumeAt, guideSteps, walkthroughSeen, withGuideAt,
@@ -40,6 +41,8 @@ import { GUTTER, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { hitProps } from "./regs/hit";
 import { announce } from "./announce";
+import { readFrom, useAlone } from "./speak";
+import { useGiveBack } from "./useSay";
 import { windowSize } from "./windowSize";
 import type { GuideColours } from "./shell/GuideColours";
 
@@ -333,6 +336,11 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
     return () => run.stop();
   }, [ready, guide.at, still, cardIn, cardRise]);
 
+  // (T2125) the card is where the reader is while it is up; the title is there once its place is known, the app beside it out of reach
+  const layer = useRef<ViewInstance>(null), heading = useRef<TextInstance>(null);
+  useAlone(layer, showing, guide.at);
+  useGiveBack(showing);
+  useEffect(() => { if (showing) readFrom(heading.current); }, [showing]);
   // (a phone) each step said aloud as it comes up; on the web the live region says it
   useEffect(() => {
     if (showing) announce(guideAnnounce(title, key?.said ? `${key.said} ${body}` : body));
@@ -366,7 +374,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
   const primary = last ? W.done : W.next;
 
   return (
-    <View ref={(v) => { origin.current = v as unknown as Measurable; }} collapsable={false} pointerEvents="box-none"
+    <View ref={(v) => { layer.current = v; origin.current = v as unknown as Measurable; }} accessibilityViewIsModal collapsable={false} pointerEvents="box-none"
           onLayout={(e: LayoutChangeEvent) => setLaid({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
           testID="guide" style={{ position: "absolute", left, top: 0, right: 0, bottom: 0, zIndex: 20 }}>
       {(
@@ -391,7 +399,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
           )}
         </Animated.View>
       )}
-      <Animated.View testID={`guide-step-${step.key}`} role="dialog" aria-modal={false} aria-labelledby="guide-title"
+      <Animated.View testID={`guide-step-${step.key}`} role="dialog" aria-modal accessibilityViewIsModal aria-labelledby="guide-title"
             onLayout={(e: LayoutChangeEvent) => setCardH(e.nativeEvent.layout.height)}
             style={{ position: "absolute", width, maxHeight: most, left: pos.left, top: pos.top, opacity: ready ? cardIn : 0,
                      transform: [{ translateY: cardFollow ? Animated.add(cardRise, cardFollow) : cardRise }],
@@ -422,7 +430,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
           {/* a new step starts at its top */}
           <ScrollView key={step.key} testID="guide-scroll" alwaysBounceVertical={false} style={{ flexGrow: 0 }}
                       contentContainerStyle={{ gap: SPACE.s1 }}>
-            <Text nativeID="guide-title" accessibilityRole="header" style={{ ...SHEET_TITLE, color: palette.ink }}>
+            <Text ref={heading} nativeID="guide-title" accessibilityRole="header" style={{ ...SHEET_TITLE, color: palette.ink }}>
               {title}
             </Text>
             {key?.rows}
@@ -432,7 +440,8 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
             </View>
           </ScrollView>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: SPACE.s4, marginTop: SPACE.s1 }}>
+        {/* (T2125) where the two do not fit side by side, Back stands under Start exploring */}
+        <View testID="guide-buttons" style={{ flexDirection: "row", flexWrap: "wrap-reverse", alignItems: "center", justifyContent: "flex-end", gap: SPACE.s4, marginTop: SPACE.s1 }}>
           {guide.at > 0 && (
             <Pressable testID="guide-back" onPress={guide.back} accessibilityRole="button" accessibilityLabel={W.back}
                        {...hitProps({ w: 44, h: 24 })}>

@@ -68,6 +68,8 @@
     "width.contour": 1,
     "width.contour.index": 1,
     "color.chartshore": "#002823",
+    "color.chartshore.backing": "@color.chartshore",
+    "opacity.chartshore.backing": 0,
     "width.chartshore": 1,
     "color.uncharted": "@color.chartshore",
     "opacity.uncharted": 1,

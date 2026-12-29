@@ -17,6 +17,7 @@ import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { PartPending } from "./regs/NetWaiting";
+import { BandSwatch } from "./shell/ForecastRow";
 import { SPACE, ungaugedColour, type Palette, type StandingBand } from "./theme";
 import { TYPE } from "./type";
 import { hitProps, MIN_HIT } from "./regs/hit";
@@ -54,12 +55,13 @@ export function BasinDays({ state, palette, theme, onRetry, testID = "basin-days
           style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingVertical: SPACE.s1,
                    paddingHorizontal: SPACE.s2, backgroundColor: d.on ? palette.tint : "transparent" }}>
       <Text style={{ ...TYPE.small, width: 56, color: d.on ? palette.ink : palette.sub }}>{d.chip}</Text>
-      <View style={{ width: 22, height: 12, backgroundColor: fill(d.standing),
-                     alignItems: "center", justifyContent: "center" }}>
+      {/* (T2125) an unsure day is drawn as its tile under the map */}
+      {d.unsure ? <BandSwatch palette={palette} band={d.standing as StandingBand} pale width={22} height={12} /> :
+      <View style={{ width: 22, height: 12, backgroundColor: fill(d.standing), alignItems: "center", justifyContent: "center" }}>
         {/* (T1403) no forecast: a drawn dash, a mark and not a glyph, so no text size can clip it in the 12 px swatch */}
         {d.standing === null && <View testID={`${testID}-day-${d.day}-dash`} aria-hidden
                                       style={{ width: 10, height: 2, backgroundColor: palette.ink }} />}
-      </View>
+      </View>}
       <Text style={{ ...TYPE.small, flex: 1, color: d.standing === null ? palette.sub : palette.ink }}>{d.word}</Text>
     </View>
   ));
@@ -70,7 +72,7 @@ export function BasinDays({ state, palette, theme, onRetry, testID = "basin-days
                  onPress={() => setOpenFor(open ? null : state.basin.id)} {...hitProps({ w: 200, h: MIN_HIT })}
                  style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT }}>
         <View style={{ gap: 1, flex: 1 }}>
-          <Text numberOfLines={1} style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 18, color: palette.ink }}>{vm.title}</Text>
+          <Text style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 18, color: palette.ink }}>{vm.title}</Text>
           <Text testID={`${testID}-${open ? "scale" : "summary"}`}
                 style={{ ...TYPE.caption, lineHeight: 15, color: open ? palette.sub : palette.ink }}>
             {open ? vm.scale : vm.summary}

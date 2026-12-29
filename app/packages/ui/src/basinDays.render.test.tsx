@@ -49,6 +49,13 @@ describe("useBasinDays", () => {
     expect(s.vm.days[2]!.label).toBe("Forecast 2 days ahead: no forecast");
   });
 
+  it("(T2125) a coming day whose forecast is unsure says so", async () => {
+    const doubt = { stations: { A: { ...IDX.stations.A, ahead: { 1: { discharge: 0.95, far: true } } } } };
+    const h = renderHook(() => useBasinDays({ source, feed: feed(async () => doubt), basin: viewBasinAsk(CHWK, null), for: "water",
+                                              quantity: "discharge", horizon: 0, enabled: true, now: TUE }));
+    await waitFor(() => expect(words(h.result.current)).toEqual(["Far lower than normal", "Far higher than normal, forecast unsure", "No forecast"]));
+  });
+
   it("(T2022) with no signal, now says so; the coming days stay", async () => {
     const lost = { stations: { A: { percentile: null, noSignal: "2026-11-03T04:00:00Z", ahead: { 1: { discharge: 0.95 } } } } };
     const h = renderHook(() => useBasinDays({ source, feed: feed(async () => lost), basin: viewBasinAsk(CHWK, null), for: "water",

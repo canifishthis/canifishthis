@@ -45,6 +45,8 @@ describe("(T2032) which day is open before a tap", () => {
   it("(T2035) a closed day says Closed under its tile and beside its stars; an open day is opened before it", () => {
     const shut = { ...D(1, "Closed", false), closed: true as const };
     expect([open(shut, D(2, "OK", false)), open(shut, D(2, null, false))]).toEqual([[1, 0], [0, 0]]);
+    // MUTATION (T2125): the first day with any word -> with no forecast, a river open today shows Friday, Closed
+    expect(open(D(1, null, false), { ...shut, date: "2030-07-02" })).toEqual([0, 0]);
     render(<SpotDays like={{ days: [shut, D(2, "OK", false)] } as unknown as LikeVisitView} picked={0} onPick={() => {}} palette={LIGHT} />);
     expect([0, 1].map((i) => screen.getByTestId(`spot-day-tile-${i}`).textContent)).toEqual(["Mon3.4★Closed", "Tue3.4★\u00a0"]);
     expect(screen.getByTestId("spot-day-tile-0").getAttribute("aria-label")).toBe("Mon, 1 Jul, Closed, 3.4★");

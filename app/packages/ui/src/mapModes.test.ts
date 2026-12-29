@@ -171,6 +171,11 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       .toEqual([off, off, off, off]);
   });
 
+  it("(T2125) Runs still on their way: the waters wait in grey; on Depth, and once they are read or lost, plain as before", () => {
+    const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: false, runsWaiting: true, ...over }).modes;
+    expect([m({}).stream, m({}).lake, m({ infoDepth: true }).stream, m({ runsWaiting: false }).stream, m({ runs: true }).stream, at({ tab: "map", runsWaiting: true }).modes.stream])
+      .toEqual(["waiting", "waiting", "plain", "plain", "runs", at({ tab: "map" }).modes.stream]);
+  });
   it("(T261) Runs: every water by the runs, whatever the Map tab's colouring; the watershed groups zoomed out", () => {
     const out = at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, water: "stocked" });
     expect([out.modes, out.fieldOn, out.horizonsShown, out.asksVisible]).toEqual([

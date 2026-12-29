@@ -325,6 +325,9 @@ export function photoFailed(e: unknown): string {
   return `The photo was not added (${why}). Nothing else changed.`;
 }
 
+/** (T2125, the owner's words) `n` of several photos chosen together could not be added. */
+export const somePhotosFailed = (n: number): string => `${n} ${n === 1 ? "photo" : "photos"} could not be added. The others were added.`;
+
 /**
  * What changed across the three hours around the visit, in words; null when it cannot be said.
  *

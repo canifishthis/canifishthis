@@ -20,6 +20,13 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 const button = (code: string) => screen.getByTestId(`runs-fish-${code}`);
 
 describe("the F5 table", () => {
+  it("(T2125) a fish counted in one year names that year once, never a range of one", () => {
+    const vm = fraserHope();
+    const counts = { series: [{ label: "Total spawners", latest: "Latest count 96,390 (1969)", trend: null, none: null, bars: [{ year: 1969, n: 96390, h: 1, label: "1969: 96,390" }] }] };
+    draw({ ...vm, rows: vm.rows.map((r) => ({ ...r, counts: counts as never })) });
+    fireEvent.click(button("PK"));
+    expect(screen.getAllByTestId("runs-counts")[0]!.textContent).toMatch(/^Total spawners1969Latest/);
+  });
   it("the Fraser at Hope: a row per fish in the card's order, each said whole for a screen reader", () => {
     draw();
     expect(screen.getAllByTestId("runs-fish").map((r) => within(r).getAllByRole("button")[0]!.getAttribute("aria-label"))).toEqual([

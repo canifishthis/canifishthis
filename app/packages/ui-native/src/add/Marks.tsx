@@ -8,6 +8,7 @@ import { hitProps } from "../regs/hit";
 import type { Palette } from "../theme";
 
 const FIVE = [1, 2, 3, 4, 5] as const;
+// (T2125) one answer of five to a screen reader: only the chosen star or drop is "pressed" ("selected" on a phone, `Pressable`), not all that are lit
 
 export function Stars({ palette, value, onChange }: { palette: Palette; value: number | null; onChange: (n: number) => void }) {
   return (
@@ -16,7 +17,7 @@ export function Stars({ palette, value, onChange }: { palette: Palette; value: n
         const on = value !== null && n <= value;
         return (
           <Pressable key={n} {...hitProps({ w: 44, h: 44 })} onPress={() => onChange(n)} accessibilityRole="button"
-                     accessibilityLabel={n === value ? W.rateClear(n) : W.rateLabel(n, RATING.words[n - 1]!)} aria-pressed={on}
+                     accessibilityLabel={n === value ? W.rateClear(n) : W.rateLabel(n, RATING.words[n - 1]!)} aria-pressed={n === value}
                      testID={`add-star-${n}`} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Text maxFontSizeMultiplier={LABEL_SCALE}
                   style={{ fontSize: 26, lineHeight: 30, color: on ? palette.accent : palette.faint }}>
@@ -46,7 +47,7 @@ export function Drops({ palette, value, onChange }: { palette: Palette; value: n
     <View testID="add-clarity" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
       {FIVE.map((n) => (
         <Pressable key={n} {...hitProps({ w: 40, h: 44 })} onPress={() => onChange(n)} accessibilityRole="button"
-                   accessibilityLabel={W.clarityLabel(n, CLARITY.words[n - 1]!)} aria-pressed={value !== null && n <= value}
+                   accessibilityLabel={W.clarityLabel(n, CLARITY.words[n - 1]!)} aria-pressed={n === value}
                    testID={`add-drop-${n}`} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}>
           <Drop on={value !== null && n <= value} palette={palette} />
         </Pressable>

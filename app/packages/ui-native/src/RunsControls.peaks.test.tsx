@@ -57,6 +57,29 @@ describe("(T1372 14) the scrubber's line and its date", () => {
   });
 });
 
+describe("(T2125) the chart with every fish on, and the date label after a tap", () => {
+  const flat = (v: number) => Array.from({ length: 73 }, () => ({ spawn: v, pass: 0 }));
+  it("a small run stands on the line, 3 px at least and in full colour; one in under a tenth of its areas is left out", () => {
+    slider({ season: season(40), bySpecies: [{ name: "Steelhead", colour: LIGHT.accent, season: flat(0.12) }, { name: "Coho", colour: LIGHT.sub, season: flat(0.01) },
+      { name: "Chum", colour: LIGHT.ink, season: Array.from({ length: 73 }, (_, i) => ({ spawn: i === 60 ? 1 : 0, pass: 0 })) }] });
+    const day = screen.getByTestId("run-slider-track").firstElementChild!.firstElementChild!;
+    expect([...day.children].map((b) => (b as HTMLElement).style.height)).toEqual(["0px", "0px", "3px"]);
+    expect((day.lastElementChild as HTMLElement).style.opacity).toBe("");
+    expect((day.parentElement as HTMLElement).style.bottom).toBe("26.5px");
+  });
+  it("a finger's tap leaves no date over the Today button; the arrow keys show it again", () => {
+    slider({ pentad: 40 });
+    const track = screen.getByTestId("run-slider-track");
+    fireEvent.mouseDown(track, { button: 0, buttons: 1 });
+    expect(screen.queryByTestId("run-scrub-date")).not.toBeNull();
+    fireEvent.mouseUp(track);
+    fireEvent.focus(track);
+    expect(screen.queryByTestId("run-scrub-date")).toBeNull();
+    fireEvent.keyDown(track, { key: "ArrowRight" });
+    expect(screen.queryByTestId("run-scrub-date")).not.toBeNull();
+  });
+});
+
 it("(T2104) the track ends half a thumb short of the panel's edge, the bars and the letters with it", () => {
   slider({ pentad: 72, today: 72 });
   const room = screen.getByTestId("run-slider-room");

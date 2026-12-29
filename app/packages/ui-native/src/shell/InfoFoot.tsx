@@ -119,8 +119,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const keyCard = key.open || keyStands ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
-                                                                     : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} />
-                                                                     : <RunsKeyGroups theme={theme} palette={palette} today={col.runs.pentad === col.runs.today} />}
+                                                                     : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} all={col.stockedAll} />
+                                                                     : <RunsKeyGroups theme={theme} palette={palette} today={col.runs.pentad === col.runs.today} areas={col.fieldOn} />}
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
                                                  <LandKeyGroup palette={palette} theme={theme} />

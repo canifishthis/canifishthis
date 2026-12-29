@@ -87,6 +87,7 @@ import { useOpenAsk } from "./shell/useOpenAsk";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
 import { useInert } from "./inert";
+import { PageShownContext, useGiveBack } from "./useSay";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
@@ -357,7 +358,8 @@ export function Shell(p: ShellProps) {
   // (the hook itself is called below, once the first-run notice and the walkthrough it waits for are known: T888)
   /** WHAT THE BELL HOLDS (`shell/useBell.ts`); its in-season notices are every Regulations page's banners too */
   const bell = useBell({ loader, syncState, inSeason: p.inSeason, inbox: p.inSeasonInbox, seen: p.inSeasonSeen, salmonFeed: p.salmonFeed,
-                         appVersion: menuInfo?.appVersion ?? null, onApplyUpdate: p.onApplyUpdate, searching, go, nav, menu });
+                         appVersion: menuInfo?.appVersion ?? null, onApplyUpdate: p.onApplyUpdate, searching, go, nav, menu,
+                         waterOpen: pageOpen, onDemand: !!(p.prefetch && loader) });
   const { open: bellOpen, setOpen: setBellOpen, inbox, dfoNotice, releaseVM } = bell;
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
   const firstRun = useFirstRun(p.firstRun ?? null);
@@ -397,6 +399,8 @@ export function Shell(p: ShellProps) {
     p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
     resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null, me, opensHere,
   });
+  const { onShown: bellShown } = bell;
+  useEffect(() => { if (bellUp) bellShown(); }, [bellUp, bellShown]);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -497,6 +501,9 @@ export function Shell(p: ShellProps) {
   // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
   // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
   useInert(browseRef, opening !== null || (pageOpen && !pane.holding && !winOpen && !tapAwaiting));
+  // (T2125) a page closed gives the keyboard back to what opened it; gone (a result, a tap on the map), to the search field
+  useGiveBack(pageOpen, search.backToField);
+  useGiveBack(openSpot !== null);
   // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
   const gaugeLit = useMemo(() => gaugeLitStore(), []);
   useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -741,7 +748,7 @@ export function Shell(p: ShellProps) {
     <View key="water" collapsable={false} style={pane.holding ? heldStyle(held?.tabs ? tabsH : 0) : { flex: 1 }} pointerEvents={pane.holding ? "none" : winOpen ? "box-none" : "auto"}
           aria-hidden={pane.holding}>
       <FactsWindowContext.Provider value={browseKept ? factsWin.store : null}>
-        <MapLayerContext.Provider value={1}><PaneReadyContext.Provider value={pane.hold}>{water}</PaneReadyContext.Provider></MapLayerContext.Provider>
+        <MapLayerContext.Provider value={1}><PaneReadyContext.Provider value={pane.hold}><PageShownContext.Provider value={!pane.holding}>{water}</PageShownContext.Provider></PaneReadyContext.Provider></MapLayerContext.Provider>
       </FactsWindowContext.Provider>
     </View>
   );
@@ -755,6 +762,8 @@ export function Shell(p: ShellProps) {
     </View>
   );
   const topLeft = railOver ? NAV_RAIL.width : sideDrawn ? SIDE_PANEL : 0;
+  // (T2125) while the tour is up a phone's screen reader finds its card alone (a browser: `useAlone`, in the card)
+  const under = guide.open && !layersOpen && !dropUp ? ({ accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const) : {};
   const body = <View style={{ flex: 1 }}>{browseView}{waterView}{gaugeView}</View>;
   return layered(withInSeason(coached(<>
     {/* a regulations tab's "Report a problem with this page" reads the menu from here (menu/ReportLink) */}
@@ -762,8 +771,8 @@ export function Shell(p: ShellProps) {
     <SharePortContext.Provider value={sharePorts}>
     <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: tabsRail && !railOver ? "row" : "column" }}>
       {/* (T839) the desktop's left rail: the map and its bars start to its right; held with the rest while a pane is held */}
-      {tabsRail && <View collapsable={false} pointerEvents={held ? "none" : "auto"} style={{ flexDirection: "row", ...(railOver ? { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 3 } as const : {}) }}>{chrome.tabs}</View>}
-      <View style={{ flex: 1 }}>
+      {tabsRail && <View collapsable={false} {...under} pointerEvents={held ? "none" : "auto"} style={{ flexDirection: "row", ...(railOver ? { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 3 } as const : {}) }}>{chrome.tabs}</View>}
+      <View style={{ flex: 1 }} {...under}>
       {/* (T1314, owner 2026-11-30 "A: strip under the search bar") the notices on the map's tabs are an OVERLAY under the search
           bar, taking no layout height: the map never resizes or jumps when one comes or goes. Anywhere else (a water's page, More)
           they stay a row above the screen. Two at once stack in the one strip. */}
@@ -817,7 +826,7 @@ export function Shell(p: ShellProps) {
       </View>
       {opening && <WaterOpening {...opening} onClose={stopOpening} palette={palette} />}
       {/* A tab change is a change of subject: the remembered reach goes with it. Hidden in water mode (P13/P14). */}
-      {chrome.tabs && !tabsRail && <View collapsable={false} pointerEvents={held ? "none" : "auto"}
+      {chrome.tabs && !tabsRail && <View collapsable={false} {...under} pointerEvents={held ? "none" : "auto"}
                             onLayout={(e) => setTabsH(Math.round(e.nativeEvent.layout.height))}>{chrome.tabs}</View>}
       {/* (T1164) every sheet and card over the screens is in ONE boundary: a fault in one shows a band at the foot (Try again,
           Close: every sheet put away) and leaves the map and the tab bar working; a menu page has its own, inside MenuHost */}
