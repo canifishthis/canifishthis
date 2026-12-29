@@ -115,6 +115,10 @@ async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}
       // (T706, as common.mjs closeInbox) the notification inbox opens itself once at a cold start over the map: said, closed
       ctx.finding('the notification inbox sheet (inseason-notice) was showing over the map: closed with Done');
       ctx.flow('tap-text', { TEXT: 'Done' });
+    } else if ((w.ids ?? []).includes('unfinished-spot')) {
+      // (T2087, as common.mjs appUp) a walk left the add page half-written with the app in the background
+      ctx.finding('an unfinished spot of an earlier walk was offered (unfinished-spot): discarded');
+      for (let i = 0; i < 2; i++) { ctx.flow('tap-id', { ID: 'unfinished-spot-discard' }); await sleep(1500); }
     } else if (hasTabs(w)) {
       // the walkthrough opens once the map has drawn: a beat, then a last look before calling the app up
       await sleep(4000);
