@@ -176,9 +176,10 @@ const PIECE = 8 << 20;
  */
 const piecesFill = (signal: AbortSignal, tries = 4): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
   ensureParent(part);
-  const f = fileAt(part), tail = fileAt(`${part}.tail`);
+  const f = fileAt(part);
   const stopped = () => new Error(`${url}: stopped`);
   for (let failed = 0; ;) {
+    const tail = fileAt(`${part}.tail`); // (T2112) made new each round: `move` gives the object itself the new name, and it would then be the `.part`
     const have = f.exists ? f.size : 0;
     if (have >= total) return;
     if (signal.aborted) throw stopped();
@@ -232,7 +233,7 @@ export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | 
     // (T1310) one path: never the app's own download while the module is there
     download: sys ? (url, expect) => sys.fetch(url, expect) : inApp,
     toDisk: partDownload(partFs, sys ? sys.fill : nativeFill()),
-    ...(sys ? { background: { queue: sys.queue } } : {}),
+    ...(sys ? { background: { queue: sys.queue }, finished: { download: sys.finished.fetch, toDisk: partDownload(partFs, sys.finished.fill) } } : {}),
     // (T738) the facts only — what each big file holds on disk and in the system's downloader (one `jobs()` for all);
     // what they add up to is `tally.ts`'s, shared with every platform. Without the module: the `.part`s alone.
     look: async (files) => {

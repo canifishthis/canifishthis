@@ -6,7 +6,8 @@ import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
 import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
-import { useAsync, useDebounced, type Async } from "../async";
+import { useAsync, useAsyncQuiet, useDebounced, type Async } from "../async";
+import { useAskAgain, useRetried } from "../askAgain";
 import { askOnce, peekAnswer } from "../answers";
 
 /**
@@ -29,6 +30,20 @@ export function useWater(source: WaterSource, item: ItemId | null): Async<Water 
     undefined,
     () => (item && held() ? peekAnswer<Water | null>(source, key, Infinity) : null),
   );
+}
+
+/**
+ * (T2096) WHETHER THE APP DOES NOT HAVE THIS WATER: true only once the release was read and does not hold it. Never while it is read, nor
+ * when it cannot be (that is the view's failure, which it says and reports): it is then asked again until there is an answer.
+ */
+export function useWaterGone(source: WaterSource, item: ItemId | null): boolean {
+  const ask = useAskAgain(), key = `water-item:${item}`;
+  // the answer names its water: for one render after a step to another one, the last water's is still in hand
+  const known = () => { const k = item ? peekAnswer<Water | null>(source, key, Infinity) : null; return k && { value: { item, water: k.value } }; };
+  const read = useAsyncQuiet(async () => ({ item, water: item ? await askOnce(source, key, () => source.water(item), Infinity) : null }),
+                             `${key}#${ask.n}`, item !== null, undefined, known);
+  useRetried(ask, read.state, key);
+  return item !== null && read.state === "ready" && read.value.item === item && read.value.water === null;
 }
 
 /**
@@ -80,6 +95,9 @@ export interface SearchResults {
   area?: AreaAsk | null;
   /** (T247) the waters were found through a typo-tolerant match: nothing matched as typed */
   fuzzy?: boolean;
+  /** (T2100) the waters and places whose very name was typed, and whether any water was found by the letters typed (`queryIndex`) */
+  exact?: ReadonlySet<string>;
+  named?: boolean;
   /** (T247) the (debounced, trimmed) query these answer, so a screen can tell "answered, nothing found" from "not answered yet" */
   query?: string;
 }
@@ -138,7 +156,7 @@ function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number,
       item: w.item as ItemId, name: w.name, kind: w.kind, matchedAs: w.matchedAs,
       pieces: w.pieces, size: w.size, areaHa: w.areaHa, near: w.near,
       regions: w.regions, mus: w.mus })),
-    places: a.places, area: a.area, fuzzy: a.fuzzy,
+    places: a.places, area: a.area, fuzzy: a.fuzzy, exact: a.exact, named: a.named,
     cuts: a.cuts.map((c): CutHit => ({
       item: c.item as ItemId, water: c.water.name, words: c.words, matchedAs: c.matchedAs, at: { blk: c.blk, m: c.m },
       point: c.lat !== null && c.lon !== null ? { lat: c.lat, lon: c.lon } : null })),

@@ -22,6 +22,7 @@ import { reportFailure } from "../failure";
 import { ruleSub } from "./level";
 import { cap, clean } from "./names";
 import type { SheetKey } from "./sheetKey";
+import { ownRow } from "./waterbook";
 import { BOOK_DAYS, bookIndex, displayOnBookDay, fmtDay, isTodayOf } from "./strip";
 import { GEAR, GEAR_LINES, HOOKS_ALLOWED_TERMS, RANK_LEVEL, WD3, WORDS } from "./words";
 
@@ -100,8 +101,11 @@ export function sourceLine(open: SheetKey, rixs: readonly number[], ctx: Pick<Ge
   const keep = [...new Set(rixs)].filter((ix) => ctx.rules.has(ix));
   if (!keep.length) return null;
   const rs = keep.map((ix) => ctx.rules.get(ix));
-  const pages = new Map<number, number>();
-  for (const r of rs) for (const [printed, pdf] of r.facts?.book ?? []) if (!pages.has(printed)) pages.set(printed, pdf);
+  const pages = new Map<number, number>(), own = new Set<number>();
+  for (const r of rs) for (const [printed, pdf] of r.facts?.book ?? []) {
+    if (!pages.has(printed)) pages.set(printed, pdf);
+    if (ownRow(r) && r.rank === 0) own.add(printed);   // never a downstream water's row that binds here
+  }
   // (T215) each page's highlight: every kept rule's `book_box` on that PDF page, once each (the same row cited by several
   // rules is one box). Before this the source line's links carried no box and opened the plain book.
   const boxesOn = (pdf: number): BookBox[] => {
@@ -116,7 +120,7 @@ export function sourceLine(open: SheetKey, rixs: readonly number[], ctx: Pick<Ge
     open, keys: rs.map((r) => r.key),
     pages: [...pages].sort((a, b) => a[0] - b[0]).map(([printed, pdf]) => {
       const box = boxesOn(pdf);
-      return box.length ? { printed, pdf, box } : { printed, pdf };
+      return { printed, pdf, ...(box.length ? { box } : {}), ...(own.has(printed) ? { own: true as const } : {}) };
     }),
   };
 }
@@ -130,16 +134,16 @@ export function mergedSource(open: SheetKey, lines: readonly (SourceLineVM | nul
   if (!ls.length) return null;
   const arrow = ` ${GEAR.SRC_ARROW}`;
   const who = [...new Set(ls.flatMap((l) => l.who.replace(arrow, "").split(GEAR.SUB_SEP)))].filter((w) => w && w !== GEAR.SOURCES);
-  const pages = new Map<number, { printed: number; pdf: number; box: BookBox[] }>();
+  const pages = new Map<number, { printed: number; pdf: number; box: BookBox[]; own?: true }>();
   for (const l of ls) for (const p of l.pages) {
     const at = pages.get(p.printed) ?? { printed: p.printed, pdf: p.pdf, box: [] };
     for (const b of p.box ?? []) if (!at.box.some((x) => JSON.stringify(x) === JSON.stringify(b))) at.box.push(b);
-    pages.set(p.printed, at);
+    pages.set(p.printed, p.own ? { ...at, own: true } : at);
   }
   return {
     who: `${who.join(GEAR.SUB_SEP) || GEAR.SOURCES}${arrow}`, aria: GEAR.SOURCES_ARIA + (who.join(", ") || GEAR.SOURCES_RULES), open,
     keys: [...new Set(ls.flatMap((l) => l.keys))],
-    pages: [...pages.values()].sort((a, b) => a.printed - b.printed).map((p) => (p.box.length ? p : { printed: p.printed, pdf: p.pdf })),
+    pages: [...pages.values()].sort((a, b) => a.printed - b.printed).map((p) => (p.box.length ? p : { printed: p.printed, pdf: p.pdf, ...(p.own ? { own: p.own } : {}) })),
   };
 }
 

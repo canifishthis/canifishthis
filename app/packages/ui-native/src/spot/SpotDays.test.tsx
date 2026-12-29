@@ -52,12 +52,16 @@ describe("(T2032) which day is open before a tap", () => {
   });
 });
 
-describe("(T1989) Map, Parking and Share", () => {
+describe("(T1989) the buttons under a spot's name", () => {
   it("side by side at the sizes most people use; one under the other when the largest text needs it; before a layout, side by side", () => {
     // the room of a phone 320, 360, 390 and 736 wide
-    const at = (room: number) => [1, 1.15, 1.3, 2, 3.1].map((scale) => actionsStack(room, scale));
+    const at = (room: number) => [1, 1.15, 1.3, 2, 3.1].map((scale) => actionsStack(room, scale, ["Map", "Parking", "Share"]));
     expect([at(284), at(324), at(354), at(700)]).toEqual([
       [false, true, true, true, true], [false, false, true, true, true], [false, false, false, true, true], [false, false, false, false, false]]);
-    expect(actionsStack(0, 2)).toBe(false);
+    expect(actionsStack(0, 2, ["Map"])).toBe(false);
+  });
+  it("(T2098) four stand two by two, so they fit a 320 px phone up to 1.3 of the usual size", () => {
+    const at = (room: number) => [1, 1.15, 1.3, 2, 3.1].map((scale) => actionsStack(room, scale, ["Rules", "Map", "Parking", "Share"]));
+    expect([at(284), at(354)]).toEqual([[false, false, false, true, true], [false, false, false, false, false]]);
   });
 });

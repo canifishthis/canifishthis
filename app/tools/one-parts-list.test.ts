@@ -42,7 +42,7 @@ describe("(T150) one list of a water's parts", () => {
             where(ui, /PARTS_ARIA|WORDS\.PARTS\b/)]).toEqual([[], []]);
   });
 
-  // (T1140, owner 2026-11-25 through the planning chat) THE HEADS' LINE "Other parts of this water have different rules" is
+  // (T1140, owner 2026-11-25 through the planning chat) THE HEADS' LINE "Other parts have different rules" is
   // the one way from a part's page to its other parts, and it opens THE MAP VIEW'S LIST (the one picker), never a sheet
   // or a picker of its own: its handler (`onParts`) is made in ONE place, as exactly that move. (T1687) On a computer
   // the map stands beside the card already: `DeskSplit` wraps that handler to open the same list where it stands, only where there is one

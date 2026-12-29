@@ -16,10 +16,10 @@ import type { PhotoSource, PickedPhoto } from "@app/data/spots";
 /** What this platform can offer. */
 export const PHOTO_SOURCES: readonly PhotoSource[] = ["library", "camera"];
 
-/** One photo, or null when the picker was closed without a choice. */
-export async function pickPhoto(from: PhotoSource): Promise<PickedPhoto | null> {
+/** (T2121) The library gives as many photos as are chosen, in their order; the camera one. None: closed without a choice. */
+export async function pickPhoto(from: PhotoSource): Promise<readonly PickedPhoto[]> {
   const options: ImagePicker.ImagePickerOptions = {
-    mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: false, exif: false,
+    mediaTypes: ["images"], quality: 0.8, exif: false, allowsMultipleSelection: from === "library", orderedSelection: true,
   };
   if (from === "camera") {
     const allowed = await duringExternalFlow(() => ImagePicker.requestCameraPermissionsAsync());
@@ -29,7 +29,15 @@ export async function pickPhoto(from: PhotoSource): Promise<PickedPhoto | null> 
   // (T1330 review) the camera and the picker are the phone's own flows: their return is not a return from the background
   const got = await duringExternalFlow(() => (from === "camera"
     ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options)));
-  const a = got.canceled ? undefined : got.assets[0];
-  if (!a) return null;
-  return { uri: a.uri, mimeType: a.mimeType ?? null, fileName: a.fileName ?? null };
+  return photosOf(got);
 }
+
+/** (T2087) The photos Android still holds when it ended the app under the camera or the picker; none, always, on an iPhone. */
+export async function pendingPhoto(): Promise<readonly PickedPhoto[]> {
+  const got = await ImagePicker.getPendingResultAsync();
+  if (got && "code" in got) throw new Error(got.message);
+  return got ? photosOf(got) : [];
+}
+
+const photosOf = (got: ImagePicker.ImagePickerResult): PickedPhoto[] =>
+  (got.canceled ? [] : got.assets.map((a) => ({ uri: a.uri, mimeType: a.mimeType ?? null, fileName: a.fileName ?? null })));

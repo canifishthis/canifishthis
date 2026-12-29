@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { duringExternalFlow, now, setFailureSink, UPDATE_WORDS } from "@app/core";
 import { createNet } from "@app/data";
 import { useDraft, type BootState } from "@app/ui";
-import { APP_RESTART_MS, type UpdatesArgs } from "./useUpdates";
+import { APP_RESTART_MS, TAP_WAIT_MS, type UpdatesArgs } from "./useUpdates";
 
 type Opts = Parameters<typeof import("@app/data").createUpdateService>[0];
 const h = vi.hoisted(() => ({ opts: [] as unknown[], log: [] as string[], phase: "ready" as string | null, app: null as ((s: string) => void) | null,
@@ -43,7 +43,7 @@ function setup(boot: BootState = ready(), o: Partial<UpdatesArgs> = {}) {
   return { result, updatesRef, place, unmount, boot: (b: BootState) => rerender({ b }), opts: h.opts.at(-1) as Opts };
 }
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-const back = async (from = "background") => { act(() => { h.app!(from); h.app!("active"); }); await settle(); };
+const back = async (from = "background") => { act(() => { h.app!(from); h.app!("active"); }); await act(async () => { await new Promise((r) => setTimeout(r, TAP_WAIT_MS + 50)); }); };
 
 beforeEach(() => { vi.spyOn(AppState, "addEventListener").mockImplementation(((_e: string, on: (s: string) => void) => { h.app = on; return { remove: () => {} }; }) as never); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); setFailureSink(null);
@@ -149,6 +149,16 @@ describe("(T1330) a downloaded release is put in use by the one restart", () => 
     await back();
     expect(h.restarts).toEqual([]);
     draft.unmount();
+    await back();
+    expect(h.restarts.length).toBe(1);
+  });
+  it("(T2090) and once: leaving again within the wait for a late link starts no restart behind the reader's back", async () => {
+    const later = Date.now() + 900_000;
+    vi.spyOn(Date, "now").mockImplementation(() => later);
+    setup();
+    act(() => { h.app!("background"); h.app!("active"); h.app!("background"); });
+    await act(async () => { await new Promise((r) => setTimeout(r, TAP_WAIT_MS + 50)); });
+    expect(h.restarts).toEqual([]);
     await back();
     expect(h.restarts.length).toBe(1);
   });

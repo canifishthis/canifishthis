@@ -159,6 +159,14 @@ describe("the Change block for the charted gauge", () => {
       models: null, chart: null });
   });
 
+  it("(T2082) says that the forecast can't tell, never that there is none, where the feed marks the gauge so", () => {
+    const run = [{ model: "COFFEE", change: null }];
+    expect(changeView(run, TODAY, ATTRIBUTION, undefined, null, undefined, true)).toMatchObject({
+      runs: [], attribution: null, none: "The app cannot tell from the forecast if the river will rise or fall now." });
+    // a feed from before the mark
+    expect(changeView(run, TODAY, ATTRIBUTION).none).toBe("There is no forecast for this gauge now.");
+  });
+
   it("(T1956) a kept forecast compares with the day it was made, and one with nothing to come is not told", () => {
     const late = (d: number) => changeView([{ model: "CLEVER", change: SPIKE }], new Date(2026, 9, d, 15), ATTRIBUTION, { width: 90, height: 40 }, { ...JOINED, models: ["CLEVER"] }, "2026-10-22");
     expect(late(24).runs.map((r) => r.brief)).toEqual(["Tomorrow the river has the most water: about 30 times as much as on 22 Oct."]);

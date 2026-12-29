@@ -15,7 +15,7 @@ import { APP_UPDATE_WORDS, failuresSent, inExternalFlow, keptRulesLine, now as c
 import { createUpdateLog, createUpdateService, phoneNetwork, type Manifest, type UpdateService } from "@app/data";
 import { bootSaid } from "@app/data/release";
 import { openUpdateLogStore, openUpdateStore } from "@app/data/spots";
-import { createReplacedState, draftOpen, reportFailure, resumeNoteOf, resumeNoteText, useReplacedNotice, type AddressState, type AppUpdatePort, type BootState, type ReplacedRaised, type Route } from "@app/ui";
+import { createReplacedState, draftOpen, linkOpening, reportFailure, resumeNoteOf, resumeNoteText, tapsArrived, useReplacedNotice, type AddressState, type AppUpdatePort, type BootState, type ReplacedRaised, type Route } from "@app/ui";
 import { connectivity, setLinkFailedSink } from "@app/ui-native";
 import { APP_VERSION, ENDPOINTS, UPDATES_LOG } from "./config";
 import { restart } from "./envStore";
@@ -30,6 +30,8 @@ type ServiceDeps = Parameters<typeof createUpdateService>[0];
 
 /** (T2046) How long Google Play may take to restart the app after it took the install. */
 export const APP_RESTART_MS = 60_000;
+/** (T2090) How long a return waits for the link or alert that brought it: the phone may tell of either after the return. */
+export const TAP_WAIT_MS = 400;
 
 export interface UpdatesArgs {
   web: boolean;
@@ -175,17 +177,21 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
   // (T1330, owner 2026-11-30) back from the background with an update ready: restarted onto it (the other way in is
   // "Apply now"; never while the reader looks at the map)
   useEffect(() => {
-    let was = AppState.currentState;
+    let was = AppState.currentState, seen = tapsArrived(), wait: ReturnType<typeof setTimeout> | undefined;
     // (T723 G2) from the BACKGROUND only: iOS's "inactive" (Control Center, a permission alert) is not a return
     // (T1330 review) and never from one of the phone's own flows (a permission dialog, the camera or the photo picker,
     // the share chooser): Android puts the app in the background for those too (core `inExternalFlow`)
     // (T1698) nor while a spot, a visit, an alert or a report is being written (`draftOpen`): on a return after it is done;
-    // (T1926) nor while a problem report is in memory only, on a device that would not store it
+    // (T1926) nor while a problem report is in memory only, on a device that would not store it;
+    // (T2090) nor on a return that a tapped link or alert made, or while a link is opening
+    const free = () => !inExternalFlow() && !draftOpen() && !reportOutbox?.unsaved() && !linkOpening();
     const sub = AppState.addEventListener("change", (st) => {
-      if (returnedFromBackground(was, st) && !inExternalFlow() && !draftOpen() && !reportOutbox?.unsaved()) restartForUpdate();
+      clearTimeout(wait);
+      if (st === "background") seen = tapsArrived();
+      if (returnedFromBackground(was, st) && free()) wait = setTimeout(() => { if (tapsArrived() === seen && free()) restartForUpdate(); }, TAP_WAIT_MS);
       was = st;
     });
-    return () => sub.remove();
+    return () => { clearTimeout(wait); sub.remove(); };
   }, [restartForUpdate, reportOutbox]);
   // THE LAUNCH THAT APPLIED A SET: told to the service, and said ("Updated to …") — one rule (`bootSaid`) for every
   // launch. (T585 F12) A cold start that opens a set staged earlier applies it too; (T1330) the web's restart is told by

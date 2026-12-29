@@ -194,6 +194,7 @@ describe("the fixed words", () => {
       remove: "Remove photo",
       missing: "This photo is no longer on this device.",
       adding: "Adding the photo…",
+      addingMany: "Adding the photos…",
       close: "Close photo",
       previous: "Previous photo",
       next: "Next photo",

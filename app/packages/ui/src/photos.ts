@@ -19,7 +19,10 @@ import { isPhotoRef, photoFailed, type PhotoSource, type PhotoStore, type Picked
 /** What the app hands the screens: the photo store, its platform's picker, and the sources that picker offers. */
 export interface SpotPhotos {
   store: PhotoStore;
-  pick(from: PhotoSource): Promise<PickedPhoto | null>;
+  /** (T2121) The photos chosen, in their order: several from the library, one from the camera. None: it was closed without a choice. */
+  pick(from: PhotoSource): Promise<readonly PickedPhoto[]>;
+  /** (T2087) The photos the phone still holds from a picker it ended the app under (Android). Absent: it never holds any. */
+  pending?(): Promise<readonly PickedPhoto[]>;
   sources: readonly PhotoSource[];
   /** (T732) What the phone's backup holds of the spots and photos (core `backupLine`); null: nothing to say here. */
   backupLine?: string | null;
@@ -34,12 +37,16 @@ export interface PhotoEdit {
   /** `added`: photos an unfinished spot already took (T2039): in the list, and deleted if it is discarded. */
   begin(spotId: string, saved: readonly string[], added?: readonly string[]): void;
   add(from: PhotoSource): Promise<void>;
+  /** (T2087) Add the photos the phone still holds (`SpotPhotos.pending`), if any, as `add` does. */
+  addPending(): Promise<void>;
   remove(ref: string): Promise<void>;
   /** Back to the saved photos; the files this edit added are deleted. */
   discard(): Promise<void>;
   /** The spot was saved with `refs`: they are its photos now. */
   committed(): void;
   busy: boolean;
+  /** (T2121) more than one is on its way */
+  many: boolean;
   /** A photo that could not be added, said whole (`photoFailed`). */
   error: string | null;
 }
@@ -47,6 +54,7 @@ export interface PhotoEdit {
 export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
   const [refs, setRefsState] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [many, setMany] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Mirrors, so an add that resolves after another change reads the list as it is now, not as it was when it began.
   const cur = useRef<readonly string[]>([]);
@@ -57,8 +65,37 @@ export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
     for (const r of [...list]) { try { await photos?.store.remove(r); } catch { /* an orphan, not a lost record */ } }
   };
 
+  const take = async (ask: (() => Promise<readonly PickedPhoto[]>) | undefined) => {
+    if (!photos || !ask) return;
+    // the edit that asked, known BEFORE the picker opens: it can answer after Cancel, or after another visit's edit began
+    const s = session.current;
+    setError(null);
+    setBusy(true);
+    setMany(false);
+    const say = (e: unknown) => { if (session.current === s) setError(photoFailed(e)); };
+    try {
+      const picked = await ask();
+      if (session.current !== s) return;                         // its edit has ended
+      setMany(picked.length > 1);
+      for (const one of picked) {                                // one after the other: each takes the next number
+        try {
+          // `taken` holds the saved photos too, so a number removed in this edit is never reused for a new file
+          const ref = await photos.store.add(s.id, one, [...new Set([...s.saved, ...cur.current, ...s.added])]);
+          if (session.current !== s) { await drop([ref]); return; }   // stored too late: no visit holds it
+          s.added.add(ref);
+          setRefs([...cur.current, ref]);
+        } catch (e) { reportFailure(e); say(e); }                               // said, and the others are still added
+      }
+    } catch (e) {
+      reportFailure(e);
+      say(e);
+    } finally {
+      if (session.current === s) setBusy(false);
+    }
+  };
+
   return {
-    refs, busy, error,
+    refs, busy, many, error,
     sources: photos?.sources ?? [],
     begin: (id, saved, added = []) => {
       session.current = { id, saved: [...saved], added: new Set(added) };
@@ -66,27 +103,8 @@ export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
       setBusy(false);
       setRefs([...saved, ...added]);
     },
-    add: async (from) => {
-      if (!photos) return;
-      // the edit that asked, known BEFORE the picker opens: it can answer after Cancel, or after another visit's edit began
-      const s = session.current;
-      setError(null);
-      setBusy(true);
-      try {
-        const picked = await photos.pick(from);
-        if (!picked || session.current !== s) return;              // closed without a choice, or its edit has ended
-        // `taken` holds the saved photos too, so a number removed in this edit is never reused for a new file
-        const ref = await photos.store.add(s.id, picked, [...new Set([...s.saved, ...cur.current, ...s.added])]);
-        if (session.current !== s) { await drop([ref]); return; }   // stored too late: no visit holds it
-        s.added.add(ref);
-        setRefs([...cur.current, ref]);
-      } catch (e) {
-        reportFailure(e);
-        if (session.current === s) setError(photoFailed(e));
-      } finally {
-        if (session.current === s) setBusy(false);
-      }
-    },
+    add: (from) => take(photos && (() => photos.pick(from))),
+    addPending: () => take(photos?.pending),
     remove: async (ref) => {
       setRefs(cur.current.filter((r) => r !== ref));
       const s = session.current;

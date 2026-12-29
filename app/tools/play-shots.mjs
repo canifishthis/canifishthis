@@ -211,10 +211,10 @@ Object.assign(SCENES, {
       if (await b.evaluate(`!!${sel} && ${sel}.getAttribute('aria-checked') === 'false'`)) { await click(b, sel); await sleep(1500); }
     }
     // (T1072, owner review 2026-11-25) the WHOLE chart (its forecast lines, its axis) and the legend chips under it (CLEVER / COFFEE / ELF) are what the part must
-    // hold, so the page is scrolled until the chart's own first line ("Scroll to zoom...") is the first line of the scroller: the gauge's name, its reading and the
+    // hold, so the page is scrolled until the chart's own first line ("Ctrl and scroll to zoom...") is the first line of the scroller: the gauge's name, its reading and the
     // toggles are above the picture (the water's name stays in the fixed header)
-    const at = await b.evaluate(`(() => { const h = [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && /^Scroll to zoom/.test(x.textContent.trim()) && x.getBoundingClientRect().width > 0);
-      if (!h) return 'no chart line ("Scroll to zoom")'; let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight + 2) p = p.parentElement; if (!p) return 'nothing scrolls';
+    const at = await b.evaluate(`(() => { const h = [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && /^Ctrl and scroll to zoom/.test(x.textContent.trim()) && x.getBoundingClientRect().width > 0);
+      if (!h) return 'no chart line ("Ctrl and scroll to zoom")'; let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight + 2) p = p.parentElement; if (!p) return 'nothing scrolls';
       p.scrollTop += h.getBoundingClientRect().top - p.getBoundingClientRect().top - 4; return 'ok'; })()`);
     if (at !== 'ok') throw new Error('11-cond-chart: ' + at);
     await sleep(2000); },

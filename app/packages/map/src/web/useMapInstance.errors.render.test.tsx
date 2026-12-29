@@ -68,6 +68,19 @@ const mount = (onError?: (e: Error) => void, said: (string | null)[] = []) => {
                                             initial: { lon: -123, lat: 49, zoom: 6 }, onError } as never, (u) => { said.push(u); }));
   return gl!;
 };
+it("(T2105) the map leaves the plain wheel to a page that scrolls, until it is taken away", () => {
+  const page = document.createElement("div"), r = refs(), host = r.host.current!, inner = host.appendChild(document.createElement("div"));
+  page.append(host); page.style.overflowY = "auto";
+  Object.defineProperty(page, "scrollHeight", { value: 900 });
+  let heard = 0;
+  inner.addEventListener("wheel", () => { heard += 1; });
+  const turn = (ctrlKey: boolean) => { inner.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, ctrlKey, bubbles: true })); return heard; };
+  const h = renderHook(() => useMapInstance(r, { at, theme: "light", modes: undefined, gauges: undefined, bare: true, initial: { lon: -123, lat: 49, zoom: 6 } } as never));
+  expect([turn(false), turn(true)]).toEqual([0, 1]);
+  h.unmount();
+  expect(turn(false)).toBe(2);
+});
+
 /** what GL 6's actor fires when the worker file 404s (src/util/actor.ts createActors) */
 const workerMissing = { type: "error", error: new Error("Worker failed to load. Check that the worker URL is correct.") };
 /** what GL 6's `_contextRestored` fires when it cannot make a context again (src/ui/map.ts) */

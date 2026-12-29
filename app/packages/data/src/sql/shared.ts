@@ -269,15 +269,17 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
     // Prior years land on the SAME day index, so 3 August is above 3 August whatever
     // year it was — which is the only comparison a seasonal chart is making.
     // Whole years: the chart cuts each to its frame (buildHydrograph); a lead-up reads last December out of it.
+    let fed: boolean[] | undefined;
     const priorRaw: Record<string, (number | null)[]> = { ...((obs?.priorYears ?? {})[param] ?? {}) };
     if (lastYear.length) {
       // HYDAT's own copy of a day wins; the feed's fills only what HYDAT does not have.
       const had = priorRaw[String(year - 1)] ?? [];
       priorRaw[String(year - 1)] = Array.from({ length: Math.max(had.length, lastYear.length) },
         (_, i) => had[i] ?? lastYear[i] ?? null);
+      fed = Array.from(lastYear, (v, i) => (v ?? null) !== null && (had[i] ?? null) === null);
     }
     const prior = Object.entries(priorRaw)
-      .map(([y, vals]) => ({ year: Number(y), values: vals }))
+      .map(([y, vals]) => ({ year: Number(y), values: vals, ...(fed && Number(y) === year - 1 ? { fed } : {}) }))
       .filter((p) => Number.isFinite(p.year))
       .sort((a, b) => b.year - a.year);
     return {
@@ -287,7 +289,7 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
         step: "1d", from: `${year}-01-01`, parameter: param,
         at: stamps, values, band, yearBand,
         now: reading === null ? null : { index: today - 1, value: reading },
-        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null, ...madeOn(obs),
+        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null, ...unknownOf(obs), ...madeOn(obs),
       },
     };
   }
@@ -307,7 +309,7 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
       step: "1h", from: obs.from, parameter: param,
       at: obs.at, values, band,
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...unknownOf(obs), ...madeOn(obs),
     },
   };
 }
@@ -317,6 +319,9 @@ const WEEK_MS = 7 * 86_400_000, THREE_DAYS_MS = 3 * 86_400_000;
 
 /** (T1956) The day the feed wrote the station's forecasts, for the words that compare with it. */
 const madeOn = (obs: Observations | null): { changeFrom?: string } => (obs?.forecastsAt ? { changeFrom: centreIso(obs.forecastsAt) } : {});
+
+/** (T2082) The feed's word that a forecast runs here and can't tell the way. */
+const unknownOf = (obs: Observations | null): { changeUnknown?: true } => (obs?.changeUnknown ? { changeUnknown: true } : {});
 
 /**
  * (T1206) THE WEEK: 7 days back from the last reading. The feed keeps 30-minute readings for about 3 days only (`recent`);
@@ -353,7 +358,7 @@ function finedOf(pentads: (Band | null)[], obs: Observations, param: Parameter, 
       // daily means alone (no 30-minute readings) still say so: every point is before `fineFrom`
       at, values, band, ...(days.length ? { fineFrom: days.length } : {}),
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...unknownOf(obs), ...madeOn(obs),
     },
   };
 }

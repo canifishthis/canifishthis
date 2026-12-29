@@ -372,4 +372,30 @@ describe("the rail's My location button (T303)", () => {
     expect(press).toHaveBeenCalledTimes(1);
     cleanup();
   });
+  it("(T2109) on the phone \"Open Settings\" stands in the notice's box, under the words, and is a control of its own", async () => {
+    vi.resetModules();
+    vi.doMock("./OpenSettings", async () => await import("./OpenSettings.native"));
+    const { Linking } = await import("react-native");
+    const open = vi.fn().mockResolvedValue(undefined);
+    (Linking as unknown as { openSettings: () => Promise<void> }).openSettings = open;
+    const { MapRail } = await import("./MapRail");
+    const { MY_LOCATION } = await import("@app/core");
+    const dismiss = vi.fn();
+    const base = { on: false, following: false, busy: false, press: vi.fn(), dismiss };
+    render(<MapRail palette={LIGHT} onLayers={() => {}} me={{ ...base, notice: MY_LOCATION.denied }} />);
+    const box = screen.getByTestId("my-location-box"), words = screen.getByTestId("my-location-notice"), button = screen.getByTestId("open-settings");
+    expect(box.textContent).toBe(`${MY_LOCATION.denied}Open Settings`);
+    expect(words.contains(button)).toBe(false);   // inside the alert a screen reader could not reach it
+    fireEvent.click(button);
+    await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(dismiss).not.toHaveBeenCalled();
+    fireEvent.click(words);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(<MapRail palette={LIGHT} onLayers={() => {}} me={{ ...base, notice: MY_LOCATION.noFix }} />);
+    expect(screen.getByTestId("my-location-box").textContent).toBe(MY_LOCATION.noFix);
+    cleanup();
+    vi.doUnmock("./OpenSettings");
+    vi.resetModules();
+  });
 });

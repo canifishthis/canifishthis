@@ -203,6 +203,12 @@ export interface LakeChartFacts {
   readonly units: string | null;
 }
 
+/** (T2104) Whether the map draws depth colours on a lake (`digitised`), and its deepest depth line in metres (null: the file has none). */
+export function lakeDepths(facts: LakeFacts | null, sections: readonly number[]): { readonly drawn: boolean; readonly deepestM: number | null } {
+  if (!facts?.surveyed || !sections.some((s) => facts.survey(s) === "digitised")) return { drawn: false, deepestM: null };
+  return { drawn: true, deepestM: Math.max(...sections.map((s) => facts.chart(s)?.deepestM ?? 0)) || null };
+}
+
 /** The chart facts of a lake, from the file's rows for its sections (the deepest section's chart speaks); null: no file / not a lake. */
 export function lakeChartFacts(i: { waterKind: string | null; sections: readonly number[]; facts: LakeFacts | null;
                                     /** (T1397) the reader's depth unit; metres when absent */ unit?: DepthUnit }): LakeChartFacts | null {

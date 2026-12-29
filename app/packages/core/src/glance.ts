@@ -3,7 +3,7 @@
  * day's answer on the right) also carries the quota groups (Trout and char) and the DFO Salmon card as FOLDED rows —
  * each opening, in place, to its full card. This file words those two kinds of row; the component draws them beside the
  * Other fish rows it already has. (Owner 2026-10-28) a folded row says NO count — "5 a day" misread as the whole group's
- * answer — and a status word only where it is true for every row of the card ("closed", "check DFO"); else none.
+ * answer — and a status word only where it is true for every row of the card ("closed", "check DFO"); else (T2101) Salmon says "open to see".
  * (T227, owner 2026-10-28) A card that is one closed-all-year statement (Region 4's "no fishing for salmon … until
  * further notice") is a plain "closed" row with no Details: there is nothing more to see.
  */
@@ -17,6 +17,8 @@ export const GLANCE_WORDS = {
   /** the fold's affordance, closed and open */
   show: "Details",
   hide: "Hide",
+  /** (T2101, owner 2026-12-28, ui-read-3 "B: Open to see") the Salmon row where the card's fish have more than one answer, as the trout row says */
+  open: "open to see",
 } as const;
 
 /**
@@ -102,7 +104,7 @@ export function troutGlance(t: TroutVM, from?: string): GlanceRowVM {
 
 /**
  * The Salmon card's folded row: its title, and its status word ("closed", "check DFO", "to be determined" …) only when every row of the
- * card has that status; else none. (T372, the trout way) an undrawn DFO place is the card's caveat, not its answer.
+ * card has that status; else "open to see", which names no fish. (T372, the trout way) an undrawn DFO place is the card's caveat, not its answer.
  */
 export function salmonGlance(card: SalmonCardVM): GlanceRowVM {
   // (T759) a DFO issue banner lives inside the card: the row is marked, and a closed-all-year row still opens to it
@@ -112,7 +114,7 @@ export function salmonGlance(card: SalmonCardVM): GlanceRowVM {
                                  ...(card.book.length ? { book: card.book } : {}) };
   const all = card.rows.map((r) => r.status);
   const s = all.length && all.every((x) => x === all[0]) ? all[0]! : null;
-  if (s === null || s === "varies") return { source: "dfo", thumb: "CO", name: card.title, value: null, tone: "keep", ...mark };
+  if (s === null || s === "varies") return { source: "dfo", thumb: "CO", name: card.title, value: GLANCE_WORDS.open, tone: "keep", ...mark };
   const word = SALMON_WORDS.status[s];
   // (T882) every row DFO's own "To be determined": the row says so, never "check DFO"
   const tbd = s === "check" && card.rows.every((r) => r.statusLabel === SALMON_WORDS.tbd.status);
@@ -121,7 +123,8 @@ export function salmonGlance(card: SalmonCardVM): GlanceRowVM {
            tone: s === "closed" ? "closed" : s === "release" ? "release" : "keep", ...mark };
 }
 
-/** (T531) The status a DFO block says when it has no year bar (a salmon row with no DFO calendar): the row's word, capital first; null: none. */
+/** (T531) The status a DFO block says when it has no year bar (a salmon row with no DFO calendar): the row's word, capital first; null: none
+ *  ("open to see" is no status). */
 export function dfoBlockStatus(row: GlanceRowVM): string | null {
-  return row.value ? row.value.charAt(0).toUpperCase() + row.value.slice(1) : null;
+  return row.value && row.value !== GLANCE_WORDS.open ? row.value.charAt(0).toUpperCase() + row.value.slice(1) : null;
 }

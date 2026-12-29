@@ -66,7 +66,7 @@ export const bandShort = (s: Standing): string | null => (s === "no-record" ? nu
 /**
  * (T1189, T1544) THE LABEL OF A PALE DAY, the one place it is typed. The owner's words (2026-12-12, T1544): "forecast
  * unsure", plain for a reader with English as a second language; "forecast from few gauges" (T1283) read as confusing.
- * What makes a day pale is unchanged: FEW OF THIS WATER'S GAUGES HAVE A FORECAST THAT DAY: the gauges that do carry under `FORECAST_SURE_COVER` of the group's weight
+ * What makes a day pale: (T2103) the app is not sure of the forecast (`GroupForecastDay.doubt`), or FEW OF THIS WATER'S GAUGES HAVE A FORECAST THAT DAY: the gauges that do carry under `FORECAST_SURE_COVER` of the group's weight
  * (`trust.ts`). Every sentence and label that names a pale day uses this constant and says nothing stronger.
  */
 export const FORECAST_PALE_WORD = "forecast unsure";

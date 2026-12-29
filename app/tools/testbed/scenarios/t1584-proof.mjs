@@ -143,7 +143,7 @@ export const t1584Proof = {
 
     await ctx.step('the rule book: its marked copy while open, gone once it closes', async () => {
       const LINK = 'B.C. Synopsis p\\.[2-9][0-9] ↗.*';
-      // the water page is on its Rules view (the step before); never tap "Rules": the header's back link says it too
+      // the water page is on its Rules view (the step before); never tap "Rules": the page is on it already
       ctx.flow('scroll-to', { TEXT: LINK });
       ctx.flow('tap-text', { TEXT: LINK });
       await ctx.until(() => d.screenText().some((w) => /^Page \d+ of \d+$|Couldn.t (show|load)/.test(w)), { ms: 60_000, what: 'the viewer\'s page' });

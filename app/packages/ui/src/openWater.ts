@@ -34,6 +34,8 @@ export interface WaterOpen {
   view?: View;
   /** Opened from a search result: the search is consumed (route `fromSearch`) — back lands on the map. */
   fromSearch?: boolean;
+  /** (T2098) Opened by a spot's Rules button (route `fromSpot`): back lands on the spot. */
+  fromSpot?: boolean;
   /** (T203) With view "map": the Map opens framed on the whole water. */
   whole?: boolean;
   /** (T1516) With view "conditions": the card opens on this gauge, when the water lists it (a link's `gauge=`). */
@@ -57,7 +59,7 @@ export function openWater(o: WaterOpen): RouteAction {
   const m = o.whole && a.view === "map" ? { ...a, whole: true }
     : o.gauge && a.view === "conditions" ? { ...a, gauge: o.gauge } : a;
   const w = o.parts && a.view === "map" ? { ...m, parts: true as const } : m;
-  return o.fromSearch ? { ...w, fromSearch: true } : w;
+  return o.fromSearch ? { ...w, fromSearch: true } : o.fromSpot ? { ...w, fromSpot: true } : w;
 }
 
 /**
@@ -156,11 +158,14 @@ export interface WaterOpener {
   served(station: StationId, item: ItemId): Promise<boolean>;
   /**
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
-   * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
-   * (T1810) Of several parts: the list of parts open, on the main river's first part, or the part nearest the town whose
-   * list it was picked from (`from`). Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
+   * opens on its Map (T203), framed on its part (T747). (T1810) Of several parts: the list of parts open, on the main river's
+   * first part, or the part nearest the town whose list it was picked from (`from`). (T2100, owner 2026-12-28: "any with one
+   * part should go straight to regs") Of ONE part: on `view`, the tab it was searched from; with a tidal stretch beside it, its Map. Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
    */
-  searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null): Promise<boolean>;
+  searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null, view?: View): Promise<boolean>;
+  /** (T2098) A saved spot's Rules button: its water's Regulations on the part nearest to the spot (`from`), a tidal one where
+   *  only that reaches it; beyond the border nothing opens; back returns to the spot. */
+  spotRules(item: ItemId, from: FromTown): Promise<boolean>;
   /** (T1922) Whether a tapped section (`item`: its water, null: unnamed) is outside B.C., where nothing opens; a failed read is reported: no. */
   outside(item: ItemId | null, sid: SectionId): Promise<boolean>;
   /** (T716) Drop any open still being looked up (a tap's lift whose click never came): it dispatches nothing. */
@@ -220,6 +225,8 @@ export interface OpenerOptions {
    * `searchPartOf`). Absent: no release is open, and it opens on its own first part.
    */
   searchPart?: (item: ItemId, from: FromTown | null) => Promise<SearchPart>;
+  /** (T2098) What a saved spot's Rules button opens where no part with rules reaches the spot (`spotRules.ts` `spotOffBook`). */
+  spotOff?: (item: ItemId, at: LatLon) => Promise<{ readonly part: number } | "outside" | null>;
   /**
    * (T925, from T737) A water opened by its id (a search result, a spot, a link) is known at once: what its page reads
    * beside its rules (`regs.ts` `warmWaterPage`: geo) is asked now — a hint, it decides nothing. T221's solo question did
@@ -319,14 +326,21 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       const h = await o.gaugeHome?.(station).catch(reported(null));
       return openWater(h?.item === item ? { item, tapSid: h.sid, at: h.at, part: h.part, view: "conditions" } : { item, view: "conditions" });
     }),
+    spotRules: (item, from) => settle(async () => {
+      o.warm?.(item);
+      const off = await o.spotOff?.(item, from.at).catch(reported(null));
+      if (off === "outside") return null;
+      const p = off ?? await o.searchPart?.(item, from).catch(reported(null));
+      return openWater({ item, part: p?.part ?? null, fromSpot: true });
+    }),
     outside: async (item, sid) => (o.outside ? o.outside(item, sid).catch(reported(false)) : false),
     cancel: () => { s.latest += 1; quiet(); },
-    // (T203) a result opens the water's Map, from Conditions or Regs alike — (T925) a water of one part too (T221 had
-    // opened that one on its Regulations, with no Map view). (T747, owner 2026-11-14: "it is the section view but it is
+    // (T203) a result of several parts opens the water's Map, from Conditions or Regs alike; (T2100) one of one part `view`; one
+    // whose parts could not be read, its Map. (T747, owner 2026-11-14: "it is the section view but it is
     // fully zoomed out instead of on the first section") framed on THE PART ITS BAR NAMES (the frame's part,
     // `useFrameView`), never the whole water: T203 opened it whole while the bar said "Part 1 of 18", and on the wide
     // desktop strip (243 px tall) the whole Skeena read as the province. ⤢ "Whole river" is one press away.
-    searched: (item, at = null, from = null) => {
+    searched: (item, at = null, from = null, view = "regs") => {
       if (at && o.placePart) {
         // (T927) a boundary place: the water opens on the part it stands on; a later open overtakes it, as any open that
         // waits. (T1658) A place with no part, or one that could not be read: the WHOLE water, its list of parts open, and the reader is told —
@@ -335,7 +349,9 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         const placed = o.placePart(item, at).catch(reported(null));
         return settle(async () => {
           const p = await placed;
-          return openWater({ item, view: "map", fromSearch: true, ...(p && !p.missed ? { part: p.part } : { whole: true, parts: true }) });
+          // (T2100) no part named and none missed: the water has one part (`placePartOf`)
+          return openWater({ item, view: p && !p.missed && p.part === null ? view : "map", fromSearch: true,
+                             ...(p && !p.missed ? { part: p.part } : { whole: true, parts: true }) });
         }, undefined, "map").then(async (opened) => {
           const p = await placed;
           if (opened && (!p || p.missed)) o.placeMissed?.(item, p ? "gone" : "unread");
@@ -348,8 +364,8 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         // (T1810) a failed read is reported, and the water opens on its own first part
         return settle(async () => {
           const p = await own(item, from).catch(reported(null));
-          return openWater({ item, view: "map", fromSearch: true, part: p?.part ?? null, parts: p?.parts ?? false });
-        }, undefined, "map");
+          return openWater({ item, view: p?.parts === false && !p.map ? view : "map", fromSearch: true, part: p?.part ?? null, parts: p?.parts ?? false });
+        }, undefined, view);
       }
       s.latest += 1; quiet(); o.warm?.(item); go(openWater({ item, view: "map", fromSearch: true })); return Promise.resolve(true);
     },
@@ -359,9 +375,9 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
 /** The Shell's handle on `openWater` / `openTap`, dispatching to the route. */
 export function useOpenWater(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                              o: OpenerOptions = {}): WaterOpener {
-  const { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome } = o;
+  const { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome } = o;
   // (T1929) one count for every opener this hook makes: × and a later tap also end a look-up that an earlier one started
   const [s] = useState(lookUps);
-  return useMemo(() => waterOpener(source, go, { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome }, s),
-                 [s, source, go, opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome]);
+  return useMemo(() => waterOpener(source, go, { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome }, s),
+                 [s, source, go, opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome]);
 }

@@ -4,8 +4,9 @@
  */
 import { useState } from "react";
 import { View } from "react-native";
+import { Pressable } from "../Pressable";
 import Svg, { G, Path } from "react-native-svg";
-import { FISH_AT, FISH_PATH, FISH_SIZES, STOCK_MONTHS, STOCK_RECENCY, STOCKING_WORDS as W, type FishSize, type Stocking, type StockLine,
+import { FISH_AT, FISH_PATH, FISH_SIZES, STOCK_LINES_FIRST, STOCK_MONTHS, STOCK_RECENCY, STOCKING_WORDS as W, type FishSize, type Stocking, type StockLine,
          type StockRecency } from "@app/core";
 import { StockAlertSwitch, type StockAlertLake } from "./StockAlert";
 import { Text } from "../Text";
@@ -15,6 +16,7 @@ import { InfoSection } from "../InfoPanels";
 import { LegendRow } from "../Legend";
 import { inkOn, SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
+import { hitProps } from "../regs/hit";
 
 const BANDS = STOCK_RECENCY.map((b) => b.band);
 const GAP = 3;
@@ -67,7 +69,13 @@ function Line({ line, palette }: { line: StockLine; palette: Palette }) {
 }
 
 export function StockedFish({ stocking: s, alert, palette }: { stocking: Stocking; /** the lake to tell of; null: it has no name to tell */ alert: StockAlertLake | null; palette: Palette }) {
-  const [all, setAll] = useState(false);
+  /** the list: shut, its first lines, or all of them */
+  const [list, setList] = useState<"shut" | "first" | "all">("shut");
+  /** (T2123) the square pressed: "2024-3"; its answer is written under the calendar */
+  const [asked, setAsked] = useState<string | null>(null);
+  const answer = s.years.flatMap((y) => y.marks.map((m, i) => (`${y.year}-${i}` === asked ? m?.said ?? null : null))).find((x) => x !== null) ?? null;
+  const reach = (r: number, i: number) => (s.years[r]?.marks[i] ? GAP / 2 : 12);
+  const lines = list === "first" ? s.all.slice(0, STOCK_LINES_FIRST) : s.all;
   const small = (words: string, testID?: string) => <Text testID={testID} style={{ ...TYPE.small, color: palette.sub }}>{words}</Text>;
   return (
     <InfoSection testID="info-stocked" title={W.title} summary={s.note ?? s.last} palette={palette}>
@@ -85,25 +93,32 @@ export function StockedFish({ stocking: s, alert, palette }: { stocking: Stockin
           <View style={{ width: YEAR_W }} />
           {STOCK_MONTHS.map((m) => <Text key={m} maxFontSizeMultiplier={1.15} style={{ ...TYPE.small, flex: 1, textAlign: "center", color: palette.sub }}>{m[0]}</Text>)}
         </View>
-        {s.years.map((y) => (
+        {s.years.map((y, r) => (
           <View key={y.year} style={{ flexDirection: "row", gap: GAP, alignItems: "center" }}>
             <Text maxFontSizeMultiplier={1.15} style={{ ...TYPE.small, width: YEAR_W, color: palette.ink }}>{y.year}</Text>
             {y.marks.map((m, i) => (
-              <View key={STOCK_MONTHS[i]} style={{ flex: 1 }} accessible={!!m} accessibilityLabel={m?.said} role={m ? "img" : undefined}>
-                {m ? <StockBadge band={m.band} size={m.size} w="100%" palette={palette} />
-                   : <View style={{ aspectRatio: 1, borderWidth: 1, borderColor: palette.line }} />}
-              </View>
+              // a square takes the empty squares round it to press, and stops at one that has an answer of its own
+              m ? <Pressable key={STOCK_MONTHS[i]} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={m.said}
+                             {...hitProps({ w: 20, h: 20 }, { top: reach(r - 1, i), bottom: reach(r + 1, i), left: reach(r, i - 1), right: reach(r, i + 1) })}
+                             onPress={() => setAsked(`${y.year}-${i}`)}>
+                    <StockBadge band={m.band} size={m.size} w="100%" palette={palette} />
+                  </Pressable>
+                : <View key={STOCK_MONTHS[i]} style={{ flex: 1 }}><View style={{ aspectRatio: 1, borderWidth: 1, borderColor: palette.line }} /></View>
             ))}
           </View>
         ))}
       </View>
+      {answer && <Text testID="info-stocked-answer" aria-live="polite" style={{ ...TYPE.body, color: palette.ink }}>{answer}</Text>}
       <View testID="info-stocked-key" style={{ rowGap: SPACE.s1 }}>
         {s.bands.map((b) => <LegendRow key={b} palette={palette} swatch={<StockBadge band={b} size={null} w={20} palette={palette} />}>{W.band[b]}</LegendRow>)}
         {FISH_SIZES.map((z) => <LegendRow key={z} palette={palette} swatch={<StockBadge band={null} size={z} w={20} palette={palette} />}>{W.size[z]}</LegendRow>)}
       </View>
       {small(W.biggest)}
-      {all ? <View testID="info-stocked-lines">{s.all.map((l) => <Line key={l.key} line={l} palette={palette} />)}</View>
-           : <Button palette={palette} kind="ghost" onPress={() => setAll(true)} testID="info-stocked-all" label={W.all} />}
+      <Button palette={palette} kind="ghost" onPress={() => setList(list === "shut" ? "first" : "shut")} testID="info-stocked-all" label={list === "shut" ? W.all : W.hide} />
+      {list !== "shut" && <View testID="info-stocked-lines">{lines.map((l) => <Line key={l.key} line={l} palette={palette} />)}</View>}
+      {list !== "shut" && lines.length < s.all.length && (
+        <Button palette={palette} kind="ghost" onPress={() => setList("all")} testID="info-stocked-more" label={W.showAll(s.all.length)} />
+      )}
       {small(s.source, "info-stocked-source")}
     </InfoSection>
   );

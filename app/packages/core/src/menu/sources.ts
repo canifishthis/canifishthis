@@ -38,7 +38,7 @@ export interface SourcesInput {
   /** When the live gauge feed was last fetched (its ISO instant, the data facts' `fetchedAt`), or null. */
   feedFetchedAt: string | null;
   /**
-   * (T68) The newest forecast run's issue time, feed-wide (the feed index's `forecastIssuedAt`): the instant; null when
+   * (T68) The forecasts' issue time, feed-wide (T2106: the oldest model in use; an older feed: the newest run): the instant; null when
    * the index says it holds no run (out of season); undefined / absent when it does not say (an index from before
    * the field, or a feed not reached).
    */

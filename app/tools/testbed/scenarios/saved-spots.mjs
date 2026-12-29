@@ -32,7 +32,7 @@
 //   node app/tools/testbed/run.mjs saved-spots        SAVED_AT="lon,lat"  ALERT_Q / ALERT_ROW: the gauged water
 import path from 'node:path';
 import { addAtMine, openSpot, saveSpot } from './spots.mjs';
-import { coldStart, openWater, toMap, closeWaters } from './common.mjs';
+import { coldStart, onSpotPage, openWater, toMap, closeWaters } from './common.mjs';
 import { all, chipProblem, find, labelProblem, look, screenSize, scrollTo, shown, tap, within } from '../lib/screen.mjs';
 
 /** the Fraser at Hope, mid-river by the bridge (gauge 08MF005 just upstream) */
@@ -102,9 +102,10 @@ export const savedSpots = {
       return sub.text;
     }, { stop: true });
 
-    await ctx.step('the visit card, + Add a visit and the day\'s stars', async () => {
+    await ctx.step('the visit card, Add a visit and the day\'s stars', async () => {
       const isCard = (n) => /^Open this visit: /.test(n.desc);
-      await scrollTo(d, 'resource-id="visit-card-"', { ...SPOT_BAND, prefix: true, pick: isCard });
+      // (T2098) Add a visit stays under the page: the card is scrolled clear of it
+      await scrollTo(d, 'resource-id="visit-card-"', { ...SPOT_BAND, bottom: 1900, prefix: true, pick: isCard });
       const ns = await look(d);
       const card = all(ns, 'resource-id="visit-card-"', { prefix: true }).find(isCard);
       if (!card) throw new Error('no visit card on the spot page');
@@ -202,7 +203,7 @@ export const savedSpots = {
       // so not in the dump) or the spot's page. One back per page, each waited for, never more than the two pages.
       for (let n = 0; n < 2 && !ctx.hasId('spots-screen'); n++) {
         d.sh('input keyevent 4');
-        await ctx.until(() => ctx.hasId('spots-screen') || (ctx.hasId('spot-visits') && !ctx.hasId('visit-title')),
+        await ctx.until(() => ctx.hasId('spots-screen') || (onSpotPage(ctx) && !ctx.hasId('visit-title')),
           { ms: 10_000, what: 'the next page after back (the spot\'s page or the Spots list)' });
       }
       await ctx.until(() => ctx.hasId('spots-screen'), { ms: 10_000, what: 'the Spots list (spots-screen)' });

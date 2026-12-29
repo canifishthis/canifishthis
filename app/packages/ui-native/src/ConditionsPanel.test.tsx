@@ -11,7 +11,7 @@ import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-han
 import { CHANGE_LOW_WATER, changeBrief, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
          stageLine, TIDAL_NOTE, BACKWATER_NOTE, rankedOnWords } from "@app/core";
 import type { Panel, WaterSource, SectionId } from "@app/data";
-import { clearPanelCache } from "@app/ui";
+import { clearAnswers, clearPanelCache } from "@app/ui";
 import type { MenuControls } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { MenuContext } from "./menu/MenuContext";
@@ -68,6 +68,22 @@ describe("the conditions panel", () => {
       feed: "2026-09-04T06:05:00.000Z" });
   });
 
+  it("(T2110) with the routes lost the title is still the gauge's name; the code only where the release has none", async () => {
+    const title = async (gauges: object[]) => {
+      clearPanelCache();
+      const source = { ...sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z" }, PANEL),
+                       panelRoutes: async () => { throw new Error("lost"); }, gaugePoints: async () => gauges } as unknown as WaterSource;
+      render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+      await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      const said = screen.getByTestId("gauge-title").textContent;
+      cleanup();
+      return said;
+    };
+    expect(await title([{ station: "LEAD", name: "Fraser River at Hansard", lat: 54, lon: -121, mag: 7 }])).toBe("Fraser River at Hansard");
+    expect(await title([])).toBe("LEAD");
+  });
+
   it("draws the lead donor's reading as the view model finished it", async () => {
     const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15,
                                 standing: "below", at: "2026-09-04T06:00:00Z" }, PANEL);
@@ -84,6 +100,36 @@ describe("the conditions panel", () => {
     expect(screen.getByText("Lower than normal · less water than on 9 of 10 days at this time of year")).toBeTruthy();
     // The donor panel above it is drawn for the CHOSEN day.
     expect(screen.getByText("Less water than on 8 of 10 days")).toBeTruthy();
+  });
+
+  describe("(T2103) what the water did over the last day, on its own line under the number", () => {
+    /** an hourly line of three days that moves by `f` over its last day, ending `end` */
+    const line = (f: number, parameter = "discharge", end = "2026-09-04T06:00:00Z") => {
+      const t = Date.parse(end), at = Array.from({ length: 73 }, (_, i) => new Date(t - (72 - i) * 3_600_000).toISOString());
+      const values = at.map((_, i) => 10 * (i < 48 ? 1 : 1 + ((f - 1) * (i - 48)) / 24));
+      return { fetchedAt: t, value: { step: "1h", from: at[0], parameter, at, values, band: at.map(() => null), now: { index: 72, value: values[72] }, forecast: null, models: [] } };
+    };
+    const show = async (series: unknown, extra: object = {}, parameter: "discharge" | "level" = "discharge", horizon: 0 | "change" = 0, route: object | null = {}) => {
+      const source = { ...sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z", ...extra }, PANEL),
+                       panelRoutes: route === null ? () => new Promise(() => {}) : async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49, lon: -122, role: "up", path: [SEC], ...route }],
+                       gaugeSeries: async () => series } as unknown as WaterSource;
+      render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} parameter={parameter} onParameter={() => {}} horizon={horizon} />);
+      await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+      return screen.queryByTestId("reading-trend")?.textContent ?? null;
+    };
+    it.each([[3, "Rising"], [1, "Steady"], [0.4, "Falling"]])("a line that ends at x%s: %s", async (f, word) => expect(await show(line(f))).toBe(word));
+    it("a level the release calls tidal has no word though the feed does not say so; a level that is not tidal has one; none before the release is read", async () => {
+      const said: (string | null)[] = [];
+      for (const route of [{}, { tidal: true }, null]) { said.push(await show(line(3, "level"), {}, "level", 0, route)); cleanup(); clearPanelCache(); clearAnswers(); }
+      expect(said).toEqual(["Rising", null, null]);
+    });
+    it("no word: an old line, a tidal level, another quantity's line, or under Change, whose headline has the same words", async () => {
+      for (const ask of [() => show(line(3, "discharge", "2026-09-03T12:00:00Z")), () => show(line(3, "level"), { tidal: true }, "level"), () => show(line(3, "level")), () => show(line(3), {}, "discharge", "change")]) {
+        expect(await ask()).toBeNull();
+        cleanup(); clearPanelCache(); clearAnswers();
+      }
+    });
   });
 
   it("(T585 F8, F14) a figure the index did not rank says both times, a kept one says it is the phone's copy — never 'no record'", async () => {
@@ -447,6 +493,18 @@ describe("the Change block, mounted (T144)", () => {
     });
     expect(screen.getByTestId("change-more").textContent).toBe("The water is still falling on the last day shown.This is the ELF forecast.");
     expect(screen.getByTestId("change-caveat").textContent).toBe(CHANGE_LOW_WATER);
+  });
+
+  it("(T2104) the time cells stand only with their chart: none under Change, all three on a day", async () => {
+    const source = { ...sourceWith({ discharge: 12, level: null, percentile: 0.15, standing: "below",
+                                     at: "2026-09-04T06:00:00Z" }, PANEL),
+                     gaugeSeries: async () => series(low) } as unknown as WaterSource;
+    const panel = (horizon: 0 | "change") => <ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} horizon={horizon}
+                                                              scroll={false} day={new Date(2026, 8, 4, 12)} />;
+    const drawn = render(panel("change"));
+    await waitFor(() => expect([!!screen.queryByTestId("change-block"), screen.queryByTestId("chart-span")]).toEqual([true, null]));
+    drawn.rerender(panel(0));
+    await waitFor(() => expect(within(screen.getByTestId("chart-span")).getAllByRole("radio").map((r) => r.textContent)).toEqual(["72 h", "1 week", "Year"]));
   });
 
   it("an older feed with no station change lists the runs and says no caveat", async () => {

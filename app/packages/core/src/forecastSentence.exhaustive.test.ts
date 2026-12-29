@@ -17,7 +17,10 @@ const bandOf = (w: string) => WORDS.indexOf(w);
 function check(now: number, seq: readonly number[], n: number): string | null {
   const tiles = [tile(0, now, "now"), ...Array.from({ length: FORECAST_ROW_DAYS }, (_, i) =>
     i < n ? tile(i + 1, seq[i]!, "sure") : tile(i + 1, 2, "unsure"))];
-  const s = forecastSentence("N", tiles, true).replace(/^N: /, "");
+  const raw = forecastSentence("N", tiles, true).replace(/^N: /, "");
+  const pale = n < FORECAST_ROW_DAYS;                                 // (T2103) the days after the run are pale: always said, last
+  if (raw.endsWith(", forecast unsure") !== pale) return `pale days not said: ${raw}`;
+  const s = raw.replace(/, forecast unsure$/, "");
   const bounded = n < FORECAST_ROW_DAYS;
   const bad = (why: string) => `${why}: now=${now} seq=${seq.join("")} n=${n} -> ${s}`;
   let m = new RegExp(`^${B} (all week|until the end of ${D})$`).exec(s);
@@ -68,7 +71,9 @@ function check(now: number, seq: readonly number[], n: number): string | null {
 function checkNoStart(now: number, seq: readonly number[], n: number): string | null {
   const tiles = [tile(0, now, "now"), ...Array.from({ length: FORECAST_ROW_DAYS }, (_, i) =>
     i < n ? tile(i + 1, seq[i]!, "sure") : tile(i + 1, 2, "unsure"))];
-  const s = forecastSentence("N", tiles, false).replace(/^N: /, "");
+  const raw = forecastSentence("N", tiles, false).replace(/^N: /, "");
+  if (raw.endsWith(", forecast unsure") !== n < FORECAST_ROW_DAYS) return `pale days not said: ${raw}`;
+  const s = raw.replace(/, forecast unsure$/, "");
   const bad = (why: string) => `${why}: now=${now} seq=${seq.join("")} n=${n} -> ${s}`;
   if (/now|then/.test(s)) return bad("names Now");
   const range = new RegExp(`^goes up and down between ${B} and ${B}( until the end of ${D})?$`).exec(s);

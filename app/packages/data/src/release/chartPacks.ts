@@ -7,7 +7,7 @@
  *   download       the table, then the pack, each held to the index's sha256, then the record names it `had`; only then is an older copy deleted.
  *                  So a newer copy that fails, or is stopped, leaves the one a reader has.
  *   app closed     the download stops with the app; what came stays (to the last whole piece, 8 MB), and it goes on at the next start (`start`).
- *   Wi-Fi only     the reader's "Download large updates on Wi-Fi only" holds it too; until that is known (null) it is held.
+ *   Wi-Fi only     the reader's "Download over mobile data" not on Always holds it too; until that is known (null) it is held.
  *   failure        the row says so and it is reported (W46); it goes on by itself when the line is back, or when the reader presses "Try again".
  *   new charts     the server's files change under the same names, and the index in hand is up to a day old: when what came is not what it names,
  *                  and at "Try again", the server is asked what it holds now (`offered`), and that is what is downloaded.

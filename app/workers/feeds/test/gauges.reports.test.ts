@@ -50,7 +50,7 @@ describe("reports on a run of the recording", () => {
       const want = (["discharge", "level"] as const).filter((q) => now[q] !== null);
       expect(e.reports, st).toEqual(want);
       expect(Object.keys(e).slice(0, 3), st).toEqual(["percentile", "parameter", "reports"]);
-      if (want.some((q) => !(q in e))) unranked.push(st);
+      if (!e.ice && want.some((q) => !(q in e))) unranked.push(st); // (T2085) 07EA007 stands among iced rivers: no rank, and it says why
     }
     expect(unranked).toEqual(["07FB002"]);               // a level reported with no band to rank it
     expect(idx.stations["07FB002"].reports).toEqual(["discharge", "level"]);

@@ -357,10 +357,10 @@ describe("freshness: each source against its own cadence (owner 2026-10-22)", ()
       }).rows.find((r) => r.k === "hydat")!;
       expect([row("due"), row({ current: "2026-07-17" }), row({ current: "2026-10-20" }), row(null)]
         .map((r) => `${r.shown} | ${r.label}`)).toEqual([
-        "Jul 17, 2026 · Newer data is available | HYDAT: Jul 17, 2026. Newer data is available.",
-        "Jul 17, 2026 | HYDAT: Jul 17, 2026. Up to date.",
-        "Jul 17, 2026 · Newer data is available | HYDAT: Jul 17, 2026. Newer data is available.",
-        "Jul 17, 2026 | HYDAT: Jul 17, 2026. Up to date.",
+        "Jul 17, 2026 · Newer data is available | Past gauge records: Jul 17, 2026. Newer data is available.",
+        "Jul 17, 2026 | Past gauge records: Jul 17, 2026. Up to date.",
+        "Jul 17, 2026 · Newer data is available | Past gauge records: Jul 17, 2026. Newer data is available.",
+        "Jul 17, 2026 | Past gauge records: Jul 17, 2026. Up to date.",
       ]);
     });
 

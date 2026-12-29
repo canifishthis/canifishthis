@@ -11,8 +11,8 @@
  *        map flies there, its pin drops, the waters near it light and "Water near <place>" lists them (owner
  *        2026-10-21: no eye for places). The dim lifts and the keyboard drops, so map and list are both in view.
  *
- * LOOK, THEN GO. A tap on a water row only frames it; the SELECTED water row carries the one way out — its open action
- * (›), which opens the water screen through `openWater` (the one opener). Back from that water returns here as it was.
+ * LOOK, THEN GO. A tap on a water row only frames it; the SELECTED water row is the way out — a second tap on it, or its
+ * button "Open" (T2100) — which opens the water screen through `openWater` (the one opener). Back from that water returns here as it was.
  *
  * ON A WIDE SCREEN it is a panel beside the map and closes where the eye is (owner 2026-10-22 late): its own ✕ at its
  * top-right, Escape wherever the focus is, a click on the map beside it (the Shell). A phone's sheet closes by the
@@ -40,25 +40,24 @@
 import { useEscapeCloses } from "./escapeCloses";
 import { useAreaWidth } from "./sidePanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, View } from "react-native";
+import { Animated, useWindowDimensions, View, type GestureResponderEvent, type ViewInstance } from "react-native";
 import { FlatList, GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { SEARCH_BAR, type LatLon, type MapCover, type SalmonFacts, type StatusIndex, bcNow, count } from "@app/core";
-import type { ItemId, WaterSource } from "@app/data";
-import type { StreamPlace } from "@app/data/regs/place";
+import type { WaterSource } from "@app/data";
 import { twoSides, useBackLayer, useSheetDrag, type SearchAction, type SearchPick, type SearchSession } from "@app/ui";
-import type { FromTown } from "@app/ui/searchPart";
 import { LoadingState } from "./LoadingState";
 import { Icon } from "./icons";
 import { NATIVE_DRIVER, useReducedMotion } from "./motion";
 import { TOP_BAR, searchPanelWidth } from "./TopBar";
-import { LABEL_SCALE, TYPE } from "./type";
-import { useCappedScale } from "./textScale";
+import { DESK_FROM } from "./shell/deskSplit";
+import { DESK_SPLIT_ON } from "./shell/deskSplitOn";
+import { TYPE } from "./type";
 import type { Palette } from "./theme";
-import { sheetRows, type Row } from "./search/rows";
+import { openRow, sheetRows, type OpensWater, type Row } from "./search/rows";
 import { SheetRow } from "./search/SheetRow";
-import { hitProps } from "./regs/hit";
+import { hitProps, MIN_HIT } from "./regs/hit";
 import { CoachScrollContext, useCoachScroller } from "./coachScroll";
 import { pickedRow, stopRow } from "./search/keys";
 import { resultsProps, revealStop } from "./search/listKeys";
@@ -79,8 +78,18 @@ export const searchCover = (top: number, screen: number, height: number): MapCov
   const panel = searchPanelWidth(screen);
   return panel === null || twoSides(screen, height) === null ? { top: top + SHEET_GAP, sheet: 1 - HALF_DROP } : { top: 0, sheet: 0, left: TOP_BAR.side + panel };
 };
+/**
+ * (T2105, owner 2026-12-28 "Yes, fix it") Does a pick leave the list at its full height? In a browser, where the list stands beside the map and the pick
+ * is shown there. An upright phone or tablet (an iPad: 1032 at most) keeps its half list, and so does the phone app.
+ */
+export const searchStaysTall = (screen: number, height: number): boolean =>
+  DESK_SPLIT_ON && searchPanelWidth(screen) !== null && (screen >= DESK_FROM || screen > height);
+/** The panel's ✕, the room right of it and the panel's edge. */
+const CLOSE_COLUMN = MIN_HIT + 8;
 /** The transition's length, ms (F2–F3 of the approved frames: the dim and the rise together). */
 export const SHEET_MS = 240;
+/** (T2100) A tap on the same place this soon after a pick is the second tap of a quick "tap twice", wherever the row has moved to, ms. */
+export const SECOND_TAP_MS = 400;
 
 export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
@@ -98,10 +107,6 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   pick: SearchPick;
   /** One step of `searchStep` (a row tapped, a town's ← All results). */
   onAct: (a: SearchAction) => void;
-  /** The selected water row's open action: the water screen, through `openWater`; `from` (T1810): the town whose list it is in. */
-  onOpenWater: (item: ItemId, from?: FromTown) => void;
-  /** (T927) a boundary place's open action: its water, at the part holding the place */
-  onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
   /** (T1482) "Add a spot here" on a typed point: the add flow, at that point (a phone's only; absent: no button) */
   onAddSpot?: (at: LatLon) => void;
   /** The day's status of each water (the index the map colours by); null: no row carries a status. */
@@ -120,14 +125,15 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   onClearRecents?: () => void;
   /** (T858) the stop the web's keyboard highlights (`keyStops`), null: none (always, on a phone) */
   active?: string | null;
-}) {
+} & OpensWater) {
   const still = useReducedMotion();
   // a wide screen: the sheet is a panel under the bar, the map clear beside it
-  const panel = searchPanelWidth(useAreaWidth());
-  const half = session.size === "half";
+  const area = useAreaWidth(), panel = searchPanelWidth(area), tallWindow = useWindowDimensions().height;
+  const plain = DESK_SPLIT_ON && panel !== null;   // (T2105) the website's list beside the map: no handle to pull, no count of all waters over the list's own
+  const half = session.size === "half", low = half && !searchStaysTall(area, tallWindow);
   // 0 = in place; 1 = gone (slid below, or faded out). `drop` = how far down the half sheet sits, in px.
   const gone = useRef(new Animated.Value(open ? 0 : 1)).current;
-  const lowered = useRef(new Animated.Value(0)).current;
+  const lowered = useRef(new Animated.Value(0)).current, dimmed = useRef(new Animated.Value(1)).current;
   const [height, setHeight] = useState(0);
   const [shown, setShown] = useState(open);
   /*
@@ -196,12 +202,13 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
     return () => run.stop();
   }, [open, gone]);
   useEffect(() => {
-    const to = half ? 1 : 0;
-    if (still) { lowered.setValue(to); return; }
-    const run = Animated.timing(lowered, { toValue: to, duration: SHEET_MS, useNativeDriver: NATIVE_DRIVER });
+    const to = low ? 1 : 0, dim = half ? 0 : 1;
+    if (still) { lowered.setValue(to); dimmed.setValue(dim); return; }
+    const run = Animated.parallel([Animated.timing(lowered, { toValue: to, duration: SHEET_MS, useNativeDriver: NATIVE_DRIVER }),
+                                   Animated.timing(dimmed, { toValue: dim, duration: SHEET_MS, useNativeDriver: NATIVE_DRIVER })]);
     run.start();
     return () => run.stop();
-  }, [half, still, lowered]);
+  }, [half, low, still, lowered, dimmed]);
   // (T730, owner 2026-11-16) back from a picked place closes search, as after a water (it used to step to the results
   // with the text kept, and a second back closed): one back returns to the map. The on-screen "← All results" row still
   // steps to the results (`act({ t: "back" })`, SheetRow)
@@ -222,33 +229,63 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
     const index = stopRow(rowsNow.current, pick, active);
     if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false });
   }, [active, pick]);
-  // (T1418, owner 2026-12-06 "Fix both") at a large text size the picked row is tall and the half sheet short: the row is
-  // scrolled to the list's top, under the count, so its open action (›, "Open <water>") is in view and can be tapped.
-  // At or under LABEL_SCALE nothing moves, as before.
-  const grown = useCappedScale() > LABEL_SCALE;
+  // (T1418, owner 2026-12-06 "Fix both"; T2100 at every text size) the half sheet is short: the picked row is scrolled to the
+  // list's top, under the count, so it and its Open button are in view for the second tap.
   // Keyed on the picked ROW (its key), not its index: another water picked at the same index scrolls too; the same pick
   // re-rendered (a drag, a status update) does not move the list again under the reader.
   const picked = open ? pickedRow(rows, pick) : -1;
+  // The list keeps where each row WAS drawn, and a row that only moved is not measured again (web): the picked row then stopped behind the
+  // count line. A list whose rows moved is a new list, from its top; one with rows added at its end is not (nor for a head that counts them).
+  const drawn = useRef<{ keys: readonly string[]; n: number }>({ keys: [], n: 0 });
+  const keys = useMemo(() => rows.map((r) => r.key), [rows]);
+  if (drawn.current.keys !== keys) {
+    const moved = drawn.current.keys.some((k, i) => k !== keys[i] && !k.startsWith("wh:"));
+    if (moved) listTop.current = 0;
+    drawn.current = { keys, n: drawn.current.n + (moved ? 1 : 0) };
+  }
   const pickedKey = picked >= 0 ? rows[picked]!.key : null;
   const pickedAt = useRef(picked);
   pickedAt.current = picked;
   useEffect(() => {
-    if (grown && pickedKey !== null) list.current?.scrollToIndex({ index: pickedAt.current, viewPosition: 0, animated: false });
-  }, [grown, pickedKey]);
+    if (pickedKey !== null && low) list.current?.scrollToIndex({ index: pickedAt.current, viewPosition: 0, animated: false });
+  }, [pickedKey, low]);
+  /*
+   * (T2100, owner 2026-12-28 "B: Tap twice") TWO QUICK TAPS. The pick lowers the sheet and moves its row to the top, so the second tap of a
+   * quick pair landed on another water's row, or on the map, and opened that one. For a moment after a pick a finger's width round the tap
+   * (`tapAt`, in this layer) opens the picked water; every other place, and the panel's ✕ always, does what it says.
+   */
+  const layer = useRef<ViewInstance | null>(null), origin = useRef({ x: 0, y: 0 });   // measured ahead: the second tap may come before an answer
+  const [tapAt, setTapAt] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!tapAt) return;
+    const t = setTimeout(() => setTapAt(null), SECOND_TAP_MS);
+    return () => clearTimeout(t);
+  }, [tapAt]);
   const listData = useMemo(() => ({ pick, active }), [pick, active]);
   if (!shown) return null;
   const drop = Math.round(height * HALF_DROP);
-  const short = half && panel !== null ? drop : 0;
+  const short = low && panel !== null ? drop : 0;
   const today = day ?? bcNow();
-  const act = (a: SearchAction) => onAct(a);
+  const act = (a: SearchAction, press?: GestureResponderEvent) => {
+    if (press) {
+      const { pageX, pageY } = press.nativeEvent;
+      setTapAt({ x: pageX - origin.current.x, y: pageY - origin.current.y });
+    }
+    onAct(a);
+  };
+  const pickedNow = low && picked >= 0 ? rows[picked]! : null;
+  // never over the bar above the sheet, nor in the column of the panel's ✕
+  const over = tapAt && { left: tapAt.x - MIN_HIT, top: Math.max(tapAt.y - MIN_HIT, top + SHEET_GAP),
+                          right: Math.min(tapAt.x + MIN_HIT, panel === null ? Infinity : TOP_BAR.side + panel - CLOSE_COLUMN), bottom: tapAt.y + MIN_HIT };
   return (
     <>
       {/* THE DIM, over the map and under the sheet: while choosing only; it lifts at half so the map is clear */}
-      <Animated.View testID="search-dim" pointerEvents="none"
+      <Animated.View testID="search-dim" pointerEvents="none" ref={layer as never}
+                     onLayout={() => layer.current?.measure((_x, _y, _w, _h, x, y) => { origin.current = { x, y }; })}
                      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
                               backgroundColor: palette.scrim,
                               opacity: Animated.multiply(gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-                                                         lowered.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }} />
+                                                         dimmed) }} />
       <Animated.View testID={`search-sheet-${session.size}`} {...resultsProps()} ref={sheetBox as never}
                      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
                      style={{ position: "absolute", top: top + SHEET_GAP, bottom: 0,
@@ -261,11 +298,11 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                                 still ? 0 : gone.interpolate({ inputRange: [0, 1], outputRange: [0, height || 900] }),
                                 lowered.interpolate({ inputRange: [0, 1], outputRange: [0, drop] })), pull) }] }}>
         {/* the grabber: says this is a sheet over the map, not a page — and (T730) on a phone it is what a swipe down pulls */}
-        <GestureDetector gesture={handlePull} touchAction="none">
+        {!plain && <GestureDetector gesture={handlePull} touchAction="none">
           <View testID="search-sheet-handle" style={{ alignItems: "center", paddingTop: 7, paddingBottom: 3 }}>
             <View style={{ width: 38, height: 4, backgroundColor: palette.line2 }} />
           </View>
-        </GestureDetector>
+        </GestureDetector>}
         {panel !== null ? (
           /*
            * A WIDE SCREEN'S PANEL CLOSES FROM ITS TOP-RIGHT (owner 2026-10-22 late): the ✕ sits by the results, where the
@@ -273,7 +310,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
            */
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6,
                          paddingLeft: 18, paddingRight: 6 }}>
-            {!pick.town && total !== undefined && (
+            {!plain && !pick.town && total !== undefined && (
               <Text style={{ ...TYPE.section, color: palette.faint }}>{count(total, SEARCH_BAR.namedWaters)}</Text>
             )}
             <Pressable {...hitProps({ w: 44, h: 44 })} testID="search-panel-close" onPress={onClose} accessibilityRole="button"
@@ -302,6 +339,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                   style={{ flex: 1, marginBottom: short }}>
               <CoachScrollContext.Provider value={coach.scroller}>
               <FlatList
+                key={drawn.current.n}
                 ref={listRef}
                 testID="search-list"
                 data={rows}
@@ -312,13 +350,13 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 simultaneousWith={listPull} bounces={false} scrollEventThrottle={16}
                 onScroll={(e) => { listTop.current = e.nativeEvent.contentOffset.y; coach.track(listTop.current); }}
                 // at half the sheet's lower part is below the screen's edge: the list ends where the screen does
-                contentContainerStyle={{ paddingBottom: half ? drop - short : keyboardRoom }}
+                contentContainerStyle={{ paddingBottom: low ? drop - short : keyboardRoom }}
                 extraData={listData}
                 // (T858) a highlighted row past what is drawn: near it by the rows' average height, then drawn and revealed
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}
                 renderItem={({ item: r }) => (
                   <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onAddSpot={onAddSpot}
-                            dots={{ source, index: statusIndex, facts: salmon, salmon: salmonView, on: today }} onRecent={onRecent}
+                            dots={{ source, index: statusIndex, facts: salmon, salmon: salmonView, on: today, day }} onRecent={onRecent}
                             onClearRecents={onClearRecents} active={active} />
                 )}
               />
@@ -327,6 +365,12 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
           </GestureDetector>
         )}
       </Animated.View>
+      {over && pickedNow && over.right > over.left && over.bottom > over.top && (
+        // a screen reader and a keyboard use the row and its button: this is for the finger alone
+        <Pressable {...hitProps({ w: 2 * MIN_HIT, h: 2 * MIN_HIT })} testID="search-second-tap" accessible={false} aria-hidden focusable={false} tabIndex={-1}
+                   onPress={() => { setTapAt(null); openRow(pickedNow, pick, { onOpenWater, onOpenPlace }); }}
+                   style={{ position: "absolute", left: over.left, top: over.top, width: over.right - over.left, height: over.bottom - over.top }} />
+      )}
     </>
   );
 }

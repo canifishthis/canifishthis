@@ -88,6 +88,11 @@ export interface SpotWeather {
    * there was a signal. A backdated value is still honest; pretending it was live is not.
    */
   backfilled?: boolean;
+  /**
+   * (T2086) Only on weather with no value at the visit's hour: the archive was asked long after it should have had the day, and
+   * had nothing. Settled, never asked again. Weather with no value and no `none` is still to come: a refresh asks for it again.
+   */
+  none?: true;
 }
 
 /** The gauge reading as it stood that day. */

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contentHash, newMeter, type Fetch } from "../src/io";
-import { FORECAST_STATE, newestForecastIssue, OBS_FILE, OBS_WINDOW_MS, runGauges, STATION_CACHE } from "../src/gauges/publish";
+import { FORECAST_STATE, newestForecastIssue, oldestForecastIssue, OBS_FILE, OBS_WINDOW_MS, runGauges, STATION_CACHE } from "../src/gauges/publish";
 import { appendRuns, RUNS_STATE } from "../src/gauges/skill";
 import { dirStore, fixtureFetch, loadRecording, memStore, readStation } from "../parity/gauges/node";
 
@@ -45,10 +45,35 @@ describe("gauge feed fixes", () => {
     const summary: Record<string, any> = {};
     for (const st of Object.keys(idx.stations)) summary[st] = JSON.parse((await readStation(feed, st))!).forecasts;
     expect(idx.forecastIssuedAt).toBe(newestForecastIssue(summary));
+    // (T2106) and the oldest of the models in use, each by its own newest run
+    expect(idx.forecastOldestAt).toBe(oldestForecastIssue(summary, Date.parse(idx.fetchedAt)));
+    expect(Date.parse(idx.forecastOldestAt)).toBeLessThan(Date.parse(idx.forecastIssuedAt));
     expect(await feed.get("temp_history.json")).toBeNull();
     const hist = JSON.parse((await priv.get("temp_history.json"))!);
     const old = JSON.parse(legacy);
     for (const st of Object.keys(old)) for (const p of Object.keys(old[st])) expect(hist[st][p].slice(0, old[st][p].length)).toEqual(old[st][p].slice(-hist[st][p].length));
+  });
+});
+
+describe("(T2106) the age of the forecasts is that of the oldest model in use", () => {
+  const now = Date.parse("2026-12-29T01:00:00Z");
+  const run = (issuedAt: string | null) => ({ issuedAt });
+  const CLEVER = "2026-12-28T07:00:00-08:00", COFFEE = "2026-12-24T09:02:00-07:00", ELF = "2026-12-24T09:28:00-07:00";
+  it("each model by its newest run, then the oldest of them; a model with no run is not asked", () => {
+    expect(oldestForecastIssue({ a: { CLEVER: run(CLEVER), COFFEE: run(COFFEE) }, b: { ELF: run(ELF) } }, now)).toBe(COFFEE);
+    // one gauge's old row does not make its model old
+    expect(oldestForecastIssue({ a: { CLEVER: run("2026-12-20T07:00:00-08:00") }, b: { CLEVER: run(CLEVER) } }, now)).toBe(CLEVER);
+    expect(oldestForecastIssue({ a: { CLEVER: run(CLEVER) } }, now)).toBe(CLEVER);
+  });
+  it("a flood model with no new run for over 14 days is out of season; the low-water model counts while it has a run", () => {
+    const old = "2026-12-10T09:00:00-08:00";
+    expect(oldestForecastIssue({ a: { CLEVER: run(old), COFFEE: run(COFFEE) } }, now)).toBe(COFFEE);
+    expect(oldestForecastIssue({ a: { ELF: run(old), COFFEE: run(COFFEE) } }, now)).toBe(old);
+    // nothing in season: the newest run there is, as `forecastIssuedAt`, never null beside a run
+    expect(oldestForecastIssue({ a: { CLEVER: run(old), COFFEE: run("2026-12-01T09:00:00-08:00") } }, now)).toBe(old);
+  });
+  it("no run, or none with a time: null", () => {
+    expect([oldestForecastIssue(null, now), oldestForecastIssue({}, now), oldestForecastIssue({ a: { ELF: run(null) } }, now)]).toEqual([null, null, null]);
   });
 });
 
@@ -443,8 +468,12 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
   });
 
   it("(T1845) ice that comes or goes while the CSV is the same is in the station's file one run later", async () => {
-    let warm = true;
-    const dir = seeded(), fetch = with304(risenBy(withLayers({ v: 1 }), 20), () => warm);
+    let warm = true, thaw = false;
+    const base = with304(risenBy(withLayers({ v: 1 }), 20), () => warm), dir = seeded();
+    const fetch: Fetch = async (url, init) => {
+      const r = await base(url, init);                                  // thaw: the same rows, each at 4 °C
+      return thaw && url.includes("wateroffice") ? new Response((await r.text()).split("\n").map((l, i) => (i && l ? l.split(",").map((c, k) => (k === 3 ? "4" : c)).join(",") : l)).join("\n")) : r;
+    };
     const at = async (minutes: number) => told((await runOn(dir, fetch, { now: later(minutes / 60) })).feed);
     const first = await at(0);
     await at(5);                                                        // the first run that reuses: from here on a CSV that is the same is a 304
@@ -457,13 +486,39 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const st of marked) expect([first[st]!.ice, iced[st]!.entry.percentile, iced[st]!.percentile, iced[st]!.ice], st).toEqual([undefined, null, null, true]);
     const ends = marked.flatMap((st) => [iced[st]!.change?.peak, iced[st]!.change?.trough]).filter(Boolean);
     expect(ends.filter((e) => "percentile" in e)).toEqual([]);
-    warm = true;                                                        // no temperature for a day and a half: the mark ends
+    // (T2085) with no temperature for longer than a day the mark stays, in the file too: nothing says that the ice is gone
+    warm = true;
     const index = JSON.parse(readFileSync(join(dir, "feed/index.json"), "utf-8"));
-    for (const st of marked) index.stations[st].iceAt = "2026-10-01T00:00:00Z";
+    for (const st of marked) if (index.stations[st].iceAt) index.stations[st].iceAt = "2026-10-01T00:00:00Z";
     writeFileSync(join(dir, "feed/index.json"), JSON.stringify(index));
+    const silent = await at(25);
+    for (const st of marked) expect([silent[st]!.entry.ice, silent[st]!.percentile], st).toEqual([true, null]);
+    [warm, thaw] = [false, true];                                       // measured warmer: the mark ends
     await at(30);
     const thawed = await at(40);
     for (const st of marked) expect([thawed[st]!.entry.ice, thawed[st]!.percentile, ranks(thawed[st]!)], st).toEqual([undefined, first[st]!.percentile, ranks(first[st]!)]);
+  });
+
+  // MUTATION: `nearOf` not handed to `iceGate` -> the Akie, which sends no water temperature, is "Far higher than normal" between two iced rivers
+  it("(T2085) a gauge that sends no water temperature is in ice with the gauges around it, in the index, its file and the alerts' rows", async () => {
+    const dir = seeded(), layers = risenBy(withLayers({ v: 1 }), 20), warmer: Fetch = async (url, init) => {
+      const r = await layers(url, init);
+      return url.includes("wateroffice") ? new Response((await r.text()).replace(/,5,-?[\d.]+,/g, ",5,4,")) : r;
+    };
+    const run = async (fetch: Fetch) => {
+      const { feed } = await runOn(dir, fetch), said = await told(feed), obs = JSON.parse((await feed.get(OBS_FILE))!);
+      const all = Object.keys(said).filter((st) => said[st]!.entry.ice).sort();
+      expect(obs.ice).toEqual(all.filter((st) => st in obs.stations));   // the alert check and the index say the same
+      return { said, all, alerts: obs.ice as string[] };
+    };
+    const cold = await run(layers), akie = cold.said["07EA007"]!;
+    expect([akie.entry.temperatureC, akie.entry.ice, akie.entry.percentile, akie.ice, "iceAt" in akie.entry]).toEqual([undefined, true, null, true, false]);
+    expect(cold.alerts).toContain("07EA007");
+    // no temperature of its own and no iced neighbours: a lake, a mild coast, a creek with nobody near
+    const silent = Object.keys(cold.said).filter((st) => cold.said[st]!.entry.temperatureC === undefined);
+    expect([silent.length > 5, silent.filter((st) => cold.said[st]!.entry.ice)]).toEqual([true, ["07EA007"]]);
+    const warm = await run(warmer);
+    expect([warm.said["07EA007"]!.entry.ice, warm.said["07EA007"]!.entry.percentile! > 0.75, warm.all]).toEqual([undefined, true, []]);
   });
 
   it("(T1850) the tide's average stays in obs.json, for the alerts, through a run whose CSVs are the same", async () => {

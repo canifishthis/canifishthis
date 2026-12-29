@@ -6,6 +6,7 @@
  *
  *   Back        (T897) plain "‹ Back" to the tab More was opened from (the route's `prev`; the system back does the same);
  *               the head (Back, "More", its rule) is STICKY: outside the scroll, it stays while the page scrolls
+ *   rows        (T2102, owner 2026-12-28 "Menu first": a phone; a wide screen keeps its two columns)
  *   DATA        ALWAYS SHOWN, compact, under ONE summary badge: the refresh button (its state in words only when it asks
  *               something), what is NOT in the table below (a newer release, a release this app cannot use, a source that
  *               failed), the in-season changes' warning (not read by this app) with the Province's link, then ONE ROW PER
@@ -34,7 +35,8 @@ import { FreshDot, FreshBadge } from "./Fresh";
 import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
 import { linkTo } from "../openLink";
-import { SettingsPage, type MobileDataControl } from "./SettingsPage";
+import { SettingsPage } from "./SettingsPage";
+import type { MobileDataControl } from "./MobileData";
 import { GetAppBlock } from "../GetAppBlock";
 import { arrowFocusProps } from "../arrowFocus";
 import { surface } from "../surface";
@@ -64,12 +66,14 @@ export interface MoreScreenProps {
    * downloads no large set); absent: no row
    */
   metered?: MobileDataControl | null;
+  /** (T2123) Help's button to Settings: how many times it was pressed (`MenuState.settingsAsked`); each one opens Settings */
+  settingsAsked?: number;
 }
 
 /** A wide screen: the blocks are boxed cards in columns, not edge-to-edge bands. */
 const Wide = createContext(false);
 
-export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync }: MoreScreenProps) {
+export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync, settingsAsked = 0 }: MoreScreenProps) {
   // (T234) a phone that can notify lists More → Notifications
   // (T1698) the website offers a reload only when the site has newer code: asked when More opens and after each check for
   // updates while the data is too new (a failed ask is reported, and no reload is offered)
@@ -78,11 +82,12 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
   const vm = menuVM({ data: { ...data, siteNewer: ask && newer.state === "ready" && newer.value }, contact, notifications: useNotifications() !== null, surface: surface() });
   const wide = useLayoutClass() !== "phone";
   // (T703) the Settings screen: opened here (it holds no state the Shell needs); a back layer while open (MenuPage)
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState(false), [answered, setAnswered] = useState(settingsAsked);
+  if (answered !== settingsAsked) { setAnswered(settingsAsked); setSettings(true); }
   const dataBlock = <DataBlock vm={vm.data} palette={palette} sync={sync} onSync={onSync} />;
+  const pages = <Pages vm={vm} palette={palette} onPick={onPick} onSettings={() => setSettings(true)} />;
   const rest = (
     <>
-      <Pages vm={vm} palette={palette} onPick={onPick} onSettings={() => setSettings(true)} />
       <ContactBlock vm={vm.contact} palette={palette} />
       {/* (T1633) the website's Get the app (Google Play's badge, the iPhone test): the block the Spots tab and the gauge pages draw */}
       {vm.getApp && (
@@ -107,10 +112,10 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
                     style={{ width: "100%", maxWidth: MORE_WIDE.maxWidth + 2 * GUTTER, alignSelf: "center",
                              paddingHorizontal: GUTTER, flexDirection: "row", alignItems: "flex-start", gap: MORE_WIDE.gap }}>
                 <View testID="more-column-data" style={{ flex: MORE_WIDE.data, minWidth: 0 }}>{dataBlock}</View>
-                <View testID="more-column-rest" style={{ flex: 1, minWidth: 0 }}>{rest}</View>
+                <View testID="more-column-rest" style={{ flex: 1, minWidth: 0 }}>{pages}{rest}</View>
               </View>
             )
-            : <>{dataBlock}{rest}</>}
+            : <>{pages}{dataBlock}{rest}</>}
         </ScrollView>
         <SettingsPage open={settings} onBack={() => setSettings(false)} palette={palette} theme={theme} onTheme={onTheme}
                       metered={metered} />
@@ -130,7 +135,11 @@ function Head({ vm, palette, onBack }: { vm: MoreVM; palette: Palette; onBack: (
           <Icon name="back" colour={palette.accent} size={16} />
           <Text style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }}>{vm.back.to}</Text>
         </Pressable>
-        <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink }}>{vm.title}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: SPACE.s3 }}>
+          <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink }}>{vm.title}</Text>
+          {/* (T2102) a phone's data is under the menu, past a small screen's foot: what is out of date is said here too, always in view */}
+          {!wide && vm.data.summary.kind === "stale" && <FreshBadge palette={palette} badge={vm.data.summary} testID="more-stale" />}
+        </View>
       </View>
     </View>
   );
@@ -193,8 +202,7 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
             it asks something (checking, downloading, a failure, a newer release) */}
         {sync && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingLeft: GUTTER, paddingRight: GUTTER, paddingTop: SPACE.s2 }}>
-            <SyncButton palette={palette} sync={sync} onPress={onSync} bare />
-            <Text testID="more-sync-label" style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>{syncRowWords(sync)}</Text>
+            <SyncButton palette={palette} sync={sync} onPress={onSync} bare words={syncRowWords(sync)} />
           </View>
         )}
         {/* (T703) only what the table does not say: a release this app cannot use, a download (when there is no sync button

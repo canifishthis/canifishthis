@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text, View } from "react-native";
-import type { AccessPoint } from "@app/core";
+import type { AccessPoint, LakeFacts } from "@app/core";
 import { LIGHT } from "../theme";
 
 vi.mock("../MiniMap", () => ({
@@ -14,7 +14,7 @@ vi.mock("../MiniMap", () => ({
     <View><Text testID="mini-map">{JSON.stringify({ access: p.info?.access ?? null, modes: p.modes, water: p.waterLine?.sections, box: p.waterLine?.box, height: p.height })}</Text></View>
   ),
 }));
-const { DepthMap, DEPTH_CARD_MODES } = await import("../InfoPanels");
+const { DepthMap, DEPTH_CARD_MODES, STREAM_CARD_MODES } = await import("../InfoPanels");
 afterEach(cleanup);
 
 /** Brewster Lake (wbk:329069970): the Rec Sites points the looks drew (positions from the matched 0.10.0 sources). */
@@ -44,7 +44,7 @@ describe("(T1332) the pinned lake map's access marks", () => {
     openKey();
     const map = JSON.parse(screen.getByTestId("mini-map").textContent!);
     expect(map.access).toEqual(BREWSTER);
-    expect(map.modes).toEqual(DEPTH_CARD_MODES);
+    expect(map.modes).toEqual(STREAM_CARD_MODES);
     expect(map.water).toEqual([13043]);
     expect(map.box).toEqual([-125.6, 50.07, -125.56, 50.12]);   // (T1742) where the map reads the lake's outline
     expect(map.height).toBe(168);
@@ -93,5 +93,42 @@ describe("(T1571, owner 2026-12-14 \"under the name\") the lake map's Key under 
     cleanup();
     mountNamed(null);
     expect(screen.getByTestId("info-depth-map-map-key").getAttribute("style")).toContain("bottom");
+  });
+});
+
+describe("(T2104) the lake's own depth bar in its Key", () => {
+  const HANDLE = 13043;
+  const facts = (survey: "digitised" | "sheet" | null, deepestM: number | null) => ({ facts: { surveyed: survey ? 1 : 0,
+    survey: (s: number) => (s === HANDLE ? survey : null), chart: (s: number) => (s === HANDLE ? { deepestM, year: null, units: null } : null) } as unknown as LakeFacts });
+  const lake = (survey: "digitised" | "sheet" | null, deepestM: number | null, access: AccessPoint[] | null = null) =>
+    render(<DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -125.58, lat: 50.1, zoom: 12 }}
+                     sections={[HANDLE as never]} lakes={facts(survey, deepestM) as never} label="Depth chart map of this lake" access={access} height={240} name="Elk Lake" />);
+  const modes = () => JSON.parse(screen.getByTestId("mini-map").textContent!).modes;
+
+  it("a lake with depth colours and no launch has a Key: the steps it has, their colours, and the same said aloud", () => {
+    lake("digitised", 19);
+    openKey();
+    expect(screen.getByTestId("lake-depth-key").textContent).toBe("Depth in metres0251015");
+    expect(screen.getByTestId("lake-depth-key").getAttribute("aria-label"))
+      .toBe("Depth colours, pale to dark: 0 to 2 metres; 2 to 5 metres; 5 to 10 metres; 10 to 15 metres; 15 to 20 metres");
+    expect(screen.getAllByTestId("lake-depth-swatch")).toHaveLength(5);
+    expect(screen.queryByTestId("info-depth-map-access-key")).toBeNull();   // no marks: no empty "On the map" line
+    expect(modes()).toEqual(DEPTH_CARD_MODES);
+  });
+
+  it("with launches the bar stands over their rows", () => {
+    lake("digitised", 19, BREWSTER);
+    openKey();
+    expect(screen.getByTestId("lake-depth-key").compareDocumentPosition(screen.getByTestId("info-depth-map-access-key")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("a lake with no depth colours is drawn the normal lake blue, and its Key has no bar", () => {
+    for (const s of ["sheet", null] as const) {
+      lake(s, null, BREWSTER);
+      expect(modes()).toEqual(STREAM_CARD_MODES);
+      openKey();
+      expect(screen.queryByTestId("lake-depth-key")).toBeNull();
+      cleanup();
+    }
   });
 });

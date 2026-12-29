@@ -178,6 +178,14 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
   if (state.state === "none")
     return <View testID={testID}><Text testID={`${testID}-none`} style={{ ...TYPE.small, color: palette.sub }}>{state.line}</Text></View>;
   const { vm } = state;
+  // (T2103, owner 2026-12-28 "A: One sentence") Change is one answer for its ten days: no row of days in Flow's colours under the map's
+  if (vm.changeNote !== undefined)
+    return (
+      <View testID={testID} style={{ gap: SPACE.s1, paddingBottom: SPACE.s1 }}>
+        <Text testID={`${testID}-sentence`} accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.sentence}</Text>
+        <Text testID={`${testID}-change-note`} style={{ ...TYPE.small, color: palette.sub }}>{vm.changeNote}</Text>
+      </View>
+    );
   const now = vm.tiles[0];
   // (T1933, Dawson 2026-12-25, r47-map-3) FLOW'S DAYS ARE ALWAYS THERE TO TAP: the day picked is the whole map's, and other rivers on it may
   // have a forecast where this watershed has none. Its days are then empty tiles, and the note stands under them. Under Level no water has
@@ -186,9 +194,9 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
   const tiles = inPlace === null ? vm.tiles : vm.tiles.slice(0, 1);
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
-      <Text testID={`${testID}-sentence`} accessibilityRole="header"
+      {vm.sentence !== "" && <Text testID={`${testID}-sentence`} accessibilityRole="header"
             style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: SENTENCE_LINE, minHeight: SENTENCE_LINE * SENTENCE_LINES,
-                      color: palette.ink }}>{vm.sentence}</Text>
+                      color: palette.ink }}>{vm.sentence}</Text>}
       {!vm.offline && now && (
         <ScrollView testID={`${testID}-days`} horizontal showsHorizontalScrollIndicator={false} role="group"
                     style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "stretch" }}>
@@ -216,15 +224,15 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
 }
 
 /** Temperature's foot: no group sentence and no forecast, so its title, that there is none, and its three bands in words. */
-export function TemperatureRow({ palette, testID = "temperature-row" }: { palette: Palette; testID?: string }) {
+export function TemperatureRow({ palette, keyOpen = false, testID = "temperature-row" }: { palette: Palette; /** (T2123) the open Key says the three colours: here they would be said twice */ keyOpen?: boolean; testID?: string }) {
   const t = temperatureFootVM(useUnits());
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: 19, color: palette.ink }}>{t.title}</Text>
       <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{t.note}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18, rowGap: 4 }}>
+      {!keyOpen && <View testID={`${testID}-colours`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18, rowGap: 4 }}>
         {t.key.map((b) => <LegendCount key={b.band} palette={palette} colour={palette.temp[b.band]} label={b.label} />)}
-      </View>
+      </View>}
     </View>
   );
 }

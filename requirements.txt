@@ -31,6 +31,10 @@ pyarrow  # arrow-backed reads (FWADataAccessor.get_layer use_arrow=True)
 networkx
 igraph
 
+# Release files (pipeline/deliver/release/gz.py): libdeflate's gzip, smaller than zlib's and read by the same readers.
+# Pipeline only, not shipped in the app; MIT (libdeflate too)
+deflate
+
 # Data Structures
 attrs
 orjson

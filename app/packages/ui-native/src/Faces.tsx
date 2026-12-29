@@ -23,7 +23,7 @@ import { useContext, useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, waterBackName, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, WATER_VIEW_SHORT, viewTab, type ConditionsFit, type WaterView } from "@app/core";
+import { ADD_SPOT_WORDS, TO_REGULATIONS, WATER_BACK, WATER_VIEWS, waterBackName, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, WATER_VIEW_SHORT, viewTab, type ConditionsFit, type WaterView } from "@app/core";
 import { WaterViewsContext } from "./ViewSwipe";
 import { useCoachRefs, useCoachTarget } from "./CoachMarks";
 import { Icon, IconText } from "./icons";
@@ -64,16 +64,25 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
           {back ? (
             // (T40) 44 × 44 to the touch: the row is 32 tall and "‹  Map" (the shortest place back goes) about 36 wide
             <Pressable ref={backRef} onPress={back} accessibilityRole="button" accessibilityLabel={waterBackName(label)} testID="water-back"
-                       {...hitProps({ w: 36, h: 32 })} style={{ minHeight: 32, justifyContent: "center" }}>
-              <IconText name="back" text={label} style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }} />
+                       {...hitProps({ w: 36, h: 32 })} style={{ minHeight: 32, justifyContent: "center", flexShrink: 1 }}>
+              {/* (T2098) a spot's name can be long: one line that gives way to the row's other end */}
+              <IconText name="back" text={label} oneLine style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }} />
             </Pressable>
           ) : <View />}
           {/* (T385) the right end: what Share said, Share, and × */}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: ctx?.saveSpot ? 12 : 4, flexShrink: share?.said ? 1 : 0 }}>
             {share?.said && (
               // (T385) "Link copied", or why it could not be shared: in the row, beside the control it answers
               <Text testID="water-share-said" accessibilityLiveRegion="polite" numberOfLines={2}
                     style={{ ...TYPE.meta, flexShrink: 1, textAlign: "right", color: palette.sub }}>{share.said}</Text>
+            )}
+            {ctx?.saveSpot && (
+              // (T2099, owner 2026-12-28 "A: Pin button") 12 apart, so that no two of the three 44 × 44 targets overlap
+              <Pressable onPress={ctx.saveSpot} accessibilityRole="button" accessibilityLabel={ADD_SPOT_WORDS.here}
+                         testID="water-save-spot" {...hitProps({ w: 32, h: 32 })}
+                         style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
+                <Icon name="spots" colour={palette.accent} size={20} />
+              </Pressable>
             )}
             {share && (
               // (T385) the phone's share sheet (the web's, else the link copied): 32 drawn, 44 × 44 to the touch
@@ -96,7 +105,7 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
           </View>
         </View>
       )}
-      <ViewTabs palette={palette} views={views} on={on} onView={pick} conditionsFit={ctx?.conditionsFit} />
+      {views.length > 0 && <ViewTabs palette={palette} views={views} on={on} onView={pick} conditionsFit={ctx?.conditionsFit} />}
     </View>
   );
 }

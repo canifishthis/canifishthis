@@ -119,6 +119,9 @@ export const STOCKING_WORDS = {
   each: (weight: string) => (weight.startsWith("under") ? `${weight} each` : `about ${weight} each`),
   biggest: "The fish shows the biggest size stocked.",
   all: "Show dates and numbers",
+  /** (T2123, owner 2026-12-28) the open list: shut again; its first lines, then all */
+  hide: "Hide dates and numbers",
+  showAll: (n: number) => `Show all ${n}`,
   likely: (called: string) => `This is most likely the lake GoFishBC calls ${called}. It is not confirmed.`,
   /** the Facts map's key */
   mapKey: "Last stocked:",
@@ -148,6 +151,8 @@ const YEAR_DAYS = STOCK_RECENCY.find((b) => b.band === "year")!.days;
 const YEARS = 7, FIRST_YEAR = 2020;
 /** a list checked longer ago than this says when it was checked: "Records to" alone would read as today's */
 const OLD_CHECK_DAYS = 7;
+/** (T2123) the lines the open list shows before "Show all" */
+export const STOCK_LINES_FIRST = 10;
 
 /** one square: what was stocked then; null is a month with none on record */
 export interface StockMark { readonly band: StockRecency; readonly size: FishSize; readonly said: string }

@@ -51,6 +51,9 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
       const el = m.getContainer();
       const pad = Math.round(Math.min(56, el.clientWidth * 0.12, el.clientHeight * 0.12));
       const padding = Math.max(pad, 8);
+      // (T2122) a map still opening (16 px high in a 640 px window) has no room between its edges: MapLibre then answers with a place that is
+      // not a number and throws, which took the whole page down. Not framed now: its size is on its way, and `refit` frames `last` then
+      if (Math.min(el.clientWidth, el.clientHeight) <= 2 * padding) return;
       if (cover.current) {
         // (T2031) the camera's padding already moves its middle off a rail at the left (`useInsetLeft`): the room is worked out in what is right of it
         const w = el.clientWidth - (m.getPadding().left ?? 0), h = el.clientHeight, room = coverRoom(cover.current, h, padding);

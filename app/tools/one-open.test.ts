@@ -119,6 +119,10 @@ const LINKS: Record<string, () => string> = {
   "a box": () => "?fit=-118,49,-114,52",
   "a box on a day": () => "?fit=-118,49,-114,52&date=2026-08-01",
   "a day": () => "?date=2026-08-01",
+  // (T2090) the address of the map on a tab
+  "the Conditions tab": () => "?browse=conditions",
+  "a tab, on a day": () => "?browse=runs&date=2026-08-01",
+  "a box, on the Conditions tab": () => "?browse=conditions&fit=-118,49,-114,52&horizon=3",
   "a day gone by": () => `?regs=${RIVER}&view=regs&date=2026-01-01`,
   "a forecast day of a gauge's page": () => `?gauge=${G}&horizon=3`,
   "a forecast day of a water": () => `?regs=${RIVER}&view=conditions&horizon=change`,
@@ -173,8 +177,8 @@ describe("(T1794) one list of links: the web and the phone open the same", () =>
     expect([d.web(await web(d.q())), d.phone(await tapped(d.q()))], d.why).toEqual(d.is());
   });
 
-  it.each(["show", "browse", "ix"])("`%s=` is the website's own key: the phone refuses the link by name, never opening something else", async (k) => {
-    const q = { show: `?show=${RIVER}`, browse: "?browse=conditions", ix: `?regs=${RIVER}&ix=1` }[k]!;
+  it.each(["show", "spot", "ix"])("`%s=` is the website's own key: the phone refuses the link by name, never opening something else", async (k) => {
+    const q = { show: `?show=${RIVER}`, spot: "?browse=spots&spot=s1", ix: `?regs=${RIVER}&ix=1` }[k]!;
     await expect(tapped(q)).rejects.toThrow(`carries ${k}, which the app does not open yet`);
   });
 

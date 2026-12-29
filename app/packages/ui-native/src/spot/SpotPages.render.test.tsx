@@ -5,9 +5,9 @@
  */
 import { createElement, forwardRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { PixelRatio, Platform } from "react-native";
-import { SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
+import { likeDays, SPOT_PAGE_WORDS as W, SPOT_WORDS, type CaveatVM } from "@app/core";
 import { dayFlowView, likeVisitView, spotPageView, visitPageView } from "@app/ui";
 import type { Spot, Visit } from "@app/data/spots";
 import { NOTHING_FETCHED } from "@app/data/spots";
@@ -67,7 +67,7 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     expect(screen.getByText(W.addVisit)).toBeTruthy();
   });
 
-  it("(T1317 E) a spot with NO visit: \"Visits · 0\", + Add a visit, the line that none is saved, and the next days say they need one", () => {
+  it("(T1317 E) a spot with NO visit: \"Visits · 0\", Add a visit, the line that none is saved, and the next days say they need one", () => {
     const bare = spot([]);
     const like = likeVisitView(bare, NOTHING_FETCHED, false, NOW);
     render(spotPage(bare, palette, { onAddVisit: () => {}, like, onDelete: () => {} }));
@@ -85,7 +85,30 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     expect(screen.getByText("It has no visits or photos")).toBeTruthy();
   });
 
-  it("a press on a card opens that visit; + Add a visit is the add flow's, with no inline path", () => {
+  // MUTATION: the note not drawn, drawn after the days, or with a rule to open (no sheet here); the line under it kept
+  it.each([null, 4])("(T2088) rating %s: who may not fish here and when, over the days, in the Rules page's own note; not one press in it", (rating) => {
+    const WHO = "People from outside Canada may not fish here on Sundays without a licensed guide";
+    const note: CaveatVM = { kind: "angler", hot: false, title: "⚠ Closed to some anglers", calm: null, later: null,
+      items: [{ what: [{ t: "text", s: WHO }], where: null, rule: null, fish: null, book: [] }] };
+    const at = new Date(2026, 10, 20, 9).getTime(), hour = { tempC: 5, cloudPct: 40, pressureHpa: 1014, humidityPct: 70 };
+    const s = spot([visit(1, { visitedAt: at, createdAt: at, rating, weather: { tempC: 5, windKph: 8, windDir: 210, rain3h: 0, pressureHpa: 1014, code: 3, at: "x",
+      window: { before: null, after: null, at: { at: "x", ...hour } } } })]);
+    const dates = likeDays(NOW), f = { ...NOTHING_FETCHED, weatherAt: NOW, weather: { days: dates.map((date) => ({ date, precipMm: 1 })),
+      hours: dates.map((date) => ({ at: `${date}T09:00`, tempC: 5, windKph: 8, cloudPct: 40, pressureHpa: 1014 })) } };
+    const like = (rules: Parameters<typeof likeVisitView>[6]) => likeVisitView(s, f, false, NOW, null, "metric", rules);
+    render(spotPage(s, palette, { like: like(new Map(dates.map((d) => [d, note]))) }));
+    const drawn = screen.getByTestId("keep-caveat"), days = screen.getByTestId(rating ? "spot-days" : "spot-forecast");
+    expect(drawn.textContent!.replace("\uFE0E", "")).toBe(`⚠ Closed to some anglers${WHO}`);
+    expect(within(drawn).getByRole("heading").textContent!.replace("\uFE0E", "")).toBe("⚠ Closed to some anglers");
+    expect([within(drawn).queryAllByRole("button").length, !!(drawn.compareDocumentPosition(days) & Node.DOCUMENT_POSITION_FOLLOWING)]).toEqual([0, true]);
+    expect(screen.queryByTestId("spot-forecast-sentence")).toBeNull();
+    expect(within(days).getAllByRole("button").map((b) => b.getAttribute("aria-label")!.endsWith("Closed to some anglers" + (rating ? "" : ".")))).toEqual(dates.map(() => true));
+    cleanup();
+    render(spotPage(s, palette, { like: like("none") }));
+    expect(screen.queryByTestId("keep-caveat")).toBeNull();
+  });
+
+  it("a press on a card opens that visit; Add a visit is the add flow's, with no inline path", () => {
     const open = vi.fn(), add = vi.fn();
     render(spotPage(spot([visit(1), visit(2)]), palette, { onOpenVisit: open, onAddVisit: add }));
     fireEvent.click(screen.getByTestId("visit-card-v1"));
@@ -123,6 +146,9 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     fireEvent.click(screen.getByTestId("page-more"));
     fireEvent.click(screen.getByTestId("menu-delete"));
     expect(del).not.toHaveBeenCalled();
+    // (T2121) it names the spot and what goes with it
+    expect(screen.getByLabelText("Confirm delete").textContent).toBe(
+      `Delete ${screen.getByTestId("spot-title").textContent}?Its 1 visit, with your notes and photos, is saved only on this phone. You cannot undo this.Keep itDelete`);
     fireEvent.click(screen.getByLabelText("Confirm delete").querySelector("button[aria-label='Delete']")!);
     expect(del).toHaveBeenCalledTimes(1);
   });
@@ -404,5 +430,58 @@ describe("the visible refresh on a visit page (T1317)", () => {
                       onRefresh={onRefresh} error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
     fireEvent.click(screen.getByLabelText(SPOT_WORDS.refreshSpot));
     expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("(T2098) the spot page: Rules, the line of today, Add a visit at the bottom", () => {
+  const P = { lat: 49.1, lon: -121.9 };
+  const buttons = () => [...screen.getByTestId("spot-actions").querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+  it("Rules is first and says the water aloud; Parking is there only when a parking place is saved", () => {
+    const rules = vi.fn();
+    render(spotPage(spot([visit(1)]), LIGHT, { onRules: rules, waterName: "Vedder River" }));
+    expect(buttons()).toEqual(["Rules, Vedder River", "Show on map", "Share this spot"]);
+    fireEvent.click(screen.getByTestId("spot-rules"));
+    expect(rules).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(spotPage(spot([visit(1)]), LIGHT, { onRules: rules, parking: P, onDirections: () => {} }));
+    expect(buttons()).toEqual(["Rules", "Show on map", "Directions to the parking, in your maps app", "Share this spot"]);
+    cleanup();
+    render(spotPage(spot([visit(1)]), LIGHT));   // a spot with no water kept
+    expect(buttons()).toEqual(["Show on map", "Share this spot"]);
+  });
+  it("the line of today, in the Rules page's colours; its room is kept while it is read; with nothing sure, no line", () => {
+    for (const [today, text] of [["open", "Open today"], ["closed", "Closed today"], ["reading", " "]] as const) {
+      render(spotPage(spot([visit(1)]), LIGHT, { today }));
+      expect([screen.getByTestId("spot-today").textContent, screen.getByTestId("spot-today-room").children.length]).toEqual([text, today === "reading" ? 1 : 2]);
+      cleanup();
+    }
+    render(spotPage(spot([visit(1)]), LIGHT, { today: null }));
+    expect(screen.queryByTestId("spot-today-room")).toBeNull();
+  });
+  it("read, and nothing sure to say: the line's room stays, empty, so nothing under it moves", () => {
+    const { rerender } = render(spotPage(spot([visit(1)]), LIGHT, { today: "reading" }));
+    const room = () => { const e = screen.getByTestId("spot-today-room"); return [e.children.length, e.textContent, e.getAttribute("style")]; };
+    const was = room();
+    rerender(spotPage(spot([visit(1)]), LIGHT, { today: null }));
+    expect(room()).toEqual(was);
+  });
+  it("Add a visit stays under the scroll, not in it, and is away while the spot is edited", () => {
+    render(spotPage(spot([visit(1)]), LIGHT, { onAddVisit: () => {} }));
+    const add = screen.getByTestId("visit-add");
+    expect([add.textContent, add.getAttribute("aria-label")]).toEqual(["Add a visit", "Add a visit to this spot"]);
+    const page = screen.getByTestId("spot-visits").parentElement!.parentElement!;
+    expect([page.contains(screen.getByTestId("spot-title")), page.contains(add)]).toEqual([true, false]);
+    cleanup();
+    render(spotPage(spot([visit(1)]), LIGHT, { onAddVisit: () => {}, onSave: () => {}, edit: { title: "x", about: "", parking: null, folder: null } }));
+    expect(screen.queryByTestId("visit-add")).toBeNull();
+  });
+  it("after a visit was added: \"Visit saved\" over the cards, and the page stands at the visits until the reader scrolls", () => {
+    render(spotPage(spot([visit(1), visit(2)]), LIGHT, { visitSaved: true }));
+    const block = screen.getByTestId("spot-visits");
+    expect([...block.children].slice(1).map((c) => c.getAttribute("data-testid"))).toEqual(["visit-saved", "visit-card-v2", "visit-card-v1"]);
+    expect([screen.getByTestId("visit-saved").textContent, screen.getByTestId("visit-saved").getAttribute("role")]).toEqual(["Visit saved", "alert"]);
+    cleanup();
+    render(spotPage(spot([visit(1)]), LIGHT));
+    expect(screen.queryByTestId("visit-saved")).toBeNull();
   });
 });

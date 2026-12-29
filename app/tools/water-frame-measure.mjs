@@ -28,7 +28,7 @@ const MEASURE = `(() => {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
     if (!n.textContent.trim() || n.parentElement.closest('[aria-hidden=true]')) continue;
-    if (n.parentElement.closest('[data-testid=regs-place],[data-testid=regs-parts-others]')) continue;
+    if (n.parentElement.closest('[data-testid=regs-place],[data-testid=regs-parts-others],[data-testid=regs-parts-row]')) continue;
     const range = document.createRange(); range.selectNodeContents(n);
     const card = n.parentElement.closest('[data-testid=estimate-tile]');
     for (const r of range.getClientRects())

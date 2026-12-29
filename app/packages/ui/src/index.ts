@@ -12,12 +12,15 @@
  */
 export * from "./async";
 export * from "./today";
+export * from "./mapDay";
 export * from "./frontTimer";
 export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";
 export * from "./drafts";
+export * from "./linkHold";
 export * from "./spotDraft";
+export * from "./startWater";
 export * from "./units";
 export * from "./heldHeight";
 export * from "./heldLook";
@@ -115,6 +118,7 @@ export * from "./dataUpdate";
 export * from "./notify";
 export * from "./startLink";
 export * from "./mapSpot";
+export { createLastPlace } from "./lastPlace";
 export * from "./appLink"; export * from "./linkFail";
 export * from "./myLocation";
 export * from "./parkingHere";

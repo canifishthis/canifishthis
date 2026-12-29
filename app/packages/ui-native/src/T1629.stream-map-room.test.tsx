@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Text, View } from "react-native";
+import { streamMapView } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LayoutWidthContext } from "@app/ui";
@@ -47,4 +48,21 @@ describe("(T1629, device run 7) a stream's page waits for its map's answer", () 
     expect(await screen.findByTestId("info-runs")).toBeTruthy();
     expect(screen.queryByTestId("stream-map-failed")).toBeTruthy();
   });
+});
+
+// MUTATION: the tile always drawn -> "Salmon go up" stands under the card that says it
+it("(T2123, owner 2026-12-28) how far fish swim up is said once: by the card, or by the tile where there is no card", async () => {
+  const facts = { species: [], falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null, access_osm: null, falls_osm: [], fishways: [],
+    access_points: [], park_near: null,
+    reach: { salmon: "whole", salmon_km: null, salmon_dam_below: false, steelhead: "whole", steelhead_km: null, steelhead_dam_below: false } };
+  held.facts = facts;
+  held.stream = { state: "failed", value: null, error: new Error("lines: refused") };
+  mount();
+  expect((await screen.findByTestId("info-tile-seaRun")).textContent).toContain("Whole stream");
+  cleanup();
+  const view = streamMapView(facts as never, { stem: null, lakeName: () => null, units: "metric" });
+  held.stream = { state: "ready", value: { view, stem: null, box: null, key: "x" }, error: null };
+  mount();
+  expect((await screen.findByTestId("stream-map-card-words")).textContent).toContain("SalmonThe whole stream");
+  expect(screen.queryByTestId("info-tile-seaRun")).toBeNull();
 });

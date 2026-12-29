@@ -9,7 +9,21 @@ import { ObstacleIcon } from "../icons";
 import { LegendRow } from "../Legend";
 import { SPACE, type Palette } from "../theme";
 
-export function ObstacleKeyGroup({ palette }: { palette: Palette }) {
+/** (T2122) Further out than the map draws any obstacle: one line says to zoom in, in place of the marks. */
+export function ObstaclesFarRow({ palette }: { palette: Palette }) {
+  return (
+    <View testID="legend-obstacles">
+      <LegendRow palette={palette} swatch={<ObstacleIcon type="falls" ink={palette.ink} size={16} />}>{MAP_KEY.obstacleFar}</LegendRow>
+    </View>
+  );
+}
+
+export function ObstacleKeyGroup({ palette, far = false }: {
+  palette: Palette;
+  /** (T2122) the camera is further out than the map draws them */
+  far?: boolean;
+}) {
+  if (far) return <ObstaclesFarRow palette={palette} />;
   return (
     <View testID="legend-obstacles" style={{ rowGap: SPACE.s1 }}>
       {OBSTACLE_ICON_KINDS.map((k) => (

@@ -24,8 +24,10 @@ import { TYPE, LABEL_PROPS, LABEL_SCALE } from "./type";
 import { hitProps } from "./regs/hit";
 import { useCappedScale } from "./textScale";
 
-/** A thumb's target: every button here is at least this tall and wide. */
+/** A thumb's target: every button here is at least this tall and wide; a day of the grid is as tall. */
 const TARGET = 44;
+/** (T2122, the owner's yes to ui-g-tidy 2026-12-28) a day's least width: seven are 287 px, the room of a 320 px phone; at 44 the grid ran past its edge */
+const DAY_W = 41;
 
 /**
  * (T877, owner 2026-11-18: "The calendar shifts around") ONE CELL of the month grid and of its week heads: a FIXED seventh
@@ -33,7 +35,7 @@ const TARGET = 44;
  * native layout) grew each day from 44 and each blank from 0, so a short first or last week spread its days across the
  * row (Aug 31, a Monday, drew under Tue). Every cell the same seventh puts each day under its weekday by construction.
  */
-const CELL = { width: `${100 / 7}%`, minWidth: TARGET } as const;
+const CELL = { width: `${100 / 7}%`, minWidth: DAY_W } as const;
 
 /**
  * (T1212, owner 2026-11-26: "One \"Today\" chip that opens the calendar"; option A "Tidy") THE MAP'S DAY CHIP, in the
@@ -80,11 +82,13 @@ function Btn({ palette, text, icon, label, onPress, enabled = true, strong = fal
   );
 }
 
-export function DayCalendar({ palette, day, onDay, range, now: nowProp }: {
+export function DayCalendar({ palette, day, onDay, onPicked, range, now: nowProp }: {
   palette: Palette;
   /** THE day (the Shell's `mapDay`); null = today */
   day: Date | null;
   onDay: (d: Date | null) => void;
+  /** (T2102, owner 2026-12-28 "Close it") a day of the grid was pressed: the sheet closes. A step, Today, a month or an arrow key keeps it open */
+  onPicked?: () => void;
   /** the days the data covers (`dayRange(now, manifest.regulations.valid_until)`) */
   range: DayRange;
   /** for tests; the device's clock otherwise */
@@ -182,7 +186,7 @@ export function DayCalendar({ palette, day, onDay, range, now: nowProp }: {
               ? <View key={`b${ci}`} style={{ ...CELL, minHeight: TARGET }} />
               : (
                 <Pressable {...hitProps({ w: TARGET, h: TARGET })} key={c.iso} ref={(el) => { cellRefs.current.set(c.iso, el as never); }}
-                           onPress={() => onDay(chooseDay(new Date(shownView.year, shownView.month, c.n, 12), now))}
+                           onPress={() => { onDay(chooseDay(new Date(shownView.year, shownView.month, c.n, 12), now)); onPicked?.(); }}
                            disabled={c.disabled} accessibilityRole="button" accessibilityLabel={c.label}
                            aria-selected={c.chosen} aria-disabled={c.disabled}
                            tabIndex={c.iso === tabStop ? 0 : -1}

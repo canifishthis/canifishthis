@@ -40,6 +40,10 @@ describe("the depth charts' menu", () => {
     expect(map()).toEqual({ scan: null, fit: null, lock: LOCK, info: true, height: 240 });
   });
 
+  it("(T2104) the small icon is drawn before the name and its Key, so an open Key that reaches it covers it", async () => {
+    mount();
+    expect(screen.getByTestId("depth-charts-open").compareDocumentPosition(screen.getByTestId("info-depth-map-name")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
   it("the icon opens it: the map takes the page's height and leaves the lake's hold; Done puts both back", async () => {
     mount();
     expect(name("open")).toBe("Depth charts");
@@ -62,7 +66,8 @@ describe("the depth charts' menu", () => {
     await press("paper");
     expect(map()).toMatchObject({ info: true, scan: { paper: false } });
     await press("done");
-    expect([name("open"), map().height]).toEqual(["Depth charts: 1987, metres", 540]);
+    // (T2104) Done with a chart on: the map is its own height again, the chart still on it
+    expect([name("open"), map().height, map().scan === null]).toEqual(["Depth charts: 1987, metres", 240, false]);
     await press("off");
     expect([map().scan, name("open")]).toEqual([null, "Depth charts"]);
   });
@@ -110,7 +115,7 @@ describe("the depth charts' menu", () => {
     await press("00000002");
     const key = map().fit.key;
     await press("done");
-    expect([map().fit.key, map().height]).toEqual([key, 540]);
+    expect([map().fit.key, map().height]).toEqual([key, 240]);
     await press("open");
     expect([map().fit.key, map().height]).toEqual([key, 600]);
   });

@@ -41,7 +41,7 @@ import { BarControls, barHasControls } from "./BarControls";
 import { TOP_BAR } from "./barParts";
 
 export { TOP_BAR, BellGlyph, SyncButton, SyncGlyph } from "./barParts";
-import { CLOSE_KEEPS_FOCUS, closedFieldClick } from "./searchFocus";
+import { clearKeepsFocus, CLOSE_KEEPS_FOCUS, closedFieldClick } from "./searchFocus";
 import { TYPE, CAPPED_SCALE } from "./type";
 import { type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
@@ -153,7 +153,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
                               paddingVertical: 0, paddingRight: query.length > 0 || (!open && barHasControls() && (sync || notices)) ? 0 : 12,
                               height: TOP_BAR.field }} />
           {query.length > 0 ? (
-            <Pressable {...hitProps({ w: TOP_BAR.slot, h: TOP_BAR.field })} onPress={() => onQuery("")} accessibilityRole="button" accessibilityLabel={SEARCH_BAR.clear}
+            <Pressable {...hitProps({ w: TOP_BAR.slot, h: TOP_BAR.field })} {...clearKeepsFocus()} onPress={() => onQuery("")} accessibilityRole="button" accessibilityLabel={SEARCH_BAR.clear}
                        style={{ width: TOP_BAR.slot, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
               <Icon name="close" colour={palette.sub} size={20} />
             </Pressable>

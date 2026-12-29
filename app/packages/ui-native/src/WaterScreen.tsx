@@ -26,7 +26,7 @@ import { ErrorState } from "./ErrorState";
 import { LoadFailed } from "./LoadFailed";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { ScrollView } from "react-native";
-import { NET_WORDS, inSeasonGap, INSEASON_URL, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, imperialDeep, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
+import { NET_WORDS, inSeasonGap, inSeasonOldAt, INSEASON_URL, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, imperialDeep, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useInSeasonOtherDay, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
@@ -44,6 +44,7 @@ import { LicenceTab } from "./regs/LicenceTab";
 import { MethodsTab } from "./regs/MethodsTab";
 import { openBook } from "./regs/openBook";
 import { PartPending, RegsWaiting } from "./regs/NetWaiting";
+import { WATER_GONE_WORDS } from "@app/core";
 import { SPACE, type Palette } from "./theme";
 import { WaterFrame, WaterInset, WaterTitle } from "./WaterFrame";
 import { usePaneReady } from "./shell/paneReveal";
@@ -177,6 +178,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const otherDay = useInSeasonOtherDay(inSeasonPage, day);   // (T1967)
   // (T236) the page's foot: how current the regulations, the salmon feed and the in-season changes are
   const inSeasonNow = useContext(InSeasonContext), inSeasonData = inSeasonNow.data, inSeasonWant = inSeasonGap(inSeasonNow), inSeasonAt = inSeasonData?.feed.fetchedAt ?? null;
+  const inSeasonOld = inSeasonOldAt(inSeasonNow, clockNow());   // (T2095)
   const units = useUnits();   // (T1945, T1948) what is built beside the page says feet and inches as the page does
   // (T227) the day's book gear as if open, for a day only salmon may be fished (core `gearIfFished`)
   const gearAnyway = useMemo(() => (inputs.value ? gearIfFished(inputs.value, d.today, units) : null),
@@ -275,7 +277,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
         {/* (T254) a dead line: ask again (and by itself when the device comes back online) */}
         {sheet.state === "failed"
           ? <LoadFailed error={sheet.error} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} retryTestID="regs-retry" />
-          : <ErrorState palette={palette} size="body" message={WATER_SCREEN_WORDS.noSuchWater} />}
+          : <ErrorState palette={palette} size="body" message={WATER_GONE_WORDS.title} />}
       </WaterInset>
     ));
   }
@@ -301,12 +303,13 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   access={access.value ?? NO_ACCESS_DRAW}
                   placeChips={placeChips.value ?? undefined}
                   inSeason={inSeason} inSeasonMissing={inSeasonWant === "missing" ? inSeasonData?.feed.source ?? INSEASON_URL : null}
+                  inSeasonOld={inSeasonOld === null ? null : { at: inSeasonOld, url: inSeasonData?.feed.source ?? INSEASON_URL }}
                   inSeasonLoading={inSeasonWant === "loading"} inSeasonOtherDay={otherDay}
                   // (T1820) one notice for what of DFO's is not there: its Try again asks for the closures and the salmon card together
                   dfoGap={closure.gap && { gap: closure.gap, salmonFailed: !salmonShown && salmonExpected && !salmonComing,
                                            onRetry: async () => { await checkFeedsNow(); closure.again(); salmonAsk.again(); } }}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
-                                   salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
+                                   salmonAt: salmon.value ? salmon.value.feedAt : undefined })}
                   salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} bookHours={inputs.value ? salmonBookHours(page, salmonShown, inputs.value) : []} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />
                     // (T254) the card is still coming (it waits behind the regulations on a slow line) or could not come:
                     // said in its place, never a silent gap

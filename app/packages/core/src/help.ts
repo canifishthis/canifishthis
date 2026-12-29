@@ -17,20 +17,19 @@
  *
  * Pure, and no hex anywhere: the colour of each swatch is resolved by the surface through the map's theme.
  */
-import { ACCESS_WORDS } from "./access";
 import { WATER_VIEW_LABEL } from "./waterViews";
 import { FRESHNESS_WORDS, type SourceFreshness } from "./menu/freshness";
 import { MENU_WORDS } from "./menu/words";
 import { MORE_WHERE, showsOn } from "./menu/where";
-import { GEAR_LEGEND, METHOD_WORDS, type GearMark } from "./method";
+import { GEAR_LEGEND, type GearMark } from "./method";
 import { syncVM, type SyncKind, type SyncVM } from "./more";
 import { RUN_STATES, RUN_WORDS, type RunState } from "./runTiming";
 import { SALMON_MAP_STATUSES, SALMON_WORDS, type SalmonMapStatus } from "./salmon";
 import { WATER_STATUS, WATER_STATUSES, WATER_STATUS_LINE, type WaterStatus } from "./status";
 import { AGE_CLOSED_WORDS } from "./ageClosed";
-import { NOT_FISHING_WORDS } from "./notFishing";
 import { NO_ESTIMATE_KEY } from "./conditions";
 import { BAND_SHORT_ORDER, bandShort } from "./standing";
+import { MAP_KEY } from "./mapKey";
 
 /**
  * Stored on a device that has seen, or skipped, the walkthrough. Bump to show it again after a rewrite (T257: the tour;
@@ -73,7 +72,7 @@ export const withGuideAt = (stored: string | null | undefined, key: string | nul
  * What a step points at: the surface registers each control under its key (`useCoachTarget`); a control that is not on
  * screen leaves the step without a spotlight.
  */
-export type WalkthroughTarget = "search" | "map" | "days" | "modes";
+export type WalkthroughTarget = "search" | "map" | "days" | "modes" | "key";
 
 export interface WalkthroughCard {
   readonly key: string;
@@ -114,7 +113,7 @@ const step = (key: string, phase: GuidePhase, targets: readonly WalkthroughTarge
               body: string, more: Pick<GuideStepWords, "dock" | "names"> = {}): GuideStepWords =>
   ({ key, phase, targets, title, body, ...more });
 
-const V = WATER_VIEW_LABEL, RAIL = SALMON_WORDS.toggle.rail;
+const V = WATER_VIEW_LABEL;
 
 /** (T984) one short sentence a card; the first card says how the walk works */
 const GUIDE_STEPS: readonly GuideStepWords[] = [
@@ -125,9 +124,10 @@ const GUIDE_STEPS: readonly GuideStepWords[] = [
   // (T1212) the day is one chip now (the arrows went): a tap opens the calendar
   step("days", "rules", ["days"], "Pick the day you plan to go",
     "Tap the day to pick another day for the map and every page."),
-  step("modes", "rules", ["modes"], "Game fish or salmon",
-    `${RAIL.standard} / ${RAIL.salmon} here colours the map by game fish or salmon rules.`,
-    { names: [RAIL.standard, RAIL.salmon] }),
+  // (T2102, owner 2026-12-28 "Only the tour") the map's colours, drawn over these words by the surface (`WALKTHROUGH_WORDS.colours`)
+  step("modes", "rules", ["modes", "key"], "Read the colours",
+    `Tap ${MAP_KEY.chip.chipLabel} to see all the colours. Switch between game fish and salmon here.`,
+    { names: [MAP_KEY.chip.chipLabel] }),
   step("done", "end", [], "You're all set",
     `${V.conditions}, on a water's page, shows how much water is in the river. Spots keeps your places, and Help, under More, replays this tour.`),
 ];
@@ -145,10 +145,14 @@ export const WALKTHROUGH_WORDS = {
   /** Skip, said aloud: what it skips */
   skipLabel: "Skip the walkthrough",
   done: "Start exploring",
+  /** (T2120, the owner's card ui-g-map) on a phone's last card, while the phone's question is still to come */
+  asksPlace: "Next, your phone asks for your location, to show the waters near you.",
   step: (i: number, n: number) => `${i} of ${n}`,
   /** each phase's name, over its steps */
   phases: { find: "Find a water", rules: "Read the map", conditions: "Conditions",
             end: "That's it" } satisfies Record<GuidePhase, string>,
+  /** (T2102) the colours card's lines, each beside its colour on the map: the two that are open say so */
+  colours: { closed: "Closed", own: "Open: its own rules", base: "Open: region rules only" },
   /** the Help page's button that starts the walkthrough again */
   again: "Replay the walkthrough",
 } as const;
@@ -231,6 +235,8 @@ export const HELP_WORDS = {
       "This page needs a signal. The phone app works without one.",
       ZOOM_LINE,
     ],
+    /** (T2123) the line the button to Settings stands under */
+    zoom: ZOOM_LINE,
     /** the button to the Offline maps page (the app only) */
     offlineMaps: "Offline maps",
   },
@@ -332,14 +338,14 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
     sec("lines", [
       ...GEAR_LEGEND.map((m): HelpRow => ({
         key: `gear-${m}`, swatch: { kind: "gear", mark: m, edge: m === "fly" ? "solid" : "dashed" },
-        name: METHOD_WORDS.legend[m], note: HELP_WORDS.gear[m] })),
+        name: MAP_KEY.gear[m], note: HELP_WORDS.gear[m] })),
       // (T2008) the lakes with red stripes: the key's own words
       { key: "age-closed", swatch: { kind: "ageclosed" }, name: AGE_CLOSED_WORDS.key, note: null },
       { key: "status-no_access", swatch: { kind: "status", status: "no_access", dotted: WATER_STATUS_LINE.no_access === "dotted" },
-        name: ACCESS_WORDS.legend, note: HELP_WORDS.status.no_access },
+        name: MAP_KEY.status.no_access, note: HELP_WORDS.status.no_access },
       { key: "tidal", swatch: { kind: "tidal" }, name: "Tidal water", note: HELP_WORDS.tidal },
       // (T292) sewage lagoons, tailings ponds, dumps: the muted fill, no regulations
-      { key: "not-fishing", swatch: { kind: "notfishing" }, name: NOT_FISHING_WORDS.legend, note: HELP_WORDS.notFishing },
+      { key: "not-fishing", swatch: { kind: "notfishing" }, name: MAP_KEY.notFishing, note: HELP_WORDS.notFishing },
     ]),
     sec("salmon", SALMON_MAP_STATUSES.map((s) => ({
       key: `salmon-${s}`, swatch: { kind: "salmon", status: s }, name: SALMON_WORDS.legend[s], note: HELP_WORDS.salmon[s] }))),

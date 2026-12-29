@@ -100,6 +100,10 @@ const STRUCTURAL_UNBOUND = 0.25;
 /** entries.PAGE_DEFAULT: a curated location that is the page's own sentence (`cascade.statement_locators`) */
 const PAGE_DEFAULT = "page_default";
 const STRUCTURAL_COUNT = 0.2;
+/** (T2083, entries._STRUCTURAL_FEW) up to this many ADDED or REWORDED places hold no region, whatever share they are: Regions 4, 5A, 7
+ *  and 8 list one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or
+ *  plainly reworded, `samePlace`): a place that is gone may be a page cut short, and its closure would go with it. */
+const STRUCTURAL_FEW = 2;
 
 /** (T1677, entries.SURE_TEXT) how alike two wordings must read before a guess may OPEN a fish */
 const SURE_TEXT = 0.87;
@@ -125,6 +129,17 @@ export function anotherPlace(a: string, b: string): boolean {
 /** (T1677, entries.sure) a row's words are almost the same as a candidate place's: `SURE_TEXT`, and not `anotherPlace` */
 export const sure = (area: string, c: Pick<Candidate, "text_similarity" | "specific_area">): boolean =>
   Number(c.text_similarity) >= SURE_TEXT && !anotherPlace(area, c.specific_area);
+
+/** (T2083, entries._PLAIN) words that name no place: all that may differ between two wordings of one place */
+const PLAIN = new Set("a the of at on in to from and as waters water located that portion part known british columbia bc upstream downstream".split(" "));
+/** (T2083, entries.same_place) two wordings are plainly ONE place: every other word the same, on the same side, nothing swapped. A name
+ *  gone or added may be another stretch ("Cottonwood Island Bridge" for "Foothills Boulevard Bridge" reads 0.9 alike): any doubt is a no */
+export function samePlace(water: string, a: string, b: string): boolean {
+  const words = (t: string) => new Set(normalize(t).split(" ").filter((w) => w));
+  const [x, y, own] = [words(a), words(b), words(water)];
+  const differ = [...[...x].filter((w) => !y.has(w)), ...[...y].filter((w) => !x.has(w))];
+  return differ.every((w) => PLAIN.has(w) || own.has(w)) && sideOf(a) === sideOf(b) && !anotherPlace(a, b);
+}
 
 function candidates(loc: Location, ef: EntryFile, limit = 3): Candidate[] {
   const out: { c: Candidate; s: number; t: number; idle: number }[] = [];
@@ -161,6 +176,29 @@ function candidates(loc: Location, ef: EntryFile, limit = 3): Candidate[] {
     .map((x) => x.c);
 }
 
+/** (T759, entries.close_matches; owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a
+ *  `drift` row is read as: its TOP candidate (`reconcile`, same water, score >= 0.5), when no row of today's page
+ *  joins that place exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`live.guessed`: an opening
+ *  only where the words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording
+ *  in DFO review. (T1677) Where the top one is taken, a later one is read only when its words are almost the same
+ *  (`sure`); a place on the OTHER SIDE of its landmark (`sideOf`) is never one. Else the row stays unplaced (its
+ *  rules held) and is an `unmatched` issue (`near_place_taken`). */
+export function closeMatches(ef: EntryFile, report: Report): Map<string, EntryLocation> {
+  const byId = new Map(ef.locations.map((l) => [l.location_id, l] as const));
+  const taken = new Set(report.outcomes.filter((o) => ["ok", "revived", "section_moved"].includes(o.status) && o.location_id).map((o) => o.location_id!));
+  const out = new Map<string, EntryLocation>();
+  for (const o of report.outcomes) {
+    if (o.status !== "drift" || !o.candidates.length) continue;
+    const side = sideOf(o.specific_area);
+    const near = o.candidates.filter((c) => !side || !sideOf(c.specific_area) || side === sideOf(c.specific_area));
+    const c = near.find((c, i) => !taken.has(c.location_id) && byId.has(c.location_id) && (i === 0 || sure(o.specific_area, c)));
+    if (!c) continue;
+    taken.add(c.location_id);
+    out.set(o.fingerprint, byId.get(c.location_id)!);
+  }
+  return out;
+}
+
 /** entries.reconcile: diff a fresh scrape against the curated file. Never mutates `ef`. */
 export function reconcile(ef: EntryFile, locations: Location[], structure: Structure): Report {
   const rep: Report = { region: ef.region, outcomes: [], structural: [] };
@@ -171,12 +209,6 @@ export function reconcile(ef: EntryFile, locations: Location[], structure: Struc
     const newSecs = structure.sections || [];
     if (oldSecs.length !== newSecs.length || oldSecs.some((s, i) => s !== newSecs[i]))
       rep.structural.push(`section set changed: ${reprList(oldSecs)} -> ${reprList(newSecs)}`);
-    const oldN = (ef.structure.n_locations as number | undefined) || 0;
-    const newN = structure.n_locations || 0;
-    if (oldN && Math.abs(newN - oldN) / oldN > STRUCTURAL_COUNT)
-      rep.structural.push(
-        `location count moved ${oldN} -> ${newN} (${formatPercent((newN - oldN) / oldN, true)}, threshold ±${formatPercent(STRUCTURAL_COUNT)})`,
-      );
   }
   for (const loc of locations) {
     const hit = index.get(loc.fingerprint);
@@ -223,7 +255,20 @@ export function reconcile(ef: EntryFile, locations: Location[], structure: Struc
         candidates: [],
       });
   const unbound = rep.outcomes.filter((o) => o.status === "drift" || o.status === "new").length;
-  if (locations.length && unbound / locations.length > STRUCTURAL_UNBOUND)
+  const near = closeMatches(ef, rep);
+  const close = new Set(rep.outcomes.flatMap((o) => {
+    const l = o.status === "drift" ? near.get(o.fingerprint) : undefined;
+    return l && samePlace(o.water, l.source_text.specific_area ?? "", o.specific_area) ? [l.location_id] : [];
+  }));
+  // (T2083) every place we have is on the page, and the page has one we know: a few more rows are no rebuilt table
+  const whole = locations.length - unbound + close.size > 0 && rep.outcomes.every((o) => o.status !== "dormant" || close.has(o.location_id!));
+  const oldN = (ef.structure.n_locations as number | undefined) || 0;
+  const newN = structure.n_locations || 0;
+  if (oldN && Math.abs(newN - oldN) / oldN > STRUCTURAL_COUNT && !(whole && newN > oldN && newN - oldN <= STRUCTURAL_FEW))
+    rep.structural.push(
+      `location count moved ${oldN} -> ${newN} (${formatPercent((newN - oldN) / oldN, true)}, threshold ±${formatPercent(STRUCTURAL_COUNT)})`,
+    );
+  if (locations.length && unbound / locations.length > STRUCTURAL_UNBOUND && !(whole && unbound <= STRUCTURAL_FEW))
     rep.structural.push(
       `${unbound}/${locations.length} locations unbound (${formatPercent(unbound / locations.length)} > ${formatPercent(STRUCTURAL_UNBOUND)}) — the table was probably rebuilt; hold the region`,
     );

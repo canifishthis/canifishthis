@@ -63,6 +63,8 @@ export function keyCardMax(ceiling: number | undefined, footH: number, overH: nu
 /** (T1532) the foot's room for the open key, from the shell: the card's tallest (`keyCardMax`), and where `KeyOver` says its height */
 export interface KeyRoom {
   readonly max?: number; readonly onOver?: (h: number | null) => void;
+  /** (T2103) told the height of what stands over the bar without the open key (the days, the runs card): the map's own cover */
+  readonly onBody?: (h: number) => void;
   /** (T2023) the most the foot may stand over its own bar, the credits row over it (`ceiling` less the bar); absent: not measured */
   readonly overBar?: number;
   /** (T2027) told the open card's whole height, frame and all, whatever room it has; null once it is shut */
@@ -170,7 +172,7 @@ export function KeyOver({ card, children, fault, besideWidth, onLow }: {
           {card}
         </View>
       )}
-      {desktop && children ? <View pointerEvents="box-none" onLayout={(e) => setBodyH(Math.round(e.nativeEvent.layout.height))}>{children}</View> : children}
+      {children ? <View pointerEvents="box-none" onLayout={(e) => { const b = Math.round(e.nativeEvent.layout.height); setBodyH(b); room.onBody?.(b); }}>{children}</View> : null}
     </View>
   );
 }

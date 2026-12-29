@@ -67,11 +67,14 @@ describe("the profile colour mode", () => {
        t["color.water.unmapped"]]);
   });
 
-  it("with no day installed paints exactly the plain mode — width, opacity, pattern and all", () => {
+  it("(T2122) with no day installed paints exactly the waiting mode, never the blue of \"Region rules only\": width, opacity, pattern and all", () => {
     for (const theme of themeNames())
       for (const layer of ["stream", "lake", "lake__edge", "lake_flowing", "wetland_flowing"])
         expect(paintFor(layer, "profile", resolveTheme(theme)), `${theme} ${layer}`)
-          .toEqual(paintFor(layer, "plain", resolveTheme(theme)));
+          .toEqual(paintFor(layer, "waiting", resolveTheme(theme)));
+    const t = resolveTheme("light");
+    expect([paintFor("stream", "profile", t)["line-color"], paintFor("stream", "salmon", t)["line-color"]]).toEqual([t["color.water.ungauged"], t["color.water.ungauged"]]);
+    expect(t["color.water.ungauged"]).not.toBe(t["color.status.base"]);
   });
 
   it("keeps the DAY'S colour on a selected stream (owner 2026-10-21: outlined, never recoloured), and the line's own width", () => {

@@ -72,7 +72,7 @@ const ways = {
     await settle(); await settle();
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
-    fireEvent.click(screen.getByRole("button", { name: /^Open Chilliwack River/ }));
+    fireEvent.click(screen.getByTestId("search-open"));
     return drawn();
   },
   async "search, Open, Regulations, then the Map tab"() {

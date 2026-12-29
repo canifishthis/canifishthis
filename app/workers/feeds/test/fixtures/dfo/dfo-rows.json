@@ -1747,6 +1747,468 @@
      ]
     ]
    }
+  },
+  {
+   "name": "a closure inside the fish's own opening (T2084)",
+   "about": "owner 2026-12-28: one fish's opening and closure on one place, the row dated inside the other speaks: coho closes Oct 10-20 only; nested rows, the innermost speaks",
+   "rows": [
+    [
+     "Coho",
+     "Sep 1 to Dec 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Oct 10 to Oct 20",
+     "No fishing for coho"
+    ],
+    [
+     "Coho",
+     "Oct 15 to Oct 16",
+     "1 per day"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     1009,
+     "open"
+    ],
+    [
+     "CO",
+     1010,
+     "closed"
+    ],
+    [
+     "CO",
+     1015,
+     "open"
+    ],
+    [
+     "CO",
+     1017,
+     "closed"
+    ],
+    [
+     "CO",
+     1020,
+     "closed"
+    ],
+    [
+     "CO",
+     1021,
+     "open"
+    ],
+    [
+     "CO",
+     831,
+     null
+    ],
+    [
+     "CH",
+     1015,
+     null
+    ]
+   ],
+   "says": [
+    [
+     "CO",
+     1012,
+     "No fishing for coho (Oct 10\u201320)"
+    ],
+    [
+     "CO",
+     1015,
+     "1 per day (Oct 15\u201316)"
+    ]
+   ]
+  },
+  {
+   "name": "a closure until further notice inside the fish's own opening (T2084)",
+   "about": "the days from its start on lie inside the season: closed",
+   "rows": [
+    [
+     "Coho",
+     "Sep 1 to Dec 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Oct 10 until further notice",
+     "No fishing for coho"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     1009,
+     "open"
+    ],
+    [
+     "CO",
+     1010,
+     "closed"
+    ],
+    [
+     "CO",
+     1231,
+     "closed"
+    ]
+   ]
+  },
+  {
+   "name": "a closure inside catch and release, and inside an All opening (T2084)",
+   "about": "catch and release is no closure (L24), so a closure inside it closes; two All rows are read the same",
+   "rows": [
+    [
+     "Coho",
+     "Sep 1 to Dec 31",
+     "Open for salmon catch and release"
+    ],
+    [
+     "Coho",
+     "Oct 10 to Oct 20",
+     "No fishing for coho"
+    ],
+    [
+     "All",
+     "Jun 1 to Jul 31",
+     "2 per day"
+    ],
+    [
+     "All",
+     "Jul 10 to Jul 20",
+     "No fishing for salmon"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     1009,
+     "release"
+    ],
+    [
+     "CO",
+     1010,
+     "closed"
+    ],
+    [
+     "CO",
+     1021,
+     "release"
+    ],
+    [
+     "CH",
+     709,
+     "open"
+    ],
+    [
+     "CH",
+     710,
+     "closed"
+    ],
+    [
+     "CO",
+     715,
+     "closed"
+    ],
+    [
+     "CH",
+     721,
+     "open"
+    ]
+   ]
+  },
+  {
+   "name": "an opening inside the fish's own closure (T2084)",
+   "about": "unchanged: Region 6's sockeye, open Aug 1-14 inside an all-year closure",
+   "rows": [
+    [
+     "Sockeye",
+     "Apr 1 to Mar 31",
+     "No fishing for sockeye"
+    ],
+    [
+     "Sockeye",
+     "Aug 1 to Aug 14",
+     "2 per day"
+    ]
+   ],
+   "own": [
+    [
+     "SK",
+     731,
+     "closed"
+    ],
+    [
+     "SK",
+     801,
+     "open"
+    ],
+    [
+     "SK",
+     814,
+     "open"
+    ],
+    [
+     "SK",
+     815,
+     "closed"
+    ]
+   ]
+  },
+  {
+   "name": "an opening and a closure where neither is inside the other (T2084)",
+   "about": "owner 2026-12-28: check DFO, in the words of both rows, on the days both hold (partly over each other, or the same dates)",
+   "rows": [
+    [
+     "Coho",
+     "Sep 1 to Oct 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Oct 10 to Nov 30",
+     "No fishing for coho"
+    ],
+    [
+     "Chum",
+     "Sep 1 to Oct 31",
+     "2 per day"
+    ],
+    [
+     "Chum",
+     "Sep 1 to Oct 31",
+     "No fishing for chum"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     1009,
+     "open"
+    ],
+    [
+     "CO",
+     1010,
+     "check"
+    ],
+    [
+     "CO",
+     1031,
+     "check"
+    ],
+    [
+     "CO",
+     1101,
+     "closed"
+    ],
+    [
+     "CM",
+     915,
+     "check"
+    ],
+    [
+     "CM",
+     1101,
+     null
+    ]
+   ],
+   "says": [
+    [
+     "CO",
+     1015,
+     "2 per day (Sep 1\u2013Oct 31); No fishing for coho (Oct 10\u2013Nov 30)"
+    ]
+   ]
+  },
+  {
+   "name": "a limit and non-retention on the same dates (T2084)",
+   "about": "unchanged (T349): non-retention, which lets you fish, does not take a limit of the same dates away",
+   "rows": [
+    [
+     "Coho",
+     "Sep 1 to Oct 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Sep 1 to Oct 31",
+     "Non-retention"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     915,
+     "open"
+    ]
+   ]
+  },
+  {
+   "name": "an All closure, and the fish's own opening and closure partly over each other (T2107)",
+   "about": "coho's own closure, dated past the All row, still speaks beside the opening inside it: check DFO in both rows' words (L30), never open",
+   "rows": [
+    [
+     "All",
+     "Jul 1 to Sep 30",
+     "No fishing for salmon"
+    ],
+    [
+     "Coho",
+     "Aug 1 to Aug 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Aug 15 to Oct 31",
+     "No fishing for coho"
+    ],
+    [
+     "Chum",
+     "Aug 1 to Aug 31",
+     "Open for salmon catch and release"
+    ],
+    [
+     "Chum",
+     "Aug 15 to Oct 31",
+     "No fishing for chum"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     731,
+     "closed"
+    ],
+    [
+     "CO",
+     814,
+     "open"
+    ],
+    [
+     "CO",
+     815,
+     "check"
+    ],
+    [
+     "CO",
+     820,
+     "check"
+    ],
+    [
+     "CO",
+     831,
+     "check"
+    ],
+    [
+     "CO",
+     901,
+     "closed"
+    ],
+    [
+     "CO",
+     1015,
+     "closed"
+    ],
+    [
+     "CM",
+     814,
+     "release"
+    ],
+    [
+     "CM",
+     820,
+     "check"
+    ],
+    [
+     "CM",
+     901,
+     "closed"
+    ],
+    [
+     "CH",
+     820,
+     "closed"
+    ]
+   ],
+   "says": [
+    [
+     "CO",
+     820,
+     "2 per day (Aug 1\u201331); No fishing for coho (Aug 15\u2013Oct 31)"
+    ]
+   ]
+  },
+  {
+   "name": "an All closure, and the fish's own opening inside both closures (T2107)",
+   "about": "unchanged: the opening is dated inside the All closure (L24) and inside coho's own closure (L30), so it speaks; a chum opening dated past the All row does not (L24)",
+   "rows": [
+    [
+     "All",
+     "Jul 1 to Sep 30",
+     "No fishing for salmon"
+    ],
+    [
+     "Coho",
+     "Aug 1 to Aug 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Jul 15 to Oct 31",
+     "No fishing for coho"
+    ],
+    [
+     "Chum",
+     "Aug 1 to Oct 15",
+     "2 per day"
+    ],
+    [
+     "Chum",
+     "Aug 15 to Aug 20",
+     "No fishing for chum"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     731,
+     "closed"
+    ],
+    [
+     "CO",
+     820,
+     "open"
+    ],
+    [
+     "CO",
+     901,
+     "closed"
+    ],
+    [
+     "CM",
+     810,
+     "closed"
+    ],
+    [
+     "CM",
+     817,
+     "closed"
+    ],
+    [
+     "CM",
+     1001,
+     "open"
+    ]
+   ],
+   "says": [
+    [
+     "CO",
+     731,
+     "No fishing for salmon (Jul 1\u2013Sep 30)"
+    ]
+   ]
   }
  ]
 }

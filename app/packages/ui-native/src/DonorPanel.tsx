@@ -40,7 +40,7 @@
 import type { SectionKey } from "@app/core";
 import { InkMark } from "./InkMark";
 import { Divider } from "./Divider";
-import { CHANGE_WORDS, CONDITIONS_WORDS, now } from "@app/core";
+import { CHANGE_WORDS, CONDITIONS_WORDS, now, OWN_LAKE_WORDS, standing as standingOf, standingHeadline } from "@app/core";
 import { About } from "./StationChart";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
@@ -86,9 +86,26 @@ export function donorTone(palette: Palette, row: number | null, quiet: boolean):
 const placeMid = (b: readonly [number, number, number, number] | null | undefined) =>
   (b ? { lon: (b[0] + b[2]) / 2, lat: (b[1] + b[3]) / 2 } : null);
 
+interface FactRow { readonly label: string; readonly value: string }
+/** A line of the answer's box: a quiet label and its value. */
+const Fact = ({ row, palette, testID }: { row: FactRow; palette: Palette; testID: string }) => (
+  <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
+                                 paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
+    <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
+    <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{row.value}</Text>
+  </View>
+);
+/** The answer in large words, with its dot in the map's colour. */
+const Headline = ({ palette, colour, lines, children }: { palette: Palette; colour: string | null; /** the lines its place keeps */ lines: number; children: ReactNode }) => (
+  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: SPACE.s2, minHeight: lines * (TYPE.name.lineHeight ?? 25) }}>
+    {colour ? <View testID="estimate-dot" style={{ width: 14, height: 14, borderRadius: round(14), marginTop: ((TYPE.name.lineHeight ?? 25) - 14) / 2, backgroundColor: colour }} /> : null}
+    <Text style={{ ...TYPE.name, color: palette.ink, flex: 1 }}>{children}</Text>
+  </View>
+);
+
 export function DonorPanel({ palette, value, day, askedAt, at, theme, from, selected,
                              horizon = 0, onHorizon, onQuantity, chain: chainProp, standing,
-                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own, noun }: {
+                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own, noun, ownAnswer = null }: {
   palette: Palette; value: PanelAnswer;
   /**
    * The quantity the answer is in, when the caller knows it (the conditions sheet: the one the map paints). Only the
@@ -158,6 +175,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   own?: DonorViewOptions["own"];
   /** (T1866) What the water is called ("river", "lake"), where the page knows. */
   noun?: string;
+  /** (T2103) A lake read at its own gauge: its level's rank and the rows under it. Null: no such answer now (the refusal stands). */
+  ownAnswer?: { readonly percentile: number; readonly rows: readonly FactRow[]; readonly note: string | null } | null;
 }) {
   /*
    * MEASURED, NOT ASSUMED. The panel is rendered at every width from a phone to a desktop
@@ -250,7 +269,15 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
     return (
       <View style={{ gap: SPACE.s4 }} onLayout={onLayout}>
         <View {...topProps}>
-        {vm.flowOnly ? (
+        {ownAnswer ? (
+          <Tile palette={palette} coach="cond:headline" head={picker}>
+            <Kicker palette={palette}>{OWN_LAKE_WORDS.heading}</Kicker>
+            <Headline palette={palette} colour={theme ? rampAt(rampOf(theme, "flow"), ownAnswer.percentile) : null} lines={1}>{standingHeadline(standingOf(ownAnswer.percentile))}</Headline>
+            {theme ? <ScaleBar palette={palette} stops={rampOf(theme, "flow")} scale={{ at: ownAnswer.percentile, lo: ownAnswer.percentile, hi: ownAnswer.percentile }} /> : null}
+            {ownAnswer.rows.map((row) => <Fact key={row.label} row={row} palette={palette} testID="own-lake-row" />)}
+            {ownAnswer.note ? <Text testID="conditions-note" style={{ ...TYPE.meta, color: palette.sub }}>{ownAnswer.note}</Text> : null}
+          </Tile>
+        ) : vm.flowOnly ? (
           <Tile palette={palette} coach="cond:headline" head={picker}>
             <Kicker palette={palette} oneLine>{vm.flowOnly.heading}</Kicker>
             <Text testID="no-level-forecast" style={{ ...TYPE.name, color: palette.ink }}>{vm.flowOnly.headline}</Text>
@@ -315,18 +342,12 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           {vm.rankedNote ? <Text testID="estimate-ranked-on" style={{ ...TYPE.meta, color: palette.sub }}>{vm.rankedNote}</Text> : null}
         </View>
         {/* the headline's place is TWO lines whatever it says: a quantity's answer that wraps to two must not move the map */}
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: SPACE.s2, minHeight: 2 * (TYPE.name.lineHeight ?? 25) }}>
-          {theme ? (
-            <View testID="estimate-dot" style={{ width: 14, height: 14, borderRadius: round(14), marginTop: ((TYPE.name.lineHeight ?? 25) - 14) / 2,
-                                                 backgroundColor: rampAt(rampOf(theme, vm.scale.ramp), vm.scale.at) }} />
+        <Headline palette={palette} colour={theme ? rampAt(rampOf(theme, vm.scale.ramp), vm.scale.at) : null} lines={2}>
+          {vm.headline}
+          {vm.headlineSuffix ? (
+            <Text style={{ color: palette.sub }}>{" "}{vm.headlineSuffix}</Text>
           ) : null}
-          <Text style={{ ...TYPE.name, color: palette.ink, flex: 1 }}>
-            {vm.headline}
-            {vm.headlineSuffix ? (
-              <Text style={{ color: palette.sub }}>{" "}{vm.headlineSuffix}</Text>
-            ) : null}
-          </Text>
-        </View>
+        </Headline>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
         {vm.change ? <>
           <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>
@@ -334,11 +355,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
             {vm.change.more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
           </About></> :
         vm.rank ? vm.rank.map((row) => (
-          <View key={row.label} testID="estimate-rank-row" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
-                                                                    paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
-            <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
-            <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{row.value}</Text>
-          </View>
+          <Fact key={row.label} row={row} palette={palette} testID="estimate-rank-row" />
         )) : <>
           <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
           <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
@@ -392,9 +409,10 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           the notes that qualify the answer, how it is carried, and whose data it is. Every
           word as before, in the order it was said before, one tap away. */}
       <Fold palette={palette} head={sources}>
+        {/* (T2110) by its name, as the list above says it; the code only where the gauge has none */}
         {because.map((r) => (
-          <View key={r.station} style={{ gap: SPACE.s1 }}>
-            <Text style={{ ...TYPE.figure, color: palette.ink }}>{r.station}</Text>
+          <View key={r.station} testID={`donor-because-${r.station}`} style={{ gap: SPACE.s1 }}>
+            <Text style={{ ...TYPE.figure, color: palette.ink }}>{r.name || r.station}</Text>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{r.because}</Text>
           </View>
         ))}

@@ -11,6 +11,7 @@
 //   node app/tools/testbed/run.mjs new-screens        (the release gate runs it: scripts/release-gate.sh)
 import { addAtMine, openSpot, saveSpot } from './spots.mjs';
 import { coldStart, closeWaters, openWater, toMap } from './common.mjs';
+import { all, look, shown } from '../lib/screen.mjs';
 
 const AT = { lon: -121.4517, lat: 49.3862 };   // the Fraser at Hope, as saved-spots
 const Q = process.env.ALERT_Q ?? 'Coquitlam River';
@@ -29,7 +30,7 @@ const SCREENS = [
     ctx.device.sh('input keyevent 4');           // out of step 1: addAtMine walks all three from the Spots tab
     await addAtMine(ctx, { title: spot.title, day: 'Yesterday' });
   }),
-  screen('spot page', 'spot-visits', async (ctx, spot) => { await saveSpot(ctx, { onTap: () => { spot.saved = true; } }); }),
+  screen('spot page', 'spot-title', async (ctx, spot) => { await saveSpot(ctx, { onTap: () => { spot.saved = true; } }); }),
   screen('visit page', 'visit-title', async (ctx, spot) => { await closeWaters(ctx); await toMap(ctx); await openSpot(ctx, spot.title, { visit: true }); }),
   screen('folder list and the new-folder sheet', 'folder-new', async (ctx) => {
     await closeWaters(ctx); await toMap(ctx);
@@ -40,7 +41,8 @@ const SCREENS = [
   screen('More', 'tab-more', async (ctx) => {
     await closeWaters(ctx); await toMap(ctx);
     ctx.flow('tab', { TAB: 'More' });
-    await ctx.until(() => ctx.device.screenText().some((w) => /notifications|about|help/i.test(w)), { ms: 15_000, what: 'More (its rows)' });
+    // its rows by their ids, not three rows' words: which of them are on the screen changes with its height
+    await ctx.until(async () => all(await look(ctx.device), 'resource-id="menu-item-"', { prefix: true }).some(shown), { ms: 15_000, what: 'More (its rows, menu-item-)' });
   }),
 ];
 

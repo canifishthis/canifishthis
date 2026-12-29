@@ -83,16 +83,16 @@ export async function weekWeather(weather: WeatherSource | undefined, lat: numbe
  * One day's mean and that day's envelope, out of a "year" series: this year's days, or a prior year's. The one reader
  * of a day in a station's year — the week before a visit (`weekGauge`) and the visit day's own flow (`flowOnDay`, T170).
  */
-export function dayIn(s: Series | null, date: string): { v: number | null; band: Band | null } {
-  if (!s) return { v: null, band: null };
+export function dayIn(s: Series | null, date: string): { v: number | null; band: Band | null; fed: boolean } {
+  if (!s) return { v: null, band: null, fed: false };
   const i = calendarDayOfYear(date) - 1;
   const year = Number(date.slice(0, 4));
-  const vals = year === Number(s.from.slice(0, 4)) ? s.values
-    : s.priorYears.find((p) => p.year === year)?.values ?? [];
+  const own = year === Number(s.from.slice(0, 4)), prior = own ? undefined : s.priorYears.find((p) => p.year === year);
+  const vals = own ? s.values : prior?.values ?? [];
   const v = vals[i] ?? null;
   // Last December, read in January, lies past `band` (which stops with this year's frame): the whole-year envelope.
   const band = (s.yearBand?.[i] ?? s.band[i]) as Band | null | undefined;
-  return { v: v !== null && Number.isFinite(v) ? v : null, band: band ?? null };
+  return { v: v !== null && Number.isFinite(v) ? v : null, band: band ?? null, fed: own || !!prior?.fed?.[i] };
 }
 
 /**

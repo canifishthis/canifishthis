@@ -206,6 +206,14 @@ describe("(T388) a named water's place comes from part_line, never lines", () =>
     expect(asked).toEqual([]);
   });
 
+  it("(T2096) a link to a water this release does not have says nothing of its place: the page says the water is not there", async () => {
+    const link = `?regs=gnis:99999999&blk=${BLK}&m=2000`;
+    const web = await resolveStartLink(parseStartLink(link)!, relB, itemFor(B));
+    expect([waterFrame(web.route)?.item, web.notice]).toEqual(["gnis:99999999", null]);
+    const phone = waterOpener(itemFor(B), () => {}, { land: (w) => landWater(w, relB, itemFor(B)) });
+    expect(await phone.ask({ item: "gnis:99999999" as ItemId, place: { blk: BLK, m: 2000 }, view: "regs" })).toMatchObject({ routed: true, missed: null });
+  });
+
   it("an UNNAMED reach is unchanged: its place and its link still read lines", async () => {
     const { asked, reads } = noLines(relB);
     const reach = waterFrame(reduce(HOME, openWater({ item: null, part: null, view: "regs", tapSid: 24 as SectionId, at: AT })));
@@ -233,6 +241,12 @@ describe("(T927) a boundary place picked in search opens its water on the part i
   it("(T1658) a water of one part: nothing to choose, nothing missed", async () => {
     const one = placePartOf(async () => release([{ h: 1, from: 0, to: 10, part: 0 }], { 0: 1 }, []));
     expect(await one(RIVER, { blk: BLK + 1, m: 99_999 })).toEqual({ part: null, missed: false });
+  });
+  // MUTATION: count the release's own parts alone -> the Vedder's "Cable car crossing" opens the Map of a river of one part
+  it("(T2100) parts the Map lists as one are one; an area of a split lake keeps its part", async () => {
+    const at = { blk: BLK, m: 3500 };
+    const ask = (more: object) => placePartOf(async () => ({ ...relA, entriesShown: async () => 1, ...more }))(RIVER, at);
+    expect([await ask({}), await ask({ siblingOrds: async () => [1, 2] })]).toEqual([{ part: null, missed: false }, { part: 2, missed: false }]);
   });
   it("the part the place stands on; none (or not this release's water): missed, and the miss is REPORTED", async () => {
     const seen: unknown[] = [];

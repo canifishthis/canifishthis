@@ -18,16 +18,19 @@ import { WIDE_PANEL } from "../DonorPanel";
 import { SPACE, type Palette } from "../theme";
 import { SPOT_WORDS as W } from "@app/core";
 import { Link } from "./parts";
+import type { KeepInView } from "./useKeepInView";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { hitProps } from "../regs/hit";
 
 /** the scroll's own padding; `FrameRows` goes back over it */
 const PAGE_PAD = 18;
+/** the room under the page's last block */
+export const PAGE_END = 40;
 const MEASURE = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
 
 export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave, saving = false,
-                            saveLabel, bars, overlay }: {
+                            saveLabel, bars, foot, scroll, overlay }: {
   palette: Palette;
   /** the ‹ link: its words and press; null: none */
   back: { text: string; onPress: () => void } | null;
@@ -46,6 +49,10 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
   saving?: boolean;
   /** the ids the page's text fields name (`inputAccessoryViewID`), each answered by a bar carrying Save */
   bars: readonly string[];
+  /** (T2098) what stays under the scroll while the page is read (the spot page's Add a visit); an edit has its Save there */
+  foot?: ReactNode;
+  /** (T2098) a page that opens at its last block (`useKeepInView`) */
+  scroll?: KeepInView["scroll"];
   /** drawn over the whole page (the ⋯ menu, the folder picker) */
   overlay?: ReactNode;
 }) {
@@ -77,10 +84,15 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
         {ask}
         {/* (T723) the focused field kept above the keyboard (iOS; Android resizes its window), a tap on a button with the keyboard
             up acts at once, a drag of the page puts the keyboard away. NOT "interactive" (L6 2026-11-20: a hang on the iPhone) */}
-        <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-                    contentContainerStyle={{ padding: PAGE_PAD, paddingTop: 6, gap: 22, paddingBottom: 40, ...measure }}>
+        <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" {...scroll}
+                    contentContainerStyle={{ padding: PAGE_PAD, paddingTop: 6, gap: 22, paddingBottom: PAGE_END, ...measure }}>
           {children}
         </PageScroll>
+        {!editing && foot ? (
+          <View style={{ borderTopWidth: 1, borderTopColor: palette.line }}>
+            <View style={{ padding: SPACE.s4, ...measure }}>{foot}</View>
+          </View>
+        ) : null}
         {editing && onSave && (
           <View style={{ flexDirection: "row", gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: palette.line }}>
             <View style={{ flex: 1 }}><Button palette={palette} label={saveLabel} onPress={onSave} busy={saving} testID="page-save" /></View>

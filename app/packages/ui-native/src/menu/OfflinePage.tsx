@@ -1,8 +1,8 @@
 /**
  * (T238, owner 2026-10-29) MORE → OFFLINE MAPS: storage used; the fixed first row "Regulations: all of B.C." (always
  * available offline — no action, ever); the map (one province-wide file today) and the regions listed as parts of it
- * until the map is split by region (T85/T202); on a phone the release download (progress, Resume now: asked first) and the Wi-Fi-only
- * setting; (T1154, T1411) the satellite kept by area (a phone's saved corridors), each with its bar while it downloads and
+ * until the map is split by region (T85/T202); on a phone the release download (progress, Resume now: asked first) and the mobile-data
+ * setting (`MobileData`, as Settings draws it); (T1154, T1411) the satellite kept by area (a phone's saved corridors), each with its bar while it downloads and
  * its one action (Stop, Remove). Draws `offlineVM` (core offline.ts) through `useOfflineMaps` (@app/ui); decides nothing.
  * Every press is named and reaches 44 × 44.
  */
@@ -14,6 +14,7 @@ import type { OfflineControls } from "@app/ui";
 import type { ChartRowVM, OfflineRowVM, OfflineVM } from "@app/core";
 import { Icon } from "../icons";
 import { Button } from "../Button";
+import { MobileData } from "./MobileData";
 import { CorridorRoomLine } from "../corridors/CorridorRoomLine";
 import { hitProps } from "../regs/hit";
 import { TYPE } from "../type";
@@ -174,19 +175,8 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
           </View>
         </View>
       )}
-      {v.wifi && (
-        <Pressable testID="offline-wifi" onPress={() => c.setWifiOnly(!v.wifi!.on)} accessibilityRole="switch"
-                   aria-checked={v.wifi.on} accessibilityLabel={v.wifi.label} accessibilityHint={v.wifi.hint}
-                   {...hitProps({ w: 300, h: 44 })}
-                   style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: 44,
-                            borderTopWidth: 1, borderTopColor: palette.line, paddingTop: SPACE.s2 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ ...TYPE.bodyStrong, fontSize: 14.5, color: palette.ink }}>{v.wifi.label}</Text>
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{v.wifi.hint}</Text>
-          </View>
-          <Text style={{ ...TYPE.metaBold, color: v.wifi.on ? palette.accent : palette.sub }}>{v.wifi.value}</Text>
-        </Pressable>
-      )}
+      {c.mobileData && <MobileData palette={palette} metered={c.mobileData}
+                                   style={{ gap: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line, paddingTop: SPACE.s2 }} />}
       <Text style={{ ...TYPE.small, color: palette.sub }}>{v.note}</Text>
     </View>
   );

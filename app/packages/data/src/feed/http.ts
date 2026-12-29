@@ -65,6 +65,9 @@ interface IndexFile {
    * season); absent: an index from before the field.
    */
   forecastIssuedAt?: string | null;
+  /** (T2106) The oldest of the models in use, each by its newest run (publish.ts `oldestForecastIssue`): the age the More tab says.
+   *  Absent: an index from before the field; `forecastIssuedAt` is read then. */
+  forecastOldestAt?: string | null;
   /**
    * The station ids ECCC listed as real-time on the publishing run (`publish.ts`). A panel member absent from it is
    * "not a real-time gauge" rather than "not reporting". Absent on an older feed: every station reads as listed.
@@ -119,6 +122,8 @@ interface IndexFile {
     changePast?: number;
     /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
     floodLate?: true;
+    /** (T2082) A forecast runs here and can't tell if the river will rise or fall, so there is no `change` (the publisher's `changeUnknown`). Absent otherwise. */
+    changeUnknown?: true;
     /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
     tidal?: true;
     /**
@@ -293,11 +298,15 @@ export interface StationFile {
   forecasts?: Record<string, RawForecast> | null;
   /** The station's expected change (T144): which models make it is the publisher's decision (`change_source`). */
   change?: SourceChange | null;
+  /** (T2082) no `change`, and a forecast runs: it can't tell the way. Absent on a feed from before it. */
+  changeUnknown?: true;
   /**
    * `[day, level, discharge]` daily means for the current year, grown by the feed. A missing
    * day is absent (the chart breaks its line there); one older than ECCC's 30-day archive stays missing.
    */
   daily?: [string, number | null, number | null][];
+  /** (T2111) Last year's daily means that the archive (`priorYears`) does not have yet, as `daily`; absent when it has them all. */
+  lastYear?: [string, number | null, number | null][];
   /** `{parameter: {year: [366 daily values]}}` from the same HYDAT release as the envelope. */
   priorYears?: Record<string, Record<string, (number | null)[]>> | null;
 }
@@ -323,7 +332,7 @@ export interface Observations {
   at: readonly string[];
   discharge: readonly (number | null)[];
   level: readonly (number | null)[];
-  /** This calendar year's daily means: `[day, level, discharge]`, oldest first. */
+  /** This calendar year's daily means, after last year's that the archive lacks (T2111): `[day, level, discharge]`, oldest first. */
   daily: readonly [string, number | null, number | null][];
   /**
    * Every run, with BOTH quantities still in each.
@@ -337,6 +346,8 @@ export interface Observations {
   priorYears: Record<string, Record<string, (number | null)[]>>;
   /** The station's expected change as the feed wrote it (T144), or null. */
   change?: SourceChange | null;
+  /** (T2082) no `change`, and a forecast runs: it can't tell the way. Absent on a feed from before it. */
+  changeUnknown?: true;
   /** (T1956) When the forecasts and the change were written: a ratio in them compares with that day. Null: the file does not say. */
   forecastsAt?: number | null;
 }
@@ -865,10 +876,10 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         at: rows.map((r) => r[0]),
         level: rows.map((r) => r[1]),
         discharge: rows.map((r) => r[2]),
-        daily: f?.daily ?? [],
+        daily: [...(f?.lastYear ?? []), ...(f?.daily ?? [])],
         forecasts: f?.forecasts ?? {},
         priorYears: f?.priorYears ?? {},
-        change: f?.change ?? null, forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
+        change: f?.change ?? null, ...(f?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
       };
     },
   });

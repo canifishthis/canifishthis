@@ -15,7 +15,7 @@ const NAMES = ["Steelhead", "Chinook", "Chum", "Coho", "Pink (even)", "Pink (odd
 const species = NAMES.map((name, slot) => ({ name, slot })) as unknown as RunSpecies[];
 const draw = (width: number) => render(
   <LayoutWidthContext.Provider value={width}>
-    <RunSpeciesChips species={species} chosen={species.slice(0, 1)} onToggle={() => {}} onAll={() => {}} palette={LIGHT} />
+    <RunSpeciesChips species={species} chosen={species.slice(0, 1)} onOnly={() => {}} onAll={() => {}} palette={LIGHT} />
   </LayoutWidthContext.Provider>);
 /** a scroll container: an ancestor of the row that scrolls sideways */
 const scrolls = () => {

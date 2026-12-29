@@ -370,6 +370,8 @@ export interface Series {
    * ELF marked low-water — decided by the publisher. Absent on a feed from before T144 or when no fresh run can say.
    */
   change?: SourceChange | null;
+  /** (T2082) No `change`, and a forecast runs here: it can't tell if the river will rise or fall (the feed's `changeUnknown`). Absent otherwise. */
+  changeUnknown?: true;
   /** (T1956) The B.C. day `change` and each forecast's own change compare with: the day the feed wrote them, on a kept copy not today. */
   changeFrom?: string;
   /**
@@ -380,7 +382,7 @@ export interface Series {
    * A band shows what is NORMAL and has no shape in time — it cannot show that last summer
    * was dry too, which is the question a person actually asks standing on a low river.
    */
-  priorYears: readonly { year: number; values: readonly (number | null)[] }[];
+  priorYears: readonly { year: number; values: readonly (number | null)[]; /** (T2111) the days that are the feed's own, provisional */ fed?: readonly boolean[] }[];
   /**
    * A "year" series only: the envelope for EVERY day of the year (366), where `band` stops with `values`. The normal
    * range is the same each year, so a prior year's day is placed against it (a spot's lead-up into last December).

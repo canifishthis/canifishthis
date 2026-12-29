@@ -56,6 +56,10 @@ ENTRIES_DIR = CURATED.dfo_salmon.places
 _STRUCTURAL_UNBOUND = 0.25
 #: Fractional change in location count that counts as the table being rebuilt.
 _STRUCTURAL_COUNT = 0.20
+#: (T2083) Up to this many ADDED or REWORDED places hold no region, whatever share they are: Regions 4, 5A, 7 and 8 list
+#: one to three, so one such row was over both limits. Only while every place we have is still on the page (itself, or
+#: plainly reworded, `same_place`): a place that is gone may be a page cut short, and its closure would go with it.
+_STRUCTURAL_FEW = 2
 
 SEVERITY = {"ok": 0, "dormant": 0, "revived": 0, "drift": 1, "new": 2,
             "section_moved": 3, "structural": 4}
@@ -816,6 +820,19 @@ def sure(area: str, candidate: dict) -> bool:
     return candidate["text_similarity"] >= SURE_TEXT and not another_place(area, candidate["specific_area"])
 
 
+#: (T2083) words that name no place: all that may differ between two wordings of one place
+_PLAIN = frozenset("a the of at on in to from and as waters water located that portion part known british columbia bc "
+                   "upstream downstream".split())
+
+
+def same_place(water: str, a: str, b: str) -> bool:
+    """(T2083) Are two wordings plainly ONE place: every other word the same ("that portion of" added, the two ends told
+    the other way round), on the same side, nothing swapped? A name gone or added may be another stretch ("Cottonwood
+    Island Bridge" for "Foothills Boulevard Bridge" reads 0.9 alike), so any doubt is a no."""
+    x, y = (set(normalize(t).split()) for t in (a, b))
+    return not ((x ^ y) - _PLAIN - set(normalize(water).split())) and side_of(a) == side_of(b) and not another_place(a, b)
+
+
 def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     """Rank existing locations that might be `loc` reworded. Proposals only.
 
@@ -843,6 +860,31 @@ def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     return sorted(out, key=lambda x: (-x["score"], -x["text_similarity"], x["location_id"] not in active))[:limit]
 
 
+def close_matches(ef, report) -> Dict[str, object]:
+    """(T759, owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a `drift` row is read
+    as: its TOP candidate (`_candidates`, same water, score >= 0.5), when no row of today's page joins that place
+    exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`live.guessed`: an opening only where the
+    words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording in DFO review.
+    (T1677) Where the top one is taken, a later one is read only when its words are almost the same (`sure`); a
+    place on the OTHER SIDE of its landmark (`side_of`) is never one. Else the row stays unplaced (its rules
+    held) and is an `unmatched` issue (`near_place_taken`)."""
+    by_id = {l.location_id: l for l in ef.locations}
+    taken = {o.location_id for o in report.outcomes if o.status in ("ok", "revived", "section_moved") and o.location_id}
+    out: Dict[str, object] = {}
+    for o in report.outcomes:
+        if o.status != "drift" or not o.candidates:
+            continue
+        near = [c for c in o.candidates if {side_of(o.specific_area), side_of(c["specific_area"])} != {"up", "down"}]
+        for i, c in enumerate(near):
+            lid = c["location_id"]
+            if lid in taken or lid not in by_id or (i and not sure(o.specific_area, c)):
+                continue
+            taken.add(lid)
+            out[o.fingerprint] = by_id[lid]
+            break
+    return out
+
+
 def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Report:
     """Diff a fresh scrape against the curated file. Never mutates `ef`."""
     rep = Report(region=ef.region)
@@ -855,12 +897,6 @@ def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Repo
         if old_secs != new_secs:
             rep.structural.append(
                 f"section set changed: {old_secs} -> {new_secs}")
-        old_n = ef.structure.get("n_locations") or 0
-        new_n = structure.get("n_locations") or 0
-        if old_n and abs(new_n - old_n) / old_n > _STRUCTURAL_COUNT:
-            rep.structural.append(
-                f"location count moved {old_n} -> {new_n} "
-                f"({(new_n - old_n) / old_n:+.0%}, threshold ±{_STRUCTURAL_COUNT:.0%})")
 
     for loc in locations:
         hit = index.get(loc.fingerprint)
@@ -898,7 +934,19 @@ def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Repo
                 detail="absent from the page; binding kept"))
 
     unbound = sum(1 for o in rep.outcomes if o.status in ("drift", "new"))
-    if locations and unbound / len(locations) > _STRUCTURAL_UNBOUND:
+    near = close_matches(ef, rep)
+    close = {near[o.fingerprint].location_id for o in rep.outcomes if o.status == "drift" and o.fingerprint in near
+             and same_place(o.water, near[o.fingerprint].source_text.get("specific_area", ""), o.specific_area)}
+    # (T2083) every place we have is on the page, and the page has one we know: a few more rows are no rebuilt table
+    whole = len(locations) - unbound + len(close) > 0 and all(
+        o.location_id in close for o in rep.outcomes if o.status == "dormant")
+    old_n, new_n = ef.structure.get("n_locations") or 0, structure.get("n_locations") or 0
+    if old_n and abs(new_n - old_n) / old_n > _STRUCTURAL_COUNT and not (
+            whole and 0 < new_n - old_n <= _STRUCTURAL_FEW):
+        rep.structural.append(
+            f"location count moved {old_n} -> {new_n} "
+            f"({(new_n - old_n) / old_n:+.0%}, threshold ±{_STRUCTURAL_COUNT:.0%})")
+    if locations and unbound / len(locations) > _STRUCTURAL_UNBOUND and not (whole and unbound <= _STRUCTURAL_FEW):
         rep.structural.append(
             f"{unbound}/{len(locations)} locations unbound "
             f"({unbound / len(locations):.0%} > {_STRUCTURAL_UNBOUND:.0%}) — "

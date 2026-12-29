@@ -179,7 +179,7 @@ export function LegendRows({ rows }: { rows: readonly React.ReactNode[] }) {
 }
 
 /** (T940) a swatch with a thin outline round it (the satellite key), or as it is */
-function Outlined({ outline, children }: { outline?: string; children: ReactNode }) {
+export function Outlined({ outline, children }: { outline?: string; children: ReactNode }) {
   return outline ? <View testID="legend-outline" style={{ borderWidth: 1, borderColor: outline, padding: 1 }}>{children}</View> : <>{children}</>;
 }
 

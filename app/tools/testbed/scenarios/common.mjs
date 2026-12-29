@@ -16,11 +16,18 @@ export async function appUp(ctx, { launch = true, ms = 120_000 } = {}) {
     if (w.some((x) => /send you notifications/i.test(x))) ctx.flow('tap-text', { TEXT: 'Allow' });
     // (T1603) a new install asks before its first download, on Wi-Fi too: answered as a reader would
     else if (w.some((x) => /^Download the map and rules\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'Download now' });
+    // (T384, T1957) a new install asks for the location once the first-run notice is closed: allowed, as a reader would
+    else if (w.some((x) => /^Allow .* location\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'While using the app' });
     // a cleared app shows the first-run notice and the tour over the map: closed as a reader would
     else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it|Choose your units)$/.test(x))) ctx.flow('dismiss-first-run');
     // (T706) the notification inbox's sheet, which opens by itself once at a cold start for an unread in-season notice not
     // on the map (it replaced T360's "In-season changes" sheet): detected by its testID, closed as a reader would
     else if (w.includes('Done') && ctx.hasId('inseason-notice')) await closeInbox(ctx);
+    // (T2087) a walk that left the add page half-written with the app in the background: the app offers it at the next start. Thrown away, and said
+    else if (ctx.hasId('unfinished-spot')) {
+      ctx.finding('an unfinished spot of an earlier walk was offered (unfinished-spot): discarded');
+      for (let i = 0; i < 2; i++) { ctx.flow('tap-id', { ID: 'unfinished-spot-discard' }); await ctx.device.sleep(1500); }   // the second press is its question's
+    }
     else if (!ctx.device.pidOf()) ctx.device.launch();
     await ctx.device.sleep(3000);
   }
@@ -45,6 +52,12 @@ export async function closeInbox(ctx) {
   await ctx.until(() => !ctx.hasId('inseason-notice'), { ms: 10_000, what: 'the notification inbox sheet (inseason-notice) closing after Done' });
   return true;
 }
+
+/**
+ * A saved spot's page is up: its title, or its visits once scrolled down to them. Never the visits alone: from the first rated
+ * visit "The next few days" (T1476) stands over them, and they start below the screen, so the dump does not hold them.
+ */
+export const onSpotPage = (ctx) => ctx.hasId('spot-title') || ctx.hasId('spot-visits');
 
 /** The app put in the background (Home) and gone from the screen: its tab bar is no longer there. */
 export async function toBackground(ctx) {

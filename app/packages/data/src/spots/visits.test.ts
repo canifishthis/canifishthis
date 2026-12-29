@@ -8,6 +8,7 @@ import { leadUpDays, percentileInBand, setFailureSink, type Band } from "@app/co
 import { panelOfAnswer, savedGauges } from "./dayFlow";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { captureSpot } from "./capture";
+import { openMeteo } from "./weather";
 import { flowHoursOfOtherDay, refreshSpot, needsRefresh, refreshReason, spotWantsRefresh } from "./refresh";
 import { visitConditions } from "./likeVisit";
 import { spotFromSharedLink } from "./sharedSpot";
@@ -389,6 +390,14 @@ describe("(T1701) a visit whose day was changed holds nothing of the day it had"
       .toEqual([0, leadUpDays(NOW - 5 * DAY), "mine", 1]);
     // the line still down: the record is kept as it was
     expect(visit(await refreshSpot(r.spot, wx(0, false), SRC)).weather).toEqual(visit(r.spot).weather);
+  });
+
+  it("(T2086) moved to a day the weather service has no values for yet: the old day's weather goes, and the new day's is asked for again", async () => {
+    const DAY_NEW = NOW - 2 * DAY, time = [-1, 0, 1].map((k) => iso(Math.round(DAY_NEW / H) * H + k * H).slice(0, 16)), none = [null, null, null];
+    const empty = openMeteo((async () => ({ ok: true, json: async () => ({ hourly: { time, temperature_2m: none, rain: none, cloud_cover: none } }) })) as never);
+    const r = await rereadVisitRecord(await saved(), "s1", { source: SRC, weather: { ...wx(0), at: empty.at }, visitedAt: DAY_NEW, now: NOW });
+    expect([r.ok, visit(r.spot).weather, needsRefresh(r.spot)]).toEqual([true, null, true]);
+    expect(visit(await refreshSpot(r.spot, wx(0), SRC)).weather).toMatchObject({ tempC: 5, at: iso(DAY_NEW).slice(0, 16) });
   });
 
   it("never a visit whose reading was taken on its day, whatever its week says", async () => {

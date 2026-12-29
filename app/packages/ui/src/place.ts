@@ -185,7 +185,9 @@ export function placePartOf(reads: () => Promise<PlaceReads>): (item: ItemId, p:
   return async (item, p) => {
     const store = await reads();
     const ord = await store.itemOrd(item);
-    if (ord !== null && (await store.navRows(ord)).geo.length <= 1) return { part: null, missed: false };
+    // (T2100) one part as the Map lists them (T1651); an area of a split lake keeps its Map, where the others are
+    if (ord !== null && ((await store.navRows(ord)).geo.length <= 1
+        || ((await store.siblingOrds(ord)).length < 2 && (await store.entriesShown(item)) < 2))) return { part: null, missed: false };
     // (T1922) at the border, the part in B.C.
     const near = ord === null ? null : runAtPlace(await store.partLines(ord), p)?.partIx ?? null;
     const part = ord === null || near === null ? null : partInBc(await store.parts(ord), near);
@@ -268,7 +270,8 @@ export async function landWater(w: WaterAsk, store: PlaceReads, itemFor: ItemFor
     if (here && (!at || at.part === here.part)) return on(openGaugeHome(here));
     if (!at) {
       const lost = w.missedView ?? view;
-      return on(item === null ? null : openWater({ item, view: lost, whole: lost === "map" }), { missed: true });
+      // (T2096) a water this release does not have: its page says that, so nothing is said of a place on it
+      return on(item === null ? null : openWater({ item, view: lost, whole: lost === "map" }), { missed: item === null || (await store.itemOrd(item)) !== null });
     }
     // (T369 D5) a tapped frame's link reopens the tap: the section the place falls on, and the point it named
     if (at.item === null) return on(openWater({ item: null, tapSid: at.sid, at: w.tap?.at ?? null, view }), { arrive: null });

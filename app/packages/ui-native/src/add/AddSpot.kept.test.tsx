@@ -1,10 +1,10 @@
 /** (T2039) "Open Settings" under the camera writes the unfinished spot down; the page opens with it again, and lets it go when it is left for good. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { Linking, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CAMERA_REFUSED, environmentError, UNFINISHED_SPOT_WORDS } from "@app/core";
-import { readDrafts, type Locate, type SpotDraft } from "@app/ui";
+import { readDrafts, useSpotDraft, type Locate, type SpotDraft } from "@app/ui";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { UnfinishedSpot } from "../spot/UnfinishedSpot";
@@ -21,12 +21,17 @@ const DRAFT: SpotDraft = {
   water: { section: 1 as never, item: null, name: "Long Creek", lit: [1] as never }, title: "Crossing", about: "", parking: null, folder: null,
   notes: "Two coho", rating: 4, clarity: null, visitedAt: 1000, photos: [], moved: false, coords: "", handles: null,
 };
-const page = (resume: SpotDraft | null, store: { text: string }, locate: Locate | null = null) => render(
+/** Another app is in front, or this one again (react-native-web's AppState reads the page's visibility). */
+const app = (state: "hidden" | "visible") => act(() => {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+  document.dispatchEvent(new Event("visibilitychange"));
+});
+const page = (resume: SpotDraft | null, store: { text: string }, locate: Locate | null = null, at: SpotDraft["point"] = null) => render(
   <GestureHandlerRootView>
     <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }} spots={[]}
              photos={{ store: { add: async () => "", remove: async () => {}, uri: async () => null }, sources: ["camera"],
                        pick: async () => { throw environmentError(new Error(CAMERA_REFUSED)); } }}
-             locate={locate} resume={resume} draftStore={{ read: () => store.text, write: (t) => { store.text = t; } }}
+             locate={locate} at={at} resume={resume} draftStore={{ read: () => store.text, write: (t) => { store.text = t; } }}
              onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} onVisitSaved={() => {}} />
   </GestureHandlerRootView>);
 
@@ -87,6 +92,72 @@ describe("the add page and an unfinished spot", () => {
   });
 });
 
+describe("another app comes in front of a half-written spot (T2087)", () => {
+  /** What the shell opens its add page with when Android makes the app again: the route stands on the page. */
+  const again = (store: { text: string }) => {
+    const h = renderHook(() => useSpotDraft({ read: () => store.text, write: (t) => { store.text = t; } }, {}, undefined, [], false, true));
+    return [h.result.current.resume, h.result.current.offered];
+  };
+  afterEach(() => app("visible"));
+  it("it is written down as it is, with no button pressed; the page that Android takes away opens with it again", async () => {
+    const store = { text: "" }, visit = { ...DRAFT, visitOf: "s1", point: null, water: null, title: "" };
+    const r = page(visit, store);
+    await settle();
+    app("hidden");
+    r.unmount();
+    expect(readDrafts(store.text)).toEqual([visit]);
+    expect(again(store)).toEqual([visit, null]);
+  });
+  it("a pin and its water alone are kept too while the app is away; back in front, a page left with nothing typed leaves nothing", async () => {
+    const store = { text: "" }, at = { lat: 49.1, lon: -121.9 };
+    const r = page(null, store, null, at);
+    await settle();
+    app("hidden");
+    r.unmount();
+    expect((readDrafts(store.text) as SpotDraft[]).map((d) => d.point)).toEqual([at]);
+    app("visible");
+    const q = page((readDrafts(store.text) as SpotDraft[])[0]!, store);
+    await settle();
+    app("hidden"); app("visible");
+    q.unmount();
+    expect(store.text).toBe("");
+  });
+  it("a draft left behind never fills the next add page: that one opens empty when Android makes it again", async () => {
+    const store = { text: "" };
+    const r = page(null, store, null, { lat: 49.1, lon: -121.9 });
+    await settle();
+    app("hidden");
+    r.unmount();                                  // a tapped alert led away before the app said it is in front
+    app("visible");
+    const q = page(null, store);                  // later: another add page, nothing typed
+    await settle();
+    app("hidden");
+    q.unmount();
+    expect(again(store)).toEqual([null, null]);
+  });
+  it("a pin alone opens on the page made again, and is not offered at the next start; one with a word typed is", async () => {
+    const store = { text: "" }, at = { lat: 49.1, lon: -121.9 };
+    const start = () => renderHook(() => useSpotDraft({ read: () => store.text, write: (t) => { store.text = t; } }, {}, undefined, [], false, false)).result.current.offered;
+    page(null, store, null, at);
+    await settle();
+    app("hidden");
+    expect((again(store)[0] as SpotDraft).point).toEqual(at);
+    expect([start(), store.text]).toEqual([null, ""]);
+    cleanup(); app("visible"); store.text = "";
+    page(DRAFT, store);
+    await settle();
+    app("hidden");
+    expect(start()?.id).toBe("spot_a");
+  });
+  it("an empty page writes nothing down", async () => {
+    const store = { text: "" };
+    page(null, store);
+    await settle();
+    app("hidden");
+    expect(store.text).toBe("");
+  });
+});
+
 describe("the offer", () => {
   const offer = (over: Partial<SpotDraft> = {}) => {
     const calls: string[] = [];
@@ -110,5 +181,18 @@ describe("the offer", () => {
     expect([UNFINISHED_SPOT_WORDS.visit, screen.getByTestId("unfinished-spot").textContent])
       .toEqual(["You did not finish a visit", "The app kept what you wrote.Keep addingDiscard"]);
     expect(screen.getByText("You did not finish a visit")).toBeTruthy();
+    // (T2097) and asked about as one
+    fireEvent.click(screen.getByTestId("unfinished-spot-discard"));
+    expect([screen.getByText("Discard this visit?") !== null, screen.getByTestId("unfinished-spot").textContent])
+      .toEqual([true, "The day, stars, notes and photos you added will be deleted. The spot stays.Keep addingDiscard"]);
+  });
+  it("(T2097) is asked about as what would be deleted: a visit left on step 1 is a visit, one over a half-written new spot is that spot", () => {
+    offer({ step: 1, point: null, water: null, title: "" });
+    expect(screen.getByText("You did not finish a visit")).toBeTruthy();
+    cleanup();
+    offer({ visitOf: "s1", about: "park at the pull-out" });
+    fireEvent.click(screen.getByTestId("unfinished-spot-discard"));
+    expect([screen.getByText("Discard this spot?") !== null, screen.getByTestId("unfinished-spot").textContent])
+      .toEqual([true, "The name, notes and photographs you added to it will be thrown away.Keep addingDiscard"]);
   });
 });

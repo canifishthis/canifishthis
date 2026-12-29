@@ -1,7 +1,7 @@
 /**
  * (T1418, owner 2026-12-06 "Fix both") SEARCH AT A LARGE TEXT SIZE, a picked water: its row scrolls to the list's top, so
  * its open action ("Open <water>") is in view and can be tapped; and the name breaks between words only (its longest
- * word sets how far it grows, `wholeWordScale`). At the default size nothing scrolls.
+ * word sets how far it grows, `wholeWordScale`). (T2100) The scroll is at every size now.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -33,16 +33,33 @@ function scrolledAt(scale: number) {
   return calls;
 }
 
-describe("(T1418) a picked water at a large text size", () => {
+describe("(T1418) a picked water, (T2100) at every text size", () => {
   it("the picked row is the one holding the open action", () => {
     const rows = sheetRows({ selected: null, town: null } as never, SESSION);
     expect([rows.map((r) => r.key), pickedRow(rows, PICK), pickedRow(rows, { selected: null, town: null } as never)])
-      .toEqual([["wh", "w:gnis:1", "w:gnis:2", "w:gnis:3", "w:gnis:4", "w:gnis:5"], 4, -1]);
+      .toEqual([["wh:5 named waters", "w:gnis:1", "w:gnis:2", "w:gnis:3", "w:gnis:4", "w:gnis:5"], 4, -1]);
   });
 
-  it("past 1.3x the list scrolls the picked row to its top; at 1 and 1.3 it does not move", () => {
+  it("the list scrolls the picked row to its top", () => {
     expect([scrolledAt(1), scrolledAt(1.3), scrolledAt(2)])
-      .toEqual([[], [], [{ index: 4, viewPosition: 0, animated: false }]]);
+      .toEqual([1, 1.3, 2].map(() => [{ index: 4, viewPosition: 0, animated: false }]));
+  });
+
+  it("(T2100) a list that keeps its height is not moved under the reader", () => {
+    const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    render(<SearchSheet open top={0} palette={LIGHT} session={{ ...(SESSION as object), size: "full" } as never} pick={PICK} onAct={() => {}}
+                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
+    expect(to).not.toHaveBeenCalled();
+  });
+
+  it("(T2105) beside the map in a wide window the picked row stays under the mouse", () => {
+    const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {}), was = document.documentElement.clientWidth;
+    const wide = (w: number) => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w }); window.dispatchEvent(new Event("resize")); };
+    wide(1280);
+    render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={PICK} onAct={() => {}}
+                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
+    wide(was);
+    expect(to).not.toHaveBeenCalled();
   });
 
   it("the scroll follows the picked ROW: another water at once, the same pick re-rendered never again", () => {

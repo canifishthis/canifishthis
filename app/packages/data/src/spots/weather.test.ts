@@ -4,10 +4,11 @@
  * The failure this guards: fetching today's weather for a spot pinned last October. It
  * would look completely plausible on the record and be entirely wrong.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localDate } from "@app/core";
 import { openMeteo, windowHours } from "./weather";
-import { needsRefresh, refreshSpot } from "./refresh";
+import { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh, windowFillable } from "./refresh";
+import { spotOf, visitSpot } from "./visits";
 import type { VisitSpot as Spot } from "./model";
 
 const spot = (over: Partial<Spot> = {}): Spot => ({
@@ -411,5 +412,111 @@ describe("(T371, owner 2026-11-04) a spot's exact point never leaves the device 
     expect(urls.length).toBeGreaterThanOrEqual(3);
     for (const u of urls) expect(u).toContain("latitude=49.12&longitude=-121.99");
     expect(urls.some((u) => /49\.1234|121\.9876/.test(u))).toBe(false);
+  });
+});
+
+/** The bug hunt's F1: the archive answers an hour it has not reached with the hour present and every value null. */
+describe("(T2086) an answer with no values is not weather", () => {
+  const VISIT = Date.parse("2026-12-26T18:00:00Z"), DAY = 86_400_000, HOUR = 3_600_000;
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  type Has = number | null | ((hour: number) => number | null);
+  const hourly = (has: Has) => {
+    const hours = Array.from({ length: 24 }, (_, i) => i), v = hours.map((h) => (typeof has === "function" ? has(h) : has));
+    return { time: hours.map((h) => `2026-12-26T${String(h).padStart(2, "0")}:00`), temperature_2m: v, relative_humidity_2m: v, rain: v,
+             weather_code: v, wind_speed_10m: v, wind_direction_10m: v, pressure_msl: v, cloud_cover: v };
+  };
+  /** The two endpoints, `days` after the visit: what each holds, or "down". Only the visit's own hour is asked about (no `days`). */
+  const service = (days: number, has: { archive: Has | "down"; forecast: Has | "down" }) => {
+    vi.setSystemTime(VISIT + days * DAY);
+    const asked: string[] = [];
+    const src = openMeteo((async (u: string) => {
+      const which = u.includes("archive-api") ? "archive" : "forecast";
+      asked.push(which);
+      const h = has[which];
+      return h === "down" ? { ok: false } : { ok: true, json: async () => ({ hourly: hourly(h) }) };
+    }) as never);
+    return { asked, src: { at: src.at } };
+  };
+  const at = (s: ReturnType<typeof service>) => s.src.at(49.1, -121.9, new Date(VISIT));
+  const NONE = { at: "2026-12-26T18:00", tempC: null, cloudPct: null, pressureHpa: null, humidityPct: null, rainMm: null, windKph: null };
+  /** What 1.0.0 stored for such an answer, word for word. */
+  const EMPTY = { tempC: null, windKph: null, windDir: null, rain3h: null, pressureHpa: null, code: null, at: "2026-12-26T18:00",
+                  window: { before: NONE, at: NONE, after: NONE }, backfilled: true };
+  const week = { weather: [], station: null, gauge: null };
+  const visit = (over: Partial<Spot> = {}) => spot({ visitedAt: VISIT, createdAt: VISIT + 2 * DAY, leadUp: week, ...over });
+
+  it("a visit of two days ago is asked of the forecast service, once", async () => {
+    const s = service(2, { archive: null, forecast: 7 });
+    expect([(await at(s))?.tempC, s.asked]).toEqual([7, ["forecast"]]);
+  });
+
+  it("an older visit the archive has not reached takes the forecast service's hour; one it has is asked once", async () => {
+    const late = service(6, { archive: null, forecast: 7 }), there = service(6, { archive: 5, forecast: 7 });
+    expect([(await at(late))?.tempC, late.asked]).toEqual([7, ["archive", "forecast"]]);
+    expect([(await at(there))?.tempC, there.asked]).toEqual([5, ["archive"]]);
+  });
+
+  it("the archive ends at the visit's hour: its own values stay, only the hour after comes from the forecast service", async () => {
+    const got = await at(service(6, { archive: (h) => (h <= 18 ? 5 : null), forecast: 7 }));
+    expect([got!.tempC, got!.window!.before!.tempC, got!.window!.at!.tempC, got!.window!.after!.tempC]).toEqual([5, 5, 5, 7]);
+  });
+
+  it("neither has it: not recorded, still asked for, and filled when it comes", async () => {
+    const v = visit();
+    const a = await refreshSpot(v, service(2, { archive: null, forecast: null }).src);
+    expect([a, a.weather, needsRefresh(a)]).toEqual([v, null, true]);
+    const b = await refreshSpot(a, service(10, { archive: 6, forecast: null }).src);
+    expect([b.weather?.tempC, needsRefresh(b), spotWantsRefresh(b)]).toEqual([6, false, false]);
+  });
+
+  it("a visit 1.0.0 saved with an empty answer is asked for again, on its spot too, and then is not", async () => {
+    const saved = spotOf(JSON.parse(JSON.stringify(visit({ weather: EMPTY }))) as Spot);
+    const s = service(10, { archive: 6, forecast: 7 });
+    expect([needsRefresh(saved), refreshReason(saved)]).toEqual([true, refreshReason(visit())]);
+    const got = await refreshSpot(saved, s.src);
+    expect([visitSpot(got, null).weather?.tempC, needsRefresh(got), spotWantsRefresh(got), s.asked]).toEqual([6, false, false, ["archive"]]);
+  });
+
+  it("a failed ask leaves the empty record and settles nothing, however old the visit is", async () => {
+    const v = visit({ weather: EMPTY });
+    const s = service(200, { archive: "down", forecast: "down" });
+    expect([await refreshSpot(v, s.src), needsRefresh(v), s.asked]).toEqual([v, true, ["archive"]]);
+  });
+
+  it("the asking ends: long after the archive should have the day, its empty answer is settled and never asked again", async () => {
+    const s = service(100, { archive: null, forecast: 7 });
+    const got = await refreshSpot(visit({ weather: EMPTY }), s.src);
+    expect([got.weather?.none, got.weather?.tempC, needsRefresh(got), spotWantsRefresh(got), s.asked])
+      .toEqual([true, null, false, false, ["archive"]]);
+    expect([await refreshSpot(got, s.src), s.asked.length]).toEqual([got, 1]);
+  });
+
+  it("a value that is there is never overwritten: only the empty hour of a partly filled visit is filled", async () => {
+    const has = { ...NONE, tempC: 3, cloudPct: 0 };
+    const v = visit({ weather: { ...EMPTY, tempC: 3, window: { before: has, at: has, after: NONE } } });
+    const s = service(10, { archive: 6, forecast: 7 });
+    expect([needsRefresh(v), spotWantsRefresh(v), windowFillable(v, VISIT + 93 * DAY)]).toEqual([false, true, false]);
+    const got = await refreshSpot(v, s.src);
+    expect([got.weather!.tempC, got.weather!.window!.before, got.weather!.window!.at, got.weather!.window!.after!.tempC, spotWantsRefresh(got)])
+      .toEqual([3, has, has, 6, false]);
+    // and the other way round: the visit's own hour empty, the hour before kept
+    const w = await refreshSpot(visit({ weather: { ...EMPTY, window: { before: has, at: NONE, after: NONE } } }), s.src);
+    expect([w.weather!.tempC, w.weather!.window!.before, w.weather!.window!.after!.tempC]).toEqual([6, has, 6]);
+  });
+
+  it("one refresh asks once for one visit, also when the answer is empty", async () => {
+    const s = service(3, { archive: null, forecast: null });
+    await refreshSpot(visit({ weather: EMPTY }), s.src);
+    expect(s.asked).toEqual(["forecast"]);
+  });
+
+  it("the hour after a visit saved at the water stays open on an empty answer", async () => {
+    const has = { ...NONE, tempC: 3 };
+    const v = visit({ createdAt: VISIT, weather: { ...EMPTY, tempC: 3, window: { before: has, at: has, after: null } } });
+    const s = service(0, { archive: null, forecast: null });
+    vi.setSystemTime(VISIT + 2 * HOUR);
+    expect(await refreshSpot(v, s.src)).toBe(v);
+    expect([windowFillable(v), s.asked]).toEqual([true, ["forecast"]]);
   });
 });

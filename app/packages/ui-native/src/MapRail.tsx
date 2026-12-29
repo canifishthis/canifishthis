@@ -66,7 +66,9 @@ export function railBoxes(top: number, n: number): { cards: { top: number; botto
 /** (T2000, owner 2026-12-25: "when finding location the bullseye on map should have loading icon") px: the fish's circle in the button, and the bullseye inside it */
 const FINDING = { fish: 42, icon: 14 } as const;
 
-export function MapRail({ palette, onLayers, top = 0, me, below }: {
+export function MapRail({ palette, onLayers, top = 0, me, below, onBox }: {
+  /** (T2120) told where the buttons stand over the map: a mark's label keeps clear of them */
+  onBox?: (b: { left: number; top: number; right: number; bottom: number }) => void;
   /** (T1564) a node that stands last in the column, under the cards: the column's own gap, whatever stands above it */
   below?: ReactNode;
   palette: Palette;
@@ -117,7 +119,11 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
   if (buttons.length === 0 && !zoomOn) return null;
   return (
     <View ref={column} testID="map-rail-column" pointerEvents="box-none"
-          onLayout={(e) => tellTop?.("rail", Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}
+          onLayout={(e) => {
+            const { x, y, width, height } = e.nativeEvent.layout;
+            tellTop?.("rail", Math.ceil(y + height));
+            onBox?.({ left: Math.floor(x), top: Math.floor(y), right: Math.ceil(x + width), bottom: Math.ceil(y + height) });
+          }}
           style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: beside ? TOP_BAR.top : top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
                    alignItems: "flex-end", gap: MAP_GEOMETRY.cornerGap }}>
     {zoomOn && (
@@ -164,14 +170,16 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
       </Pressable>
     )}
     {me?.notice && (
-      // why it is not shown, and how to turn it on; a tap on the line puts it away, the button retries
-      <Pressable testID="my-location-notice" onPress={me.dismiss} accessibilityRole="alert"
-                 style={{ maxWidth: 220, padding: 8, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
-                          borderRadius: palette.r.box, ...palette.lift }}>
-        <Text style={{ ...TYPE.small, color: palette.ink }}>{refusalSaid(me.notice)}</Text>
-      </Pressable>
+      // why it is not shown, and how to turn it on; a tap on the words puts it away, the button retries. (T2109) "Open Settings" is in the
+      // same box, beside the words and not in them: a control inside an alert is one a screen reader cannot reach
+      <View testID="my-location-box" style={{ maxWidth: 220, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
+                                              borderRadius: palette.r.box, ...palette.lift }}>
+        <Pressable testID="my-location-notice" onPress={me.dismiss} accessibilityRole="alert" style={{ padding: 8 }}>
+          <Text style={{ ...TYPE.small, color: palette.ink }}>{refusalSaid(me.notice)}</Text>
+        </Pressable>
+        <View style={{ paddingHorizontal: 8 }}><OpenSettings palette={palette} line={me.notice} inset={0} /></View>
+      </View>
     )}
-    <OpenSettings palette={palette} line={me?.notice} inset={0} />
     </View>
   );
 }

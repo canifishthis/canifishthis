@@ -78,16 +78,21 @@ describe("the phone: the installed set", () => {
   const status = { id: "release" as const, checkedAt: null, updatedAt: null, error: null, failedAt: null, offline: false,
                    failures: 0, target: "r-2", targetDate: null, refused: null };
 
-  it("every region on the phone, no actions; storage is the whole set; the Wi-Fi switch is the mobile-data setting inverted", async () => {
-    const set: boolean[] = [];
-    render(<Harness loader={await webLoader()} open platform="phone" updates={snap(null)}
-                    allowMetered={(on) => set.push(on)} />);
+  it("every region on the phone, no actions; storage is the whole set", async () => {
+    render(<Harness loader={await webLoader()} open platform="phone" updates={snap(null)} />);
     expect([text("offline-total"), text("offline-state-regs"), text("offline-state-2"), screen.queryAllByRole("button")])
       .toEqual(["Storage used459.9 MB", "Always available offline", "Part of the province map · on this phone", []]);
-    const sw = screen.getByTestId("offline-wifi");
-    expect([sw.getAttribute("role"), sw.getAttribute("aria-checked")]).toEqual(["switch", "true"]);
-    fireEvent.click(sw);
-    expect(set).toEqual([true]);
+  });
+
+  it("(T2120) mobile data: the three choices Settings has, \"Ask\" shown as Ask, and a tap sets the one it names", async () => {
+    const set: string[] = [];
+    render(<Harness loader={await webLoader()} open platform="phone" updates={snap(null)} allowMetered={(on) => set.push(`metered ${on}`)}
+                    setMobileData={(s) => set.push(s)} />);
+    expect(text("data-updates-metered")).toBe("Download over mobile dataAlwaysAskWi-Fi only");
+    expect(screen.getAllByRole("radio").map((r) => `${r.textContent} ${r.getAttribute("aria-checked")}`)).toEqual(["Always false", "Ask true", "Wi-Fi only false"]);
+    fireEvent.click(screen.getByTestId("data-mobile-ask"));
+    fireEvent.click(screen.getByTestId("data-mobile-wifi"));
+    expect([set, screen.queryAllByRole("switch")]).toEqual([["ask", "wifi"], []]);
     expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
   });
 
@@ -143,7 +148,7 @@ describe("(T1582, owner 2026-12-14 \"D: every part named\") the phone's whole fi
   const STORAGE: PhoneStorage = { total: 610 * MB, regs: 50.2 * MB, tiles: 144.5 * MB, basemap: 118.5 * MB, pictures: 17.4 * MB,
                                   book: 11.7 * MB, runTiming: 5.8 * MB, gauges: 3.6 * MB, mapCache: 40 * MB, satellite: 205 * MB, charts: 0 };
   const page = (storage: PhoneStorage | "failed" | null) => render(
-    <OfflinePage palette={LIGHT} c={{ resume() {}, setWifiOnly() {}, imagery() {}, charts() {},
+    <OfflinePage palette={LIGHT} c={{ resume() {}, mobileData: null, imagery() {}, charts() {},
       vm: offlineVM({ platform: "phone", regions: ["2"], regs: { bytes: 50.2 * MB, held: null },
                       map: { tiles: 144.5 * MB, basemap: 118.5 * MB }, book: 11.7 * MB, storage,
                       imagery: [{ id: "a", name: "Mamquam River", bytes: 188.8 * MB, state: "kept" }] }) }} />);

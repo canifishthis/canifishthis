@@ -24,13 +24,13 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StatusSource,
-         feedMoved, useAppUpdate } from "@app/ui";
+         feedMoved, useAppUpdate, createAddressHold, createLastPlace } from "@app/ui";
 import { keepTheme, readTheme } from "./themeChoice";
 import { useLinks } from "./useLinks";
 import { useFirstDownload } from "./useFirstDownload";
@@ -86,13 +86,14 @@ const START_CAMERA = startCamera(START);
  * where it was. (Declaring `fontScale` handled instead left text laid out at the old size: Fabric's text measurements
  * do not hear the change.) A cold start begins empty, from the start link.
  */
-const place: { route: Route | null; address: AddressState | null; cameras: NonNullable<ShellProps["cameraHold"]> } =
-  { route: null, address: null, cameras: START_CAMERA ? { browse: { current: START_CAMERA } } : {} };
+const address = createAddressHold();   // (T2092) read as of today: a day picked ahead may have come since
+const place: { route: Route | null; readonly address: AddressState | null; cameras: NonNullable<ShellProps["cameraHold"]> } =
+  { route: null, get address() { return address.read(); }, cameras: START_CAMERA ? { browse: { current: START_CAMERA } } : {} };
 if (START_CAMERA) routeCamera(START_CAMERA);
 // (T221) and on the web the address bar follows it, so a refresh opens where the reader was
 const holdPlace = (r: Route) => { place.route = r; routeUrl(r); };
 // (T369 D10/D12) the day and the Conditions horizon: the address keeps them, and so does a recreated activity
-const holdAddress = (a: AddressState) => { place.address = a; routeAddress(a); };
+const holdAddress = (a: AddressState) => { address.hold(a); routeAddress(a); };
 if (START?.who) setAnglerProfile(START.who);
 
 /**
@@ -127,6 +128,10 @@ const crashSetting = createCrashSetting(openCrashSettingStore());
 const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 /** (T1458) the "Units" choice: Metric by default, kept on the device (T1397's stored "feet" reads as Imperial) */
 const units = createUnitsSetting(openUnitsStore());
+/** (T2120) where the map was left, on this device only: a fresh start opens there (a link's spot, the reader's location and a held camera first) */
+const lastPlace = createLastPlace(openLastPlaceStore());
+const LAST_CAMERA = lastPlace.read();
+const holdCamera = (c: Parameters<typeof routeCamera>[0]) => { lastPlace.keep(c); routeCamera(c); };
 /** (T1695) the Settings "Colours" choice, kept on the device */
 const themeStore = openThemeStore();
 const crashContext = { release: "none" };
@@ -471,7 +476,7 @@ export default function App() {
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
                onDayOutside={links.sayDayOutside}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
-               cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
+               cameraHold={place.cameras} onCamera={holdCamera} lastCamera={LAST_CAMERA} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}
                appUpdater={shellUpdater} appUpdateStore={appUpdateStore} onAppUpdateStarted={appUpdateStarted}
                weather={weather}

@@ -93,6 +93,7 @@
         ]
        }
       ],
+      "own": true,
       "pdf": 24,
       "printed": 22
      }
@@ -318,6 +319,7 @@
         ]
        }
       ],
+      "own": true,
       "pdf": 24,
       "printed": 22
      }
@@ -434,6 +436,7 @@
        ]
       }
      ],
+     "own": true,
      "pdf": 24,
      "printed": 22
     }
@@ -2506,6 +2509,7 @@
         ]
        }
       ],
+      "own": true,
       "pdf": 24,
       "printed": 22
      }

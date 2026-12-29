@@ -56,8 +56,11 @@ export const FRESHNESS_WORDS = {
  * states none): never lapsed — the app does not say so on a guess.
  */
 export function regsLapsed(validUntil: string | null | undefined, now: number): boolean {
-  return isoDayWords(validUntil) !== null && localDate(now) > validUntil!;
+  return regsLapsedOn(validUntil, localDate(now));
 }
+/** (T2088) The same rule asked of a B.C. day ("YYYY-MM-DD"): a coming day the edition does not reach. */
+export const regsLapsedOn = (validUntil: string | null | undefined, day: string): boolean =>
+  isoDayWords(validUntil) !== null && day > validUntil!;
 
 /** The sentence a lapsed edition's Regulations page leads with; null while in force or with no stamp. */
 export const REGS_LAPSED_NOTE = (day: string) =>
@@ -99,7 +102,7 @@ function ageMs(k: AgeKey, s: SourcesInput): number | null {
     return Number.isFinite(t) ? s.now - t : null;
   }
   if (k === "dfo") {
-    // (T526) when DFO was last CHECKED (the feed's `at`), never the release's date nor when the content changed
+    // (T526) when DFO was last READ (core `feedReadAt`, T2083), never the release's date nor when the content changed
     const t = typeof s.dfoCheckedAt === "string" ? Date.parse(s.dfoCheckedAt) : NaN;
     return Number.isFinite(t) ? s.now - t : null;
   }
@@ -129,7 +132,7 @@ function byRelease(k: SourceDateKey, s: SourcesInput): FreshnessVM {
 
 /**
  * ONE SOURCE'S FRESHNESS, by its rule in THE ONE TABLE (`STALE_AFTER`, staleness.ts):
- *   age       the feed (its index's own `fetchedAt`), the forecasts (the index's newest run, `forecastIssuedAt`; none
+ *   age       the feed (its index's own `fetchedAt`), the forecasts (the oldest model in use, `forecastIssuedAt`, T2106; none
  *             running: the feed's own freshness), dfo (when the feeds worker last checked DFO, T526), the in-season
  *             changes (the feed's `fetchedAt`, T548) and hydat's fallback (the release's date)
  *   dated     (T700) fwa / basemap: their date, never stale by age (no signal says a newer edition exists)
@@ -149,7 +152,7 @@ export function sourceFreshness(k: SourceDateKey, s: SourcesInput): FreshnessVM 
     case "weekdays": {
       // (T68) the feed says it holds no forecast run (out of season): known, and as fresh as the check that said so
       if (s.forecastIssuedAt === null) return sourceFreshness("feed", s);
-      // (T347) the newest run, by the Centre's working-day schedule
+      // (T347) the oldest model in use (T2106), by the Centre's working-day schedule
       const t = typeof s.forecastIssuedAt === "string" ? Date.parse(s.forecastIssuedAt) : NaN;
       return badge(byWeekdays(Number.isFinite(t) ? t : null, s.now));
     }
@@ -174,8 +177,8 @@ export function sourceFreshness(k: SourceDateKey, s: SourcesInput): FreshnessVM 
 }
 
 /**
- * (T68) THE FORECASTS' "WHEN", one rule for the Data block and the Details page (each in its own words): the newest
- * run's age; none running; the feed reached but silent on forecasts (an index from before the field); not reached.
+ * (T68) THE FORECASTS' "WHEN", one rule for the Data block and the Details page (each in its own words): the oldest
+ * model in use's age (T2106); none running; the feed reached but silent on forecasts (an index from before the field); not reached.
  */
 export function forecastWhen(s: SourcesInput, w: { issued: (ago: string) => string; none: string; notSaid: string;
                                                    notChecked: string }): string {

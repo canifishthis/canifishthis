@@ -295,6 +295,35 @@ const legacyPath = (release: string, url: string): string => `${dirOf(release)}/
 export const PREVIOUS = "release/previous";
 /** A set that would not open and was rolled back: not installed again until the manifest names another. */
 export const REFUSED = "release/refused";
+/**
+ * (T2091) The manifest whose files were last handed to the system's downloader: they finish with the app closed, and a start
+ * with no signal then knows what they are (`bootRelease`).
+ */
+const COMING = "release/coming";
+export const keepComing = (fs: ReleaseFs, m: Manifest): Promise<void> => place(fs, COMING, new TextEncoder().encode(JSON.stringify(m)));
+export const readComing = async (fs: ReleaseFs): Promise<Manifest | null> =>
+  await fs.exists(COMING) ? parseManifestText(utf8(await fs.read(COMING))) : null;
+export const dropComing = (fs: ReleaseFs): Promise<void> => fs.remove(COMING);
+
+/**
+ * (T2091) Is every file installing `m` beside `held` needs on this phone: in place, whole beside its place, or a finished
+ * download of the system's? By size only; the install holds each to its sha256.
+ */
+export async function allHere(m: Manifest, held: Held | null, base: string, look: LookBytes): Promise<boolean> {
+  const big = bigFiles(m, held);
+  // map assets that moved and come in no pack: some 780 files nothing downloads with the app closed
+  if (m.tiles.assets && !big.some((b) => b.file === "assets") && (!held || diff(held, m).assets)) return false;
+  const here = async (f: { url: string; path: string; e: { bytes: number } }, whole = false) => {
+    const [l] = await look([{ url: `${base}${f.url}`, path: f.path, bytes: f.e.bytes }]);
+    if (!l) throw new Error(`[download] a look answered nothing for ${f.url}`);
+    const done = l.job?.status === "done" && l.job.present !== false;
+    // a data file's download may be its gzip body: its size says nothing
+    return l.file === f.e.bytes || (whole ? done : l.part === f.e.bytes || (done && l.job!.bytes === f.e.bytes));
+  };
+  for (const f of dataFiles(m, held)) if (!await here(f, true)) return false;
+  for (const b of big) if (!await here(b) && !(b.patch && await here(b.patch))) return false;
+  return true;
+}
 
 /**
  * (T1590) WHAT A DELETE MAY TOUCH. Every path a prune or the sweep removes is built from a record or a manifest, so each is

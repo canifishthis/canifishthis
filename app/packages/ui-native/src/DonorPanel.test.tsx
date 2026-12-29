@@ -164,7 +164,7 @@ describe("the donor panel", () => {
   });
 
   const REASONS: NoEstimate[] = ["no-station", "no-signal", "no-record", "regulated", "too-uncertain", "poor-match",
-                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only", "forecast-elsewhere", "flood-late", "forecast-old"];
+                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only", "forecast-elsewhere", "flood-late", "forecast-old", "change-unknown"];
   it.each(REASONS)("explains a refusal (%s) instead of showing a blank", (why) => {
     draw({ value: { answer: { ok: false, why }, rows: [], areaKm2: null, routesReady: true } });
     expect(screen.getByText("NO ESTIMATE")).toBeTruthy();
@@ -293,6 +293,14 @@ describe("the donor panel", () => {
     expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · less water than on 9 of 10 days · upstream · 2.4 times different in size · on this water");
     expect(screen.getByTestId("donor-share-08MH001").textContent).toBe("60% of the estimate comes from this gauge");
     expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("60% of the estimate comes from this gauge");   // both rows weigh 0.6 here
+  });
+
+  it("(T2110) under Sources and notes each gauge is said by its name, the code only where it has none", () => {
+    const at = (station: string, name: string | null) => row(station, { route: { station: station as never, name, lat: 49, lon: -122, role: "up", path: ["a"] as never } });
+    draw({ value: { ...answer(), rows: [at("08KA004", "Fraser River at Hansard"), at("08MH024", null)] } });
+    openFold();
+    expect(["08KA004", "08MH024"].map((s) => screen.getByTestId(`donor-because-${s}`).firstElementChild!.textContent))
+      .toEqual(["Fraser River at Hansard", "08MH024"]);
   });
 
   // MUTATION: the name back in the share's row, or held to one line -> three gauges of one river all read "Chilliwack R…"

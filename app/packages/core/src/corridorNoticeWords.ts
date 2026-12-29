@@ -34,7 +34,7 @@ export const CORRIDOR_NOTICE_WORDS = {
   timeoutText: "Open the app and it will go on.",
   /**
    * (T1549, owner 2026-12-16 "Yes, in 1.0.1"; look picked 2026-12-17, "A: plain (Rec.)") THE NOTICE WHILE A DOWNLOAD WAITS FOR
-   * WI-FI ("Download large updates on Wi-Fi only" is on, the phone on mobile data). The shade shows it after the bar goes; it stays
+   * WI-FI ("Download over mobile data" is Wi-Fi only or Ask, the phone on mobile data). The shade shows it after the bar goes; it stays
    * until the download goes on or ends. The download does NOT go on by itself with the app closed (the Maps SDK runs only inside
    * the app), so the words say the reader opens the app on Wi-Fi.
    */
