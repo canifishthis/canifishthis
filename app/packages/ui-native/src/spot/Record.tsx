@@ -78,6 +78,8 @@ export function WaterRecord({ spot: visit, palette, names }: {
               </Text>
             )}
           </View>
+          {/* (T2118) a visit at a spot from a share link holds no estimate, and its warning all the same */}
+          {spot.smallWater ? <Text selectable testID="spot-small-water" style={{ ...TYPE.small, color: palette.ink }}>{spot.smallWater}</Text> : null}
           <Meta palette={palette} at={r.at} backfilled={r.backfilled} station={r.station} names={names} />
         </>
       ) : (

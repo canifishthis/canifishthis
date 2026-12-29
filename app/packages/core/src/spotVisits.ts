@@ -34,6 +34,8 @@ export const isRating = (v: unknown): v is number =>
  */
 export const CLARITY = { max: 5, words: ["Blown out", "Dirty", "Stained", "Fair", "Gin clear"] } as const;
 
+/** "water 4 of 5 (Fair)": a clarity on a visit's line */
+export const clarityText = (n: number): string => `water ${n} of ${CLARITY.max} (${CLARITY.words[n - 1]})`;
 /** A stored clarity that is one: a whole number in 1 … CLARITY.max. Anything else reads as not said. */
 export const isClarity = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= CLARITY.max;

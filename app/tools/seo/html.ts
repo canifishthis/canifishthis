@@ -240,6 +240,7 @@ export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessO
   if (open !== undefined && m.parts.some((p) => adultsOf(p)) && open !== adults?.open.join(", ")) return `says Open ${open} of a water closed to most adults: ${description}`;
   if (adults && !says.startsWith(`: ${adults.says}`)) return `does not say ${adults.says} first: ${description}`;
   if (open !== undefined && m.parts.some((p) => p.someClosed) && !says.includes(SEARCH_RESULT_WORDS.someClosed)) return `does not say ${SEARCH_RESULT_WORDS.someClosed} ${description}`;
+  if (open !== undefined && m.parts.some((p) => p.hoursClosed) && !says.includes(SEARCH_RESULT_WORDS.hoursClosed)) return `does not say ${SEARCH_RESULT_WORDS.hoursClosed} ${description}`;
   if (somePartsBarred(m, access) && !says.includes(SEARCH_RESULT_WORDS.someBarred)) return `does not say ${SEARCH_RESULT_WORDS.someBarred} ${description}`;
   return null;
 }
@@ -298,7 +299,9 @@ export function descriptionOf(m: WaterModel, label: string = m.name, town: strin
   // (T1812, owner 2026-12-23) land nobody may enter on some of it: said whatever else is left out
   // (T1988, owner 2026-12-25) and so is a closure on some of a water whose text names the days it is open
   const some = (somePartsBarred(m, access) ? ` ${SEARCH_RESULT_WORDS.someBarred}` : "")
-    + (facts.some((f) => f.startsWith("Open ")) && m.parts.some((p) => p.someClosed) ? ` ${SEARCH_RESULT_WORDS.someClosed}` : "");
+    + (facts.some((f) => f.startsWith("Open ")) && m.parts.some((p) => p.someClosed) ? ` ${SEARCH_RESULT_WORDS.someClosed}` : "")
+    // (T2118) and the hours nobody may fish in: "Open" of a day speaks for the day only
+    + (facts.some((f) => f.startsWith("Open ")) && m.parts.some((p) => p.hoursClosed) ? ` ${SEARCH_RESULT_WORDS.hoursClosed}` : "");
   const said = (head: string, from: readonly string[], more: string): string[] => {
     const got: string[] = [];
     for (const f of from) if ((head + [...got, f].join("; ")).length + 1 + more.length <= DESC_MAX) got.push(f);

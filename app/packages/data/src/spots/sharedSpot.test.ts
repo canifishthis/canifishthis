@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { mintSpotLink, parseSpotLink } from "@app/core";
 import { needsRefresh } from "./refresh";
 import { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
+import { captureVisit } from "./visits";
 
 const S = { lat: 49.0962, lon: -121.9651, name: "Bar", note: "Park at the gate.", date: "2026-12-14", visits: [] };
 const NOW = Date.UTC(2026, 11, 14, 20);
@@ -18,6 +19,18 @@ describe("spotFromSharedLink", () => {
     expect([s.item, s.waterName, s.gauge?.station, s.parking]).toEqual(["gnis:3062", "Vedder River", "08MH001", { lat: 49.1, lon: -121.9 }]);
     const bad = spotFromSharedLink({ ...S, item: "nonsense", waterName: "Vedder River" }, NOW);
     expect([bad.item, bad.waterName]).toEqual([null, null]);
+  });
+  // MUTATION: the key left out of the link -> the friend's visit shows the big river's flow as the creek's own
+  it("(T2118) the small-water warning comes along with its gauge, in the release's words; without them the spot is not saved", async () => {
+    const link = parseSpotLink(mintSpotLink("https://x.ca", { ...S, station: "08MG005", smallWater: true })), none = parseSpotLink(mintSpotLink("https://x.ca", { ...S, station: "08MG005" }));
+    if (!link.ok || !none.ok) throw new Error("the link did not read");
+    expect([link.spot.smallWater, none.spot.smallWater]).toEqual([true, undefined]);
+    const s = spotFromSharedLink(link.spot, NOW, undefined, "Much smaller than its gauge's river.");
+    expect([s.gauge, spotFromSharedLink(none.spot, NOW).gauge]).toEqual([{ members: null, station: "08MG005", trace: null, smallWater: "Much smaller than its gauge's river." },
+      { members: null, station: "08MG005", trace: null }]);
+    expect(() => spotFromSharedLink(link.spot, NOW)).toThrow("small-water");
+    const source = { gaugeNow: async () => null, gaugeSeries: async () => null, gaugeParameters: async () => [] } as never;
+    expect((await captureVisit(s, { source, visitedAt: NOW, now: NOW })).smallWater).toBe("Much smaller than its gauge's river.");
   });
   it("makes each visit from its day, stars, clarity and notes only; everything the app reads is null, so the refresh fills it", () => {
     const s = spotFromSharedLink({ ...S, visits: [{ at: NOW, rating: 5, clarity: null, notes: "late" }, { at: NOW - 86_400_000, rating: 3, clarity: 2, notes: "" }] }, NOW);

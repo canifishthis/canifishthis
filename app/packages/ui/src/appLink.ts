@@ -27,7 +27,7 @@ import { LINK_ASK_MS, fitOf, linkDay, linkGauge, linkPage, linkTab, linkWhole, p
 
 const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
-const DAY_KEYS = ["date", "horizon"] as const;
+const DAY_KEYS = ["date", "forecast", "horizon"] as const;
 /** (T1038) the water page's keys: carried on a water's link (the web reads them on no other) */
 const PAGE_KEYS = ["tab", "sheet", "scroll", "age", "res", "whole"] as const;
 /** (T1038) the keys only a water's link opens (its view, part and theme) */

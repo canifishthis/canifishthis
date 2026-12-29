@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Modal, ScrollView, View } from "react-native";
-import { SPOT_LINK_WORDS as W, reportFailure, spotLinkDay, spotLinkPlace, spotLinkVisitDay, starsText, type SharedSpot } from "@app/core";
+import { SPOT_LINK_WORDS as W, reportFailure, spotLinkDay, spotLinkPlace, spotLinkVisit, starsText, type SharedSpot } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import type { TileEndpoints } from "@app/map";
 import { Button } from "../Button";
@@ -33,6 +33,7 @@ function Facts({ spot, palette }: { spot: SharedSpot; palette: Palette }) {
     <View style={{ gap: SPACE.s3 }}>
       {row(W.placeLabel, spotLinkPlace(spot), "place")}
       {spot.waterName ? row(W.waterLabel, spot.waterName, "water") : null}
+      {spot.parking ? row(W.parkingLabel, spotLinkPlace(spot.parking), "parking") : null}
       {spot.note !== "" ? row(W.noteLabel, spot.note, "note") : null}
       {day !== "" ? row(W.dayLabel, day, "day") : null}
       {spot.visits.length > 0 ? (
@@ -40,7 +41,7 @@ function Facts({ spot, palette }: { spot: SharedSpot; palette: Palette }) {
           <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsHeading(spot.visits.length)}</Text>
           {shown.map((v, i) => (
             <Text key={`${i}-${v.at}`} style={{ ...TYPE.body, color: palette.ink }} selectable>
-              {[spotLinkVisitDay(v.at), v.rating ? starsText(v.rating) : "", v.notes].filter(Boolean).join(" · ")}
+              {spotLinkVisit(v, starsText)}
             </Text>))}
           {spot.visits.length > LISTED ? <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsMore(spot.visits.length - LISTED)}</Text> : null}
           <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsApp}</Text>

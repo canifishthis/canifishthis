@@ -13,6 +13,7 @@ import type { NavRows, PartRow } from "@app/data/regs";
 import { resolveStartLink, type PlaceReads } from "./place";
 import { HOME, reduce, waterFrame, type Route } from "./route";
 import { openWater } from "./openWater";
+import { parseAppLink } from "./appLink";
 import { parseStartLink } from "./startLink";
 import { shareLink, SLUG_WAIT_MS, useSendLink, useShare, type SharePort } from "./share";
 import { appBecameActive, appBecameInactive } from "./today";
@@ -40,9 +41,22 @@ describe("(T385) the shared link is the reload address, and parses back to the s
     const r = reduce(HOME, openWater({ item: RIVER, part: null, view: "conditions" }));
     const day = new Date(2030, 6, 1, 12);
     const url = (await shareLink(null, r, { day, horizon: 3 }, undefined, NOW))!;
-    expect(url).toBe(`${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&date=2030-07-01&horizon=3`);
+    expect(url).toBe(`${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&date=2030-07-01&forecast=2026-11-07`);
     const back = parseStartLink(searchOf(url), NOW)!;
     expect([waterFrame(back.route), back.day?.toDateString(), back.horizon]).toEqual([waterFrame(r), day.toDateString(), 3]);
+  });
+
+  it("(T2118) a forecast day is that day whenever the link is opened; gone by, it opens on Now and says so; an old link and Change read as before", async () => {
+    const r = reduce(HOME, openWater({ item: RIVER, part: null, view: "conditions" })), at = (d: number, h = 9) => new Date(2026, 10, d, h);
+    const url = (await shareLink(null, r, { day: null, horizon: 3 }, undefined, NOW))!;
+    const web = (now: Date, u = url) => { const l = parseStartLink(searchOf(u), now)!; return [l.horizon, l.notice]; };
+    const app = (now: Date, u = url) => { const l = parseAppLink(u, now)!; return [l.days.horizon, l.days.past, l.problems]; };
+    for (const [now, h] of [[at(4, 23), 3], [at(5), 2], [at(7), 0]] as const) expect([web(now), app(now)]).toEqual([[h, null], [h, false, []]]);
+    expect([web(at(8)), app(at(8))]).toEqual([[null, "day-past"], [null, true, []]]);
+    const old = `${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&horizon=3`;
+    expect([web(at(8), old), app(at(8), old)]).toEqual([[3, null], [3, false, []]]);
+    expect(await shareLink(null, r, { day: null, horizon: "change" }, undefined, NOW)).toBe(`${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&horizon=change`);
+    expect(() => parseStartLink(searchOf(url.replace("2026-11-07", "2026-11-31")), NOW)).toThrow("forecast");
   });
 
   it("today is unsaid, and nothing of the sender's own (angler, theme) is in it", async () => {
@@ -115,9 +129,9 @@ describe("(T624) a water with a page is shared as that page; one without says so
   const DAY = new Date(2030, 6, 1, 12);
   it("shareLink: the water page with the query the page reads (no regs), else the app's start link", async () => {
     expect(await shareLink(null, WATER, { day: DAY, horizon: 3 }, undefined, NOW, "chilliwack-river"))
-      .toBe(`${SITE_ORIGIN}/water/chilliwack-river?view=conditions&date=2030-07-01&horizon=3`);
+      .toBe(`${SITE_ORIGIN}/water/chilliwack-river?view=conditions&date=2030-07-01&forecast=2026-11-07`);
     expect(await shareLink(null, WATER, { day: DAY, horizon: 3 }, undefined, NOW, null))
-      .toBe(`${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&date=2030-07-01&horizon=3`);
+      .toBe(`${SITE_ORIGIN}/?regs=${RIVER}&view=conditions&date=2030-07-01&forecast=2026-11-07`);
     expect(await shareLink(null, reduce(HOME, openWater({ item: RIVER, part: null, view: "regs" })), null, undefined, NOW, "chilliwack-river"))
       .toBe(`${SITE_ORIGIN}/water/chilliwack-river`);
   });
