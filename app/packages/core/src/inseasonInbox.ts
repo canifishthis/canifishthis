@@ -35,6 +35,9 @@
  * last feed read (`feedAt`); a stamp's day is its B.C. day; a notice in effect and not on the map stays listed for as long
  * as it counts, because no water's page shows it.
  *
+ * (T2089) THE FEED CALLS A NOTICE "changed" ONLY UNTIL THE PAGE MOVES AGAIN, so the phone keeps the printed dates it last read of
+ * each notice (`dates`): other dates now, changed after its last read, are an update too.
+ *
  * Every sentence is composed here, whole (AGENTS 33).
  */
 import { MONTHS } from "./calendar.generated";
@@ -116,6 +119,8 @@ export interface InboxState {
   readonly ahead?: readonly string[];
   /** (T1693) the fetch time of the newest feed this device has read; absent: a history an older app wrote */
   readonly feedAt?: string;
+  /** (T2089) the printed dates (`effective`) of each row of that feed, by id; absent: a history an older app wrote */
+  readonly dates?: Readonly<Record<string, string>>;
 }
 
 const isDay = isIsoDay;
@@ -152,7 +157,8 @@ export function parseInbox(text: string | null): InboxState | null {
   if (bad >= 0) throw new Error(`in-season inbox: item ${bad} cannot be read`);
   if (j.known !== undefined && (!Array.isArray(j.known) || !j.known.every(isStr)))
     throw new Error("in-season inbox: its known notices cannot be read");
-  if ((j.ahead !== undefined && (!Array.isArray(j.ahead) || !j.ahead.every(isStr))) || (j.feedAt !== undefined && !isStr(j.feedAt)))
+  if ((j.ahead !== undefined && (!Array.isArray(j.ahead) || !j.ahead.every(isStr))) || (j.feedAt !== undefined && !isStr(j.feedAt))
+      || (j.dates !== undefined && (!j.dates || typeof j.dates !== "object" || !Object.values(j.dates).every(isStr))))
     throw new Error("in-season inbox: its last read cannot be read");
   if (j.rev !== undefined && j.rev !== INBOX_REV) throw new Error(`in-season inbox: revision ${String(j.rev)}, but this app reads ${INBOX_REV}`);
   const events = j.events ?? [];
@@ -165,7 +171,7 @@ export function parseInbox(text: string | null): InboxState | null {
   const items = j.rev === undefined ? j.items.map((i) => (i.waters !== null && !i.read ? { ...i, read: true } : i)) : j.items;
   return { format: INBOX_FORMAT, rev: INBOX_REV, items, ...(j.events ? { events: j.events } : {}), ...(b ? { base: b } : {}),
            ...(j.known ? { known: j.known } : {}), ...(j.ahead ? { ahead: j.ahead } : {}),
-           ...(j.feedAt !== undefined ? { feedAt: j.feedAt } : {}) };
+           ...(j.feedAt !== undefined ? { feedAt: j.feedAt } : {}), ...(j.dates ? { dates: j.dates } : {}) };
 }
 
 export const inboxText = (s: InboxState): string => JSON.stringify(s);
@@ -230,6 +236,11 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
     if (was.get(id)?.ended && knew && !knew.has(id)) return true;
     return !!r && (r.status !== "unchanged" || !anew) && seenSince(r);
   };
+  // (T2089) other dates than this phone last read of it, changed since that read: an amendment, whatever the feed calls it now
+  const redated = (id: string) => {
+    const r = rows.get(id), had = state?.dates?.[id] ?? was.get(id)?.effective;
+    return !!r && had !== undefined && had !== r.effective && !putBack(id) && amendedSince(r.changedAt);
+  };
   // (T1693) posted before the first read, not in effect then: an older app's history holds these in `known`
   const wasAhead = new Set(state?.ahead ?? state?.known ?? []);
   const ahead: string[] = [];
@@ -242,8 +253,8 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
   const superseded = new Set<string>();
   for (const c of current) {
     const r = rows.get(c.id);
-    // (T694) UPDATED only when the FEED links it: never inferred here
-    const linked = r?.status === "changed" && !!r.previous;
+    // (T694) UPDATED only when the FEED links it, or (T2089) its own printed dates moved: no other link is inferred
+    const byFeed = r?.status === "changed" && !!r.previous, linked = byFeed || redated(c.id);
     const waters = c.waters ? Object.keys(c.waters).sort() : null;
     const effective = r?.effective ?? "";
     const now = { id: c.id, region: c.region, water: c.water, text: c.text, effective, from: c.from, to: c.to,
@@ -274,7 +285,7 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
     out.set(c.id, { ...now, arrived: linked ? "updated" : "new",
                     ...arrival((starts ? null : dayOf(linked ? r?.changedAt : r?.firstSeen)) ?? today),
                     read: quiet, prompted: quiet || seen.has(c.id) });
-    if (linked)
+    if (byFeed)
       for (const p of state?.items ?? [])
         if (!liveIds.has(p.id) && p.region === c.region && p.water.toLowerCase() === c.water.toLowerCase()
             && p.text === r!.previous!.change) superseded.add(p.id);
@@ -295,11 +306,12 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
   // (T1693) amended since the last read to a day more than two weeks off: on no list today, so not told. It is forgotten as
   // met, and is news the day it is listed (by then its amendment is older than the last read)
   const listed = new Set([...liveIds, ...live.ended, ...inBook]);
-  const untold = (id: string) => { const r = rows.get(id); return !listed.has(id) && r?.status === "changed" && !!r.previous && amendedSince(r.changedAt); };
+  const untold = (id: string) => { const r = rows.get(id); return !listed.has(id) && ((r?.status === "changed" && !!r.previous && amendedSince(r.changedAt)) || redated(id)); };
   const met = [...new Set([...(state?.known ?? []), ...begun, ...live.ended, ...inBook])]
     .filter((id) => rows.has(id) && !gone.has(id) && !waiting.has(id) && !untold(id)).sort();
   return { ...(state ?? { format: INBOX_FORMAT, rev: INBOX_REV }), format: INBOX_FORMAT, rev: INBOX_REV, items, known: met,
-           ahead: ahead.sort(), feedAt: feedAt !== undefined && Date.parse(feedAt) > Date.parse(feed.fetchedAt) ? feedAt : feed.fetchedAt };
+           ahead: ahead.sort(), feedAt: feedAt !== undefined && Date.parse(feedAt) > Date.parse(feed.fetchedAt) ? feedAt : feed.fetchedAt,
+           dates: Object.fromEntries(feed.rows.map((r) => [r.id, r.effective])) };
 }
 
 /** these ids read (a row opened, a mark seen on its page) */
