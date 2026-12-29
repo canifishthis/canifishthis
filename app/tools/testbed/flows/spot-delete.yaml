@@ -5,6 +5,6 @@ appId: ca.canifishthis.app
 - tapOn: { id: "page-more" }
 - tapOn: { id: "menu-delete" }
 - extendedWaitUntil:
-    visible: { text: "Delete this spot\\?" }
+    visible: { text: "Delete .+\\?" }
     timeout: 5000
 - tapOn: { text: "Delete", index: 0 }

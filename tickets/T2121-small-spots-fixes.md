@@ -27,6 +27,9 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
   written waits the same way. Going back to step 1 from such a visit no longer asks "Discard this spot?" when you then leave: nothing is lost.
   A question names only what this page would delete: over a new spot that waits it asks about the visit, and Discard leaves the new spot kept.
   A phone that refuses to write keeps the page on the note and says so. Tests: `addSpot.draft.render.test.tsx`, `spotDraft.render.test.tsx`.
+- **The delete question (ui-spots-15)** says "Delete Bridge pool?" and "Its 2 visits, with your notes and photos, are saved only on this phone. You
+  cannot undo this." With one visit: "Its 1 visit, with your notes and photos, is saved…"; with none: "It is saved only on this phone. …".
+- **The last step of Add (ui-g-water 6)** opens at its top, and so does every step, forward and back.
 
 ## Acceptance
 - A test per item that fails on the old code. The note box is looked at on an iPhone (no iPhone in the cloud).

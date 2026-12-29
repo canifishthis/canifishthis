@@ -146,6 +146,9 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     fireEvent.click(screen.getByTestId("page-more"));
     fireEvent.click(screen.getByTestId("menu-delete"));
     expect(del).not.toHaveBeenCalled();
+    // (T2121) it names the spot and what goes with it
+    expect(screen.getByLabelText("Confirm delete").textContent).toBe(
+      `Delete ${screen.getByTestId("spot-title").textContent}?Its 1 visit, with your notes and photos, is saved only on this phone. You cannot undo this.Keep itDelete`);
     fireEvent.click(screen.getByLabelText("Confirm delete").querySelector("button[aria-label='Delete']")!);
     expect(del).toHaveBeenCalledTimes(1);
   });
