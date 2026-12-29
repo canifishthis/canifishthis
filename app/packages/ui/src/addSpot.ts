@@ -23,12 +23,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ADD_SPOT_WORDS as W, addBack, addNext, addStart, MY_LOCATION, nearBC, nearestFirst, distanceText, parseCoordinates,
          reportFailure, isRoughFix, roughFixLine, roughFixZoom, roughPlaceLine, SPOTS_MENU, type AddNav, type CoordsResult, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
-import { spotLabel, spotVisits, type Spot } from "@app/data/spots";
+import { spotLabel, spotVisits, type PickedPhoto, type Spot } from "@app/data/spots";
 import type { Folder } from "@app/data/spots";
 import { useDraft } from "./drafts";
-import { forgetDraft, keepDraft, type DraftStore, type SpotDraft } from "./spotDraft";
+import { draftPageOpened, forgetDraft, keepDraft, type DraftStore, type SpotDraft } from "./spotDraft";
 import { useBackLayer } from "./gestures";
 import { pickedWater, useCaptureSpot, type CaptureOptions, type CaptureSpotApi, type PickedWater } from "./capture";
+import type { SpotPhotos } from "./photos";
 import { refusedLine, type Fix } from "./myLocation";
 import type { Locate, LocatePermission } from "./mapRail";
 import { parkingHere } from "./parkingHere";
@@ -144,8 +145,11 @@ export interface AddSpotApi {
   discard(): void;
   /** Cancel / the leave */
   cancel(): void;
-  /** (T2039) The reader is sent to the phone's Settings, where the phone may end the app: what the page holds is written down. */
+  /** (T2039) The reader is sent to the phone's Settings, where the phone may end the app: what the page holds is written down.
+   *  (T2087) The camera and the photo picker do it by themselves. */
   keep(): void;
+  /** (T2087) The app went to the background (true), where the phone may take this page away: written down too; or is in front again. */
+  away(gone: boolean): void;
 }
 
 /** (T2038, owner 2026-12-26: "No distance shows when the place is rough or old.") The phone is sure of this place: a distance from it is one. */
@@ -199,9 +203,28 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     if (was?.kind === "parking") setParking(was.parking);
     setView({ kind: "steps" });
   };
-  const cap = useCaptureSpot(o);
+  /** (T2087) the camera or the photo picker is open: Android may end the app, or take this page away, before it answers */
+  const picking = useRef(false), hidden = useRef(false), keepRef = useRef(() => {}), mounted = useRef(true);
+  const photosKept: SpotPhotos | undefined = o.photos && { ...o.photos, pick: async (from) => {
+    picking.current = true;
+    keepRef.current();
+    let got: PickedPhoto | null;
+    try { got = await o.photos!.pick(from); }
+    finally {
+      // a page that is gone leaves the text as it was: the next one asks the phone for the photo
+      if (mounted.current) { picking.current = false; if (written.current) keepRef.current(); }
+    }
+    return mounted.current ? got : null;
+  } };
+  const cap = useCaptureSpot({ ...o, ...(photosKept ? { photos: photosKept } : {}) });
   const { start } = cap;
   useEffect(() => { start(); }, [start]);
+  useEffect(() => draftPageOpened(r?.id ?? null), [r]);
+  // (T2087) the app was ended under the camera: the photo it took is added, and the draft no longer waits for one
+  useEffect(() => {
+    if (r?.picking) void cap.photos.addPending().then(() => { if (mounted.current && written.current) keepRef.current(); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the draft the page opened with
+  }, []);
 
   // The folders file, read once; unreadable is said, never read as "no folders" (a save over it would lose them)
   const [folderList] = useState<{ list: Folder[]; error: string | null }>(() => {
@@ -272,7 +295,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   };
   /** saved: on to what was tapped while the save ran, else where `done` went. Opened once the page `done` went to has replaced this one: an
    *  open notes the page it starts from, and one that waits on a lookup is dropped when that page has changed since (`openWater`) */
-  const onGone = useRef<(() => void) | null>(null), mounted = useRef(true);
+  const onGone = useRef<(() => void) | null>(null);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; onGone.current?.(); };
@@ -287,6 +310,10 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   };
   const onSaved = andTapped(o.onSaved), onVisitSaved = andTapped(o.onVisitSaved);
   const { leaveGate } = o, unsaved = held || cap.busy;
+  // (T2087) closed with nothing typed (the route's own back asks nothing then): left for good, unless the phone took the page away
+  const letGo = useRef(() => {});
+  letGo.current = () => { if (written.current && !unsaved && !picking.current && !hidden.current) forget(); };
+  useEffect(() => () => letGo.current(), []);
   const cancelPickRef = useRef(cancelPick);
   cancelPickRef.current = cancelPick;
   useEffect(() => {
@@ -323,14 +350,17 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
 
   /** (T2039) written down once, it follows the photos: one taken away later is a file that is gone */
   const { refs } = cap.photos;
+  /** (T2087) "Open Settings" kept it: offered again even as a pin alone */
+  const asked = useRef(r !== null && !r.bare);
   const keep = () => {
     const id = cap.draftId();
-    if (!draftStore || id === null || !(written.current || held || point !== null)) return;
+    if (!draftStore || id === null || !(written.current || held || point !== null || picking.current)) return;
     keepDraft(draftStore, { id, step: nav.step, visitOf: nav.visitOf, picked: nav.picked, point, water, title, about, parking, folder, notes, rating,
-                            clarity, visitedAt: cap.visitedAt, moved: cap.moved, photos: refs, coords: coordsText, handles: o.source.handles ?? null });
+                            clarity, visitedAt: cap.visitedAt, moved: cap.moved, photos: refs, coords: coordsText, handles: o.source.handles ?? null,
+                            ...(picking.current ? { picking: true } : {}), ...(unsaved || picking.current || asked.current ? {} : { bare: true }) }, cap.busy);
     written.current = true;
   };
-  const keepRef = useRef(keep), photosNow = refs.join("\n"), photosWere = useRef(r?.photos.join("\n") ?? "");
+  const photosNow = refs.join("\n"), photosWere = useRef(r?.photos.join("\n") ?? "");
   keepRef.current = keep;
   useEffect(() => {
     if (cap.draftId() === null || photosWere.current === photosNow) return;
@@ -377,7 +407,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       } finally { setMineBusy(false); }
     },
     visitTo: (id) => { setView({ kind: "steps" }); setNav({ step: 3, visitOf: id, picked: true }); },
-    allSpots: o.onAllSpots,
+    allSpots: () => { tapped.current = o.onAllSpots; leave(); },   // (T2087) asks as Cancel does; Discard goes to the list
     useCoords: () => { if (coords?.ok) toWater(coords.point, null); },
     pickWater: async (source, section) => {
       const tap = ++waterTap.current;
@@ -402,7 +432,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     clarity, setClarity: (n) => setClarity(n === null ? null : press(clarity, n)),
     cap, target, gone,
     next: () => setNav((n) => addNext(n)),
-    back, cancel: leave, keep,
+    back, cancel: leave, keep: () => { asked.current = true; keep(); }, away: (gone) => { hidden.current = gone; if (gone) keep(); },
     asking, keepAdding: stay, discard: () => { setAsking(false); cancel(); },
     canSkip: nav.visitOf === null,
     skipping,
