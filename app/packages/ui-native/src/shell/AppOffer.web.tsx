@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { creditsRowHeight } from "@app/map";
-import { APP_OFFER_ROOM, APP_OFFER_WORDS as W, appOfferDismissed, appOfferLink } from "@app/core";
+import { APP_OFFER_ROOM, APP_OFFER_WORDS as W, appOfferDismissed, appOfferLink, now } from "@app/core";
 import { reportFailure } from "@app/ui";
 import { openAppOfferStore } from "@app/data/spots";
 import { Button } from "../Button";
@@ -24,11 +24,11 @@ export function AppOffer({ palette, room, covered }: {
 }): ReactNode {
   const [store] = useState(openAppOfferStore);
   const [link, setLink] = useState(() =>
-    appOfferLink({ ua: navigator.userAgent, standalone: standalone(), dismissed: store.read(), now: Date.now() }));
+    appOfferLink({ ua: navigator.userAgent, standalone: standalone(), dismissed: store.read(), now: now() }));
   if (!link || covered || room.overCredits < APP_OFFER_ROOM) return null;
   const later = () => {
     setLink(null);
-    try { store.write(appOfferDismissed(Date.now())); } catch (e) { reportFailure(e); }
+    try { store.write(appOfferDismissed(now())); } catch (e) { reportFailure(e); }
   };
   return (
     <View testID="app-offer" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, bottom: room.creditsBottom + creditsRowHeight() + SPACE.s2, zIndex: 1,
