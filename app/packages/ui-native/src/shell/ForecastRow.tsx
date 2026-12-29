@@ -178,6 +178,14 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
   if (state.state === "none")
     return <View testID={testID}><Text testID={`${testID}-none`} style={{ ...TYPE.small, color: palette.sub }}>{state.line}</Text></View>;
   const { vm } = state;
+  // (T2103, owner 2026-12-28 "A: One sentence") Change is one answer for its ten days: no row of days in Flow's colours under the map's
+  if (vm.changeNote !== undefined)
+    return (
+      <View testID={testID} style={{ gap: 2, paddingBottom: SPACE.s1 }}>
+        <Text testID={`${testID}-sentence`} accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.sentence}</Text>
+        <Text testID={`${testID}-change-note`} style={{ ...TYPE.small, color: palette.sub }}>{vm.changeNote}</Text>
+      </View>
+    );
   const now = vm.tiles[0];
   // (T1933, Dawson 2026-12-25, r47-map-3) FLOW'S DAYS ARE ALWAYS THERE TO TAP: the day picked is the whole map's, and other rivers on it may
   // have a forecast where this watershed has none. Its days are then empty tiles, and the note stands under them. Under Level no water has

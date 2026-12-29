@@ -12,6 +12,9 @@ import { BAND_SHORT_ORDER, FORECAST_PALE_KEY, FORECAST_PALE_WORD, bandShort, ban
 import { DAY_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, horizonDay, type DayHorizon, type Horizon } from "./conditions";
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
+import { CHANGE_POLICY, changeHeadline, changeRatio } from "./change";
+import { changeStopsShort } from "./changeWords";
+import { wallIso } from "./day";
 import { TEMP_LEGEND, type TempLegendRow } from "./temperature";
 import type { Units } from "./units";
 
@@ -217,12 +220,15 @@ export function dayMove(ratio: number | null | undefined): Move | null {
   return "same";
 }
 
-/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it); "missing": no gauge has a forecast that counts. */
+/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it, or (T2103) the app is not sure of the forecast: `GroupForecastDay.doubt`); "missing": no gauge has a forecast that counts. */
 export type TileState = "now" | "sure" | "unsure" | "missing";
 
 export const FORECAST_ROW_WORDS = {
   noNow: (name: string) => `${name}: no reading now`,
   noNowTile: "no reading now",
+  /** (T2103, owner 2026-12-28 "A: One sentence") under Change: the change's headline, no row of days; `short`: the forecasts stop before the ten days */
+  changeSaid: (name: string, headline: string) => `${name}: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`,
+  changeNote: (short: boolean) => `${short ? "" : `In the next ${CHANGE_POLICY.days} days. `}To see each day, tap Flow.`,
   /** the gauge feed itself is not here (offline): said apart from "no reading now" */
   offline: (name: string) => `${name}: no live gauge data`,
   noForecast: "no forecast",
@@ -301,6 +307,8 @@ export interface ForecastRowVM {
   /** the gauge feed is not here at all (nothing to say, said apart from "no reading now") */
   readonly offline: boolean;
   readonly sentence: string;
+  /** (T2103) under Change: the line under the sentence, and no tile is drawn (Change is one answer for all its days) */
+  readonly changeNote?: string;
   readonly tiles: readonly ForecastTile[];
   /** the key line, low to high, in words */
   readonly key: readonly { readonly standing: Standing; readonly word: string }[];
@@ -320,14 +328,30 @@ const bandIndex = (s: Standing): number => BAND_SHORT_ORDER.indexOf(s as (typeof
 const dayChip = (today: Date, d: number): string => (d === 0 ? "Now" : weekdayAbbr(horizonDay(today, d).getDay()));
 const lower = (s: Standing): string => bandShort(s)!.toLowerCase();
 
-/** The row's tiles and sentence for one group. `days` is `forecastGroup`'s (Now first), or null when the feed is not here. */
+/** (T2103) A group's expected change (`basinChange` in @app/data): the map's own value, null where the map has none. */
+export interface GroupChange {
+  readonly percentile: number | null;
+  /** the app is not sure of it, as of a pale day */
+  readonly unsure: boolean;
+  /** the last day a forecast of it reaches ("YYYY-MM-DD"); null: not said by the feed */
+  readonly ends: string | null;
+}
+
+/** The row's tiles and sentence for one group. `days` is `forecastGroup`'s (Now first), or null when the feed is not here. `change`: shown under Change. */
 export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | null, on: Horizon,
-                              quantity: "discharge" | "level", today: Date): ForecastRowVM {
+                              quantity: "discharge" | "level", today: Date, change: GroupChange | null = null): ForecastRowVM {
   const W = FORECAST_ROW_WORDS;
   const key = BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! }));
   if (days === null)
     return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, moves: false, moveLine: false,
              change: null };
+  if (on === "change" && quantity === "discharge") {
+    const p = change?.percentile ?? null;
+    return { quantity, offline: false, tiles: [], key, note: null, paleKey: null, moves: false, moveLine: true,
+             sentence: W.changeSaid(name, p === null ? W.noForecast : `${changeHeadline(changeRatio(p))}${change!.unsure ? `, ${FORECAST_PALE_WORD}` : ""}`),
+             changeNote: W.changeNote(!!change?.ends && changeStopsShort(change.ends, wallIso(today))),
+             change: { chip: HORIZON_LABELS.change.chip, label: horizonChipLabel("change", true), on: true } };
+  }
   const num = (p: number | null | undefined): number | null => (typeof p === "number" && Number.isFinite(p) ? p : null);
   const tiles: ForecastTile[] = [];
   for (let d = 0; d <= FORECAST_ROW_DAYS; d++) {
@@ -338,7 +362,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
     let state: TileState = "now";
     if (d > 0) {
       if (p === null) state = "missing";
-      else state = g!.cover >= FORECAST_SURE_COVER ? "sure" : "unsure";
+      else state = g!.cover >= FORECAST_SURE_COVER && !g!.doubt ? "sure" : "unsure";
     }
     // (T1299) the arrows: the group's flow move from the day before, on a day that has a band (a missing day draws none)
     const move = d === 0 || band === null || quantity !== "discharge" ? null : dayMove(g?.move);

@@ -19,6 +19,7 @@
  * threshold.
  */
 
+import { standing } from "./flow";
 import { MIN_RECORD_YEARS, MIN_TOTAL_WEIGHT, THROUGH_LAKE_FACTOR, type RecordQuantity } from "./gauge-policy.generated";
 
 export { MIN_RECORD_YEARS, type RecordQuantity } from "./gauge-policy.generated";
@@ -639,8 +640,8 @@ export function basinStanding(votes: readonly BasinVote[]): number | null {
  * read it. Now is held to the same line: under it the sentence starts with the first forecast day (T1863). Measured on 2026-11-28's feed: 4 of 139 groups all pale (Harrison 0.05, Okanagan River 0.08, Duncan Lake 0.42,
  * Comox 0.43-0.47), 2 partly (Campbell River, Toba Inlet), all within 0.08 of the line.
  *
- * THE FEED HAS NO UNCERTAINTY MEASURE (no spread, no ensemble). This is COVERAGE, "how much of the water's gauges have a
- * forecast that day", not forecast skill: never word a pale day as a shaky forecast. Mutation pin in `forecastRow.test.ts`.
+ * This is COVERAGE, "how much of the water's gauges have a forecast that day". (T2103) A covered day is pale too where the app is not sure of
+ * the forecast itself (`GroupForecastDay.doubt`). Mutation pin in `forecastRow.test.ts`.
  */
 export const FORECAST_SURE_COVER = 0.5;
 
@@ -662,6 +663,8 @@ export interface ForecastGauge {
   readonly readings: readonly (number | null)[];
   /** (T1299) its flow over the day before per day (index 0 unused; null: none). Flow only; absent: no move known */
   readonly moves?: readonly (number | null)[];
+  /** (T2103) per day: its forecast carries one of the feed's marks (`forecastDoubt`: far from the reading, or two forecasts apart). Absent: none */
+  readonly doubts?: readonly boolean[];
 }
 
 /**
@@ -680,6 +683,11 @@ export interface GroupForecastDay {
    * gauges that vote the day (the vote's own weights); null on Now, under Level, or where none of them carries a move
    */
   readonly move: number | null;
+  /**
+   * (T2103, owner 2026-12-28 "A: Unsure only") the app is not sure of this day: gauges with a marked forecast (`ForecastGauge.doubts`) make half
+   * or more of its vote, as the river's page asks it, or the day's word would be another one without them
+   */
+  readonly doubt?: true;
 }
 
 /**
@@ -695,7 +703,7 @@ export interface GroupForecastDay {
  * (T1857) Who speaks is told once, from the gauges reporting Now (`whoSpeaks`), and holds for every day, as on the map. A gauge
  * that is silent now may still speak for a later day.
  */
-export function forecastGroup(all: readonly ForecastGauge[], last: number): GroupForecastDay[] {
+export function forecastGroup(all: readonly ForecastGauge[], last: number, wordOf: (percentile: number) => string = standing): GroupForecastDay[] {
   const reads = (g: ForecastGauge, d: number): number | null => {
     const v = g.readings[d];
     return typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -731,7 +739,11 @@ export function forecastGroup(all: readonly ForecastGauge[], last: number): Grou
   return days.map((d) => {
     const present = speaking.filter((g) => reads(g, d) !== null);
     const percentile = vote(present, d);
-    return { day: d, percentile, cover: total > 0 ? present.reduce((a, g) => a + weight(g), 0) / total : 0,
+    const plain = present.filter((g) => g.doubts?.[d] !== true), sum = (gs: readonly ForecastGauge[]) => gs.reduce((a, g) => a + weight(g), 0);
+    const without = plain.length === present.length ? percentile : vote(plain, d);
+    const doubt = d > 0 && percentile !== null && plain.length < present.length
+      && (sum(plain) <= sum(present) / 2 || without === null || wordOf(without) !== wordOf(percentile));
+    return { day: d, percentile, ...(doubt ? { doubt } : {}), cover: total > 0 ? present.reduce((a, g) => a + weight(g), 0) / total : 0,
              unweighed: present.length > 0 && percentile === null, move: d === 0 || percentile === null ? null : moveOf(present, d) };
   });
 }

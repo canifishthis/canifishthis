@@ -13,9 +13,9 @@
  * until the new group's days are in, then swaps in one render; only a first ask or another quantity draws `loading`.
  */
 import { useMemo, useRef } from "react";
-import { BASIN_DAYS_WORDS, bcNow, forecastRowVM, FORECAST_ROW_DAYS, type ForecastRowVM, type GroupForecastDay,
+import { BASIN_DAYS_WORDS, bcNow, forecastRowVM, FORECAST_ROW_DAYS, type ForecastRowVM, type GroupChange, type GroupForecastDay,
          type Horizon, wallIso } from "@app/core";
-import { basinForecastDays, type Basin, type Parameter, type WaterSource } from "@app/data";
+import { basinChange, basinForecastDays, type Basin, type Parameter, type WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
@@ -51,15 +51,16 @@ export function useForecastRow(i: {
   const ask = useAskAgain();   // (T2005) a lost file is asked again by itself, and on Try again
   const days = useAsync(async () => {
     // no feed at all (offline, no pair): the row says so, apart from "no reading now"
-    if (!feed) return { id, quantity, from: bcNow(), days: null as GroupForecastDay[] | null };
+    if (!feed) return { id, quantity, from: bcNow(), days: null as GroupForecastDay[] | null, change: null as GroupChange | null };
     const [classes, idx] = await Promise.all([source.standingClasses(), feed.index()]);
-    return { id, quantity, from: bcNow(), days: basinForecastDays(classes.basins.get(id) ?? [], idx, quantity, FORECAST_ROW_DAYS) };
+    const members = classes.basins.get(id) ?? [];
+    return { id, quantity, from: bcNow(), days: basinForecastDays(members, idx, quantity, FORECAST_ROW_DAYS), change: basinChange(members, idx) };
   }, `forecast-row:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}#${v}:${today}${ask.n ? `#${ask.n}` : ""}`, asks,
      `forecast-row:${sourceKey(source)}:${id}:${quantity}`);
   useRetried(ask, days.state, id);
   const again = ask.again;
   const now = i.now;
-  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; days: GroupForecastDay[] | null } | null>(null);
+  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; days: GroupForecastDay[] | null; change: GroupChange | null } | null>(null);
   return useMemo((): ForecastRowState => {
     if (basin.state === "failed") return { state: "failed", error: basin.error };
     if (group === null && basin.state === "ready") {
@@ -68,12 +69,12 @@ export function useForecastRow(i: {
     }
     if (days.state === "failed" && group !== null && basin.state === "ready") return { state: "failed", error: days.error, again };
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
-      shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, days: days.value.days };
-      return { state: "ready", basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? days.value.from) };
+      shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, days: days.value.days, change: days.value.change };
+      return { state: "ready", basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? days.value.from, days.value.change) };
     }
     const held = shown.current;
     if (held && held.quantity === quantity && held.src === sourceKey(source))
-      return { state: "ready", basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? held.from) };
+      return { state: "ready", basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? held.from, held.change) };
     return { state: "loading" };
   }, [source, basin, group, days, horizon, quantity, now, again]);
 }

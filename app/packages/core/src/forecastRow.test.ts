@@ -4,6 +4,7 @@
  * (AGENTS 33). The week-shape cases are the reviewer's real misreadings (each said something false before the rework).
  */
 import { describe, expect, it } from "vitest";
+import { codedChange } from "./change";
 import { dayMove, FORECAST_ROW_DAYS, forecastRowVM, MOVE_A_LITTLE, MOVE_A_LOT, temperatureFootVM } from "./basinDays";
 import { BAND_SHORT_ORDER, FORECAST_PALE_KEY, FORECAST_PALE_WORD, bandShort } from "./standing";
 import { basinStanding, FORECAST_SURE_COVER, forecastGroup, MOVE_SURE_COVER, type ForecastGauge, type GroupForecastDay } from "./trust";
@@ -267,5 +268,45 @@ describe("Level and Temp", () => {
       title: "Water temperature now", note: "No forecast for temperature",
       key: [{ band: "cool", label: "under 18 °C" }, { band: "warm", label: "18–20 °C" }, { band: "critical", label: "20 °C and over" }],
     });
+  });
+});
+
+describe("(T2103) a forecast the app is not sure of", () => {
+  const f = (area: number, readings: (number | null)[], doubts?: boolean[]): ForecastGauge => ({ ...g(area, readings), ...(doubts ? { doubts } : {}) });
+  const doubt = (...gs: ForecastGauge[]) => forecastGroup(gs, 1)[1]!.doubt;
+  it("half of the day's vote from marked gauges, or a word that stands on them; Now never", () => {
+    expect(doubt(f(100, [NO, NO], [false, true]), f(100, [NO, NO]))).toBe(true);
+    expect(doubt(f(99, [NO, NO], [false, true]), f(101, [NO, NO]))).toBeUndefined();
+    expect(doubt(f(40, [NO, VL], [false, true]), f(60, [NO, 0.3]))).toBe(true);   // low with it, normal without it
+    expect(doubt(f(100, [NO, NO], [false, true]))).toBe(true);
+    expect(forecastGroup([f(100, [NO, NO], [true, false])], 1).map((d) => d.doubt)).toEqual([undefined, undefined]);
+  });
+  it("its days are pale and the sentence names none of them", () => {
+    const week = days([NO, LO, LO, LO, LO, LO, null, null]).map((d) => (d.day > 0 && d.percentile !== null ? { ...d, doubt: true as const } : d));
+    const row = forecastRowVM("Chilliwack River", week, 0, "discharge", TODAY);
+    expect(row.sentence).toBe("Chilliwack River: normal now, forecast unsure");
+    expect(row.tiles.map((t) => t.state)).toEqual(["now", ...Array(5).fill("unsure"), "missing", "missing"]);
+    expect(row.paleKey).toBe("Pale days mean the forecast is unsure");
+  });
+});
+
+describe("(T2103) under Change", () => {
+  const change = (ratio: number | null, o: { unsure?: boolean; ends?: string } = {}) =>
+    forecastRowVM("Harrison River", days([NO, HI]), "change", "discharge", TODAY,
+                  { percentile: ratio === null ? null : codedChange(ratio), unsure: o.unsure ?? false, ends: o.ends ?? null });
+  it("is one sentence in the page's own headlines, with no day", () => {
+    expect([4, 1.5, 1, 0.7, 0.3, null].map((r) => change(r).sentence)).toEqual([
+      "Harrison River: a big rise expected", "Harrison River: rising", "Harrison River: little change expected",
+      "Harrison River: falling", "Harrison River: a big fall expected", "Harrison River: no forecast"]);
+    expect(change(1.5, { unsure: true }).sentence).toBe("Harrison River: rising, forecast unsure");
+    expect([change(1).tiles, change(1).moves, change(1).paleKey, change(1).change!.on]).toEqual([[], false, null, true]);
+  });
+  it("speaks of ten days only where a forecast reaches them", () => {
+    expect(change(1, { ends: "2026-12-08" }).changeNote).toBe("In the next 10 days. To see each day, tap Flow.");
+    expect(change(1, { ends: "2026-12-03" }).changeNote).toBe("To see each day, tap Flow.");
+  });
+  it("no feed says so, and Level answers as Now", () => {
+    expect(forecastRowVM("Harrison River", null, "change", "discharge", TODAY).sentence).toBe("Harrison River: no live gauge data");
+    expect(forecastRowVM("Harrison River", days([NO, HI]), "change", "level", TODAY).changeNote).toBeUndefined();
   });
 });
