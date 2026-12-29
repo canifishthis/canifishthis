@@ -6,11 +6,12 @@ import { View } from "react-native";
 import { labelled, ADD_SPOT_WORDS as W, latLon, SPOT_CAPTURE_WORDS as CW, type SectionKey } from "@app/core";
 import type { SectionId, WaterSource } from "@app/data";
 import type { Camera, TileEndpoints } from "@app/map";
-import type { AddSpotApi } from "@app/ui";
+import { useNearWaters, type AddSpotApi } from "@app/ui";
 import { Text } from "../Text";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { MapScreen } from "../MapScreen";
+import { NearWaters } from "./NearWaters";
 import { useGroundMap } from "../shell/MapGround";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
@@ -25,7 +26,9 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
   // (T1378) satellite online, or over a saved corridor offline: the app's one ground and its Layers button
   const ground = useGroundMap();
   const start: Camera = p ? { lat: p.lat, lon: p.lon, zoom: add.placeZoom ?? Math.max(camera.zoom, 14) } : camera;
-  const title = only === "point" ? W.pickPointMove : add.water === null && wantsWater ? W.pickWater : W.pickPoint;
+  // (T1984) the nearest named waters, to pick with no tap on the map
+  const near = useNearWaters(source, wantsWater ? p : null);
+  const title = only === "point" ? W.pickPointMove : add.water === null && wantsWater ? (near.rows.length ? W.pickWaterOrBelow : W.pickWater) : W.pickPoint;
   const ready = (!wantsWater || add.water !== null) && (!wantsPoint || p !== null);
   // from step 1 a point is waiting for its water: Next goes to step 2, and waits for one
   const advancing = add.nav.step === 1;
@@ -40,7 +43,8 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
       <MapScreen at={tiles} palette={palette} theme={theme} camera={start} view="plain" {...ground}
                  onPressFeature={onFeature}
                  onMapPoint={wantsPoint ? (lat, lon) => add.pickPoint({ lat, lon }) : undefined}
-                 highlight={add.water ? add.water.lit : []} marker={p} />
+                 highlight={add.water ? add.water.lit : []} marker={p}
+                 nearest={wantsWater && p ? { at: p, seen: near.seen } : undefined} />
       <View style={{ backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line, padding: 16, gap: 12 }}>
         <View style={{ gap: 3 }}>
           <Text accessibilityRole="header" style={{ ...TYPE.name, fontSize: 17, color: palette.ink }}>{title}</Text>
@@ -52,6 +56,7 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
           {add.pickError !== null && <ErrorState palette={palette} message={add.pickError} />}
           {advancing && !ready && <Text testID="add-pick-need" style={{ ...TYPE.small, color: palette.sub }}>{W.pickNeed}</Text>}
         </View>
+        <NearWaters palette={palette} rows={near.rows} water={add.water} onPick={(section) => void add.pickWater(source, section)} />
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Button palette={palette} label={CW.cancel} kind="ghost" onPress={add.cancelPick} />
           <Button palette={palette} label={advancing ? W.next : only === "point" ? W.coordsUse : W.pickUseWater} testID="add-pick-use"

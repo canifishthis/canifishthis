@@ -40,8 +40,11 @@ vi.mock("../MiniMap", async () => {
 vi.mock("../MapScreen", () => ({
   MapScreen: (p: { camera?: { zoom: number }; highlight?: readonly (string | number)[]; marker?: { lat: number; lon: number } | null;
                    onPressFeature?: (l: string, id: number, lat?: number, lon?: number) => void;
-                   onMapPoint?: (lat: number, lon: number) => void }) => (
+                   onMapPoint?: (lat: number, lon: number) => void;
+                   nearest?: { at: { lat: number; lon: number }; seen: (at: { lat: number; lon: number }, hits: { section: number; km: number }[]) => void } }) => (
     <View>
+      {p.nearest && <Pressable accessibilityRole="button" accessibilityLabel="map drawn"
+                               onPress={() => p.nearest!.seen(p.nearest!.at, [{ section: FIXTURE_SECTIONS.lowerChilliwack, km: 0.12 }])}><Text>drawn</Text></Pressable>}
       <Text testID="map-lit">{`lit [${(p.highlight ?? []).join(",")}]`}</Text>
       <Text testID="map-zoom">{(p.camera?.zoom ?? 0).toFixed(1)}</Text>
       <Text testID="map-pin">{p.marker ? `${p.marker.lat},${p.marker.lon}` : "none"}</Text>
@@ -102,6 +105,28 @@ const type = (testID: string, value: string) => act(() => { fireEvent.change(id(
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 /** which of the three steps is current, read off the step bar */
 const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
+
+describe("(T1984) the nearest waters under the map", () => {
+  it("listed once the map has drawn them; a press on one picks it whole, and Next goes on, with no tap on the map", async () => {
+    mount({ at: { lat: 49.2, lon: -122.1 } });
+    await settle();
+    expect(screen.queryByText("Nearest waters")).toBeNull();
+    expect(screen.getByRole("heading").textContent).toBe("Tap the stream or lake your spot is on");
+    press("map drawn");
+    await settle();
+    expect(screen.getByRole("heading").textContent).toBe("Tap your water on the map, or pick it below");
+    expect(screen.getByText("Nearest waters")).toBeTruthy();
+    const row = screen.getByRole("radio");
+    expect([row.getAttribute("aria-label"), row.getAttribute("aria-checked"), row.textContent])
+      .toEqual(["Chilliwack River · 120 m away", "false", "Chilliwack River120 m"]);
+    act(() => { fireEvent.click(row); });
+    await settle();
+    expect(screen.getByRole("radio").getAttribute("aria-checked")).toBe("true");
+    expect(id("map-pin").textContent).toBe("49.2,-122.1");
+    press("Next");
+    expect(step()).toBe(2);
+  });
+});
 
 describe("(T1698) an update waits while a spot is being made", () => {
   it("not on an empty first step; from the first thing given until the screen is left", async () => {

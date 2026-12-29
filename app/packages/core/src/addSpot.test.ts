@@ -147,6 +147,7 @@ describe("the add flow's words, pinned whole (AGENTS 33)", () => {
       coordsHint: "Type a latitude and a longitude, like 49.0975, -121.9671 or 49°5.85'N 121°58.03'W",
       coordsField: "Coordinates", coordsUse: "Use this point",
       pickWater: "Tap the stream or lake your spot is on",
+      pickWaterOrBelow: "Tap your water on the map, or pick it below", nearestWaters: "Nearest waters",
       pickNeed: "Pick the water for this spot. The gauge and readings come from that water.", pickPoint: "Tap the exact place", pickPointMove: "Tap where the pin goes",
       pickChose: "Water picked", pickNoWater: "No water picked", pickWaterDo: "Pick the water", pickWaterChange: "Change the water",
       pickUseWater: "Use this water",

@@ -530,6 +530,25 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     expect(log.filter((l) => l.startsWith("query"))[0]).toBe("query viewport stream,lake,lake_flowing,wetland_flowing");
   });
 
+  it("(T1984) the drawn sections nearest a point, asked again when the point moves; none for a point off the screen", async () => {
+    const seen = vi.fn();
+    const line = (lat: number) => ({ type: "LineString", coordinates: [[-123, lat], [-121, lat]] });
+    answer = (layers, phone) => (layers.length === 4
+      ? [{ id: phone ? "5" : 5, geometry: line(49.2) }, { id: phone ? "6" : 6, geometry: line(49.01) }] : []);
+    const ids = () => seen.mock.calls.at(-1)?.[1].map((h: { section: number }) => h.section);
+    const at = (lat: number, lon = -122) => <P.Map {...base({ data: undefined, highlight: undefined, nearest: { at: { lat, lon }, seen } })} />;
+    const r = render(at(49));
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.settle();
+    await waitFor(() => expect(ids()).toEqual([6, 5]));
+    r.rerender(at(49.19));
+    P.settle();
+    await waitFor(() => expect(ids()).toEqual([5, 6]));
+    r.rerender(at(49, -100));
+    P.settle();
+    await waitFor(() => expect(ids()).toEqual([]));
+  });
+
   it("(T1296) whether a very shallow lake's bands are DRAWN on screen: said when it changes; an empty screen says false", async () => {
     const fine = vi.fn();
     let drawn = true;

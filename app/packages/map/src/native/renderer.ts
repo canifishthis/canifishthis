@@ -23,6 +23,7 @@ import {
   onceSink, stateHandle, unsetValue,
   tapBox, visibleSections,
 } from "../sections";
+import { nearestSections, pointIn } from "../nearest";
 import { featureOfSection, sectionOfFeature } from "../tile-keys";
 import { mirrorSink, type CopyMirror, type LitFeature } from "../water-copy";
 
@@ -116,6 +117,11 @@ export function nativeRenderer(refs: NativeRefs, report: (e: unknown) => void, m
     visible: async () => {
       const m = refs.map();
       return m ? visibleSections(await m.queryRenderedFeatures({ layers: [...VISIBLE_LAYERS] })) : [];
+    },
+    nearest: async (at) => {
+      const m = refs.map(), b = await m?.getBounds();
+      return m && b?.length === 4 && pointIn([b[0]!, b[1]!, b[2]!, b[3]!], at)
+        ? nearestSections(await m.queryRenderedFeatures({ layers: [...VISIBLE_LAYERS] }), at) : [];
     },
     drawn: async (layers) => {
       const m = refs.map();

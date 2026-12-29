@@ -7,7 +7,8 @@
  * colouring comes from a view. That is what keeps the platforms looking the same.
  * What each layer is painted with is `./paint.ts`, shared with the style composer.
  */
-import { GEAR_LEGEND, type Bbox, type NotFishingKind, type SectionKey } from "@app/core";
+import { GEAR_LEGEND, type Bbox, type LatLon, type NotFishingKind, type SectionKey } from "@app/core";
+import type { NearSection } from "./nearest";
 import { pinCollection, TRACE_PINS_SOURCE, TRACE_SOURCE, type TracePin } from "./trace-overlay";
 import type { TraceCollection } from "./trace-geometry";
 import { COPY_CASING, COPY_FILL, COPY_LINE, type LitFeature } from "./water-copy";
@@ -74,6 +75,8 @@ export interface MapRenderer {
   pressNotFishing(x: number, y: number): Promise<{ kind: NotFishingKind | null } | null>;
   /** The sections on screen (`VISIBLE_LAYERS`), as numbers, once each. */
   visible(): Promise<number[]>;
+  /** (T1984) The sections on screen, nearest this point first (`nearest.ts`); none while the point is off the screen. */
+  nearest(at: LatLon): Promise<NearSection[]>;
   /** (T1296) Whether any feature of these style layers is drawn on screen now (an empty screen: false). */
   drawn(layers: readonly string[]): Promise<boolean>;
   /** The box of the given sections' features the tiles have delivered (a searched water's own shape), or null. */

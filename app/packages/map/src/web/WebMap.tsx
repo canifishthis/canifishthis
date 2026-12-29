@@ -48,7 +48,7 @@ import { useGauges, useTrace } from "./useOverlays";
 import { useWaterCopy } from "./useWaterCopy";
 import { useInfo } from "./useInfo";
 import { useScan } from "./useScan";
-import { useDepthFine, useDrawn, useRegion, useVisible } from "./useVisible";
+import { useDepthFine, useDrawn, useNearest, useRegion, useVisible } from "./useVisible";
 import { useWebMapRefs } from "./refs";
 import { useMe } from "./useMe";
 import { useFirstSeen } from "./firstSeen";
@@ -73,7 +73,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                      chrome,
                       onError, onWhole, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
-                      gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, scan, onImageryError, lockTo,
+                      gauges, onVisible, nearest, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, scan, onImageryError, lockTo,
                       zoomControls, zoomButtons = true, status, standing, lakes, stocked, salmon, method, issue, halves, closedParts, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
@@ -145,6 +145,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useInfo(refs, { info, at, theme, onError, scan });
   useWaterCopy(refs, { highlight, water, waterLine, at, onError });
   useVisible(refs, onVisible);
+  useNearest(refs, nearest);
   useDepthFine(refs, onDepthFine);
   useRegion(refs, onRegion);
   useDrawn(refs, onDrawn);

@@ -45,6 +45,9 @@ export const ADD_SPOT_WORDS = {
 
   // Pick on the map
   pickWater: "Tap the stream or lake your spot is on",
+  /** (T1984) the same, with the nearest waters listed under the map */
+  pickWaterOrBelow: "Tap your water on the map, or pick it below",
+  nearestWaters: "Nearest waters",
   /** a point is down but no water yet: why Next waits (the gauge and the readings come from the water) */
   pickNeed: "Pick the water for this spot. The gauge and readings come from that water.",
   pickPoint: "Tap the exact place",
