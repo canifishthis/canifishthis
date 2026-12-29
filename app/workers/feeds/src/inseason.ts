@@ -204,6 +204,9 @@ function firstTag(t: Tag): Tag | null {
   return null;
 }
 
+/** (T2128) the regions the page has a table for, notices or none */
+const EVERY_REGION = ["1", "2", "3", "4", "5", "6", "7A", "7B", "8"];
+
 /** (T1762) the sections that had notices and now have no table: no panel at all, or one without its table. By region, not by
  *  heading: a heading worded anew is the same region */
 export function sectionsGone(before: readonly Row[], tables: readonly string[]): string[] {
@@ -366,15 +369,17 @@ export async function runInSeason(deps: {
   // redesign, not "everything was rescinded": nothing is written (the last good feed stands) and the run fails `parse`
   // (or `blocked` when the body says so). (T1762) The same for a region that had notices and has no table now: a region
   // whose notices all ended keeps an empty table on the page. A real mass removal (the same non-empty reading SUSPECT_RUNS runs running) is
-  // then accepted; an empty page never is.
+  // then accepted. (T2128) So is an empty page, and only one that is whole: a table under every region, nothing unread. The Province
+  // empties it for a new book; refused for ever, the old book's notices stood and each first new one came two days late.
   const prevN = prev?.rows?.length ?? 0;
   const gone = sectionsGone(prev?.rows ?? [], page.tables);
-  const short = prevN >= 8 && rows.length < prevN * 0.4, drop = short || gone.length > 0;
+  const empty = !rows.length, whole = !page.unread.length && EVERY_REGION.every((r) => page.tables.some((t) => regionOf(t) === r));
+  const short = (prevN >= 8 && rows.length < prevN * 0.4) || (empty && prevN > 0), drop = short || gone.length > 0;
   // what must read the same three times: the page's rows; (T1762) where only a region is missing, which ones, so another
   // region's notices, added meanwhile, do not start the count again and wait without an end
   const reading = short ? sha : `no table: ${gone.map(regionOf).sort().join(", ")}`;
   let suspect: { sha: string; runs: number } | null = null;
-  if (rows.length && drop) {
+  if ((!empty || whole) && drop) {
     try {
       suspect = JSON.parse((await deps.priv.get(SUSPECT)) ?? "null");
     } catch {
@@ -383,7 +388,7 @@ export async function runInSeason(deps: {
     suspect = { sha: reading, runs: suspect?.sha === reading ? suspect.runs + 1 : 1 };
     await deps.priv.put(SUSPECT, JSON.stringify(suspect));
   }
-  if (!rows.length || (drop && suspect!.runs < SUSPECT_RUNS)) {
+  if ((empty && (!whole || !prev)) || (drop && suspect!.runs < SUSPECT_RUNS)) {
     const blocked = looksBlocked(html);
     throw new SourceError(blocked ? "blocked" : "parse", `in-season: page read ${rows.length} row(s) (last good ${prevN})${gone.length ? `, no table under ${gone.map((s) => `"${s}"`).join(", ")}` : ""}${blocked ? " — looks like a block page" : ""}; nothing written`, "inseason-page");
   }

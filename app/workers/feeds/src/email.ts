@@ -158,7 +158,10 @@ export function dfoSection(events: FeedEvent[]): Section {
   if (gone.length)
     steps.push({ text: `Read DFO's page for ${listRegions(sortRegions(gone.map((d) => d.region)))}: each place below left it, so its rule left the feed and the wider rule of its water answers in the app. If DFO removed the row, nothing to do (mark the place dormant in DFO review). If the row is still printed, the page was misread: tell Claude.` });
   if (fishery.length) steps.push({ text: "Do what each fishery notice line below says." });
-  if (held.length) steps.push({ text: "Held items keep their last answers in the app; check the feed status, then the DFO page if a fetch keeps failing." });
+  // (T2128) a page DFO rebuilt is no failed download: checking the feed status mends nothing, its places must be added
+  const rebuilt = held.filter((d) => d.kind === "held" && /rebuilt/.test(String(d.affects)));
+  if (rebuilt.length) steps.push({ text: `DFO rebuilt its page for ${listRegions(sortRegions(rebuilt.map((d) => d.region)))}; no download failed. Ask Claude on the Mac to read the page and add the new places, then confirm them in the review app. Until then the app keeps the last answers.` });
+  if (held.length > rebuilt.length) steps.push({ text: "Held items keep their last answers in the app; check the feed status, then the DFO page if a fetch keeps failing." });
   return {
     heading: `DFO salmon: ${parts.join(", ")}${regions.length ? ` — ${listRegions(regions)}` : ""}`,
     subject: `DFO: ${parts.join(", ")}${regions.length ? ` (${listRegions(regions)})` : ""}`,

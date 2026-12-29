@@ -40,7 +40,7 @@ class Bucket implements CardBucket {
   m = new Map<string, string | Uint8Array>();
   async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => String(v) }; }
   async put(k: string, b: string | Uint8Array) { this.m.set(k, b); }
-  async delete(k: string) { this.m.delete(k); }
+  async delete(k: string | string[]) { for (const x of [k].flat()) this.m.delete(x); }
   async list(o: { prefix: string }) { return { objects: [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).map((key) => ({ key })), truncated: false }; }
 }
 // (T1337) the station files are held in the feed's 16 shards (`<station>.json` keys here are laid into them)

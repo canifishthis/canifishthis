@@ -26,6 +26,7 @@
 import { NOTICE_REGION } from "./dfo/notices";
 import { STATE_KEYS } from "./dfo/state";
 import { jsonResponse, readJsonBody, type R2BucketLike } from "./io";
+import type { FeedEvent } from "./events";
 import { dailyTotal, LIMIT_PREFIXES, listKeys, PUSH_NEW_TOKENS_PER_DAY_TOTAL, rateLimit, sha256hex, noSalt, type ReportEnv } from "./reports";
 
 export const PUSH_PREFIX = "private/push/";
@@ -34,6 +35,10 @@ export const TOKENS_PREFIX = `${PUSH_PREFIX}tokens/`;
 export const PUSH_LIMITS_PREFIX = LIMIT_PREFIXES[2];
 /** the last send: when, why, per platform configured / missing / tokens / sent / dead / failed (GET /status shows it) */
 export const PUSH_STATUS_KEY = `${PUSH_PREFIX}last.json`;
+/** (T2128) the wakes in a row that reached no phone though phones are registered: `{n, since, why}`; absent: the last one reached one */
+export const PUSH_MISSES_KEY = `${PUSH_PREFIX}misses.json`;
+/** (T2128) this many in a row are told to the owner, once */
+export const PUSH_MISSES_TOLD = 3;
 /** what the sender last saw of the release (the manifest's data_release), so a new release wakes the phones once */
 export const PUSH_STATE_KEY = `${PUSH_PREFIX}state.json`;
 /** the release manifest the app's update check reads (app/apps/mobile env.ts `endpointsFor(...).manifest`, live channel) */
@@ -621,8 +626,11 @@ export async function noteReleaseWake(bucket: R2BucketLike, rel: string, reached
  * kept on /status as {at, reason, ok: false, error}; `statusLost` (the status could not be written) fails the run.
  */
 export async function wakePhones(env: PushEnv, fetch_: Fetch, at: Date, why: string | null, rel: string | null,
-                                 logErr: (s: string) => void): Promise<{ push: unknown; statusLost: boolean }> {
+                                 logErr: (s: string) => void): Promise<{ push: unknown; statusLost: boolean; events: FeedEvent[] }> {
   let push: unknown = null;
+  let events: FeedEvent[] = [];
+  /** null: this wake says nothing about the line to the phones (none is registered, or the send broke before it) */
+  let missed: string | false | null = null;
   let statusLost = false;
   let reached = false;
   /** (T739 L3) `why` null: no new wake, the carried one goes on (a wake over PUSH_SENDS_PER_RUN phones) */
@@ -636,6 +644,9 @@ export async function wakePhones(env: PushEnv, fetch_: Fetch, at: Date, why: str
     if (r.staleNotDeleted) logErr(`push: ${r.staleNotDeleted} token(s) not registered again for ${PUSH_TOKEN_MAX_AGE_DAYS} days could not be deleted (not woken; the daily sweep tries again)`);
     if (r.carryError) logErr(`push: the carry-over did not read (${r.carryError}); deleted, the wake began again at the first phone`);
     reached = r.ios.sent > 0 || (r.ios.tokens === 0 && r.ok);
+    if (r.ios.sent) missed = false;
+    else if (r.ios.missing.length && r.ios.tokens) missed = `not set on the worker: ${r.ios.missing.join(", ")}`;
+    else if (r.ios.failed) missed = r.ios.errors[0] ?? "no reason given";
   } catch (e) {
     const msg = String((e as Error)?.message ?? e);
     logErr(`push: not sent (${msg})`);
@@ -645,6 +656,10 @@ export async function wakePhones(env: PushEnv, fetch_: Fetch, at: Date, why: str
     try { await writePushFailure(env.BUCKET, at, said, msg); }
     catch (w) { statusLost = true; logErr(`push: the failure was not recorded on /status either (${String((w as Error)?.message ?? w)})`); }
   }
+  if (missed !== null) {
+    try { events = await noteMisses(env.BUCKET, at, missed); }
+    catch (e) { logErr(`push: the wakes that reached no phone were not counted (${String((e as Error)?.message ?? e)})`); }
+  }
   if (rel) {
     try {
       const n = await noteReleaseWake(env.BUCKET, rel, reached);
@@ -652,7 +667,29 @@ export async function wakePhones(env: PushEnv, fetch_: Fetch, at: Date, why: str
       else if (!reached) logErr(`push: release ${rel} recorded after ${n.tries} wakes that reached no phone (see the push status)`);
     } catch (e) { logErr(`push: release ${rel} not recorded (${String((e as Error)?.message ?? e)}); the next gauge run wakes for it again`); }
   }
-  return { push, statusLost };
+  return { push, statusLost, events };
+}
+
+/**
+ * (T2128) Apple refused every wake, or a secret is gone, and only the status page knew. Counted over the wakes in a row (`missed`: why this one
+ * reached no phone; false: it reached one): the PUSH_MISSES_TOLD-th is one message to the owner, and the first that works after it another.
+ */
+export async function noteMisses(bucket: R2BucketLike, at: Date, missed: string | false): Promise<FeedEvent[]> {
+  const kept = await bucket.get(PUSH_MISSES_KEY);
+  let was: { n: number; since: string } | null = null;
+  if (kept) { try { was = JSON.parse(await kept.text()); } catch { was = null; } }      // our own counter: begun again
+  if (!Number.isFinite(was?.n) || typeof was?.since !== "string") was = null;
+  if (missed === false) {
+    if (!kept) return [];
+    await bucket.delete(PUSH_MISSES_KEY);
+    return was && was.n >= PUSH_MISSES_TOLD ? [{ key: `push-back:${was.since}`, kind: "health", fine: true, at: at.toISOString(), title: "iPhones are woken again",
+      text: `The wake-ups to iPhones reach phones again, after ${was.n} in a row (since ${was.since}) reached none.` }] : [];
+  }
+  const now = { n: (was?.n ?? 0) + 1, since: was?.since ?? at.toISOString(), why: missed.slice(0, 300) };
+  await bucket.put(PUSH_MISSES_KEY, JSON.stringify(now), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
+  // told on every one from the third on: the outbox says a key once, and one that was lost is said by the next
+  return now.n < PUSH_MISSES_TOLD ? [] : [{ key: `push-down:${now.since}`, kind: "health", at: at.toISOString(), title: "No iPhone is being woken",
+    text: `${now.n} wake-ups in a row (since ${now.since}) reached no iPhone, though iPhones are registered. The reason given: ${now.why}\n\nNo wrong rules are shown: a phone still checks when the app is opened. Look at \"push\" on /status.json. A 403 is Apple refusing the key: check APNS_KEY, APNS_KEY_ID and APNS_TEAM_ID (runbooks/secrets.md).` }];
 }
 
 /**
