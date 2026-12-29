@@ -58,12 +58,14 @@ describe("<DayCalendar>", () => {
     expect(btn("Wednesday, October 21, today").getAttribute("aria-selected")).toBe("false");
   });
 
-  it("every control is a 44 px target", () => {
+  it("every control is a 44 px target; (T2122) a day of the grid is 44 tall and 41 wide, so seven fit a 320 px phone", () => {
     mount(null);
-    const sizes = [...screen.getByTestId("day-calendar").querySelectorAll("[role=button]")]
-      .map((b) => [(b as HTMLElement).style.minHeight || (b as HTMLElement).style.height,
-                   (b as HTMLElement).style.minWidth || "flex"]);
-    expect(new Set(sizes.map((s) => s.join(" ")))).toEqual(new Set(["44px 44px"]));
+    const size = (all: Iterable<Element>) => new Set([...all].map((b) => [(b as HTMLElement).style.minHeight || (b as HTMLElement).style.height,
+                   (b as HTMLElement).style.minWidth || "flex"].join(" ")));
+    const days = [...cells()];
+    expect([size([...screen.getByTestId("day-calendar").querySelectorAll("[role=button]")].filter((b) => !days.includes(b as never))), size(days)])
+      .toEqual([new Set(["44px 44px"]), new Set(["44px 41px"])]);
+    expect(7 * 41).toBeLessThanOrEqual(288);
   });
 
   it("T877 (owner 2026-11-18: \"The calendar shifts around\"): six weeks every month, every cell a fixed seventh, so each day sits under its weekday", () => {
