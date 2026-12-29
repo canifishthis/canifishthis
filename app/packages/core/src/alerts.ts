@@ -358,6 +358,8 @@ export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonl
       silent.push(r);
     }
   }
+  // (T2138) told for every alert, so that none speaks again when the one that spoke is edited, switched off or deleted
+  if (told) for (const [id, s] of Object.entries(out)) if (s.still !== undefined && !s.silentTold) out[id] = { ...s, silentTold: nowMs };
   return { states: out, fire, skipped, silent };
 }
 
@@ -365,11 +367,15 @@ type Row = readonly [string, number | null, number | null];
 const valueOf = (r: Row, q: AlertQuantity) => (q === "level" ? r[1] : r[2]);
 
 /** (T2138, owner 2026-12-29) Since when the app itself has no new gauge data: the newest reading of all gauges, where even that is too old
- *  to use. Null: some gauge has a new one, or the feed holds no reading to count from. */
-export function feedStoodSince(stations: Readonly<Record<string, readonly Row[]>>, nowMs: number): number | null {
+ *  to use. Null: some gauge has a new one. A feed with no reading at all (it keeps the last 6 hours only, and is still written while the
+ *  government's service stands) counts from the newest the alerts have seen; null where they have seen none. */
+export function feedStoodSince(stations: Readonly<Record<string, readonly Row[]>>, nowMs: number,
+                               states: Readonly<Record<string, AlertRuleState>> = {}): number | null {
   let newest = -Infinity;
   for (const rows of Object.values(stations)) for (const r of rows) { const t = Date.parse(r[0]); if (t > newest) newest = t; }
-  return Number.isFinite(newest) && nowMs - newest > ALERT_STALE_MS ? newest : null;
+  if (Number.isFinite(newest)) return nowMs - newest > ALERT_STALE_MS ? newest : null;
+  for (const s of Object.values(states)) newest = Math.max(newest, s.still ?? -Infinity, newestSeen(s) ?? -Infinity);
+  return Number.isFinite(newest) ? newest : null;
 }
 
 /** (T2089) Every reading of a quantity in the feed's rows (about the last 6 hours), as they stand there. */

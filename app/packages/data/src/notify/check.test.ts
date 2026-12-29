@@ -372,6 +372,27 @@ describe("our own gauge data stands still (T2138)", () => {
     expect(alertListLine(three[0]!, h.settings.read().ruleState.r1)).toContain("gauge not reporting since");
   });
 
+  // MUTATION: count from the file alone -> three notices: a new file with no rows says of every gauge that it has not reported
+  it("a new file that holds no reading (the government's service stands): one notice too", async () => {
+    const h = standing();
+    await h.run(7);
+    h.at.now = file({});
+    await h.run(40);
+    expect(h.told.map((n) => n.body)).toEqual([`The app has had no new gauge data since ${localStamp(T0 + HOUR)}, so your alerts cannot be checked.`]);
+  });
+
+  // MUTATION: mark only the alert that spoke -> the next one speaks once it is gone
+  it("the alert that spoke is deleted, another switched off: not told again", async () => {
+    const h = standing();
+    await h.run(27);
+    expect(h.told).toHaveLength(1);
+    h.settings.update(removeRule("r1"));
+    await h.run(2);
+    h.settings.update(setRuleOn("r2", false));
+    await h.run(10);
+    expect(h.told).toHaveLength(1);
+  });
+
   it("a notice that could not be raised is raised on the next run", async () => {
     let fail = true;
     const said: string[] = [];
@@ -386,7 +407,8 @@ describe("an alert whose gauge is silent (T554 item 1)", () => {
     let rows: ObsFile = obs(40);
     const h = harness({ on: true, rules: [rule] }, { obs: async () => rows });
     await runBackgroundCheck(h.deps);                                    // a reading: evaluated
-    rows = { ...obs(40), stations: {} };                                 // the gauge goes quiet
+    const others = () => ({ ...obs(40), stations: { "08HA002": [[stamp((h.deps.now() - T0) / 60_000), 1, 1]] } }) as ObsFile;
+    rows = others();                                                     // the gauge goes quiet, another reports
     h.tick(60 * 60_000);
     const quiet = await runBackgroundCheck(h.deps);
     const since = T0 + 60 * 60_000;
@@ -394,7 +416,7 @@ describe("an alert whose gauge is silent (T554 item 1)", () => {
     expect(quiet.line).toBe("1 alert's gauge not reporting");
     expect(alertListLine(rule, h.settings.read().ruleState.r1))
       .toBe(`${rule.stationName} · ${alertLine(rule)} · not fired yet · gauge not reporting since ${localStamp(T0)}`);
-    h.tick(ALERT_SILENT_TELL_MS - 1);
+    h.tick(ALERT_SILENT_TELL_MS - 1); rows = others();
     await runBackgroundCheck(h.deps);
     expect(h.told).toEqual([]);                                          // a day not yet up
     h.tick(1);
