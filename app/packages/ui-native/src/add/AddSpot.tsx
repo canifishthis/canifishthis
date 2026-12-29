@@ -132,7 +132,8 @@ export function AddSpot(props: AddSpotProps) {
       {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
       {add.asking && <View style={{ paddingHorizontal: GUTTER, paddingTop: visitSave ? 12 : 0 }}><Confirm palette={palette} kind={add.losing} onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
       {add.skipping && <Confirm palette={palette} kind="skip" onCancel={add.keepVisit} onConfirm={() => void add.skipAnyway()} />}
-      <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      {/* (T2121) a new scroll per step: each opens at its top */}
+      <PageScroll key={view.kind === "coords" ? "coords" : nav.step} testID="add-scroll" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                   contentContainerStyle={{ padding: GUTTER, paddingTop: 12, gap: 18, paddingBottom: 40 }}>
         {view.kind === "coords" ? <CoordsView palette={palette} add={add} tiles={tiles} theme={theme} />
           : nav.step === 1 ? <WhereStep palette={palette} add={add} photoStore={props.photos?.store} />

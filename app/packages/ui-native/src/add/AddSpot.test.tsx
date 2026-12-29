@@ -382,6 +382,21 @@ describe("step 3, This visit", () => {
   });
 });
 
+describe("(T2121) each step opens at its top", () => {
+  it("a step scrolled down does not hand its place to the next one, nor to the one before", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    const place = () => screen.getByTestId("add-scroll").scrollTop;
+    const scrolled = [place()];
+    for (const go of ["Next", "Back"]) {
+      screen.getByTestId("add-scroll").scrollTop = 300;
+      scrolled.push(place());
+      press(go);
+      scrolled.push(place());
+    }
+    expect([step(), scrolled]).toEqual([2, [0, 300, 0, 300, 0]]);
+  });
+});
+
 describe("back keeps what was typed", () => {
   it("name, about and notes survive going back to step 1 and forward to step 3 again; Back says Back on 2 and 3", async () => {
     await mountAt({ at: { lat: 49.1, lon: -121.9 } });
