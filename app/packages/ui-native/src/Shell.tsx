@@ -358,7 +358,8 @@ export function Shell(p: ShellProps) {
   // (the hook itself is called below, once the first-run notice and the walkthrough it waits for are known: T888)
   /** WHAT THE BELL HOLDS (`shell/useBell.ts`); its in-season notices are every Regulations page's banners too */
   const bell = useBell({ loader, syncState, inSeason: p.inSeason, inbox: p.inSeasonInbox, seen: p.inSeasonSeen, salmonFeed: p.salmonFeed,
-                         appVersion: menuInfo?.appVersion ?? null, onApplyUpdate: p.onApplyUpdate, searching, go, nav, menu });
+                         appVersion: menuInfo?.appVersion ?? null, onApplyUpdate: p.onApplyUpdate, searching, go, nav, menu,
+                         waterOpen: pageOpen, onDemand: !!(p.prefetch && loader) });
   const { open: bellOpen, setOpen: setBellOpen, inbox, dfoNotice, releaseVM } = bell;
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
   const firstRun = useFirstRun(p.firstRun ?? null);

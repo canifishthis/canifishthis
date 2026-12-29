@@ -157,9 +157,10 @@ describe("the pinned walk fetches what the budget prices", () => {
 
   // (T293) the web's Spots tab is the get-the-app notice: no spot to open there
   // (T1189) the Change chip is gone from the Conditions map, so the walk's "conditions | the Change horizon" moment is retired and its pin
-  // removed. Its successor, "conditions | a forecast day" (a day tile pressed), is NOT pinned yet: the walk could not be run to observe it
-  // (request-walk.mjs timed out waiting for maplibre-gl-worker.mjs, a module-worker request its network tracker never sees finish), and a
-  // pin is observed, never asserted. The walk FAILs "not pinned (run with --pin)" on it until `request-walk.mjs --only conditions --pin` is run.
+  // removed. (T2125) Its successor, "conditions | a forecast day" (a day tile pressed), was observed on 2026-12-29 (r-a3380d2263b8): no file.
+  // The same walk fails on moments that changed since the pin was cut: the salmon head and (on a day with a DFO closure of all fishing) its
+  // slices on the first screen, `tile-keys`, and the Conditions files a tapped water's page reads. The gates (contract.py) price the older list;
+  // new ones need the owner's numbers, so those moments are not pinned again here.
   it("the Spots tab fetches no release file", () => {
     expect(["spot | the Spots tab", PIN["spot | the Spots tab"]]).toEqual(["spot | the Spots tab", []]);
   });

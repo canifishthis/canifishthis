@@ -13,12 +13,15 @@ import type { useShellNav } from "./useShellNav";
 
 type Nav = ReturnType<typeof useShellNav>;
 
-export function useBell({ loader, syncState, inSeason: source, inbox: inboxStore, seen, salmonFeed, appVersion, onApplyUpdate, searching, go, nav, menu }: {
+export function useBell({ loader, syncState, inSeason: source, inbox: inboxStore, seen, salmonFeed, appVersion, onApplyUpdate, searching, go, nav, menu, waterOpen, onDemand }: {
   loader: NonNullable<ShellProps["loader"]> | null;
   syncState: Pick<ReturnType<typeof useSync>, "updates" | "allowMetered" | "inSeasonEpoch">;
   inSeason: ShellProps["inSeason"]; inbox: ShellProps["inSeasonInbox"]; seen: ShellProps["inSeasonSeen"]; salmonFeed: ShellProps["salmonFeed"];
   appVersion: string | null; onApplyUpdate: ShellProps["onApplyUpdate"];
   searching: boolean; go: Nav["go"]; nav: Pick<Nav, "toTab">; menu: Pick<ReturnType<typeof useMenu>, "show">;
+  waterOpen: boolean;
+  /** the web: a file comes over the line when something needs it (a phone has them all) */
+  onDemand: boolean;
 }) {
   /** (T231) the bell opened by hand: its sync section and the in-season rows together */
   const [open, setOpen] = useState(false);
@@ -40,7 +43,11 @@ export function useBell({ loader, syncState, inSeason: source, inbox: inboxStore
    */
   // (T693) a notice matched to a water this release does not hold goes to the bell, reported (the store is the page's, shared)
   const holdsWater = useMemo(() => (loader ? async (item: string) => (await (await loadRegsStore(loader)).itemOrd(item)) !== null : null), [loader]);
-  const inSeason = useInSeason(source ?? null, syncState.inSeasonEpoch, loader?.manifest?.data_release ?? null, holdsWater);
+  // (T2125, look-first-visit) that asks the core file, the shared water file and the database engine (2.8 MB): on the web once a page or the
+  // bell is opened, the two places that show the answer, never on the first screen
+  const placed = useRef(!onDemand);
+  if (open || waterOpen) placed.current = true;
+  const inSeason = useInSeason(source ?? null, syncState.inSeasonEpoch, loader?.manifest?.data_release ?? null, placed.current ? holdsWater : null);
   /** (T1794) the one reader (`useOpenAsk`), which the Shell makes after this and puts here */
   const openNow = useRef<(a: OpenAsk) => void>(() => {});
   // (T1698) ...at the part the notice covers: the water's first part said "open" and did not show the notice

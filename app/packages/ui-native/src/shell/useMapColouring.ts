@@ -359,7 +359,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
                                 [mapTab, salmon.feed, salmonOnly]);
   const methodFeed = mapTab === "map" ? method.feed : null;
   // (T759) the stripe's labels ride the salmon facts already held; the map draws them in the Salmon view only
-  const issueFeed = useIssueColour({ source, facts: salmon.facts, mapTab: mapTab === "map" });
+  const issueFeed = useIssueColour({ source, facts: salmon.facts, mapTab: mapTab === "map", wanted: !salmonOnDemand || regsLayer === "salmon" });
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   // (T1820) each fault the map stands with now: its line, null once it is fixed (on any tab), undefined where this tab does not draw it or it is still loading
   const gap = dfoGapOfMap(salmonSpoken, headMissing || salmon.missing, clockNow());
