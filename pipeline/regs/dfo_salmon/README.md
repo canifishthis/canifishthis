@@ -66,8 +66,9 @@ to the same output. Nothing needs credits or secrets; never a GitHub schedule (t
 - A human supplies per locator what nothing can re-derive: `WaterBinding.item_ids` (an exact registry hit or a
   curator, never heuristic), `Binding.extents`, `Binding.tributaries` (three-valued, AGENTS 9), notes.
 - `reconcile` outcomes by severity: `ok`, `dormant`, `revived` 0; `drift` 1 (confirm the rebind); `new` 2;
-  `section_moved` 3; `structural` 4 (banner set changed, locator count moved over 20%, or over 25% unbound:
-  hold the region). A held locator keeps its last binding and only that water is withheld.
+  `section_moved` 3; `structural` 4 (banner set changed, locator count moved over 20%, or over 25% unknown, a
+  close match being known; each only by more than two places, or when no place, or none we know, is left: hold
+  the region). A held locator keeps its last binding and only that water is withheld.
 
 ## Region 6 is a cascade
 

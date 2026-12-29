@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { DFO_GAP_WORDS, dfoGap, dfoGapMap, dfoGapOfMap, dfoGapPage, dfoReadAt } from "./dfoClosures";
 import type { SalmonFacts } from "./salmon";
-import { pickSalmon, type SalmonFeed } from "./salmonFeed";
+import { feedReadAt, pickSalmon, salmonFeedLine, type SalmonFeed } from "./salmonFeed";
 import { STALE_AFTER } from "./staleness";
 
 const NOW = Date.parse("2026-12-22T20:00:00Z"), ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -52,5 +52,22 @@ describe("(T1820) when DFO was last read", () => {
     const gap = dfoGapOfMap(f, false, NOW)!;
     expect(dfoGapMap(gap)).toBe("DFO closures in Region 5B last checked Dec 19. A river closed there after that may look open.");
     expect([dfoGapOfMap(f, true, NOW), dfoGapOfMap(null, false, NOW)]).toEqual([{ kind: "missing" }, null]);
+  });
+  it("(T2083) a page that opens every day but cannot be used: the warnings count from the last page really used; an older feed's `checked` still answers", () => {
+    const today = feed(ago(0), { "3": ago(0), "5b": ago(0) });
+    const held = (used: object) => pickSalmon(facts("2026-12-01"),
+      { ...today, regions: { ...today.regions, "3": { ...today.regions["3"]!, held: "location count moved 22 -> 1", ...used } } });
+    const f = held({ used: "2026-12-19T20:00:00Z" });
+    const box = dfoGap({ missing: false, readAt: dfoReadAt(f, [1]), now: NOW })!;
+    expect(dfoGapPage(box).head).toBe("DFO closures last checked Dec 19");
+    expect(dfoGapMap(dfoGapOfMap(f, false, NOW)!)).toBe("DFO closures in Region 3 last checked Dec 19. A river closed there after that may look open.");
+    expect(salmonFeedLine(f, ["3"])).toBe("Checked with DFO Dec 19, 2026, 1:00 pm PT (Region 3 could not be read; its earlier rules shown)");
+    expect([dfoGapOfMap(held({ used: ago(0) }), false, NOW), dfoGapOfMap(held({}), false, NOW)]).toEqual([null, null]);
+  });
+  it("(T2083) More's one line: the oldest region's last good read; the run's own time while every region was read in it", () => {
+    const today = feed(ago(0), { "3": ago(0), "5b": ago(0) });
+    const old = { ...today, regions: { ...today.regions, "5b": { ...today.regions["5b"]!, used: "2026-12-19T20:00:00Z" } } } as SalmonFeed;
+    expect([feedReadAt(today), feedReadAt(old), feedReadAt(feed(ago(0), { "3": ago(0), "5b": "2026-12-18T20:00:00Z" }))])
+      .toEqual([ago(0), "2026-12-19T20:00:00.000Z", "2026-12-18T20:00:00.000Z"]);
   });
 });

@@ -72,11 +72,12 @@ describe("T905: the region bookkeeping is private", () => {
     // the phones: not woken by the keys leaving the index (push.ts REGION_BOOKKEEPING)
     expect(dfoAnswersChanged(old, got.index)).toBe(false);
     // nothing an app reads is lost: every place in words (its year, gear lines, rows as printed `pr` and in DFO's
-    // words `x`), every region's record but its bookkeeping and its `checked` (a later read), the issues
+    // words `x`), every region's record but its bookkeeping and its `checked` and `used` (a later read), the issues
     expect(words(ix)).toEqual(words(old));
     expect(Object.values<Json>(ix.locs).reduce((n, c) => n + (c.pr?.length ?? 0), 0)).toBeGreaterThan(400);
     for (const [slug, r] of Object.entries<Json>(old.regions))
-      expect(without(ix.regions[slug], ["checked"])).toEqual(without(r, [...STATE_KEYS, "checked"]));
+      expect(without(ix.regions[slug], ["checked", "used"])).toEqual(without(r, [...STATE_KEYS, "checked", "used"]));
+    for (const r of Object.values<Json>(ix.regions)) expect(r.used).toBe(r.checked); // (T2083) every page was read and used
     expect(ix.issues.waters).toEqual(old.issues.waters);
     // the next run reads state.json (the index has no keys left): still nothing changed, nothing seeded again
     logs.length = 0;

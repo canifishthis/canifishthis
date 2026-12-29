@@ -23211,7 +23211,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -30060,7 +30061,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 0,
@@ -36803,7 +36805,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 0,
@@ -38375,7 +38378,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "3",
     "unplaced": 0,
@@ -40953,7 +40957,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -44631,7 +44636,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -51502,7 +51508,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 1,
@@ -55088,7 +55095,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -61982,7 +61990,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 2,
@@ -65522,7 +65531,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -69157,7 +69167,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -76019,7 +76030,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 1,
@@ -77552,7 +77564,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "3",
     "unplaced": 0,
@@ -78132,7 +78145,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "3",
     "unplaced": 0,
@@ -80689,7 +80703,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -81942,6 +81957,546 @@
       "f": 1,
       "s": "closed",
       "t": "Finfish closure (Oct 1–14)"
+     }
+    ]
+   },
+   "small_region_new_row": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      "<tr>\n\t\t\t<td>(lower) 50&nbsp;meters upstr",
+      "<tr><td>Invented Creek</td><td>all waters</td><td>Coho</td><td>Sep 1 to Oct 31</td><td>2 per day</td></tr>\n<tr>\n\t\t\t<td>(lower) 50&nbsp;meters upstr"
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "8": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {},
+     "waters": {
+      "8:mabel-lake": {
+       "items": [
+        "wbk:329663955"
+       ],
+       "list": [
+        {
+         "area": "Northerly of a line drawn from a white triangular fishing boundary sign situated at the northern edge of Mabel Lake Provincial Park to the prominent point of land on the western shore; south of white triangular fishing boundary signs located on opposite shores approximately 1 km from Wap Creek.",
+         "fingerprint": "5b60e0a0c44932a0",
+         "key": "unmatched:5b60e0a0c44932a0",
+         "kind": "unmatched",
+         "location_id": "8:mabel-lake:northerly-of-a-line-drawn-from-a-w",
+         "rows": [
+          "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+         ],
+         "water": "Mabel Lake",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Mabel Lake",
+       "r": "8"
+      },
+      "8:osoyoos-lake": {
+       "items": [
+        "wbk:328961724"
+       ],
+       "list": [
+        {
+         "area": "In the waters in the portion of Osoyoos Lake (Region 8) north of the bridge at Highway No. 3 (North Basin)",
+         "fingerprint": "afc9f6314421516a",
+         "key": "unmatched:afc9f6314421516a",
+         "kind": "unmatched",
+         "location_id": "8:osoyoos-lake:in-the-waters-in-the-portion-of-os~2",
+         "rows": [
+          "Sockeye | Apr 1 until further notice | No fishing for sockeye"
+         ],
+         "water": "Osoyoos Lake",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Osoyoos Lake",
+       "r": "8"
+      },
+      "8:shuswap-river": {
+       "items": [
+        "gnis:25478"
+       ],
+       "list": [
+        {
+         "area": "Invented Creek",
+         "fingerprint": "6d7c6bd3fb844c6d",
+         "key": "unmatched:6d7c6bd3fb844c6d",
+         "kind": "unmatched",
+         "rows": [
+          "all waters | Coho | Sep 1 to Oct 31"
+         ],
+         "water": "Shuswap River",
+         "why": "new"
+        },
+        {
+         "area": "(middle) between Shuswap Falls and Mabel Lake except closed from the water survey station (located at 50°19.105' N and 118°48.857' W) approximately 200 m down stream of Shuswap Falls Hatchery to WTFB signs (located at 50°18.181' N and 118°49.105' W) one km down stream.",
+         "fingerprint": "833f87488f7809fc",
+         "key": "unmatched:833f87488f7809fc",
+         "kind": "unmatched",
+         "location_id": "8:shuswap-river:middle-between-shuswap-falls-and-m~2",
+         "rows": [
+          "Chinook | Apr 1 until further notice | No fishing for chinook"
+         ],
+         "water": "Shuswap River",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Shuswap River",
+       "r": "8"
+      }
+     }
+    },
+    "locs": {
+     "8:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "There is no fishing for salmon in Region 8 except for the opportunities listed in the table below."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "8:mabel-lake:northerly-of-a-line-drawn-from-a-w": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1,
+        228,
+        2,
+        256,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:osoyoos-lake:in-the-waters-in-the-portion-of-os~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Sockeye | Apr 1 until further notice | No fishing for sockeye"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        3
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river#closed:200d03a74aaf": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     "8:shuswap-river:lower-50-m-upstream-of-the-trinity": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 until further notice | No fishing for chinook"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        5
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river:lower-upstream-from-white-triangul": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1,
+        228,
+        2,
+        256,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river:middle-between-shuswap-falls-and-m~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 until further notice | No fishing for chinook"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        5
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "small_region_new_row",
+    "notices": [
+     [
+      "dfo-new:8:6d7c6bd3fb844c6d",
+      "DFO Region 8: new location on Shuswap River: 'Invented Creek' — 1 rule held unplaced; every stretch of Shuswap River shows a banner quoting it, and its line the issue look, until it is matched to a place in DFO review. Place it in DFO review after: python -m pipeline.regs.dfo_salmon.live queue --regions 8"
+     ],
+     [
+      "dfo-wording:sep n to oct n",
+      "DFO Region 8: new wording in a limits cell, 'Sep 1 to Oct 31', on 6d7c6bd3fb844c6d (all waters, Coho): 'Sep 1 to Oct 31' — the row shows DFO's words and no number until data/curated/dfo_salmon/wording.json has an entry for 'sep n to oct n' (and pipeline/tests/test_dfo_wording.py a line for it)"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "bucket",
+     "checked",
+     "gone",
+     "held",
+     "hours",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "8",
+    "unplaced": 1,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "s": "closed",
+      "t": "There is no fishing for salmon in Region 8 except for the opportunities listed in the table below."
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Aug 16–Sep 12)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for sockeye (from Apr 1 until further notice)"
+     },
+     {
+      "s": "closed",
+      "t": "Closed — closed from the water survey station (located at 50°19.105' N and 118°48.857' W) approximately 200 m down stream of Shuswap Falls Hatchery to WTFB signs (located at 50°18.181' N and 118°49.105' W) one km down stream"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chinook (from Apr 1 until further notice)"
+     }
+    ]
+   },
+   "small_region_reworded": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      ">from the downstream edge of the Foothills Boulevard Bridge to",
+      ">downstream of the Foothills Boulevard Bridge to"
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "7": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {},
+     "waters": {
+      "7:nechako-river": {
+       "items": [
+        "gnis:16605"
+       ],
+       "list": [
+        {
+         "area": "downstream of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River",
+         "fingerprint": "7c69db861b840f63",
+         "key": "drift:7c69db861b840f63",
+         "kind": "drift",
+         "place": "7:nechako-river:from-the-downstream-edge-of-the-fo",
+         "rows": [
+          "Sockeye | Aug 22 to Sept 21 | 2 per day, bait ban — FN0851",
+          "Pink | Aug 22 to Sept 21 | 4 per day, bait ban — FN0851"
+         ],
+         "water": "Nechako River"
+        }
+       ],
+       "name": "Nechako River",
+       "r": "7"
+      }
+     }
+    },
+    "locs": {
+     "7:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "7:nechako-river:from-the-downstream-edge-of-the-fo": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "small_region_reworded",
+    "notices": [
+     [
+      "dfo-drift:7:7c69db861b840f63",
+      "DFO Region 7: new wording on Nechako River: 'downstream of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River' — read as 7:nechako-river:from-the-downstream-edge-of-the-fo (0.94), whose answer it now gives; every stretch of Nechako River shows a banner quoting it, and its line the issue look, until you confirm it in DFO review. Confirm (or refute) it in DFO review after: python -m pipeline.regs.dfo_salmon.live queue --regions 7"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "checked",
+     "gone",
+     "held",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "7",
+    "unplaced": 1,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "c": "7:closed:761cfd81",
+      "s": "closed",
+      "t": "There is no fishing for salmon in Region 7 until further notice."
      }
     ]
    },
@@ -84349,7 +84904,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -87990,7 +88546,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -91667,7 +92224,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -95307,7 +95865,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -99026,7 +99585,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -102672,7 +103232,7 @@
     "name": "unread_held",
     "notices": [
      [
-      "dfo-held:1:e7e985668f2f",
+      "dfo-held:1:e7e985668f2f:2026-10-28",
       "DFO Region 1 held at the last feed: location count moved 27 -> 0 (-100%, threshold ±20%)"
      ]
     ],
@@ -102688,7 +103248,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -106637,7 +107198,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -110333,7 +110895,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -122050,7 +122613,8 @@
    "shared",
    "sizes",
    "stale",
-   "url"
+   "url",
+   "used"
   ],
   "state_keys": [
    "sha256",

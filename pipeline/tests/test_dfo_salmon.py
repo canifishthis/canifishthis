@@ -823,6 +823,30 @@ def test_a_normal_seasonal_update_does_not_hold_the_region():
     assert rep.structural == []
 
 
+@pytest.mark.parametrize("change, holds", [
+    ("one gone", False), ("one new", False), ("two new", False), ("three new", True),
+    ("all unknown", True), ("no places", True), ("a section", True)])
+def test_t2083_a_small_region_holds_on_several_places_never_on_one_or_two(change, holds):
+    """(T2083) Region 8 lists three waters (five stretches): one more is over a fifth of them."""
+    import copy
+    from pipeline.regs.dfo_salmon.entries import reconcile
+    from pipeline.regs.dfo_salmon.locations import fingerprint
+    locs, _, sig = _extract("8")
+    assert (len(locs), sig["n_locations"]) == (5, 3)
+
+    def new(i):
+        n = copy.deepcopy(locs[0])
+        n.water, n.specific_area = f"Testing {'ABC'[i]} River", "Entire river"
+        n.fingerprint = fingerprint(n.section, n.water, n.specific_area)
+        return n
+    page = {"one gone": locs[1:], "one new": [*locs, new(0)], "two new": [*locs, new(0), new(1)],
+            "three new": [*locs, new(0), new(1), new(2)], "all unknown": [new(0), new(1)], "no places": [],
+            "a section": locs}[change]
+    n = {"one gone": 2, "one new": 4, "two new": 5, "three new": 6, "all unknown": 2, "no places": 0, "a section": 3}[change]
+    shape = {**sig, "n_locations": n, **({"sections": ["A"]} if change == "a section" else {})}
+    assert bool(reconcile(_seeded("8"), page, shape).structural) is holds
+
+
 # ---------------------------------------------------------------------------
 # hand-off to the reach builder
 # ---------------------------------------------------------------------------

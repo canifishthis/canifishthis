@@ -258,6 +258,8 @@ def _live_cases(pages: dict) -> list:
     unseen = ("<tr><td>Invented Creek</td><td>all waters</td><td>Coho</td><td>Sep 1 to Oct 31</td>"
               "<td>2 per day</td></tr>\n")
     at6 = _unique_at(r6, j)
+    r8 = pages["8"]
+    at8 = _unique_at(r8, r8.rindex("<tr", 0, r8.rindex("</table>")))
     return [
         # (T758) the page no longer prints its default sentence: the default place answers nothing, never dormant
         {"name": "no_default_sentence", "slug": "3", "edits": [[R3_SENTENCE, "<p></p>"]]},
@@ -315,6 +317,10 @@ def _live_cases(pages: dict) -> list:
         {"name": "new_water", "slug": "6", "edits": [[at6, unseen + at6]]},
         # gone (no issue): DFO drops the Cayeghle row — told once, the wider rule answers
         {"name": "gone", "slug": "1", "edits": [[r1[a:b], ""]]},
+        # (T2083) one new row, and the only row reworded, in regions of three places and one: read, never held
+        {"name": "small_region_new_row", "slug": "8", "edits": [[at8, unseen + at8]]},
+        {"name": "small_region_reworded", "slug": "7", "edits": [
+            [">from the downstream edge of the Foothills Boulevard Bridge to", ">downstream of the Foothills Boulevard Bridge to"]]},
         # unread: the region's page does not parse (held), its fetch fails (stale); (T1658) a region not asked keeps its issues
         {"name": "unread_held", "slug": "1", "edits": [], "page": "<html>nothing</html>"},
         {"name": "unread_stale", "slug": "1", "edits": [], "fail": True},

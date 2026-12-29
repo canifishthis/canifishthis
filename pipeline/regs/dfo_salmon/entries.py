@@ -56,6 +56,9 @@ ENTRIES_DIR = CURATED.dfo_salmon.places
 _STRUCTURAL_UNBOUND = 0.25
 #: Fractional change in location count that counts as the table being rebuilt.
 _STRUCTURAL_COUNT = 0.20
+#: (T2083) Both limits also need MORE than this many places: Regions 4, 5A, 7 and 8 list one to three, so one new or
+#: reworded row was over both and held the region. A page with no places, or none we know, holds whatever its size.
+_STRUCTURAL_FEW = 2
 
 SEVERITY = {"ok": 0, "dormant": 0, "revived": 0, "drift": 1, "new": 2,
             "section_moved": 3, "structural": 4}
@@ -843,6 +846,31 @@ def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     return sorted(out, key=lambda x: (-x["score"], -x["text_similarity"], x["location_id"] not in active))[:limit]
 
 
+def close_matches(ef, report) -> Dict[str, object]:
+    """(T759, owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a `drift` row is read
+    as: its TOP candidate (`_candidates`, same water, score >= 0.5), when no row of today's page joins that place
+    exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`live.guessed`: an opening only where the
+    words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording in DFO review.
+    (T1677) Where the top one is taken, a later one is read only when its words are almost the same (`sure`); a
+    place on the OTHER SIDE of its landmark (`side_of`) is never one. Else the row stays unplaced (its rules
+    held) and is an `unmatched` issue (`near_place_taken`)."""
+    by_id = {l.location_id: l for l in ef.locations}
+    taken = {o.location_id for o in report.outcomes if o.status in ("ok", "revived", "section_moved") and o.location_id}
+    out: Dict[str, object] = {}
+    for o in report.outcomes:
+        if o.status != "drift" or not o.candidates:
+            continue
+        near = [c for c in o.candidates if {side_of(o.specific_area), side_of(c["specific_area"])} != {"up", "down"}]
+        for i, c in enumerate(near):
+            lid = c["location_id"]
+            if lid in taken or lid not in by_id or (i and not sure(o.specific_area, c)):
+                continue
+            taken.add(lid)
+            out[o.fingerprint] = by_id[lid]
+            break
+    return out
+
+
 def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Report:
     """Diff a fresh scrape against the curated file. Never mutates `ef`."""
     rep = Report(region=ef.region)
@@ -857,7 +885,8 @@ def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Repo
                 f"section set changed: {old_secs} -> {new_secs}")
         old_n = ef.structure.get("n_locations") or 0
         new_n = structure.get("n_locations") or 0
-        if old_n and abs(new_n - old_n) / old_n > _STRUCTURAL_COUNT:
+        if old_n and abs(new_n - old_n) / old_n > _STRUCTURAL_COUNT and (
+                not new_n or abs(new_n - old_n) > _STRUCTURAL_FEW):
             rep.structural.append(
                 f"location count moved {old_n} -> {new_n} "
                 f"({(new_n - old_n) / old_n:+.0%}, threshold ±{_STRUCTURAL_COUNT:.0%})")
@@ -897,8 +926,10 @@ def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Repo
                 cand.water, cand.source_text.get("specific_area", ""),
                 detail="absent from the page; binding kept"))
 
-    unbound = sum(1 for o in rep.outcomes if o.status in ("drift", "new"))
-    if locations and unbound / len(locations) > _STRUCTURAL_UNBOUND:
+    # (T2083) a close match is a place we know: its rule applies (T759), so it is no sign of a rebuilt table
+    unbound = sum(1 for o in rep.outcomes if o.status in ("drift", "new")) - len(close_matches(ef, rep))
+    if locations and unbound / len(locations) > _STRUCTURAL_UNBOUND and (
+            unbound > _STRUCTURAL_FEW or unbound == len(locations)):
         rep.structural.append(
             f"{unbound}/{len(locations)} locations unbound "
             f"({unbound / len(locations):.0%} > {_STRUCTURAL_UNBOUND:.0%}) — "

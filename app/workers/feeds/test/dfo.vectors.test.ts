@@ -309,7 +309,7 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
   it("the cases the vectors hold: every kind of issue, a removal, the regions not read", () => {
     expect(Object.keys(L.cases).sort()).toEqual(["bullet_in_limits", "closed_area_back", "closed_area_unbound", "closed_areas_except", "drift_close_match", "drift_confirmed",
       "drift_guess_opens_nothing", "drift_proposed_variant", "drift_two_sides", "exact_rewording", "gone",
-      "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "text_below_the_table", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
+      "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "small_region_new_row", "small_region_reworded", "text_below_the_table", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
       "unread_held", "unread_not_asked_keeps", "unread_stale"]);
   });
   it.each(Object.keys(L.cases))("%s: the worker's run == the Python's (locs, issues, dfo, gone, notices)", async (name) => {
