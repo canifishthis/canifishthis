@@ -13,3 +13,11 @@ export const CLOSE_KEEPS_FOCUS: boolean = true;
 export function closedFieldClick(open: () => void): { onClick: () => void } {
   return { onClick: open };
 }
+
+/**
+ * (T2122) A press on the field's ✕ empties it and the typing goes on: a browser moves the focus at the press's `mousedown` (a finger's too),
+ * so that is what is held back. A field without the focus gets none, so no keyboard comes up by itself.
+ */
+export function clearKeepsFocus(): { onMouseDown: (e: { preventDefault(): void }) => void } {
+  return { onMouseDown: (e) => e.preventDefault() };
+}
