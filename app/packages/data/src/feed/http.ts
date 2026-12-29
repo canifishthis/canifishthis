@@ -65,6 +65,9 @@ interface IndexFile {
    * season); absent: an index from before the field.
    */
   forecastIssuedAt?: string | null;
+  /** (T2106) The oldest of the models in use, each by its newest run (publish.ts `oldestForecastIssue`): the age the More tab says.
+   *  Absent: an index from before the field; `forecastIssuedAt` is read then. */
+  forecastOldestAt?: string | null;
   /**
    * The station ids ECCC listed as real-time on the publishing run (`publish.ts`). A panel member absent from it is
    * "not a real-time gauge" rather than "not reporting". Absent on an older feed: every station reads as listed.

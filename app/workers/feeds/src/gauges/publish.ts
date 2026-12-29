@@ -8,7 +8,7 @@
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
 import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
-import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
+import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -465,6 +465,22 @@ export function newestForecastIssue(forecast: Summary | null): string | null {
     }
   }
   return best ? best[1] : null;
+}
+
+/**
+ * (T2106) HOW OLD THE FORECASTS ARE: each model by its own newest run, then the oldest of those. The newest run of any model said "10h ago"
+ * while COFFEE and ELF, which a gauge may show, were four days old. A model with no run is out of season and not asked; a flood model
+ * also once its newest run is past `floodRunOf`'s age. None left: the newest run there is.
+ */
+export function oldestForecastIssue(forecast: Summary | null, now: number): string | null {
+  const own = (m: string) => newestForecastIssue(Object.fromEntries(Object.entries(forecast || {}).map(([st, runs]) => [st, runs?.[m] ? { [m]: runs[m]! } : {}])));
+  let best: [number, string] | null = null;
+  for (const m of Object.keys(MODELS)) {
+    const s = own(m), t = s === null ? null : instant(s);
+    if (s === null || t === null || ((FLOOD_MODELS as readonly string[]).includes(m) && !floodRunOf({ issuedAt: s }, now))) continue;
+    if (best === null || t.ms < best[0]) best = [t.ms, s];
+  }
+  return best ? best[1] : newestForecastIssue(forecast);
 }
 
 export interface Notice {
@@ -1648,6 +1664,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // runs with a `change` block) silently replaced the first; the app's Forecasts line (T68) means the newest run
     // feed-wide, which is what this is.
     forecastIssuedAt: newestForecastIssue(forecast),
+    forecastOldestAt: oldestForecastIssue(forecast, now),   // (T2106) what the app says and judges the forecasts' age by
     hydat: { release, latest: a.latest, stale: staleRelease, ...(a.latestError ? { checkError: a.latestError } : {}) },
     maintenance,
     ...(newest ? { forecastAttribution: ATTRIBUTION } : {}),

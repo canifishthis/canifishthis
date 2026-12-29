@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMapDepthUnit } from "../depth-unit";
 import type { ChannelValues } from "../style";
 import type { MapChrome } from "../map-props";
-import { bindingScale, nativeImages } from "./images";
+import { bindingScale, nativeImages, stretchBox } from "./images";
 import { heldLayers } from "../label-hold";
 import { labStyle, useLab } from "../lab";
 import { LOOK_WAIT_MAX_MS } from "../look-drawn";
@@ -115,8 +115,7 @@ export function usePhoneStyle(p: StyleProps & {
     if (hasStocked) for (const f of stockedImages(theme))
       spotImgs[f.id] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: bindingScale(f.pixelRatio) } };
     return { ...nativeImages(theme, hasAccess), ...spotImgs,
-             [markBoxName]: { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio },
-                              stretchX: g.stretchX, stretchY: g.stretchY, content: g.content } };
+             [markBoxName]: stretchBox(g) };
   }, [theme, markBoxName, spotColourKey, hasAccess, hasStocked]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const e of look.errors) report(e); }, [look, report]);
   // (T420) a lab build's switches (`lab.ts`): today's style, the same object, unless one is flipped

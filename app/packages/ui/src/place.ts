@@ -268,7 +268,8 @@ export async function landWater(w: WaterAsk, store: PlaceReads, itemFor: ItemFor
     if (here && (!at || at.part === here.part)) return on(openGaugeHome(here));
     if (!at) {
       const lost = w.missedView ?? view;
-      return on(item === null ? null : openWater({ item, view: lost, whole: lost === "map" }), { missed: true });
+      // (T2096) a water this release does not have: its page says that, so nothing is said of a place on it
+      return on(item === null ? null : openWater({ item, view: lost, whole: lost === "map" }), { missed: item === null || (await store.itemOrd(item)) !== null });
     }
     // (T369 D5) a tapped frame's link reopens the tap: the section the place falls on, and the point it named
     if (at.item === null) return on(openWater({ item: null, tapSid: at.sid, at: w.tap?.at ?? null, view }), { arrive: null });

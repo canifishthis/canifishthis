@@ -16,11 +16,17 @@ describe("the walkthrough (T293, T984)", () => {
     // five looks at controls the Map tab draws: no step is a move (no `kind`, no `keyboard`, no `optional`)
     const app = guideSteps("app");
     expect(app.map((s) => s.key)).toEqual(["search", "map", "days", "modes", "done"]);
-    expect(app.map((s) => s.targets)).toEqual([["search"], ["map"], ["days"], ["modes"], []]);
+    expect(app.map((s) => s.targets)).toEqual([["search"], ["map"], ["days"], ["modes", "key"], []]);
     for (const s of app) for (const f of ["kind", "keyboard", "optional"]) expect(s, `${s.key}.${f}`).not.toHaveProperty(f);
     for (const k of ["Conditions", "Spots", "Help", "More"]) expect(app.at(-1)!.body).toContain(k);
     for (const s of app) { expect(s.title.length, s.key).toBeGreaterThan(3); expect(s.body.length, s.key).toBeGreaterThan(20); }
     expect(new Set(app.map((s) => s.key)).size).toBe(app.length);
+  });
+  it("(T2102, owner 2026-12-28) the colours card: its words, and its three lines, two of which say Open", () => {
+    const s = guideSteps("app").find((x) => x.key === "modes")!;
+    expect([s.title, s.body, s.names, WALKTHROUGH_WORDS.colours]).toEqual([
+      "Read the colours", "Tap Key to see all the colours. Switch between game fish and salmon here.", ["Key"],
+      { closed: "Closed", own: "Open: its own rules", base: "Open: region rules only" }]);
   });
   it("no card says ring, or that Next does something to the app (a tap, a pick, an open): it only points", () => {
     const all = [...guideSteps("app"), ...guideSteps("web")].flatMap((s) => [s.title, s.body]);
@@ -29,10 +35,10 @@ describe("the walkthrough (T293, T984)", () => {
       expect(t, t).not.toMatch(/show me|next (searches|opens|picks)/i);
     }
   });
-  it("(T824) one short sentence a card (the first also says how the walk works, the last says where things are)", () => {
+  it("(T824) one short sentence a card (the first also says how the walk works, the colours card names two controls, the last says where things are)", () => {
     for (const s of [...guideSteps("app"), ...guideSteps("web")]) {
       const sentences = s.body.split(/(?<=[.!?])\s+/);
-      expect(sentences.length, s.key).toBeLessThanOrEqual(["search", "done"].includes(s.key) ? 2 : 1);
+      expect(sentences.length, s.key).toBeLessThanOrEqual(["search", "modes", "done"].includes(s.key) ? 2 : 1);
       for (const t of sentences) expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(20);
     }
   });

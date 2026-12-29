@@ -27,6 +27,7 @@ import { ScrollView, useWindowDimensions, View } from "react-native";
 import { KEY_WORD_MIN_WIDTH, MAP_KEY } from "@app/core";
 import { tabsAsRail, useBackLayer, useLayoutClass } from "@app/ui";
 import { useHeldStep } from "../heldMap";
+import { useCoachTarget } from "../CoachMarks";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
@@ -129,6 +130,15 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   );
 }
 
+/** The chip's three bars; the tour's card draws them too where the chip has no word (T2102). */
+export function KeyBars({ colours, testID }: { colours: readonly string[]; testID?: string }) {
+  return (
+    <View testID={testID} aria-hidden style={{ rowGap: KEY_BAR.gap }}>
+      {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
+    </View>
+  );
+}
+
 /** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
 export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll, lead }: {
   /** (T1498, owner 2026-12-10 "B") the map's own lead colours (three), the bars' colours: the key says the colours of the map shown now (`keyLead.ts`); absent: `keyBarColours` */
@@ -141,6 +151,7 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   onShowAll?: () => void;
 }) {
   const held = useHeldStep() !== null;
+  const ring = useCoachTarget("key");   // (T2102) the tour's colours card points at it
   const colours = lead?.length === 3 ? lead : keyBarColours(palette);
   // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
   const wide = useAreaWidth() >= KEY_WORD_MIN_WIDTH;
@@ -152,16 +163,14 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   if (held) return null;
   return (
     <>
-      <Pressable testID="map-key-chip" accessibilityRole="button"
+      <Pressable ref={ring} testID="map-key-chip" accessibilityRole="button"
                  accessibilityLabel={isolated ? MAP_KEY.chip.showingAloud(isolated.label) : MAP_KEY.chip.chipLabel}
                  accessibilityHint={open ? MAP_KEY.chip.hintClose : MAP_KEY.chip.hintOpen} aria-expanded={open}
                  onPress={onToggle}
                  style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6, backgroundColor: palette.card,
                           ...(docked ? { paddingLeft: MAP_EDGE, paddingRight: SPACE.s3, borderTopWidth: TAB_MARK, borderTopColor: open ? palette.accent : palette.card, borderRightWidth: 1, borderRightColor: palette.line2 }
                                      : { paddingHorizontal: open ? 8 : 10, borderWidth: open ? 3 : 1, borderColor: open ? palette.accent : palette.line2, ...palette.lift }) }}>
-        <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
-          {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
-        </View>
+        <KeyBars colours={colours} testID="map-key-bars" />
         {wide && !isolated && (
           <Text testID="map-key-name" {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: palette.ink, fontWeight: "600" }}>
             {MAP_KEY.chip.chipLabel}

@@ -47,6 +47,10 @@ Qualcho Creek (Regions 5 and 6): the build refused its own reasons for five trou
 Region 6's "1 from streams, Jul 1-Oct 31", which sets the answer. The one that sets it is read last now
 (`decided_steps.A_SETTING_LIMIT_IS_LAST`). The answer, 1 a day, did not change.
 
+## Found on rc.2, 2026-12-28 (r3-gear-3)
+The dead fin fish line was still on 25 lakes: `own_ban_covers` read the row from the rule's key, which the build makes a number. It
+reads the rule's own `entry` now, and a test uses numbered rules. Needs `deliver` again.
+
 ## Owner
 - [x] 2026-12-22 — Are these bugs? → yes to each on the findings page (2026-12-22)
 - [x] 2026-12-22 — answers-x1 → "Boundary sizes aren't a concern tho" (2026-12-22): done last and only in the words

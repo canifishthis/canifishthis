@@ -13,6 +13,7 @@ import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationR
 import { askOnce, cardParameters } from "../answers";
 import { isPrerendering, useAsync, type Async } from "../async";
 import { faultState, useAskAgain, useRetried } from "../askAgain";
+import { useStationNames } from "../stationNames";
 import { useBcToday } from "../today";
 import { routeLabels, routeValues, type RouteColourVM } from "../routeColour";
 import { useGaugesElsewhere, useLastReports, useListed, useNoSignal, type PanelFeed } from "./feed";
@@ -326,9 +327,11 @@ export function useConditionsView(
       : gaugeCountLine(panel.rows.filter(listed).map((r) => ({ side: sides.get(r.station) ?? "donor", state: stateAt(r, ask) })), horizon,
                        // (T1851) an own gauge the estimate leaves out is still on this water, and a refused answer used no gauge
                        { answered: panel.answer.ok, unused: panel.rows.filter((r) => !listed(r) && sides.get(r.station) === "own").map((r) => donorState(r, ask)) });
-  const name = panel.rows.find((r) => r.station === lead)?.route?.name
-    ?? (speaker?.kind === "lake" && spoken.state === "ready" ? spoken.value.name : null)
-    ?? lead ?? "";
+  const named = panel.rows.find((r) => r.station === lead)?.route?.name
+    ?? (speaker?.kind === "lake" && spoken.state === "ready" ? spoken.value.name : null);
+  // (T2110) the routes carry the names and can be late or lost: the release's own list of gauges names it then; the code only where that has none
+  const names = useStationNames(lead !== null && !named ? source : null);
+  const name = named || (lead && names.get(lead)) || lead || "";
 
   const dayName = forecastDayName(today, horizon);
   // the chart's own forecast line is about the quantity the card shows: its rows are that quantity's, not the estimate's

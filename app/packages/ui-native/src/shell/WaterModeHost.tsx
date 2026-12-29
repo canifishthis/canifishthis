@@ -8,7 +8,7 @@ import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
-         waterFrame, type MapRail, mapError, type RegsStart, useOtherNames, useSameNameLine } from "@app/ui";
+         waterFrame, type MapRail, mapError, type RegsStart, useOtherNames, useSameNameLine, useWaterGone } from "@app/ui";
 import { OtherNamesContext } from "../otherNamesContext";
 import { WaterWhereContext } from "../waterWhere";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -18,6 +18,7 @@ import type { FishImages } from "../regs/types";
 import type { Palette } from "../theme";
 import { LostMarksBar } from "./LostMarksBar";
 import { RulesLapsedBar } from "./RulesLapsedBar";
+import { WaterGone } from "./WaterGone";
 import type { ShellNav } from "./useShellNav";
 import type { MapColouring } from "./useMapColouring";
 import { part } from "../part";
@@ -258,7 +259,15 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
 }
 
 /** The water screen: the view in front, under the fit's provider; in a browser, in the desk split's tree (split at the desktop class). */
-export function WaterModeHost(p: ComponentProps<typeof WaterBody>) {
+export function WaterModeHost({ dataWaiting, ...p }: ComponentProps<typeof WaterBody> & {
+  /** (T2096) a phone's: newer data waits to be put in use (core `newDataWaiting`) */
+  dataWaiting: boolean;
+}) {
+  // (T2096) a water the app does not have: one page in place of every view of it. The map first, so the water is left whatever it was opened from
+  const gone = useWaterGone(p.source, p.frame.item);
+  const { go, toTab } = p.nav;
+  const toMap = () => { go({ type: "close" }); toTab("map"); };
+  if (gone) return <WaterGone palette={p.palette} waiting={dataWaiting} onMap={toMap} onSearch={() => { toMap(); go({ type: "search", open: true }); }} />;
   return <ConditionsFitProvider frame={p.frame} loader={p.loader} source={p.source}><WaterSplitOrBody {...p} /></ConditionsFitProvider>;
 }
 

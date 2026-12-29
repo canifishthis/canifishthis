@@ -31,9 +31,11 @@ import { feedMoved, handFeedChecker } from "./feedVersion";
 
 /**
  * (T68) The index's word on forecasts: the stamp, null when it says none is held, undefined when it does not say (an
- * index from before the field, or none read). An unexpected type is no word.
+ * index from before the field, or none read). An unexpected type is no word. (T2106) The oldest model in use where the index
+ * names it, so the line never sounds fresher than what a gauge may show; an index from before that: the newest run.
  */
-function forecastOf(i: { forecastIssuedAt?: string | null } | null): string | null | undefined {
+function forecastOf(i: { forecastIssuedAt?: string | null; forecastOldestAt?: string | null } | null): string | null | undefined {
+  if (typeof i?.forecastOldestAt === "string") return i.forecastOldestAt;
   const v = i?.forecastIssuedAt;
   return typeof v === "string" || v === null ? v : undefined;
 }
@@ -60,7 +62,7 @@ export interface SyncState {
   /** what the feed's index says about HYDAT ("due" / { current: the newest HYDAT, ISO day }), or null (no word) */
   readonly hydatNotice: HydatNotice | null;
   /**
-   * (T68) the index's newest forecast run (`forecastIssuedAt`): its instant; null when the index says none is held;
+   * (T68) the forecasts' issue time (`forecastOf`; T2106: of the oldest model in use): its instant; null when the index says none is held;
    * undefined when it does not say (an index from before the field, or the feed not reached)
    */
   readonly forecastIssuedAt: string | null | undefined;

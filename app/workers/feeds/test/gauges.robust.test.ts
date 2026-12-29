@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contentHash, newMeter, type Fetch } from "../src/io";
-import { FORECAST_STATE, newestForecastIssue, OBS_FILE, OBS_WINDOW_MS, runGauges, STATION_CACHE } from "../src/gauges/publish";
+import { FORECAST_STATE, newestForecastIssue, oldestForecastIssue, OBS_FILE, OBS_WINDOW_MS, runGauges, STATION_CACHE } from "../src/gauges/publish";
 import { appendRuns, RUNS_STATE } from "../src/gauges/skill";
 import { dirStore, fixtureFetch, loadRecording, memStore, readStation } from "../parity/gauges/node";
 
@@ -45,10 +45,35 @@ describe("gauge feed fixes", () => {
     const summary: Record<string, any> = {};
     for (const st of Object.keys(idx.stations)) summary[st] = JSON.parse((await readStation(feed, st))!).forecasts;
     expect(idx.forecastIssuedAt).toBe(newestForecastIssue(summary));
+    // (T2106) and the oldest of the models in use, each by its own newest run
+    expect(idx.forecastOldestAt).toBe(oldestForecastIssue(summary, Date.parse(idx.fetchedAt)));
+    expect(Date.parse(idx.forecastOldestAt)).toBeLessThan(Date.parse(idx.forecastIssuedAt));
     expect(await feed.get("temp_history.json")).toBeNull();
     const hist = JSON.parse((await priv.get("temp_history.json"))!);
     const old = JSON.parse(legacy);
     for (const st of Object.keys(old)) for (const p of Object.keys(old[st])) expect(hist[st][p].slice(0, old[st][p].length)).toEqual(old[st][p].slice(-hist[st][p].length));
+  });
+});
+
+describe("(T2106) the age of the forecasts is that of the oldest model in use", () => {
+  const now = Date.parse("2026-12-29T01:00:00Z");
+  const run = (issuedAt: string | null) => ({ issuedAt });
+  const CLEVER = "2026-12-28T07:00:00-08:00", COFFEE = "2026-12-24T09:02:00-07:00", ELF = "2026-12-24T09:28:00-07:00";
+  it("each model by its newest run, then the oldest of them; a model with no run is not asked", () => {
+    expect(oldestForecastIssue({ a: { CLEVER: run(CLEVER), COFFEE: run(COFFEE) }, b: { ELF: run(ELF) } }, now)).toBe(COFFEE);
+    // one gauge's old row does not make its model old
+    expect(oldestForecastIssue({ a: { CLEVER: run("2026-12-20T07:00:00-08:00") }, b: { CLEVER: run(CLEVER) } }, now)).toBe(CLEVER);
+    expect(oldestForecastIssue({ a: { CLEVER: run(CLEVER) } }, now)).toBe(CLEVER);
+  });
+  it("a flood model with no new run for over 14 days is out of season; the low-water model counts while it has a run", () => {
+    const old = "2026-12-10T09:00:00-08:00";
+    expect(oldestForecastIssue({ a: { CLEVER: run(old), COFFEE: run(COFFEE) } }, now)).toBe(COFFEE);
+    expect(oldestForecastIssue({ a: { ELF: run(old), COFFEE: run(COFFEE) } }, now)).toBe(old);
+    // nothing in season: the newest run there is, as `forecastIssuedAt`, never null beside a run
+    expect(oldestForecastIssue({ a: { CLEVER: run(old), COFFEE: run("2026-12-01T09:00:00-08:00") } }, now)).toBe(old);
+  });
+  it("no run, or none with a time: null", () => {
+    expect([oldestForecastIssue(null, now), oldestForecastIssue({}, now), oldestForecastIssue({ a: { ELF: run(null) } }, now)]).toEqual([null, null, null]);
   });
 });
 
