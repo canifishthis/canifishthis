@@ -1,12 +1,12 @@
 # T1678 — A river DFO closes to all fishing still showed gear; the salmon bar named the wrong end day
 
-Status: IN PROGRESS — built; waits for its PR
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1678 | Closed to all fishing: no gear, no methods; the salmon bar's end day | IN PROGRESS | — | the PR |
+| T1678 | Closed to all fishing: no gear, no methods; the salmon bar's end day | IN PROGRESS — merged, in v1.1.0-rc.2 | 899e8c46d | 1.1.0 in production |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (`isbug.json` on the findings page). Dawson answered yes to each.

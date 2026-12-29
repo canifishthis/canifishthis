@@ -1,12 +1,12 @@
 # T1795 — Split App.tsx and Shell.tsx, one job at a time
 
-Status: IN PROGRESS — App.tsx is split and merged; Shell.tsx one job at a time; goes into 1.1.0
+Status: IN PROGRESS — App.tsx and four jobs of Shell.tsx are merged, in 1.1.0; the last two jobs come after it
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1795 | Split App.tsx and Shell.tsx, one job at a time | IN PROGRESS | — | Shell.tsx: the jobs not ticked below |
 
-Release: this release
+Release: next release
 Affects: both apps
 
 Source: the app structure review of 2026-12-22 (https://claude.ai/artifact/GmE3PFqZu7mnZrBbmcqVat), fix 5 of 6.

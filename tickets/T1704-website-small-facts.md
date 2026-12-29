@@ -1,12 +1,12 @@
 # T1704 — Four small wrong things on the website's region and gauge pages
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1704 | Four small wrong things on the website's region and gauge pages | IN PROGRESS | — | the pull request |
+| T1704 | Four small wrong things on the website's region and gauge pages | IN PROGRESS — merged, in v1.1.0-rc.2 | 78c8e6c4d | 1.1.0 in production |
 
-Release: next release
+Release: this release
 Affects: web app
 
 Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All findings page (2026-12-22, "yes" to every row; no notes on them).

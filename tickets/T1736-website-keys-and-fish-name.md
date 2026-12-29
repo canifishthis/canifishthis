@@ -1,12 +1,12 @@
 # T1736 — On the website, Space presses every control and the fish's name follows the page
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1736 | On the website, Space presses every control and the fish's name follows the page | IN PROGRESS | — | the pull request |
+| T1736 | On the website, Space presses every control and the fish's name follows the page | IN PROGRESS — merged, in v1.1.0-rc.2 | 22b471a1e | 1.1.0 in production |
 
-Release: next release
+Release: this release
 Affects: web app
 
 Source: r8-unread-1 and r9-unread-app-1 of the bug hunt of 2026-12-22. Dawson said yes to both on the All findings page (2026-12-22, no
