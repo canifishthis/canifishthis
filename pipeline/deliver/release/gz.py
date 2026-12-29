@@ -5,8 +5,10 @@ result is an ordinary gzip member (RFC 1952): every app that reads a release rea
 sha256 are the same, and nothing about a file's format moves. Measured on staging's r-a3380d2263b8 (2026-12-28), `core`
 1,635,613 -> 1,529,482 B and the whole set of files 23,194,642 -> 22,139,468 B, every file unpacked back to its sha256.
 
-The same bytes in give the same bytes out for ONE version of the library, so `constraints.txt` pins it. There is no
-fallback to zlib: a machine without the package stops at this import, before a build, never with a larger release.
+The same bytes in give the same bytes out for ONE version of the library, so `constraints.txt` pins it (and
+`test_release_gz.py` pins a digest). A release id covers the raw content, not these bytes: a release already uploaded is
+not cut again under its own id with another version. There is no fallback to zlib: `deliver all` imports this module
+before its first step, so a machine without the package stops there, never with a larger release.
 """
 from __future__ import annotations
 

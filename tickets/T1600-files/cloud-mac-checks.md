@@ -336,7 +336,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 51. T2021. The data build writes the column `rest` of `gauge_clim` by itself (climate about 43 kB bigger, gate 1,100,000). After the release: Kootenay
     Lake at Queens Bay, alert form, Level: Middle, High and Very high give three different levels.
 52. The smaller gzip of the release files (`pipeline/deliver/release/gz.py`; draft PR, for the release after 1.1.0). BEFORE MERGE, on the Mac:
-    `.venv/bin/pip install -r requirements.txt -c constraints.txt` (one new package, `deflate`), then
+    `.venv/bin/pip install -r requirements.txt -c constraints.txt` (one new package, `deflate`; a cached cloud environment needs it too), then
     `.venv/bin/python -m pytest pipeline/tests/test_release_gz.py`. The next data build then says `core` about 6 % smaller for the same content.
 
 ## Nothing to test

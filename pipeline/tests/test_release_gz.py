@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import random
 import sqlite3
+import sys
 import zlib
 from pathlib import Path
 
@@ -43,6 +45,24 @@ def test_it_is_one_plain_gzip_member_with_no_name_and_no_time():
     assert got[:3] == b"\x1f\x8b\x08" and got[3] == 0 and got[4:8] == bytes(4)      # no flags, no timestamp
     d = zlib.decompressobj(31)
     assert d.decompress(got) == b"trout" * 1000 and d.eof and d.unused_data == b""   # one member, nothing after it
+
+
+def test_the_bytes_are_the_pinned_librarys_on_every_machine():
+    """Another `deflate` version, level or processor that packs differently fails here, not as a changed release."""
+    raw = b"".join((i * i * 2654435761 % 2**32).to_bytes(4, "big")[:3] + (i // 7).to_bytes(3, "big") for i in range(20_000))
+    assert hashlib.sha256(GZ.pack(raw, "x")).hexdigest() == "9d7668bf48fb9ecaf35364cdacdcc1df2bb2b87ffddfa539ee0ea9532c370620"
+
+
+def test_deliver_all_stops_before_its_first_step_without_the_package(monkeypatch):
+    import argparse
+
+    from pipeline.deliver import __main__ as D
+    monkeypatch.setitem(sys.modules, "deflate", None)
+    monkeypatch.delitem(sys.modules, "pipeline.deliver.release.gz")
+    monkeypatch.delattr("pipeline.deliver.release.gz")
+    monkeypatch.setattr(D, "_step", lambda *a, **k: pytest.fail("a step ran"))
+    with pytest.raises(ImportError, match="deflate"):
+        D._all(argparse.Namespace())
 
 
 def test_a_file_that_does_not_come_back_stops_the_release(monkeypatch):
