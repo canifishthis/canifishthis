@@ -13,7 +13,7 @@ import { InkMark } from "../InkMark";
 import { SourceTag } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
-import { answerMark, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
+import { answerMark, salmonStripAria, legendText, yearClosed, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
 import { useCappedScale } from "../textScale";
 import { TYPE } from "../type";
 import { GUTTER, SPACE, type Palette } from "../theme";
@@ -23,6 +23,12 @@ import { stripTone, soonTone, salmonTone, salmonSoonTone } from "@app/core";
 import { toneColour } from "../tone";
 
 export const GAP = 2, H = 10;
+
+/** (T2125) a year bar's spoken name: what it said, then its closed dates ("Open today. Closed Jun 1–30.") */
+export const barSaid = (words: string, runs: Parameters<typeof yearClosed>[0]): string => {
+  const closed = yearClosed(runs);
+  return closed ? `${words}. ${closed}.` : words;
+};
 
 
 /** The bar's drawing: measured (the app), else the hint scaled to the box (the prerender). */
@@ -233,7 +239,7 @@ export function YearStrip({ strip, palette, title = null, hours = null, tag = nu
                  under={strip.ice ? <IceBan words={strip.ice} palette={palette} /> : null}
                  bar={(
         <View testID="strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-              accessible accessibilityRole="image" accessibilityLabel={strip.line.map((l) => l.text).join(" ")}>
+              accessible accessibilityRole="image" accessibilityLabel={barSaid(strip.line.map((l) => l.text).join(" "), strip.runs.map((r) => ({ days: r.days, closed: ((r.bits ?? 0) & 1) === 1 })))}>
           {w > 0 && (
             <Svg {...bar.svg}>
               {rects.map((r) => <RunRect key={r.i} x={r.at} w={r.rw} bits={r.bits} palette={palette} />)}
@@ -292,7 +298,7 @@ export function SalmonYearStrip({ strip, todayAt, palette, head = null, dated = 
       <AnswerRow answer={<Answer id="salmon" mark={strip.mark} word={strip.word} tone={tone} testID={`salmon-strip-st:${strip.status}`} />}
                  bar={strip.runs.length > 0 ? (
         <View testID="salmon-strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-              accessible accessibilityRole="image" accessibilityLabel={salmonStripAria(strip.title, strip.word, strip.when)}>
+              accessible accessibilityRole="image" accessibilityLabel={barSaid(salmonStripAria(strip.title, strip.word, strip.when), strip.runs.map((r) => ({ days: r.days, closed: r.drawn === "closed" })))}>
           {w > 0 && (
             <Svg {...bar.svg}>
               {rects.map((r) => <SalmonRect key={r.i} x={r.at} w={r.rw} drawn={r.drawn} gear={r.gear} palette={palette} />)}
@@ -340,7 +346,8 @@ export function CalendarAxis({ months, game, salmon, palette }: {
   const keyed = items.length > 1;
   return (
     <View testID="calendar-axis" style={{ paddingHorizontal: GUTTER, ...(ctx?.beside ? { paddingLeft: GUTTER + ctx.col + SPACE.s3 } : {}) }}>
-      <View testID="strip-months" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 5 }}>
+      {/* (T2125) twelve single letters say nothing aloud: the bar's own name has the closed dates */}
+      <View testID="strip-months" aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 5 }}>
         {months.map((m, i) => <Text key={i} style={[TYPE.month, { color: palette.sub }]}>{m}</Text>)}
       </View>
       <View testID="strip-legend" style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 2, columnGap: 14, marginTop: 8 }}>

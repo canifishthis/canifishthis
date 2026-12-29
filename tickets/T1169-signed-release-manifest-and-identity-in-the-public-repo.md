@@ -6,7 +6,7 @@ Status: OPEN — item 3 (the web engine hash check) done for T1606 (owner 2026-1
 |---|---|---|---|---|
 | T1169 | Security review 2026-11-25: sign the release manifest, checksum the web database engine, scope the storage keys, and the owner's identity in the repo | OPEN — key scoping (with T1160); signing in the next app build; identity left as it is; the wasm check done | 49532424a eb9aa09c4 | T1160 scopes the R2 tokens and drops the admin scopes; a build lane: Ed25519-signed manifest verified by the app; the OSM client name; M |
 
-Release: this release
+Release: next release
 Affects: both apps
 
 Source: the read-only security review of the public repo, 2026-11-25 night (the planning chat holds the full
@@ -51,6 +51,8 @@ Model: Opus. Size: M. Owner: the key, the picks.
 
 ## Owner
 
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.
 - [x] 2026-11-25 — The 7 Google API keys in public history → "these have all been revoked"; the alerts → "you can close them" (closed #1-#7 as revoked, 2026-11-25)
 - [x] 2026-11-25 — Picks (defaults first): your name and email in new commits: stop adding them from now (a project identity) / rewrite history / leave; LICENSE name: keep / "the authors"; the shared token's admin scopes: drop now / with T1160; sign the release manifest in the next app build: yes / no; the staging worker's address with your name in it: move to a project subdomain / leave. → name in commits: see below; admin scopes: "With the agents' own login"; signing: "Yes, next app build"; LICENSE name and the staging address: "Yes, leave both" (2026-11-27)
 - [x] 2026-11-26 — Your name and the project identity → "is it reall yan issue?" (2026-11-25 23:27; answered: a privacy preference, not a security issue) → "Leave it; only fix the OpenStreetMap client name (Recommended)" (2026-11-26 00:45)

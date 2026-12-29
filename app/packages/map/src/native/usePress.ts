@@ -16,7 +16,8 @@ import { MARK_LABEL, MARK_RING, PIN_DOT, markBox, markHit, titledPin } from "../
 import { tapBox, tapRing } from "../sections";
 import { pressSpot, spotDrawnUnder } from "../spots";
 import type { Live } from "./live";
-import { STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, stockedGroupZoom, stockedHit } from "../stocked-marks";
+import { CHART_LAYER_IDS, CHART_SOURCE } from "../chart-marks";
+import { STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, markTaps, stockedGroupZoom, stockedHit } from "../stocked-marks";
 import { SPOT_FACE, SPOT_TEXT } from "./spot-marks";
 import type { ClusterSource, MapRefs, PressEvent } from "./mapbox/types";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
@@ -39,12 +40,15 @@ export function usePress(live: Live, p: {
   pinsNow: MutableRefObject<MapProps["pins"]>;
   /** (T200) the stocked lakes marked now */
   stockedNow: MutableRefObject<MapProps["stocked"]>;
+  /** (T2125) or the lakes with a depth chart, and their source: never both */
+  chartsNow: MutableRefObject<MapProps["charts"]>;
+  chartsSource: MutableRefObject<ClusterSource | null>;
   /** (T200) their groups' source far out: the zoom a tapped one parts at */
   stockedSource: MutableRefObject<ClusterSource | null>;
   setCallout: Dispatch<SetStateAction<{ title: string; x: number; y: number } | null>>;
 }) {
   const { map: mapRef, renderer, report, spotsAt, spotsNow, infoMarked, numberSource, accessSource, marksNow, pressMarkNow,
-          pinsNow, stockedNow, stockedSource, setCallout } = p;
+          pinsNow, stockedNow, stockedSource, chartsNow, chartsSource, setCallout } = p;
   /** (T1194) The gauge under a press: its station, or null. A failed query is reported and says none (the host's tap goes on). */
   const pressGaugeAt = useCallback(async (x: number, y: number, lon: number, lat: number): Promise<string | null> => {
     const m = mapRef.current;
@@ -66,9 +70,13 @@ export function usePress(live: Live, p: {
   }, [report]);
   /** (T200) The stocked lake or the group whose mark the map drew under a press, or null (no marks: nothing is asked). */
   const pressStockedAt = useCallback(async (x: number, y: number, lon: number, lat: number) => {
-    if (!stockedNow.current?.length) return null;
-    return stockedHit(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [...STOCKED_LAYER_IDS] })
-      .catch((e: unknown) => { report(e); return []; }) ?? [], { lat, lon });
+    if (!stockedNow.current?.length && !chartsNow.current?.length) return null;
+    for (const layers of markTaps(stockedNow.current?.length ? STOCKED_LAYER_IDS : CHART_LAYER_IDS)) {
+      const hit = stockedHit(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers })
+        .catch((e: unknown) => { report(e); return []; }) ?? [], { lat, lon });
+      if (hit) return hit;
+    }
+    return null;
   }, [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);
@@ -146,8 +154,9 @@ export function usePress(live: Live, p: {
       const st = !early && press ? await pressStockedAt(x, y, lon, lat) : null;
       if (st && "clusterId" in st) {
         // (W46) no handle on the source that drew it: said, never a tap that quietly does nothing
-        if (!stockedSource.current) { report(new Error(`stocked lakes: no handle on the tapped group's source ${STOCKED_GROUP_SOURCE}`)); return; }
-        renderer.easeTo({ lon: st.lon, lat: st.lat, zoom: stockedGroupZoom(await stockedSource.current.getClusterExpansionZoom(st.clusterId)) }, { duration: cameraMs(300) });
+        const [group, id] = stockedNow.current?.length ? [stockedSource.current, STOCKED_GROUP_SOURCE] : [chartsSource.current, CHART_SOURCE];
+        if (!group) { report(new Error(`stocked lakes: no handle on the tapped group's source ${id}`)); return; }
+        renderer.easeTo({ lon: st.lon, lat: st.lat, zoom: stockedGroupZoom(await group.getClusterExpansionZoom(st.clusterId)) }, { duration: cameraMs(300) });
         return;
       }
       if (st) { press!("lake", st.sid, st.lat, st.lon); return; }

@@ -39,7 +39,7 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
     expect(chips.map((c) => c.day)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(chips.map((c) => c.chip)).toEqual(["Now", "Wed 4", "Thu 5", "Fri 6", "Sat 7", "Sun 8", "Mon 9", "Tue 10"]);
     expect(chips.filter((c) => c.on).map((c) => c.day)).toEqual([3]);
-    expect(chips[3]).toEqual({ day: 3, chip: "Fri 6", label: "Forecast 3 days ahead, showing", on: true });
+    expect(chips[3]).toEqual({ day: 3, chip: "Fri 6", label: "Friday, November 6, forecast 3 days ahead, showing", on: true });
   });
 
   it("the map has no forecast of Level or Temperature: a held day paints Now there; Flow returns the day", () => {

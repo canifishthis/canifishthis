@@ -49,6 +49,10 @@ import { OtherNamesContext } from "./otherNamesContext";
 import { WaterWhereContext } from "./waterWhere";
 import { useFactsWindowOpen } from "./shell/factsWindow";
 import { useWaterPlace, WaterPlaceShownContext } from "./water/waterPlace";
+import { usePageName, useSay } from "./useSay";
+
+/** (T2125) A step's water and its part come one after the other: said together, ms. */
+const SAY_MS = 150;
 
 /** The column: the frame's measure, centred. */
 const COLUMN: ViewStyle = { width: "100%", maxWidth: WATER_FRAME.maxWidth, alignSelf: "center" };
@@ -134,6 +138,10 @@ export function WaterTitle({ name, palette, children }: {
   // (T1483) the Map tab's part place ("From A to B"), under the name
   const published = useWaterPlace();
   const place = useContext(WaterPlaceShownContext) ? published : null;
+  // (T2125) a page that opens is read from here; another part, or the next water, shown in place is said
+  const heading = usePageName(name);
+  useSay(name, { after: SAY_MS });
+  useSay(published, { again: published && name && `${name}|${published}`, after: SAY_MS });
   // (T1483) with a place line the bar holds the room of a one-line name and a two-line place at this text size, so a part
   // whose place wraps moves nothing below it (the T875 steps), and no word is cut
   const room = place === null ? WATER_FRAME.titleHeight
@@ -147,7 +155,7 @@ export function WaterTitle({ name, palette, children }: {
       {(under || others) && name ? (
         <View style={{ flex: 1 }}>
           <WithOtherNames water={name} palette={palette} room={room} nameLine={TYPE.headerName.lineHeight * scale} linesUnder={under}>
-            <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+            <Text ref={heading} selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
           </WithOtherNames>
           {place !== null && (
@@ -160,7 +168,7 @@ export function WaterTitle({ name, palette, children }: {
           )}
         </View>
       ) : (
-        <Text selectable accessibilityRole={name ? "header" : undefined} numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+        <Text ref={heading} selectable accessibilityRole={name ? "header" : undefined} numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
               style={[TYPE.headerName, { flex: 1, color: palette.ink }]}>{name ?? ""}</Text>
       )}
       {children}

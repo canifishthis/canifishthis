@@ -51,7 +51,7 @@ describe("the page's words", () => {
     expect(W.visits(20)).toBe("Visits · 20");
     // (T2098)
     expect([W.today, W.rules, W.rulesLabel("Vedder River"), W.rulesLabel(null), W.addVisit, W.visitSaved])
-      .toEqual([{ open: "Open today", closed: "Closed today" }, "Rules", "Rules, Vedder River", "Rules", "Add a visit", "Visit saved"]);
+      .toEqual([{ open: "Open today", noon: "Open today until noon", closed: "Closed today" }, "Rules", "Rules, Vedder River", "Rules", "Add a visit", "Visit saved"]);
   });
 });
 

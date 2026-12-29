@@ -30,7 +30,7 @@ import { settle, settleAt, type Settled } from "./settle";
 import { AGE_DIM, daySegments, tapDay } from "./tap";
 import { BOOK_DAYS, dayPhrase } from "./strip";
 import { sideCreekLabel } from "./sideCreek";
-import { timeCond, winTxt } from "./time";
+import { timeCond, winTxt, type RuleWhen } from "./time";
 import { ruleBook } from "./book";
 import { LIC, WD3, WORDS, pageWaterNoun } from "./words";
 
@@ -228,6 +228,12 @@ export function openNotForAll(inp: RegsInputs): boolean {
 export const mayNotBeForAll = (r: Pick<RuleView, "export" | "facts">): boolean =>
   r.facts?.kind === "anglerclosure" || closesUndrawnPart(r) || (!!(r.facts as { closure?: unknown } | null)?.closure && !!r.export.fields.side);
 
+/** (T2125) a rule that holds from or to noon, asked of a part's rules before its page is read for `closesAtNoon` */
+export const mayCloseAtNoon = (r: Pick<RuleView, "export">): boolean => {
+  const h = (r.export.fields.when as RuleWhen | null | undefined)?.hours;
+  return h?.start.at === "12:00" || h?.end.at === "12:00";
+};
+
 /** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its
  *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */
 const closedToVisitors = (r: RuleView): boolean =>
@@ -423,16 +429,27 @@ const bySun = (t: ClockTime, sun: "sunset" | "sunrise"): boolean => !t.at && t.s
  * from the stored moments of the day (their frame's status, weekdays and hours window), never the words. In doubt true: no rules, a moment or
  * a frame that is missing, a night told by the clock.
  */
-export function closedAtDayHours(inp: RegsInputs): boolean {
-  if (!inp.year) return true;
-  const ss = daySegments(inp.year.segStarts, tapDay(inp.day, inp.calendarYear).day);
-  return ss.length > 1 && ss.some((j) => {
-    const m = inp.year!.moments?.[j], f = inp.year!.displayBySeg[j];
-    if (!m || !f) return true;
-    if (f.status !== "closed" || !m.hours || !m.weekdays.includes(inp.weekday)) return false;
-    const { start, end } = m.hours, [from, to] = m.hours.in ? [start, end] : [end, start];   // closed outside the window: from its end to its start
-    return !(bySun(from, "sunset") && bySun(to, "sunrise"));
-  });
+export const closedAtDayHours = (inp: RegsInputs): boolean => dayClosures(inp)?.some(([from, to]) => !(bySun(from, "sunset") && bySun(to, "sunrise"))) ?? true;
+
+/** the hours the day shown is closed, each from its start to its end; null: in doubt (no rules, a moment or a frame that is missing) */
+function dayClosures(inp: RegsInputs): (readonly [ClockTime, ClockTime])[] | null {
+  if (!inp.year) return null;
+  const ss = daySegments(inp.year.segStarts, tapDay(inp.day, inp.calendarYear).day), out: (readonly [ClockTime, ClockTime])[] = [];
+  if (ss.length < 2) return out;
+  for (const j of ss) {
+    const m = inp.year.moments?.[j], f = inp.year.displayBySeg[j];
+    if (!m || !f) return null;
+    if (f.status !== "closed" || !m.hours || !m.weekdays.includes(inp.weekday)) continue;
+    const { start, end } = m.hours;
+    out.push(m.hours.in ? [start, end] : [end, start]);   // closed outside the window: from its end to its start
+  }
+  return out;
+}
+
+/** (T2125, the owner's words "Open today until noon") The one closure of the day is from noon to midnight. In doubt false. */
+export function closesAtNoon(inp: RegsInputs): boolean {
+  const shut = dayClosures(inp);
+  return !!shut?.length && shut.every(([from, to]) => from.at === "12:00" && to.at === "00:00");
 }
 
 /** (T898) A rule whose stored species are every game fish, none excepted (`species` expanded from `ALL_GAME_FISH`); false

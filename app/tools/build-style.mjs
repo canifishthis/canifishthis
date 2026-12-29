@@ -722,7 +722,21 @@ for (const l of src.layers ?? []) {
       if (target < 0) err(`${where}: outline.drawAfter names "${l.outline.drawAfter}", which is not a layer`);
       else if (target <= (src.layers ?? []).indexOf(l))
         err(`${where}: outline.drawAfter "${l.outline.drawAfter}" must come later in the source than the fill it outlines`);
-      else (deferredEdges.get(l.outline.drawAfter) ?? deferredEdges.set(l.outline.drawAfter, []).get(l.outline.drawAfter)).push(edge);
+      else {
+        const held = deferredEdges.get(l.outline.drawAfter) ?? deferredEdges.set(l.outline.drawAfter, []).get(l.outline.drawAfter);
+        // (T2125) `outline.backing`: a plain line of its own colour, width and opacity directly beneath a held-back edge, so a
+        // pale dotted edge can be seen on a pale fill (the depth chart's shore on the dark map)
+        const b = l.outline.backing;
+        if (b) {
+          const bid = `${l.id}__backing`;
+          tokenValue(b.color, `${where} outline.backing colour`);
+          tokenValue({ token: b.width?.token }, `${where} outline.backing width`);
+          tokenValue(b.opacity, `${where} outline.backing opacity`);
+          held.push({ ...edge, id: bid });
+          edges.set(bid, { ...l, id: bid, outline: { color: b.color, width: b.width, opacity: b.opacity } });
+        }
+        held.push(edge);
+      }
     } else if (l.outline.under === true) outLayers.splice(outLayers.length - 1, 0, edge);
     else outLayers.push(edge);
     edges.set(id, l);

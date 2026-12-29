@@ -23,6 +23,7 @@ import type { Palette } from "./theme";
 import { TYPE, LABEL_PROPS, LABEL_SCALE } from "./type";
 import { hitProps } from "./regs/hit";
 import { useCappedScale } from "./textScale";
+import { useSay } from "./useSay";
 
 /** A thumb's target: every button here is at least this tall and wide; a day of the grid is as tall. */
 const TARGET = 44;
@@ -112,10 +113,14 @@ export function DayCalendar({ palette, day, onDay, onPicked, range, now: nowProp
     setView(shownView);
   }
   const m = monthVM(shownView.year, shownView.month, day, now, range);
+  // (T2125) a step says the new day, a month button the new month; a day the keyboard went to is read from its own cell
+  const line = showingLine(day, now), [months, setMonths] = useState(0);
+  const keyed = useRef(false);
+  useSay(line, { not: keyed });
+  useSay(months ? m.title : null, { again: `${months}`, first: true });
 
   // the keyboard moved the day: focus follows it to its cell once drawn
   const cellRefs = useRef(new Map<string, { focus?: () => void } | null>());
-  const keyed = useRef(false);
   useEffect(() => {
     if (!keyed.current) return;
     keyed.current = false;
@@ -147,10 +152,13 @@ export function DayCalendar({ palette, day, onDay, onPicked, range, now: nowProp
   } as object;
   const canEarlier = stepDay(day, -1, now, range) !== undefined;
   const canLater = stepDay(day, 1, now, range) !== undefined;
-  const moveMonth = (n: number) => setView((v) => {
-    const d = new Date(v.year, v.month + n, 1);
-    return { year: d.getFullYear(), month: d.getMonth() };
-  });
+  const moveMonth = (n: number) => {
+    setMonths((k) => k + 1);
+    setView((v) => {
+      const d = new Date(v.year, v.month + n, 1);
+      return { year: d.getFullYear(), month: d.getMonth() };
+    });
+  };
   // the tab stop: the chosen day when it is in this month, else its first open day
   const cellsShown = m.weeks.flat().filter((c) => c !== null);
   const tabStop = (cellsShown.find((c) => c!.chosen) ?? cellsShown.find((c) => !c!.disabled))?.iso;
@@ -167,7 +175,7 @@ export function DayCalendar({ palette, day, onDay, onPicked, range, now: nowProp
 
   return (
     <View testID="day-calendar" style={{ width: "100%", maxWidth: 380, alignSelf: "center", gap: 6 }}>
-      <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "center" }}>{showingLine(day, now)}</Text>
+      <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "center" }}>{line}</Text>
       {stepsFirst && steps}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Btn palette={palette} icon="back" label={DAY_PICKER.prevMonth} onPress={() => moveMonth(-1)} enabled={m.prev} />

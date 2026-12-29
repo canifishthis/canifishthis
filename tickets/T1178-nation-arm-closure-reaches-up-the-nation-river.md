@@ -17,7 +17,8 @@ Service Road, Apr 1-June 30" plus a bull trout release west of the line. The row
 Today the rule binds only the lake piece (lake-splitter piece `-16`), not the river.
 
 ## Owner
-- [ ] 2026-12-29 — Is the closed water the 500 m at the bridge, the 16 km below it, or all of the river upstream?
+- [ ] 2026-12-29 — Is the closed water the 500 m at the bridge, the 16 km below it, or all of the river upstream? Asked on 2026-12-29 with a list; he said the work
+  "can go after 1.1.0", so the question is still open and is asked again then.
 
 ## Work
 1. Read how the rule and the line sit in the lake split; find the line's position against the bridge.

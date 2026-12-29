@@ -6,7 +6,7 @@ Status: OPEN — item 2 built (owner's pick A, PR #1104, look kept 2026-12-18); 
 |---|---|---|---|---|
 | T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | item 2: pick A landed (#1104), look kept; left (Claude): items 3-4 |
 
-Release: this release
+Release: next release
 Affects: both apps
 
 Source: T1140 (closed 2026-12-16 with its landing, #1010). Its "Work left" 2-5 were never built; they are moved here
@@ -49,6 +49,8 @@ word for word, numbered as there. Their history, the owner's words and the measu
   <area>." before the row (Rec.); B the grey level label names it; C the headline names it. Built: A (picked).
 
 ## Owner
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.
 - [x] 2026-12-18 — closure block area: A line (Rec.) / B label / C headline. Answer (2026-12-18): "A: the line names it (Rec.)"
 - [x] 2026-12-18 — the look on the landed #1104 (web shots at 390 and 1280: Squamish at Baynes Island, Cheewhat in
   Pacific Rim, Sandy Creek in Gwaii Haanas, Greenburn Creek in the Southern Gulf Islands; the three park pages read

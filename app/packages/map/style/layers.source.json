@@ -2204,6 +2204,7 @@
         "color": { "token": "color.chartshore" },
         "width": { "token": "width.chartshore", "mode": "zoom", "ramp": [[11, 0.6], [14, 0.9], [18, 1.2]] },
         "dash": { "token": "dash.chartshore" },
+        "backing": { "color": { "token": "color.chartshore.backing" }, "width": { "token": "width.chartshore", "mode": "zoom", "ramp": [[11, 1.6], [14, 2.6], [18, 3.4]] }, "opacity": { "token": "opacity.chartshore.backing" } },
         "drawAfter": "contour_index",
         "$comment": "(T1289, owner 2026-11-29 01:21: \"maybe only a dotted line for the fwa lake outline?\") A CHARTED lake's FWA shore, dotted and quiet, OVER its depth bands (`drawAfter`): where the map's outline and the chart's own shore disagree the reader sees both, and neither is drawn as water. Only on charted lakes (the fill's `onlyWhere` holds for its edge too); every other lake keeps its solid shore."
       },

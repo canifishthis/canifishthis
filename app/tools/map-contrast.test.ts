@@ -93,6 +93,20 @@ const UNDER: Record<string, number> = {
   "cvd salmon check": 1.75,
 };
 
+describe("(T2125) the dark map's rising rivers, shore dots and water names", () => {
+  const t = resolveTheme("dark") as Record<string, string>;
+  // MUTATION: the old deep blue of a big rise -> the most dangerous rivers are the faintest lines
+  it("a river that will rise reaches 3:1 on every ground and on the Key's card", () => {
+    for (const c of ["color.change.rise1", "color.change.rise2"])
+      expect([worstOnGround(t[c]!, "black").r, contrast(t[c]!, DARK.card)].every((r) => r >= NON_TEXT), c).toBe(true);
+  });
+  it("the dots of a charted lake's shore stand on a line that reaches 3:1 under them, and on the shallow colours beside it", () => {
+    const line = t["color.chartshore.backing"]!;
+    expect(contrast(t["color.chartshore"]!, line)).toBeGreaterThanOrEqual(NON_TEXT);
+    for (const shallow of DARK.depthBands.slice(0, 3)) expect(contrast(line, shallow)).toBeGreaterThanOrEqual(NON_TEXT);
+  });
+});
+
 describe("map marks against the ground they are drawn on (WCAG 1.4.11, 3:1)", () => {
   it("every answer-carrying mark reaches 3:1 on every basemap ground, or is a recorded exception that has not slipped", () => {
     const under: string[] = [];

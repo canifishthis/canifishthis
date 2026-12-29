@@ -41,8 +41,7 @@ const FLOOR_DE = 12;
  */
 const UNDER_FLOOR: Record<(typeof THEMES)[number], string[]> = {
   light: [],
-  dark: ["color.label.water ~ status.base: ΔE 7.9 (deutan (machado))",
-         "color.label.water ~ status.restricted: ΔE 10.6 (protan (machado))"],
+  dark: ["color.label.water ~ status.restricted: ΔE 11.4 (deutan (machado))"],
   cvd: [],
 };
 /**

@@ -14,7 +14,7 @@
  */
 import { reportFailure } from "@app/core";
 import { useEffect, useRef, useState } from "react";
-import { isPhotoRef, photoFailed, type PhotoSource, type PhotoStore, type PickedPhoto } from "@app/data/spots";
+import { isPhotoRef, photoFailed, somePhotosFailed, type PhotoSource, type PhotoStore, type PickedPhoto } from "@app/data/spots";
 
 /** What the app hands the screens: the photo store, its platform's picker, and the sources that picker offers. */
 export interface SpotPhotos {
@@ -77,6 +77,7 @@ export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
       const picked = await ask();
       if (session.current !== s) return;                         // its edit has ended
       setMany(picked.length > 1);
+      let lost = 0;
       for (const one of picked) {                                // one after the other: each takes the next number
         try {
           // `taken` holds the saved photos too, so a number removed in this edit is never reused for a new file
@@ -84,8 +85,9 @@ export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
           if (session.current !== s) { await drop([ref]); return; }   // stored too late: no visit holds it
           s.added.add(ref);
           setRefs([...cur.current, ref]);
-        } catch (e) { reportFailure(e); say(e); }                               // said, and the others are still added
+        } catch (e) { reportFailure(e); lost++; say(e); }                       // said, and the others are still added
       }
+      if (lost > 0 && lost < picked.length) setError(somePhotosFailed(lost));
     } catch (e) {
       reportFailure(e);
       say(e);

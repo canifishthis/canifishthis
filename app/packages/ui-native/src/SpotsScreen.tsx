@@ -30,6 +30,7 @@ import { SpotRow } from "./SpotRow";
 import { FolderPage } from "./spot/FolderPage";
 import { FolderPick } from "./spot/FolderPick";
 import { PlacedPage } from "./spot/PlacedPage";
+import { useGiveBack } from "./useSay";
 import { FolderNameForm, FolderRowView } from "./spot/FolderParts";
 
 export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, refreshing, photoStore, backupLine, contact, onReport, book, page, placed, onLeavePlaced }: {
@@ -52,6 +53,7 @@ export function SpotsScreen({ palette, vm, onOpen, onShow, onAdd, onRefresh, ref
   /** (T1838) the spots at one place a map mark stands for, and back from them to the list; absent or null: the list or a folder */
   placed?: PlacedSpotsVM | null; onLeavePlaced?: () => void;
 }) {
+  useGiveBack(!!(placed || (book && page)));   // (T2125) back from a folder: on its row
   if (placed && onLeavePlaced)
     return (
       <View testID="spots-screen" style={{ flex: 1, backgroundColor: palette.card }}>

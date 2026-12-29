@@ -28,7 +28,7 @@ describe("(T759) the legend's issue entry", () => {
   it("Salmon key with issue waters: one entry, the stripe swatch, in the third row, after the gear marks", () => {
     draw(col("salmon", FEED));
     const entries = screen.getAllByTestId("legend-entry").map((e) => e.textContent);
-    expect(entries).toEqual(["Keep salmon", "Release only", "Closed", "Check DFO", "No access", "Fly only", "Bait ban", "Check rule"]);
+    expect(entries).toEqual(["Keep salmon", "Release only", "Closed", "Check DFO", "No public access", "Fly fishing only", "Bait ban", "Check rule"]);
     expect(screen.getAllByTestId("legend-row").length).toBe(3);
     expect(screen.getAllByTestId("swatch-issue").length).toBe(1);
   });

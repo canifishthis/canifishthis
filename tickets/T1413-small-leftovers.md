@@ -6,7 +6,7 @@ Status: OPEN — a holding list; each line is small and names the closed ticket 
 |---|---|---|---|---|
 | T1413 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the open lines below (Claude) |
 
-Release: this release
+Release: next release
 Affects: both apps
 
 Source: T1412, owner 2026-12-04, list 4 → "Close, carry leftovers (Recommended)": tickets shipped in 0.9.0 / 0.10.0
@@ -88,6 +88,8 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
 Size: S each (M together). Owner: the T1258 chip look and the T790 continuation rows only.
 
 ## Owner
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.
 - [x] 2026-12-22 — T1465 on the web's More tab: the words are his pick B of 2026-12-17, made for the start screen ("B: line
   + Reload button"). On More: A the line alone (recommended) / B the line and a Reload button / C today,
   nothing? → "B: The line and a Reload button" (2026-12-22, tapped on the card). Built.

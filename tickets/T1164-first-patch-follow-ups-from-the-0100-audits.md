@@ -6,7 +6,7 @@ Status: PARTIAL — item 1 built (0e63889ef, ec748430d, 1c35257ee, 351987f66) an
 |---|---|---|---|---|
 | T1164 | First patch: the low findings of the two independent 0.10.0 audits (walk outflow guard, distance words, privacy list, an error boundary) | PARTIAL — items 1, 2 built | 0e63889ef, ec748430d, 1c35257ee, 351987f66, 373c2ce1d, 035e9a4f0, d80a012ee, 2a871765d | item 2's binding diff on the live atlas (Mac); items 3-4 (distance words, in-season diff); crash/3 needs the feeds worker deployed before an app that sends it (owner: production); S–M |
 
-Release: this release
+Release: next release
 Affects: both apps
 
 Source: the two independent read-only audits of 0.10.0 on 2026-11-25 night (notes: `tickets/archive/night-notes-2026-11-25.tar.gz`
@@ -66,6 +66,8 @@ Each item has a test that fails without it. Severity: low each; item 1 medium. M
 
 ## Owner
 
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.
 - [x] 2026-11-28 — MacMillan Creek channel into Diana Lake (item 2), his words about 00:30: "so we jsut decided that
   macmillan doesnt get skeena riles so this is mute". The planning chat reads this as settled.
 - [x] 2026-12-17 — Should a crash report name the screen whose boundary caught the fault (a new report field)? His words:

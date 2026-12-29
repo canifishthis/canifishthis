@@ -106,9 +106,9 @@ export function SpotDays({ like, picked, onPick, palette }: {
   const days = like.days ?? [];
   // (T2032) no best day: the first one with a score, so the page does not open on an empty day
   const best = days.findIndex((d) => d.best);
-  // (T2035) and an open day before a closed one
+  // (T2035) and an open day before a closed one. (T2125) No open day has a score: today, never a later closed day that reads as today's answer
   const scored = days.findIndex((d) => d.read !== null && !d.closed);
-  const at = picked ?? Math.max(0, best >= 0 ? best : scored >= 0 ? scored : days.findIndex((d) => d.read !== null));
+  const at = picked ?? Math.max(0, best >= 0 ? best : scored >= 0 ? scored : 0);
   const shown = days[at] ?? null;
   return (
     <View testID="spot-days" style={{ gap: SPACE.s2 }}>

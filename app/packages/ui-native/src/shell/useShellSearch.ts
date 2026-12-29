@@ -17,6 +17,7 @@ import { sheetRows } from "../search/rows";
 import { enterStop, keyStops } from "../search/keys";
 import { useListKeys } from "../search/listKeys";
 import type { ShellNav } from "./useShellNav";
+import { readFrom } from "../speak";
 
 /** (T250) the search field's handle. RN 0.88's `TextInputInstance` is an alias of a class its types do not export, so a
  *  hook returning a ref to it cannot have its type written out (TS2742); a local interface over it can. */
@@ -161,6 +162,13 @@ export function useShellSearch({ source, nav, recentStore }: {
   const wideSearch = searching && searchPanelWidth(screenWidth) !== null;
   /** The focus event of the field: opens search, unless it is the field taking the focus back (`quiet`). */
   const onFieldFocus = () => { if (!quiet.current) go({ type: "search", open: true }); };
+  /** (T2125) Back from a page whose way in is gone (a result, a tap on the map): the field, where it opens nothing; a phone's browser would
+   *  bring its keyboard up, so there the reader stays at the top of the page. */
+  const backToField = useCallback(() => {
+    if (CLOSE_KEEPS_FOCUS && searchPanelWidth(screenWidth) === null) return;
+    quiet.current = true;
+    try { readFrom(field.current); } finally { quiet.current = false; }
+  }, [screenWidth]);
   /** (T247) a recent search tapped: it becomes the query again */
   const pickRecent = useCallback((q: string) => searchType(q), [searchType]);
   /*
@@ -175,7 +183,7 @@ export function useShellSearch({ source, nav, recentStore }: {
   const enter = !wideSearch || !session.typed ? undefined : answered ? enterStop(rows, searchMemory.pick, session.results.exact) : null;
   const keys = useListKeys({ open: searching, stops, query: searchMemory.q, enter, field });
   return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
-           closeToField, wideSearch, onFieldFocus, keys };
+           closeToField, backToField, wideSearch, onFieldFocus, keys };
 }
 
 export type ShellSearch = ReturnType<typeof useShellSearch>;

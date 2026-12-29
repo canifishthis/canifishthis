@@ -11,14 +11,14 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  buildRegsPage, closeForFinfish, finfishDayLabels, finfishOfSections, partAnswers, parseSheetKey, SALMON_MAP_STATUSES, salmonBankLabels, salmonStripOf, SALMON_WORDS, sectionAnswers, tapDay, waterAnswers,
+  buildRegsPage, closeForFinfish, closesAtNoon, finfishDayLabels, finfishOfSections, partAnswers, parseSheetKey, SALMON_MAP_STATUSES, salmonBankLabels, salmonStripOf, SALMON_WORDS, sectionAnswers, tapDay, waterAnswers,
   type RegsPage, type SalmonFacts, type SectionAnswers, type SheetKey, type StatusIndex,
 } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import { openMiniRelease } from "@app/data/release/node";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { salmonInput, statusInput, type ChannelInput } from "../packages/map/src/colouring";
-import { DEFAULT_WHO, pageSubjectOf, partNotForAll, salmonCardFor } from "@app/ui";
+import { DEFAULT_WHO, pageSubjectOf, partOpenBut, salmonCardFor } from "@app/ui";
 import { namedRelease, openReleaseDir } from "../conformance/src/fixtureRelease";
 import { dfoClosing } from "./seo/fixture";
 import { appPage, buildDayOf } from "./seo/model";
@@ -116,12 +116,15 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
         // word at all is a page that says neither, or open land nobody may enter
         // Nor is "Open" said where the page adds that it is closed to some anglers, on one side of the channel or in some part of it, or has an in-season notice
         const some = page.keep.caveats.some((c) => c.kind === "angler" || (c.kind === "partclosed" && c.hot) || (c.kind === "side" && c.items.some((x) => x.what.some((w) => w.t === "text" && /no fishing/i.test(w.s)))));
-        differ("closed to some anglers, on one side or in part", page.status === "open" && await partNotForAll(store, item, part.partIx, on), page.status === "open" && some);
+        const but = await partOpenBut(store, item, part.partIx, on);
+        differ("closed to some anglers, on one side or in part", page.status === "open" && but.some, page.status === "open" && some);
+        // (T2125) "Open today until noon": the row knows it wherever the whole page's rules say it
+        differ("closed from noon", but.noon, closesAtNoon(inputs));
         if (page.status === "open" && some) t.notForAll++;
-        const answersWith = (noticed: readonly number[]) => partAnswers(index, facts, sids, on, some, new Set(noticed));
+        const answersWith = (noticed: readonly number[]) => partAnswers(index, facts, sids, on, some, new Set(noticed), but.noon);
         differ("the list of parts under an in-season notice", answersWith([sids[sids.length - 1]!]), []);
         const list = answersWith([]), barred = all.every((a) => a.gameFish === "no_access");
-        differ("the list of parts, game fish", list[0]?.word, page.keep.strip && !((barred || some) && page.status === "open") ? page.keep.strip.line[0]!.text : undefined);
+        differ("the list of parts, game fish", list[0]?.word, page.keep.strip && !((barred || some) && page.status === "open") ? (but.noon && page.status === "open" ? "Open today until noon" : page.keep.strip.line[0]!.text) : undefined);
         if (list.length && list[1]!.word !== "Differs") differ("the list of parts, salmon", list[1]!.word, page.status === "closed" ? "Closed" : card && salmonStripOf(card, null)?.word);
         if (list[1]?.word === SALMON_WORDS.tbd.status) t.tbd++;
         if (list.length) differ("the list of parts, more than one salmon answer", list[1]!.word === "Differs", page.status !== "closed" && answers.size > 1);

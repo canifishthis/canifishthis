@@ -255,15 +255,16 @@ export async function panelOnDay(panel: Panel, date: string, ports: DayFlowPorts
   const answers = await Promise.all(panel.members.map((m) => flowOnDay(m.station, date, ports)));
   if (answers.some((a) => a.kind === "offline" || a.kind === "pending")) return { state: "pending" };
   const later = answers.some((a) => a.kind === "not-published") && !answers.some((a) => a.kind === "flow") && archiveMayCome(date, clockNow());
-  return { state: "day", answer: stripRoutes(answerFrom(panel, dayIndex(panel.members, answers), "discharge")), ...(later ? { unpublished: true as const } : {}) };
+  return { state: "day", answer: frozen(panel, answerFrom(panel, dayIndex(panel.members, answers), "discharge")), ...(later ? { unpublished: true as const } : {}) };
 }
 
 /**
  * A panel back out of a frozen answer — for a spot saved before Q161 (its section is not kept, AGENTS 5): each row's
- * station, side, catchment, record and the two flags. `lead` is not in a row; the member whose frozen share was raised
- * above its plain one (core `leadShares`) led, and keeps leading.
+ * station, side, catchment, record and the two flags. Who leads: the ranks the rows keep (`frozen`), else the member whose
+ * frozen share was raised above its plain one (core `leadShares`) led, and keeps leading.
  */
 export function panelOfAnswer(p: PanelAnswer): Panel {
+  const kept = p.rows.some((r) => r.lead);
   // the members the frozen answer counted (weight over 0): a quiet or stood-back one weighed nothing
   // (T296) with the through-lake rule applied as the answer was: a damped member's share is not a lead's
   const plain = lakeDamped(p.rows.map((r) => (!(r.weight > 0) || !r.factors ? 0
@@ -276,8 +277,18 @@ export function panelOfAnswer(p: PanelAnswer): Panel {
                                             // the frozen answer is a flow panel: its rows carry the discharge
                                             // record, and the day's panel is read in discharge only
                                             years: { discharge: r.years, level: 0 }, regulated: r.regulated,
-                                            sameRiver: r.sameRiver, ...(i === led ? { lead: 1 } : {}),
+                                            sameRiver: r.sameRiver, ...(kept ? (r.lead ? { lead: r.lead } : {}) : i === led ? { lead: 1 } : {}),
                                             ...(r.throughLake ? { throughLake: true as const } : {}) })) };
+}
+
+/**
+ * AN ANSWER AS A VISIT KEEPS IT: no routes, and (T2146) each gauge's lead rank where the shares do not give it back. With every
+ * gauge in ice no share is over 0, and a gauge that answered alone has no raised share: the next visit put another gauge first.
+ */
+function frozen(panel: Panel, got: PanelAnswer): PanelAnswer {
+  const answer = stripRoutes(got), ranks = new Map(panel.members.map((m) => [m.station, m.lead ?? 0]));
+  if (panelOfAnswer(answer).members.every((m) => (m.lead ?? 0) === (ranks.get(m.station) ?? 0))) return answer;
+  return { ...answer, rows: answer.rows.map((r) => (ranks.get(r.station) ? { ...r, lead: ranks.get(r.station)! } : r)) };
 }
 
 /**
@@ -357,7 +368,7 @@ export interface LiveIndex { index(): Promise<Parameters<typeof answerFrom>[1] |
 /** A panel answered over the live index: only a real answer is frozen (a "no panel" is a fact about the app). */
 export function livePanel(members: Panel, idx: Parameters<typeof answerFrom>[1]): PanelAnswer | null {
   const got = answerFrom(members, idx, "discharge");
-  return got.answer.ok || got.rows.length ? stripRoutes(got) : null;
+  return got.answer.ok || got.rows.length ? frozen(members, got) : null;
 }
 
 /** A visit whose pending panel was read (T314): the panel, no longer pending. */

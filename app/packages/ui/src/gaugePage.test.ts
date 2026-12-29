@@ -77,6 +77,9 @@ describe("(T1194) the trend beside the reading", () => {
   it("flow, current, with a measured line a day back: the word; the same for a rise and for little change", () => {
     expect(gaugeReadingVM(reading(), { at, values: [20, 12, 10.005, 8.01] }, FED).trend).toBe("falling");
     expect(gaugeReadingVM(reading(), { at, values: [4, 5, 6.505, 8.01] }, FED).trend).toBe("rising");
+    // (T2125) ice lifts a reading with no more water coming: no "rising"; a fall is still said
+    expect(gaugeReadingVM(reading({ ice: true }), { at, values: [4, 5, 6.505, 8.01] }, FED).trend).toBeNull();
+    expect(gaugeReadingVM(reading({ ice: true }), { at, values: [20, 12, 10.005, 8.01] }, FED).trend).toBe("falling");
     expect(gaugeReadingVM(reading(), { at, values: [8, 8.2, 8.105, 8.01] }, FED).trend).toBe("steady");
   });
   it("no trend: a line that is not there, a line too short, a reading that is not current (a Level reading has its own rule, below)", () => {

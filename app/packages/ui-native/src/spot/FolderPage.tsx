@@ -12,6 +12,7 @@ import { useBackLayer, type FolderPageVM } from "@app/ui";
 import { Icon } from "../icons";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
+import { usePageName } from "../useSay";
 import { FrameRows, PageFrame } from "./PageFrame";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
 import { FolderConfirm, FolderNameForm, MoveInPick } from "./FolderParts";
@@ -35,6 +36,7 @@ export function FolderPage({ palette, page, said, onBack, onOpen, onShow, onMove
   // the open folder is the shell's state, not a route: system back must close it to the list (its menu, form, pick and
   // question register their own layers above this one, so back closes those first)
   useBackLayer(true, onBack);
+  const heading = usePageName(page.title);
   const rows: MenuRow[] = [
     { key: "rename", label: W.rename, onPress: () => setLayer("rename") },
     { key: "move-in", label: W.moveIn, onPress: () => setLayer("moveIn") },
@@ -48,7 +50,7 @@ export function FolderPage({ palette, page, said, onBack, onOpen, onShow, onMove
                    <FolderConfirm palette={palette} title={page.confirm.title} detail={page.confirm.detail} onCancel={() => setLayer(null)}
                                   onConfirm={() => { setLayer(null); onDelete(); }} />
                  )}
-                 overlay={<>
+                 covered={menu} overlay={<>
                    {menu && <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} />}
                    {layer === "rename" && (
                      <FolderNameForm palette={palette} initial={page.title}
@@ -63,7 +65,7 @@ export function FolderPage({ palette, page, said, onBack, onOpen, onShow, onMove
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Icon name="folder" colour={palette.accent} size={24} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text accessibilityRole="header" testID="folder-title" style={{ ...TYPE.screen, color: palette.ink }}>{page.title}</Text>
+            <Text ref={heading} accessibilityRole="header" testID="folder-title" style={{ ...TYPE.screen, color: palette.ink }}>{page.title}</Text>
             <Text testID="folder-count" style={{ ...TYPE.small, color: palette.sub, marginTop: 2 }}>{page.countLine}</Text>
           </View>
         </View>

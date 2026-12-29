@@ -28,7 +28,7 @@ export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMa
 }) {
   return (
     <>
-      {/* (T316) the spot marks' buttons, for a screen reader only, as the boundary marks' below; (T674) only for the
+      {/* (T316) the spot marks' buttons, for a screen reader only; (T674) only for the
           marks on the map now (`spotsInView`): a spot the camera has left is neither announced nor reachable */}
       {spots && spotsSaid.length ? (
         <View style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "hidden" }}>
@@ -36,14 +36,6 @@ export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMa
             <Pressable key={mk.key} testID={`spot-mark:${mk.key}`} accessibilityRole="button" aria-label={mk.a11y}
                        onPress={() => pressSpot(mk, spots, (c, o) => renderer.easeTo(c, o))}>
               <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}>{mk.label ?? ""}</Text>
-            </Pressable>))}
-        </View>) : null}
-      {/* (T317) the marks' buttons, for a screen reader only: 1 px, out of the way, never moved with the map */}
-      {marks?.length ? (
-        <View style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "hidden" }}>
-          {marks.map((k, i) => (
-            <Pressable key={i} onPress={() => onPressMark?.(i)} accessibilityRole="button" aria-label={k.a11y}>
-              <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP}>{k.label ?? ""}</Text>
             </Pressable>))}
         </View>) : null}
       {zoomControls ? (

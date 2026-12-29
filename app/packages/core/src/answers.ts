@@ -99,7 +99,9 @@ export function waterAnswers(index: StatusIndex | null, item: string, sections: 
 }
 
 /** (T2101, owner 2026-12-28, ui-read-2 "A: Both answers") the one word of a list row that no page has: salmon has more than one answer along the part. */
-export const PART_WORDS = { differs: "Differs" } as const;
+export const PART_WORDS = { differs: "Differs",
+  /** (T2125) a part, or a spot's water, that the book closes from noon (`closesAtNoon`): today only */
+  noon: "Open today until noon" } as const;
 
 /** One answer under a part's name: whose it is ("Salmon"), what it is ("Closed"), and its colour. */
 export interface PartAnswer { readonly fish: string; readonly word: string; readonly tone: Tone }
@@ -114,7 +116,7 @@ export interface PartAnswer { readonly fish: string; readonly word: string; read
  * `openNotForAll`), and any stretch an in-season notice in force covers (`noticed`): the notice is the Province's words, never read as an answer.
  */
 export function partAnswers(index: StatusIndex, facts: SalmonFacts, sections: readonly number[], on: Date,
-                            notForAll: boolean, noticed: ReadonlySet<number>): readonly PartAnswer[] {
+                            notForAll: boolean, noticed: ReadonlySet<number>, /** (T2125) the day is today and the book closes the part from noon */ noon = false): readonly PartAnswer[] {
   if (sections.some((s) => noticed.has(s))) return [];
   const all = sections.map(answersOf(index, facts, on)), closed = all.some((a) => a.byDfo) || (all.length > 0 && all.every((a) => a.book === "closed"));
   if (!closed && (notForAll || all.some((a) => a.book === null) || all.every((a) => a.gameFish === "no_access"))) return [];
@@ -123,7 +125,7 @@ export function partAnswers(index: StatusIndex, facts: SalmonFacts, sections: re
   const word = salmon === "varies" ? PART_WORDS.differs
     : salmon === "check" && salmonTbd(facts, sections.map((s) => facts.chainOf(s)), salmonDayIndex(on)) ? SALMON_WORDS.tbd.status : SALMON_WORDS.status[salmon];
   return [
-    { fish: SOURCE_WORDS.game, word: closed ? WORDS.STRIP_CLOSED : WORDS.STRIP_OPEN, tone: stripTone(closed ? "closed" : "open") },
+    { fish: SOURCE_WORDS.game, word: closed ? WORDS.STRIP_CLOSED : noon ? PART_WORDS.noon : WORDS.STRIP_OPEN, tone: stripTone(closed ? "closed" : "open") },
     { fish: SOURCE_WORDS.salmon, word, tone: salmonTone(salmon) },
   ];
 }

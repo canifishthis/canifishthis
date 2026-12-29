@@ -57,9 +57,9 @@ describe("(T377) the tappable key", () => {
     expect(isolate).toHaveBeenCalledWith("open");
   });
 
-  it("the key keeps its two rows and seven entries when tappable", () => {
+  it("the key keeps its three rows and seven entries when tappable", () => {
     show(col("standard", "own"));
-    expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
+    expect(screen.getAllByTestId("legend-row")).toHaveLength(3);
     expect(screen.getAllByTestId("legend-entry")).toHaveLength(7);
   });
 });
@@ -92,19 +92,19 @@ describe("(T425, T1189) the key holds the legend only; the Trout & char / Salmon
 });
 
 describe("(T896) the key is visible at a phone's width", () => {
-  it("390: no fold button, T396's two rows and all seven entries (the one-row desktop key is pictured, trout-1440.png)", () => {
+  it("390: no fold button, its three rows and all seven entries (the one-row desktop key is pictured, trout-1440.png)", () => {
     show(col("standard", null));
     expect(screen.queryByTestId("legend-fold")).toBeNull();
-    expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
+    expect(screen.getAllByTestId("legend-row")).toHaveLength(3);
     expect(screen.getAllByTestId("legend-entry")).toHaveLength(7);
   });
 });
 
-describe("(T396, T896) both modes' bars are the same two rows on a phone, nothing reserved", () => {
+describe("(T396, T896) both modes' bars are the same three rows on a phone, nothing reserved", () => {
   it("no head or reserve, and no checked date in the key (owner 2026-11-20)", () => {
     for (const mode of ["standard", "salmon"] as const) {
       show(col(mode, null));
-      expect(screen.getAllByTestId("legend-row"), mode).toHaveLength(2);
+      expect(screen.getAllByTestId("legend-row"), mode).toHaveLength(3);
       expect(screen.queryByTestId("legend-fishery-head"), mode).toBeNull();
       expect(screen.queryByTestId("legend-reserve"), mode).toBeNull();
       expect(screen.queryByTestId("salmon-legend-source"), mode).toBeNull();
