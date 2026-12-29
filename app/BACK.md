@@ -36,6 +36,7 @@ A `<Sheet>`'s Modal `onRequestClose` (Android delivers back there while a Modal 
 | Regulations page: "Which day?" (the date pill's DaySheet) | closes the sheet, the day kept; the next back leaves the water | DaySheet → `<Sheet>` | back.test "day sheet" |
 | A spot (viewed) | back to the tab it was opened over (the Spots tab, or a map) | route | back.test "a spot", MapRail.shell |
 | A water opened by a spot's Rules button (T2098) | back to the spot's page, from over a water too; the ‹ names the spot | route `fromSpot` | route.test "(T2098)" |
+| "Add a visit" on a spot opened over a water (T2098) | back to the spot's page; the water is left | route `addSpot` | route.test "(T2098)" |
 | A spot being edited, nothing changed | ends the edit, stays on the spot (= Cancel) | SpotScreen `useBackLayer` | back.test |
 | A spot being edited, with changes | **asks** ("You have unsaved changes"); back again answers "Keep editing" — never drops an edit unasked. A tab, or (T1709) an alert or link tapped then, asks the same first | SpotScreen | back.test |
 | "Delete this spot?" | answers "Keep it" — nothing deleted | SpotScreen | back.test |

@@ -316,6 +316,8 @@ export function reduce(r: Route, a: RouteAction): Route {
   if (r.spot !== undefined) {       // (T131) a spot over the water: back drops it; × and a tab leave the water too
     switch (a.type) {
       case "openSpot": return { ...r, spot: a.id };
+      // (T2098) "Add a visit": the add page over the spot, as from a map; back is the spot's page (the water is left, as by its Rules button)
+      case "addSpot": return a.visitOf === r.spot ? reduce({ ...r.from, spot: r.spot, search: false }, a) : r;
       // (T1709) an alert or a link tapped under the spot: the spot closes and that water opens. A lookup begun before the spot opened
       // never comes here: the opener drops it when the route has moved (`settle`)
       case "openWater": {

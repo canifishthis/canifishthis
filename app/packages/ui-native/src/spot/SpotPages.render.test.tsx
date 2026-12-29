@@ -455,6 +455,13 @@ describe("(T2098) the spot page: Rules, the line of today, Add a visit at the bo
     render(spotPage(spot([visit(1)]), LIGHT, { today: null }));
     expect(screen.queryByTestId("spot-today-room")).toBeNull();
   });
+  it("read, and nothing sure to say: the line's room stays, empty, so nothing under it moves", () => {
+    const { rerender } = render(spotPage(spot([visit(1)]), LIGHT, { today: "reading" }));
+    const room = () => { const e = screen.getByTestId("spot-today-room"); return [e.children.length, e.textContent, e.getAttribute("style")]; };
+    const was = room();
+    rerender(spotPage(spot([visit(1)]), LIGHT, { today: null }));
+    expect(room()).toEqual(was);
+  });
   it("Add a visit stays under the scroll, not in it, and is away while the spot is edited", () => {
     render(spotPage(spot([visit(1)]), LIGHT, { onAddVisit: () => {} }));
     const add = screen.getByTestId("visit-add");

@@ -98,6 +98,13 @@ describe("route (P13): one value, one back rule", () => {
     }
   });
 
+  it("(T2098) Add a visit on a spot over a water opens the add page for it, and back is the spot's page; a new spot, or another's visit, is not added there", () => {
+    const over = run(HOME, { type: "openWater", item: VEDDER, view: "map" }, { type: "openSpot", id: "s1" });
+    const add = reduce(over, { type: "addSpot", visitOf: "s1" });
+    expect([add, reduce(add, { type: "back" })]).toEqual([{ ...HOME, spot: "s1", adding: { at: null, visitOf: "s1" } }, { ...HOME, spot: "s1" }]);
+    expect([reduce(over, { type: "addSpot" }), reduce(over, { type: "addSpot", visitOf: "s2" })]).toEqual([over, over]);
+  });
+
   it("(T1731) a gauge's own page opened by a link under a spot: the spot closes, back is the map", () => {
     const vedder = reduce(HOME, { type: "openWater", item: VEDDER }), open = { type: "openGauge", station: "08MH001" } as unknown as RouteAction;
     const there = reduce(reduce(vedder, { type: "openSpot", id: "s1" }), open);

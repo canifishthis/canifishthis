@@ -31,7 +31,7 @@ function mount(over: Partial<React.ComponentProps<typeof SpotHost>> = {}) {
   const stack: (() => void)[] = [];
   const layers: BackLayers = { register: (close) => { stack.push(close); return () => { const i = stack.indexOf(close); if (i >= 0) stack.splice(i, 1); }; },
                                back: () => { stack.at(-1)?.(); return stack.length > 0; } };
-  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn() } as never;
+  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn(), opener: { cancel: vi.fn() } } as never;
   const onSaveSpot = vi.fn(async (_s: Spot) => {});
   const gate: { ask?: (go: () => void) => boolean } = {};
   function Harness() {
@@ -190,7 +190,7 @@ function mountState(over: Partial<React.ComponentProps<typeof SpotHost>> = {}, s
   const layers: BackLayers = { register: (close) => { stack.push(close); return () => { const i = stack.indexOf(close); if (i >= 0) stack.splice(i, 1); }; },
                                back: () => { stack.at(-1)?.(); return stack.length > 0; } };
   const toTab = vi.fn();
-  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab } as never;
+  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab, opener: { cancel: vi.fn() } } as never;
   const saved: Spot[] = [];
   const held: { spot: Spot } = { spot: over.viewing ?? RICH };   // what the store holds: a patch changes this, never a copy
   function Harness() {

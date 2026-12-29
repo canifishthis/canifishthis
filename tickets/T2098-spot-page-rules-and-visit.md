@@ -27,14 +27,16 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 
 ## What it does now
 - **Rules** opens the water's Rules at the part nearest to the spot (`WaterOpener.spotRules`); back and × return to the spot, and the ‹ says its
-  name. Parking is there only when a parking place is saved; four buttons stand two by two.
+  name. An edit or a visit's page opened while the part is still looked up ends that look-up: no water opens over typed words. Parking is there only when a parking place is saved; four buttons stand two by two.
 - **Open today / Closed today** (`spotTodayAt`, beside the coming days' closures and from the same page). It is said only when every part near
   the spot has the same answer. Closed: nothing may be fished, salmon included. Open: the Rules page says open; one kind may still be closed.
   No line: closed for game fish while salmon is open or not known, a part that is tidal or outside B.C., closed to this angler alone, a
-  closure on a part no map draws, land nobody may enter, an in-season notice, DFO's closures not read in time, a book that has ended.
-- **Add a visit** is a full button under the page. After a save the page opens at the visits, under "Visit saved" (`useKeepInView`).
+  closure on a part no map draws, one side of the river closed (the Kitimat by its hatchery), land nobody may enter, an in-season notice, DFO's closures not read in time, a book that has ended.
+  A split lake's other areas in reach are asked too: another answer there, no line. **Limit:** the coming days (`closedDaysAt`, T2088) still ask
+  the spot's own area alone, so by the edge of a closed area a day can be marked best. The line's room stays when no answer comes.
+- **Add a visit** is a full button under the page, also on a spot opened over a water (back is the spot; the water is left, as by Rules). After a save the page opens at the visits, under "Visit saved" (`useKeepInView`).
 - Built on T2088 (its days, `barredOf`, `regsLapsedOn`) and T2097; guards: the tests named "(T2098)", `useKeepInView.test.tsx`,
-  `Shell.visitSaved.test.tsx`.
+  `Shell.visitSaved.test.tsx`, `Shell.spotRules.test.tsx`.
 
 ## Acceptance
 - Rules opens the part nearest to the spot and Back returns to the spot; a saved visit is in view and says so.

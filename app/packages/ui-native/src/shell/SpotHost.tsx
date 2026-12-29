@@ -91,6 +91,9 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   // (T2098) the water's rules, at the part nearest to the spot, and what they say of today
   const spotToday = useSpotToday(loader, viewing), { item, lat, lon } = viewing;
   const [openingRules, setOpeningRules] = useState(false);
+  /** an edit or a visit's page is opened: a water still being looked up opens nothing over it, or what is typed there would go unasked */
+  const rulesAsk = useRef(0);
+  const stopOpening = () => { rulesAsk.current++; setOpeningRules(false); nav.opener.cancel(); };
   // (T1572) a spot with visits asks "Include my visits (N)" before its link is made; one with none sends at once
   const [sharing, setSharing] = useState(false);
   const shareControl = share ? { press: () => (share.visits > 0 ? setSharing(true) : share.press(false)), said: share.said, busy: share.busy } : null;
@@ -192,10 +195,11 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               share={shareControl}
               onRules={loader && item !== null ? () => {
                 setOpeningRules(true);
-                void nav.opener.spotRules(item, { at: { lat, lon }, km: SPOT_REACH_KM }).finally(() => setOpeningRules(false));
+                const ask = ++rulesAsk.current;
+                void nav.opener.spotRules(item, { at: { lat, lon }, km: SPOT_REACH_KM }).finally(() => { if (rulesAsk.current === ask) setOpeningRules(false); });
               } : undefined} openingRules={openingRules} today={spotToday} waterName={viewing.waterName}
               visitSaved={visitSaved === viewing.id}
-              onOpenVisit={(id) => { if (!edit) { setVisitSaved(null); setShownVisit(id); } }}
+              onOpenVisit={(id) => { if (!edit) { stopOpening(); setVisitSaved(null); setShownVisit(id); } }}
               onAddVisit={onAddVisit && onSaveSpot ? () => { setVisitSaved(null); onAddVisit(viewing.id); } : undefined}
               onMove={onSaveSpot && folderStore && foldersError === null ? () => setPickingFolder("move") : undefined}
               onReport={report}
@@ -206,6 +210,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               error={errorLine}
               edit={edit} folderName={edit ? folderOf({ folder: edit.folder }, folders)?.name ?? null : folderName} dirty={dirty}
               onEdit={onSaveSpot && (() => {
+                stopOpening();
                 setVisitSaved(null);
                 setEdit({ title: viewing.title, about: viewing.about, parking: viewing.parking ?? null, folder: viewing.folder });
                 setParkingNotice(null);
@@ -267,6 +272,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                onReread={onPatchSpot && visitSources ? () => readAgain(shown.visitId, shown.visitedAt) : undefined} rereading={rereading.has(shown.visitId)}
                edit={visitEdit} dirty={dirty} photoEdit={visitEdit ? photoEdit : undefined}
                onEdit={onPatchSpot && (() => {
+                 stopOpening();
                  setVisitEdit({ visitedAt: shown.visitedAt, rating: shown.rating, clarity: shown.clarity, notes: shown.notes });
                  // a visit's new photos are named after the visit (a converted first visit's id is the spot's)
                  photoEdit.begin(shown.visitId, shown.photos);

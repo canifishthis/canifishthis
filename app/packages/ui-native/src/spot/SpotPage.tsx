@@ -10,7 +10,7 @@
  * Editing the spot changes what is the spot's alone (its name, description, parking, folder); a visit's notes, photos, stars and
  * clarity are edited on the visit's page. It draws `SpotPageVM` (@app/ui) and decides nothing.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TextInput, useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -58,7 +58,7 @@ export interface SpotPageProps {
   onRules?: () => void; openingRules?: boolean;
   /** the water by name, for the Rules button said aloud */
   waterName?: string | null;
-  /** (T2098) the line under the name; null: nothing sure to say. "reading": its room is kept, so the page does not move when it comes */
+  /** (T2098) the line under the name; null: nothing sure to say. "reading": its room is kept, so the page does not move when it comes, or when none does */
   today?: SpotToday | "reading";
   /** (T2098) a visit was added a moment ago: said over the cards, and the page opens there */
   visitSaved?: boolean;
@@ -107,6 +107,9 @@ export function SpotPage(p: SpotPageProps) {
   const [noShare, setNoShare] = useState(false);
   const [room, setRoom] = useState(0);
   const { fontScale } = useWindowDimensions();
+  // (T2098) once the line of today had its room, it keeps it: an answer that says nothing moves nothing on the page
+  const todayRoom = useRef(false);
+  if (p.today) todayRoom.current = true;
   const visits = useKeepInView(!!p.visitSaved, PAGE_END);
   const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
   const [openDay, setOpenDay] = useState<number | null>(null);
@@ -181,10 +184,10 @@ export function SpotPage(p: SpotPageProps) {
           <View style={{ gap: 4 }}>
             <Text accessibilityRole="header" testID="spot-title" style={{ ...TYPE.title, color: palette.ink }}>{vm.title}</Text>
             <Text testID="spot-subtitle" style={{ ...TYPE.small, color: palette.sub }}>{vm.subtitle}</Text>
-            {p.today && (
+            {todayRoom.current && (
               <View testID="spot-today-room" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: 4 }}>
-                {p.today !== "reading" && <View style={{ width: 10, height: 10, backgroundColor: toneColour(palette, headerDotTone(p.today)) }} />}
-                <Text testID="spot-today" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{p.today === "reading" ? " " : W.today[p.today]}</Text>
+                {p.today && p.today !== "reading" && <View style={{ width: 10, height: 10, backgroundColor: toneColour(palette, headerDotTone(p.today)) }} />}
+                <Text testID="spot-today" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{p.today && p.today !== "reading" ? W.today[p.today] : " "}</Text>
               </View>
             )}
             {p.untitled && p.onEdit && (
