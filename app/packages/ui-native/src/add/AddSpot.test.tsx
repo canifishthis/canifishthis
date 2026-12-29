@@ -26,8 +26,11 @@ vi.mock("react-native", async (importOriginal) => {
     fields.push(p);
     return createElement(rn.TextInput as never, { ...p, ref });
   });
-  return { ...rn, TextInput: Field };
+  const KeyboardAvoidingView = (p: Record<string, unknown>) => { lifts.push(p.behavior); return createElement(rn.View as never, p); };
+  return { ...rn, TextInput: Field, KeyboardAvoidingView };
 });
+/** how the page moves for the keyboard, at each draw */
+const lifts: unknown[] = [];
 /** each time a small map OPENED, and where (the real one's camera is where it opens) */
 const opened: string[] = [];
 vi.mock("../MiniMap", async () => {
@@ -642,6 +645,20 @@ describe("saving a new spot", () => {
 });
 
 describe("(T723) the Save bar above the iOS keyboard carries into every text field of the form", () => {
+  it("(T2121) an iPhone's page is not lifted under it: the page's own row would stand over the line being typed; Android's makes room", async () => {
+    const lift = async (os: "ios" | "android") => {
+      as(os);
+      const select = vi.spyOn(Platform, "select").mockImplementation(((o: Record<string, unknown>) => (os in o ? o[os] : o.default)) as never);
+      lifts.length = 0;
+      mount({ visitOf: "near" });
+      await settle();
+      cleanup();
+      select.mockRestore();
+      return [...new Set(lifts)];
+    };
+    expect([await lift("ios"), await lift("android")]).toEqual([[undefined], ["height"]]);
+  });
+
   /** the bar a field names, by the field's test id (the last render of it) */
   const bar = (testID: string) => fields.filter((f) => f.testID === testID).at(-1)?.inputAccessoryViewID;
 

@@ -328,6 +328,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Then open the window that saves the satellite picture: "Back" at the top closes that window first and keeps the river.
 53. T2102, on a phone: tap the day, then a day in the calendar: it closes and the map has that day; tap the same place twice quickly: no water opens. With the phone's largest text, More, Help, start the tour: on card 4 the words scroll and Next and Skip stay in view.
     The same on a water's page. More > Help > Replay the walkthrough, card 4: three colours with words, also with a screen reader and at the largest text.
+- T2121, on an iPhone (simulator with the software keyboard, and a phone): open a saved spot, Add a visit, tap the box under "What happened this day" and type
+    "test". The word is whole above the purple bar, and only one Save visit is on the screen. Type six lines with Return: the line you type stays above the
+    bar. Drag the page down: the keyboard and the bar go, and Save visit is at the bottom as before. The same with a new spot (step 2 "About", step 3 the
+    note), at the largest text, and in the edit of a visit ("What happened this day") and of a spot ("About"). `run-ios.mjs keyboard`: spot-notes is "clear".
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

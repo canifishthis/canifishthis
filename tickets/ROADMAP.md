@@ -82,7 +82,8 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-28, the bug hunt on rc.2 (owner: "all can go in"): T2082 storm forecast, T2083 and T2084 DFO, T2085 ice, T2086 to T2088 saved spots,
   T2089 alerts, T2090 links, T2091 offline start, T2092 picked day, T2093 next book, T2094 old charts, T2095 and T2096 wait for the owner's pick of a look.
 - Added 2026-12-28, the owner's picks from the UI audit of rc.2 (owner: "please any ui chanegs we make"): T2097 to T2099 saved spots,
-  T2100 search, T2101 Rules page, T2102 calendar, tour and More, T2103 Conditions, T2104 Stocked and Depth maps, T2105 computer and tablet.
+  T2100 search, T2101 Rules page, T2102 calendar, tour and More, T2103 Conditions, T2104 Stocked and Depth maps, T2105 computer and tablet,
+  T2121 five small repairs on the Spots pages.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)

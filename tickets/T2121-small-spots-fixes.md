@@ -1,0 +1,28 @@
+# T2121 — Small repairs on the Spots pages: the note box, the delete question, photos
+
+Status: IN PROGRESS — built, in its pull request
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T2121 | Small repairs on the Spots pages: the note box, the delete question, photos | IN PROGRESS — built, in its pull request | — | the merge; the note box on an iPhone (T1600 page) |
+
+Release: this release
+Affects: mobile app
+
+Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the All findings page.
+
+## Owner
+- [x] 2026-12-28 — ui-ios-bar: You cannot see what you type in a visit note. Should we fix this? → "Yes, fix it" (2026-12-28)
+- [x] 2026-12-28 — ui-spots-4: A note for one spot can be saved to another spot. Should we fix this? → "Yes, fix it" (2026-12-28)
+- [x] 2026-12-28 — ui-spots-15: Should we fix the delete question with the new words? → "Yes, fix it" (2026-12-28)
+- [x] 2026-12-28 — ui-g-water, items 6 and 7 (the last step of Add; several photos): → "Yes, all" (2026-12-28)
+
+## What it does now
+- **The note box (ui-ios-bar).** On an iPhone the add page was moved twice for the keyboard: the page was lifted, and its scroll made room. The
+  lift was too small by the room at the top of the screen, so a strip of the page's own Save row stood over the line being typed. Now only the
+  scroll makes room, as on a spot's and a visit's own page, which had no lift. Test: `AddSpot.test.tsx` "(T2121)".
+
+## Acceptance
+- A test per item that fails on the old code. The note box is looked at on an iPhone (no iPhone in the cloud).
+
+Size: S.

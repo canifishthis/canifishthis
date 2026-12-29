@@ -125,7 +125,9 @@ export function AddSpot(props: AddSpotProps) {
   );
 
   return (
-    <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", default: "height" })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
+    // (T2121) an iPhone's page is not lifted, as a spot's own page: the bar on the keyboard carries Save, and the scroll clears both by itself. A lift
+    // here put the page's own row back over the line being typed (it left out the room at the top of the screen, which this page starts under)
+    <KeyboardAvoidingView behavior={Platform.select({ ios: undefined, default: "height" as const })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
       {stepTitle}
       {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
       {add.asking && <View style={{ paddingHorizontal: GUTTER, paddingTop: visitSave ? 12 : 0 }}><Confirm palette={palette} kind={add.losing} onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
