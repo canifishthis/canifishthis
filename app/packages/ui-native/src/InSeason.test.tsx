@@ -146,6 +146,15 @@ describe("in-season", () => {
     expect(screen.queryByTestId("notice-empty-sub")).toBeNull();
   });
 
+  it("(T2144) <InSeasonNotice>: \"Alert settings\" is in the bell where the app has alerts, and nowhere else", () => {
+    const go = vi.fn();
+    const { rerender } = render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} onAlerts={go} />);
+    fireEvent.click(screen.getByTestId("notice-alerts"));
+    expect(go).toHaveBeenCalledTimes(1);
+    rerender(<InSeasonNotice open palette={LIGHT} onClose={() => {}} />);
+    expect(screen.queryByTestId("notice-alerts")).toBeNull();
+  });
+
   it("<InSeasonNotice>: opened with nothing pending, it says so", () => {
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} sync={{ failed: [], checking: false, onRetry: () => {} }} />);
     expect(screen.getByTestId("notice-empty").textContent).toBe("No notifications");

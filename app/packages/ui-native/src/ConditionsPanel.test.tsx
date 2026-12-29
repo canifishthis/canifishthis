@@ -240,6 +240,15 @@ describe("the conditions panel", () => {
     expect(screen.getByTestId("reading-other-quantity").textContent)
       .toBe("Reports water level only today, not flow. Choose Level to see the reading.");
     expect(screen.queryByTestId("reading-figure")).toBeNull();
+    cleanup();
+    clearPanelCache();
+    // (T2144) the button under it is the way there: the one control's Level. MUTATION: `reading-see-level` not drawn, or it picks nothing
+    const pick = vi.fn();
+    render(<ConditionsPanel source={levelOnly} section={SEC} palette={LIGHT} feed={feed} parameter="discharge" onParameter={pick}
+                            scroll={false} day={new Date(2026, 8, 4, 12)} />);
+    await waitFor(() => expect(screen.getByTestId("reading-see-level").textContent).toBe("See the water level"));
+    fireEvent.click(screen.getByTestId("reading-see-level"));
+    expect(pick.mock.calls).toEqual([["level"]]);
   });
 
   it("(T1867) under Level the gauge is said by its level's own rank, under Flow by its flow's: never one box far lower and the next far higher by flow", async () => {

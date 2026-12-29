@@ -60,14 +60,14 @@ export function RunsTableView({ table, fishImages, palette }: { table: RunsTable
         ))}
       </View>
       <View testID="runs-key" style={{ gap: SPACE.s1 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
+        {table.key.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
           {table.key.map((k) => (
             <View key={k.season} testID={`runs-key-${k.season}`} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
               <Swatch season={k.season} palette={palette} />
               <Text style={{ ...TYPE.small, color: palette.ink }}>{k.words}</Text>
             </View>
           ))}
-        </View>
+        </View>}
         <Text testID="runs-day-mark" style={{ ...TYPE.small, color: palette.sub }}>{RW.dayMark(table.day.words)}</Text>
       </View>
       {/* (T1508) where the runs come from: one closed fold, the river line, the counts note and the credit inside */}

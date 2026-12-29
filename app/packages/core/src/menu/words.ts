@@ -70,11 +70,16 @@ export const MENU_WORDS = {
     title: "Display",
     palette: "Colours",
     options: [
+      /** (T2144) nothing chosen: the phone's own light or dark, as it changes */
+      { k: "auto", t: "Same as phone" },
       { k: "light", t: "Light" },
       { k: "dark", t: "Dark" },
       { k: "cvd", t: "Colour-blind" },
     ],
     cvd: "The colour-blind setting changes only the colours. The setting works only with a light background.",
+    /** (T2144) a phone app: where bigger text is set */
+    textSize: "Text size",
+    textSizeHint: "The app uses the text size of your phone. Change it in the phone’s settings.",
   },
   glossary: {
     search: "Search the glossary",
@@ -151,7 +156,8 @@ export const MENU_WORDS = {
     intro: "Tell me what is wrong. Nothing leaves this device until you send it. The report has only what you see below.",
     what: "What's wrong?",
     whatHint: `For example: the closure dates on this river do not match the ${RULE_BOOK}.`,
-    diagnostics: "Include with your report",
+    /** (T2144) the closed row under Send: how many details go with the report; it opens their switches and the full text */
+    details: (n: number) => `Details sent with your report (${n})`,
     diagnosticsHint: "Switch off anything you would rather not share.",
     send: "Send by email",
     share: "Share…",
@@ -177,7 +183,7 @@ export const MENU_WORDS = {
       feature: { what: "What would you like?", hint: "For example: show sunrise and sunset on the water page." },
     } as Partial<Record<"rule" | "place" | "missing" | "name" | "bug" | "feature" | "other", { what: string; hint: string }>>,
     email: "Your email (optional)",
-    emailHint: "Only if you would like a reply. It is never shown or shared.",
+    emailHint: "If you give an email, I may use it to reply to you. It is never shown or shared.",
     emailBad: "That does not look like an email address.",
     /** the one button that sends it to us (when this build has a report address) */
     sendNow: "Send report",
@@ -194,6 +200,8 @@ export const MENU_WORDS = {
       + "If you give an email, I use it only to reply, and only if you tick ‘You may contact me’.",
     /** (owner 2026-10-29) shown only once an email is given; off by default */
     contact: "You may contact me about this report",
+    /** (T2144) under that box while it is not ticked */
+    contactOff: "Tick this box if you want a reply. No tick, no reply.",
     orEmail: "Or send it yourself:",
     /** "Where you were": the map's colouring when the report was asked */
     envLine: (env: string) => `Data: ${env}`,

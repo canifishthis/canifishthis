@@ -15,7 +15,8 @@ import { TroutYearBar } from "./regs/TroutYearBar";
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it("the year bars say their closed dates, and the month letters are not read", () => {
-  const strip: StripVM = { status: "open", line: [{ kind: "status", text: "Open today" }], runs: [{ bits: 0, days: 151 }, { bits: 1, days: 30 }, { bits: 4, days: 184 }],
+  const strip: StripVM = { status: "open", line: [{ kind: "status", text: "Open today" }, { kind: "later", text: "Closed Jun 1–30" }],   // (T2144) the line under the bar is not said twice
+    runs: [{ bits: 0, days: 151 }, { bits: 1, days: 30 }, { bits: 4, days: 184 }],
     todayAt: 0.9, months: ["J", "F"], legend: [] };
   render(<><YearStrip strip={strip} palette={LIGHT} /><CalendarAxis months={strip.months} game={strip.legend} salmon={null} palette={LIGHT} />
     <TroutYearBar year={{ title: "Trout and char through the year", runs: [["release", 151], ["closed", 214]] }} palette={LIGHT} /></>);

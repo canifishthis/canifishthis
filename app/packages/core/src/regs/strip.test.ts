@@ -122,23 +122,27 @@ describe("stripOf: the status line", () => {
     const two = year((d) => (d >= 10 && d <= 40) || (d >= 306 && d <= 366) ? SHUT : OPEN);
     expect(texts(inputs({ byDay: two, day: D(10, 20) }), settled(OPEN))).toEqual(["Open", "on Oct 20", "Closed Nov 1–Dec 31"]);
   });
-  it("the closure is looked for 21 days ahead, no further", () => {
+  it("(T2144) the closure is the soon line from 21 days ahead; before that the same words are the quiet line, all year", () => {
     // closed from Jun 1 (book 151): May 11 is 21 days before it, May 10 is 22
     expect(texts(inputs({ day: D(5, 11) }), settled(OPEN))).toEqual(["Open", "on May 11", "Closed Jun 1–30"]);
-    expect(texts(inputs({ day: D(5, 10) }), settled(OPEN))).toEqual(["Open", "on May 10"]);
+    expect(texts(inputs({ day: D(5, 10) }), settled(OPEN))).toEqual(["Open", "on May 10", "Closed Jun 1–30"]);
+    const kinds = (m: number, d: number) => stripOf(inputs({ day: D(m, d) }), settled(OPEN), D(10, 10))!.line.map((l) => l.kind);
+    expect([kinds(5, 11), kinds(5, 10), kinds(7, 1)]).toEqual([["status", "when", "soon"], ["status", "when", "later"], ["status", "when", "later"]]);
+    // none in the year: nothing said
+    expect(texts(inputs({ byDay: year(() => OPEN), day: D(5, 10) }), settled(OPEN))).toEqual(["Open", "on May 10"]);
   });
   it("'Open, except some parts': a retention rule of an undrawn part in force today", () => {
-    expect(texts(inputs({ day: D(10, 10) }), settled(OPEN, [{ family: "retention", now: true }]))).toEqual(["Open, except some parts", "today"]);
+    expect(texts(inputs({ day: D(10, 10) }), settled(OPEN, [{ family: "retention", now: true }]))).toEqual(["Open, except some parts", "today", "Closed Jun 1–30"]);
     expect(texts(inputs({ day: D(10, 10) }), settled(OPEN, [{ family: "retention", now: false }, { family: "gear", now: true }])))
-      .toEqual(["Open", "today"]);
+      .toEqual(["Open", "today", "Closed Jun 1–30"]);
   });
   it("T789 K7: a retention rule of an undrawn part that closes nothing (a release/limit gate) leaves it plain 'Open'", () => {
-    expect(texts(inputs({ day: D(10, 10) }), settled(OPEN, [{ family: "retention", now: true, closure: false }]))).toEqual(["Open", "today"]);
+    expect(texts(inputs({ day: D(10, 10) }), settled(OPEN, [{ family: "retention", now: true, closure: false }]))).toEqual(["Open", "today", "Closed Jun 1–30"]);
   });
   it("the weekday only when the key has moments and the day has more than one segment", () => {
-    expect(texts(inputs({ day: D(10, 12), weekday: "Monday", moments: true, starts: [1, 1] }), settled(OPEN))).toEqual(["Open", "on Oct 12 (Mon)"]);
-    expect(texts(inputs({ day: D(10, 12), weekday: "Monday", moments: true, starts: [1] }), settled(OPEN))).toEqual(["Open", "on Oct 12"]);
-    expect(texts(inputs({ day: D(10, 12), weekday: "Monday", moments: false, starts: [1, 1] }), settled(OPEN))).toEqual(["Open", "on Oct 12"]);
+    expect(texts(inputs({ day: D(10, 12), weekday: "Monday", moments: true, starts: [1, 1] }), settled(OPEN))).toEqual(["Open", "on Oct 12 (Mon)", "Closed Jun 1–30"]);
+    expect(texts(inputs({ day: D(10, 12), weekday: "Monday", moments: true, starts: [1] }), settled(OPEN))).toEqual(["Open", "on Oct 12", "Closed Jun 1–30"]);
+    expect(texts(inputs({ day: D(10, 12), weekday: "Monday", moments: false, starts: [1, 1] }), settled(OPEN))).toEqual(["Open", "on Oct 12", "Closed Jun 1–30"]);
   });
   it("tidal water or no display frame: no strip", () => {
     expect(stripOf(inputs({ tidal: true }), settled(OPEN), D(10, 10))).toBeNull();

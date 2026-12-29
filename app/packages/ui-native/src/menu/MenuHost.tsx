@@ -60,7 +60,9 @@ export interface MenuInfo {
 export const NO_MENU_INFO: MenuInfo = Object.freeze({ appBuild: null, contact: null });
 
 export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader, info = NO_MENU_INFO, tiles, route, day, mode = null,
-                           map = null, offline = null, source = null }: {
+                           map = null, offline = null, source = null, onPickWater = null }: {
+  /** (T2144) Offline maps' "Pick a water on the map": the page closes and the map waits for the tap; null: none (the web) */
+  onPickWater?: (() => void) | null;
   /** (T234, T527) the gauges: "Add an alert" (pick a gauge, then the editor: its reading, normal range and record) */
   source?: WaterSource | null;
   /** (T352) the map as the reader has it — layer, forecast offset, zoom and centre (the Shell's): a report lists them */
@@ -146,7 +148,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
           </ScreenBoundary>
         )}
       </MenuPage>
-      {offlineHere && page("offline", <OfflinePage c={offlineHere} palette={palette} />)}
+      {offlineHere && page("offline", <OfflinePage c={offlineHere} palette={palette} onPickWater={onPickWater} />)}
       {notifications && page("notifications", <NotificationsPage n={notifications} palette={palette} source={source} />)}
       {page("help", <HelpPage palette={palette} theme={theme}
                               onWalkthrough={onWalkthrough ? () => { menu.closeAll(); onWalkthrough(); } : undefined}

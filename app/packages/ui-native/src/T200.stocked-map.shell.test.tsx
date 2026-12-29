@@ -18,7 +18,7 @@ const H = "d768d6e135e62b99";
 /** lakes/2 as the pipeline's writer makes it: two digitised lakes, no stocking. */
 const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 2, 12, 2, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0]), H);
 
-type Stub = { fit?: unknown; onPressFeature?: (l: string, id: number) => void; view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts; day: number } | null; stocked?: unknown; charts?: unknown; lookKey?: string; onLookDrawn?: (k: string) => void; onMoved?: (at: { lat: number; lon: number; zoom: number }) => void };
+type Stub = { fit?: unknown; onPressFeature?: (l: string, id: number) => void; view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts; day: number } | null; stocked?: unknown; charts?: unknown; lookKey?: string; onLookDrawn?: (k: string) => void; onMoved?: (at: { lat: number; lon: number; zoom: number; bounds?: readonly [number, number, number, number] }) => void };
 vi.mock("./MapScreen", async () => {
   // (T566) a map says the look it was handed is drawn (MapProps.onLookDrawn): the key under it follows that word
   const { useEffect } = await import("react");
@@ -32,6 +32,7 @@ vi.mock("./MapScreen", async () => {
         <Pressable accessibilityRole="button" accessibilityLabel="tap the map" onPress={() => { void p.onPressFeature?.("streams", 15); }}><Text>map</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="zoom in" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 8 })}><Text>in</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="zoom close" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 11 })}><Text>close</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="pan off" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 10, bounds: [-120.2, 49.8, -119.8, 50.2] })}><Text>pan</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="zoom out" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 7.9 })}><Text>out</Text></Pressable>
         <Text testID="map-fit">{JSON.stringify(p.fit ?? null)}</Text>
         <Text testID="map-stocked">{JSON.stringify(p.stocked ?? null)}</Text>
@@ -115,11 +116,11 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     const asked = await mount(STOCKED);
     expect([names(), asked.places]).toEqual([["Runs", "Stocked", "Depth"], 0]);   // the places are read when Stocked is chosen
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
-    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["plain stocked", "2 surveyed, 2 stocked"]));
+    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["quiet stocked", "2 surveyed, 2 stocked"]));
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
-    expect(text("map-modes")).toBe("plain plain");
+    expect(text("map-modes")).toBe("quiet quiet");
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
-    expect(text("map-modes")).toBe("plain stocked");
+    expect(text("map-modes")).toBe("quiet stocked");
     const marks = JSON.parse(text("map-stocked")!) as Record<string, unknown>[];
     expect(marks.map((m) => [m.item, m.lon, m.lat, m.sid, m.size, m.likely])).toEqual([["wbk:1", -120.5, 50.5, 12, "big", false], ["wbk:2", -123, 49, 15, "tiny", true]]);
     if (!screen.queryByTestId("info-stocked-key-card")) act(() => { fireEvent.click(screen.getByRole("button", { name: /key/i })); });
@@ -134,6 +135,21 @@ describe("(T200) the Stocked segment of the Facts map", () => {
       + "Very small when stocked?Most likely this lake, not confirmed");
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish come in from the sea" })); });
     await waitFor(() => expect([text("map-modes"), text("map-stocked")]).toEqual(["runs runs", "null"]));
+  });
+
+  it("(T2144) none on the screen: Show the nearest sends the map to the lake; another tab and back does not send it there again", async () => {
+    // MUTATION: the lake's fit kept when the tab changes (the next map would open on it, wherever the reader had moved to)
+    await mount(STOCKED);
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
+    await waitFor(() => expect(text("map-stocked")).not.toBe("null"));
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "pan off" })); });
+    act(() => { fireEvent.click(screen.getByTestId("info-stocked-nearest")); });
+    expect(JSON.parse(text("map-fit")!)).toMatchObject({ key: "stocked:1", bbox: [-120.5, 50, -120, 50.5] });
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "More" })); });
+    await settle();
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
+    await waitFor(() => screen.getByTestId("map-fit"));
+    expect(text("map-fit")).toBe("null");
   });
 
   it("(T2125) the Depth segment marks each lake with a chart, blue where the map has its depth lines; its key says so, and the numbers far out", async () => {

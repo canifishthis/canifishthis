@@ -33,7 +33,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
-import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
+import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, opensAtMe, useShare, useGaugePageCheck, useMenu, useNotifications, useDataFacts, useSync,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, spotLabel, visitSpot } from "@app/data/spots";
@@ -298,6 +298,7 @@ export function Shell(p: ShellProps) {
   const closeLayers = useCallback(() => setLayersOpen(false), []);
   // (T1545) the tap is found by the map's own press, no card opens; the save window opens at once (an unnamed section's on the browse map)
   const reachOf = useMemo(() => (loader ? async (sid: SectionId) => reachPlace(await loadRegsStore(loader), loader, sid) : null), [loader]);
+  const alerts = useNotifications() !== null;   // (T2144) a phone: the bell's "Alert settings"
   const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route, reachOf,
                                  bottom: tabsH + (route.mode === "water" ? 0 : room.footH) });
   /*
@@ -558,7 +559,7 @@ export function Shell(p: ShellProps) {
   /** THE MENU'S PAGES, for the browse screens, a water and (T1926) an open spot, whose "Report a problem" opened nothing until the reader went back */
   const menuSheets = () => screen("sheet", "menu", (
     <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source} depthCharts={p.depthCharts}
-                 mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
+                 mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState} onPickWater={pickSave.onPick}
                  // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
                  dropOverlay={dropUp && guide.open ? guideCard : undefined}
                  // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
@@ -648,7 +649,7 @@ export function Shell(p: ShellProps) {
   const look = !pageOpen ? { col, lookKey } : browseLook.current ?? { col, lookKey };
   const browseLive = !pageOpen || (landed && warm) || browseKept
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
-                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
+                  themeName={p.themeName} themePicked={p.themePicked} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && room.keyOpen ? { ...me, offered: false } : me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={bell.dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
@@ -857,6 +858,7 @@ export function Shell(p: ShellProps) {
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
                       release={releaseVM ? { vm: releaseVM, onAction: bell.onReleaseAction } : null}
+                      onAlerts={alerts ? () => { setBellOpen(false); inbox.close(); menu.show("notifications"); } : undefined}
                       app={appVM && appUpdate ? { vm: appVM, onUpdate: appUpdate.update } : null} />
       {/* (T236) not legal advice: once per device, before anything else */}
       {/* (T257) its "Sources and licences" opens that page: the notice steps aside while a page is up and is back after */}

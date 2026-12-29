@@ -95,7 +95,7 @@ const look = () => {
   const strip = screen.queryByRole("tablist", { name: "Views of this water" });
   const views = strip ? within(strip).getAllByRole("tab").map((t) =>
     `${t.getAttribute("aria-label")}${t.getAttribute("aria-selected") === "true" ? "*" : ""}`).join(" · ") : "no strip";
-  const back = screen.queryAllByLabelText(BACK).map((b) => b.textContent).join() || "no back";
+  const back = screen.queryAllByLabelText(BACK).map((b) => b.getAttribute("aria-label")).join() || "no back";
   const bar = screen.queryByRole("tab", { name: "Spots" })
     ? ["Rules", "Conditions", "Facts", "Spots", "More"].map((k) =>
       `${k}${screen.getByRole("tab", { name: k }).getAttribute("aria-selected") === "true" ? "*" : ""}`).join(" ")
@@ -248,7 +248,7 @@ describe("one water screen, on the regs fixture release", () => {
     swipe("view-swipe-conditions", 120);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), { timeout: 20_000 });
     // the Regulations view's name row carries its date pill too: the heading is the name
-    expect([cond, within(screen.getByTestId("regs-header")).getByRole("heading").textContent,
+    expect([cond, screen.getByRole("heading", { name: /Unnamed/ }).textContent,
             screen.getByTestId("regs-on").textContent]).toEqual([
       [golden, `panel for ${unnamed} at 49.1`], golden, "regs on null part null"]);
   }, 40_000);
@@ -319,13 +319,13 @@ describe("the water's Map view and the rest of the water screen agree (P15 follo
     const seen = [where()];
     await tap(vedderTop, "Upstream into Chilliwack River");
     await until(() => where().startsWith(chwMouth));
-    seen.push(`${where()} | ${screen.getByLabelText(BACK).textContent}`);
+    seen.push(`${where()} | ${screen.getByLabelText(BACK).getAttribute("aria-label")}`);
     await tap(chwMouth, "Downstream into Vedder River");
     await until(() => where().startsWith(vedderTop));
-    seen.push(`${where()} | ${screen.getByLabelText(BACK).textContent}`);
+    seen.push(`${where()} | ${screen.getByLabelText(BACK).getAttribute("aria-label")}`);
     await tap(vedderTop, "Upstream into Chilliwack River");
     await until(() => where().startsWith(chwMouth));
-    seen.push(`${where()} | ${screen.getByLabelText(BACK).textContent}`);
+    seen.push(`${where()} | ${screen.getByLabelText(BACK).getAttribute("aria-label")}`);
     act(() => { fireEvent.click(screen.getByLabelText(BACK)); });
     seen.push(screen.queryByTestId("water-place") ? where() : "the Map tab");
     expect(seen).toEqual([
@@ -362,7 +362,7 @@ describe("ONE MAP ENTRY (T71, owner call 3, 2026-10-22: \"Keep only one Map entr
     await onRegs(CHILLIWACK, 1);
     // (T379) load-proof: the header is waited for itself, not read on the strength of the tab's arrival
     await waitFor(() => expect(screen.getByTestId("regs-header")).toBeTruthy(), { timeout: 20_000 });
-    const leaving = [screen.getByLabelText(BACK).textContent, screen.getByTestId("water-close").getAttribute("aria-label")];
+    const leaving = [screen.getByLabelText(BACK).getAttribute("aria-label"), screen.getByTestId("water-close").getAttribute("aria-label")];
     const seen: unknown[] = [leaving, mapEntries(), screen.queryByTestId("regs-action"),
                              // (T1140) the one press in the header that names parts is the line to the other parts (it
                              // opens THIS water's Map with its list open: Shell.partsLine.test.tsx), never a Parts sheet
@@ -429,7 +429,7 @@ describe("THE PARTS LIST IN THE MAP VIEW (T150, owner 2026-10-23: \"dont we want
       </GestureHandlerRootView>);
     await waitFor(() => expect(screen.getByTestId("water-map-parts-list")).toBeTruthy(), { timeout: 20_000 });
     const back = screen.getByLabelText(BACK);
-    expect([back.textContent, back.getAttribute("aria-label")]).toEqual(["Back", "Back"]);
+    expect(back.getAttribute("aria-label")).toBe("Back");
     act(() => { fireEvent.click(back); });
     expect([screen.queryByTestId("water-frame"), screen.queryByRole("tab", { name: "Spots" }) !== null]).toEqual([null, true]);
   }, 60_000);

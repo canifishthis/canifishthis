@@ -166,6 +166,7 @@ export const MEDIA: Readonly<Record<LayoutClass, string>> = {
 export const layoutCss = (): string => (Object.keys(MEDIA) as LayoutClass[]).map((l) =>
   `@media ${MEDIA[l]}{#prerender .vh-${l}{display:none!important}#prerender .vc-${l}{display:contents!important}}`).join("");
 
+/** `all`: the layouts what is round these nodes is drawn on. (T2144) A node in one already hidden is hidden with it: said once, on the outer one. */
 function render(nodes: readonly Node[], all: readonly LayoutClass[], styles: LayoutStyles): string {
   let s = "";
   for (const n of nodes) {
@@ -187,7 +188,7 @@ function render(nodes: readonly Node[], all: readonly LayoutClass[], styles: Lay
     }
     s += `<${n.tag}${attrs.map(([k, v]) => (v === null ? ` ${k}` : ` ${k}="${v}"`)).join("")}>`;
     if (VOID.has(n.tag.toLowerCase())) continue;
-    s += `${render(n.children, all, styles)}</${n.tag}>`;
+    s += `${render(n.children, all.filter((l) => n.on.has(l)), styles)}</${n.tag}>`;
   }
   return s;
 }

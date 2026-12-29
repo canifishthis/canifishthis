@@ -43,6 +43,7 @@
     "opacity.scan.dim": 0,
     "opacity.overlay": 0.55,
     "color.water.route": "#2E62A8",
+    "color.water.quiet": "#9AA1A6",
     "color.lake.fill": "#64B5F6",
     "color.lake.edge": "#4E88A6",
     "color.wetland.fill": "#81C784",

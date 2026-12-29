@@ -121,7 +121,7 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
         // (T2125) "Open today until noon": the row knows it wherever the whole page's rules say it
         differ("closed from noon", but.noon, closesAtNoon(inputs));
         if (page.status === "open" && some) t.notForAll++;
-        const answersWith = (noticed: readonly number[]) => partAnswers(index, facts, sids, on, some, new Set(noticed), but.noon);
+        const answersWith = (noticed: readonly number[]) => partAnswers(index, facts, sids, on, some, new Set(noticed), but.noon ? "today" : null);
         differ("the list of parts under an in-season notice", answersWith([sids[sids.length - 1]!]), []);
         const list = answersWith([]), barred = all.every((a) => a.gameFish === "no_access");
         differ("the list of parts, game fish", list[0]?.word, page.keep.strip && !((barred || some) && page.status === "open") ? (but.noon && page.status === "open" ? "Open today until noon" : page.keep.strip.line[0]!.text) : undefined);

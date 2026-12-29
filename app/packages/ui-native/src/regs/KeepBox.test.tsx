@@ -14,7 +14,7 @@ import { KeepBox, ShutGroup, type KeepBandVM, type KeepRowVM } from "./KeepBox";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-const pic = (code: string, onPress?: () => void) => ({ label: `${code} — what it looks like`, testID: `pic:${code}`, more: "›", onPress });
+const pic = (code: string, onPress?: () => void) => ({ label: `${code} — what it looks like`, testID: `pic:${code}`, onPress });
 /** (T810 cutover) a row whose picture opens a sheet IS the press, so the rows here open one, as every trout row does */
 const row = (key: string, name: string, more: Partial<KeepRowVM> = {}): KeepRowVM =>
   ({ key, name, label: null, sub: null, lines: [], quiet: [], pic: pic(key, () => {}), ...more });
@@ -39,7 +39,7 @@ const box = (palette = LIGHT) =>
 const names = (el: HTMLElement) => within(el).getAllByTestId("keep-name").map((e) => e.textContent);
 
 describe("(T829) <KeepBox>", () => {
-  it("the strip across the top, then each band's rows beside its one cell: a shared white box spans its four rows", () => {
+  it("the strip across the top, then each band's rows beside its one cell: a shared band spans its four rows", () => {
     box();
     expect([screen.getByTestId("keep-head").textContent, screen.getByTestId("keep-strip-text").textContent])
       .toEqual(["Keep 5 in all", "only 1 over 50 cm (20 in)"]);
@@ -48,8 +48,11 @@ describe("(T829) <KeepBox>", () => {
     // the free words of "up to the N" beside its row; a white box for an own and a shared band, its date small under it
     expect(groups.map((g) => [within(g).queryByTestId("keep-band-free")?.textContent ?? null, within(g).queryByTestId("keep-band-box")?.textContent ?? null]))
       .toEqual([["up to the 5", null], [null, "only 3until Sep 14, then release"], [null, "only 1 of these 4until Oct 31, then release"]]);
-    // the white box is the card colour on the tint block
-    expect(getComputedStyle(within(groups[1]!).getByTestId("keep-band-box")).backgroundColor).toBe(rgb(LIGHT.card));
+    // (T2144, owner's "C, cards on grey") each group is a card on the tint block; rows that share a limit stand apart, single rows run on
+    expect(groups.map((g) => [getComputedStyle(g).backgroundColor, getComputedStyle(g).marginTop])).toEqual([[rgb(LIGHT.card), "0px"], [rgb(LIGHT.card), "0px"], [rgb(LIGHT.card), "8px"]]);
+    // a limit of its own stands after one heavy line; "up to the 5" has none
+    const line = (e: HTMLElement) => getComputedStyle(e).borderLeftWidth;
+    expect(groups.map((g) => line(within(g).getByTestId("keep-band")))).toEqual(["0px", "3px", "3px"]);
     expect(getComputedStyle(screen.getByTestId("keep-box")).backgroundColor).toBe(rgb(LIGHT.tint));
   });
 
@@ -63,9 +66,20 @@ describe("(T829) <KeepBox>", () => {
     expect(names(groups[0]!).length).toBe(3);
   });
 
-  it("two text sizes: today's rule bigger and bold, a coming change smaller and regular in the quiet colour", () => {
+  it("(T2144) names bold, a size regular with its inches small and quiet, \"up to the 5\" quiet, no tile and no arrow behind a picture", () => {
     box();
-    const now = [screen.getByTestId("keep-head"), screen.getAllByTestId("keep-line")[0]!, screen.getAllByTestId("keep-band-text")[0]!];
+    const face = (e: Element) => [(e as HTMLElement).style.fontFamily, parseFloat((e as HTMLElement).style.fontSize)];
+    const line = screen.getAllByTestId("keep-line")[0]!;
+    expect([face(screen.getAllByTestId("keep-name")[0]!), face(line), line.textContent, line.children.length, face(line.children[1]!), line.children[1]!.textContent]).toEqual([
+      [TYPE.regsBodyBold.fontFamily, TYPE.regsBodyBold.fontSize], [TYPE.regsBody.fontFamily, TYPE.regsBody.fontSize], "30 cm (12 in) or longer", 3,
+      [TYPE.meta.fontFamily, TYPE.meta.fontSize], "(12 in)"]);
+    expect(getComputedStyle(within(screen.getAllByTestId("keep-band-free")[0]!).getByTestId("keep-band-text")).color).toBe(rgb(LIGHT.sub));
+    expect([getComputedStyle(screen.getAllByTestId("keep-tile")[0]!).backgroundColor, screen.queryAllByTestId("keep-tile-more")]).toEqual([getComputedStyle(document.body).backgroundColor, []]);
+  });
+
+  it("two text sizes: today's rule bigger, a coming change smaller and regular in the quiet colour", () => {
+    box();
+    const now = [screen.getAllByTestId("keep-name")[0]!, screen.getAllByTestId("keep-line")[0]!, screen.getAllByTestId("keep-band-text")[1]!];
     const next = [screen.getByTestId("keep-row-date"), screen.getAllByTestId("keep-band-date")[0]!, screen.getByTestId("keep-sub"), screen.getByTestId("keep-quiet")];
     const size = (e: HTMLElement) => parseFloat(getComputedStyle(e).fontSize);
     // (T810 cutover) the page's own scale: the bold body and the meta line (style-tokens: no size of the table's own)
@@ -135,41 +149,41 @@ const V_INNER: KeepBandVM[] = [{ from: 4, to: 5, kind: "shared", text: "only 1 b
 const vedder = (inner: readonly KeepBandVM[] = V_INNER) =>
   render(<KeepBox head="Keep 4 in all" label="Hatchery only" strip={null} tag={null} rows={VEDDER} bands={V_BANDS} inner={inner} palette={LIGHT} />);
 
-describe("(T810, round 4) a band's white box runs its rows' full height; a nested band sits inside it", () => {
-  it("one white box per own / shared / possession / size band, stretched to the bottom of its last row, its words at the top", () => {
+describe("(T810, round 4) a band runs its rows' full height; a nested band sits inside it", () => {
+  it("one column per own / shared / possession / size band, stretched to the bottom of its last row, its words at the top", () => {
     box();
     const boxes = screen.getAllByTestId("keep-band-box");
     expect(boxes.map((b) => b.textContent)).toEqual(["only 3until Sep 14, then release", "only 1 of these 4until Oct 31, then release"]);
-    // the box grows to its cell, and the cell to its rows (the row's flex line stretches it): no tint under the box
-    for (const b of boxes) expect([getComputedStyle(b).flexGrow, getComputedStyle(b).backgroundColor]).toEqual(["1", rgb(LIGHT.card)]);
+    // the box grows to its cell, and the cell to its rows (the row's flex line stretches it): its heavy line runs as far
+    for (const b of boxes) expect(getComputedStyle(b).flexGrow).toBe("1");
     for (const b of boxes) expect(b.firstElementChild?.getAttribute("data-testid")).toBe("keep-band-text");
-    // an "up to the N" band keeps its free words on the tint, one per row
+    // an "up to the N" band keeps its free words, one per row
     expect(within(screen.getAllByTestId("box-group")[0]!).queryByTestId("keep-band-box")).toBeNull();
   });
 
-  it("the Vedder: the shared band's rows cut where its nested band starts; the white box flush across both stretches", () => {
+  it("the Vedder: the shared band's rows cut where its nested band starts; the band flush across both stretches", () => {
     vedder();
     const groups = screen.getAllByTestId("box-group");
     expect(groups.map(names)).toEqual([["Brook trout", "Brown trout", "Cutthroat trout", "Steelhead", "Dolly Varden/bull trout", "Lake trout"], ["Rainbow trout"]]);
     const parts = within(groups[0]!).getAllByTestId("box-stretch");
     expect(parts.map(names)).toEqual([["Brook trout", "Brown trout", "Cutthroat trout", "Steelhead"], ["Dolly Varden/bull trout", "Lake trout"]]);
-    // the band's words once, at the top of its box; the second stretch continues the same white, no words, no gap
+    // the band's words once, at the top of its box; the second stretch continues its line, no words, no gap
     expect(within(parts[0]!).getByTestId("keep-band-box").textContent).toBe("2 total from these 6");
     const more = within(parts[1]!).getByTestId("keep-band-box-more");
-    expect([getComputedStyle(more).backgroundColor, getComputedStyle(more).paddingTop, getComputedStyle(more.parentElement!).paddingTop])
-      .toEqual([rgb(LIGHT.card), "0px", "0px"]);
+    expect([getComputedStyle(more.parentElement!).borderLeftWidth, getComputedStyle(more).paddingTop, getComputedStyle(more.parentElement!).paddingTop])
+      .toEqual(["3px", "0px", "0px"]);
     expect([getComputedStyle(within(parts[0]!).getByTestId("keep-band-box")).paddingBottom, getComputedStyle(within(parts[0]!).getByTestId("keep-band")).paddingBottom])
       .toEqual(["0px", "0px"]);
   });
 
-  it("the nested band: a 1 px hairline box inside its band's white box, beside just its rows, its words at its top", () => {
+  it("the nested band: under a 1 px hairline inside its band, beside just its rows, its words at its top", () => {
     vedder();
     const inner = screen.getByTestId("keep-inner");
     expect(inner.textContent).toBe("only 1 between them");
     expect(screen.getByTestId("keep-inner-text").textContent).toBe("only 1 between them");
     const cs = getComputedStyle(inner);
-    expect([cs.borderTopWidth, cs.borderTopColor, cs.borderTopStyle, cs.flexGrow]).toEqual(["1px", rgb(LIGHT.line), "solid", "1"]);
-    // inside the white box of the stretch that holds Dolly Varden and lake trout, and nowhere else
+    expect([cs.borderTopWidth, cs.borderTopColor, cs.borderTopStyle, cs.flexGrow]).toEqual(["1px", rgb(LIGHT.line2), "solid", "1"]);
+    // inside the band of the stretch that holds Dolly Varden and lake trout, and nowhere else
     const part = screen.getAllByTestId("box-stretch")[1]!;
     expect([within(part).getByTestId("keep-band-box-more").contains(inner), names(part)]).toEqual([true, ["Dolly Varden/bull trout", "Lake trout"]]);
     expect(screen.getAllByTestId("keep-inner").length).toBe(1);

@@ -5,16 +5,20 @@
  * (`trout-table-contract.md` 2.3; core `TroutBox`, `TroutRow`, `TroutBand`) plus the DateSet text that lands on each cell
  * and the fish picture the caller resolves.
  *
+ *  (T2144, owner 2026-12-29, "ui-late-tables2: C, cards on grey") THE STYLE: each group of rows is a card on the tint; fish names bold, sizes
+ *  regular with their inches small and quiet (`Size`), no tile behind a picture and no arrow in it; a limit shared by rows stands beside
+ *  them after one heavy line, and "counts toward the 2" (`upto`) is quiet. The layout below is unchanged.
+ *
  *  - KeepBox: one tint block, no outline. A strip across the top (the head, the filled label, the strip sentence; then the
- *    trout box's possession line on its own line, its notes, the strip date), the rows on the card colour with the tint as a left rail, the right band in the tint: a white
- *    box per `own` / `shared` / `possession` / `size` band spanning the FULL height of its rows, from the top of its first
+ *    trout box's possession line on its own line, its notes, the strip date), the rows and their right band on the card colour: an
+ *    `own` / `shared` / `possession` / `size` band spans the FULL height of its rows, from the top of its first
  *    to the bottom of its last, its words at the top (owner 2026-11-18, round 4), the free words of an `upto` band beside
- *    each row, a band's date small under its words; a nested band (trout 4 `Box.inner`) INSIDE its band's white box, a
- *    1 px hairline outline spanning just its rows, its words at its top; then the bottom edge.
+ *    each row, a band's date small under its words; a nested band (trout 4 `Box.inner`) INSIDE its band, under a
+ *    hairline, beside just its rows, its words at its top.
  *  - ShutGroup: under the box, no fill, faded pictures, ONE column word for the whole group ("↩ Release", "✕ Closed"),
  *    its date small under the word.
  *
- * Two text sizes (spec 3.2): today's rule is the bigger bold ink (strip, row lines, band text, the column word); a coming
+ * Two text sizes (spec 3.2): today's rule is the bigger ink (bold: the names, the head, band text, the column word); a coming
  * change or a quiet line is the smaller regular face in the quiet colour, on its own line. Tokens only (light, dark, cvd).
  * Large text (OS scale ≥ `FOLD_AT`) or a narrow window (T2011): the right band folds away — each band's words become a bold line under its last
  * row (a nested band's first, then its band's), a shared band's rows joined by a left rail — and the column word becomes a line above its group, so nothing
@@ -42,15 +46,22 @@ const TILE = { w: 64, h: 32 } as const;
 /** the two text sizes (spec 3.2), the fish's name above them */
 //   (T810 cutover) both on the page's own type scale (style-tokens: 12.5 / 15 / 17 / 26): now = the page's bold body,
 //   next = its meta line, so the table adds no size of its own
-const NAME = TYPE.regsBodySemi;
+const NAME = TYPE.regsBodyBold;
 const NOW = TYPE.regsBodyBold;
 const NEXT = TYPE.meta;
+
+/** (T2144) A size in regular type, its inches small and quiet: "30 cm (11.8 in) or longer". The words stay one text. */
+function Size({ text, palette, testID }: { text: string; palette: Palette; testID: string }) {
+  return (
+    <Text selectable testID={testID} style={{ ...TYPE.regsBody, color: palette.ink }}>
+      {text.split(/(\([^)]*\bin\))/).map((p, i) => (i % 2 ? <Text key={i} style={{ ...NEXT, color: palette.sub }}>{p}</Text> : p))}
+    </Text>
+  );
+}
 
 /** A row's picture: the fish's look (`source`, none: a plain tile), what it opens and its name for a screen reader. */
 export interface KeepPic {
   readonly source?: ImageSourcePropType;
-  /** the small "›" in the tile's corner when the picture opens a sheet (a words value) */
-  readonly more?: string;
   readonly label: string;
   readonly testID: string;
   readonly onPress?: () => void;
@@ -129,16 +140,11 @@ const OriginBadge = ({ origin, palette }: { origin: string; palette: Palette }) 
 function Tile({ pic, mark, faded, palette }: { pic: KeepPic | null; mark: { s: string; colour: string } | null; faded: boolean; palette: Palette }) {
   return (
     <View testID={pic?.testID} style={{ minHeight: 44, paddingTop: 4 }}>
-    <View testID="keep-tile" style={{ width: TILE.w, height: TILE.h, backgroundColor: palette.tint, alignItems: "center", justifyContent: "center" }}>
+    <View testID="keep-tile" style={{ width: TILE.w, height: TILE.h, alignItems: "center", justifyContent: "center" }}>
       {pic?.source ? <Image testID="keep-look" source={pic.source} style={{ width: TILE.w, height: TILE.h, opacity: faded ? 0.6 : 1 }}
                             resizeMode="contain" accessibilityIgnoresInvertColors />
         : pic ? <View testID="keep-look" style={{ width: TILE.w, height: TILE.h, backgroundColor: palette.line2, opacity: faded ? 0.6 : 1 }} />
         : mark ? <Text aria-hidden style={{ ...TYPE.regsBodyBold, color: mark.colour }}>{mark.s}</Text> : null}
-      {pic?.more && pic.onPress && (
-        <View testID="keep-tile-more" style={{ position: "absolute", right: 0, bottom: 0, backgroundColor: palette.card, paddingHorizontal: 3 }}>
-          <Text aria-hidden style={{ ...TYPE.metaSemi, color: palette.sub }}>{pic.more}</Text>
-        </View>
-      )}
     </View>
     </View>
   );
@@ -170,7 +176,7 @@ function RowBody({ r, palette, faded, mark, first, under, state = [], band, test
         {/* (T907) another water's row carried down to its tributaries sets this row: its source on a line of its own */}
         {r.tag && <RowTag text={r.tag} palette={palette} />}
         {r.sub && <Text selectable testID="keep-sub" style={{ ...NEXT, color: palette.sub }}>{r.sub}</Text>}
-        {r.lines.map((l) => <Text selectable key={l} testID="keep-line" style={{ ...NOW, color: palette.ink }}>{l}</Text>)}
+        {r.lines.map((l) => <Size key={l} text={l} palette={palette} testID="keep-line" />)}
         {r.quiet.map((l) => <Text selectable key={l} testID="keep-quiet" style={{ ...NEXT, color: palette.sub }}>{l}</Text>)}
         {r.date && <Text selectable testID="keep-row-date" style={{ ...NEXT, color: palette.sub }}>{r.date}</Text>}
         {under.map((b) => (
@@ -210,33 +216,33 @@ function Row(p: Parameters<typeof RowBody>[0]) {
 function Words({ b, palette, testID }: { b: KeepBandVM; palette: Palette; testID: string }) {
   return (
     <>
-      <Text selectable testID={`${testID}-text`} style={{ ...NOW, color: palette.ink }}>{b.text}</Text>
+      <Text selectable testID={`${testID}-text`} style={b.kind === "upto" ? { ...NEXT, color: palette.sub } : { ...TYPE.regsBodySemi, color: palette.ink }}>{b.text}</Text>
       {b.date && <Text selectable testID={`${testID}-date`} style={{ ...NEXT, color: palette.sub, marginTop: 4 }}>{b.date}</Text>}
     </>
   );
 }
 
 /** The right band's cell beside one stretch of a group's rows (a group is one stretch, or, where a nested band sits,
- *  the stretches before, inside and after it). An `upto` band: its free words. Any other band: one slice of its ONE white
- *  box, the slices flush so the box runs the group's full height, its words in the first slice only; a nested band's
- *  hairline box inside the slice beside its rows. No band: an empty cell (salmon: an open species with no number). */
+ *  the stretches before, inside and after it). An `upto` band: its free words. Any other band: one slice of its ONE
+ *  column, the slices flush so its heavy line runs the group's full height, its words in the first slice only; a nested band's
+ *  words under a hairline in the slice beside its rows, with a second one where the group goes on below them. No band: an empty cell (salmon: an open species with no number). */
 function BandCell({ b, nest, first, last, palette }: {
   b: KeepBandVM | null; nest: KeepBandVM | null; first: boolean; last: boolean; palette: Palette }) {
   if (!b) return <View testID="keep-band-empty" style={{ width: BAND_W }} />;
   if (b.kind === "upto")
     return (
-      <View testID="keep-band" style={{ width: BAND_W, paddingHorizontal: 6, paddingVertical: 6 }}>
-        <View testID="keep-band-free" style={{ paddingHorizontal: 2 }}><Words b={b} palette={palette} testID="keep-band" /></View>
+      <View testID="keep-band" style={{ width: BAND_W, paddingLeft: 10, paddingRight: 6, paddingVertical: 6 }}>
+        <View testID="keep-band-free"><Words b={b} palette={palette} testID="keep-band" /></View>
       </View>
     );
   return (
-    <View testID={first ? "keep-band" : "keep-band-more"} style={{ width: BAND_W, paddingHorizontal: 6, paddingTop: first ? 6 : 0, paddingBottom: last ? 6 : 0 }}>
+    <View testID={first ? "keep-band" : "keep-band-more"} style={{ width: BAND_W, borderLeftWidth: 3, borderLeftColor: palette.ink }}>
       <View testID={first ? "keep-band-box" : "keep-band-box-more"}
-            style={{ flex: 1, backgroundColor: palette.card, paddingHorizontal: 7, paddingTop: first ? 6 : 0, paddingBottom: last ? 6 : 0 }}>
+            style={{ flex: 1, paddingLeft: 8, paddingRight: 6, paddingTop: first ? 6 : 0, paddingBottom: last ? 6 : 0 }}>
         {first && <Words b={b} palette={palette} testID="keep-band" />}
         {nest && (
-          <View testID="keep-inner" style={{ flex: 1, borderWidth: 1, borderColor: palette.line, paddingHorizontal: 5, paddingVertical: 5,
-                                             marginTop: first ? 6 : 4, marginBottom: last ? 0 : 4, marginHorizontal: -3 }}>
+          <View testID="keep-inner" style={{ flex: 1, borderTopWidth: 1, borderTopColor: palette.line2, paddingTop: 5, marginTop: first ? 6 : 0,
+                                              ...(last ? {} : { borderBottomWidth: 1, borderBottomColor: palette.line2 }) }}>
             <Words b={nest} palette={palette} testID="keep-inner" />
           </View>
         )}
@@ -289,31 +295,33 @@ export function KeepBox({ head, label, aside, strip, possession = null, tag, not
   const groups = groupsOf(rows.length, bands);
   const hasStrip = !!(head || label || strip || possession || tag || notes.length || date);
   return (
-    <View testID={testID} style={{ backgroundColor: palette.tint, paddingLeft: 8, paddingBottom: 8, marginTop: 6 }}>
+    <View testID={testID} style={{ backgroundColor: palette.tint, padding: 8, marginTop: 6 }}>
       {hasStrip ? (
-        <View testID="box-strip" style={{ paddingTop: 7, paddingBottom: 8, paddingRight: 9, paddingLeft: 1 }}>
+        <View testID="box-strip" style={{ paddingBottom: 8, paddingHorizontal: 2 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
-            {head && <Text selectable testID="keep-head" style={{ ...NOW, color: palette.ink }}>{head}</Text>}
+            {head && <Text selectable testID="keep-head" style={{ ...TYPE.headerName, color: palette.ink }}>{head}</Text>}
             {label && <Label text={label} palette={palette} />}
             {label && aside && (
               <RegsPress testID={aside.testID} accessibilityRole="button" onPress={aside.onPress} box={{ w: 44, h: 32 }} style={{ minHeight: 32, justifyContent: "center" }}>
                 <Text style={[TYPE.metaBold, { color: palette.accent }]}>{aside.text}</Text>
               </RegsPress>
             )}
-            {strip && <Text selectable testID="keep-strip-text" style={{ ...NOW, color: palette.ink }}>{strip}</Text>}
+            {strip && <Size text={strip} palette={palette} testID="keep-strip-text" />}
             {tag && <Tag text={tag} palette={palette} testID="keep-tag" />}
           </View>
           {possession && <Text selectable testID="keep-possession" style={{ ...NOW, color: palette.ink, marginTop: 2 }}>{possession}</Text>}
           {notes.map((l) => <Text selectable key={l} testID="keep-strip-note" style={{ ...NOW, color: palette.ink, marginTop: 2 }}>{l}</Text>)}
           {date && <Text selectable testID="keep-strip-date" style={{ ...NEXT, color: palette.sub, marginTop: 2 }}>{date}</Text>}
         </View>
-      ) : <View style={{ height: 8 }} />}
+      ) : null}
       {groups.map((g, gi) => {
-        const shared = g.to > g.from;
+        const shared = g.to > g.from, before = groups[gi - 1];
+        // rows that share a limit are a card of their own, and so is what stands between two such cards; single rows run on in one
+        const parted = !!before && (shared || before.to > before.from);
         const nests = g.band && g.band.kind !== "upto" ? inner.filter((y) => g.from <= y.from && y.to <= g.to) : [];
         const parts = stretchesOf(g.from, g.to, nests);
         return (
-          <View key={`${g.from}`} testID="box-group" style={gi ? { borderTopWidth: 1, borderTopColor: palette.line } : undefined}>
+          <View key={`${g.from}`} testID="box-group" style={{ backgroundColor: palette.card, ...(parted ? { marginTop: 8 } : before ? { borderTopWidth: 1, borderTopColor: palette.line } : null) }}>
             {parts.map((p, pi) => (
               <View key={`${p.from}`} testID="box-stretch" style={{ flexDirection: "row" }}>
                 <View style={{ flex: 1, minWidth: 0, backgroundColor: palette.card,

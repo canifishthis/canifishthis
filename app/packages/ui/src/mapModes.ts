@@ -22,7 +22,7 @@ export type FlowParam = Parameter | "temperature";
 
 /** A layer's colouring, as the map's `modes` prop takes it. */
 export type MapModes = {
-  stream: string; lake: string; lake_flowing: string; wetland_flowing: string; gauges: string; basin: string;
+  stream: string; lake: string; lake_flowing: string; wetland_flowing: string; under_lake: string; gauges: string; basin: string;
 };
 
 export interface MapModeInput {
@@ -187,9 +187,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
   const unread = i.waiting ? "waiting" : "plain";
   const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : unread;
   const river = !i.paired ? unread
-    : onRuns ? (runsOn ? "runs" : i.runsWaiting && !infoDepth && !infoStocked ? "waiting" : "plain")
+    // (T2144, owner 2026-12-29, ui-late-grey A) Stocked and Depth are about lakes: every river, and a lake with nothing to say, is grey
+    : infoDepth || infoStocked ? "quiet"
+    : onRuns ? (runsOn ? "runs" : i.runsWaiting ? "waiting" : "plain")
     : onConditions ? (temperature ? "plain" : "standing")
-    : lakeMeasure ? "plain"
+    : lakeMeasure ? "quiet"
     : regsMode;
   const modes: MapModes = {
     stream: river,
@@ -197,10 +199,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
     // under a lake measure the lakes wear it and the rivers go neutral
     lake: !i.paired ? unread
       : infoDepth ? "surveyed"
-      : infoStocked ? (i.stockedFar ? "plain" : "stocked")
+      : infoStocked ? (i.stockedFar ? "quiet" : "stocked")
       : onRuns ? river
       : onConditions ? (temperature ? "plain" : "standing")
       : lakeMeasure ?? regsMode,
+    under_lake: river === "quiet" ? river : "plain",   // the river's line through a lake
     lake_flowing: river,
     wetland_flowing: river,
     gauges: temperature ? "temperature" : "standing",

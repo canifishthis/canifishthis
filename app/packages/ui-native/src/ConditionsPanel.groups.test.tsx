@@ -55,6 +55,7 @@ describe("(T168) the conditions panel, grouped", () => {
     await waitFor(() => expect(screen.getByTestId("gauge-count")).toBeTruthy());
     expect(screen.getByTestId("gauge-count").textContent).toBe("1 gauge on this water · 1 not reporting");
     // the switch (T367: the card's title opens it): OWN on this water (the chart's gauge), FAR folded under the donors
+    expect(screen.getByTestId("gauge-pick-count").textContent).toBe("1 gauge");   // (T2144) those that report, as the box above counts. MUTATION: FAR counted too
     fireEvent.click(screen.getByTestId("gauge-pick"));
     expect(screen.getByTestId("switch-groups-own").textContent).toBe("OWN100%");
     const fold = screen.getByTestId("switch-groups-donor-fold");

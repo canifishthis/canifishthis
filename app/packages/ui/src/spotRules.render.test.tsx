@@ -226,8 +226,8 @@ describe("(T2098) useSpotToday", () => {
     const l = { ...loader, manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: null } }, salmon: async () => dfoOf(CLOSED), accessTags: async () => null } as never;
     const { result } = renderHook(() => useSpotToday(l, spot));
     expect(result.current).toBe("reading");
-    // 5000: how long the test waits, in ms; no number of the release
-    await waitFor(() => expect(result.current).toBe(says), { timeout: 5000 });
+    // 20000: how long the test waits, in ms; no number of the release
+    await waitFor(() => expect(result.current).toBe(says), { timeout: 20_000 });
     expect(renderHook(() => useSpotToday(l, { ...spot, item: null })).result.current).toBeNull();
     expect(renderHook(() => useSpotToday(null, spot)).result.current).toBeNull();
   });

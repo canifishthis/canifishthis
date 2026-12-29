@@ -26,6 +26,9 @@ function mount(day: Date | null, range = YEAR) {
 const btn = (name: string) => screen.getByRole("button", { name });
 const cells = () => screen.getByTestId("day-grid").querySelectorAll("[role=button]");
 
+/** (T2144) said in every month from the start: the last day, and where the later months are */
+const CUT_WORDS = "You can choose days until November 20, 2026. For later months, open a water and look at its year bar.";
+
 describe("<DayCalendar>", () => {
   it("(T1418) past 1.3x Earlier / Today / Later sit ABOVE the month grid, in view without a scroll; at 1 and 1.3, under it", () => {
     const order = () => [...screen.getByTestId("day-calendar").querySelectorAll("[data-testid=day-steps],[data-testid=day-grid]")]
@@ -136,7 +139,7 @@ describe("<DayCalendar>", () => {
     expect(off.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(off);
     expect(screen.getByTestId("day-reason").textContent)
-      .toBe("You cannot choose days after November 20. These regulations end on November 20.");
+      .toBe(CUT_WORDS);
     expect(picked()).toEqual([]);
   });
 
@@ -159,11 +162,12 @@ describe("<DayCalendar>", () => {
       cleanup();
     }
     expect(new Set(rooms).size).toBe(1);
-    // a release cut: the room is the longer of January's and the cut's, in every month too
+    // a release cut: the room is the longer of January's and the cut's, in every month too, and (T2144) the last day is said in July already
     const CUT = dayRange(NOW, "2026-11-20");
     mount(new Date(2026, 6, 4, 12), CUT);
     expect(screen.getByTestId("day-reason-room").firstElementChild!.textContent)
-      .toBe("You cannot choose days after November 20. These regulations end on November 20.");
+      .toBe(`You cannot choose days before January 1, 2026. ${CUT_WORDS}`);
+    expect(screen.getByTestId("day-reason").textContent).toBe(CUT_WORDS);
   });
 
   it("the keyboard (web): arrows move a day or a week, Page Up/Down a month, Home back to today", () => {

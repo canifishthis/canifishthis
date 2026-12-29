@@ -1,10 +1,10 @@
 # T2144 — Small fixes from the UI audit, said yes to and not built
 
-Status: OPEN — approved with its words; no pull request yet
+Status: IN PROGRESS — built, in its pull request; line 20 is left
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2144 | Small fixes from the UI audit, said yes to and not built | OPEN | — | check each line against main first (neighbouring work may have built a few), then build |
+| T2144 | Small fixes from the UI audit, said yes to and not built | IN PROGRESS | in its pull request | 20: a tap on a river's blue water (that blue is the base map's, it changes which river opens and needs a phone); 3 needed no change |
 
 Release: this release
 Affects: both apps

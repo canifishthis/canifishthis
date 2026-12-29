@@ -138,10 +138,22 @@ export function soonWords(i: number, closed: (i: number) => boolean): string | n
   for (let k = 1; k <= SOON_WINDOW; k++) {
     if (!closed(i + k)) continue;
     if (i + k >= BOOK_YEAR) return WORDS.CLOSED_FROM(fmtDay(BOOK_DAYS[(i + k) % BOOK_YEAR]!));
-    let n = 1;
-    while (n < BOOK_YEAR && closed(i + k + n)) n++;
-    return WORDS.CLOSED_SPAN(spanWords(i + k, (i + k + n - 1) % BOOK_YEAR));
+    return closedSpan(i + k, closed);
   }
+  return null;
+}
+
+/** "Closed May 1–Jun 30": the closed days in a row from book day `from` on */
+function closedSpan(from: number, closed: (i: number) => boolean): string {
+  let n = 1;
+  while (n < BOOK_YEAR && closed(from + n)) n++;
+  return WORDS.CLOSED_SPAN(spanWords(from % BOOK_YEAR, (from + n - 1) % BOOK_YEAR));
+}
+
+/** (T2144) The next closure when it is further off than `soonWords` says: its whole span, said quietly all year ("Closed May 1–Jun 30").
+ *  Null: none in the year, or `soonWords` says it, or book day `i` is closed itself. */
+export function laterWords(i: number, closed: (i: number) => boolean): string | null {
+  for (let k = 0; k < BOOK_YEAR; k++) if (closed(i + k)) return k > SOON_WINDOW ? closedSpan(i + k, closed) : null;
   return null;
 }
 
@@ -157,7 +169,7 @@ export function stripOf(inp: RegsInputs, settled: Settled, today: Day): StripVM 
   const partShut = openNow && settled.inpart.some((x) => x.now && x.rule.export.family === "retention" && closedGate(x.rule));
   const runs = stripRuns(inp);
 
-  const line: { kind: "status" | "when" | "soon" | "soonOpen"; text: string }[] = [
+  const line: { kind: "status" | "when" | "soon" | "soonOpen" | "later"; text: string }[] = [
     { kind: "status", text: !openNow ? WORDS.STRIP_CLOSED : partShut ? WORDS.STRIP_OPEN_EXCEPT : WORDS.STRIP_OPEN },
     { kind: "when", text: dayPhrase(day, today, inp.calendarYear)
       + (inp.year?.moments && daySegCount(inp.year.segStarts, day) > 1 ? WORDS.WEEKDAY_TAG(WD3[WEEKDAYS.indexOf(inp.weekday)]!) : "") },
@@ -168,6 +180,8 @@ export function stripOf(inp: RegsInputs, settled: Settled, today: Day): StripVM 
   } else {
     const soon = soonWords(i, (j) => closedOnBookDay(inp, j));
     if (soon !== null) line.push({ kind: "soon", text: soon });
+    const later = laterWords(i, (j) => closedOnBookDay(inp, j));
+    if (later !== null) line.push({ kind: "later", text: later });
   }
   return {
     status: openNow ? "open" : "closed", line, runs, todayAt: i / BOOK_YEAR, months: MONTH1, legend: legendOf(inp, runs),

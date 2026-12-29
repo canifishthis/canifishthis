@@ -4,7 +4,7 @@
  */
 import { CHARTS_NEAR_Z, dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_ALL_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useNarrowWindow } from "../NameValue";
-import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -17,7 +17,7 @@ import { hiddenLayers, shownLayers } from "@app/map/colours";
 import { MapDayStrip } from "../DayCalendar";
 import { NAV_RAIL } from "../NavRail";
 import type { MenuInfo } from "../menu/MenuHost";
-import type { Palette, ThemeName } from "../theme";
+import type { Palette, ThemeName, ThemePick } from "../theme";
 import { HANDOVER_Z, HOME, type MapColouring } from "./useMapColouring";
 import type { ShellNav } from "./useShellNav";
 import type { ShellSearch } from "./useShellSearch";
@@ -41,13 +41,13 @@ const MoreScreen = part(() => import("../later").then((m) => m.MoreScreen), unde
 const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
-export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
+export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, themePicked, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, refreshNone = null, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, onGauge, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
-  themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
+  themeName: ThemeName; themePicked?: ThemePick; onTheme: (t: ThemePick) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
   /** (T1532) the foot's height under its floating line: the map's credits row stands above it */
   creditsBottom: number;
@@ -138,7 +138,11 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine,
                                       // (T1735, T2031) the results list stands over the map: the pick is framed above it, or beside it
                                       cover: searchCover(insetTop, screenWidth, screenHeight) }
-    : arrive;
+    // (T2144) "Show the nearest" stocked lake; the next fly, pick, arrival or tab drops it (below)
+    : col.stockedGo ?? arrive;
+  const goArrive = arrive?.key ?? null, dropGo = col.dropStockedGo;
+  // the reader goes on (a tab, a water: `route`, as `arrive` is dropped): the next map opens where they left it, not at that lake again
+  useEffect(() => { dropGo(); }, [rail.fly?.key, searching, goArrive, route, dropGo]);
   const shellKey = shellFit?.key ?? null;
   const restored = useRef<RestoreHold | null>(null);
   restored.current = nextRestoreHold(restored.current, { winOpen, win: factsWin ?? null, shellKey });
@@ -249,7 +253,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                       ? { value: syncState.updates.mobileData, set: syncState.setMobileData } : null}
                     onBack={back}
                     contact={menuInfo?.contact ?? null} sync={sync} onSync={onSync} settingsAsked={menu.state.settingsAsked}
-                    theme={themeName} onTheme={onTheme}
+                    theme={themePicked ?? themeName} onTheme={onTheme}
                     onPick={(k) => (k === "report" ? menu.report(routeWhere(route, mapDay ? dayLabel(mapDay) : null), "more")
                                     : menu.show(k, "more"))} />
       : tab === "map" || tab === "conditions" || tab === "runs"
@@ -314,6 +318,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        // (T376, T417) the group most on screen, asked at rest by the map's bounds (on Conditions
                        // only; a ref otherwise)
                        col.noteView(at);
+                       col.noteStocked(at);
                        // (T1411) and the corridors' key and plain ground, by the camera at rest
                        col.corridors.noteCamera("browse", at);
                        // The ref is deliberate — see the Shell's camera — but ONE BIT of the camera is

@@ -15,7 +15,7 @@ import { namedRelease, openReleaseDir } from "../conformance/src/fixtureRelease"
 
 const TODAY = { month: 12, day: 22, year: 2026 };
 /** the licence prices are the real today's, whatever day is picked */
-const PRICES = /\bToday’s prices\b/g;
+const PRICES = /\btoday’s prices\b/gi;
 
 function strings(v: unknown, out: string[] = []): string[] {
   if (typeof v === "string") out.push(v);
