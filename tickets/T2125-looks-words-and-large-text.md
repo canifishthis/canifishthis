@@ -18,6 +18,7 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - [x] 2026-12-29 — look-spot-day: Should we fix this? → "Fix it"
 - [x] 2026-12-29 — look-runs-key: Should the key say this? → "Yes, do it"
 - [x] 2026-12-29 — look-runs-chart: Should we change the chart? → "Yes, do it"
+- [x] 2026-12-29 — look-key: What should make room for the key? → "Days fold away", with "Maybe only when it needs to?"
 - [x] 2026-12-29 — look-runs-year: Which year should the slider mean? → "Keep as now", with "Make this automatic current year". The slider's year is
   the B.C. clock's own (`useRunTiming` `year`), so it moves by itself on January 1. Nothing to build.
 
@@ -31,6 +32,8 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
   stop the fish." (close: "Tap a water to see."). The same words are in what a screen reader says.
 - Salmon map, chart: the bars stand on the slider's line in full colour, and a run in at least a tenth of its areas is 2 to 3 px high at least.
 - After a finger's tap the date label goes; the arrow keys show it. Until the runs are loaded the waters are grey. One counted year is "1969".
+- Small phones and low windows: an open Key that would show less than 160 px takes the place of the days (or the Runs slider); they come back when it closes.
+  With more room nothing changes.
 
 ## Known limits
 - Very small bars of the chart are drawn taller than their true share, as the card said.
