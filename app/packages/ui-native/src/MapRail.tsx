@@ -66,7 +66,9 @@ export function railBoxes(top: number, n: number): { cards: { top: number; botto
 /** (T2000, owner 2026-12-25: "when finding location the bullseye on map should have loading icon") px: the fish's circle in the button, and the bullseye inside it */
 const FINDING = { fish: 42, icon: 14 } as const;
 
-export function MapRail({ palette, onLayers, top = 0, me, below }: {
+export function MapRail({ palette, onLayers, top = 0, me, below, onBox }: {
+  /** (T2107) told where the buttons stand over the map: a mark's label keeps clear of them */
+  onBox?: (b: { left: number; top: number; right: number; bottom: number }) => void;
   /** (T1564) a node that stands last in the column, under the cards: the column's own gap, whatever stands above it */
   below?: ReactNode;
   palette: Palette;
@@ -117,7 +119,11 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
   if (buttons.length === 0 && !zoomOn) return null;
   return (
     <View ref={column} testID="map-rail-column" pointerEvents="box-none"
-          onLayout={(e) => tellTop?.("rail", Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}
+          onLayout={(e) => {
+            const { x, y, width, height } = e.nativeEvent.layout;
+            tellTop?.("rail", Math.ceil(y + height));
+            onBox?.({ left: Math.floor(x), top: Math.floor(y), right: Math.ceil(x + width), bottom: Math.ceil(y + height) });
+          }}
           style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: beside ? TOP_BAR.top : top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
                    alignItems: "flex-end", gap: MAP_GEOMETRY.cornerGap }}>
     {zoomOn && (

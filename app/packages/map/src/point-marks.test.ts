@@ -96,6 +96,12 @@ describe("T317 point marks", () => {
     // a ring with room above and clear of the scale keeps its place above
     expect(await labelAnchors([mouth], 360, () => [200, 200], scale)).toEqual(["bottom"]);
   });
+  it("(T2107) a name that the app's own buttons would cover hangs on the other side", async () => {
+    const end = { lon: 1, lat: 49.1, label: "Dyke gates", a11y: "", on: false };
+    const rail = { left: 334, top: 60, right: 378, bottom: 104 };
+    const over = (r?: typeof rail) => labelAnchors([end], 390, () => [350, 120], labelRoom(400, 0, undefined, 1, 0, r));
+    expect([await over(), await over(rail)]).toEqual([["bottom-right"], ["top-right"]]);
+  });
   it("(T1484) a lowest end's tag that the map's bottom would cut hangs above, and never meets the other end's", async () => {
     const hi = { lon: 1, lat: 49.1, label: "Dyke gates", a11y: "", on: false };
     const lo = { lon: 2, lat: 49.0, label: "Flows into the tidal Fraser River", a11y: "", on: false };

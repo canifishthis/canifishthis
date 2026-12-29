@@ -311,15 +311,24 @@ export function opensAtMe(initial: Route | undefined, arrive: unknown, heldCamer
  * asked on an earlier open and still not granted: today's default, WITH the offer ("Show my location", `me.offered`) so
  * the map is never silently somewhere else. No location here (no `locate`): nothing.
  * No store: never asks by itself (a test, a tool); a permission already given still centres.
+ * (T2107) Returns whether the platform's question is still to come (the tour's last card says so); false once asked, or if it never will be.
  */
 export function useOpenAtMe(me: MyLocation | null, locate: Locate | null, store: LocationAskStore | null,
-                            opens: boolean, ready: boolean): void {
+                            opens: boolean, ready: boolean): boolean {
   const done = useRef(false);
   const meNow = useRef(me);
   meNow.current = me;
+  const [asks, setAsks] = useState(false);
+  useEffect(() => {
+    if (done.current || ready || !opens || !locate || !store || store.read() === ASKED) return;
+    let live = true;
+    locate.permission().then((p) => { if (live) setAsks(p === "prompt"); }, reportFailure);
+    return () => { live = false; };
+  }, [ready, opens, locate, store]);
   useEffect(() => {
     if (done.current || !ready) return;
     done.current = true;
+    setAsks(false);
     if (!opens || !locate || !meNow.current) return;
     // not cancelled by a later render: asked once, answered once (the hook's own `alive` guards an unmounted map)
     locate.permission().then((p) => {
@@ -330,4 +339,5 @@ export function useOpenAtMe(me: MyLocation | null, locate: Locate | null, store:
       meNow.current?.open();
     }, reportFailure);
   }, [ready, opens, locate, store]);
+  return asks;
 }

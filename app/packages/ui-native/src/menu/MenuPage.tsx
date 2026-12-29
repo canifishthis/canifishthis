@@ -16,7 +16,8 @@
  * last sibling, added or dropped), so a window resized across 1280 px keeps the page mounted — a report's typed draft,
  * the scroll — rather than swapping one component for another.
  */
-import { Modal, Platform, ScrollView, View, useWindowDimensions } from "react-native";
+import { useRef } from "react";
+import { Modal, Platform, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from "react-native";
 import { Selectable, Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { WindowInsets } from "../WindowInset";
@@ -42,13 +43,19 @@ interface MenuPageProps {
   from?: string;
   /** false: the page scrolls itself (a long list) */
   scroll?: boolean;
+  /** (T2107) where the page starts, px down, and told as it is scrolled: a page returned to is where it was left */
+  startY?: number; onScrollY?: (y: number) => void;
   testID?: string;
 }
 
 /** (T859) the scrim is a press (it closes the page): as large as the window it covers */
 const SCRIM_HIT = hitProps({ w: 320, h: 200 });
 
-export function MenuPage({ open, title, onBack, onClose = onBack, palette, children, scroll = true, testID, backLabel, from }: MenuPageProps) {
+export function MenuPage({ open, title, onBack, onClose = onBack, palette, children, scroll = true, testID, backLabel, from, startY = 0, onScrollY }: MenuPageProps) {
+  const body = useRef<ScrollViewInstance>(null);
+  /** (T2107) the place still to be gone to, once the page is laid out; a scroll told before that is not the reader's */
+  const due = useRef(0), was = useRef(false);
+  if (open !== was.current) { was.current = open; due.current = open ? startY : 0; }
   const requestClose = useBackLayer(open, onBack);
   const layout = useLayoutClass();
   const card = CARD_PLATFORM && layout === "desktop";
@@ -84,7 +91,10 @@ export function MenuPage({ open, title, onBack, onClose = onBack, palette, child
             // (`automaticallyAdjustKeyboardInsets`, iOS-only: Android resizes its window and ignores it), and a tap on a
             // button with the keyboard up acts at once instead of only closing the keyboard ("handled")
             // (T859) in the card it is as tall as its content, up to the card's cap
-            ? <ScrollView focusable automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+            ? <ScrollView ref={body} testID={testID && `${testID}-scroll`} scrollEventThrottle={100}
+                          onScroll={(e) => { if (open && !due.current) onScrollY?.(e.nativeEvent.contentOffset.y); }}
+                          onContentSizeChange={(_w, h) => { const y = due.current; if (y && h > y) { due.current = 0; body.current?.scrollTo({ y, animated: false }); } }}
+                          focusable automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
                           style={card ? { flexGrow: 0, flexShrink: 1, flexBasis: "auto" } : undefined}
                           contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s4,
                                                    paddingBottom: card ? SPACE.s4 * 2 : 40, gap: SPACE.s4, ...column }}>
@@ -118,7 +128,7 @@ function MenuPageHead({ title, onBack, onClose, palette, backLabel, from, column
 }) {
   const back = onClose === null || backLabel !== undefined;
   const label = backLabel ?? from ?? MENU_WORDS.back;
-  const said = backLabel === undefined && from !== undefined ? menuBackTo(from) : label;
+  const said = from !== undefined && (backLabel ?? from) === from ? menuBackTo(from) : label;
   return (
     <View style={{ borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
       <View style={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s3, flexDirection: "row",

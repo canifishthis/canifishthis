@@ -124,6 +124,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   </>;
   // (T377) the class shown alone, said on the chip (open or closed) with its one-tap way back
   const cls = col.isolated;
+  const showAll = () => { if (cls != null) col.isolate(cls); };
   const isolated = cls == null ? null : salmon
     ? { label: MAP_KEY.salmon[cls as keyof typeof MAP_KEY.salmon] ?? cls, colour: salmonStatusColour(theme, cls as never, sat) }
     : { label: cls === "closed" ? closedKey(mapDay) : MAP_KEY.status[cls as keyof typeof MAP_KEY.status] ?? cls,
@@ -133,10 +134,10 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
                       : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
   return (
     <>
-    <KeyOver card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined} />
+    <KeyOver card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} showAll={{ on: cls != null, press: showAll }} /> : undefined} />
     <FootLine onHeight={onLine} palette={palette}>
       <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={lead}
-                  isolated={isolated} onShowAll={() => { if (cls != null) col.isolate(cls); }} />
+                  isolated={isolated} onShowAll={showAll} />
       {strip}
     </FootLine>
     </>

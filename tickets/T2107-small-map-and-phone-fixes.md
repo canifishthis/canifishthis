@@ -35,6 +35,15 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-read-18: Offline maps draws the setting that Settings has (Always, Ask, Wi-Fi only), on the one stored value.
 - ui-water-4: a tap on a fish shows that fish alone, "All" shows every fish. Two or three fish at once can no longer be chosen (the card
   said so); the long press that did the same is gone.
+- ui-g-map, seven parts:
+  1. "Show all" is a row at the foot of the open Key, always there (faded with nothing to undo), so nothing moves; the bar's
+     second row comes once the Key is shut.
+  2. No "Done" on the first notice, nor on the units step: their one button each. Back and a tap beside still close them.
+  3. The phone's location question waits for the tour's end or its Skip; in the app the tour's last card says that it comes.
+  4. The list of parts follows a step or a tap on the map, just far enough; the reader's own scroll stays.
+  5. Back from a page opened off About or Help returns there, at the same place, and is named "About" or "Help".
+  6. Where a fold's name and limit do not fit side by side (Trout and char at 320 px), the limit goes under the name.
+  7. A mark's name keeps clear of the map's round buttons at the right: it hangs on its ring's other side.
 
 ## Acceptance
 - A test per item that fails on the old code. Pictures of each changed screen at 390 and 320 wide.

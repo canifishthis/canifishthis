@@ -6,6 +6,7 @@
  *
  * (T1458, owner 2026-12-08 "B: its own step") STEP 2, "Choose your units": after "I understand" the same sheet asks for the
  * units (Metric already chosen; `UNITS_WORDS.step`), then "Continue". Closing it any other way keeps what is chosen. Where
+ * (T2107, ui-g-map 2) Neither step has "Done": it read as yes, and the notice came back at the next start. Where
  * the app keeps no units choice (a screen alone in a test) "I understand" closes the sheet, as before.
  */
 import { useCallback, useState } from "react";
@@ -49,7 +50,7 @@ export function FirstRunNotice({ state, palette, onSources }: { state: FirstRun;
   const units = useUnitsSetting();
   if (state.units && units) return <UnitsStep state={state} palette={palette} units={units} />;
   return (
-    <Sheet open={state.open} onClose={state.close} title={w.title} sub={null} palette={palette} scroll dialog>
+    <Sheet open={state.open} onClose={state.close} title={w.title} sub={null} palette={palette} scroll dialog done={false}>
       <View testID="first-run-notice" style={{ paddingTop: SPACE.s4, paddingBottom: SPACE.s2, gap: SPACE.s4 }}>
         <Text style={{ ...TYPE.body, color: palette.sub }}>{w.lead}</Text>
         {w.points.map((p, i) => (
@@ -83,7 +84,7 @@ function UnitsStep({ state, palette, units }: {
 }) {
   const w = UNITS_WORDS.step;
   return (
-    <Sheet open={state.open} onClose={state.close} title={w.title} sub={null} palette={palette} scroll dialog>
+    <Sheet open={state.open} onClose={state.close} title={w.title} sub={null} palette={palette} scroll dialog done={false}>
       <View testID="first-run-units" style={{ paddingTop: SPACE.s4, paddingBottom: SPACE.s2, gap: SPACE.s4 }}>
         <Text style={{ ...TYPE.body, color: palette.sub }}>{w.lead}</Text>
         <Text style={{ ...TYPE.small, color: palette.sub }}>{w.later}</Text>

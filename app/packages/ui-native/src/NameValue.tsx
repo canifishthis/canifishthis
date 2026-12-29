@@ -26,6 +26,15 @@ export const useNarrowWindow = (): boolean => {
   return width > 0 && width < NARROW_WINDOW; // 0: a page built with no window (the website's build), its width not known yet
 };
 
+/** a letter's share of the text size as these faces draw it (measured 0.44 to 0.46): `EM` leaves more room, and would stack a row that fits */
+const DRAWN_EM = 0.47;
+/** (T2107) Do a name on one line (at most half of `row`) and the widest unbroken piece of its value ("hatchery only" holds together) stand side
+ *  by side in `room` px? For a value that wraps inside itself, whose longest piece was printed over the name. */
+export function nameAndValueFit(name: string, value: string, fontSize: number, scale: number, room: number, row: number): boolean {
+  const w = (t: string) => t.length * DRAWN_EM * fontSize * scale;
+  return Math.min(w(name), row / 2) + Math.max(...value.split(/[ \n]+/).map(w)) <= room;
+}
+
 export function NameValue({ name, fontSize, value, gap, children }: {
   /** the name as printed in `children` */
   name: string;

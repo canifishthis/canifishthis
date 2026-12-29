@@ -170,15 +170,34 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
     expect(names()).toEqual(["Back", "Back"]);                                    // the tab's own, and the page's
     act(() => { out.menu!.show("sources"); }); settle();                         // the first-run notice's Sources
     expect(names()).toEqual(["Back", "Back"]);
-    // opened from More, then on from About: Back returns to More, so both say "More"
+    // opened from More, then on from About: (T2107) Back returns to About, and says so
     act(() => { out.menu!.show("about", "more"); }); settle();
     expect(names()).toContain("Back to More");
-    act(() => { out.menu!.show("sources", "more"); }); settle();
-    expect(names()).toContain("Back to More");
+    act(() => { out.menu!.show("sources", "more", "about"); }); settle();
+    expect(names()).toContain("Back to About");
     // opened from elsewhere, About then Sources: plain Back
     act(() => { out.menu!.show("about"); }); settle();
     act(() => { out.menu!.show("sources", undefined); }); settle();
     expect(names()).toEqual(["Back", "Back"]);
+  });
+
+  it("(T2107) Data sources, opened off About well down the page: Back is About again, at the same place; opened afresh it starts at its top", () => {
+    render(<App out={{}} />);
+    const drawn = () => { const page = screen.getByTestId("menu-page-about-scroll");
+      act(() => { (page.firstElementChild as unknown as { __reactLayoutHandler: (e: object) => void }).__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 1800 } } }); });
+      return page; };
+    pick("menu-item-about");
+    const page = drawn();
+    expect(page.scrollTop).toBe(0);
+    page.scrollTop = 640;
+    act(() => { fireEvent.scroll(page); });
+    act(() => { fireEvent.click(screen.getByTestId("about-sources")); }); settle();
+    expect([screen.queryByTestId("menu-page-about-scroll"), !!screen.getByTestId("menu-page-sources")]).toEqual([null, true]);
+    press("Back to About");
+    expect(drawn().scrollTop).toBe(640);
+    press("Back to More");
+    pick("menu-item-about");
+    expect(drawn().scrollTop).toBe(0);
   });
 
   it("(T1418) past 1.3x a data row's status sits under its name, full width at the right; at 1 and 1.3 the row is as before", () => {

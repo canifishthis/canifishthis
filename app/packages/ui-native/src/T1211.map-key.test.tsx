@@ -216,10 +216,26 @@ describe("(T1211) the floating Map key", () => {
     expect(words().slice(0, 3)).toEqual([MAP_KEY.salmon.open, MAP_KEY.salmon.release, MAP_KEY.salmon.closed]);
   });
 
+  it("(T2107) the open key does not move: a class shown alone changes nothing beside the chip; its \"Show all\" is the card's own row, off until there is something to undo", () => {
+    render(<Isolating />);
+    const chip = () => screen.getByTestId("foot-line").textContent;
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    const card = screen.getByTestId("map-key-card"), before = [chip(), card.querySelectorAll("*").length];
+    const all = () => screen.getByTestId("map-key-show-all");
+    expect([card.contains(all()), all().textContent, all().getAttribute("aria-disabled")]).toEqual([true, MAP_KEY.chip.showAll, "true"]);
+    fireEvent.click(screen.getAllByTestId("legend-entry").find((e) => e.textContent === "Closed")!);
+    expect([chip(), card.querySelectorAll("*").length]).toEqual(before);
+    expect([screen.queryByTestId("map-key-word"), card.contains(all()), all().getAttribute("aria-disabled")]).toEqual([null, true, null]);
+    fireEvent.click(all());
+    expect(screen.getAllByTestId("legend-entry").filter((e) => e.getAttribute("aria-pressed") === "true")).toEqual([]);
+    expect(screen.getByTestId("map-key-card")).toBeTruthy();               // and the key stays open
+  });
+
   it("a class shown alone: its words are one line and grow with the text only to the cap (type.ts LABEL_PROPS)", () => {
     render(<Isolating />);
     fireEvent.click(screen.getByTestId("map-key-chip"));
     fireEvent.click(screen.getAllByTestId("legend-entry").find((e) => e.textContent === "Its own rules")!);
+    fireEvent.click(screen.getByTestId("map-key-chip"));                  // shut: the bar says it (T2107)
     const word = [...screen.getByTestId("map-key-chip").querySelectorAll("*")].find((e) => e.children.length === 0 && (e.textContent ?? "").startsWith("Showing")) as HTMLElement;
     expect(getComputedStyle(word).whiteSpace).toBe("nowrap");
   });

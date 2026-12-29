@@ -10,12 +10,12 @@
  * Each open level is a back layer (G1): back closes a glossary term, then the page. (T859) At desktop width each page is a
  * card over the page (`MenuPage`): its ✕ and the scrim close the page outright, a term with it (`onClose`).
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LAB_ON } from "@app/map";
 import { PHONE_DEVELOPER_WAY } from "./phoneWay";
 import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
-import { aboutVM, dayLabel, MENU_WORDS, MORE_WHERE, showsOn, SYNOPSIS_PDF, sourcesVM, spotAsked, type AboutEnvInput, type AppEnv, type AppVersion, type ReportMap } from "@app/core";
+import { aboutVM, dayLabel, MENU_WORDS, MORE_WHERE, showsOn, SYNOPSIS_PDF, sourcesVM, spotAsked, type AboutEnvInput, type AppEnv, type AppVersion, type MenuPageKey, type ReportMap } from "@app/core";
 import type { SectionId, WaterSource } from "@app/data";
 import { ERROR_LOG, routeWhere, useGlossary, useNotifications, useReportDrafts, type MenuControls, type OfflineControls, type ReportSender, type Route } from "@app/ui";
 import { useReachLink, type ReachLoader } from "@app/ui/reachMap";
@@ -120,9 +120,15 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
   }), [reportOpen, s.report]);     // frozen at open, deliberately: a report states what was true when it was asked
   const diagnostics = useMemo(() => (link ? { ...asked, where: { ...asked.where, link } } : asked), [asked, link]);
 
+  // (T2107) how far down the page on screen and the one under it were read: Back lands there; a page opened afresh starts at its top
+  const places = useRef<Partial<Record<MenuPageKey, number>>>({}).current;
+  useEffect(() => { for (const k of Object.keys(places) as MenuPageKey[]) if (k !== s.page && k !== s.under) delete places[k]; }, [s.page, s.under, places]);
+  const under = s.under ? MENU_WORDS.items[s.under].label : undefined;
   const page = (k: "offline" | "notifications" | "help" | "sources" | "about" | "report" | "changelog", node: React.ReactNode) => (
-    <MenuPage open={s.page === k} title={MENU_WORDS.items[k].label} onBack={menu.closePage} palette={palette}
-              from={s.from === "more" ? MENU_WORDS.title : undefined} testID={`menu-page-${k}`}>
+    <MenuPage open={s.page === k} title={MENU_WORDS.items[k].label} onBack={menu.closePage} onClose={menu.closeAll} palette={palette}
+              // (T2107) a page opened off About or Help goes back there, and says so
+              backLabel={under} startY={places[k]} onScrollY={(y) => { places[k] = y; }}
+              from={under ?? (s.from === "more" ? MENU_WORDS.title : undefined)} testID={`menu-page-${k}`}>
       {/* (T1164) a fault in this page ends the page only: its line, Try again, Go back (closes the page); reported */}
       {s.page === k ? <ScreenBoundary screen="page" resetKey={k} palette={palette} goBack={menu.closePage}>{node}</ScreenBoundary> : null}
     </MenuPage>
@@ -143,9 +149,9 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
       {offlineHere && page("offline", <OfflinePage c={offlineHere} palette={palette} />)}
       {notifications && page("notifications", <NotificationsPage n={notifications} palette={palette} source={source} />)}
       {page("help", <HelpPage palette={palette} theme={theme}
-                              onWalkthrough={onWalkthrough ? () => { menu.closePage(); onWalkthrough(); } : undefined}
+                              onWalkthrough={onWalkthrough ? () => { menu.closeAll(); onWalkthrough(); } : undefined}
                               // (T293) Help's Offline section opens Offline maps (the app's page: none on the web, T1306)
-                              onOffline={offlineHere ? () => menu.show("offline", s.from) : undefined} />)}
+                              onOffline={offlineHere ? () => menu.show("offline", s.from, "help") : undefined} />)}
       {page("sources", <SourcesPage palette={palette} vm={sourcesVM({
         edition: m?.sources?.synopsis?.title ?? null, tiles })} />)}
       {/* (T1434) the Developer card's way in on a phone: a long press on About's version row; development and staging builds only (`LAB_ON`), a phone only (the web has its © chip: AGENTS 34a).
@@ -158,9 +164,9 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
           // (T1493 lane M) a development or staging build lists its facts one per row (production: today's rows)
           build: info.build ?? null,
           edition: m?.sources?.synopsis?.title ?? null }, getSynopsisSource()?.url ?? SYNOPSIS_PDF)}
-                   onChangelog={() => menu.show("changelog", s.from)}
-                   onReport={() => menu.report(where, s.from)}
-                   onSources={() => menu.show("sources", s.from)}
+                   onChangelog={() => menu.show("changelog", s.from, "about")}
+                   onReport={() => menu.report(where, s.from, "about")}
+                   onSources={() => menu.show("sources", s.from, "about")}
                    onDeveloper={LAB_ON && PHONE_DEVELOPER_WAY ? () => setDevOpen(true) : undefined} />
         {LAB_ON && <DeveloperModal open={devOpen} theme={theme} palette={palette} info={info} release={loader?.release ?? null}
                                    onClose={() => setDevOpen(false)} />}

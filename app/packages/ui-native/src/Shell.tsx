@@ -360,7 +360,6 @@ export function Shell(p: ShellProps) {
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
   const firstRun = useFirstRun(p.firstRun ?? null);
   // (T384) ...once the first-run notice is answered: the platform's prompt never comes up over it
-  useOpenAtMe(me, locate, p.locationAsk ?? null, opensHere, !firstRun.open);
   /*
    * (T293) THE GUIDED WALKTHROUGH comes SECOND: held while the notice is up, and the in-season notice waits for it. It
    * starts on the Map tab (where its steps' controls are). (T984) It only points and describes: it reads nothing of the
@@ -397,6 +396,8 @@ export function Shell(p: ShellProps) {
     p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
     resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null,
   });
+  // (T2107, ui-g-map 3) the phone's location question waits for the tour's end or its Skip: it stood over the first card, the map unseen
+  const asksPlace = useOpenAtMe(me, locate, p.locationAsk ?? null, opensHere, !firstRun.open && !guide.open && !guide.pending);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -405,7 +406,7 @@ export function Shell(p: ShellProps) {
   const dropUp = route.mode === "browse" && rail.drop !== null;
   /** the walkthrough's card, over whatever is on screen (a spot and the capture included) */
   const guideCard = (
-    <GuideCard guide={guide} palette={palette} registry={coach}
+    <GuideCard guide={guide} palette={palette} registry={coach} asksPlace={asksPlace}
                top={(route.mode === "browse" && !adding && !openSpot ? topBarBottom() : 0) + 8}
                bottom={bottomBarShown(route) && !tabsRail ? TAB_BAR_ROOM : 0}
                left={tabsRail && bottomBarShown(route) ? NAV_RAIL.width : 0} />
@@ -532,7 +533,7 @@ export function Shell(p: ShellProps) {
    *  So they are before a tapped alert, link or notice opens */
   const closeSheets = () => {
     setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined);
-    setSyncErrorOpen(false); setBellOpen(false); menu.closePage(); rail.cancelDrop();
+    setSyncErrorOpen(false); setBellOpen(false); menu.closeAll(); rail.cancelDrop();
     if (bellUp) inbox.close();   // one that waits to open by itself (the first run, the walkthrough) still does
   };
   useEffect(() => { browseShown.current = browseNow; });

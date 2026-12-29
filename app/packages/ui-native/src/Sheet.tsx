@@ -61,9 +61,11 @@ export const SHEET_BODY_CAP = 0.68;
 /** (T1687) a bottom sheet's title taller than this share of the window scrolls with the body: four lines on a 568 px phone */
 export const TITLE_SHARE = 0.2;
 
-export function Sheet({ open, onClose, title, palette, children, scroll = false, sub, scrollRef, layout, dialog = false, footer, icon, overlay, head, centred = false }: {
+export function Sheet({ open, onClose, title, palette, children, scroll = false, sub, scrollRef, layout, dialog = false, footer, icon, overlay, head, centred = false, done = true }: {
   open: boolean; onClose: () => void; title: string;
   palette: Palette; children: React.ReactNode;
+  /** (T2107) false: no "Done" in the title row, where the body has the one button that finishes it (the first notice) */
+  done?: boolean;
   /** (T37) the body scrolls inside the sheet, at most SHEET_BODY_CAP (0.68) of the window tall (the regs sheets); default false: as before */
   scroll?: boolean;
   /** (T173) a small mark before the title (the fish obstacle's icon); absent: the title alone */
@@ -226,9 +228,9 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
                                paddingBottom: 10, borderBottomWidth: 1.5,
                                borderBottomColor: palette.ink }}>
                   {titleEl}
-                  <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done} {...DONE_HIT} style={doneStyle}>
+                  {done && <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done} {...DONE_HIT} style={doneStyle}>
                     <Text style={{ ...DONE_WORD, color: palette.accent }}>{SHEET_WORDS.done}</Text>
-                  </Pressable>
+                  </Pressable>}
                 </View>
                 {shown.sub ? <Text testID="sheet-sub" style={{ ...TYPE.small, color: palette.sub, paddingHorizontal: 18, paddingTop: 6 }}>{shown.sub}</Text> : null}
                 {shown.head}
@@ -283,10 +285,10 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
                              paddingBottom: 10, borderBottomWidth: 1.5,
                              borderBottomColor: palette.ink }}>
                 {titleEl}
-                <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done}
+                {done && <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done}
                            {...DONE_HIT} style={doneStyle}>
                   <Text style={{ ...DONE_WORD, color: palette.accent }}>{SHEET_WORDS.done}</Text>
-                </Pressable>
+                </Pressable>}
               </View>
               {shown.sub ? <Text testID="sheet-sub" style={{ ...TYPE.small, color: palette.sub, paddingHorizontal: 18, paddingTop: 6 }}>{shown.sub}</Text> : null}
               {shown.head}

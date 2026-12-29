@@ -23,6 +23,7 @@ vi.mock("./MapScreen", () => ({
       (p.me?.on && p.me.fix ? `${p.me.fix.lat},${p.me.fix.lon} centre ${p.me.centre} zoom ${p.me.zoom}` : "off")}</Text>,
 }));
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
+import type { WalkthroughStore } from "./Walkthrough";
 const { Shell } = await import("./Shell");
 
 afterEach(cleanup);
@@ -45,12 +46,12 @@ const memory = (v: string | null = null): LocationAskStore & { v: string | null 
 };
 
 type Hold = NonNullable<ComponentProps<typeof Shell>["cameraHold"]>;
-function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null; hold?: Hold; last?: { lat: number; lon: number; zoom: number } }) {
+function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null; hold?: Hold; last?: { lat: number; lon: number; zoom: number }; tour?: WalkthroughStore }) {
   render(
     <GestureHandlerRootView>
       <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={o.start}
-             locate={o.locate} locationAsk={o.ask ?? null} cameraHold={o.hold ?? {}} lastCamera={o.last ?? null} />   {/* the app always hands a hold; empty on a cold start */}
+             locate={o.locate} locationAsk={o.ask ?? null} cameraHold={o.hold ?? {}} lastCamera={o.last ?? null} walkthrough={o.tour ?? null} />   {/* the app always hands a hold; empty on a cold start */}
     </GestureHandlerRootView>,
   );
 }
@@ -105,6 +106,16 @@ describe("(T384) the app opens on the reader's location", () => {
     expect(screen.getByTestId("map-state")).toBeTruthy();   // drawn before any answer
     await waitFor(() => expect(state()).toContain(`centre 1 zoom ${OPEN_ZOOM}`));
     expect([loc.here.mock.calls.length, ask.v]).toEqual([1, "asked"]);
+  });
+
+  it("(T2107) a new device's tour is walked first: the question comes when it is skipped", async () => {
+    const loc = locateAs("prompt"), ask = memory(), tour = memory();
+    mount({ locate: loc, ask, tour });
+    await waitFor(() => expect(screen.getByTestId("guide-skip")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 20));
+    expect([loc.here.mock.calls.length, ask.v]).toEqual([0, null]);
+    fireEvent.click(screen.getByTestId("guide-skip"));
+    await waitFor(() => expect([loc.here.mock.calls.length, ask.v]).toEqual([1, "asked"]));
   });
 
   it("asked on an earlier open, refused for good, or no store: today's default, nothing read", async () => {
