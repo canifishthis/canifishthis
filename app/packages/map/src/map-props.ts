@@ -4,13 +4,14 @@
  */
 // A feature id on our own layers IS a section handle — an integer. `SectionKey` keeps
 // this honest without `map` having to know which artifact minted it.
-import type { FishSize, MapCover, NotFishingKind, StockRecency, SectionKey, SpotPoint } from "@app/core";
+import type { FishSize, LatLon, MapCover, NotFishingKind, StockRecency, SectionKey, SpotPoint } from "@app/core";
 import type { ComponentType, ReactNode } from "react";
 import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
 import type { MapScan } from "./scan";
+import type { NearSection } from "./nearest";
 import type { ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
@@ -552,6 +553,11 @@ export interface MapProps {
    * Debounced by the map — it fires after movement settles, not on every frame of a pan.
    */
   onVisible?: (sections: readonly SectionKey[]) => void;
+  /**
+   * (T1984) A point, and who is told which drawn sections are nearest it: asked when the point is given or moves, and as
+   * `onVisible` is, after movement settles. No section while the point is off the screen. A failed query goes to `onError`.
+   */
+  nearest?: { at: LatLon; seen: (at: LatLon, hits: readonly NearSection[]) => void } | undefined;
   /**
    * (T1296) Whether the map DRAWS a very shallow lake's depth bands (`depth_band_fine`, the tiles' `fine` bands) anywhere on
    * screen, asked as `onVisible` is, after movement settles, and said again when it changes: `false` for a screen with none

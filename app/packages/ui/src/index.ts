@@ -37,6 +37,7 @@ export * from "./spots";
 export * from "./stationNames";
 export * from "./capture";
 export * from "./addSpot";
+export { useNearWaters, type NearWaterRow } from "./nearWaters";
 export * from "./photos";
 export * from "./photoZoom";
 export * from "./leadUp";

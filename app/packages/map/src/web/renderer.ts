@@ -9,6 +9,7 @@ import type { MapRenderer } from "../contract";
 import {
   NOT_FISHING_LAYERS, OBSTACLE_LAYERS, VISIBLE_LAYERS, WATER_SOURCE_LAYERS, firstNotFishing, firstObstacle, pickSection, onceSink, stateHandle, tapBox, visibleSections,
 } from "../sections";
+import { nearestSections, pointIn } from "../nearest";
 import { featureOfSection, sectionOfFeature } from "../tile-keys";
 import { mirrorSink, type CopyMirror, type LitFeature } from "../water-copy";
 
@@ -91,6 +92,11 @@ export function webRenderer(m: GlMapSlice, maxZoom: number, mirror?: CopyMirror)
       return layers.length ? firstNotFishing(m.queryRenderedFeatures(tapBox(x, y), { layers })) : null;
     },
     visible: async () => visibleSections(m.queryRenderedFeatures({ layers: present(VISIBLE_LAYERS) })),
+    nearest: async (at) => {
+      const b = m.getBounds();
+      return pointIn([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], at)
+        ? nearestSections(m.queryRenderedFeatures({ layers: present(VISIBLE_LAYERS) }), at) : [];
+    },
     drawn: async (layers) => {
       const l = present(layers);
       return l.length > 0 && m.queryRenderedFeatures({ layers: l }).length > 0;

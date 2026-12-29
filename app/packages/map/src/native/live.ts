@@ -18,7 +18,7 @@ type Cam = { lon: number; lat: number; zoom: number };
 
 /** The caller's handlers, read through a ref: the binding's handlers are registered once (`PhoneMap.tsx` writes it). */
 export type Handlers = Pick<MapProps, "onError" | "onMoved" | "onMapPoint" | "onPressFeature" | "onPressStart" | "onPressObstacle" |
-  "onPressNotFishing" | "onPressGauge" | "onVisible" | "onDepthFine" | "onLongPress">;
+  "onPressNotFishing" | "onPressGauge" | "onVisible" | "nearest" | "onDepthFine" | "onLongPress">;
 
 export interface Live {
   /** The caller's handlers, as of the last render. */

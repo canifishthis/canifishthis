@@ -25,7 +25,7 @@ import type { Palette } from "./theme";
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
-                            highlight, inSeason, marker, pins, status, standing, lakes, stocked, salmon, method, issue, halves, closedParts, runs, gauges, onVisible, onDepthFine, onError,
+                            highlight, inSeason, marker, pins, status, standing, lakes, stocked, salmon, method, issue, halves, closedParts, runs, gauges, onVisible, nearest, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, litLine, info, lockTo, creditsWindow, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, railBelow, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
@@ -89,6 +89,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   /** Gauge points as GeoJSON. Only the Conditions view draws them. */
   gauges?: string;
   onVisible?: (sections: readonly SectionKey[]) => void;
+  /** (T1984) the drawn sections nearest a point (`MapProps.nearest`) */
+  nearest?: MapProps["nearest"];
   /** (T1296) whether the map draws a very shallow lake's bands on screen (`MapProps.onDepthFine`) */
   onDepthFine?: MapProps["onDepthFine"];
   /** A point to mark — where the user tapped. */
@@ -165,7 +167,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
            highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} stocked={stocked} salmon={salmon} method={method} issue={issue} halves={halves} closedParts={closedParts} runs={runs}
            gauges={gauges}
-           onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
+           onVisible={onVisible} nearest={nearest} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
            info={info} lockTo={lockTo} creditsWindow={creditsWindow} onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
       {LAB_ON && developer && (
         <DeveloperModal open={devOpen} theme={theme} palette={palette} info={developer.info} release={developer.release}

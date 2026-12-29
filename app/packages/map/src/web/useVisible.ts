@@ -71,6 +71,26 @@ export function useVisible({ map, renderer, lookError }: WebMapRefs, onVisible: 
 }
 
 /**
+ * (T1984) THE SECTIONS NEAREST A POINT (`MapProps.nearest`), asked at every `idle` and at once when the point moves on a
+ * settled map. The native half is `../native/useDrawn.ts` `reportVisible`.
+ */
+export function useNearest({ map, renderer, lookError }: WebMapRefs, nearest: MapProps["nearest"]) {
+  const now = useRef(nearest);
+  now.current = nearest;
+  useEffect(() => {
+    const m = map.current, r = renderer.current;
+    if (!m || !r || !nearest) return;
+    const report = () => {
+      const at = now.current?.at;
+      if (at) r.nearest(at).then((hits) => now.current?.seen(at, hits)).catch((e: unknown) => fail(lookError, e));
+    };
+    m.on("idle", report);
+    if (m.isStyleLoaded()) report();
+    return () => { m.off("idle", report); };
+  }, [nearest?.at.lat, nearest?.at.lon]);  // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
  * (T1296) WHETHER A VERY SHALLOW LAKE'S BANDS ARE DRAWN ON SCREEN (`MapProps.onDepthFine`), asked at every `idle` as the
  * visible set is: `false` for a screen with none (an empty screen too: a pan away clears the key's line), said only when it
  * changes, and a failed query reported, never a stale answer. The native half is `../native/useDrawn.ts` `reportVisible`.

@@ -25,7 +25,7 @@ import { panProbe } from "./panProbe";
 /** (T876) After the labels come back with no frame drawn for it, how long until the last full frame counts as whole. */
 const RELEASE_WHOLE_MS = 400;
 
-export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "onDrawn" | "onVisible" | "onDepthFine"> & {
+export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "onDrawn" | "onVisible" | "nearest" | "onDepthFine"> & {
   map: MapRefs["map"];
   renderer: MapRenderer;
   hold: ReturnType<typeof holdStore>;
@@ -36,21 +36,28 @@ export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "on
   setDrawn: Dispatch<SetStateAction<boolean>>;
   report: (e: unknown) => void;
 }) {
-  const { highlight, fit, onDrawn, onVisible, onDepthFine, map: mapRef, renderer, hold, looks, sayLook, litText, litWritten, gen,
+  const { highlight, fit, onDrawn, onVisible, nearest, onDepthFine, map: mapRef, renderer, hold, looks, sayLook, litText, litWritten, gen,
           styled, setDrawn, report } = p;
   /** The visible set last reported. */
   const lastSeen = useRef("");
   /** (T1296) whether a very shallow lake's bands were drawn, last said (`onDepthFine`); null: not said to this listener */
   const lastFine = useRef<boolean | null>(null);
   const reportVisible = useCallback(async () => {
-    const { onVisible: seenTo, onDepthFine: fineTo } = live.cb.current;
-    if ((!seenTo && !fineTo) || !live.rendered.current || !live.stale.current) return;
+    const { onVisible: seenTo, nearest: nearTo, onDepthFine: fineTo } = live.cb.current;
+    if ((!seenTo && !nearTo && !fineTo) || !live.rendered.current || !live.stale.current) return;
     live.stale.current = false;
     if (seenTo) {
       try {
         const seen = await renderer.visible();
         const key = seen.join(",");
         if (seen.length && key !== lastSeen.current) { lastSeen.current = key; seenTo(seen); }
+      } catch (e) { report(e); }
+    }
+    // (T1984) the sections nearest a point; the web half is `web/useVisible.ts` `useNearest`
+    if (nearTo) {
+      try {
+        const hits = await renderer.nearest(nearTo.at);
+        live.cb.current.nearest?.seen(nearTo.at, hits);
       } catch (e) { report(e); }
     }
     // (T1296) the Info map's Depth key asks what the map DRAWS: `false` for a screen with none (an empty one too, so a pan
@@ -71,6 +78,9 @@ export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "on
   // had no marks and no count until a pan (iPhone, owner 2026-11-16). Both listeners are stable callbacks.
   useEffect(() => { lastSeen.current = ""; lastFine.current = null; live.stale.current = true; void reportVisible(); },
             [onVisible, onDepthFine, reportVisible]);
+  // (T1984) a point given or moved on a settled map is asked at once
+  useEffect(() => { if (nearest) { live.stale.current = true; void reportVisible(); } },
+            [nearest?.at.lat, nearest?.at.lon, reportVisible]);  // eslint-disable-line react-hooks/exhaustive-deps
   /**
    * (T348, problem report 98935871: "the number of reaches coloured doesn't change when zoom or scroll changes") A
    * settle over tiles the map already holds need not render "fully" again, so nothing asked and the legend's count and
