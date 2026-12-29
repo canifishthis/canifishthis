@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { leadUpDays } from "@app/core";
 import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
-import { likeVisitView } from "./likeVisit";
+import { likeVisitView, type LikeVisitView } from "./likeVisit";
+import type { CaveatVM } from "@app/core";
 import type { SpotRules } from "./spotRules";
 import { nextRating } from "./visits";
 import { nextDaysState } from "./visitPage";
@@ -105,23 +106,26 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     expect(tiles.slice(0, 2)).toEqual([["missing", "Closed", null, false], ["sure", undefined, 1, true]]);
   });
 
-  it("(T2088) a day closed to this angler is never the best and says so in the Rules page's words, never \"Closed\"", () => {
-    const SOME = "⚠ Closed to some anglers", f: LikeFetched = { ...FETCHED, flow: { ...FETCHED.flow, "2026-10-23": 0.8 } };
-    const all: SpotRules = new Map(days.map((d) => [d, "some" as const]));
-    const v = likeVisitView(SPOT, f, false, NOW, undefined, "metric", all).days!;
-    expect(v.map((d) => [d.read, d.best, d.closed, d.spotDay!.note])).toEqual(
-      ["Good", "OK", "Good", "Good", "Good"].map((read) => [read, false, undefined, SOME]));
-    expect(v[0]!.label).toBe(`Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits. ${SOME}.`);
-    // with the day's own note: both, the rules' first
-    expect(likeVisitView(SPOT, { ...f, flow: { "2026-10-22": 0.42 } }, false, NOW, undefined, "metric", all).days![1]!.spotDay!.note)
-      .toBe(`${SOME}\nNo flow forecast for this day. The score uses weather only, so it gives 4 stars at most.`);
-    // no rated visit (Idlewild's "Very similar"): the line over the days says it when it is so on each, and the tapped day does
+  it("(T2088) a day closed to this angler is never the best; the Rules page's note stands over the days, and the day's label says it, never \"Closed\"", () => {
+    const f: LikeFetched = { ...FETCHED, flow: { ...FETCHED.flow, "2026-10-23": 0.8 } };
+    const note = (s: string): CaveatVM => ({ kind: "angler", hot: true, title: "⚠ Closed to some anglers", calm: null, later: null,
+      items: [{ what: [{ t: "text", s }], where: null, rule: null, fish: null, book: [] }] });
+    const all: SpotRules = new Map(days.map((d) => [d, note("16 and over")]));
+    const v = likeVisitView(SPOT, f, false, NOW, undefined, "metric", all);
+    expect(v.days!.map((d) => [d.read, d.best, d.closed, d.barred, d.spotDay!.note])).toEqual(
+      ["Good", "OK", "Good", "Good", "Good"].map((read) => [read, false, undefined, true, null]));
+    expect(v.days![0]!.label).toBe("Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits. Closed to some anglers.");
+    expect(v.barred).toEqual(note("16 and over"));
+    // no rated visit (Idlewild's "Very similar"): the same note, and no other line over the days when it is so on each
     const like = (rules: SpotRules) => likeVisitView(rateVisit(FIRST, "s1", null, NOW), FETCHED, false, NOW, null, "metric", rules);
-    const said = nextDaysState(like(all), "Idlewild Lake");
-    expect([like(all).days!.map((d) => [d.read, d.best, d.basis]), said?.state === "ready" && said.vm.sentence])
-      .toEqual([Array(5).fill(["Very similar", false, SOME]), SOME]);
-    const one = like(new Map([["2026-10-22", "some"]]));
-    expect([one.days!.map((d) => [d.best, d.basis]), one.intro]).toEqual([[[false, SOME], [true, null], [false, null], [false, null], [false, null]], like("none").intro]);
+    const line = (x: LikeVisitView) => { const n = nextDaysState(x, "Idlewild Lake"); return n?.state === "ready" ? n.vm.sentence : null; };
+    expect([like(all).days!.map((d) => [d.read, d.best, d.basis]), like(all).barred, line(like(all))])
+      .toEqual([Array(5).fill(["Very similar", false, null]), note("16 and over"), ""]);
+    const one = like(new Map<string, "closed" | CaveatVM>([["2026-10-22", note("a")], ["2026-10-24", "closed"]]));
+    expect([one.days!.map((d) => [d.best, d.barred]), one.barred, line(one)]).toEqual(
+      [[[false, true], [true, undefined], [false, undefined], [false, undefined], [false, undefined]], note("a"), "Fri looks most like your visit: Much the same as your visit."]);
+    // a day that is not drawn says nothing; nor does a water open to this angler
+    expect([like(new Map([["2026-10-19", note("a")]])).barred, like("none").barred, like("unknown").barred]).toEqual([undefined, undefined, undefined]);
   });
 
   it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone, with its cap; a day with one says nothing", () => {

@@ -9,8 +9,8 @@ describe("the day pane", () => {
       "1 rated visit", "3 rated visits", "4★ on Sun 6 Dec", "41% similar", "Compared with your 4★ visit on Sun 6 Dec",
       "Weak guess: this day is not much like any of your visits.", "Based on", "Closest visit"]);
     expect([SPOT_DAY_WORDS.tapWhy, SPOT_DAY_WORDS.best, SPOT_DAY_WORDS.rowLabel("Fri 11 Dec", "Good", "4.2", true),
-            SPOT_DAY_WORDS.rowLabel("Sat 12 Dec", null, "-", false)]).toEqual([
-      "Tap a day to see why.", "Best", "Fri 11 Dec, Good, 4.2, best day", "Sat 12 Dec, no score, -"]);
+            SPOT_DAY_WORDS.rowLabel("Sat 12 Dec", null, "-", false), SPOT_DAY_WORDS.rowLabel("Sat 12 Dec", "OK", "3.2★", false, true)]).toEqual([
+      "Tap a day to see why.", "Best", "Fri 11 Dec, Good, 4.2, best day", "Sat 12 Dec, no score, -", "Sat 12 Dec, OK, 3.2★, Closed to some anglers"]);
   });
 
   it("a factor line is a row (label, value) with an arrow; any prediction's factors go the same way", () => {
