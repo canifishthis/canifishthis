@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, spotOffBook, startWaterOf, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+import { addOverWater, carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, spotOffBook, startWaterOf, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseRoute, type BrowseTab, type Opening, type Route, type WaterAsk } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { landWater, placePartOf, placeReads } from "@app/ui/place";
@@ -184,7 +184,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     const r = routeNow.current, f = waterFrame(r);
     if (!f || !loader) return;
     void loadRegsStore(loader).then((store) => startWaterOf(store, source, f)).catch(reported({ water: null, box: null, at: f.at, near: [], on: -1 }))
-      .then((water) => { if (routeNow.current === r) go({ type: "addSpot", water }); });
+      .then((water) => { if (routeNow.current === r) go(addOverWater(water)); });
   }, [loader, source, go]);
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null
     ? { views: frameViews(frame), on: frame.view, onView: (v) => go({ type: "view", view: v }),

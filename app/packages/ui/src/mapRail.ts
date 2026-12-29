@@ -21,6 +21,10 @@ import { latestVisitId, needsRefresh, noVisitRowLines, spotLabel, spotRowLines, 
          type Folder, type Spot } from "@app/data/spots";
 import { folderRows, looseSpots, moveInChoices, spotsIn, type FolderRow, type MoveInChoice } from "./spotFolders";
 import { HOME, type Route, type RouteAction } from "./route";
+import type { StartWater } from "./startWater";
+
+/** (T2099) the pin on a water's page: the one add page, over that water */
+export const addOverWater = (water: StartWater): RouteAction => ({ type: "addSpot", water });
 
 /** Whether the app may read where the device is: asked of the platform, never assumed. */
 export type LocatePermission = "granted" | "prompt" | "denied" | "unavailable";
