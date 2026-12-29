@@ -15,8 +15,8 @@ Source: bug hunt h3-1, h3-2, r1-3, h2-4, h3-3 and h1-3 (cards `hunt2-owner-mail`
    count opens the outbox now. Gauge trouble still waits for the daily email (the owner's rule).
 2. Three wake-ups in a row that reach no iPhone, though some are registered, are one message; the first that works again is another.
 3. A DFO region held because its page was rebuilt says what to do. The Mac command cannot take a held region's places yet: Claude does it by hand.
-4. The Province's in-season page with all nine regions' tables and no rows (a new book) is taken after three equal readings. A page with a
-   table missing, or a line that cannot be read, never is.
+4. The Province's in-season page with all nine regions' tables and no rows (a new book) is taken after three equal readings, only
+   in April. A page with a table missing, a line that cannot be read, or an empty one in another month (a redesign) never is.
 5. The nightly clean-up knows an old counter from its name and deletes up to 1,000 in one call; phone tokens and map records go first. No
    cron of its own: with this it needs some calls, not two for each address.
 6. A silent thermometer's last temperature counts for five days (`temp_last.json`), not until the same days of next year.

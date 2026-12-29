@@ -26,6 +26,16 @@ it("(T2128) the Province empties the page for a new book: taken at the third rea
   expect(await run(PAGE, "2027-04-06T18:00:00Z")).toBeGreaterThan(8);
 });
 
+// MUTATION: the month not asked -> a redesign in July drops every closure
+it("(T2128) in any other month an empty page is refused for good, whole or not; an empty feed stays empty after April", async () => {
+  const { run, rows } = await start(), before = await rows();
+  for (let d = 1; d <= 5; d++) expect(await run(EMPTY, `2027-07-0${d}T18:00:00Z`)).toEqual(no);
+  expect(await rows()).toBe(before);
+  const b = await start();
+  for (let d = 1; d <= 3; d++) await b.run(EMPTY, `2027-04-0${d}T18:00:00Z`);
+  expect(await b.run(EMPTY, "2027-05-20T18:00:00Z")).toBe(0);
+});
+
 it("(T2128) a page with a region's table gone, or a line it cannot read, is never taken as empty", async () => {
   const cut = EMPTY.lastIndexOf("<table"), less = EMPTY.slice(0, cut) + EMPTY.slice(EMPTY.indexOf("</table>", cut) + 8);
   const odd = EMPTY.replace("</table>", "<tr><td>All streams</td></tr></table>");

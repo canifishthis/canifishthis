@@ -645,6 +645,7 @@ export async function wakePhones(env: PushEnv, fetch_: Fetch, at: Date, why: str
     if (r.carryError) logErr(`push: the carry-over did not read (${r.carryError}); deleted, the wake began again at the first phone`);
     reached = r.ios.sent > 0 || (r.ios.tokens === 0 && r.ok);
     if (r.ios.sent) missed = false;
+    else if (r.carry && r.carry.part > 1) missed = null;          // the rest of a wake that was counted
     else if (r.ios.missing.length && r.ios.tokens) missed = `not set on the worker: ${r.ios.missing.join(", ")}`;
     else if (r.ios.failed) missed = r.ios.errors[0] ?? "no reason given";
   } catch (e) {
@@ -677,7 +678,7 @@ export async function wakePhones(env: PushEnv, fetch_: Fetch, at: Date, why: str
 export async function noteMisses(bucket: R2BucketLike, at: Date, missed: string | false): Promise<FeedEvent[]> {
   const kept = await bucket.get(PUSH_MISSES_KEY);
   let was: { n: number; since: string } | null = null;
-  if (kept) { try { was = JSON.parse(await kept.text()); } catch { was = null; } }      // our own counter: begun again
+  if (kept) { try { was = JSON.parse(await kept.text()); } catch (e) { console.error(JSON.stringify({ job: "push", missesJunk: PUSH_MISSES_KEY, error: String(e) })); } }      // our own counter: begun again
   if (!Number.isFinite(was?.n) || typeof was?.since !== "string") was = null;
   if (missed === false) {
     if (!kept) return [];
