@@ -1,7 +1,7 @@
 // (T603) node --test app/tools/testbed/lib/screen.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, pageShift, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
+import { all, barTab, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, pageShift, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
 
 const node = (id, cls, text, desc, b) => `<node index="0" text="${text}" resource-id="${id}" class="android.widget.${cls}" content-desc="${desc}" bounds="[${b[0]},${b[1]}][${b[2]},${b[3]}]" />`;
 const XML = `<hierarchy>${[
@@ -139,4 +139,15 @@ test('(T1637) pageShift: the page under a pinned map, from its own texts', () =>
   // a text seen twice says nothing; no text in common: null, never 0
   assert.equal(pageShift(at([['winter', 1700], ['winter', 1760]]), at([['winter', 1700]]), 1225), null);
   assert.equal(pageShift(at(page), at([['Report a problem with this water', 2100]]), 1225), null);
+});
+
+test('(T1367) barTab: the bottom bar\'s tab, not the button of the same word on a saved spot\'s page', () => {
+  // the spot page of 2026-12-29: its "Rules" button comes first, the bar's "RULES" stands under it
+  const ns = parse(`<hierarchy>${[
+    node('', 'TextView', 'Rules', '', [180, 650, 285, 696]),
+    node('', 'TextView', 'RULES', '', [45, 2270, 153, 2304]),
+    node('', 'TextView', 'MORE', '', [940, 2270, 1037, 2304]),
+  ].join('')}</hierarchy>`);
+  assert.equal(barTab(ns, 'Rules').box.y0, 2270);
+  assert.equal(barTab(ns.slice(0, 1), 'Rules'), null, 'no bar on the screen: said, never the page\'s button');
 });

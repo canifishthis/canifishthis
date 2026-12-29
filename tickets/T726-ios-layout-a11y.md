@@ -8,7 +8,7 @@ Holds the iOS polish family since 2026-12-04 (T1412).
 |---|---|---|---|---|
 | T726 | iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9) | OPEN — 1.0.1 | — | 1.0.1: simulator shots on four iPhones, large text and a VoiceOver walk; plus T721, T723 (merged) |
 
-Release: this release
+Release: next release
 Affects: mobile app
 
 Source: owner 2026-11-14, verbatim: "Maybe we could make a handoff to start improving the ios versions? Making sure it is
@@ -46,6 +46,8 @@ Depends: T718. Size: M. Owner: no (rotation answered 2026-11-14: portrait only).
 
 ## Owner
 
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.
 - [ ] 2026-11-20 — iPhone: keep the purple "Save spot" bar that rides on top of the keyboard while a spot's title or notes are typed (Q182)? Pictures: `docs/ios/shots/t723/after-l6-spot-notes-bar.jpg` (after), `before-l6-spot-save-row.jpg` (before). Default: keep as built. (from T723)
 
 ## Merged in 2026-12-04 (T1412)

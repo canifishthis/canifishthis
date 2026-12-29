@@ -1,4 +1,5 @@
 // (T255) Steps several scenarios share.
+import { barTab, look, tap } from '../lib/screen.mjs';
 
 /**
  * The app in the foreground, the map drawn (the tab bar there, no boot screen, no failed-boot words). A dead app is
@@ -148,7 +149,11 @@ export async function toMap(ctx) {
     await ctx.device.sleep(800);
   }
   if (!(await tabsUp())) await coldStart(ctx);                         // lost (or the list would not go): start over (data stays)
-  ctx.flow('tab', { TAB: 'Rules' });
+  // the BAR's tab, not the first "Rules" on the screen: a saved spot's page has a button of that word, which opens its water (T2098)
+  const rules = barTab(await look(ctx.device, { busyOk: true }), 'Rules');
+  if (!rules) throw new Error('toMap: no RULES tab in the bottom bar');
+  tap(ctx.device, rules);
+  await ctx.device.sleep(1500);
 }
 
 /** (T360/T345) A water left open (its screen hides the tab bar) closed by its own ✕, up to three deep. Returns how many it closed. */
