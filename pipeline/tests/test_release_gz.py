@@ -65,6 +65,16 @@ def test_deliver_all_stops_before_its_first_step_without_the_package(monkeypatch
         D._all(argparse.Namespace())
 
 
+def test_the_data_builds_preflight_stops_first_without_the_package(monkeypatch):
+    from pipeline import build as P
+    monkeypatch.setitem(sys.modules, "deflate", None)
+    monkeypatch.delitem(sys.modules, "pipeline.deliver.release.gz")
+    monkeypatch.delattr("pipeline.deliver.release.gz")
+    monkeypatch.setattr(P.subprocess, "run", lambda *a, **k: pytest.fail("a check ran"))
+    with pytest.raises(ImportError, match="deflate"):
+        P.preflight(want_tiles=False)
+
+
 def test_a_file_that_does_not_come_back_stops_the_release(monkeypatch):
     monkeypatch.setattr(GZ.deflate, "gzip_compress", lambda raw, level: gzip.compress(raw + b"!"))
     with pytest.raises(SystemExit, match="core: the gzipped file does not unpack"):

@@ -6,9 +6,9 @@ sha256 are the same, and nothing about a file's format moves. Measured on stagin
 1,635,613 -> 1,529,482 B and the whole set of files 23,194,642 -> 22,139,468 B, every file unpacked back to its sha256.
 
 The same bytes in give the same bytes out for ONE version of the library, so `constraints.txt` pins it (and
-`test_release_gz.py` pins a digest). A release id covers the raw content, not these bytes: a release already uploaded is
-not cut again under its own id with another version. There is no fallback to zlib: `deliver all` imports this module
-before its first step, so a machine without the package stops there, never with a larger release.
+`test_release_gz.py` pins a digest). A release id covers the raw content, not these bytes, and nothing checks that: do not
+cut an uploaded release again under its own id with another version. There is no fallback to zlib: the build's preflight
+and `deliver all` import this module first, so a machine without the package stops there, never with a larger release.
 """
 from __future__ import annotations
 
