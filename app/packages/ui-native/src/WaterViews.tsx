@@ -491,7 +491,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
           {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} />}
-          {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
+          {/* (T2104) the months of the runs before the fish seen here: they were more than two screens down */}
           {section !== null && (
             // `key`: a doubt known only after the page was drawn (the water's facts came late) still starts the fold shut
             <InfoSection key={doubt ? "doubt" : "sure"} testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}
@@ -500,6 +500,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
               {runsBody}
             </InfoSection>
           )}
+          {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
           {section !== null && chart && (
             <InfoSection testID="info-depth" title={W.depthTitle} palette={palette}
                          summary={infoDepthSummary(chart.deepest, chart.year)}>
