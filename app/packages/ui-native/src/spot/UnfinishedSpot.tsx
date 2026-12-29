@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { ADD_SPOT_WORDS, UNFINISHED_SPOT_WORDS as W } from "@app/core";
 import { DRAFT_WORDS } from "@app/data/spots";
-import type { SpotDraft } from "@app/ui";
+import { discards, type SpotDraft } from "@app/ui";
 import { Button } from "../Button";
 import { Sheet } from "../Sheet";
 import { Text } from "../Text";
@@ -17,7 +17,7 @@ export function UnfinishedSpot({ draft, palette, onKeep, onLater, onDiscard }: {
   draft: SpotDraft; palette: Palette; onKeep: () => void; onLater: () => void; onDiscard: () => void;
 }): ReactNode {
   const [asking, setAsking] = useState(false);
-  const visit = draft.visitOf !== null, ask = visit ? ADD_SPOT_WORDS.visitAsk : DRAFT_WORDS;
+  const visit = discards(draft) === "draftVisit", ask = visit ? ADD_SPOT_WORDS.visitAsk : DRAFT_WORDS;
   return (
     <Sheet open onClose={onLater} title={asking ? ask.title : visit ? W.visit : W.spot} sub={null} palette={palette} scroll dialog>
       <View testID="unfinished-spot" style={{ paddingTop: SPACE.s2, paddingBottom: SPACE.s2, gap: SPACE.s2 }}>

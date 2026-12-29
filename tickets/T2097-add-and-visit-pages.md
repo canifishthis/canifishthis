@@ -34,6 +34,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
   Back, and the page's own back layer took it. The photo's file is deleted with that leave, never while the question is open.
 - A visit's page says "Add a visit" and names the spot and its water above the scroll, with no three steps. It asks "Discard this visit?".
   The box for an unfinished visit at the next start (T2039) asks the same.
+- The question names what Discard deletes: a visit left on step 1 is still "this visit". A visit begun over a half-written new spot deletes both, so a
+  tapped alert asks "Discard this spot?" on the new spot's own page, never under the saved spot's name; "Keep adding" goes back to the visit.
 - "Save and close", "Keep adding" and "Keep the visit" are the solid buttons, on top. "Discard" is a plain frame with red words (`Button`
   kind `lose`). The two questions that delete are as before.
 - Built on T2087 (its kept draft and photo); guards: `back.test.tsx` "(T2097)", `Confirm.test.tsx`, `AddSpot.test.tsx`.

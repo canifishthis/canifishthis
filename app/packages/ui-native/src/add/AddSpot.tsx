@@ -128,7 +128,7 @@ export function AddSpot(props: AddSpotProps) {
     <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", default: "height" })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
       {stepTitle}
       {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
-      {add.asking && <View style={{ paddingHorizontal: GUTTER, paddingTop: visitSave ? 12 : 0 }}><Confirm palette={palette} kind={visitSave ? "draftVisit" : "draft"} onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
+      {add.asking && <View style={{ paddingHorizontal: GUTTER, paddingTop: visitSave ? 12 : 0 }}><Confirm palette={palette} kind={add.losing} onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
       {add.skipping && <Confirm palette={palette} kind="skip" onCancel={add.keepVisit} onConfirm={() => void add.skipAnyway()} />}
       <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                   contentContainerStyle={{ padding: GUTTER, paddingTop: 12, gap: 18, paddingBottom: 40 }}>
