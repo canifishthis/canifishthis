@@ -1358,7 +1358,8 @@ def build(entry_files: Mapping[str, object], feeds: Mapping[str, dict], placed: 
             # names its region and its level of DFO's cascade (`salmon_who`; the places are payload `p`)
             who = {"a": answering_places(cal["sp"], [own_sp(l) for l in key], groups or None,
                                          lambda c, o: verdicts.items[c] == (who_v.items[o] if o >= 0 else NOT_LISTED),
-                                         ended=[_live.is_ended(l) for l in key])
+                                         ended=[_live.is_ended(l) for l in key],
+                                         shut=lambda o: who_v.items[o]["s"] == "closed")
                    } if key else {}
             chains.append({"r": rs, "w": _label(first) if key else first.water,
                            "l": list(key), **({"u": list(uk)} if uk else {}),

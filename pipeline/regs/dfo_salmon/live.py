@@ -186,11 +186,9 @@ def speaker(group: Iterable[int], ended: Callable[[int], bool], at: Callable[[in
         v = at(i)
         if v < 0:
             continue
-        if held is not None:
-            return (i, v) if closed(v) else held
         if not ended(i):
-            return i, v
-        held = (i, v)
+            return (i, v) if held is None or closed(v) else held
+        held = held or (i, v)
     return held
 
 

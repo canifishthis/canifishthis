@@ -40,14 +40,16 @@ def _runs_of(values: Sequence[int]) -> List[int]:
 
 def answering_places(sp_runs: Sequence[Sequence[int]], place_sp: Sequence[Optional[Sequence[Sequence[int]]]],
                      groups: Optional[Sequence[Sequence[int]]], same: Callable[[int, int], bool],
-                     days: int = 366, ended: Optional[Sequence[bool]] = None) -> List[List[int]]:
+                     days: int = 366, ended: Optional[Sequence[bool]] = None,
+                     shut: Callable[[int], bool] = lambda v: False) -> List[List[int]]:
     """`a` for one chain. `sp_runs`: the chain's composed per-species runs; `place_sp`: each place's own per-species runs
     (-1: says nothing that day; None: a place the feed does not carry); `groups`: the chain's `s` (None: one cascade);
     `same(composed, own)`: whether the composed verdict index is that place's own (own -1: the not-listed verdict).
 
     Per day, the first group (the chain's `s`, else the whole chain) whose own answer is the composed one names its
     first place with an answer — or, for a silent group of a two-region chain (closed to it), its first place. (T2147) `ended`:
-    which places are an ended DFO notice's: one that gave way (`live.speaker`) leaves the answer to the next place."""
+    which places are an ended DFO notice's: it gives way to a
+    closure (`shut`) of the next place that is none, as `live.speaker` does."""
     gs = [list(g) for g in groups] if groups else [list(range(len(place_sp)))]
     out: List[List[int]] = []
     for k in range(len(sp_runs)):
@@ -56,9 +58,10 @@ def answering_places(sp_runs: Sequence[Sequence[int]], place_sp: Sequence[Option
             want, who = _run_at(sp_runs[k], day), NONE
             for g in gs:
                 said = [(i, v) for i in g if place_sp[i] is not None for v in (_run_at(place_sp[i][k], day),) if v >= 0]
-                if len(said) > 1 and ended and ended[said[0][0]] and not same(want, said[0][1]):
-                    said = said[1:]
                 own = said[0] if said else None
+                if own and ended and ended[own[0]]:
+                    wider = next((x for x in said if not ended[x[0]]), None)
+                    own = wider if wider and shut(wider[1]) else own
                 if own is None:
                     if groups and g and same(want, -1):
                         who = g[0]

@@ -252,8 +252,14 @@ def test_a_known_closure_stays_closed_behind_an_ended_notice(tmp_path):
     got = L.compose(lids, locs, verdicts.items, gears=gears.items, gear_intern=gears)
     assert {sp: verdicts.items[L._at(got["sp"][k], day)]["s"] for k, sp in enumerate(S.SPECIES)} == want
     assert got["sp"] == S.chain_calendar(chain, verdicts, gears)["sp"]
-    who = answering_places(got["sp"], [locs[l]["sp"] for l in lids], None, lambda c, o: c == max(o, 0), ended=[L.is_ended(l) for l in lids])
+    who = answering_places(got["sp"], [locs[l]["sp"] for l in lids], None, lambda c, o: c == max(o, 0), ended=[L.is_ended(l) for l in lids],
+                            shut=lambda v: verdicts.items[v]["s"] == "closed")
     assert {sp: lids[L._at(who[k], day)] for k, sp in enumerate(S.SPECIES)} == {
         sp: lids[1] if s == "check" else lids[2] for sp, s in want.items()}
+    # two notices over on one water: the closure behind both still stands, in the build and in the feed
+    two, tl = [over.notice_rules, *chain[1:]], ["3:y-drainage:notice-ended", *lids[1:]]
+    twice = L.compose(tl, {**locs, tl[0]: locs[lids[1]]}, verdicts.items, gears=gears.items, gear_intern=gears)
+    assert twice["sp"] == S.chain_calendar(two, verdicts, gears)["sp"]
+    assert verdicts.items[L._at(twice["sp"][S.SPECIES.index("SK")], day)]["s"] == "closed"
     # nothing wider says anything: the notice's own "check DFO" stands
     assert S.verdict_on(chain[:2], "SK", S.DAYS[day])["s"] == "check"

@@ -299,9 +299,8 @@ function speakerOf(group: readonly number[], lids: readonly string[], places: re
   for (const i of group) {
     const p = places[i], v = p ? at(p.sp[k]!, day) : -1;
     if (v < 0) continue;
-    if (ended) return V[v]!.s === "closed" ? [i, v] : ended;
-    if (!lids[i]!.endsWith(ENDED_PLACE)) return [i, v];
-    ended = [i, v];
+    if (!lids[i]!.endsWith(ENDED_PLACE)) return !ended || V[v]!.s === "closed" ? [i, v] : ended;
+    ended ??= [i, v];
   }
   return ended;
 }
