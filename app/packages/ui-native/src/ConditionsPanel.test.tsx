@@ -449,6 +449,18 @@ describe("the Change block, mounted (T144)", () => {
     expect(screen.getByTestId("change-caveat").textContent).toBe(CHANGE_LOW_WATER);
   });
 
+  it("(T2104) the time cells stand only with their chart: none under Change, all three on a day", async () => {
+    const source = { ...sourceWith({ discharge: 12, level: null, percentile: 0.15, standing: "below",
+                                     at: "2026-09-04T06:00:00Z" }, PANEL),
+                     gaugeSeries: async () => series(low) } as unknown as WaterSource;
+    const panel = (horizon: 0 | "change") => <ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} horizon={horizon}
+                                                              scroll={false} day={new Date(2026, 8, 4, 12)} />;
+    const drawn = render(panel("change"));
+    await waitFor(() => expect([!!screen.queryByTestId("change-block"), screen.queryByTestId("chart-span")]).toEqual([true, null]));
+    drawn.rerender(panel(0));
+    await waitFor(() => expect(within(screen.getByTestId("chart-span")).getAllByRole("radio").map((r) => r.textContent)).toEqual(["72 h", "1 week", "Year"]));
+  });
+
   it("an older feed with no station change lists the runs and says no caveat", async () => {
     const source = { ...sourceWith({ discharge: 12, level: null, percentile: 0.15, standing: "below",
                                      at: "2026-09-04T06:00:00Z" }, PANEL),
