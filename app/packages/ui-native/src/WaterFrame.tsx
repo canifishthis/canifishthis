@@ -137,7 +137,7 @@ function BarName({ name, palette }: { name: string | null; palette: Palette }) {
   useSay(name, { after: SAY_MS });
   const long = name !== null && room > 0 && labelMinWidth(name, TYPE.headerName, scale, 0, BAR_LETTER) > room * lines;
   return (
-    <View testID="water-title" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flex: 1, minWidth: 0, minHeight: BAR_ROW, justifyContent: "center" }}>
+    <View testID="water-title" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flex: 1, minWidth: 0, minHeight: Math.max(BAR_ROW, TYPE.headerName.lineHeight * scale), justifyContent: "center" }}>
       {name !== null && (
         <WithOtherNames water={name} palette={palette} room={BAR_ROW} nameLine={TYPE.headerName.lineHeight * scale} linesUnder cuts>
           <Text ref={heading} selectable accessibilityRole="header" numberOfLines={whole === name ? undefined : lines} maxFontSizeMultiplier={CAPPED_SCALE}
@@ -167,14 +167,14 @@ function UnderName({ name, palette }: { name: string | null; palette: Palette })
   const published = useWaterPlace();
   const place = useContext(WaterPlaceShownContext) ? published : null;
   useSay(published, { again: published && name && `${name}|${published}`, after: SAY_MS });
-  if (!name || (place === null && !where)) return null;
+  if (place === null && (!name || !where)) return null;
   const line = [TYPE.metaSemi, { color: palette.sub }];
   return (
-    // (T1483) the room of a two-line place, so a part whose place wraps moves nothing below it
+    // (T1483) the room of a two-line place, so a part whose place wraps moves nothing below it, nor a name that is still loading
     <View testID="water-under-name" style={{ paddingHorizontal: WATER_FRAME.gutter, paddingBottom: SPACE.s2, justifyContent: "center",
                                              ...(place !== null ? { minHeight: 2 * TYPE.metaSemi.lineHeight * scale + SPACE.s2 } : {}) }}>
-      {place !== null && <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE} style={line}>{place}</Text>}
-      {where && <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE} style={line}>{where}</Text>}
+      {name && place !== null && <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE} style={line}>{place}</Text>}
+      {name && where && <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE} style={line}>{where}</Text>}
     </View>
   );
 }
