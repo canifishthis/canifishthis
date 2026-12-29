@@ -23,4 +23,14 @@ it("a visit at a spot from a share link: under a plain reading, and where only t
     reading: { station: "08MG005", discharge: 42.7, level: null, percentile: null, at: new Date().toISOString(), parameter: "discharge" } }} />);
   expect(screen.queryByTestId("spot-gauges-flow")).toBeNull();
   expect(screen.getByTestId("spot-small-water").textContent).toBe(SMALL);
+  // logged with no signal: no reading, and the refresh fills the day's flow from that gauge later
+  const none = { ...visit, visitedAt: Date.now(), createdAt: Date.now(), reading: { station: "08MG005", discharge: null, level: null, percentile: null, at: null } };
+  cleanup();
+  render(<WaterRecord palette={paletteFor("light")} spot={none} />);
+  expect(screen.queryByTestId("spot-small-water")).toBeNull();
+  for (const more of [{}, { panelDay: { state: "pending", date: "2026-12-01", members: { areaKm2: 1, members: [] } } }]) {
+    cleanup();
+    render(<WaterRecord palette={paletteFor("light")} spot={{ ...none, ...more, dayFlow: { state: "filled", station: "08MG005", date: "2026-12-01", discharge: 42.7, percentile: null, place: null, source: "feed", filledAt: 0 } } as never} />);
+    expect(screen.getByTestId("spot-small-water").textContent).toBe(SMALL);
+  }
 });

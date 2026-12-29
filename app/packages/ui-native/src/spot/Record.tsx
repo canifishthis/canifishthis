@@ -26,6 +26,8 @@ export function WaterRecord({ spot: visit, palette, names }: {
   // number of that gauge, the estimate's, a plain reading's and "Flow that day" below: a spot from a share link has no estimate
   const small = spot.smallWater ? (
     <Text selectable testID="spot-small-water" style={{ ...TYPE.small, color: palette.ink }}>{spot.smallWater}</Text>) : null;
+  // these two show no number of their own, and "Flow that day" may stand filled under them
+  const smallOfDay = spot.dayFlow?.state === "filled" ? small : null;
   return (
     <Block palette={palette} title={SPOT_RECORD_WORDS.water}>
       {/*
@@ -43,9 +45,12 @@ export function WaterRecord({ spot: visit, palette, names }: {
         re-forecast the past.
       */}
       {gauges === "pending" ? (
-        <Text selectable testID="spot-gauges-pending" style={{ ...TYPE.small, color: palette.sub }}>
-          {DAY_PANEL_WORDS.pending(visitDay(spot))}
-        </Text>
+        <>
+          <Text selectable testID="spot-gauges-pending" style={{ ...TYPE.small, color: palette.sub }}>
+            {DAY_PANEL_WORDS.pending(visitDay(spot))}
+          </Text>
+          {smallOfDay}
+        </>
       ) : gauges === "flow" ? (
         <>
           <Text selectable testID="spot-gauges-flow" style={{ ...TYPE.small, color: palette.sub }}>
@@ -85,9 +90,12 @@ export function WaterRecord({ spot: visit, palette, names }: {
           <Meta palette={palette} at={r.at} backfilled={r.backfilled} station={r.station} names={names} />
         </>
       ) : (
-        <Text selectable style={{ ...TYPE.small, color: palette.sub }}>
-          {SPOT_RECORD_WORDS.noReading}
-        </Text>
+        <>
+          <Text selectable style={{ ...TYPE.small, color: palette.sub }}>
+            {SPOT_RECORD_WORDS.noReading}
+          </Text>
+          {smallOfDay}
+        </>
       )}
     </Block>
   );
