@@ -197,6 +197,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
             </View>}
           </>} />
   );
+  const chartMenu = <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" raised={keyPlace === "bottom" && !chart.active && hasKey} />;
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={(e) => { chart.onMapHeight(Math.round(e.nativeEvent.layout.height)); if (slot.on) slot.onLayout(); }} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}
@@ -211,12 +212,14 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {/* (T1629) the window covered until the browse map has drawn its fit */}
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
+        {/* (T2104) the charts' small icon stands under the open Key, which can reach it; the menu and a chart's bar stand over all */}
+        {!chart.active && chartMenu}
         {framed && name !== "" && (
           <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName} room={layersRoom(zoomControls)}>
             {keyPlace === "inline" && hasKey && keyEl}
           </MapNameChip>
         )}
-        <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" raised={keyPlace === "bottom" && !chart.active && hasKey} />
+        {chart.active && chartMenu}
         {/* (T1536 A, owner 2026-12-11) the access marks' key is ON the map, behind the Key button (the one key pattern), never a strip
             under it. (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
         {keyPlace !== "inline" && hasKey && keyEl}
