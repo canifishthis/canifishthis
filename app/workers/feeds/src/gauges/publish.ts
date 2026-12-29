@@ -1103,9 +1103,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         const f = prevs[i];
         if (f && f.ok) have[st] = f.keep!;
       });
-      fcast = await withSeries(fetch, fcast, new Set(ids), have, now, log, undefined, lacking);
-      for (const [st, runs] of Object.entries(fcast))
-        for (const [m, run] of Object.entries(runs)) if (truthy(run.series) && run.series !== have[st]?.[m]?.series) fetchedPairs.push([st, m]);   // (T2113) not the one kept from the last file
+      fcast = await withSeries(fetch, fcast, new Set(ids), have, now, log, undefined, lacking, fetchedPairs);
       for (const f of prevs) if (f) delete f.keep; // carried series now live in `fcast`; the rest is garbage
       if (aware && sig && !deps.limit && Object.keys(fcast).length && !forecastFailed.length) // a partial answer is not saved for reuse
         saveState = async (missing) => { await priv.put(FORECAST_STATE, JSON.stringify({ rev: rev(GAUGE_REV), sig, day: dayOf(centreWall(now)), at: wallIso(now) + "Z", summary: stripSeries(fcast), missing })); };

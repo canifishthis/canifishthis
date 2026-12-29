@@ -328,8 +328,9 @@ export function planSeries(summary: Summary, stations: Set<string> | null, keep:
   return [want.slice(0, SERIES_REQUEST_CAP), carried, old];
 }
 
-/** forecast.with_series. `failedPairs` (T1685) takes each (station, model) whose request failed: the run asks for it again. */
-export async function withSeries(fetch: Fetch, summary: Summary, stations: Set<string> | null, keep: Record<string, Runs> | null, now: number | null, log: (s: string) => void, workers = 8, failedPairs: Array<[string, string]> = []): Promise<Summary> {
+/** forecast.with_series. `failedPairs` (T1685) takes each (station, model) whose request failed: the run asks for it again. `fetchedPairs`
+ *  (T2113) takes each whose series came now, not carried from the last file: asked again too where the run makes no file for the gauge. */
+export async function withSeries(fetch: Fetch, summary: Summary, stations: Set<string> | null, keep: Record<string, Runs> | null, now: number | null, log: (s: string) => void, workers = 8, failedPairs: Array<[string, string]> = [], fetchedPairs: Array<[string, string]> = []): Promise<Summary> {
   const [want, carried, old] = planSeries(summary, stations, keep, now);
   let total = 0;
   for (const r of Object.values(summary)) total += Object.keys(r).length;
@@ -351,6 +352,7 @@ export async function withSeries(fetch: Fetch, summary: Summary, stations: Set<s
         failedPairs.push([st, model]);
       } else if (ser) {
         summary[st]![model]!.series = ser;
+        fetchedPairs.push([st, model]);
         n += 1;
       }
     }

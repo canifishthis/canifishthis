@@ -326,6 +326,18 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const [st, n, p] of before) expect(idx2.stations[st].ahead[n].discharge, `${st} day ${n}`).toBeGreaterThan(p);
   });
 
+  it("(T2113) a silent gauge whose file holds the current forecast already is not asked for it again and again", async () => {
+    const dir = seeded(), edit = { v: 1 }, st = "08MH002", asked: string[] = [];
+    await runOn(dir, withLayers(edit));
+    edit.v = 2;   // the Centre touched its layer; this gauge's run is the same one
+    const down: Fetch = async (url, init) => {
+      if (url.includes(st) && /bcrfc/.test(url)) asked.push(url);
+      return url.includes(st) && url.includes("/hourly/") ? new Response("no", { status: 503 }) : withLayers(edit)(url, init);
+    };
+    const reused = [];
+    for (const h of [1, 2, 3]) reused.push((await runOn(dir, down, { now: later(h) })).s.forecastReused);
+    expect([reused, asked]).toEqual([[false, true, true], []]);
+  });
   it("(T2113) the whole run: where COFFEE's change can't be told, tomorrow is no lower than the river now and has no arrow", async () => {
     let seen = 0;
     for (const low of [0.1, 0.2, 0.3, 0.4, 0.5]) {
