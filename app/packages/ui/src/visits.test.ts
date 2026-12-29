@@ -105,6 +105,25 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     expect(tiles.slice(0, 2)).toEqual([["missing", "Closed", null, false], ["sure", undefined, 1, true]]);
   });
 
+  it("(T2088) a day closed to this angler is never the best and says so in the Rules page's words, never \"Closed\"", () => {
+    const SOME = "⚠ Closed to some anglers", f: LikeFetched = { ...FETCHED, flow: { ...FETCHED.flow, "2026-10-23": 0.8 } };
+    const all: SpotRules = new Map(days.map((d) => [d, "some" as const]));
+    const v = likeVisitView(SPOT, f, false, NOW, undefined, "metric", all).days!;
+    expect(v.map((d) => [d.read, d.best, d.closed, d.spotDay!.note])).toEqual(
+      ["Good", "OK", "Good", "Good", "Good"].map((read) => [read, false, undefined, SOME]));
+    expect(v[0]!.label).toBe(`Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits. ${SOME}.`);
+    // with the day's own note: both, the rules' first
+    expect(likeVisitView(SPOT, { ...f, flow: { "2026-10-22": 0.42 } }, false, NOW, undefined, "metric", all).days![1]!.spotDay!.note)
+      .toBe(`${SOME}\nNo flow forecast for this day. The score uses weather only, so it gives 4 stars at most.`);
+    // no rated visit (Idlewild's "Very similar"): the line over the days says it when it is so on each, and the tapped day does
+    const like = (rules: SpotRules) => likeVisitView(rateVisit(FIRST, "s1", null, NOW), FETCHED, false, NOW, null, "metric", rules);
+    const said = nextDaysState(like(all), "Idlewild Lake");
+    expect([like(all).days!.map((d) => [d.read, d.best, d.basis]), said?.state === "ready" && said.vm.sentence])
+      .toEqual([Array(5).fill(["Very similar", false, SOME]), SOME]);
+    const one = like(new Map([["2026-10-22", "some"]]));
+    expect([one.days!.map((d) => [d.best, d.basis]), one.intro]).toEqual([[[false, SOME], [true, null], [false, null], [false, null], [false, null]], like("none").intro]);
+  });
+
   it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone, with its cap; a day with one says nothing", () => {
     const some: LikeFetched = { ...FETCHED, flow: { "2026-10-22": 0.42, "2026-10-23": 0.17, "2026-10-25": 0.17 },
       flowModels: { "2026-10-23": { model: "CLEVER" }, "2026-10-25": { model: "ELF", lowWater: true } } };

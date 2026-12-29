@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, placeRulesOf, sideOf, timedOf,
+  anglerOf, answerTxt, barsWho, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, placeRulesOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
 import type { CaveatVM } from "./model";
@@ -227,6 +227,18 @@ describe("sideOf / anglerOf", () => {
     const alien = view(7, 3351, { label: "Angling closed to non-residents" }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } });
     const hot = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.hot;
     expect([hot(youth), hot(alien), hot(alien, youth)]).toEqual([true, false, true]);
+  });
+  // MUTATION: every closure bars everybody -> a resident loses the mark on the Skeena; one axis alone -> a child is barred by an adult visitors' rule
+  it("(T2088) barsWho: a closure bars the angler it names on every axis the app asks (age, home), whatever else it names", () => {
+    const bars = (closed_to: object, more: object = {}) => (["adult", "u16"] as const).flatMap((age) =>
+      (["resident", "non_resident", "non_resident_alien"] as const).filter((residency) =>
+        barsWho(settled({ anglerclosed: [view(6, 3351, {}, { closed_to, ...more })] }), { age, residency })).map((r) => `${age} ${r}`));
+    // a disabled resident and a companion may still fish: the app does not ask, so an adult is taken for barred (never said "Closed" for it)
+    expect(bars({ age: ["16_plus"] }, { closed_to_except: [{ residency: ["resident"], status: ["disabled"] }, { role: ["companion"] }] }))
+      .toEqual(["adult resident", "adult non_resident", "adult non_resident_alien"]);
+    expect(bars({ residency: ["non_resident_alien"], guidance: ["non_guided"] })).toEqual(["adult non_resident_alien", "u16 non_resident_alien"]);
+    expect(bars({ residency: ["non_resident_alien"], age: ["16_plus"] })).toEqual(["adult non_resident_alien"]);
+    expect(barsWho(settled({}), { age: "adult", residency: "non_resident_alien" })).toBe(false);
   });
 });
 

@@ -56,8 +56,11 @@ export const FRESHNESS_WORDS = {
  * states none): never lapsed — the app does not say so on a guess.
  */
 export function regsLapsed(validUntil: string | null | undefined, now: number): boolean {
-  return isoDayWords(validUntil) !== null && localDate(now) > validUntil!;
+  return regsLapsedOn(validUntil, localDate(now));
 }
+/** (T2088) The same rule asked of a B.C. day ("YYYY-MM-DD"): a coming day the edition does not reach. */
+export const regsLapsedOn = (validUntil: string | null | undefined, day: string): boolean =>
+  isoDayWords(validUntil) !== null && day > validUntil!;
 
 /** The sentence a lapsed edition's Regulations page leads with; null while in force or with no stamp. */
 export const REGS_LAPSED_NOTE = (day: string) =>

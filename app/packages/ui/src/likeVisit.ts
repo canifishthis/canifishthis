@@ -10,7 +10,7 @@ import { useUnits } from "./units";
 import { useBcToday } from "./today";
 import { useEffect, useMemo, useState } from "react";
 import { bestDate, isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayHeadSaid, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
-         likeVisitHead, PREDICT_WORDS, SPOT_DAY_WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
+         likeVisitHead, PREDICT_WORDS, SPOT_DAY_WORDS, WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
          visitDateText, type Units } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
          visitSpot, writeLike, type LikeFetched, type LikeSources, type LikeStore, type Spot,
@@ -76,9 +76,16 @@ export interface LikeVisitView {
 const closedDay = (d: LikeDayVM, now: number): LikeDayVM =>
   ({ ...d, closed: true, read: SPOT_DAY_WORDS.closed, label: `${likeDayHeadSaid(d.date, now)}: ${SPOT_DAY_WORDS.closed}.` });
 
-/** (T2035) The days that may be marked: none while the rules are not known, and never one the rules close, on any part the spot can be on. */
+/** (T2035) The days that may be marked: none while the rules are not known, and never one the rules close, on any part
+ *  the spot can be on; (T2088) nor one closed to this angler, nor one after the book's last day (`spotRules.ts`). */
 const markable = <T extends { date: string }>(days: readonly T[], rules: SpotRules): T[] =>
   (rules === "unknown" ? [] : rules === "none" ? [...days] : days.filter((d) => !rules.has(d.date)));
+
+/** (T2088) A day closed to this angler and not to all says so over its own note, in the Rules page's words; its score and word stay. */
+const isSome = (rules: SpotRules, date: string): boolean => typeof rules !== "string" && rules.get(date) === "some";
+const someFirst = (note: string | null): string => (note === null ? WORDS.ANGLER_TITLE : `${WORDS.ANGLER_TITLE}\n${note}`);
+const someDay = (d: LikeDayVM): LikeDayVM => ({ ...d, label: `${d.label} ${WORDS.ANGLER_TITLE}.`,
+  ...(d.spotDay ? { spotDay: { ...d.spotDay, note: someFirst(d.spotDay.note) } } : { basis: someFirst(d.basis) }) });
 
 const isClosed = (rules: SpotRules, date: string): boolean => typeof rules !== "string" && rules.get(date) === "closed";
 
@@ -131,7 +138,7 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
                         factors: p.top ? p.top.day.factors.flatMap((f) => (f.plain === null ? [] : [f.plain])) : [] },
              why: p.top ? [...(p.top.day.note ? [p.top.day.note] : []), ...p.top.day.factors.map((x) => x.line),
                            ...(p.top.day.caveat ? [p.top.day.caveat] : [])] : [] };
-    return isClosed(rules, p.date) ? closedDay(vm, now) : vm;
+    return isClosed(rules, p.date) ? closedDay(vm, now) : isSome(rules, p.date) ? someDay(vm) : vm;
   });
   return { mode: "predict", heading: LIKE_WORDS.heading, intro: PREDICT_WORDS.intro, best: PREDICT_WORDS.best,
            hint: unrated ? PREDICT_WORDS.unratedLeftOut(unrated) : null,
@@ -174,9 +181,10 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number,
              lead: likeBiggest(d.factors),
              label: likeDayLabel(d, now),
              why: [...(d.note ? [d.note] : []), ...d.factors.map((x) => x.line), ...(d.caveat ? [d.caveat] : [])] };
-    return isClosed(rules, d.date) ? closedDay(vm, now) : vm;
+    return isClosed(rules, d.date) ? closedDay(vm, now) : isSome(rules, d.date) ? someDay(vm) : vm;
   });
-  return { ...base, days: vms, note: null };
+  // (T2088) the line over the days (`nextDaysState`, drawn when none is the best) says it when it is so on every one
+  return { ...base, days: vms, note: null, ...(days.every((d) => isSome(rules, d)) ? { intro: WORDS.ANGLER_TITLE } : {}) };
 }
 
 /**

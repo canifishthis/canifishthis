@@ -23,11 +23,11 @@ import { mainRes, rowsAt, type HydRes } from "./card";
 import { closedGate, describe } from "./describe";
 import type { RegsInputs, RuleView } from "./inputs";
 import { text, type Line } from "./line";
-import type { CaveatItemVM, CaveatVM, Day } from "./model";
+import type { CaveatItemVM, CaveatVM, Day, Who } from "./model";
 import { cap, clean, gameFish, spName, type SpeciesBook } from "./names";
 import { makePlace } from "./place";
 import { settleAt, type Settled } from "./settle";
-import { daySegments, tapDay } from "./tap";
+import { AGE_DIM, daySegments, tapDay } from "./tap";
 import { BOOK_DAYS, dayPhrase } from "./strip";
 import { sideCreekLabel } from "./sideCreek";
 import { timeCond, winTxt } from "./time";
@@ -216,6 +216,16 @@ export function anglerOf(s: Settled): CaveatVM | null {
  *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */
 const closedToVisitors = (r: RuleView): boolean =>
   !!(r.f.closed_to as { residency?: readonly string[] | null } | null | undefined)?.residency?.includes("non_resident_alien");
+
+/**
+ * (T2088) Does a closure to some anglers that speaks on the settled day close the water to `who`? Read from its stored `closed_to`, on the
+ * axes the app asks (age, home). What it does not ask can still let the angler fish (a guide, a disabled resident, a companion), so
+ * true is "may not fish, as far as the app knows": never a reason to say "Closed".
+ */
+export const barsWho = (s: Settled, who: Who): boolean => s.anglerclosed.some((r) => {
+  const to = r.f.closed_to as { age?: readonly string[] | null; residency?: readonly string[] | null } | null | undefined;
+  return !!to && (!to.age?.length || to.age.includes(AGE_DIM[who.age])) && (!to.residency?.length || to.residency.includes(who.residency));
+});
 
 /**
  * (T1722) THE RULES OF AN AREA ANOTHER AUTHORITY RUNS where it allows fishing (a National Wildlife Area: from a boat with no

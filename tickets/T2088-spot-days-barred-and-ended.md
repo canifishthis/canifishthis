@@ -1,10 +1,10 @@
 # T2088 — A saved spot's days: no "Best" for a barred angler, nothing after the book ends
 
-Status: OPEN.
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2088 | A saved spot's days: no "Best" for a barred angler, nothing after the book ends | OPEN | — | the fix (app) |
+| T2088 | A saved spot's days: no "Best" for a barred angler, nothing after the book ends | IN PROGRESS | — | the merge |
 
 Release: this release
 Affects: mobile app
@@ -22,12 +22,20 @@ Source: the bug hunt on v1.1.0-rc.2 (2026-12-28), hunt-best-barred, hunt-ended-r
 - A saved spot calls days “Closed” or “Best” from rules that have ended. The book ends on March 31, 2027. A saved spot goes on using it for
   days in April and does not say so. The map and the water page do say that the rules are out of date.
 
-## Work
-- Give no “Best” on such a day, and do not write “Closed”.
-- For those days show the weather and the flow, without “Closed” or “Best”.
+## What it does now
+- A day on which the book closes the water to this angler (the age and home in the profile) is never "Best". It keeps its score, weather and flow.
+  It is not called "Closed": a visitor with a guide, a disabled adult or an adult with a child may still fish.
+- The day says why, in the Rules page's own words: "⚠ Closed to some anglers". With rated visits it is on the day's card, over its note. With none
+  it is under the tapped day, and over the days when it is so on all of them (Idlewild Lake for an adult). The real Android app showed such
+  days as "Very similar" or "Good, 4.0" with nothing about it; the coordinating chat asked for this line, in existing words, on 2026-12-29.
+- Where only some of the parts near the spot are closed to this angler, the day is not "Best" and nothing is said, as for a part closed to all.
+- A day after the book's last day has no "Closed" and no "Best", only the weather and the flow. A phone with the new book uses the new last day.
+- Code: `barsWho` (core `regs/caveats.ts`), `regsLapsedOn` (core `menu/freshness.ts`), `spotRules.ts` and `likeVisit.ts` in `packages/ui`.
 
 ## Acceptance
-- A test that fails today and pins this: A day on which the Rules page says you may not fish is not called “Best”.
-- A test that fails today and pins this: After the book’s last day, a saved spot does not judge a day by the old book.
+- [x] `spotRules.render.test.tsx` "(T2088)": visitors on the Zymoetz, a youth water for an adult and a child, the last day of the book, the hook.
+- [x] `visits.test.ts` "(T2088)": no "Best", no "Closed", the words, with and without rated visits. `caveats.test.ts` "(T2088)": who is barred.
+- [x] Seen failing on the old code, then passing.
+- [ ] Not checked: the screen itself, and a real youth lake (no test release holds one: the test gives the Zymoetz's rule that lake's `closed_to`).
 
 Size: S.
