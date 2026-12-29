@@ -4,13 +4,14 @@
 import { erf, pyRound, pySum } from "./py";
 import { addDays, centreWall, DAY_MS, dayMs, dayOf, HOUR, hours, instant } from "./time";
 import type { Run, Runs } from "./forecast";
+import { STEADY_RATIO } from "../../../../packages/core/src/change";
 
 // (T557 item 2) The policy constants are pipeline/gauges/feed/policy.py's, generated (pipeline.tools.emit.gauge_policy), never typed here.
 import {
-  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_FLOOR, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
+  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_FLOOR, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_GAP, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
 } from "./policy.generated";
 export {
-  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_FLOOR, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
+  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_FLOOR, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_GAP, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
 };
 
 /** `rank(flow, day)`: that day's percentile for a flow, or null. */
@@ -292,7 +293,45 @@ export function gaugeScale(model: string, run: Run, now: number, observed: numbe
   const key = quantity === "level" ? "level_mid" : "mid";
   const base = baseOf(run.series || {}, centreWall(now), key);
   if (!observed || observed <= 0 || base === null || base <= 0) return null;
-  return observed / base;
+  return observed / peakNow(base, dayBefore(run, now, key), observed);
+}
+
+/** (T2082) A run's own number for yesterday, null: the run starts today. */
+const dayBefore = (run: Run, now: number, key = "mid"): number | null => baseOf(run.series || {}, centreWall(now) - DAY_MS, key);
+
+/** (T2082) Is a peak model's number for today more than the usual gap (`PEAK_GAP`) over the reading? */
+const pastGap = (today: number, observed: number | null | undefined): observed is number =>
+  !!observed && observed > 0 && today > PEAK_GAP * Math.max(observed, FAR_FLOOR);
+
+/**
+ * (T2082) WHERE THE RIVER STANDS ON A PEAK MODEL'S OWN SCALE. `today` is its number for today: the day's highest water, often still to come.
+ * Inside `PEAK_GAP` of the reading the river stands there. Past it, a gap alone is no rise: at a third of the gauges the number stands that far
+ * over the river day after day. Only where the run climbs out of the usual gap from yesterday (`before`, its number for that day) to today does
+ * the river stand the usual gap over its reading, and the rest of `today` is a rise.
+ */
+function peakNow(today: number, before: number | null, observed: number | null | undefined): number {
+  return before !== null && pastGap(today, observed) && !pastGap(before, observed) ? PEAK_GAP * Math.max(observed, FAR_FLOOR) : today;
+}
+
+/** (T2082) The highest flow a gauge read on this Centre day (`rows`: `[time, level, flow]`), null: none. */
+export function dayHigh(rows: readonly (readonly [string, number | null, number | null])[], now: number): number | null {
+  const day = dayOf(centreWall(now));
+  const flows = rows.flatMap(([at, , flow]) => { const t = flow === null ? null : local(at); return t !== null && dayOf(t) === day ? [flow!] : []; });
+  return flows.length ? maxOf(flows) : null;
+}
+
+/** (T2082) Is a peak model's high water of today still to come? Its number is past the usual gap, and so far today no reading (`high`) came near it. */
+const peakAhead = (today: number, observed: number | null, high: number | null): boolean =>
+  pastGap(today, observed) && (high === null || PEAK_GAP * high < today);
+
+/** (T2082) Is all that is left of a run its number for today, the one it is compared with? That says nothing: "Little change" was not a forecast. */
+const onlyItself = ([base, days]: [number, Day[]], now: number): boolean =>
+  days.every(([d, lo, hi]) => d === dayOf(centreWall(now)) && lo === base && hi === base);
+
+/** (T2082) Would a change be told as a fall? Of a run whose peak of today may still come, that is not known: the river may rise first. */
+function tellsFall(c: Record<string, any>): boolean {
+  const { ratio, dir } = summaryOf(c);
+  return ratio < 1 && (dir !== "steady" || ratio <= 1 / STEADY_RATIO);
 }
 
 /** The flood model whose file can hold a flow of exactly 0 for a river that runs (T1864). */
@@ -388,6 +427,11 @@ export function floodRunOf(run: Run | null | undefined, now: number): boolean {
 }
 /** (T1952) A flood model forecasts this gauge and none has a run to use: the newest is too old, or its file is missing. */
 export const floodLate = (runs: Runs | null | undefined, now: number): boolean => floodHere(runs, now) && !floodCurrent(runs, now);
+/**
+ * (T2082) A forecast runs here and tells of today or later, for a gauge with no change: the way the river goes can't be told from it. The page
+ * says so, never that there is no forecast. Asked only where there is no change; a late flood forecast (`floodLate`) is said first.
+ */
+export const changeUnknown = (runs: Runs | null | undefined, now: number): boolean => !floodLate(runs, now) && Object.values(runs || {}).some((r) => runDays(r, now) !== null);
 const floodCurrent = (runs: Runs | null | undefined, now: number): boolean => FLOOD_MODELS.some((m) => hasDays((runs || {})[m]) && !stale((runs || {})[m], now));
 const hasDays = (run: Run | null | undefined): boolean => !!run?.series && Object.keys(run.series).length > 0;
 
@@ -556,8 +600,8 @@ function runsApart(runs: Record<string, [number, Day[]]>, today: number | null):
     || said.some((a) => a !== null && a.hi >= RISE_RATIO && said.some((b) => b !== null && b.lo <= FALL_RATIO && b.hi < RISE_RATIO));
 }
 
-/** change.station_change: `[per model, source, summary]`. */
-export function stationChange(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null): [Record<string, any>, Record<string, any> | null, Record<string, any> | null] {
+/** change.station_change: `[per model, source, summary]`. `high`: the highest flow the gauge read today (`dayHigh`). */
+export function stationChange(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null, high: number | null = null): [Record<string, any>, Record<string, any> | null, Record<string, any> | null] {
   const raw = new Map<string, [number, Day[]]>();
   const per: Record<string, any> = {};
   const p0 = todayRank(now, observed, rank);
@@ -565,11 +609,15 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     const run = runs![model]!;
     const all = runDays(run, now);
     const zero = zeroDays(model, run, now, observed);
-    const got: typeof all = all && [all[0], all[1].filter(([d]) => !zero.has(d))];
-    if (got !== null && got[1].length) {
-      raw.set(model, got);
-      per[model] = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
-    }
+    const kept: typeof all = all && [all[0], all[1].filter(([d]) => !zero.has(d))];
+    if (kept === null || !kept[1].length) continue;
+    const ahead = PEAK_MODELS.includes(model) && peakAhead(kept[0], observed, high);
+    const got: typeof kept = ahead ? [peakNow(kept[0], dayBefore(run, now), observed), kept[1]] : kept;
+    const change = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
+    if (ahead && tellsFall(change)) continue;   // (T2082) nothing is said, never the wrong way; the flood model beside it speaks alone
+    if (onlyItself(got, now)) continue;
+    raw.set(model, got);
+    per[model] = change;
   }
   const chosen = changeSource(raw);
   if (chosen === null) return [per, null, null];

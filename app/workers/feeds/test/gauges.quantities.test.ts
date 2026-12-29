@@ -100,7 +100,7 @@ describe("a forecast series that was not read", () => {
       };
       const s = await runGauges({ fetch, feed, priv, now: new Date(Date.parse(rec.now) + hoursLater * 3_600_000),
                                   roster: JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), sleep: async () => {}, ...extra });
-      const index = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, { floodLate?: true; ahead?: Record<string, { model?: string; discharge?: number }>; aheadDays?: { from: string } }> };
+      const index = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, { floodLate?: true; changeUnknown?: true; change?: unknown; ahead?: Record<string, { model?: string; discharge?: number }>; aheadDays?: { from: string } }> };
       const missing = (JSON.parse((await priv.get(FORECAST_STATE))!) as { missing?: [string, string][] }).missing;
       return { s, asked, index: index.stations, missing, file: async (st: string) => JSON.parse((await readStation(feed, st))!) };
     };
@@ -154,6 +154,28 @@ describe("a forecast series that was not read", () => {
     expect(got.s.forecastReused).toBe(false);
     expect(got.index[st]).toMatchObject({ stale: true });
     expect(got.index[st]).not.toHaveProperty("floodLate");
+  });
+
+  it("(T2082) a gauge whose forecast can't tell the way is marked so, in the index and in its file, on a run that reuses its forecasts and in silence too", async () => {
+    const { st, url } = await lone();
+    // CLEVER's own number for now, then nothing but 0: no day of it can be true (T1864), and the run is there
+    const text = await (await fixtureFetch(rec).fetch(url)).text(), lines = text.split(/\r?\n/);
+    const top = lines.findIndex((l) => l.includes("FORECAST_DISCHARGE")), rows = lines.slice(top + 1).filter(Boolean);
+    const cols = lines[top]!.split(","), day = cols.indexOf("DATE"), hour = cols.indexOf("HOUR"), flow = cols.indexOf("FORECAST_DISCHARGE");
+    expect([day, hour, flow].every((i) => i >= 0)).toBe(true);
+    const soon = Date.parse(rec.now) + 2 * 3_600_000;
+    const csv = [...lines.slice(0, top + 1), ...rows.map((r) => r.split(",")).map((c) => (Date.parse(`${c[day]!.trim()}T${c[hour]!.trim().padStart(2, "0")}:00:00-08:00`) > soon ? c.map((v, i) => (i === flow ? "0" : v)) : c).join(","))].join("\n");
+    const zeros = (u: string) => (u === url ? new Response(csv) : null);
+    const silent = (u: string) => (u.includes(`BC_${st}_hourly`) ? new Response("", { status: 503 }) : null);
+    const run = bed(), got = [];
+    for (const [h, no] of [[0, zeros], [0.25, zeros], [0.5, (u: string) => silent(u) ?? zeros(u)]] as const) {
+      const r = await run(h, no), file = await r.file(st);
+      got.push([r.index[st], file].map((x) => [x.changeUnknown, x.change, x.floodLate]));
+    }
+    expect(got).toEqual(Array(3).fill(Array(2).fill([true, undefined, undefined])));
+    // and not where the change is told
+    const told = await bed()(0);
+    expect([told.index[st]!.changeUnknown, (await told.file(st)).changeUnknown]).toEqual([undefined, undefined]);
   });
 
   // (T1836) MUTATION: leave `refused` out of the run's summary -> undefined

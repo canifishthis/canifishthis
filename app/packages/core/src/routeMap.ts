@@ -32,6 +32,8 @@ export const ROUTE_MAP_WORDS = {
    * It said "not reporting" here, which the row contradicted.
    */
   noForecast: "no forecast",
+  /** (T2082) Beside a gauge whose forecast can't tell a rise from a fall, under Change: the key's own word for no answer (`NO_ESTIMATE_KEY`). */
+  noEstimate: "no estimate",
   /** (T157) Beside a gauge whose forecast that day is ranked in flow only, asked Level — the sheet's refusal says it. */
   flowOnly: "flow forecast only",
   /** (T157) Beside a gauge whose runs forecast the day with no record to rank it against. */
@@ -54,6 +56,7 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
     case "not-realtime": return ROUTE_MAP_WORDS.notRealtime;
     case "flow-only": return ROUTE_MAP_WORDS.flowOnly;
     case "forecast-unranked": return ROUTE_MAP_WORDS.noRecord;
+    case "change-unknown": return ROUTE_MAP_WORDS.noEstimate;
     case "no-forecast": return ROUTE_MAP_WORDS.noForecast;
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].map;
     case "no-signal": return CONDITIONS_WORDS.noSignal.short;

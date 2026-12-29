@@ -370,6 +370,8 @@ export interface Series {
    * ELF marked low-water — decided by the publisher. Absent on a feed from before T144 or when no fresh run can say.
    */
   change?: SourceChange | null;
+  /** (T2082) No `change`, and a forecast runs here: it can't tell if the river will rise or fall (the feed's `changeUnknown`). Absent otherwise. */
+  changeUnknown?: true;
   /** (T1956) The B.C. day `change` and each forecast's own change compare with: the day the feed wrote them, on a kept copy not today. */
   changeFrom?: string;
   /**

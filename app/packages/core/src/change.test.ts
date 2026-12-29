@@ -8,7 +8,7 @@ import { CHANGE_LEGEND, CHANGE_POLICY, CHANGE_STOP_RATIOS, changeDay, changeDotL
          changeLine, changeRange, changeRatio, changeReachNote, changeReads, changeSentence, changeSourceLine,
          changeSourceName, CHANGE_LOW_WATER, lowWaterCaveat, lowWaterCaveatOf, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
          type RunChange } from "./change";
-import { CONDITIONS_WORDS, donorReads, donorReason, estimateHeadline, estimateRange, estimateSentence, forecastRunLine,
+import { CONDITIONS_WORDS, donorReads, donorReason, donorRowLabel, estimateHeadline, estimateRange, estimateSentence, forecastRunLine,
          HORIZON_LABELS, isAhead, aheadDays, silentLine, type DonorFacts } from "./conditions";
 import { byWeekdays, forecastDueBy, STALE_AFTER } from "./staleness";
 import type { Estimate } from "./trust";
@@ -231,6 +231,16 @@ describe("the Change horizon on the conditions surfaces", () => {
     expect(donorReads(quiet, { horizon: "change" })).toBe("There is no forecast for this gauge now.");
     expect(silentLine([quiet], { ref: Date.UTC(2026, 9, 22), horizon: "change" })).toBe(
       "No forecast now: 08HA003 (last report date unknown)");
+  });
+
+  it("(T2082) a gauge whose forecast can't tell the way says so, is not listed under 'No forecast now', and is not counted", () => {
+    const row = { station: "08HA072", role: "up", percentile: null, weight: 0, areaRatio: 1, observedAt: null, aheadWhy: "change-unknown" } as unknown as DonorFacts;
+    const ask = { ref: Date.UTC(2026, 11, 29), horizon: "change" as const };
+    expect(donorReads(row, ask)).toBe("The app cannot tell from the forecast if the river will rise or fall now.");
+    expect(donorReason("change-unknown", "change")).toBe(donorReads(row, ask));
+    expect(silentLine([row], ask)).toBeNull();
+    expect(donorRowLabel(row, false, false, ask)).toBe(
+      "08HA072, upstream, same size, The app cannot tell from the forecast if the river will rise or fall now, so it counts for nothing");
   });
 
   it("says the caveat the spike implies", () => {

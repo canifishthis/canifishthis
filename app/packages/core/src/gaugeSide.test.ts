@@ -105,6 +105,12 @@ describe("groupGauges", () => {
     expect(groupGauges([], side, state)).toEqual([]);
   });
 
+  it("(T2082) a gauge whose forecast can't tell the way stays in sight, and no count says that there is no forecast", () => {
+    const g = groupGauges(["08MH085"], side, () => "change-unknown", { horizon: "change" })[0]!;
+    expect([g.shown, g.folded, g.fold]).toEqual([["08MH085"], [], null]);
+    expect(gaugeCountLine([{ side: "own", state: "change-unknown" }, { side: "donor", state: "no-forecast" }], "change")).toBeNull();
+  });
+
   it("ahead, the folded are not used for this day; under Change, they have no forecast running", () => {
     expect(groupGauges(["08MH085"], side, () => "no-forecast", { horizon: 3 })[0]!.fold!.label)
       .toBe("1 not used for this day");

@@ -353,6 +353,8 @@ export const CONDITIONS_WORDS = {
   /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
   changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
+  /** (T2082, owner 2026-12-28 "Say it plainly") a forecast runs, and it can't tell the way: said of a gauge and of a water alike */
+  changeUnknown: "The app cannot tell from the forecast if the river will rise or fall now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
   changeExplainerShort: CHANGE_EXPLAINER_SHORT,
@@ -392,6 +394,7 @@ const WHY: Record<NoEstimate, (t: string, noun: string) => string> = {
   "no-forecast": (t) => `The app cannot show the ${t} for this day. The gauges here have no forecast that far ahead.`,
   // (T1952, owner 2026-12-25, q-words-117) only the expected change says it
   "flood-late": () => "The app cannot show an expected change now. The flood forecast is late or missing.",
+  "change-unknown": () => CONDITIONS_WORDS.changeUnknown,
   // (T2022, Dawson 2026-12-25, q-words-138) an old forecast: the days it told of are past
   "forecast-old": () => "The app cannot show an expected change now. The forecast is too old.",
   // (T1866, owner 2026-12-24) the only forecasts here are of small waters that flow into this one: each stands under its own name
@@ -424,7 +427,7 @@ const WHY: Record<NoEstimate, (t: string, noun: string) => string> = {
  * step back with. The one list; the donor view asks it.
  */
 export function refusalIsAboutTheDay(why: NoEstimate): boolean {
-  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked" || why === "forecast-elsewhere" || why === "ice" || why === "no-signal" || why === "flood-late" || why === "forecast-old";
+  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked" || why === "forecast-elsewhere" || why === "ice" || why === "no-signal" || why === "flood-late" || why === "change-unknown" || why === "forecast-old";
 }
 
 /**
@@ -486,6 +489,7 @@ export interface DonorFacts {
    * WHY A MEMBER HAS NO PERCENTILE ON A DAY AHEAD, as the panel read it from the feed (T157, @app/data `aheadWhy`):
    * `flow-only`, asked Level and the feed ranks this day in flow only; `no-record`, the runs forecast the day but the
    * station has no record to rank it against. Absent: no run reaches the day, or the question is not a day ahead.
+   * `change-unknown` (T2082), asked for the change: a forecast runs and can't tell the way (the index's `changeUnknown`).
    */
   aheadWhy?: AheadWhy;
   /**
@@ -506,7 +510,7 @@ export interface DonorFacts {
 }
 
 /** See `DonorFacts.aheadWhy`. */
-export type AheadWhy = "flow-only" | "no-record";
+export type AheadWhy = "flow-only" | "no-record" | "change-unknown";
 
 const ROLE: Record<"up" | "down", string> = { up: "upstream", down: "downstream" };
 
@@ -539,6 +543,7 @@ export interface DonorAsk { ref?: number; now?: number; horizon?: Horizon; alone
  *   flow-only     a day ahead under Level whose forecast is ranked in flow only (T157): what the sheet's refusal says
  *                 ("a flow forecast this far ahead, but no level forecast ranked").
  *   forecast-unranked  a day ahead its runs forecast, with no record to rank it against (T157).
+ *   change-unknown  Change, and its forecast can't tell the way the river goes (T2082): it speaks, and does not count.
  *   no-forecast   a day ahead (or Change) and no forecast run reaches it — a missing FORECAST, not a quiet gauge.
  *   other-quantity  today, a reading of the OTHER quantity only (`has`; T567: a level gauge asked for flow): it
  *                 speaks, and its words say which quantity to show.
@@ -555,6 +560,7 @@ export type DonorState =
   | { kind: "not-realtime" }
   | { kind: "flow-only" }
   | { kind: "forecast-unranked" }
+  | { kind: "change-unknown" }
   | { kind: "no-forecast" }
   | { kind: "other-quantity"; has: "discharge" | "level" }
   | { kind: "no-signal"; since: string }
@@ -566,7 +572,8 @@ export function donorState(r: DonorReading, o: DonorAsk = {}): DonorState {
   if (r.percentile !== null) return { kind: "reads", percentile: r.percentile };
   if (r.realtime === false) return { kind: "not-realtime" };
   if (o.horizon) return r.aheadWhy === "flow-only" ? { kind: "flow-only" }
-    : r.aheadWhy === "no-record" ? { kind: "forecast-unranked" } : { kind: "no-forecast" };
+    : r.aheadWhy === "no-record" ? { kind: "forecast-unranked" }
+    : r.aheadWhy === "change-unknown" ? { kind: "change-unknown" } : { kind: "no-forecast" };
   if (r.noSignal) return { kind: "no-signal", since: r.noSignal };
   if (r.ice) return { kind: "ice" };
   if (r.otherOnly) return { kind: "other-quantity", has: r.otherOnly };
@@ -670,6 +677,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
     case "flow-only":
       return "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.";
     case "forecast-unranked": return "This gauge has a forecast for this day. There are no past years to compare the forecast with.";
+    case "change-unknown": return CONDITIONS_WORDS.changeUnknown;
     case "no-forecast":
       return o.horizon === "change" ? "There is no forecast for this gauge now."
         : "There is no forecast for this gauge for this day.";
@@ -691,7 +699,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
 export function donorSilent(r: DonorReading, o: DonorAsk = {}): boolean {
   const s = donorState(r, o);
   switch (s.kind) {
-    case "reads": case "no-signal": case "ice": case "unranked": case "other-quantity": return false;
+    case "reads": case "no-signal": case "ice": case "unranked": case "other-quantity": case "change-unknown": return false;
     case "not-realtime": case "flow-only": case "forecast-unranked": case "no-forecast": case "quiet": return true;
     default: return unreachable(s);
   }
@@ -804,6 +812,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       case "not-realtime": return nothing("no live readings");
       case "flow-only": return nothing("a flow forecast only, no level to compare");
       case "forecast-unranked": return nothing("no past years to compare its forecast with");
+      case "change-unknown": return nothing(CONDITIONS_WORDS.changeUnknown.slice(0, -1));
       case "no-forecast": return nothing("no forecast for this gauge");
       case "other-quantity": return nothing(OTHER_QUANTITY_WORDS[s.has].label);
       case "no-signal": return nothing(CONDITIONS_WORDS.noSignal.short);
