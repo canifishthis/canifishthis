@@ -1025,7 +1025,7 @@
     },
     "packages/ui-native/src/spot/PageFrame.tsx": {
       "U3": {
-        "count": 9,
+        "count": 8,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
@@ -1065,10 +1065,6 @@
       "U3": {
         "count": 4,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/spot/SpotPhotos.tsx": {

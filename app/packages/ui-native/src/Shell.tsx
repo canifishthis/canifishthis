@@ -36,7 +36,7 @@ import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_M
 import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
-import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
+import { hasSameSpot, openFolders, spotFromSharedLink, spotLabel, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
@@ -135,7 +135,8 @@ export function Shell(p: ShellProps) {
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
-                           onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate });
+                           onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate,
+                           spotName: (id) => { const s = spots.find((x) => x.id === id); return s ? spotLabel(s) : null; } });
   const { route, go, tab, frame, adding, openSpot, back, backLayers } = nav;
   /** WHAT IS FETCHED BEFORE IT IS ASKED FOR, and when the line is free for it (`shell/useReadAhead.ts`) */
   const { netState, mapSettled, gearSettled, onRegion, onOwnMapDrawn } =
@@ -560,7 +561,7 @@ export function Shell(p: ShellProps) {
       {screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onPatchSpot={p.onPatchSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} show={rail.show}
-                tiles={tiles} theme={theme} locate={locate} names={stationNames}
+                loader={loader} tiles={tiles} theme={theme} locate={locate} names={stationNames}
                 onAddVisit={rail.addVisit} onReport={(w) => menu.report(w, null)} sharePort={p.share ?? null} folders={folderStore}
                 // a visit's changed day reads the record again the way adding a spot reads the water
                 visitSources={{ source, weather, feed,
@@ -595,6 +596,7 @@ export function Shell(p: ShellProps) {
                    onVisitSaved={async (id, change) => {
                      if (!p.onPatchSpot) throw new Error("a visit cannot be saved here: no spot store to change");
                      await p.onPatchSpot(id, change);
+                     spotEdit.setVisitSaved(id);
                      go({ type: "savedSpot", id });
                    }} />, back)
     ));

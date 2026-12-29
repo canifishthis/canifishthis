@@ -344,6 +344,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Conditions, "thompson river" opens the Map with its parts and "Show conditions for this part".
 - T2097, on both phones: open a saved spot, Add a visit, add a photo and a note, go back, press Discard. The spot's page comes back at once, and
     nothing is offered at the next start. The same for a new spot from the Spots list. The visit page names the spot at the top while the keyboard is up.
+- T2098, on both phones: open a saved spot on a river. The line says Open today or Closed today as the Rules tab does, or nothing. Rules, then back:
+    the spot again. Add a visit stays above the tabs while you scroll; save a visit with the phone online: "Visit saved" and the new visit are in view,
+    stay there when the forecast arrives, and the page scrolls freely after. With the largest text, and with a parking place saved, no button's word is cut.
 52. T2101, on a phone: open the Skeena, tap the row under its name. The list says game fish and salmon under each part. The phone's own back closes the
     list first; "Back" at the top leaves the river in one tap. Again with the largest text: no word is cut.
     Then open the window that saves the satellite picture: "Back" at the top closes that window first and keeps the river.

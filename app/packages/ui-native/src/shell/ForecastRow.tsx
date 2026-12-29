@@ -194,9 +194,9 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
   const tiles = inPlace === null ? vm.tiles : vm.tiles.slice(0, 1);
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
-      <Text testID={`${testID}-sentence`} accessibilityRole="header"
+      {vm.sentence !== "" && <Text testID={`${testID}-sentence`} accessibilityRole="header"
             style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: SENTENCE_LINE, minHeight: SENTENCE_LINE * SENTENCE_LINES,
-                      color: palette.ink }}>{vm.sentence}</Text>
+                      color: palette.ink }}>{vm.sentence}</Text>}
       {!vm.offline && now && (
         <ScrollView testID={`${testID}-days`} horizontal showsHorizontalScrollIndicator={false} role="group"
                     style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "stretch" }}>

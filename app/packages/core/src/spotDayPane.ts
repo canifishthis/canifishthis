@@ -4,6 +4,8 @@
  * on and its factors as rows (`factorRow`, `factorTrend`); a later fish prediction ("knowledge on what makes a good day")
  * feeds the same rows by giving its factors as "label: value" lines.
  */
+import { WORDS } from "./regs/words";
+
 export const SPOT_DAY_WORDS = {
   /** the head over the tiles: what a tap does */
   tapWhy: "Tap a day to see why.",
@@ -12,8 +14,8 @@ export const SPOT_DAY_WORDS = {
   /** (T2035) the mark on a day the spot's water is closed to all fishing, in place of "Best" and of the day's word */
   closed: "Closed",
   /** a day's spoken tile: "Fri 11 Dec, Good, 4.2 of 5, best day" */
-  rowLabel: (day: string, word: string | null, score: string, best: boolean) =>
-    `${day}, ${word ?? "no score"}, ${score}${best ? ", best day" : ""}`,
+  rowLabel: (day: string, word: string | null, score: string, best: boolean, /** (T2088) closed to this angler, not to all */ barred = false) =>
+    `${day}, ${word ?? "no score"}, ${score}${best ? ", best day" : ""}${barred ? `, ${WORDS.ANGLER_SAID}` : ""}`,
 } as const;
 
 export const SPOT_PANE_WORDS = {

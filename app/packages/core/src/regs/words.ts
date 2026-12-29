@@ -13,6 +13,7 @@ import type { Line } from "./line";
 import { DECIDE } from "./decidedWords";
 import { RULE_BOOK, SOURCE_AUTHORITIES, SOURCE_LINE } from "../sourceNames";
 
+const SOME_ANGLERS = "Closed to some anglers";
 export const WORDS = Object.freeze({
   // tabs (golden header.tabs)
   // (T1494, owner 2026-12-10 "C" with the first tab "Keep") one short word, so the four tabs fit one line at 360 px and large text
@@ -165,7 +166,7 @@ export const WORDS = Object.freeze({
   /** (T473) a daylight-only closure as today's real hours, under the status: "Daylight only · fishing 7:04–18:37" */
   DAYLIGHT_HOURS: (range: string) => `Daylight only · fishing ${range}`,
   TIMED_H: (min: number) => (min % 60 === 0 ? `${min / 60} h` : `${min} min`),
-  ANGLER_TITLE: "⚠ Closed to some anglers",
+  ANGLER_TITLE: `⚠ ${SOME_ANGLERS}`, ANGLER_SAID: SOME_ANGLERS,   // (T2088) ANGLER_SAID: the same, for a screen reader
   /** (T1722, proposal) the head over an area's own rules, each listed under it: "Rules in Widgeon Valley National Wildlife Area" */
   PLACE_TITLE: (area: string) => `Rules in ${area}`,
   TODAY_PAREN: (m: string) => "{day} (" + m + ")",

@@ -150,6 +150,8 @@ export type RouteAction =
        * is consumed — `from` is the map underneath with search CLOSED, so back and × land on the map, not the list.
        */
       fromSearch?: boolean;
+      /** (T2098) The Rules button of an open spot: back and × return to that spot's page, over a water too (that water is left). */
+      fromSpot?: true;
       /** (T203) The water Map opens framed on the whole water. */
       whole?: boolean;
       /** (T1516) The Conditions card opens on this gauge (a link's `gauge=`); only with view "conditions". */
@@ -316,9 +318,15 @@ export function reduce(r: Route, a: RouteAction): Route {
   if (r.spot !== undefined) {       // (T131) a spot over the water: back drops it; × and a tab leave the water too
     switch (a.type) {
       case "openSpot": return { ...r, spot: a.id };
+      // (T2098) "Add a visit": the add page over the spot, as from a map; back is the spot's page (the water is left, as by its Rules button)
+      case "addSpot": return a.visitOf === r.spot ? reduce({ ...r.from, spot: r.spot, search: false }, a) : r;
       // (T1709) an alert or a link tapped under the spot: the spot closes and that water opens. A lookup begun before the spot opened
       // never comes here: the opener drops it when the route has moved (`settle`)
-      case "openWater": { const { spot: _gone, ...water } = r, next = reduce(water, a); return next === water ? r : next; }
+      case "openWater": {
+        if (a.fromSpot) return reduce({ ...r.from, spot: r.spot, search: false }, a);
+        const { spot: _gone, ...water } = r, next = reduce(water, a);
+        return next === water ? r : next;
+      }
       // (T1731) and a link to a gauge no card lists (T1683)
       case "openGauge": { const { spot: _gone, ...water } = r; return reduce(water, a); }
       case "back": { const { spot: _gone, ...water } = r; return water; }

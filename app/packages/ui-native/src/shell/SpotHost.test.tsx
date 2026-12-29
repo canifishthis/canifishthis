@@ -2,15 +2,16 @@
  * (T1317) THE SPOT HOST: the spot's page and, over it, a visit's page. Mounted with the real edit hook and a back-layer registry,
  * so what is pressed is what a reader presses and the system back is the registry's top layer.
  *   - a card opens the visit's page; the SYSTEM BACK returns to the spot page (a layer, not a route);
- *   - Report a problem hands the host's report the spot's id and NO PLACE; Move to folder moves; "+ Add a visit" is the add flow's;
+ *   - Report a problem hands the host's report the spot's id and NO PLACE; Move to folder moves; "Add a visit" is the add flow's;
  *   - "Use my location" on the parking refused: the line, and the way to Settings (T723 G6).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BackLayerContext, type BackLayers } from "@app/ui";
 import { useState } from "react";
+import { openRegsFixture } from "@app/data/release/node";
 import type { Folder, FolderStore, Spot, Visit } from "@app/data/spots";
-import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, SPOT_WORDS, type ReportWhere } from "@app/core";
+import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, SPOT_REACH_KM, SPOT_WORDS, type ReportWhere } from "@app/core";
 import { LIGHT } from "../theme";
 import { SpotHost } from "./SpotHost";
 import { useSpotEdit } from "./useSpotEdit";
@@ -31,7 +32,7 @@ function mount(over: Partial<React.ComponentProps<typeof SpotHost>> = {}) {
   const stack: (() => void)[] = [];
   const layers: BackLayers = { register: (close) => { stack.push(close); return () => { const i = stack.indexOf(close); if (i >= 0) stack.splice(i, 1); }; },
                                back: () => { stack.at(-1)?.(); return stack.length > 0; } };
-  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn() } as never;
+  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn(), opener: { cancel: vi.fn() } } as never;
   const onSaveSpot = vi.fn(async (_s: Spot) => {});
   const gate: { ask?: (go: () => void) => boolean } = {};
   function Harness() {
@@ -123,7 +124,33 @@ describe("<SpotHost> the spot's page and a visit's page", () => {
     expect(screen.queryByTestId("page-more")).toBeNull();
   });
 
-  it("+ Add a visit enters the add flow with the spot's id; there is no inline add", () => {
+  it("(T2098) Rules opens the spot's water at the part nearest to the spot; none for a spot with no water kept, or with no release", async () => {
+    let done = () => {};
+    const spotRules = vi.fn(() => new Promise<boolean>((ok) => { done = () => ok(true); }));
+    const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn(), opener: { spotRules } } as never;
+    const loader = { manifest: null, db: () => Promise.reject(environmentError(new Error("offline"))) } as never;
+    mount({ nav, loader, viewing: { ...SPOT, item: "gnis:3062" as never } });
+    fireEvent.click(screen.getByLabelText("Rules, Vedder River"));
+    expect(spotRules).toHaveBeenCalledWith("gnis:3062", { at: { lat: SPOT.lat, lon: SPOT.lon }, km: SPOT_REACH_KM });
+    expect(screen.getByTestId("spot-rules").getAttribute("aria-busy")).toBe("true");
+    await act(async () => { done(); });
+    expect(screen.getByTestId("spot-rules").getAttribute("aria-busy")).toBeNull();
+    cleanup();
+    mount({ nav, loader });
+    expect(screen.queryByTestId("spot-rules")).toBeNull();
+    cleanup();
+    mount({ nav, viewing: { ...SPOT, item: "gnis:3062" as never } });
+    expect(screen.queryByTestId("spot-rules")).toBeNull();
+  });
+
+  it("(T2098) no Rules button for a spot on water beyond the border: nothing opens there (the Kootenay in Montana)", async () => {
+    mount({ loader: openRegsFixture() as never, viewing: { ...SPOT, item: "gnis:14097" as never, lat: 48.4, lon: -115.5 } });
+    expect(screen.getByTestId("spot-rules")).toBeTruthy();   // not known yet
+    // 5000: how long the test waits, in ms
+    await waitFor(() => expect(screen.queryByTestId("spot-rules")).toBeNull(), { timeout: 5000 });
+  });
+
+  it("Add a visit enters the add flow with the spot's id; there is no inline add", () => {
     const onAddVisit = vi.fn();
     mount({ onAddVisit });
     fireEvent.click(screen.getByTestId("visit-add"));
@@ -171,7 +198,7 @@ function mountState(over: Partial<React.ComponentProps<typeof SpotHost>> = {}, s
   const layers: BackLayers = { register: (close) => { stack.push(close); return () => { const i = stack.indexOf(close); if (i >= 0) stack.splice(i, 1); }; },
                                back: () => { stack.at(-1)?.(); return stack.length > 0; } };
   const toTab = vi.fn();
-  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab } as never;
+  const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab, opener: { cancel: vi.fn() } } as never;
   const saved: Spot[] = [];
   const held: { spot: Spot } = { spot: over.viewing ?? RICH };   // what the store holds: a patch changes this, never a copy
   function Harness() {
@@ -329,7 +356,7 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     expect(screen.getByTestId("spot-title")).toBeTruthy();
   });
 
-  it("(T1317 E) the LAST visit can be removed too: the spot stays, \"Visits · 0\", with + Add a visit and the line that none is saved", async () => {
+  it("(T1317 E) the LAST visit can be removed too: the spot stays, \"Visits · 0\", with Add a visit and the line that none is saved", async () => {
     const { saved } = mountState({ onAddVisit: () => {} });
     const remove = async (id: string) => {
       fireEvent.click(screen.getByTestId(`visit-card-${id}`));

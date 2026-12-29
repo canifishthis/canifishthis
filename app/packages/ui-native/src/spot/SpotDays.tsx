@@ -119,7 +119,7 @@ export function SpotDays({ like, picked, onPick, palette }: {
           const on = i === at;
           return (
             <Pressable key={d.date} testID={`spot-day-tile-${i}`} accessibilityRole="button" aria-pressed={on} onPress={() => onPick(i)}
-                       accessibilityLabel={SPOT_DAY_WORDS.rowLabel(dayWords(d), d.read, d.score, d.best)}
+                       accessibilityLabel={SPOT_DAY_WORDS.rowLabel(dayWords(d), d.read, d.score, d.best, d.barred)}
                        {...hitProps({ w: 40, h: MIN_HIT })}
                        style={{ flex: 1, alignItems: "stretch", gap: SPACE.s1, borderWidth: 2, borderColor: on ? palette.ink : "transparent" }}>
               <Text {...LABEL_PROPS} style={{ ...TYPE.caption, textAlign: "center", color: on ? palette.ink : palette.sub }}>{chip(d)}</Text>

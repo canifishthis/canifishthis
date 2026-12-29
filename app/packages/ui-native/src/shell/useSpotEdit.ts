@@ -43,13 +43,15 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   // (T1317) the visit whose page is open (null: the spot's page, and the latest visit for the Shell's day-flow); held here so the
   // Shell's day-flow reads the same visit the page shows
   const [shownVisit, setShownVisit] = useState<string | null>(null);
+  // (T2098) the spot a visit was just added to: its page says so and shows the visits, until the spot is left or something else is opened on it
+  const [visitSaved, setVisitSaved] = useState<string | null>(null);
   // G1: however the spot is left (‹, Android's back, the browser's back, a tab), its edit ends with it — else the next
   // spot opens in edit mode with this one's text and Save writes it there
   useOnLeave(openSpot, () => {
     if (visitEdit) dropVisitEdit();
-    setEdit(null); setSpotError(null); setPendingTab(null); setShownVisit(null);
+    setEdit(null); setSpotError(null); setPendingTab(null); setShownVisit(null); setVisitSaved(null);
   });
   return { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, leaveGate, shownVisit,
-           setShownVisit };
+           setShownVisit, visitSaved, setVisitSaved };
 }
 

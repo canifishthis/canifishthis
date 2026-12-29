@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, mayNotBeForAll, momentTxt, openNotForAll, partClosedOf, placeRulesOf, sideOf, timedOf,
+  anglerOf, answerTxt, barredOf, caveatsOf, closedAtDayHours, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, mayNotBeForAll, momentTxt, oneBarred, openNotForAll, partClosedOf,
+  placeRulesOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
 import type { CaveatVM } from "./model";
@@ -228,6 +229,31 @@ describe("sideOf / anglerOf", () => {
     const hot = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.hot;
     expect([hot(youth), hot(alien), hot(alien, youth)]).toEqual([true, false, true]);
   });
+  // MUTATION: every closure bars everybody -> a resident loses the mark on the Skeena; one axis alone -> a child is barred by an adult visitors' rule
+  it("(T2088) barredOf: a closure bars the angler it names on every axis the app asks (age, home), whatever else it names", () => {
+    const bars = (closed_to: object, more: object = {}) => (["adult", "u16"] as const).flatMap((age) =>
+      (["resident", "non_resident", "non_resident_alien"] as const).filter((residency) =>
+        barredOf(settled({ anglerclosed: [view(6, 3351, {}, { closed_to, ...more })] }), { age, residency }) !== null).map((r) => `${age} ${r}`));
+    // a disabled resident and a companion may still fish: the app does not ask, so an adult is taken for barred (never said "Closed" for it)
+    expect(bars({ age: ["16_plus"] }, { closed_to_except: [{ residency: ["resident"], status: ["disabled"] }, { role: ["companion"] }] }))
+      .toEqual(["adult resident", "adult non_resident", "adult non_resident_alien"]);
+    expect(bars({ residency: ["non_resident_alien"], guidance: ["non_guided"] })).toEqual(["adult non_resident_alien", "u16 non_resident_alien"]);
+    expect(bars({ residency: ["non_resident_alien"], age: ["16_plus"] })).toEqual(["adult non_resident_alien"]);
+    expect(barredOf(settled({}), { age: "adult", residency: "non_resident_alien" })).toBeNull();
+  });
+  // MUTATION: "(applies today)" said over days that are not today; a rule of other anglers listed; a sentence said once a day
+  it("(T2088) for a saved spot: the same note, only this angler's rules, no rule to open; several days' notes are one, each sentence once", () => {
+    const WEEKEND = "People from outside Canada may not fish here on Saturdays and Sundays, Sep 1–Oct 31, without a licensed guide";
+    const YOUTH = "Angling closed to anglers 16 and over, except disabled B.C. residents and companions of an authorized angler";
+    const alien = view(7, 3351, { label: WEEKEND }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } }, { book: [[50, 52]] });
+    const youth = view(6, 3351, { label: YOUTH }, { closed_to: { age: ["16_plus"] } }, { book: [[50, 52]] });
+    const of = (...r: RuleView[]) => barredOf(settled({ anglerclosed: r }), { age: "adult", residency: "non_resident_alien" })!;
+    const line = (s: string) => ({ what: [{ t: "text", s }], where: null, rule: null, fish: null, book: [] });
+    expect(of(alien)).toEqual({ kind: "angler", hot: false, title: "⚠ Closed to some anglers", calm: null, later: null, items: [line(WEEKEND)] });
+    expect(barredOf(settled({ anglerclosed: [alien, youth] }), { age: "adult", residency: "resident" })).toMatchObject({ hot: true, items: [line(YOUTH)] });
+    expect(oneBarred([of(alien), of(alien), of(youth, alien)])).toEqual({ ...of(alien), hot: true, items: [line(WEEKEND), line(YOUTH)] });
+    expect(oneBarred([])).toBeNull();
+  });
 });
 
 describe("timedOf: the day reads differently by moment", () => {
@@ -281,6 +307,36 @@ describe("timedOf: the day reads differently by moment", () => {
   });
   it("no moments, or one segment that day → null", () => {
     expect(timedOf(inputs({ moments: null }), settled({ s: 0 }), at([L([]), L([])]), NONE)).toBeNull();
+  });
+});
+
+describe("(T2098) closedAtDayHours: no fishing at some hours of the day, not only at night", () => {
+  const SHUT = { status: "closed", closing: [], strip: 1 } as unknown as DisplayFrame;
+  const sun = (solar: string, offset_min = 0) => ({ solar, offset_min }), clock = (at: string) => ({ at });
+  /** Saturday, October 10, 2026: the day outside the window, and inside it */
+  const day = (start: object, end: object, o: { shut?: "in" | "out"; days?: string[]; frames?: unknown[]; moments?: unknown } = {}) => closedAtDayHours({
+    day: { month: 10, day: 10 }, weekday: "Saturday", calendarYear: 2026,
+    year: { segStarts: [1, 1], moments: o.moments === undefined ? [false, true].map((inside) => ({ weekdays: o.days ?? ALL7, hours: { start, end, in: inside } })) : o.moments,
+            displayBySeg: o.frames ?? (o.shut === "out" ? [SHUT, OPEN] : [OPEN, SHUT]) } } as unknown as RegsInputs);
+  it("noon to midnight, or any window by the clock, closes hours of the day", () => {
+    expect([day(clock("12:00"), clock("00:00")), day(clock("22:00"), clock("06:00")), day(clock("12:00"), sun("sunrise"))]).toEqual([true, true, true]);
+  });
+  it("sunset to sunrise, or up to an hour from them, is the night alone; from sunrise, or hours before sunset, is not", () => {
+    expect([day(sun("sunset"), sun("sunrise")), day(sun("sunset", 60), sun("sunrise", -60)), day(sun("sunset", -30), sun("sunrise", 30))]).toEqual([false, false, false]);
+    expect([day(sun("sunrise"), sun("sunset")), day(sun("sunset", -180), sun("sunrise")), day(sun("sunset"), sun("sunrise", 180))]).toEqual([true, true, true]);
+  });
+  it("a closure outside a window is read as the hours from its end to its start", () => {
+    expect([day(sun("sunrise"), sun("sunset"), { shut: "out" }), day(clock("06:00"), clock("12:00"), { shut: "out" })]).toEqual([false, true]);
+  });
+  it("hours that close nothing, or on other weekdays, and a closure of whole days, are none", () => {
+    expect(day(clock("12:00"), clock("00:00"), { frames: [OPEN, OPEN] })).toBe(false);
+    expect(day(clock("12:00"), clock("00:00"), { days: WEEKDAY })).toBe(false);
+    expect(day(clock("12:00"), clock("00:00"), { moments: [{ weekdays: WEEKDAY, hours: null }, { weekdays: WEEKEND, hours: null }] })).toBe(false);
+    expect(closedAtDayHours({ day: { month: 10, day: 10 }, weekday: "Saturday", calendarYear: 2026, year: { segStarts: [1, 200], moments: null, displayBySeg: [OPEN, OPEN] } } as unknown as RegsInputs)).toBe(false);
+  });
+  it("in doubt it says yes: no rules, no moments, no frame", () => {
+    expect([closedAtDayHours({ year: null } as unknown as RegsInputs), day(clock("12:00"), clock("00:00"), { moments: null }),
+            day(sun("sunset"), sun("sunrise"), { frames: [OPEN, null] })]).toEqual([true, true, true]);
   });
 });
 

@@ -8,8 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
-         useRoute, waterFrame, type BrowseTab, type Opening, type Route, type WaterAsk } from "@app/ui";
+import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, spotOffBook, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+         useRoute, waterFrame, type BrowseRoute, type BrowseTab, type Opening, type Route, type WaterAsk } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { landWater, placePartOf, placeReads } from "@app/ui/place";
 import { searchPartOf } from "@app/ui/searchPart";
@@ -18,13 +18,15 @@ import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
 import { usePrewarmFacts, usePrewarmRegs } from "./prewarm";
 
-export function useShellNav({ source, loader, systemBack, initialRoute, onRoute, onPlaceNote, leaveGate }: {
+export function useShellNav({ source, loader, systemBack, initialRoute, onRoute, onPlaceNote, leaveGate, spotName }: {
   source: WaterSource; loader: ReleaseLoader | null; systemBack: SystemBack | null; initialRoute?: Route;
   onRoute?: (r: Route) => void;
   /** (T1658) the line to show while a water is open that a searched place could not be found on; null: none */
   onPlaceNote?: (line: string | null) => void;
   /** (T1629, owner "A: hold the card") asked before a move that leaves a water (× or ‹ from its first frame): true = held, fired later */
   leaveGate?: MutableRefObject<((fire: () => void) => boolean) | null>;
+  /** (T2098) a saved spot's name, for the ‹ of a water opened from its page; null: no such spot */
+  spotName?: (id: string) => string | null;
 }) {
   /*
    * THE ROUTE (P13): what is on screen is ONE value, moved by one reducer (`@app/ui` route.ts). The tab, the water
@@ -109,6 +111,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     const ask = searchPartOf(async () => { const s = await loadRegsStore(loader); return { ...placeReads(s, loader), partPlaces: (o) => s.partPlaces(o) }; });
     return (...a: Parameters<typeof ask>) => { setMissed(null); return ask(...a); };
   }, [loader]);
+  // (T2098) a saved spot's Rules button on tidal water, or beyond the border
+  const spotOff = useMemo(() => (loader ? async (item: ItemId, at: { lat: number; lon: number }) => spotOffBook(await loadRegsStore(loader), { item, ...at })
+                                        : undefined), [loader]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
   // (T1794) where a link, an alert or a notice lands on its water, in the open release: the web's start link's own rule
@@ -122,7 +127,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   useEffect(() => { tellNote.current?.(placeNote); }, [placeNote]);
   // (T1929) a tapped water still being looked up after half a second: its page with the fish (`WaterOpening`), and the way out of it
   const [opening, setOpening] = useState<Opening | null>(null);
-  const opener = useOpenWater(source, go, { opening: setOpening, now, group: groupOf, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome });
+  const opener = useOpenWater(source, go, { opening: setOpening, now, group: groupOf, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water
@@ -166,9 +171,11 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
    * a sibling of it) and always listens; Regulations and Conditions listen on their bodies too (the panel's maps and
    * chart shielded); on Map the canvas is the body, header only.
    */
-  // × names where it goes: the tab, or search when it is still open under the water (a map tap beside it); ‹ names search alone
+  // × names where it goes: the tab, the spot the water was opened from (T2098), or search when it is still open under the water (a map tap
+  // beside it); ‹ names search alone
+  const under = (b: BrowseRoute) => (b.spot !== null ? spotName?.(b.spot) : null) ?? TABS.find((t) => t.k === b.tab)!.t;
   const exit = route.mode === "water"
-    ? waterExit(route.stack.length, route.via ? GAUGE_PAGE_WORDS.backName : TABS.find((t) => t.k === route.from.tab)!.t,
+    ? waterExit(route.stack.length, route.via ? GAUGE_PAGE_WORDS.backName : under(route.from),
                 route.via ? false : route.from.search) : null;   // (T1194) opened off a gauge page: ‹ and × go back to it
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null
     ? { views: frameViews(frame), on: frame.view, onView: (v) => go({ type: "view", view: v }),
@@ -184,7 +191,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
         ...(frameViews(frame).includes("map") ? { onParts: () => go({ type: "view", view: "map", parts: true }) } : {}) }
     : null;
   const stopOpening = useCallback(() => opener.cancel(), [opener]);
-  const openingExit = opening && waterExit(1, TABS.find((t) => t.k === (route.mode === "water" ? route.from.tab : tab))!.t);
+  const openingExit = opening && waterExit(1, under(browse));
   return { opening: opening && openingExit ? { opening, exit: openingExit, onClose: stopOpening } : null, route, go, afterClose, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
            waterViews, carrying };
 }

@@ -9,9 +9,9 @@
 import { useUnits } from "./units";
 import { useBcToday } from "./today";
 import { useEffect, useMemo, useState } from "react";
-import { bestDate, isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayHeadSaid, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
-         likeVisitHead, PREDICT_WORDS, SPOT_DAY_WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
-         visitDateText, type Units } from "@app/core";
+import { bestDate, imperialDeep, isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayHeadSaid, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
+         likeVisitHead, oneBarred, PREDICT_WORDS, SPOT_DAY_WORDS, WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
+         visitDateText, type CaveatVM, type Units } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
          visitSpot, writeLike, type LikeFetched, type LikeSources, type LikeStore, type Spot,
          type VisitSpot } from "@app/data/spots";
@@ -35,6 +35,8 @@ export interface LikeDayVM {
   best: boolean;
   /** (T2035) the spot's water is closed to all fishing that day: `read` is "Closed" and `best` is false */
   closed?: true;
+  /** (T2088) the water is closed to this angler that day, not to all: never `best`, and said in `label` */
+  barred?: true;
   /** (T284) One short plain reason per factor that was scored: "Air temperature: 4° cooler". */
   reasons: string[];
   /** (T819 item 9) the row's one line: the single biggest difference from the visit (core `likeBiggest`); null: none scored */
@@ -68,6 +70,8 @@ export interface LikeVisitView {
   /** Null when the visit recorded nothing to compare with (`note` says so). */
   days: LikeDayVM[] | null;
   note: string | null;
+  /** (T2088) Who may not fish here on some of the days, and when: the Rules page's own note, drawn over the days. Absent: nothing to say. */
+  barred?: CaveatVM;
   /** How old the forecast is, or that it has not been fetched; null: nothing is fetched for a spot with no visit (T1317 E). */
   age: string | null;
 }
@@ -76,9 +80,22 @@ export interface LikeVisitView {
 const closedDay = (d: LikeDayVM, now: number): LikeDayVM =>
   ({ ...d, closed: true, read: SPOT_DAY_WORDS.closed, label: `${likeDayHeadSaid(d.date, now)}: ${SPOT_DAY_WORDS.closed}.` });
 
-/** (T2035) The days that may be marked: none while the rules are not known, and never one the rules close, on any part the spot can be on. */
+/** (T2035) The days that may be marked: none while the rules are not known, and never one the rules close, on any part
+ *  the spot can be on; (T2088) nor one closed to this angler, nor one after the book's last day (`spotRules.ts`). */
 const markable = <T extends { date: string }>(days: readonly T[], rules: SpotRules): T[] =>
   (rules === "unknown" ? [] : rules === "none" ? [...days] : days.filter((d) => !rules.has(d.date)));
+
+/** (T2088) The Rules page's note on a day closed to this angler and not to all (`spotRules.ts`); the day keeps its score and word. */
+const barredOn = (rules: SpotRules, date: string): CaveatVM | null => {
+  const said = typeof rules === "string" ? undefined : rules.get(date);
+  return typeof said === "object" ? said : null;
+};
+const barredDay = (d: LikeDayVM): LikeDayVM => ({ ...d, barred: true, label: `${d.label} ${WORDS.ANGLER_SAID}.` });
+/** The one note over the days, of the days drawn; its distances in the reader's units, as the Rules page's (core `buildRegsPage`). */
+const barredView = (days: readonly { date: string }[], rules: SpotRules, units: Units): Pick<LikeVisitView, "barred"> => {
+  const barred = oneBarred(days.flatMap((d) => barredOn(rules, d.date) ?? []));
+  return barred ? { barred: imperialDeep(barred, units) } : {};
+};
 
 const isClosed = (rules: SpotRules, date: string): boolean => typeof rules !== "string" && rules.get(date) === "closed";
 
@@ -131,12 +148,12 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
                         factors: p.top ? p.top.day.factors.flatMap((f) => (f.plain === null ? [] : [f.plain])) : [] },
              why: p.top ? [...(p.top.day.note ? [p.top.day.note] : []), ...p.top.day.factors.map((x) => x.line),
                            ...(p.top.day.caveat ? [p.top.day.caveat] : [])] : [] };
-    return isClosed(rules, p.date) ? closedDay(vm, now) : vm;
+    return isClosed(rules, p.date) ? closedDay(vm, now) : barredOn(rules, p.date) ? barredDay(vm) : vm;
   });
   return { mode: "predict", heading: LIKE_WORDS.heading, intro: PREDICT_WORDS.intro, best: PREDICT_WORDS.best,
            hint: unrated ? PREDICT_WORDS.unratedLeftOut(unrated) : null,
            visit: { top: PREDICT_WORDS.top, sub: list, label: `${PREDICT_WORDS.top}: ${list}.` },
-           days, note: null, age: likeAgeLine(oldest(f), now, offline) };
+           days, note: null, ...barredView(days, rules, units), age: likeAgeLine(oldest(f), now, offline) };
 }
 
 /**
@@ -174,9 +191,9 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number,
              lead: likeBiggest(d.factors),
              label: likeDayLabel(d, now),
              why: [...(d.note ? [d.note] : []), ...d.factors.map((x) => x.line), ...(d.caveat ? [d.caveat] : [])] };
-    return isClosed(rules, d.date) ? closedDay(vm, now) : vm;
+    return isClosed(rules, d.date) ? closedDay(vm, now) : barredOn(rules, d.date) ? barredDay(vm) : vm;
   });
-  return { ...base, days: vms, note: null };
+  return { ...base, days: vms, note: null, ...barredView(vms, rules, units) };
 }
 
 /**
