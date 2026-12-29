@@ -20,7 +20,7 @@ export const Pressable: ForwardRefExoticComponent<AppPressableProps & RefAttribu
   const keys = spaceKey({ role: p.role ?? p.accessibilityRole, disabled: p.disabled === true, onPress: q.onPress ?? null, onKeyDown: q.onKeyDown }) as Partial<PressableProps>;
   // (T2125) a phone's screen reader has no "pressed": it says "selected"
   const on = (p as { "aria-pressed"?: boolean })["aria-pressed"];
-  const pressed = Platform.OS !== "web" && on !== undefined ? { "aria-selected": on } : null;
+  const pressed = !pageCopies() && on !== undefined ? { "aria-selected": on } : null;
   return (
     <RNPressable ref={ref} {...p} {...keys} {...pressed}>
       {typeof children === "function"

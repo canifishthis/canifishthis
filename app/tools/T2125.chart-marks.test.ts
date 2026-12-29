@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { CHARTS_NEAR_Z } from "@app/core";
-import { CHART_CLUSTER, CHART_LAYER_IDS, CHART_SOURCE, chartData, chartImages, chartLayers } from "./chart-marks";
-import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_SOURCE, stockedGroupLayers, stockedLayers } from "./stocked-marks";
-import { STYLE_META } from "./style";
+import { CHART_CLUSTER, CHART_LAYER_IDS, CHART_SOURCE, chartData, chartImages, chartLayers } from "../packages/map/src/chart-marks";
+import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_SOURCE, stockedGroupLayers, stockedLayers } from "../packages/map/src/stocked-marks";
+import { STYLE_META } from "../packages/map/src/style";
 
 const NAMES = /t2125-chart-[a-z-]+-(both|all-lines|all-only)/g;
 describe("(T2125) the lakes with a depth chart", () => {

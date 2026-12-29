@@ -82,12 +82,14 @@ export function StockedKeyGroups({ palette, far, all }: { palette: Palette; far:
   );
 }
 
+/** the lines of the lake in the mark, in its 24 px drawing */
+const LAKE_LINE = 2.2;
 /** (T2125) a lake's mark on the Depth map (`@app/map` `chart-marks.ts`): blue with the lake's lines, or white with the chart */
 function ChartMark({ palette, lines }: { palette: Palette; lines: boolean }) {
   const fill = lines ? palette.survey[0] : palette.card, on = lines ? inkOn(fill, palette) : palette.ink;
   return (
     <View style={{ width: 24, height: 24, borderWidth: 1.5, borderColor: palette.ink, backgroundColor: fill, alignItems: "center", justifyContent: "center" }}>
-      {lines ? <Svg width={16} height={16} viewBox="0 0 24 24">{LAKE_RINGS.map((l, i) => <Polyline key={i} points={l.map((p) => p.join(",")).join(" ")} stroke={on} strokeWidth={2.2} fill="none" />)}</Svg>
+      {lines ? <Svg width={16} height={16} viewBox="0 0 24 24">{LAKE_RINGS.map((l, i) => <Polyline key={i} points={l.map((p) => p.join(",")).join(" ")} stroke={on} strokeWidth={LAKE_LINE} fill="none" />)}</Svg>
              : <Icon name="chart" colour={on} size={16} />}
     </View>
   );

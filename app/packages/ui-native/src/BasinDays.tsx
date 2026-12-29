@@ -17,7 +17,8 @@ import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { PartPending } from "./regs/NetWaiting";
-import { FORECAST_PALE_ALPHA, laid, SPACE, ungaugedColour, type Palette, type StandingBand } from "./theme";
+import { BandSwatch } from "./shell/ForecastRow";
+import { SPACE, ungaugedColour, type Palette, type StandingBand } from "./theme";
 import { TYPE } from "./type";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { Icon } from "./icons";
@@ -54,14 +55,13 @@ export function BasinDays({ state, palette, theme, onRetry, testID = "basin-days
           style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingVertical: SPACE.s1,
                    paddingHorizontal: SPACE.s2, backgroundColor: d.on ? palette.tint : "transparent" }}>
       <Text style={{ ...TYPE.small, width: 56, color: d.on ? palette.ink : palette.sub }}>{d.chip}</Text>
-      {/* (T2125) an unsure day is pale with a dashed edge, as its tile on the map */}
-      <View style={{ width: 22, height: 12, backgroundColor: d.unsure ? laid(fill(d.standing), palette.card, FORECAST_PALE_ALPHA) : fill(d.standing),
-                     ...(d.unsure ? { borderWidth: 1, borderStyle: "dashed", borderColor: fill(d.standing) } : null),
-                     alignItems: "center", justifyContent: "center" }}>
+      {/* (T2125) an unsure day is drawn as its tile under the map */}
+      {d.unsure ? <BandSwatch palette={palette} band={d.standing as StandingBand} pale width={22} height={12} /> :
+      <View style={{ width: 22, height: 12, backgroundColor: fill(d.standing), alignItems: "center", justifyContent: "center" }}>
         {/* (T1403) no forecast: a drawn dash, a mark and not a glyph, so no text size can clip it in the 12 px swatch */}
         {d.standing === null && <View testID={`${testID}-day-${d.day}-dash`} aria-hidden
                                       style={{ width: 10, height: 2, backgroundColor: palette.ink }} />}
-      </View>
+      </View>}
       <Text style={{ ...TYPE.small, flex: 1, color: d.standing === null ? palette.sub : palette.ink }}>{d.word}</Text>
     </View>
   ));

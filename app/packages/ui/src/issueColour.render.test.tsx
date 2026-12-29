@@ -1,7 +1,8 @@
 /** (T2125, look-first-visit) The salmon issue stripes ask for their waters only when they are wanted: on the web, once Salmon is pressed. */
 import { renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import type { SalmonFacts, WaterSource } from "@app/data";
+import type { SalmonFacts } from "@app/core";
+import type { WaterSource } from "@app/data";
 
 vi.mock("@app/core", async (o) => ({ ...(await o<object>()), salmonIssueItems: () => new Set(["gnis:1"]) }));
 const { useIssueColour } = await import("./salmonColour");

@@ -36,7 +36,7 @@ export function chartData(marks: readonly ChartMapMark[] | null | undefined, the
 export const chartLayers = (theme: string) => {
   const ink = colour(theme, "color.ui.ink"), onBlue = `rgb(${paints(theme).onBlue.join(",")})`;
   const n = ["get", "point_count"], l = ["get", "lines"], white = ["-", n, l], one = ["!", ["has", "point_count"]];
-  const both = ["all", [">", l, 0], [">", white, 0]], blue = [">", l, 0], text = (e: unknown) => ["to-string", e];
+  const both = ["all", [">=", l, 1], [">=", white, 1]], blue = [">=", l, 1], text = (e: unknown) => ["to-string", e];
   return [
     markNameLayer(theme, CHART_NAME, CHART_SOURCE, CHARTS_NEAR_Z, ["-", 0, ["get", "l"]]),
     { id: CHART_DOT, type: "symbol" as const, source: CHART_SOURCE, filter: one,
