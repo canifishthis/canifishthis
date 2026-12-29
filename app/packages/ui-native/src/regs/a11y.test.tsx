@@ -110,7 +110,7 @@ describe("roles", () => {
     mount();
     const names = screen.getAllByRole("heading").map((h) => h.textContent);
     expect(names).toContain("Vedder River");
-    expect(names).toContain("Trout and char");
+    expect(names).toContain("Trout, char and steelhead");
   });
 
   it("3. who selectors: Licence holds two radiogroups; picking Under 16 checks it and only it", () => {
