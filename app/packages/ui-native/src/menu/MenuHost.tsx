@@ -145,7 +145,8 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
       {page("help", <HelpPage palette={palette} theme={theme}
                               onWalkthrough={onWalkthrough ? () => { menu.closePage(); onWalkthrough(); } : undefined}
                               // (T293) Help's Offline section opens Offline maps (the app's page: none on the web, T1306)
-                              onOffline={offlineHere ? () => menu.show("offline", s.from) : undefined} />)}
+                              onOffline={offlineHere ? () => menu.show("offline", s.from) : undefined}
+                              onSettings={s.from === "more" ? menu.settings : undefined} />)}
       {page("sources", <SourcesPage palette={palette} vm={sourcesVM({
         edition: m?.sources?.synopsis?.title ?? null, tiles })} />)}
       {/* (T1434) the Developer card's way in on a phone: a long press on About's version row; development and staging builds only (`LAB_ON`), a phone only (the web has its © chip: AGENTS 34a).
@@ -166,7 +167,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
                                    onClose={() => setDevOpen(false)} />}
       </>)}
       {page("report", <ReportPage palette={palette} contact={info.contact} diagnostics={diagnostics}
-                                  sender={info.report ?? null} drafts={drafts} />)}
+                                  sender={info.report ?? null} drafts={drafts} fromMore={s.from === "more"} />)}
       {page("changelog", <ChangelogPage palette={palette} installed={info.appVersion ?? null} />)}
     </>
   );

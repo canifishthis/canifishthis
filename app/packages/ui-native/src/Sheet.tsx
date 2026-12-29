@@ -395,7 +395,7 @@ function setRef<T>(r: React.Ref<T> | undefined, n: T | null): void {
  * share, the checked one ink with card text — one radiogroup implementation, two looks.
  */
 export function Choice<T extends string>({ palette, options, value, onChange, label, variant = "pills", flush = false }: {
-  palette: Palette; options: readonly { k: T; t: string }[]; value: T;
+  palette: Palette; options: readonly { k: T; t: string }[]; /** null: none chosen yet */ value: T | null;
   onChange: (k: T) => void; label: string; variant?: "pills" | "segmented";
   /** (T237) pills on a page that sets its own gutter: no inset of their own */
   flush?: boolean;

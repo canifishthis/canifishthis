@@ -22,7 +22,7 @@ const memory = (v: string | null = null): FirstRunStore & { v: string | null } =
 
 describe("the regs page's foot (T236)", () => {
   it("says it is not legal advice, then how current the page's sources are", () => {
-    const asOf = "Regulations as of Oct 27, 2026 · salmon feed 3h ago · in-season 1h ago";
+    const asOf = "Regulations as of Oct 27, 2026 · salmon rules checked 3h ago · in-season 1h ago";
     render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={vedder1010 as unknown as RegsPage} palette={LIGHT} actions={NOOP} onDate={() => {}}
                        licence={<Text>licence</Text>} asOf={asOf} />);
     expect(screen.getByTestId("regs-legal").textContent).toBe(LEGAL_WORDS.footer + asOf);

@@ -24,20 +24,23 @@ export interface MenuState {
   readonly report: ReportWhere | null;
   /** (T897) the tab the page was opened from when that is the More tab (its Back returns there and says "More"); null: anywhere else, plain "Back" */
   readonly from: "more" | null;
+  /** (T2123) how many times a page asked for Settings: More opens it at each one (Settings is More's own, not a page here) */
+  readonly settingsAsked: number;
 }
 
 export type MenuAction =
   | { type: "page"; page: MenuPageKey; report?: ReportWhere | null; from?: "more" | null }
-  | { type: "closePage" }
+  | { type: "closePage" } | { type: "settings" }
   | { type: "term"; id: string } | { type: "closeTerm" };
 
-export const MENU_CLOSED: MenuState = { page: null, term: null, report: null, from: null };
+export const MENU_CLOSED: MenuState = { page: null, term: null, report: null, from: null, settingsAsked: 0 };
 
 export function menuReduce(s: MenuState, a: MenuAction): MenuState {
   switch (a.type) {
     // a report keeps where it was asked from, any other page forgets it
-    case "page": return { page: a.page, term: null, report: a.page === "report" ? a.report ?? null : null, from: a.from ?? null };
+    case "page": return { ...s, page: a.page, term: null, report: a.page === "report" ? a.report ?? null : null, from: a.from ?? null };
     case "closePage": return s.page === null ? s : { ...s, page: null, term: null, report: null, from: null };
+    case "settings": return { ...MENU_CLOSED, settingsAsked: s.settingsAsked + 1 };
     case "term": return s.page === "glossary" ? { ...s, term: a.id } : s;
     case "closeTerm": return s.term === null ? s : { ...s, term: null };
   }
@@ -50,6 +53,8 @@ export interface MenuControls {
   /** Report a problem, from wherever the reader is (a regulations tab passes the page's own words). */
   report(where?: ReportWhere | null, from?: "more" | null): void;
   closePage(): void;
+  /** (T2123) close the page and open Settings on the More tab under it */
+  settings(): void;
   openTerm(id: string): void;
   closeTerm(): void;
 }
@@ -60,10 +65,11 @@ export function useMenu(): MenuControls {
   const report = useCallback((where?: ReportWhere | null, from?: "more" | null) =>
     go({ type: "page", page: "report", report: where ?? null, from: from ?? null }), []);
   const closePage = useCallback(() => go({ type: "closePage" }), []);
+  const settings = useCallback(() => go({ type: "settings" }), []);
   const openTerm = useCallback((id: string) => go({ type: "term", id }), []);
   const closeTerm = useCallback(() => go({ type: "closeTerm" }), []);
-  return useMemo(() => ({ state, show, report, closePage, openTerm, closeTerm }),
-    [state, show, report, closePage, openTerm, closeTerm]);
+  return useMemo(() => ({ state, show, report, closePage, settings, openTerm, closeTerm }),
+    [state, show, report, closePage, settings, openTerm, closeTerm]);
 }
 
 /**

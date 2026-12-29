@@ -216,15 +216,15 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
 }
 
 /** Temperature's foot: no group sentence and no forecast, so its title, that there is none, and its three bands in words. */
-export function TemperatureRow({ palette, testID = "temperature-row" }: { palette: Palette; testID?: string }) {
+export function TemperatureRow({ palette, keyOpen = false, testID = "temperature-row" }: { palette: Palette; /** (T2123) the open Key says the three colours: here they would be said twice */ keyOpen?: boolean; testID?: string }) {
   const t = temperatureFootVM(useUnits());
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: 19, color: palette.ink }}>{t.title}</Text>
       <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{t.note}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18, rowGap: 4 }}>
+      {!keyOpen && <View testID={`${testID}-colours`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18, rowGap: 4 }}>
         {t.key.map((b) => <LegendCount key={b.band} palette={palette} colour={palette.temp[b.band]} label={b.label} />)}
-      </View>
+      </View>}
     </View>
   );
 }

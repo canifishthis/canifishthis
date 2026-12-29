@@ -264,7 +264,7 @@ describe("<WaterMapView>", () => {
     await waitFor(() => expect(screen.queryByTestId("water-map-leave")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
     expect(screen.queryByRole("button", { name: /^Downstream into / })).toBeNull();   // only at the lowest part
-    fireEvent.click(screen.getByRole("button", { name: "Show regulations for this part" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show rules for this part" }));
     // the step is handed on as the frame's part (one water screen), before Show regulations names it
     // (T517) the mouth meets the part of the Vedder the group's exit names; ▲ is the part above the lowest (T768: the
     // group's numbers, never typed)
@@ -425,13 +425,13 @@ describe("<WaterMapView>", () => {
     expect(lit().highlight).toEqual([CNR_TO_GREENDALE]);   // the tapped section given to mount()
   }, 30_000);
 
-  it("KLWA from the Main Body: the three closure areas; Show regulations for another area names that water", async () => {
+  it("KLWA from the Main Body: the three closure areas; Show rules for another area names that water", async () => {
     const calls = mount("wbk:-20", 0);
     await ready();
     expect(bar()).toBe(`${await lead("wbk:-20", "top")} | Downstream | Highest part (off)`);
     expect(seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: "))).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Downstream" }));
-    fireEvent.click(screen.getByRole("button", { name: "Show regulations for this part" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show rules for this part" }));
     expect([bar(), calls]).toEqual([`${await lead(KLWA_ITEM, 1)} | Downstream | Upstream`,
                                     ["part wbk:-21 0", "regs wbk:-21 part 0"]]);
   }, 30_000);

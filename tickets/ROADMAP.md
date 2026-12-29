@@ -83,6 +83,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   T2089 alerts, T2090 links, T2091 offline start, T2092 picked day, T2093 next book, T2094 old charts, T2095 and T2096 wait for the owner's pick of a look.
 - Added 2026-12-28, the owner's picks from the UI audit of rc.2 (owner: "please any ui chanegs we make"): T2097 to T2099 saved spots,
   T2100 search, T2101 Rules page, T2102 calendar, tour and More, T2103 Conditions, T2104 Stocked and Depth maps, T2105 computer and tablet.
+  T2123 tiny fixes on the Rules page, in More, in Conditions and Facts.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)

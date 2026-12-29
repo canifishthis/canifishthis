@@ -6,12 +6,13 @@
 import { describe, expect, it } from "vitest";
 import type { ExportRule, GearAnswer, RuleFacts, RuleIndex, RuleView } from "./inputs";
 import {
-  changeVM, closedUntil, dayLine, downWater, gearLines, hooksAllowed, learnChipWords, levelWord, sourceLine, whoWord, type GearCtx,
+  changeVM, closedUntil, dayLine, downWater, gearLines, hooksAllowed, learnChipWords, levelWord, mergedSource, sourceLine, whoWord, type GearCtx,
 } from "./gear";
 import { levelTag } from "./level";
 import { ruleView } from "./rules";
 import { BOOK } from "./testing/speciesBook";
 import { setFailureSink } from "../failure";
+import { sectionSourcesOf, sourcesText } from "../tabSources";
 
 /** `prov.region` as the store ships it (T109: the pipeline's `entry_id.region_of`, stated here, never parsed by the app) */
 const SHIPPED_REGION: Record<string, string> = { "z2:streams": "2", "z2:s": "2" };
@@ -78,6 +79,14 @@ describe("sourceLine (prototype itemSrc)", () => {
   });
   it("no known rule: no line", () => {
     expect(sourceLine("srcs:bait", [7, 9], ctx)).toBeNull();
+  });
+  it("(T2123, owner 2026-12-28) the water's own page says so, as at the foot of the page; a downstream water's row that binds here does not", () => {
+    const row = (rix: number, entry: string, how: "reach" | "trib", book: [number, number][]): RuleView =>
+      ruleView(rix, exp(entry, 0, entry), { kind: "bait", title: "", book, applies: "", row: true } as unknown as RuleFacts, BOOK, how);
+    const rs = index([rule(0, "zp:g", 4, "B.C.", [[8, 10]]), row(1, "w:own", "reach", [[53, 55]]), row(2, "w:down", "trib", [[60, 62]])]);
+    const line = (open: "srcs:gl|hook" | "srcs:gl|lines", ix: number[]) => sourceLine(open, ix, { rules: rs, chips: new Map() });
+    const src = mergedSource("srcs:gear", [line("srcs:gl|lines", [0, 2]), line("srcs:gl|hook", [1])])!;
+    expect(sourcesText(sectionSourcesOf(src, "Gear"))).toBe("Source B.C. Synopsis p.8 ↗ p.53 (this water) ↗ p.60 ↗ Who says so ›");
   });
   it("(T215) a page carries its rules' boxes on that PDF page, once each; a page with none carries no box", () => {
     // Cultus Lake, r-4df5bccc9360: "No vessels" / speed rules → the boats source line; its p.23 link opened 0 boxes

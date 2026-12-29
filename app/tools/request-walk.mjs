@@ -150,7 +150,7 @@ async function visit() {
     await s.until(`!!document.querySelector('[data-testid=water-title]')?.innerText.trim()`);
     // it opens on the water's Map tab; the walk goes on to the Regulations, as an angler reading them would
     await s.until(`!!document.querySelector('[data-testid=water-map-regs]')`, 60000, 'the water\'s map');
-    await s.press('Show regulations for this part');
+    await s.press('Show rules for this part');
     await s.until(`!!document.querySelector('[data-testid=regs-header]')`, 60000, 'the water\'s Regulations'); await s.idle();
     record('visit', 'search: open the water (R3)', s.take());
   } finally { await s.b.close(); }

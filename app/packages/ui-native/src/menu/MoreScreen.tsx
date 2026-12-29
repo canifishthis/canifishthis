@@ -65,12 +65,14 @@ export interface MoreScreenProps {
    * downloads no large set); absent: no row
    */
   metered?: MobileDataControl | null;
+  /** (T2123) Help's button to Settings: how many times it was pressed (`MenuState.settingsAsked`); each one opens Settings */
+  settingsAsked?: number;
 }
 
 /** A wide screen: the blocks are boxed cards in columns, not edge-to-edge bands. */
 const Wide = createContext(false);
 
-export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync }: MoreScreenProps) {
+export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync, settingsAsked = 0 }: MoreScreenProps) {
   // (T234) a phone that can notify lists More → Notifications
   // (T1698) the website offers a reload only when the site has newer code: asked when More opens and after each check for
   // updates while the data is too new (a failed ask is reported, and no reload is offered)
@@ -79,7 +81,8 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
   const vm = menuVM({ data: { ...data, siteNewer: ask && newer.state === "ready" && newer.value }, contact, notifications: useNotifications() !== null, surface: surface() });
   const wide = useLayoutClass() !== "phone";
   // (T703) the Settings screen: opened here (it holds no state the Shell needs); a back layer while open (MenuPage)
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState(false), [answered, setAnswered] = useState(settingsAsked);
+  if (answered !== settingsAsked) { setAnswered(settingsAsked); setSettings(true); }
   const dataBlock = <DataBlock vm={vm.data} palette={palette} sync={sync} onSync={onSync} />;
   const pages = <Pages vm={vm} palette={palette} onPick={onPick} onSettings={() => setSettings(true)} />;
   const rest = (
@@ -198,8 +201,7 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
             it asks something (checking, downloading, a failure, a newer release) */}
         {sync && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingLeft: GUTTER, paddingRight: GUTTER, paddingTop: SPACE.s2 }}>
-            <SyncButton palette={palette} sync={sync} onPress={onSync} bare />
-            <Text testID="more-sync-label" style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>{syncRowWords(sync)}</Text>
+            <SyncButton palette={palette} sync={sync} onPress={onSync} bare words={syncRowWords(sync)} />
           </View>
         )}
         {/* (T703) only what the table does not say: a release this app cannot use, a download (when there is no sync button

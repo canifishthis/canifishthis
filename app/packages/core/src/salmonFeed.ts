@@ -387,7 +387,7 @@ function wordsWithFeed(release: Readonly<Record<string, readonly SalmonWords[]>>
 export interface SalmonFeedFacts {
   readonly at: string; readonly stale: readonly string[];
   /** (T851) each region's last good read (ISO), as the feed states it: a region whose fetch failed keeps its older time.
-   *  The card's "Checked with DFO" and the page's "salmon feed … ago" read it per card (`salmonReadAt`) */
+   *  The card's "Checked with DFO" and the page's "salmon rules checked … ago" read it per card (`salmonReadAt`) */
   readonly read?: Readonly<Record<string, string>>;
   /** (T521) places the feed lists that no curated location knows, whose list (`unplaced.json`) could not be read */
   readonly unplacedUnread?: number;
@@ -407,7 +407,7 @@ function regionReads(feed: SalmonFeed): { read?: Record<string, string> } {
  * (T851, rule 23: the one place) WHEN THE FEED WAS LAST GOOD FOR A CARD: the oldest last good read among the card's own
  * regions (a region the feed does not time counts as the run); within 15 minutes of the run it is the run's time. No
  * other region sets it: one failing for days leaves a card on a healthy region saying "Checked with DFO" just now. The
- * card's line and the page's "salmon feed … ago" both read this.
+ * card's line and the page's "salmon rules checked … ago" both read this.
  */
 export function salmonReadAt(live: SalmonFeedFacts, regions: readonly string[] | undefined): string {
   const at = Date.parse(live.at);

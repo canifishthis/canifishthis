@@ -29,6 +29,7 @@ import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
 import { LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
 import { useCappedScale } from "../textScale";
+import { KEY_TARGET } from "../shell/MapKey";
 import { MapNameChip } from "./MapNameChip";
 import { SmallMapKey, useSmallKeyRoom } from "./SmallMapKey";
 import { STREAM_CARD_GROUPS, STREAM_CARD_MODES } from "../InfoPanels";
@@ -171,9 +172,9 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   const frame = useMemo(() => {
     if (!box) return null;
     if (fill) return { height: paneHeight, camera: fitCamera(box, FRAME_MAX_ZOOM, width, paneHeight, FRAME_PAD), pad: FRAME_PAD, room: null };
-    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low });
+    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low, ...(name && view.reach ? { key: KEY_TARGET + SPACE.s2 } : {}) });
     return { height: f.height, camera: f.camera, pad: f.room.top, room: f.room };
-  }, [box, width, fill, low, paneHeight]);
+  }, [box, width, fill, low, paneHeight, name, view.reach]);
   // (T1536 A) each "Along the river" number is named on the map once zoomed in (`INFO_NAMES_FROM`)
   const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null,
                                 names: Object.fromEntries((view.along?.rows ?? []).map((r) => [r.n, r.words])) }), [key, box, stem, view]);

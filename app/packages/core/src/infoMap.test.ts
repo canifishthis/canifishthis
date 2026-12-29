@@ -204,6 +204,12 @@ describe("boxWithMarks (T1829)", () => {
 });
 
 describe("factsMapFrame (T1362)", () => {
+  it("(T2123, owner 2026-12-28) the Key's room: a long water stays under the button, a tall one beside it", () => {
+    const o = { width: 390, edge: 16, maxZoom: 15 };
+    const long = factsMapFrame([-124.6, 49.2, -124.26, 49.25], { ...o, key: 52 }), tall = factsMapFrame([-122, 49, -121.9, 49.6], { ...o, key: 52 });
+    expect([long.room, tall.room]).toEqual([{ top: 112, right: 16, bottom: 60, left: 16 }, { top: 60, right: 16, bottom: 60, left: 68 }]);
+    expect(long.camera.zoom).toBe(factsMapFrame([-124.6, 49.2, -124.26, 49.25], o).camera.zoom);   // drawn no smaller: the map is taller
+  });
   // a box `dlon` wide and `dlat` tall at about 49 N: Mercator stretches it by 1 / cos(lat), so a square-looking lake is dlat = dlon * cos(49 N)
   const at = (dlon: number, dlat: number) => [-122, 49, -122 + dlon, 49 + dlat] as const;
   const SQUARE = Math.cos((49 * Math.PI) / 180);

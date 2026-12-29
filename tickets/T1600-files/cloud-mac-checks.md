@@ -348,6 +348,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 52. The smaller gzip of the release files (`pipeline/deliver/release/gz.py`; PR #1489, for 1.1.0, rc 3). BEFORE MERGE, on the Mac:
     `.venv/bin/pip install -r requirements.txt -c constraints.txt` (one new package, `deflate`; a cached cloud environment needs it too), then
     `.venv/bin/python -m pytest pipeline/tests/test_release_gz.py`. The next data build then says `core` about 6 % smaller for the same content.
+- T2123, on both phones at the release pass: More, Help, Settings: Help closes and Settings opens (one sheet after the other, on the iPhone above all).
+  Facts of the Chilliwack River: number 1 is clear of the Key. Facts of Green Lake (Cariboo): tap a coloured square, its answer is under the calendar.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

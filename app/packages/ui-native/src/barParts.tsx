@@ -14,7 +14,7 @@ import { bellCount, type SyncVM } from "@app/core";
 import { Icon } from "./icons";
 import { SyncRing } from "./SyncRing";
 import { LABEL_SCALE, TYPE } from "./type";
-import { round, type Palette } from "./theme";
+import { round, SPACE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import type { BarControlsProps } from "./BarControls";
 
@@ -67,21 +67,24 @@ export function BellGlyph({ palette, count }: { palette: Palette; count: number 
  * "ERROR badge (red)"): a badge in `closed` — the app's error red, as the failed-boot screen and a danger button use
  * it — with a "!" in `onAccent`, where the dot sits; the tap then opens what failed (the Shell's `SyncErrorSheet`).
  */
-export function SyncButton({ palette, sync, onPress, bare = false }: {
+export function SyncButton({ palette, sync, onPress, bare = false, words }: {
   palette: Palette; sync: SyncVM; onPress?: () => void;
   /** (T300) the More tab's: the same button and states, a plain square with no field edge, and not the tour's target */
   bare?: boolean;
+  /** (T2123) More's: the words beside the icon, part of the same button */
+  words?: string;
 }) {
   const target = useCoachTarget("sync");   // (T257) the first-run tour points at it
   return (
     <Pressable {...hitProps({ w: TOP_BAR.slot + 4, h: TOP_BAR.field })} ref={bare ? undefined : target} testID={bare ? "more-sync-button" : "sync-button"} onPress={onPress} disabled={sync.kind === "checking"}
                accessibilityRole="button" accessibilityLabel={sync.label} accessibilityHint={sync.hint}
                aria-busy={sync.kind === "checking" || sync.kind === "downloading"}
-               style={({ pressed }) => ({ width: TOP_BAR.slot + 4, alignSelf: "stretch", alignItems: "center",
-                                          justifyContent: "center", borderLeftWidth: bare ? 0 : 1, borderLeftColor: palette.line,
-                                          ...(bare ? { height: TOP_BAR.field, borderRadius: palette.r.chip } : {}),
+               style={({ pressed }) => ({ ...(words ? { flex: 1, flexDirection: "row", gap: SPACE.s2, paddingLeft: (TOP_BAR.slot + 4 - TOP_BAR.ring) / 2 } : { width: TOP_BAR.slot + 4, justifyContent: "center" }),
+                                          alignSelf: "stretch", alignItems: "center", borderLeftWidth: bare ? 0 : 1, borderLeftColor: palette.line,
+                                          ...(bare ? { minHeight: TOP_BAR.field, borderRadius: palette.r.chip } : {}),
                                           backgroundColor: pressed ? palette.wash : "transparent" })}>
       <SyncGlyph palette={palette} sync={sync} />
+      {words && <Text testID="more-sync-label" style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>{words}</Text>}
     </Pressable>
   );
 }

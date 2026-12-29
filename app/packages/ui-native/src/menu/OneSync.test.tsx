@@ -60,6 +60,9 @@ describe("More → Data has one sync control (T428, T703)", () => {
     expect(onSync).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("more-sync-button"));
     expect(onSync).toHaveBeenCalledTimes(1);
+    // (T2123, owner 2026-12-28) the words are part of the button
+    fireEvent.click(screen.getByTestId("more-sync-label"));
+    expect(onSync).toHaveBeenCalledTimes(2);
     // the whole screen offers exactly one sync button
     expect(screen.getAllByRole("button").filter((b) => /refresh|update|sync/i.test(b.getAttribute("aria-label") ?? "")).length).toBe(1);
   });

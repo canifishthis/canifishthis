@@ -209,7 +209,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
-                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon} onRetry={askDays.again}
+                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onRetry={askDays.again}
                                               testID="water-basin-days" />}
                            askAgain={askBoth}
                            holding={measured === null && measures.state !== "failed"} />
@@ -382,7 +382,9 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // the answer tiles are core's (the water's facts); a release with no water facts keeps the lake chart's own figures, drawn as tiles
   const cell = (key: string, question: string, answer: string, sub: string | null): TileCell =>
     ({ key, question, answer, sub, modelled: false, label: INFO_CARD_WORDS.tileLabel(question, answer, sub, false) });
-  const base = answers?.tiles ?? [];
+  // (T2123, owner 2026-12-28) the card over the tiles says how far each fish swims up: the tile that says it again is left out
+  const swimsSaid = streamMap.state === "ready" && !!streamMap.value?.view.words;
+  const base = (answers?.tiles ?? []).filter((t) => t.key !== "seaRun" || !swimsSaid);
   const hasDeep = base.some((t) => t.key === "deep");   // a "How deep?" tile already says the depth and year
   // the Depth chart fold leaves out its own deepest line and year only when the tile says THE SAME figure (the chart's);
   // a tile with a survey's depth is another fact, and the fold keeps the chart's

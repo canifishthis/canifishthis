@@ -178,7 +178,7 @@ export const paneOpen = {
         // Maestro's tap lands a little after `tapAt`: the cut starts at the first change after it
         const out = await recordOpen(ctx, `pane-open-${c.id}-search`, async () => { ctx.flow('tap-text', { TEXT: 'Open .*' }); }, 6000);
         const w = d.screenText();
-        return `${out}\nview: ${w.includes('Show regulations for this part') ? 'Map' : 'Rules/Conditions'}`;
+        return `${out}\nview: ${w.includes('Show rules for this part') ? 'Map' : 'Rules/Conditions'}`;
       });
     }
     // (T508) THE MAP-VIEW HOLD, AGAIN AND AGAIN: search → Open on the case that lands on its Map view, closed, HOLD_RUNS
@@ -197,7 +197,7 @@ export const paneOpen = {
         samePid(d, pid);
         const crash = nativeCrash(d);
         if (crash) throw new Error(`open ${k + 1}: ${crash}`);
-        if (d.screenText().includes('Show regulations for this part')) mapViews++;
+        if (d.screenText().includes('Show rules for this part')) mapViews++;
         await closeWaters(ctx);
         await d.sleep(1200);
         samePid(d, pid);
