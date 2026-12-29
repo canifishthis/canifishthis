@@ -422,7 +422,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     if (nav.visitOf === null) spotAside.current = held ? cap.draftId() : null;
     const d = to !== null ? waitingVisit(draftStore, to, o.spots) : spotAside.current === null ? null : keptDraft(draftStore, spotAside.current);
     // (T2121) an older version's draft of a visit AND a new spot: the new spot is written down as its own, else the visit's next writing drops it
-    if (to !== null && d && spotTyped(d) && !keepDraft(draftStore, { ...d, id: `${d.id}n`, step: 1, visitOf: null, picked: false, notes: "", rating: null, clarity: null, moved: false, photos: [] }))
+    if (to !== null && d && spotTyped(d) && !keepDraft(draftStore, { ...d, id: `${d.id}n`, step: 1, visitOf: null, picked: false, notes: "", rating: null, clarity: null, moved: false, photos: [], picking: undefined }))
       keepDraft(draftStore, { ...d, ...NO_SPOT });
     if (to === null) spotAside.current = null;
     draftPageOpened(d?.id ?? null);
@@ -488,9 +488,11 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       // (T2099) beside the page's river, on no line: the readings are the nearest part's. A tap on a line says its own (`pickWater`)
       const now = page && water && water.item === page.water?.item ? nearPart(page.near, p) : null;
       if (now !== null) {
-        const was = page!.near.findIndex((n) => n.sid === water!.section);
+        // the part the water's section is in: the page's own, a part's middle, or (a line that was tapped) the one the last place was at
+        const mid = page!.near.findIndex((n) => n.sid === water!.section);
+        const was = water!.section === page!.water!.section ? page!.on : mid >= 0 ? mid : nearPart(page!.near, point);
         // in the part the page showed: the very section it was opened at
-        if (now !== (was < 0 ? page!.on : was)) setWater({ ...water!, section: now === page!.on ? page!.water!.section : page!.near[now]!.sid });
+        if (now !== was) setWater({ ...water!, section: now === page!.on ? page!.water!.section : page!.near[now]!.sid });
       }
       setPoint(p); setFix(null);
     },

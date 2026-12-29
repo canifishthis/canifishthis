@@ -66,6 +66,8 @@ describe("gaugeLevelTrend (a measured LEVEL line): the change in the stage, not 
     const words = (level: (i: number) => number) => new Set(Array.from({ length: 20 }, (_, k) => gaugeLevelTrend(at.slice(0, 61 + k), at.slice(0, 61 + k).map((_x, i) => level(i)))));
     expect([...words((i) => 4.57 + shake(i))].filter((w) => w === "rise" || w === "fall")).toEqual([]);
     expect([...words((i) => 4 + i * 0.02 + shake(i))]).toEqual(["rise"]);
+    // MUTATION: the calm line alone -> a dam's release, a metre up in the last hour, says "steady"
+    for (const jump of [1, -1]) expect([1, 2].map((n) => gaugeLevelTrend(at, at.map((_x, i) => (i >= 80 - n ? 4 + jump : 4))))).toEqual([null, null]);
   });
   it("rising, falling and steady by the change over the day", () => {
     expect(word(1.0, 1.1)).toBe("rise");

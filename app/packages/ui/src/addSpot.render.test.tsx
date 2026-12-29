@@ -81,6 +81,11 @@ describe("(T2099) from a water's own page", () => {
     await act(async () => { await out.api!.pickWater(source, 5 as SectionId); });
     act(() => out.api!.pickPoint({ lat: 49.002, lon: -123.6 }));
     expect(out.api!.water).toEqual(picked(5));                     // the same part: the line that was tapped stays
+    // MUTATION: a tapped line taken for the page's own part -> a place back in that part keeps the other part's readings
+    act(() => out.api!.pickPoint({ lat: 49.002, lon: -122.2 }));
+    await act(async () => { await out.api!.pickWater(source, 6 as SectionId); });
+    act(() => out.api!.pickPoint({ lat: 49.002, lon: -123.6 }));
+    expect(out.api!.water).toEqual(picked(9));
     await act(async () => { await out.api!.pickWater(source, 77 as SectionId); });
     act(() => out.api!.pickPoint({ lat: 49.002, lon: -122.2 }));
     expect([out.api!.water?.name, out.api!.water?.section]).toEqual(["Other Creek", 77]);

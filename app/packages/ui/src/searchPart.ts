@@ -38,7 +38,7 @@ export function searchPartOf(reads: () => Promise<Reads>): (item: ItemId, from: 
     const ord = await store.itemOrd(item);
     if (ord === null) return { part: null, parts: false };
     const live = await liveParts(store, ord), split = (await store.siblingOrds(ord)).length > 1;
-    if (live.length < 2 || (!split && (await store.entriesShown(item)) < 2)) 
+    if (live.length < 2 || (!split && (await store.entriesShown(item)) < 2))
       return { part: null, parts: split, ...((await store.parts(ord)).some((p) => p.tidal) ? { map: true as const } : {}) };
     // the parts the book answers for; the ones outside B.C. have no key and are never opened on
     const own = live.filter((p) => p.akey !== null).map((p) => p.partIx);

@@ -139,8 +139,11 @@ export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource,
   const [start] = useState<{ found: SpotDraft | null; resume: SpotDraft | null }>(() => {
     const none = { found: null, resume: null };
     if (!store) return none;
+    let text: string | null;
+    // a read that failed now says nothing of what is kept: it stays for the next start, never written over
+    try { text = store.read(); } catch (e) { reportFailure(e); return none; }
     try {
-      const got = readDrafts(store.read());
+      const got = readDrafts(text);
       if (!(got instanceof Error)) {
         const d = got[0];
         // (T2087) the app was made again with the add page open: its own spot, and only that, is taken up with nothing asked
