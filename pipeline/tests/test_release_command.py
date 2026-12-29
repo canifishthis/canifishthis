@@ -259,6 +259,13 @@ def world(tmp_path: Path, monkeypatch):
         w["pieces_asked"].append(rid)
         return list(w["pieces"])
     monkeypatch.setattr(R, "pieces_problems", pieces)
+    # (T2093) the book gate reads the release's own PDF and BC's day (pinned in test_release_book_gate.py)
+    w["book"], w["book_asked"] = [], []
+
+    def book(rid):
+        w["book_asked"].append(rid)
+        return list(w["book"])
+    monkeypatch.setattr(R, "book_problems", book)
     # (T993 item 9) the size headroom reads a real manifest's sizes (pinned in test_release_min_app.py)
     w["headroom"] = [("water", 2_750_000, 2_850_000, 0.035), ("core", 1_500_000, 1_650_000, 0.091)]
     monkeypatch.setattr(R, "size_headroom", lambda rid: list(w["headroom"]))
@@ -1694,6 +1701,20 @@ def test_prod_refuses_when_staging_serves_another_release(staged, monkeypatch, c
         raise OSError("offline")
     monkeypatch.setattr(R, "staging_release", unreadable)
     assert R.prod(NEW, ask=lambda _: NEW) == 1 and "cannot read what staging serves" in capsys.readouterr().err
+
+
+def test_prod_refuses_a_book_that_has_not_started_before_the_id_is_typed(staged, monkeypatch, capsys):
+    """(T2093) the next book's rules would be the public's rules from the upload on, days before its first day."""
+    monkeypatch.setenv("CONFIRM_PROD", NEW)
+    staged["book"] = ["the rule book starts on 2027-04-01"]
+    assert R.prod(NEW, ask=lambda _: pytest.fail("asked for the id")) == 1
+    assert "release --prod: refused — the rule book starts on 2027-04-01" in capsys.readouterr().err
+    assert staged["calls"] == [] and staged["book_asked"] == [NEW]
+    assert R.main(["--prod", NEW, "--dry-run"]) == 0
+    assert "book (T2093): WOULD STOP: the rule book starts on 2027-04-01" in capsys.readouterr().out
+    staged["book"] = []
+    assert R.main(["--prod", NEW, "--dry-run"]) == 0
+    assert "book (T2093): ok" in capsys.readouterr().out
 
 
 def test_a_failed_inseason_resolve_stops_before_the_promote(world, capsys):

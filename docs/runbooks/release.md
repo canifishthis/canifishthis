@@ -189,6 +189,7 @@ CONFIRM_PROD=<r-id> .venv/bin/python -m pipeline release --prod <r-id>
   the rest), and (T1062) the final `v<version>` at the newest rc's commit, which holds that commit (missing:
   `release --final <version>`). A version with no rc (tagged before T1062) keeps the old rule: `v<version>` at the
   shipped commit or before it;
+- its rule book has started: the first day on the book's cover is today in B.C. or earlier (T2093; no escape);
 - the release folder is unchanged since then (content fingerprint; the upload stamps are ignored);
 - `CONFIRM_PROD` names the release; it runs in an interactive terminal, and you type the id again;
 - there is no agent environment (`CLAUDECODE`, `AI_AGENT`, `CLAUDE_CODE_ENTRYPOINT`).
