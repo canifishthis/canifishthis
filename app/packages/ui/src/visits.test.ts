@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { leadUpDays } from "@app/core";
 import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
 import { likeVisitView, type LikeVisitView } from "./likeVisit";
-import type { CaveatVM } from "@app/core";
+import type { CaveatVM, Units } from "@app/core";
 import type { SpotRules } from "./spotRules";
 import { nextRating } from "./visits";
 import { nextDaysState } from "./visitPage";
@@ -124,6 +124,12 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     const one = like(new Map<string, "closed" | CaveatVM>([["2026-10-22", note("a")], ["2026-10-24", "closed"]]));
     expect([one.days!.map((d) => [d.best, d.barred]), one.barred, line(one)]).toEqual(
       [[[false, true], [true, undefined], [false, undefined], [false, undefined], [false, undefined]], note("a"), "Fri looks most like your visit: Much the same as your visit."]);
+    // MUTATION: `imperialDeep` left out -> kilometres only, where the Rules page says both
+    const KM = note("without a licensed guide — 1.5 km upstream of the Zymoetz River confluence");
+    const far = (units: Units) => [SPOT, rateVisit(FIRST, "s1", null, NOW)].map((s) =>
+      likeVisitView(s, f, false, NOW, null, units, new Map([["2026-10-22", KM]])).barred);
+    expect(far("imperial")).toEqual(Array(2).fill(note("without a licensed guide — 1.5 km (0.9 mi) upstream of the Zymoetz River confluence")));
+    expect(far("metric")).toEqual([KM, KM]);
     // a day that is not drawn says nothing; nor does a water open to this angler
     expect([like(new Map([["2026-10-19", note("a")]])).barred, like("none").barred, like("unknown").barred]).toEqual([undefined, undefined, undefined]);
   });

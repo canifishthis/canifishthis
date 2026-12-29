@@ -9,7 +9,7 @@
 import { useUnits } from "./units";
 import { useBcToday } from "./today";
 import { useEffect, useMemo, useState } from "react";
-import { bestDate, isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayHeadSaid, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
+import { bestDate, imperialDeep, isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayHeadSaid, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
          likeVisitHead, oneBarred, PREDICT_WORDS, SPOT_DAY_WORDS, WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
          visitDateText, type CaveatVM, type Units } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
@@ -91,10 +91,10 @@ const barredOn = (rules: SpotRules, date: string): CaveatVM | null => {
   return typeof said === "object" ? said : null;
 };
 const barredDay = (d: LikeDayVM): LikeDayVM => ({ ...d, barred: true, label: `${d.label} ${WORDS.ANGLER_SAID}.` });
-/** The one note over the days, of the days drawn. */
-const barredView = (days: readonly { date: string }[], rules: SpotRules): Pick<LikeVisitView, "barred"> => {
+/** The one note over the days, of the days drawn; its distances in the reader's units, as the Rules page's (core `buildRegsPage`). */
+const barredView = (days: readonly { date: string }[], rules: SpotRules, units: Units): Pick<LikeVisitView, "barred"> => {
   const barred = oneBarred(days.flatMap((d) => barredOn(rules, d.date) ?? []));
-  return barred ? { barred } : {};
+  return barred ? { barred: imperialDeep(barred, units) } : {};
 };
 
 const isClosed = (rules: SpotRules, date: string): boolean => typeof rules !== "string" && rules.get(date) === "closed";
@@ -153,7 +153,7 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
   return { mode: "predict", heading: LIKE_WORDS.heading, intro: PREDICT_WORDS.intro, best: PREDICT_WORDS.best,
            hint: unrated ? PREDICT_WORDS.unratedLeftOut(unrated) : null,
            visit: { top: PREDICT_WORDS.top, sub: list, label: `${PREDICT_WORDS.top}: ${list}.` },
-           days, note: null, ...barredView(days, rules), age: likeAgeLine(oldest(f), now, offline) };
+           days, note: null, ...barredView(days, rules, units), age: likeAgeLine(oldest(f), now, offline) };
 }
 
 /**
@@ -193,7 +193,7 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number,
              why: [...(d.note ? [d.note] : []), ...d.factors.map((x) => x.line), ...(d.caveat ? [d.caveat] : [])] };
     return isClosed(rules, d.date) ? closedDay(vm, now) : barredOn(rules, d.date) ? barredDay(vm) : vm;
   });
-  return { ...base, days: vms, note: null, ...barredView(vms, rules) };
+  return { ...base, days: vms, note: null, ...barredView(vms, rules, units) };
 }
 
 /**

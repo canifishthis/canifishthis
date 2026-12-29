@@ -29,7 +29,7 @@ Source: the bug hunt on v1.1.0-rc.2 (2026-12-28), hunt-best-barred, hunt-ended-r
   It is not called "Closed": a visitor with a guide, a disabled adult or an adult with a child may still fish.
 - The Rules page's own warning stands over the days, with and without rated visits: "⚠ Closed to some anglers" and the rule's sentence, which says
   who may not fish, on which weekdays and dates, and on which part of the river. It is the same component and the same text source. It leaves out
-  "(applies today)", and it opens no rule. Only the rules that close the water to this angler are listed, each once.
+  "(applies today)", and it opens no rule. With Imperial units its distances have miles too, as there. Only the rules that close the water to this angler are listed, each once.
 - It is there when at least one of the days shown is such a day. When all are, the line under it ("... looks most like your visit") is not drawn.
 - A screen reader hears "Closed to some anglers" on each such day too.
 - Where only some of the parts near the spot are closed to this angler, the day is not "Best" and nothing is said, as for a part closed to all.
