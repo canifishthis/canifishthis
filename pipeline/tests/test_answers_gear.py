@@ -87,7 +87,11 @@ def _diff(a: dict, case: dict) -> list:
     return errs
 
 
-def test_the_resolver_matches_the_page(page):
+def test_the_resolver_matches_the_page(page, monkeypatch):
+    # RULINGS G14 (T2113) is later than the page: off here, as G1 is. With it on, only the Fraser's lifted ban differs
+    on = [(c["at"][0], e) for c in page["expect"]["gear"] if (e := _diff(_resolve(page, c), c))]
+    assert on and all(x == ("gnis:39325", ["elements", "bait"]) for x in on)
+    monkeypatch.setattr(G, "A_LIFTED_BAIT_BAN_LEAVES_A_BAITS_OWN_BAN", False)
     bad = [(c["at"], e) for c in page["expect"]["gear"] if (e := _diff(_resolve(page, c), c))]
     assert not bad, bad[:5]
     cases = page["expect"]["gear"]

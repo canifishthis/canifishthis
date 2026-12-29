@@ -54,7 +54,9 @@ def test_burbot_are_released_on_the_east_branch_and_its_tributaries():
     assert branch.extents == [{"op": "whole", "item_id": EAST_BRANCH}]
     assert [x["item_id"] for x in river.extents] == ["gnis:14097"]
     # the branch leaves the main river, which FWA codes the same: the walk never climbs into it (r4 holds that stretch)
-    assert branch.tributary_excludes == CR.rule("r4:kootenay_lake_s_tributaries@4-19+4-7", "kootenay_lake_tributaries.r1").tributary_excludes
+    # ...and the lake's tributaries row leaves out both ("Does not include the Kootenay River upstream from Kootenay Lake", T2113)
+    lakes = CR.rule("r4:kootenay_lake_s_tributaries@4-19+4-7", "kootenay_lake_tributaries.r1").tributary_excludes
+    assert lakes == [*branch.tributary_excludes, {"op": "whole", "item_id": EAST_BRANCH}]
     assert climbs_head_lakes({"extents": branch.extents, "includes_tributaries": True})
     # no other rule of the row is drawn there: the spring closure and the winter release stay on it
     others = [r.rule_id for r in CR.corpus()[KOOTENAY][1].rules if any(x.get("item_id") == EAST_BRANCH for x in r.extents)]

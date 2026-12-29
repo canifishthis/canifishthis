@@ -348,6 +348,18 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     b. The answers diff: "Dead fin fish may be used while set lining" is gone from 25 lakes (14 in Region 6, 11 in Region 7A, such as Ogston,
        Klahowya, Hobson and Wicheeda) and stays on Nilkitkwa, François, Prudhomme and Williston (Zone A).
     c. The pages of Big Lagoon (2 trout and char, no bait, no powered boats) and Chilko Lake (as before, the lagoon a note).
+61. T2113, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: no atlas, no tiles; `reach`, then `deliver`.
+    a. The binding diff against the live reach run. Only these may move: `serpentine_river` gains Fleetwood Creek and two unnamed creeks (blue
+       lines 356161149, 356287600, 356261871) and no ditch; `kootenay_lake_tributaries.r1` loses the East Branch (`gnis:39068`) and what
+       drains into it; `liard_river_watershed.r1` to `r3` gain the border pieces of Petitot River (`gnis:20973`) and Sleigh Creek
+       (`gnis:36937`); `bull_river.r1` loses Galbraith and Van creeks and what is above them and `bull_river.r2` gains the same;
+       `burnt_bridge_creek` loses Sitkatapa Creek and what is above it and the Atnarko/Bella Coola rules on tributaries gain it. No licence
+       moves. Anything else: stop, tell the cloud.
+    b. The answers diff: "Fish" as bait turns to not allowed on six stretches (two of the Fraser, the lowest Nechako, McMillan,
+       Chichouyenily and Mugaha creeks) and nowhere else.
+    c. The list of changed stretches with their section numbers, as for PR 1498, for the owner's maps.
+    d. Robertson Creek's side channel (blue line 354088911, `gnis:25870`): the node ids along the line and the two lakes at its ends, their
+       flow edges with kinds, and what `may_enter` answers for each step up from the Stamp in `stamp_river.r2`'s walk.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

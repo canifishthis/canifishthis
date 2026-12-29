@@ -360,8 +360,9 @@ CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT = True
 #:     Schedule A), so a creek with no row keeps the river's class at a class boundary;
 #:   * a cut at SIGNS near a confluence (the Lardeau's, 53 m below Mobbs Creek): the rule ends at the signs, not at the
 #:     creek;
-#:   * a row whose own pointer hands the rest of its water to another row AT that creek ("Downstream of Sitkatapa Creek:
-#:     see Atnarko/Bella Coola Rivers"): the two rows share the whole water, so the creek is in one of them.
+#: (T2113, owner 2026-12-29, hunt3-end-creeks: "Change both") A row whose pointer hands the rest of its water to another row
+#: AT that creek (Burnt Bridge Creek at Sitkatapa Creek) no longer keeps the creek: it is the end of that rule too, and it
+#: goes to the row whose carve-out starts there (`reach.build.A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`).
 #: The rule's own words decide first, as before ("including Kirkup Creek" closes it). False = the mutation pin.
 A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT = True
 
@@ -902,6 +903,15 @@ BIGGER_RIVER = "bigger_river"          # the order guard, where the code cannot 
 #: NOT a refusal: a lake mid-reach (`_lake_mid_reach`) is entered as the river passing through it —
 #: walked, never collected.
 PASSING_THROUGH = "river_passing_through"
+#: NOT a refusal either: a canal of the curated list (`canal_passes`), walked and never collected. Only the flow walk
+#: takes it (`tributaries_of_reach`); a subtree and the picker still stop at every canal.
+THROUGH_A_CANAL = "through_a_listed_canal"
+
+#: POLICY (T2113, RULINGS T29; owner 2026-12-29, findings page hunt3-side-creeks: "Yes, fix it"): A LISTED CANAL IS WALKED
+#: THROUGH. Fleetwood Creek reaches the Serpentine only through a ditch (FWA 2300), and the walk stops at every ditch, so
+#: the creek missed the Serpentine's closures. The canals of `data/curated/waters/canal_passes.json`
+#: (`reach.canal_passes.load`) are passed and stay out themselves; no other canal moves. False = the mutation pin.
+A_LISTED_CANAL_IS_WALKED_THROUGH = True
 
 #: Every refusal, in the order `may_enter` asks.
 REFUSALS = (CARVED_OUT, CODE_DIVIDE, RIVER_CONTINUING, OWN_WATER, NOT_IN_GRAPH, BARRIER,
@@ -991,7 +1001,8 @@ def reach_context(graph: StreamGraph, reach, *, blocked=frozenset(), own=frozens
 def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> str | None:
     """May a walk carrying `ctx` step from `dst` up into `src` (which flows into it, by `edge`)?
     None: yes, and `src` is collected. Otherwise the reason, one of `REFUSALS` — or
-    `PASSING_THROUGH`: entered as the river passing through a lake mid-reach, never collected.
+    `PASSING_THROUGH`: entered as the river passing through a lake mid-reach, never collected — or
+    `THROUGH_A_CANAL`: a canal of the curated list, never collected.
 
     THE ONE PLACE the walk's entry rules live, asked in this order:
       `CARVED_OUT`        `src` is blocked;
@@ -1020,9 +1031,17 @@ def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> 
     n = g.nodes.get(src)
     if n is None:
         return NOT_IN_GRAPH
+    why = _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN, old=ctx.old)
     if ctx.guarded and n.is_barrier:
+        if why is None and A_LISTED_CANAL_IS_WALKED_THROUGH and n.blk in _listed_canals():
+            return THROUGH_A_CANAL
         return BARRIER                          # the canal, and everything above it
-    return _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN, old=ctx.old)
+    return why
+
+
+def _listed_canals() -> frozenset[str]:
+    from pipeline.atlas.reach.canal_passes import load
+    return load()                               # cached by the file's path and mtime
 
 
 def _continuing(ctx: Reach, src: str, dst: str, edge) -> str | None:
@@ -1298,6 +1317,8 @@ def tributaries_of_reach(
                 if src not in seen:
                     ctx.online[src] = ctx.online.get(node, node)
                 push(src, st, False)          # walked as the river, never collected
+            elif why == THROUGH_A_CANAL:
+                push(src, st, False)          # the ditch is not its river: only what joins above it is
             elif why is None:
                 push(src, st, True)
             elif src not in seen:

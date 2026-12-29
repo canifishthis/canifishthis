@@ -303,6 +303,9 @@ class Waters(_Tree):
     #: AUTHORED (T1240, RULINGS T22; T1279 grows it): THE RIVERS WHOSE OUT-OF-PROVINCE FEEDERS ARE THEIR TRIBUTARIES —
     #: by FWA code; `pipeline.atlas.reach.border_rivers.load`, read by the tributary walk (`tributaries.border_mouths`).
     border_tributary_calls: Annotated[FilePath, At("waters/border_tributary_calls.json")]
+    #: AUTHORED (T2113, RULINGS T29): THE CANALS A TRIBUTARY WALK MAY CLIMB THROUGH, by FWA blue line;
+    #: `pipeline.atlas.reach.canal_passes.load`, read by the tributary walk (`tributaries.may_enter`).
+    canal_passes: Annotated[FilePath, At("waters/canal_passes.json")]
     #: AUTHORED: blanket area closures — cut every stream crossing the polygon.
     area_closures: Annotated[FilePath, At("waters/area_closures.json")]
     #: AUTHORED: hand-drawn admin polygons — closure zones a regulation states as an AREA rather than a

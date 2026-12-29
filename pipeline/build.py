@@ -490,6 +490,8 @@ REACH_FILES = {
     # (T1240) the rivers whose out-of-province feeders are their tributaries (RULINGS T22): a river added or removed
     # changes what the walk collects, so editing the list must rerun the reach step
     "border_tributaries": "waters.border_tributary_calls",
+    # (T2113) the canals the walk may climb through (RULINGS T29): the same reason
+    "canal_passes": "waters.canal_passes",
     # (T1259) the reach gate (`reach.build.line_owner_gate`) refuses on the owner's line assignments: an entry added
     # or changed must rerun the step, or a build would pass on the old list
     "line_owners": "waters.line_owners"}

@@ -555,6 +555,24 @@ def repeats_main_count(c: dict, main: Optional[dict], held: Sequence[dict] = ())
         bool(c.get("unlimited")) == bool(b.get("unlimited"))
 
 
+#: (T2113, RULINGS G14; owner 2026-12-29, findings page hunt3-fish-bait: "Yes, fix it") A LIFTED BAIT BAN IS THE BAIT BAN'S ONLY.
+#: "EXEMPT from bait ban" (`allow: [any_bait]`; the Fraser above the Cottonwood, the lower Nechako, three creeks of Region
+#: 7A) lifts the region's ban on all bait. It says nothing of a ban that names one bait itself: the province's "The use of fin
+#: fish … is prohibited throughout the province". False = the mutation pin (the nearer allow wins: "Fish: OK").
+A_LIFTED_BAIT_BAN_LEAVES_A_BAITS_OWN_BAN = True
+
+
+def _own_ban_first(hits: List[tuple], el: str) -> List[tuple]:
+    """`hits` (nearest first) with the nearest ban that names `el` itself put first, when what won is an `allow` that names
+    only the whole of its kind ("any_bait")."""
+    whole = PARENT.get(el)
+    if not (A_LIFTED_BAIT_BAN_LEAVES_A_BAITS_OWN_BAN and whole == "any_bait" and hits and hits[0][1] == "allow"
+            and hits[0][0]["c"].get("allow") == [whole]):
+        return hits
+    own = next((h for h in hits if h[1] == "ban" and el in (h[0]["c"].get("ban") or [])), None)
+    return hits if own is None else [own, *(h for h in hits if h is not own)]
+
+
 def _elements(main: Sequence[dict]) -> Dict[str, dict]:
     """What the clauses in force say of each member of each set slot: the winning clause `e`, its word `s`, the beaten `over`."""
     elems: Dict[str, dict] = {}
@@ -563,6 +581,7 @@ def _elements(main: Sequence[dict]) -> Dict[str, dict]:
             hits = [(e, says_about(e["c"], el)) for e in main if e["c"].get("slot") == slot]
             hits = [(e, s) for e, s in hits if s]
             hits.sort(key=lambda h: (_order(h[0]), 0 if h[1] == "ban" else 1))
+            hits = _own_ban_first(hits, el)
             if hits:
                 elems[f"{slot}:{el}"] = {"e": hits[0][0], "s": hits[0][1], "over": hits[1:]}
     return elems
