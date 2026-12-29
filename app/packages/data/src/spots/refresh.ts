@@ -264,6 +264,8 @@ const weekDue = (v: VisitSpot, now: number): boolean => leadUpOf(v)?.gauge?.some
 /** (T2116) Is anything of the visit worth asking the archive for again? Every two weeks for two years, with no line and no button on the page. */
 const archiveAskable = (v: VisitSpot, now: number = clockNow()): boolean => dayPanelDue(v, now) || weekDue(v, now);
 
+const anyValue = (d: DailyGauge): boolean => d.discharge !== null || d.level !== null;
+
 /** The week before, with only its missing halves and days fetched; null when nothing new was learned. */
 async function fillLeadUp(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                           feed?: FeedIndex): Promise<LeadUp | null> {
@@ -278,7 +280,7 @@ async function fillLeadUp(spot: VisitSpot, weather: WeatherSource, source?: Wate
   const g = !station || !source || (hg && !hg.some(waits)) ? hg
     : fillDays(hg, await weekGauge(source, station, days, feed, now), waits);
   // (T2116) the archive asked again and still without the day is no filling in
-  const gained = g !== hg && (!hg || !g || g.some((d, i) => (d.discharge ?? d.level) !== null && (hg[i]!.discharge ?? hg[i]!.level) === null) || !hg.some((d) => d.unpublished));
+  const gained = g !== hg && (!hg || !g || g.some((d, i) => anyValue(d) && !anyValue(hg[i]!)) || !hg.some((d) => d.unpublished));
   if (had && w === hw && g === hg) return null;
   if (!had && w === null && g === null) return null;
   if (had && w === hw && !gained) return { ...had, gauge: g };
