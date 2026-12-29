@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { leadUpDays } from "@app/core";
 import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
-import { likeVisitView } from "./likeVisit";
+import { likeVisitView, type LikeVisitView } from "./likeVisit";
+import type { CaveatVM, Units } from "@app/core";
 import type { SpotRules } from "./spotRules";
 import { nextRating } from "./visits";
 import { nextDaysState } from "./visitPage";
@@ -103,6 +104,34 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     const row = nextDaysState(v, "Chilliwack River");
     const tiles = row?.state === "ready" ? row.vm.tiles.map((t) => [t.state, t.said, t.percentile, t.on]) : [];
     expect(tiles.slice(0, 2)).toEqual([["missing", "Closed", null, false], ["sure", undefined, 1, true]]);
+  });
+
+  it("(T2088) a day closed to this angler is never the best; the Rules page's note stands over the days, and the day's label says it, never \"Closed\"", () => {
+    const f: LikeFetched = { ...FETCHED, flow: { ...FETCHED.flow, "2026-10-23": 0.8 } };
+    const note = (s: string): CaveatVM => ({ kind: "angler", hot: true, title: "⚠ Closed to some anglers", calm: null, later: null,
+      items: [{ what: [{ t: "text", s }], where: null, rule: null, fish: null, book: [] }] });
+    const all: SpotRules = new Map(days.map((d) => [d, note("16 and over")]));
+    const v = likeVisitView(SPOT, f, false, NOW, undefined, "metric", all);
+    expect(v.days!.map((d) => [d.read, d.best, d.closed, d.barred, d.spotDay!.note])).toEqual(
+      ["Good", "OK", "Good", "Good", "Good"].map((read) => [read, false, undefined, true, null]));
+    expect(v.days![0]!.label).toBe("Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits. Closed to some anglers.");
+    expect(v.barred).toEqual(note("16 and over"));
+    // no rated visit (Idlewild's "Very similar"): the same note, and no other line over the days when it is so on each
+    const like = (rules: SpotRules) => likeVisitView(rateVisit(FIRST, "s1", null, NOW), FETCHED, false, NOW, null, "metric", rules);
+    const line = (x: LikeVisitView) => { const n = nextDaysState(x, "Idlewild Lake"); return n?.state === "ready" ? n.vm.sentence : null; };
+    expect([like(all).days!.map((d) => [d.read, d.best, d.basis]), like(all).barred, line(like(all))])
+      .toEqual([Array(5).fill(["Very similar", false, null]), note("16 and over"), ""]);
+    const one = like(new Map<string, "closed" | CaveatVM>([["2026-10-22", note("a")], ["2026-10-24", "closed"]]));
+    expect([one.days!.map((d) => [d.best, d.barred]), one.barred, line(one)]).toEqual(
+      [[[false, true], [true, undefined], [false, undefined], [false, undefined], [false, undefined]], note("a"), "Fri looks most like your visit: Much the same as your visit."]);
+    // MUTATION: `imperialDeep` left out -> kilometres only, where the Rules page says both
+    const KM = note("without a licensed guide — 1.5 km upstream of the Zymoetz River confluence");
+    const far = (units: Units) => [SPOT, rateVisit(FIRST, "s1", null, NOW)].map((s) =>
+      likeVisitView(s, f, false, NOW, null, units, new Map([["2026-10-22", KM]])).barred);
+    expect(far("imperial")).toEqual(Array(2).fill(note("without a licensed guide — 1.5 km (0.9 mi) upstream of the Zymoetz River confluence")));
+    expect(far("metric")).toEqual([KM, KM]);
+    // a day that is not drawn says nothing; nor does a water open to this angler
+    expect([like(new Map([["2026-10-19", note("a")]])).barred, like("none").barred, like("unknown").barred]).toEqual([undefined, undefined, undefined]);
   });
 
   it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone, with its cap; a day with one says nothing", () => {

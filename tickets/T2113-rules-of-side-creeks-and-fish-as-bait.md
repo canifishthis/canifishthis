@@ -26,7 +26,7 @@ Source: the rules hunt on 1.1.0 rc 2; findings page `hunt3-fish-bait` ("Yes, fix
 ## Not built
 Robertson Creek's side channel (177 m, line 354088911) stays open January to April while the creek is closed. Naming the creek in the
 Stamp River's rule would stop the walk at the lake on top of it and open the creeks above that lake. Why the walk misses the channel can
-only be traced on the atlas: line 61d of `T1600-files/cloud-mac-checks.md`.
+only be traced on the atlas: line 69d of `T1600-files/cloud-mac-checks.md`.
 
 ## Checks
-The tests use small made-up graphs. How many stretches move is only known after the Mac's reach run (line 61).
+The tests use small made-up graphs. How many stretches move is only known after the Mac's reach run (line 69).

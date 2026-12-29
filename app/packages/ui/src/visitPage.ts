@@ -150,6 +150,7 @@ export function nextDaysState(view: LikeVisitView | null, water: string, picked:
   const best = view.days.find((d) => d.best);
   const vm: ForecastRowVM = { quantity: "discharge", offline: false, tiles, key: [], note: null, paleKey: null, moves: false,
     moveLine: false, change: null,
-    sentence: best ? SPOT_PAGE_WORDS.bestLine(chip(best), view.mode === "predict", best.lead) : view.intro };
+    sentence: best ? SPOT_PAGE_WORDS.bestLine(chip(best), view.mode === "predict", best.lead)
+      : view.days.every((d) => d.barred) ? "" : view.intro };   // (T2088) the Rules page's warning stands over the days: no line under it
   return { state: "ready", basin: { id: "spot", name: water }, vm };
 }
