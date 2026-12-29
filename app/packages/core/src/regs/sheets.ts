@@ -34,16 +34,18 @@ import { tableCovers } from "./others";
 
 const para = (s: string, tone?: "small" | "note" | "mono"): SheetBlock => (tone ? { k: "para", text: [text(s)], tone } : { k: "para", text: [text(s)] });
 
+const shutsAllYear = (r: RuleView): boolean => r.f.take === 0 && r.f.may_target === false && !r.f.when;
 /**
  * (T1105) Whether an inherited closure gives way here to this water's own row, for every fish it speaks about: the pipeline's
- * verdict (ladder step 3c, reason `own_row`), read off the day's frame. A closure carries that reason for nothing else, and
- * on every day of the year alike. False without a frame, and where it still holds for one fish.
+ * verdict (ladder step 3c, reason `own_row`), read off the day's frame. A closure carries that reason for nothing else
+ * (`test_t1053_all_year_closure_yields.py` pins it), and on every day of the year alike. False without a frame, where it still
+ * holds for one fish, and where the own row closes all year too (Still Creek): "does not apply here" could read as open there.
  */
 function replacedByOwnRow(inp: RegsInputs, r: RuleView): boolean {
-  if (r.via !== "trib" || r.f.take !== 0 || r.f.may_target !== false || !inp.frames) return false;
+  if (r.via !== "trib" || !shutsAllYear(r) || !inp.frames) return false;
   const L = ladderAt(inp.frames.ladder, inp.statics.ladderReasons as readonly string[], inp.statics.ladderReasonState as readonly string[]);
   const said = [...(L?.values() ?? [])].flatMap((o) => [o.none, o.hatchery, o.wild]).flatMap((m) => m.get(r.rix) ?? []);
-  return said.length > 0 && said.every((v) => v.state === "displaced" && v.reason === "own_row");
+  return said.length > 0 && said.every((v) => v.reason === "own_row" && v.by !== undefined && !shutsAllYear(inp.rules.get(v.by)));
 }
 
 /** (T1105: first, where it holds, that this water's own rule replaces it.) sheetHtml rule branch over openRule: applies paragraphs, the exact words, the plain sentence, notes, the technical fold,

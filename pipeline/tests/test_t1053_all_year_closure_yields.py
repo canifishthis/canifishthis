@@ -50,6 +50,21 @@ def test_frosst_creek_answers_by_its_own_row_not_the_inherited_all_year_closure(
     assert "frosst.r1" in _speaks(path, (1, 10))         # closed by its OWN dated closure
 
 
+def test_a_closure_loses_to_the_own_row_for_no_other_reason_than_the_yield(tmp_path, monkeypatch):
+    """T1105: the app says "This rule does not apply here" from a closure's reason `own_row` alone (`sheets.ts`
+    `replacedByOwnRow`), so nothing but step 3c may give a closure that reason."""
+    path = _tiny(tmp_path, [SWELTZER, FROSST, ZONE], via={"sweltzer.r1": "trib"})
+
+    def why(day):
+        return {x["rule"]: (x.get("reason"), x.get("by")) for x in
+                R.effective_rules(1, day, "RB", path, trace=True) if x["state"] == "displaced"}.get("sweltzer.r1")
+    for day in ((7, 1), (1, 10)):                        # its own closure out of force, and in force
+        reason, by = why(day)
+        assert reason == "own_row" and by == "r2:frosst::frosst.r1"
+    monkeypatch.setattr(ladder, "ALL_YEAR_INHERITED_CLOSURE_YIELDS", None)
+    assert why((7, 1)) is None and why((1, 10)) is None
+
+
 def test_a_dated_inherited_closure_still_closes_a_stream_with_its_own_row(tmp_path):
     kettle = {"entry": "r8:kettle_tribs", "rule": "kettle.r1", "species": ALL, "take": 0, "may_target": 0,
               "when": {"dates": [{"from_month": 7, "from_day": 25, "to_month": 9, "to_day": 15}]}}

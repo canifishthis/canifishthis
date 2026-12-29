@@ -74,7 +74,9 @@ sheet says "This water's own row … Sweltzer River" while it is opened on Fross
   else, and the yield is the same every day. So `sheets.ts` `replacedByOwnRow` reads it, and no data build or release size is spent.
 - Said only for an inherited closure lost to this water's own row for every fish the frame names. Seen on staging's data: Frosst Creek says it
   first, under the title; Sweltzer River's own page does not.
-- Not said for a nearer river's row (Comox Creek): his words name the water's OWN rule, and the answer there is the same.
+- Not said where the water's own rule is "No Fishing" all year too (11 waters on staging: Still Creek, Cruickshank River and more): "does not
+  apply here" could read as open there. Nor for a nearer river's row (Comox Creek): his words name the water's OWN rule. So today it is said on
+  Frosst Creek only, the one water he was shown.
 
 ## His to say
 - The same sheet still says "This water's own row … Sweltzer River" while it is opened on Frosst Creek. It is the rule's stored line; changing it

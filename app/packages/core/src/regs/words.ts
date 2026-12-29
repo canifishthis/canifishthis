@@ -10,7 +10,7 @@ import { MONTHS, WEEKDAYS } from "../calendar.generated";
 import { ATTACHMENTS_PER_LINE, ATTACHMENTS_PER_LINE_BY_MEMBERS } from "../gearWords.generated";
 import type { Cited, PlaceNames } from "../answers.generated";
 import type { Line } from "./line";
-import { DECIDE } from "./decidedWords";
+import { DECIDE, poss } from "./decidedWords";
 import { RULE_BOOK, SOURCE_AUTHORITIES, SOURCE_LINE } from "../sourceNames";
 
 export const WORDS = Object.freeze({
@@ -269,7 +269,7 @@ export const WORDS = Object.freeze({
   LEVEL_TAG_WATER: "This water’s rule",
   // ── T36 sheets (sheets.ts: prototype sheetHtml / glossBody / head; page v36 openRule, adiposeHtml, openSheet titles) ──
   // (T1105, owner 2026-12-03, "Top line, plain")
-  SHEET_REPLACED: (water: string) => `This rule does not apply here. ${water}’s own rule replaces it.`,
+  SHEET_REPLACED: (water: string) => `This rule does not apply here. ${poss(water)} own rule replaces it.`,
   SHEET_RULE: "Rule", SHEET_EXACT: "The exact words", SHEET_TECH: "Technical detail", SHEET_NOTE: "⚑ ",
   SHEET_BOOK_WORDS: "In the book’s words", SHEET_RULE_BOOK_WORDS: `In the ${RULE_BOOK}’s words`, SHEET_FOR_EXAMPLE: "For example:",
   /** (T1971, isbug-r76-hand-2 yes) the example from this water's trout and char total: the pipeline's own sentences
