@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, barredOf, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, mayNotBeForAll, momentTxt, oneBarred, openNotForAll, partClosedOf,
+  anglerOf, answerTxt, barredOf, caveatsOf, closedAtDayHours, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, mayNotBeForAll, momentTxt, oneBarred, openNotForAll, partClosedOf,
   placeRulesOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
@@ -307,6 +307,36 @@ describe("timedOf: the day reads differently by moment", () => {
   });
   it("no moments, or one segment that day → null", () => {
     expect(timedOf(inputs({ moments: null }), settled({ s: 0 }), at([L([]), L([])]), NONE)).toBeNull();
+  });
+});
+
+describe("(T2098) closedAtDayHours: no fishing at some hours of the day, not only at night", () => {
+  const SHUT = { status: "closed", closing: [], strip: 1 } as unknown as DisplayFrame;
+  const sun = (solar: string, offset_min = 0) => ({ solar, offset_min }), clock = (at: string) => ({ at });
+  /** Saturday, October 10, 2026: the day outside the window, and inside it */
+  const day = (start: object, end: object, o: { shut?: "in" | "out"; days?: string[]; frames?: unknown[]; moments?: unknown } = {}) => closedAtDayHours({
+    day: { month: 10, day: 10 }, weekday: "Saturday", calendarYear: 2026,
+    year: { segStarts: [1, 1], moments: o.moments === undefined ? [false, true].map((inside) => ({ weekdays: o.days ?? ALL7, hours: { start, end, in: inside } })) : o.moments,
+            displayBySeg: o.frames ?? (o.shut === "out" ? [SHUT, OPEN] : [OPEN, SHUT]) } } as unknown as RegsInputs);
+  it("noon to midnight, or any window by the clock, closes hours of the day", () => {
+    expect([day(clock("12:00"), clock("00:00")), day(clock("22:00"), clock("06:00")), day(clock("12:00"), sun("sunrise"))]).toEqual([true, true, true]);
+  });
+  it("sunset to sunrise, or up to an hour from them, is the night alone; from sunrise, or hours before sunset, is not", () => {
+    expect([day(sun("sunset"), sun("sunrise")), day(sun("sunset", 60), sun("sunrise", -60)), day(sun("sunset", -30), sun("sunrise", 30))]).toEqual([false, false, false]);
+    expect([day(sun("sunrise"), sun("sunset")), day(sun("sunset", -180), sun("sunrise")), day(sun("sunset"), sun("sunrise", 180))]).toEqual([true, true, true]);
+  });
+  it("a closure outside a window is read as the hours from its end to its start", () => {
+    expect([day(sun("sunrise"), sun("sunset"), { shut: "out" }), day(clock("06:00"), clock("12:00"), { shut: "out" })]).toEqual([false, true]);
+  });
+  it("hours that close nothing, or on other weekdays, and a closure of whole days, are none", () => {
+    expect(day(clock("12:00"), clock("00:00"), { frames: [OPEN, OPEN] })).toBe(false);
+    expect(day(clock("12:00"), clock("00:00"), { days: WEEKDAY })).toBe(false);
+    expect(day(clock("12:00"), clock("00:00"), { moments: [{ weekdays: WEEKDAY, hours: null }, { weekdays: WEEKEND, hours: null }] })).toBe(false);
+    expect(closedAtDayHours({ day: { month: 10, day: 10 }, weekday: "Saturday", calendarYear: 2026, year: { segStarts: [1, 200], moments: null, displayBySeg: [OPEN, OPEN] } } as unknown as RegsInputs)).toBe(false);
+  });
+  it("in doubt it says yes: no rules, no moments, no frame", () => {
+    expect([closedAtDayHours({ year: null } as unknown as RegsInputs), day(clock("12:00"), clock("00:00"), { moments: null }),
+            day(sun("sunset"), sun("sunrise"), { frames: [OPEN, null] })]).toEqual([true, true, true]);
   });
 });
 

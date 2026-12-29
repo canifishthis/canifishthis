@@ -16,7 +16,7 @@
  * momentTxt, answerTxt, daysTxt, hoursTxt, renderCard (order, open day only); prototype citeBooks (a Rule
  * book link after each rule button).
  */
-import type { Moment } from "../answers.generated";
+import type { ClockTime, Moment } from "../answers.generated";
 import { readingDay, WEEKDAYS } from "../calendar.generated";
 import { inPartVessels } from "./boats";
 import { mainRes, rowsAt, type HydRes } from "./card";
@@ -394,6 +394,28 @@ export function daylightOfMoment(m: Moment | null | undefined): { after: number;
   const { start: s, end: e } = h;
   if (s.at || e.at || s.solar !== "sunset" || e.solar !== "sunrise" || !(s.offset_min > 0) || !(e.offset_min < 0)) return null;
   return { after: s.offset_min, before: -e.offset_min };
+}
+
+/** (T2098) The minutes from the sun's own time within which a window's end still counts as at sunset or at sunrise. */
+const NEAR_SUN_MIN = 60;
+const bySun = (t: ClockTime, sun: "sunset" | "sunrise"): boolean => !t.at && t.solar === sun && Math.abs(t.offset_min) <= NEAR_SUN_MIN;
+
+/**
+ * (T2098) CLOSED FOR SOME HOURS OF THE DAY SHOWN: the water is closed to game fish at certain hours that day ("No fishing for any game fish",
+ * noon to midnight: the Slocan, the Granby), so "Open" alone would mislead. A closure from sunset to sunrise, or near them, is not one. Read
+ * from the stored moments of the day (their frame's status, weekdays and hours window), never the words. In doubt true: no rules, a moment or
+ * a frame that is missing, a night told by the clock.
+ */
+export function closedAtDayHours(inp: RegsInputs): boolean {
+  if (!inp.year) return true;
+  const ss = daySegments(inp.year.segStarts, tapDay(inp.day, inp.calendarYear).day);
+  return ss.length > 1 && ss.some((j) => {
+    const m = inp.year!.moments?.[j], f = inp.year!.displayBySeg[j];
+    if (!m || !f) return true;
+    if (f.status !== "closed" || !m.hours || !m.weekdays.includes(inp.weekday)) return false;
+    const { start, end } = m.hours, [from, to] = m.hours.in ? [start, end] : [end, start];   // closed outside the window: from its end to its start
+    return !(bySun(from, "sunset") && bySun(to, "sunrise"));
+  });
 }
 
 /** (T898) A rule whose stored species are every game fish, none excepted (`species` expanded from `ALL_GAME_FISH`); false

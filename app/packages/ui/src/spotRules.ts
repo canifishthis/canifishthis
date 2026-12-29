@@ -18,13 +18,13 @@
  * It counts game fish and salmon together, and is said only when every part near the spot has the same answer:
  *   "closed"  DFO closes the part to all fishing, or the book closes it and every salmon there is closed too;
  *   "open"    the page says open to this angler, with nothing on it that says otherwise of the place: no closure on a part no map draws,
- *             no closure of one side of the river, no land nobody may enter, no in-season notice, and DFO's closures read in time. One kind
- *             may still be closed.
+ *             no closure of one side of the river, none at some hours of the day (noon to midnight: `closedAtDayHours`), no land nobody
+ *             may enter, no in-season notice, and DFO's closures read in time. One kind may still be closed.
  *   null      anything else: open for one kind and not known for the other, tidal, out of date, a read that failed.
  * A split lake's areas are waters of their own here, and the pin can stand by the edge of two: the other areas in reach are asked too.
  */
-import { barredOf, buildRegsPage, closedGate, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart, oneBarred,
-         partsBySpot, regsLapsedOn, reportFailure, salmonCard, settle, SPOT_REACH_KM, type CaveatVM, type InSeasonChange, type Who } from "@app/core";
+import { barredOf, buildRegsPage, closedAtDayHours, closedGate, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart,
+         oneBarred, partsBySpot, regsLapsedOn, reportFailure, salmonCard, settle, SPOT_REACH_KM, type CaveatVM, type InSeasonChange, type Who } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import { loadRegsInputs, type RegsStore } from "@app/data/regs";
 import type { LineReads } from "@app/data/regs/place";
@@ -147,7 +147,7 @@ export async function spotTodayAt(loader: TodayLoader, store: RegsStore, spot: S
       const salmon = salmonCard(dfo.f, { sids: dfo.sids, item }, on, on);
       return salmon.year.bars.every((b) => b.today === "closed") && !salmon.caveat && !salmon.side && !salmon.issues.length ? "closed" : null;
     }
-    if (page.status !== "open" || barredOf(settled, who) || settled.side.some(closedGate) || page.keep.caveats.some((c) => c.kind === "partclosed" && c.hot)) return null;
+    if (page.status !== "open" || barredOf(settled, who) || settled.side.some(closedGate) || closedAtDayHours(inputs) || page.keep.caveats.some((c) => c.kind === "partclosed" && c.hot)) return null;
     return (await loader.accessTags())?.part(ord, [partIx]).tags.some((t) => t.tier === "no_access") ? null : "open";
   }));
   return said.length > 0 && said.every((x) => x === said[0]) ? said[0]! : null;
