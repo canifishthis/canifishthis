@@ -151,7 +151,7 @@ describe("<LicenceTab>", () => {
     const needs = domLines(screen.getByTestId("licence-needs"));
     expect(needs.indexOf("Also, only if…")).toBeLessThan(needs.findIndex((l) => l.startsWith("Steelhead Conservation Surcharge Stamp")));
     expect(needs[1]).toBe("Basic angling licence Needed to fish at all $41.15 a year · $11.43 a day · $22.86 for 8 days");
-    expect(within(screen.getByTestId("licence-tab")).queryAllByRole("link")).toEqual([]);
+    expect(within(screen.getByTestId("licence-tab")).getAllByRole("link").map((e) => e.textContent)).toEqual(["Get a licence or see today’s prices ↗"]);   // (T2144) the one link: where to buy it
   });
 
   it("(owner 2026-11-04: licence sources sheet removed) no angler of any licence fixture draws a sources line or a \"Source\" button", () => {
