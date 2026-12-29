@@ -5,15 +5,14 @@
  * are core's (`runsKey`, `depthLegend`, `depthKeyWords`, `DEPTH_PAST_SHORE`); the colours the map's own
  * (`runStateColour`, the palette's depth tokens).
  */
-import { DEPTH_PAST_SHORE, LAKE_RINGS, MAP_KEY, FISH_SIZES, STOCK_RECENCY, STOCKING_WORDS, depthKeyWords, depthLegend, runsKey } from "@app/core";
+import { DEPTH_PAST_SHORE, MAP_KEY, FISH_SIZES, STOCK_RECENCY, STOCKING_WORDS, depthKeyWords, depthLegend, runsKey } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { View } from "react-native";
-import Svg, { Polyline } from "react-native-svg";
 import { StockBadge, StockGroupBadge } from "../info/StockedFish";
 import { DottedSwatch } from "../Chrome";
 import { legendColour } from "../LayersSheet";
 import { LegendRow, Swatch, SWATCH_CELL } from "../Legend";
-import { Icon } from "../icons";
+import { Icon, LakeRings } from "../icons";
 import { Text } from "../Text";
 import { LEGEND_TEXT, typeAt } from "../type";
 import { inkOn, SPACE, unchartedColour, type Palette } from "../theme";
@@ -82,14 +81,12 @@ export function StockedKeyGroups({ palette, far, all }: { palette: Palette; far:
   );
 }
 
-/** the lines of the lake in the mark, in its 24 px drawing */
-const LAKE_LINE = 2.2;
 /** (T2125) a lake's mark on the Depth map (`@app/map` `chart-marks.ts`): blue with the lake's lines, or white with the chart */
 function ChartMark({ palette, lines }: { palette: Palette; lines: boolean }) {
   const fill = lines ? palette.survey[0] : palette.card, on = lines ? inkOn(fill, palette) : palette.ink;
   return (
     <View style={{ width: 24, height: 24, borderWidth: 1.5, borderColor: palette.ink, backgroundColor: fill, alignItems: "center", justifyContent: "center" }}>
-      {lines ? <Svg width={16} height={16} viewBox="0 0 24 24">{LAKE_RINGS.map((l, i) => <Polyline key={i} points={l.map((p) => p.join(",")).join(" ")} stroke={on} strokeWidth={LAKE_LINE} fill="none" />)}</Svg>
+      {lines ? <LakeRings colour={on} size={16} />
              : <Icon name="chart" colour={on} size={16} />}
     </View>
   );
