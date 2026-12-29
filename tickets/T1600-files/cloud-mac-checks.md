@@ -339,8 +339,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     `.venv/bin/pip install -r requirements.txt -c constraints.txt` (one new package, `deflate`; a cached cloud environment needs it too), then
     `.venv/bin/python -m pytest pipeline/tests/test_release_gz.py`. The next data build then says `core` about 6 % smaller for the same content.
 53. Three rule fixes for 1.1.0, rc 3 (T1675, RULINGS E98 and E99). BEFORE MERGE, on the Mac: no atlas, no tiles; `reach`, then `deliver`.
-    a. The binding diff against the live reach run. Only these may move: `r5:chilko_lake` r1 to r6 on Big Lagoon (`wbk:329079713`), its r6
-       off Chilko Lake and r7 on it; `kootenay_river_lower.r4` on the East Branch (`gnis:39068`) and what drains into it: Boulder, Duck, Cory,
+    a. The binding diff against the live reach run. Only these may move: `r5:chilko_lake` r1 to r5 and its new r7 on Big Lagoon
+       (`wbk:329079713`), nothing on Chilko Lake itself; the new `kootenay_river_lower.r9` on the East Branch (`gnis:39068`) and what drains into it: Boulder, Duck, Cory,
        Drywash, Glasier, Grady, Huggard, Jock, Littlejohn, Tito, Wilds and Wittlea creeks and their unnamed side creeks. Kootenay water
        above the Idaho border, or the Moyie, in that list: stop, tell the cloud. A named creek missing: tell the cloud too.
     b. The answers diff: "Dead fin fish may be used while set lining" is gone from 25 lakes (14 in Region 6, 11 in Region 7A, such as Ogston,
