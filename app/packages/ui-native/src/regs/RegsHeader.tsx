@@ -229,11 +229,6 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
 }
 
 /**
- * The place row: one line, two when the label wraps (T878: the header draws it only when there is a label; the Conditions
- * view too). At the reader's text size (T40: the slot and the fit's line height grow with the scale, so a label at 2× is not
- * cut to one line); the measuring twin lays out again at the new size and the fit re-runs on its new height.
- */
-/**
  * (T2101, owner 2026-12-28, ui-read-11 "A: One row") THE PART'S NAME AND THE WAY TO THE OTHER PARTS, one large press under the water's name: it
  * opens the Map with its list of parts open, as the 24 px line above the tabs did. A lake's area whose name is the title already
  * has the words alone.
@@ -251,7 +246,12 @@ function PartRow({ place, words, palette, onParts }: { place: HeaderVM["place"];
   );
 }
 
-/** The part's place row; (T367) also the Conditions view's, under its name, so both views say where alike. */
+/**
+ * The place row: one line, two when the label wraps (T878: the header draws it only when there is a label; the Conditions
+ * view too). At the reader's text size (T40: the slot and the fit's line height grow with the scale, so a label at 2× is not
+ * cut to one line); the measuring twin lays out again at the new size and the fit re-runs on its new height.
+ * (T367) Also the Conditions view's, under its name, so both views say where alike.
+ */
 export function Place({ place, palette, coach: coachKey = "regs:place", ink = false, bare = false }: { place: HeaderVM["place"]; palette: Palette;
                                                                           /** the walkthrough's key (null: none) */
                                                                           coach?: string | null;
@@ -274,8 +274,9 @@ export function Place({ place, palette, coach: coachKey = "regs:place", ink = fa
   const coach = useCoachTarget(coachKey ?? undefined);   // (T293) the walkthrough: which part of the water this is
   return (
     <View ref={coach} collapsable={false} style={bare ? undefined : { paddingLeft: GUTTER, paddingRight: right, paddingBottom: 6, marginTop: -2 }}>
-      <Text testID="regs-place" numberOfLines={lines} accessibilityLabel={place?.aria ?? place?.full} maxFontSizeMultiplier={CAPPED_SCALE}
-            style={[TYPE.metaSemi, { height: lh * lines, color: ink ? palette.ink : palette.sub }]}>{shown}</Text>
+      {/* in the row that is one press the name takes the lines it needs: the row is narrower than the guess of `lines`, which cut its last line */}
+      <Text testID="regs-place" numberOfLines={bare ? undefined : lines} accessibilityLabel={place?.aria ?? place?.full} maxFontSizeMultiplier={CAPPED_SCALE}
+            style={[TYPE.metaSemi, { ...(bare ? {} : { height: lh * lines }), color: ink ? palette.ink : palette.sub }]}>{shown}</Text>
       {place && (
         // the measuring twin: the full label at the same width, invisible (react-native-web has no onTextLayout)
         <Text aria-hidden pointerEvents="none" onLayout={(e) => setMeasured(e.nativeEvent.layout.height)} maxFontSizeMultiplier={CAPPED_SCALE}

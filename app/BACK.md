@@ -5,8 +5,9 @@ Cited from code and tests as "app/BACK.md". Android's back works everywhere a us
 > tab > the app. Every input is the same back: the ‹ links, Android's system back (button and edge gesture),
 the browser's back button and a phone browser's swipe-back, and the iOS edge swipe.
 
-**The water header's ‹ is one tap** (T2101, owner 2026-12-28): it says "Back" and leaves the water also while the list of parts (or a mark, a
-fork, a menu) is open on its map, as the × does. The phone's own back, the browser's and the edge swipe still close that first.
+**The water header's ‹ is one tap** (T2101, owner 2026-12-28): it says "Back" and leaves the water also while the list of parts is
+open on its map (`useBack` `leave` goes past the layer that says so). Anything else open there (a stretch being chosen to save, a mark, a menu) it closes
+first. The phone's own back, the browser's and the edge swipe close the list first too.
 
 **One mechanism.** `@app/ui` `useBack` (gestures.ts) is the one back: it closes the top **back layer**, else pops
 the route (`route.ts` `reduce(r, {type: "back"})`), else returns `false`. The platform glue is attached once, by the

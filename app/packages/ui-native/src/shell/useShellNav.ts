@@ -66,7 +66,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   /*
    * G1: ONE BACK for every input — ‹, the platform's system back, the iOS edge swipe.
    */
-  const { back, depth, layers: backLayers } = useBack(route, go, systemBack);
+  const { back, leave, depth, layers: backLayers } = useBack(route, go, systemBack);
   // iOS: no tab-to-tab swipe (tabs are not history there); Android and the web keep that step
   // T214 item 2 (desktop): Escape is Back where no layer (a sheet, a menu) is open — each has its own Escape — and the
   // route has somewhere to go back to; the Shell adds "and search is not open" (search is a route flag with its own Escape)
@@ -172,8 +172,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
                 route.via ? false : route.from.search) : null;   // (T1194) opened off a gauge page: ‹ and × go back to it
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null
     ? { views: frameViews(frame), on: frame.view, onView: (v) => go({ type: "view", view: v }),
-        // (T2101, ui-find-12) one tap leaves the water, the list of parts open or not; the phone's own back closes the list first
-        onBack: () => go({ type: "back" }),
+        // (T2101, ui-find-12) one tap leaves the water, the list of parts open or not; the phone's own back closes the list first. Anything
+        // else open over the map (a stretch being chosen to save, a mark) it closes, as the phone's back does
+        onBack: leave,
         backLabel: exit.back,
         // (owner 2026-10-22 late) the one-tap way out of every water, back to the tab the first was opened from
         close: () => go({ type: "close" }), closeLabel: exit.close,

@@ -21,7 +21,7 @@ import { Pressable } from "../Pressable";
 import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, partSays, placeLine, type PartAnswer } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, usePartAnswers, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
+import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonPlaced, useKeptWhilePending, usePartAnswers, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useInPane, useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
@@ -140,18 +140,21 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const units = useUnits();
   const vm = useMemo(() => (wm.value?.vm ? imperialDeep(wm.value.vm, units) : null), [wm.value?.vm, units]);
   const act = wm.value?.act ?? (() => {});
-  const answers = usePartAnswers(loader, store.value ?? null, vm, map.status ?? null);   // (T2101)
   // (T518) the provincial in-season changes on this water today, outlined on exactly their sections (the banner's own
-  // coverage, `useInSeasonCovers`: one load path)
+  // coverage, `useInSeasonPlaced`: one load path)
   const lines = useReleaseLines(loader);
   // the answer names the water it is for: `useAsync` keeps the last key's answer while the next loads
   const ordQ = useAsync(async () => ({ item, ord: item === null ? null : await store.value!.itemOrd(item) }), `inseason-ord:${item}`,
                         !!store.value);
   const ord = ordQ.state === "ready" && ordQ.value.item === item ? ordQ.value.ord : null;
   // (T520) on THE day the Regulations view reads (the Shell's map day): the banner and the outline agree
-  const covers = useInSeasonCovers(store.value ?? null, lines, ord === null || item === null ? null : { item, ord, pieces: null }, day);
+  const { covers, pending } = useInSeasonPlaced(store.value ?? null, lines, ord === null || item === null ? null : { item, ord, pieces: null }, day);
   const inSeason = useMemo(() => (vm && covers.length ? inSeasonSections(covers, [...vm.selected, ...vm.water]) : NO_NEAR),
     [covers, vm?.selected, vm?.water]);
+  // (T2101) the sections a notice in force that day covers; null while that is not known
+  const noticed = useMemo(() => (vm && ord !== null && !pending
+    ? inSeasonSections(covers.filter((c) => c.change.phase !== "upcoming"), [...vm.selected, ...vm.water]) : null), [covers, pending, ord, vm?.selected, vm?.water]);
+  const answers = usePartAnswers(loader, store.value ?? null, vm, map.status ?? null, item, noticed);
   // (T459) the water this one flows into stays in colour (muted) while every other water is grey; the test bed's
   // `receiving` switch draws it grey too, for the owner's pick between the two (shots in app/tools/testbed/out/t459/)
   const receivingKept = useTestbedFlag("receiving", true);
@@ -364,7 +367,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, true)}
       <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
-      <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
+      <MoreAbout open={moreOpen} list={listShown} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
           <Parts vm={v} answers={d.answers} palette={palette} act={d.act} split={false} />
@@ -495,7 +498,7 @@ function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, p
   place: { marginTop: number; marginBottom?: number };
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
-  useBackLayer(list.open, () => act({ type: "list" }));
+  useBackLayer(list.open, () => act({ type: "list" }), true);
   return (
     <View style={{ ...place, flexShrink: 1, minHeight: 0 }} testID="water-map-parts">
       <Pressable onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
@@ -588,9 +591,9 @@ function RegsButton({ regs, palette, ring, onShowRegs, centred = false }: {
 }
 
 /** (T1418 "C") The short card's "More about this water": a 44 px toggle, as the parts row's (icon, words, chevron). */
-function MoreAbout({ open, palette, onPress }: { open: boolean; palette: Palette; onPress: () => void }) {
+function MoreAbout({ open, list, palette, onPress }: { open: boolean; /** it holds the open list of parts */ list: boolean; palette: Palette; onPress: () => void }) {
   // back closes the open row before it leaves the water (app/BACK.md "Back, everywhere")
-  useBackLayer(open, onPress);
+  useBackLayer(open, onPress, list);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={WATER_MAP_WORDS.more} aria-expanded={open}
                testID="water-map-more-toggle"

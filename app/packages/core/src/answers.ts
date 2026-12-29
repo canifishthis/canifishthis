@@ -108,13 +108,16 @@ export interface PartAnswer { readonly fish: string; readonly word: string; read
  * (T2101) A PART'S TWO ANSWERS, as its row in the list of parts says them: what its own page says that day (`tools/both-answers.test.ts`).
  *
  * Game fish: closed where the page is, by the book for the whole part or by DFO on any stretch of it (`closeForFinfish`); a part the book
- * closes on one bank alone is open, as its page says. Salmon: DFO's answer; "Differs" where the stretches, or the two banks of one, do not
- * have the same; "Check DFO" where DFO's file gives none. [] is no answer: tidal water, water outside B.C., and open water nobody may
- * enter, as the word "Open" alone would be wrong there.
+ * closes for some hours alone is open, as its page says. Salmon: DFO's answer; "Differs" where the stretches, or the two banks of one, do not
+ * have the same; "Check DFO" where DFO's file gives none. [] is no answer, where the word alone would be wrong: tidal water, water outside B.C.,
+ * open water nobody may enter, or that the book closes to some anglers or on one side of the channel (`notForAll`, `regs/caveats.ts`
+ * `openNotForAll`), and any stretch an in-season notice in force covers (`noticed`): the notice is the Province's words, never read as an answer.
  */
-export function partAnswers(index: StatusIndex, facts: SalmonFacts, sections: readonly number[], on: Date): readonly PartAnswer[] {
+export function partAnswers(index: StatusIndex, facts: SalmonFacts, sections: readonly number[], on: Date,
+                            notForAll: boolean, noticed: ReadonlySet<number>): readonly PartAnswer[] {
+  if (sections.some((s) => noticed.has(s))) return [];
   const all = sections.map(answersOf(index, facts, on)), closed = all.some((a) => a.byDfo) || (all.length > 0 && all.every((a) => a.book === "closed"));
-  if (!closed && (all.some((a) => a.book === null) || all.every((a) => a.gameFish === "no_access"))) return [];
+  if (!closed && (notForAll || all.some((a) => a.book === null) || all.every((a) => a.gameFish === "no_access"))) return [];
   const dots = new Set(all.flatMap((a) => a.salmon).filter((s) => s !== "no_access"));
   const salmon = closed ? "closed" : dots.size > 1 ? "varies" : [...dots][0] ?? "check";
   return [

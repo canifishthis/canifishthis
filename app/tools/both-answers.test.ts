@@ -18,7 +18,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { openMiniRelease } from "@app/data/release/node";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { salmonInput, statusInput, type ChannelInput } from "../packages/map/src/colouring";
-import { DEFAULT_WHO, pageSubjectOf, salmonCardFor } from "@app/ui";
+import { DEFAULT_WHO, pageSubjectOf, partNotForAll, salmonCardFor } from "@app/ui";
 import { namedRelease, openReleaseDir } from "../conformance/src/fixtureRelease";
 import { dfoClosing } from "./seo/fixture";
 import { appPage, buildDayOf } from "./seo/model";
@@ -48,7 +48,7 @@ function fishAnswers(book: RegsPage, page: RegsPage): { asked: number; answered:
   return { asked: keys.size, answered: [...keys].filter(said) };
 }
 
-interface Tally { readonly wrong: string[]; readonly seen: Set<string>; parts: number; listed: number; fish: number; dfoShut: number; rows: number }
+interface Tally { readonly wrong: string[]; readonly seen: Set<string>; parts: number; listed: number; notForAll: number; fish: number; dfoShut: number; rows: number }
 
 /** The one word a page says of its stretches' game fish; null where they do not all say one thing (then the page cannot be held to it). */
 function pageWord(all: readonly SectionAnswers[]): "open" | "closed" | null {
@@ -57,7 +57,7 @@ function pageWord(all: readonly SectionAnswers[]): "open" | "closed" | null {
 }
 
 async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex, pick: (n: number) => boolean): Promise<Tally> {
-  const store = await openRegsStore(loader), t: Tally = { wrong: [], seen: new Set(), parts: 0, listed: 0, fish: 0, dfoShut: 0, rows: 0 };
+  const store = await openRegsStore(loader), t: Tally = { wrong: [], seen: new Set(), parts: 0, listed: 0, notForAll: 0, fish: 0, dfoShut: 0, rows: 0 };
   const salmon = { regionsOf: loader.regionsOf.bind(loader), salmon: async () => facts };
   const app = Object.assign(Object.create(loader) as ReleaseLoader, salmon);
   const banks = salmonBankLabels(facts);
@@ -114,8 +114,14 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
 
         // (T2101) the part's row in the list of parts: the page's own word, and its Salmon card's. "Differs" is more than one answer, and no
         // word at all is a page that says neither, or open land nobody may enter
-        const list = partAnswers(index, facts, sids, on), barred = all.every((a) => a.gameFish === "no_access");
-        differ("the list of parts, game fish", list[0]?.word, page.keep.strip && !(barred && page.status === "open") ? page.keep.strip.line[0]!.text : undefined);
+        // Nor is "Open" said where the page adds that it is closed to some anglers or on one side of the channel, or has an in-season notice
+        const some = page.keep.caveats.some((c) => c.kind === "angler" || (c.kind === "side" && c.items.some((x) => x.what.some((w) => w.t === "text" && /no fishing/i.test(w.s)))));
+        differ("closed to some anglers or on one side", page.status === "open" && await partNotForAll(store, item, part.partIx, on), page.status === "open" && some);
+        if (page.status === "open" && some) t.notForAll++;
+        const answersWith = (noticed: readonly number[]) => partAnswers(index, facts, sids, on, some, new Set(noticed));
+        differ("the list of parts under an in-season notice", answersWith([sids[sids.length - 1]!]), []);
+        const list = answersWith([]), barred = all.every((a) => a.gameFish === "no_access");
+        differ("the list of parts, game fish", list[0]?.word, page.keep.strip && !((barred || some) && page.status === "open") ? page.keep.strip.line[0]!.text : undefined);
         if (list.length && list[1]!.word !== "Differs") differ("the list of parts, salmon", list[1]!.word, page.status === "closed" ? "Closed" : card && SALMON_WORDS.status[card.headlineStatus]);
         if (list.length) differ("the list of parts, more than one salmon answer", list[1]!.word === "Differs", page.status !== "closed" && answers.size > 1);
         if (list.length) t.listed++;
@@ -179,6 +185,7 @@ describe("(T1793) every place gives a water's two answers as core does", () => {
   it.runIf(live)("a sample of the named release's waters", async () => {
     const loader = openReleaseDir(live!), t = await ask(loader, (await loader.salmon())!, (await loader.paint()).status, (n) => n % 200 === 7);
     expect(t.wrong).toEqual([]);
+    expect(t.notForAll > 0).toBe(true);
     expect([...t.seen].sort()).toEqual([BOTH_CLOSED, SALMON_ONLY_CLOSED, "game fish open, salmon open"].sort());
   }, 120_000);
 });

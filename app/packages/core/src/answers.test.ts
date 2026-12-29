@@ -75,7 +75,8 @@ describe("a water's two answers", () => {
 });
 
 describe("(T2101) a part's two answers, in the list of parts", () => {
-  const row = (sections: number[], on = JUL) => partSays("Tete Jaune Cache", partAnswers(book("own"), facts, sections, on));
+  const NONE: ReadonlySet<number> = new Set();
+  const row = (sections: number[], on = JUL, notForAll = false, noticed = NONE) => partSays("Tete Jaune Cache", partAnswers(book("own"), facts, sections, on, notForAll, noticed));
 
   it("each says what it is of: the book's answer and DFO's", () => {
     expect([row([at(OWN, 0)]), row([at(OWN, OPEN)]), row([at(CLOSED, 0)])]).toEqual([
@@ -90,7 +91,7 @@ describe("(T2101) a part's two answers, in the list of parts", () => {
 
   it("salmon that is not one answer along the part, or on its two banks, says so; none in DFO's file is DFO's to say", () => {
     const silent = { ...facts, payload: { ...facts.payload, chains: facts.payload.chains.map((c) => ({ ...c, m: [0, 0] })) } } as unknown as SalmonFacts;
-    expect([row([at(OWN, 0), at(OWN, OPEN)]), row([at(OWN, 0, BANK)]), partSays("A", partAnswers(book("own"), silent, [at(OWN, 0)], JUL))])
+    expect([row([at(OWN, 0), at(OWN, OPEN)]), row([at(OWN, 0, BANK)]), partSays("A", partAnswers(book("own"), silent, [at(OWN, 0)], JUL, false, NONE))])
       .toEqual(["Tete Jaune Cache, Game fish Open, Salmon Differs", "Tete Jaune Cache, Game fish Open, Salmon Differs", "A, Game fish Open, Salmon Check DFO"]);
   });
 
@@ -99,8 +100,18 @@ describe("(T2101) a part's two answers, in the list of parts", () => {
       "Tete Jaune Cache", "Tete Jaune Cache", "Tete Jaune Cache, Game fish Closed, Salmon Closed", "Tete Jaune Cache, Game fish Open, Salmon Closed"]);
   });
 
+  it("open water closed to some anglers, or on one side, has no answer; closed to everyone is still closed", () => {
+    expect([row([at(OWN, OPEN)], JUL, true), row([at(CLOSED, 0)], JUL, true), row([at(OWN, SHUT)], JUL, true)]).toEqual([
+      "Tete Jaune Cache", "Tete Jaune Cache, Game fish Closed, Salmon Closed", "Tete Jaune Cache, Game fish Closed, Salmon Closed"]);
+  });
+
+  it("a notice in force on any stretch of the part leaves it with no answer; one on another part does not", () => {
+    expect([row([at(OWN, OPEN), at(OWN, 0)], JUL, false, new Set([at(OWN, 0)])), row([at(CLOSED, 0)], JUL, false, new Set([at(CLOSED, 0)])), row([at(OWN, OPEN)], JUL, false, new Set([at(OWN, 0)]))])
+      .toEqual(["Tete Jaune Cache", "Tete Jaune Cache", "Tete Jaune Cache, Game fish Open, Salmon Open"]);
+  });
+
   it("the words are coloured as the page's: the salmon map's colours for salmon, the rule book's for game fish", () => {
-    expect([[at(OWN, OPEN)], [at(CLOSED, 0)], [at(OWN, 0), at(OWN, OPEN)]].map((s) => partAnswers(book("own"), facts, s, JUL).map((a) => a.tone)))
+    expect([[at(OWN, OPEN)], [at(CLOSED, 0)], [at(OWN, 0), at(OWN, OPEN)]].map((s) => partAnswers(book("own"), facts, s, JUL, false, NONE).map((a) => a.tone)))
       .toEqual([["salmonOpen", "salmonOpen"], ["closed", "salmonClosed"], ["salmonOpen", "sub"]]);
   });
 });
