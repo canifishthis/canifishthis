@@ -9,7 +9,7 @@ Status: OPEN — pictures first; nothing is built until the owner has picked
 Release: next release
 Affects: both apps
 
-Source: the UI audit of 1.1.0-rc.2. The owner said yes to making pictures of the first two groups, and asked for the third himself. A yes to
+Source: the UI audit of 1.1.0-rc.2. The owner said yes to making pictures of these. A yes to
 pictures is no yes to a look. The texts are on the cards with the ids given here. The release is Claude's proposal.
 
 ## One card each
@@ -27,11 +27,6 @@ pictures is no yes to a look. The texts are on the cards with the ids given here
 - `ui-g-pic-read` (8): the trout table's repeated limit; the in-season notice above the answer; Glossary entries that only name a page;
   one look for on and off; water with no gauge; the chart's day and small words; buttons with only a picture; search with a river open
   on a computer.
-
-## Asked for by the owner on 2026-12-29 (pictures being made)
-- `ui-late-top`: a condensed top of the Rules page.
-- `ui-late-tables`: the rule tables on a phone.
-- `ui-late-grey`: grey streams and lakes on the Depth and Stocked maps.
 
 ## Acceptance
 - Each idea has the owner's pick written here before its code is written, or is taken off by him.
