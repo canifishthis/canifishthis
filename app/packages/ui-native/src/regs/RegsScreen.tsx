@@ -21,7 +21,7 @@ import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo,
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
-import { LEGAL_WORDS, NET_WORDS, WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type DfoGap, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
+import { LEGAL_WORDS, NET_WORDS, WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
 import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
@@ -44,7 +44,8 @@ import { SourceRow } from "../SourceRow";
 import { recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
 import { useWindowClass, type LayoutClass, type RegsStart } from "@app/ui";
 import { AnchorContext, useAnchors } from "./useAnchors";
-import { DfoGapBox } from "./DfoGapBox";
+import { DfoGapBox, type DfoGapAsk } from "./DfoGapBox";
+import { InSeasonOldBox } from "./InSeasonOldBox";
 import { InSeasonBanners, InSeasonMissing, InSeasonOtherDay } from "./InSeasonBanner";
 import { InSeasonKeepContext } from "./InSeasonYear";
 import { startLog } from "./startProbe";
@@ -124,10 +125,12 @@ export interface RegsScreenProps {
    *  as one collapsed line above the species table (T472); informational, they change no answer. */
   inSeason?: readonly InSeasonBannerVM[];
   /** (T1820) DFO's closures were not checked, or too long ago (core `dfoGap`): said above a page that says open. Null: nothing to say. */
-  dfoGap?: { gap: DfoGap; /** the salmon rules did not load: said in the box, never a second time under it */ salmonFailed: boolean; onRetry: () => Promise<void> } | null;
+  dfoGap?: DfoGapAsk | null;
   /** (T1658) the in-season changes could not be placed on any water (core `inSeasonUnplaced`): the page says so, with the
    *  province's page (its address). Null: placed, or none to place. */
   inSeasonMissing?: string | null;
+  /** (T2095) the in-season changes on this device are old (core `inSeasonOldAt`): when they were last read, and their page */
+  inSeasonOld?: { readonly at: string; readonly url: string } | null;
   /** (T1967) the notice the bell opened this page at is not for the picked day: the line that says its days */
   inSeasonOtherDay?: string | null;
   /** (T1960) the in-season changes are still asked for and none is saved: the page says so (core `inSeasonGap`) */
@@ -170,7 +173,7 @@ const NO_PLACE_CHIPS: readonly PlaceChip[] = [];
 
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
-                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, inSeasonLoading = false, inSeasonOtherDay = null, dfoGap = null, glance = null, salmonStrip = null,
+                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, inSeasonOld = null, inSeasonLoading = false, inSeasonOtherDay = null, dfoGap = null, glance = null, salmonStrip = null,
                              asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
@@ -379,6 +382,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} row={notesScroll ? undefined : hg} />;
   // (T1820) only over a page that says open: DFO cannot close a closed one
   const gapBox = page.status === "open" ? dfoGap : null;
+  // (T2095) on every page B.C.'s rules are on, open or closed; DFO's old closures are said in the same box
+  const oldBox = page.status === "outside" || page.status === "tidal" ? null : inSeasonOld;
+  const joined = oldBox && gapBox?.gap.kind === "old" ? { ...gapBox, at: gapBox.gap.at } : null;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
       {(notesScroll || low) && notes}
@@ -396,7 +402,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
         <WaterInset><PartPending palette={palette} what={NET_WORDS.part.inSeason} state="loading" testID="inseason-pending" /></WaterInset>
       )}
       {inSeasonMissing !== null && <InSeasonMissing url={inSeasonMissing} palette={palette} />}
-      {gapBox && <DfoGapBox {...gapBox} palette={palette} />}
+      {oldBox && <InSeasonOldBox {...oldBox} dfo={joined} palette={palette} />}
+      {gapBox && !joined && <DfoGapBox {...gapBox} palette={palette} />}
       {/* (T395) the vessel restrictions are no longer here: their own section under Methods (`MethodsTab` boats) */}
       {/* (T387 review) the glance folds the card into its table only when it has the card's row: a card still coming, or
           failed, is drawn here in its place (its pending / failed face) — never a silent gap */}
