@@ -1,6 +1,6 @@
 /** THE GENERATED IMAGES AS THE PHONE'S BINDING TAKES THEM (`../images.ts` says what they are; the web's half is `../web/images.ts`). */
 import { Platform } from "react-native";
-import { generatedImages, isGeneratedImage } from "../images";
+import { generatedImages, isGeneratedImage, type GeneratedImage } from "../images";
 import { accessPngs } from "../access-pngs";
 import { pngDataUri } from "../png";
 
@@ -27,11 +27,9 @@ export function nativeImages(theme: string, access = true): Record<string, Nativ
   if (kept) return kept;
   const out: Record<string, NativeImage> = {};
   for (const g of generatedImages(theme, false)) {
-    const img: NativeImage = { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio } };
-    if (g.stretchX) img.stretchX = g.stretchX;
-    if (g.stretchY) img.stretchY = g.stretchY;
-    if (g.content) img.content = g.content;
-    out[nativeImageName(g.id, theme)] = img;
+    out[nativeImageName(g.id, theme)] = g.stretchX && g.stretchY && g.content
+      ? stretchBox({ ...g, stretchX: g.stretchX, stretchY: g.stretchY, content: g.content })
+      : { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio } };
   }
   if (access) for (const p of accessPngs(theme)) out[nativeImageName(p.id, theme)] = { source: { uri: p.uri, scale: p.pixelRatio } };
   madeImages.set(key, out);
@@ -61,4 +59,23 @@ export function bindingScale(pixelRatio: number, os: string = Platform.select({ 
   // two at the root of the ratio makes the product the ratio.
   if (os === "ios") return Math.sqrt(pixelRatio);
   return pixelRatio;
+}
+
+/** A stretchable image: its zones in the image's own pixels, as the web's map takes them (`pillImage`, `markBoxImage`). */
+type StretchImage = Pick<GeneratedImage, "width" | "height" | "data" | "pixelRatio"> & Required<Pick<NativeImage, "stretchX" | "stretchY" | "content">>;
+
+/**
+ * (T2108) A LABEL'S BOX AS THE BINDING TAKES IT. Android's hands the zones on as they are, in the image's pixels. The iPhone's
+ * (`RNMBXUtils.fetchImages`) first multiplies them by the entry's `scale`: a 24 px image's zone 3-21 became 6-42, outside the image, and the
+ * engine refused the whole image, so the label had no box. There the zones are divided by that scale, and the scale is the one that draws
+ * the box at its designed size (`bindingScale`).
+ */
+export function stretchBox(g: StretchImage): NativeImage {
+  const ios = Platform.select({ ios: true, default: false });
+  const scale = ios ? bindingScale(g.pixelRatio) : g.pixelRatio;
+  const by = ios ? scale : 1;
+  const zones = (z: [number, number][]) => z.map(([a, b]): [number, number] => [a / by, b / by]);
+  const [left, top, right, bottom] = g.content;
+  return { source: { uri: pngDataUri(g.width, g.height, g.data), scale },
+           stretchX: zones(g.stretchX), stretchY: zones(g.stretchY), content: [left / by, top / by, right / by, bottom / by] };
 }
