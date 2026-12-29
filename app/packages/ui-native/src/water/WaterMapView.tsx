@@ -18,10 +18,10 @@ import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, placeLine } from "@app/core";
+import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, partSays, placeLine, type PartAnswer } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
+import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, usePartAnswers, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useInPane, useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
@@ -39,6 +39,7 @@ import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
+import { toneColour } from "../tone";
 import { useCoachTarget } from "../CoachMarks";
 import { BAR_AREA_MIN, LIST_MAX, partsRoom } from "./partsRoom";
 import { useLowWindow, usePageHeight } from "../lowWindow";
@@ -139,6 +140,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const units = useUnits();
   const vm = useMemo(() => (wm.value?.vm ? imperialDeep(wm.value.vm, units) : null), [wm.value?.vm, units]);
   const act = wm.value?.act ?? (() => {});
+  const answers = usePartAnswers(loader, store.value ?? null, vm, map.status ?? null);   // (T2101)
   // (T518) the provincial in-season changes on this water today, outlined on exactly their sections (the banner's own
   // coverage, `useInSeasonCovers`: one load path)
   const lines = useReleaseLines(loader);
@@ -215,7 +217,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
    * a first open (nothing drawn yet: the waiting state, held over the browse map as before), and never past
    * `PANE_HOLD_MS`: a slow read then says it is loading.
    */
-  const shown = useKeptWhilePending({ vm, tidal, status, act, near, inSeason }, status === WATER_MAP_WORDS.loading, PANE_HOLD_MS);
+  const shown = useKeptWhilePending({ vm, tidal, status, act, near, inSeason, answers }, status === WATER_MAP_WORDS.loading, PANE_HOLD_MS);
   const kept = shown.kept;
   const d = shown.value;
   const dv = d.vm, dt = d.tidal;
@@ -353,7 +355,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, narrow || textScale >= LABEL_SCALE)}
       <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
-      <Parts vm={v} palette={palette} act={d.act} split={false} whole />
+      <Parts vm={v} answers={d.answers} palette={palette} act={d.act} split={false} whole />
       <View style={{ marginTop: 4 }}>{report}</View>
     </>
   );
@@ -365,7 +367,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
       <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
-          <Parts vm={v} palette={palette} act={d.act} split={false} />
+          <Parts vm={v} answers={d.answers} palette={palette} act={d.act} split={false} />
           <View style={{ marginTop: 4 }}>{report}</View>
         </View>
       )}
@@ -388,12 +390,12 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             {/* (T875) THE STEPS STAY PUT (`steps` above): on a desktop they head the text column, on a phone they sit
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
-            {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} max={listMax} />}
+            {!split && <Parts vm={dv} answers={d.answers} palette={palette} act={d.act} split={false} max={listMax} />}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             {!split && steps(dv)}
             <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
-            {split && <Parts vm={dv} palette={palette} act={d.act} split />}
+            {split && <Parts vm={dv} answers={d.answers} palette={palette} act={d.act} split />}
           </>
         ) : dt ? (
           <>
@@ -460,11 +462,14 @@ function BarInset({ split, children }: { split: boolean; children: React.ReactNo
   return split ? <View style={{ flexShrink: 1, minHeight: 0 }}>{children}</View> : <WaterInset column>{children}</WaterInset>;
 }
 
+/** (T2101) each row's two answers, in the rows' order; null: none are known */
+type RowAnswers = readonly (readonly PartAnswer[])[] | null;
+
 /** The parts row: the list's toggle on a water of many parts, the quiet one-part line on a water of one (T875). Under the
  *  map on a phone; under "Show regulations" in the split (the steps head the text column there). */
-function Parts({ vm, palette, act, split, whole = false, max }: { vm: WaterMapVM; palette: Palette; act: (a: WaterMapAction) => void; split: boolean; whole?: boolean; max?: number }) {
+function Parts({ vm, answers, palette, act, split, whole = false, max }: { vm: WaterMapVM; answers: RowAnswers; palette: Palette; act: (a: WaterMapAction) => void; split: boolean; whole?: boolean; max?: number }) {
   const place = split || whole ? { marginTop: 8 } : { marginTop: -4, marginBottom: 6 };
-  return vm.list ? <PartsList list={vm.list} palette={palette} act={act} tall={split} whole={whole} max={max} place={place} />
+  return vm.list ? <PartsList list={vm.list} answers={answers} palette={palette} act={act} tall={split} whole={whole} max={max} place={place} />
     : vm.onePart ? <PartsOne label={vm.onePart} palette={palette} place={place} /> : null;
 }
 
@@ -481,11 +486,12 @@ function PartsOne({ label, palette, place }: { label: string; palette: Palette; 
 /**
  * (T150) THE PARTS OF THIS WATER, under the map: one 44 px toggle (the list glyph the header's Parts button had, its
  * words "Show all 15 parts"), and open, every part by name — a radio group, the part shown checked (✓). The header's
- * Parts sheet moved here (owner 2026-10-23); tapping a part on the map still works. Normal weight throughout (T151: no
- * bold competing with the map's colours); the list scrolls inside a bounded box so the bar stays on screen.
+ * Parts sheet moved here (owner 2026-10-23); tapping a part on the map still works. Names in normal weight (T151: no
+ * bold competing with the map's colours); (T2101) under each, the part's answers for the map's day, the answer's word bold as on its page. The
+ * list scrolls inside a bounded box so the bar stays on screen.
  */
-function PartsList({ list, palette, act, tall, whole, max = LIST_MAX, place }: {
-  list: NonNullable<WaterMapVM["list"]>; palette: Palette; act: (a: WaterMapAction) => void; tall: boolean; /** (T2024) as long as it is: what holds it scrolls */ whole: boolean; max?: number;
+function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, place }: {
+  list: NonNullable<WaterMapVM["list"]>; answers: RowAnswers; palette: Palette; act: (a: WaterMapAction) => void; tall: boolean; /** (T2024) as long as it is: what holds it scrolls */ whole: boolean; max?: number;
   place: { marginTop: number; marginBottom?: number };
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
@@ -508,13 +514,22 @@ function PartsList({ list, palette, act, tall, whole, max = LIST_MAX, place }: {
                     {...arrowFocusProps()}>
           {list.rows.map((r) => (
             <Pressable key={r.ix} onPress={() => act({ type: "part", ix: r.ix })} accessibilityRole="radio"
-                       aria-checked={r.here} accessibilityLabel={r.aria} testID={`water-map-part-${r.ix}`}
+                       aria-checked={r.here} accessibilityLabel={partSays(r.aria, answers?.[r.ix] ?? [])} testID={`water-map-part-${r.ix}`}
                        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2,
                                 paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: palette.line }}>
               <Text style={{ ...TYPE.body, width: 16, color: palette.accent }}>{r.here ? WATER_MAP_WORDS.partsHere : ""}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ ...TYPE.body, color: palette.ink }}>{r.name}</Text>
                 {r.note ? <Text style={{ ...TYPE.small, color: palette.sub }}>{r.note}</Text> : null}
+                {answers?.[r.ix]?.length ? (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s3 }} testID={`water-map-part-answers-${r.ix}`}>
+                    {answers[r.ix]!.map((a) => (
+                      <Text key={a.fish} style={{ ...TYPE.small, color: palette.sub }}>
+                        {`${a.fish} `}<Text style={{ fontFamily: TYPE.metaBold.fontFamily, color: toneColour(palette, a.tone) }}>{a.word}</Text>
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             </Pressable>
           ))}

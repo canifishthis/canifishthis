@@ -24,17 +24,17 @@
 import { useMemo, useRef, useState } from "react";
 import {
   reportOnce, crossLabel, crossDown, crossUp, entryNames, entryPieces, entryPlaces, exitLabel, groupBounds, mergeNav, itemNote, markA11y, markLabel, mouthA11y, mouthLabel, navSections, partAt, partBounds, partKind,
-  nameUnder, onePartLabel, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
-  type NavCross, type NavExit, type PartPlaces, type WaterGroup,
+  dfoGap, dfoReadAt, nameUnder, now as clockNow, onePartLabel, partAnswers, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
+  type NavCross, type NavExit, type PartAnswer, type PartPlaces, type StatusIndex, type WaterGroup,
 } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { loadRawWaterGroup, loadTidalWater, type GroupStore, type RegsStore, type TidalWater } from "@app/data/regs";
 import { releaseFault } from "./askAgain";
-import { useAsync, type Async } from "./async";
+import { answerFor, askedFor, useAsync, useAsyncQuiet, type Async } from "./async";
 import { useFeedVersion } from "./feedVersion";
 import { useFrameView } from "./frameView";
 import { openWater } from "./openWater";
-import { salmonKeyOf, type SalmonLoader } from "./salmonKey";
+import { salmonKeyOf, salmonOf, type SalmonLoader } from "./salmonKey";
 import type { RouteAction } from "./route";
 
 // ── the state and its step ───────────────────────────────────────────────────────────────────────────────────────────
@@ -396,6 +396,25 @@ export function useSalmonKey(loader: SalmonLoader | null, store: Pick<RegsStore,
   const r = useAsync(async () => (loader && store && item ? salmonKeyOf(loader, store, item) : null),
     `${key}#${dfo}`, !!loader && !!store && !!item, key);
   return r.state === "ready" ? r.value : null;
+}
+
+/**
+ * (T2101) THE TWO ANSWERS OF EACH ROW IN THE OPEN LIST OF PARTS (core `partAnswers`), on the map's day; null: the rows say names alone.
+ * They are said only when both can be: while DFO's salmon is not read, or was checked too long ago (`dfoGap`), a closed part could say
+ * "Open". `status`: the map's own day and rule-book index. The failed read is `useSalmonKey`'s to report, which reads the same files.
+ */
+export function usePartAnswers(loader: SalmonLoader | null, store: Pick<RegsStore, "itemOrd" | "parts"> | null, vm: WaterMapVM | null,
+                               status: { readonly index: StatusIndex; readonly day: Date } | null): readonly (readonly PartAnswer[])[] | null {
+  const items = vm?.list?.open && status ? [...new Set(vm.list.rows.map((r) => r.item as ItemId))] : [];
+  const key = `part-answers:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${items.join("|")}`;
+  const dfo = useFeedVersion("dfo");
+  const read = answerFor(useAsyncQuiet(askedFor(key, () => salmonOf(loader!, store!, items)), `${key}#${dfo}`, !!loader && !!store && items.length > 0, key), key);
+  const f = items.length ? read.value : null, sids = vm?.partSids, index = status?.index, day = status?.day.getTime();
+  return useMemo(() => {
+    if (!f || !sids || !index || day === undefined || dfoGap({ missing: false, readAt: dfoReadAt(f, sids.flat()), now: clockNow() })) return null;
+    const on = new Date(day);
+    return sids.map((s) => partAnswers(index, f, s, on));
+  }, [f, sids, index, day]);
 }
 
 /** The map's entries of a water, as the other views read them (`useMapEntries`). */

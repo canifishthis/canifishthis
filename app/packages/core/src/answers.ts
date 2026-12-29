@@ -14,10 +14,13 @@
  * place under all of them (`finfishWords`, salmon.ts). The same test asks every one of them about the same water and day.
  */
 import { noPublicAccess } from "./access";
-import { finfishDayLabels, SALMON_MAP_STATUSES, salmonBankLabels, salmonChainStatus, salmonDayIndex, salmonLabel, type SalmonFacts, type SalmonMapStatus } from "./salmon";
+import { finfishDayLabels, SALMON_MAP_STATUSES, salmonBankLabels, salmonChainStatus, salmonDayIndex, salmonLabel, SALMON_WORDS, type SalmonFacts, type SalmonMapStatus } from "./salmon";
 import { statuslessProfiles, statusOn, waterStatusOn, type WaterStatus } from "./status";
 import type { StatusIndex } from "./statusIndex";
 import { wallIso } from "./day";
+import { WORDS } from "./regs/words";
+import { SOURCE_WORDS } from "./glance";
+import { salmonTone, stripTone, type Tone } from "./tone";
 
 /** What the Salmon view draws a stretch in. */
 export type SalmonDot = SalmonMapStatus | "no_access";
@@ -94,3 +97,31 @@ export function waterAnswers(index: StatusIndex | null, item: string, sections: 
   return { gameFish: shut ? "closed" : book,
            salmon: has.size === 1 && has.has("no_access") && all.every((a) => a.salmon.length) ? ["no_access"] : SALMON_MAP_STATUSES.filter((s) => has.has(s)) };
 }
+
+/** (T2101, owner 2026-12-28, ui-read-2 "A: Both answers") the one word of a list row that no page has: salmon has more than one answer along the part. */
+export const PART_WORDS = { differs: "Differs" } as const;
+
+/** One answer under a part's name: whose it is ("Salmon"), what it is ("Closed"), and its colour. */
+export interface PartAnswer { readonly fish: string; readonly word: string; readonly tone: Tone }
+
+/**
+ * (T2101) A PART'S TWO ANSWERS, as its row in the list of parts says them: what its own page says that day (`tools/both-answers.test.ts`).
+ *
+ * Game fish: closed where the page is, by the book for the whole part or by DFO on any stretch of it (`closeForFinfish`); a part the book
+ * closes on one bank alone is open, as its page says. Salmon: DFO's answer; "Differs" where the stretches, or the two banks of one, do not
+ * have the same; "Check DFO" where DFO's file gives none. [] is no answer: tidal water, water outside B.C., and open water nobody may
+ * enter, as the word "Open" alone would be wrong there.
+ */
+export function partAnswers(index: StatusIndex, facts: SalmonFacts, sections: readonly number[], on: Date): readonly PartAnswer[] {
+  const all = sections.map(answersOf(index, facts, on)), closed = all.some((a) => a.byDfo) || (all.length > 0 && all.every((a) => a.book === "closed"));
+  if (!closed && (all.some((a) => a.book === null) || all.every((a) => a.gameFish === "no_access"))) return [];
+  const dots = new Set(all.flatMap((a) => a.salmon).filter((s) => s !== "no_access"));
+  const salmon = closed ? "closed" : dots.size > 1 ? "varies" : [...dots][0] ?? "check";
+  return [
+    { fish: SOURCE_WORDS.game, word: closed ? WORDS.STRIP_CLOSED : WORDS.STRIP_OPEN, tone: stripTone(closed ? "closed" : "open") },
+    { fish: SOURCE_WORDS.salmon, word: salmon === "varies" ? PART_WORDS.differs : SALMON_WORDS.status[salmon], tone: salmonTone(salmon) },
+  ];
+}
+
+/** A row of the list as a screen reader says it: its name, then its answers. */
+export const partSays = (name: string, answers: readonly PartAnswer[]): string => [name, ...answers.map((a) => `${a.fish} ${a.word}`)].join(", ");
