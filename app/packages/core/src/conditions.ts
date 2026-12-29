@@ -9,14 +9,13 @@
  * NO DATA TYPES FROM `@app/data` — core sits below it. A donor row is taken structurally
  * (`DonorFacts`), which `DonorRow` satisfies as it stands.
  */
-import { fullDay } from "./dayPicker";
 import { ICE_LINE } from "./ice";
 import type { Units } from "./units";
 import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standing } from "./flow";
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
 import { interval, type Estimate, type NoEstimate } from "./trust";
 import { isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
-import { monthAbbr, weekdayAbbr, type Standing } from "./flow";
+import { fullDay, monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
