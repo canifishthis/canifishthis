@@ -33,7 +33,7 @@ describe("(T2099) startWaterOf", () => {
   it("on a hard bend, the part whose box holds the place, not the one whose ends stand nearer", () => {
     const bent = { box: [-122, 49, -121.9, 49.2] as const, line: [{ lat: 49, lon: -122 }, { lat: 49, lon: -121.9 }] };
     const next = { box: [-121.88, 49, -121.8, 49.2] as const, line: [{ lat: 49, lon: -121.88 }, { lat: 49.2, lon: -121.88 }] };
-    expect(nearPart([{ sid: 1 as SectionId, shape: bent }, { sid: 2 as SectionId, shape: next }], { lat: 49.18, lon: -121.95 })).toBe(0);
+    expect(nearPart([bent, next].map((shape, i) => ({ sid: sids[i]!, shape })), { lat: 49.18, lon: -121.95 })).toBe(0);
   });
   it("a page with no part named is on the part its Rules open; a tapped one on the section that was tapped", async () => {
     expect(geo.map((g) => g.midSid)).toContain((await startWaterOf(store, source, frame({}))).water!.section);

@@ -659,7 +659,9 @@ export function salmonCardLive(f: SalmonFacts, page: { sids: readonly number[]; 
                                on: Date, today: Date): SalmonCardLiveVM {
   const card = salmonCard(f, page, on, today), live = salmonFeedOf(f);
   // (T851) the card's line and the page's as-of both read this card's own regions' last good read
-  return { ...card, checked: salmonFeedLine(f, card.regions), feedAt: live ? salmonReadAt(live, card.regions) : null };
+  // (T2123) one of them held over from an earlier run with no time of its own: no time is said, never the run's
+  const untimed = live && (card.regions ?? []).some((r) => live.stale.includes(r) && !live.read?.[r]);
+  return { ...card, checked: salmonFeedLine(f, card.regions), feedAt: untimed ? undefined : live ? salmonReadAt(live, card.regions) : null };
 }
 
 /** (T521) The bell's DFO section words. */

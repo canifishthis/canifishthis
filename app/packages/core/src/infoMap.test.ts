@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { boxWithMarks, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { boxWithMarks, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, infoMapLockAt, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -189,6 +189,16 @@ describe("(T1332, owner) an Info card's map is held to its water", () => {
         .toEqual([true, true, true]);
       expect(lock.minZoom).toBeCloseTo(fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad).zoom - 1, 9);
     });
+});
+
+describe("(T2105) the lock of a map wider than any card", () => {
+  // MUTATION: `INFO_MAP_WIDEST` alone -> at 2560 x 1300 Francois Lake loses 10 km at each end, and no zoom out or pan reaches them
+  it("holds the whole view it was fitted for, as wide as the monitor", () => {
+    const box = [-126.45, 53.9, -125.05, 54.1] as const, cam = fitCamera(box, 15, 2040, 1300, 24), lock = infoMapLockAt(cam, 1300, 2040);
+    const half = (1020 / (512 * 2 ** cam.zoom)) * 360;
+    expect([lock.box[0] <= cam.lon - half, lock.box[2] >= cam.lon + half]).toEqual([true, true]);
+    expect(infoMapLock(box, { maxZoom: 15, width: 2040, height: 1300, pad: 24 })).toEqual(lock);
+  });
 });
 
 // ---- (T1362) the lake's Facts map: height and frame from the lake's shape --------------------------------------------------

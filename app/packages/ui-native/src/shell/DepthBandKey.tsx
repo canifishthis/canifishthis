@@ -83,7 +83,8 @@ export function LakeDepthKey({ palette, deepestM }: { palette: Palette; deepestM
   const rows = width > 0 && width / ticks.length < LAKE_TICK * scale ? 2 : 1, line = Math.ceil(18 * scale);
   return (
     <View testID="lake-depth-key" accessible accessibilityRole="image" accessibilityLabel={said} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-          style={{ width: Math.max(LAKE_BAR, Math.round(LAKE_CELL * scale) * ticks.length), maxWidth: "100%", rowGap: SPACE.s1 }}>
+          style={{ width: Math.max(LAKE_BAR, Math.round(LAKE_CELL * scale) * ticks.length), maxWidth: "100%", rowGap: SPACE.s1,
+                   paddingRight: rows === 2 ? SPACE.s3 : 0 }}>{/* the last mark, "200+", is wider than a narrow band */}
       <Text style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{title}</Text>
       <View style={{ flexDirection: "row" }}>
         {ticks.map((t, i) => <View key={t} testID="lake-depth-swatch" style={{ flex: 1, height: 14, backgroundColor: palette.depthBands[i] }} />)}
@@ -92,7 +93,7 @@ export function LakeDepthKey({ palette, deepestM }: { palette: Palette; deepestM
         {ticks.map((t, i) => (
           <View key={t} style={{ flex: 1 }}>
             <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 18, color: palette.ink,
-                                                               position: "absolute", left: 0, top: (i % rows) * line, width: TICK_ROOM }}>{t}</Text>
+                                                               position: "absolute", left: 0, top: (i % rows) * line, width: Math.ceil(44 * scale) }}>{t}</Text>
           </View>
         ))}
       </View>

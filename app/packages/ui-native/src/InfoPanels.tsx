@@ -165,8 +165,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T2104) the depth colours the map draws on this lake: its own bar heads the Key
   const depths = lakeDepths(lakes?.facts ?? null, sections.map(Number));
   const rows = key.length > 0 || !!privateKey, hasKey = rows || depths.deepestM !== null;
-  // (T2104) a lake with none is the normal lake blue here: the grey of "no depth colours" is explained only by the big Depth map's key
-  const look = depths.drawn ? { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS } : { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS };
+  // (T2104) a lake with none is the normal lake blue here: the grey of "no depth colours" is explained only by the big Depth map's key. Its charts open: the depth look, whose credit names the chart's source
+  const look = depths.drawn || chart.active ? { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS } : { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS };
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
   const { height, room: keyRoom, onName, onNeed } = useSmallKeyRoom(chart.height, lines);
   const framed = name !== null;

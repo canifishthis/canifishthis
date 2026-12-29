@@ -228,11 +228,11 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   const noBodySwipe = useMemo(() => ctx.bodySwipe && { ...ctx.bodySwipe, enabled: false }, [ctx.bodySwipe]);
   // (T1687) "Other parts have different rules": the map is already beside the card, so a press opens its list
   // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens. The ask is spent when
-  // the frame moves on (a step, a picked row, another water): the next part starts with its list shut. It counts from 2, so it is
+  // the frame moves on (a step, a picked row, another water): the next part starts with its list shut; and when the window is no longer split. It counts from 2, so it is
   // never the link's own ask (`parts`, which counts as 1)
   const here = `${p.frame.item}:${p.frame.part ?? ""}:${p.frame.tapSid ?? ""}`;
   const [asked, setAsked] = useState<{ at: string | null; n: number }>({ at: null, n: 1 });
-  if (asked.at !== null && asked.at !== here) setAsked({ at: null, n: asked.n });
+  if (asked.at !== null && (asked.at !== here || !split)) setAsked({ at: null, n: asked.n });
   const partsAsked = asked.at === here ? asked.n : 0;
   const cardView = split && p.frame.view === "map" ? "regs" : p.frame.view;
   // (T2105, owner 2026-12-28 "A: One Facts map") while Facts is open its map stands in the pane, over the rules map. Both stay, once made, for

@@ -196,12 +196,12 @@ describe("(T2098) spotTodayAt: the line under a spot's name", () => {
 });
 
 describe("(T2098) spotOffBook: what a spot's Rules open where no part with rules reaches it", () => {
-  const off = async (item: string, lat: number, lon: number) => spotOffBook(await loadRegsStore(loader), { item, lat, lon });
+  const off = async (item: string, at: { lat: number; lon: number }) => spotOffBook(await loadRegsStore(loader), { item, ...at });
   it("tidal water opens its tidal part (the Fraser at New Westminster), beyond the border nothing (the Kootenay in Montana)", async () => {
-    expect([await off("gnis:39325", 49.1996, -122.6858), await off("gnis:14097", 48.4, -115.5)]).toEqual([{ part: 0 }, "outside"]);
+    expect([await off("gnis:39325", { lat: 49.1996, lon: -122.6858 }), await off("gnis:14097", { lat: 48.4, lon: -115.5 })]).toEqual([{ part: 0 }, "outside"]);
   });
   it("where a part with rules reaches the spot too, or alone, it is not asked: the nearest part with rules opens", async () => {
-    expect([await off("gnis:39325", 49.664084, -121.407936), await off(COQUITLAM, 49.2257, -122.8054), await off("gnis:404", 49, -122)]).toEqual([null, null, null]);
+    expect([await off("gnis:39325", { lat: 49.664084, lon: -121.407936 }), await off(COQUITLAM, { lat: 49.2257, lon: -122.8054 }), await off("gnis:404", { lat: 49, lon: -122 })]).toEqual([null, null, null]);
   });
 });
 
@@ -233,5 +233,8 @@ describe("(T2098) useSpotToday", () => {
     expect(during({ pending: true }).result.current).toBe("reading");
     expect(during({ pending: false }).result.current).toBeNull();
     expect(during({ pending: false, failure: "x" }).result.current).toBeNull();
+    // MUTATION: `inSeasonOldAt` not asked -> "Open today" over a closure that was posted since
+    const read = (hours: number) => during({ pending: false, data: { feed: { fetchedAt: new Date(Date.now() - hours * 3600_000).toISOString(), rows: [] }, links: null } }).result.current;
+    expect([read(1), read(24 * 9)]).toEqual(["reading", null]);
   });
 });
