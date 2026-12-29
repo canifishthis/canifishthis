@@ -99,6 +99,28 @@ describe("a water's Conditions view opens on what is measured there (T817)", () 
   });
 });
 
+/** (T2103, owner 2026-12-28 "A: Answer first") */
+describe("a lake with its own gauge starts with the answer", () => {
+  const open = async (now: Record<string, unknown>) => {
+    render(<WaterConditions source={speaking("lake", ["level"], now)} item={WATER} tapSid={SEC} palette={LIGHT} theme="light" opening="discharge" from={AT} />);
+    await waitFor(() => expect(screen.queryByTestId("reading-figure")).not.toBeNull());
+  };
+  it("its standing, the colour bar and its level, whose gauge it is, and the level-only line in the box", async () => {
+    await open(LEVEL_NOW);
+    expect(screen.getByText("READING FROM THIS LAKE")).toBeTruthy();
+    expect(screen.getByText("Far higher than normal for the time of year")).toBeTruthy();
+    expect(screen.getByTestId("estimate-scale")).toBeTruthy();
+    expect(screen.getAllByTestId("own-lake-row").map((r) => r.textContent)).toEqual(["Water level now10.30 m", "Fromthis lake\u2019s own gauge"]);
+    expect(screen.getAllByTestId("conditions-note")).toHaveLength(1);
+    expect(screen.queryByText("NO ESTIMATE")).toBeNull();
+  });
+  it("a level with no rank has no such answer: the box stays as it was", async () => {
+    await open({ ...LEVEL_NOW, percentile: null, standing: null });
+    expect(screen.queryByText("READING FROM THIS LAKE")).toBeNull();
+    expect(screen.getByText("NO ESTIMATE")).toBeTruthy();
+  });
+});
+
 /*
  * THE CHEHALIS' SHAPE on 2026-11-16: its own gauge (both quantities) not reporting, the Harrison River gauge below it (level
  * only) reporting. No gauge answers in flow today, so the lead is chosen on level (the Harrison River gauge, said so) — in

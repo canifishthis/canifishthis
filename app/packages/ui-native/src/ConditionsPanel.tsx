@@ -16,12 +16,12 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { chartMarkLine, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
+import { chartMarkLine, OWN_LAKE_WORDS, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
-import { changeView, currentFigure, memberMap, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
+import { changeView, currentFigure, memberMap, useReadingTrend, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
@@ -63,6 +63,8 @@ export const UNIT: Readonly<Record<Parameter, string>> = CONDITIONS_WORDS.unit;
 export type Span = ChartSpan;
 
 const W = CONDITIONS_WORDS;
+/** (T2103) the arrow before Rising, Steady or Falling: the ones a forecast day's tile draws */
+const TREND_ICON = { rise: "moveUp", steady: "moveSame", fall: "moveDown" } as const;
 
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
@@ -178,6 +180,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // EVERY DONOR'S CHART, ASKED NOW (owner 2026-10-21: "get all the data when the page opens rather than one gauge at a
   // time when clicked"), so the gauge switch draws from what is already here.
   usePrefetchGauges(source, vm.gauges.map((g) => g.station as StationId), span, picked, sc.pickState.model ?? undefined);
+  // (T2103) under Change the page's own headline is what is to come, in the same words: what the water did is not said beside it
+  const trend = useReadingTrend(source, station, shown, horizon === "change" ? null : vm.reading);
   const tint = colour ?? palette.live;
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
   // The Centre's disclaimer, verbatim, while its forecast is drawn (the same condition the chart draws it under).
@@ -275,6 +279,12 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
               <Text style={{ ...TYPE.body, color: palette.sub }}>{`· ${reading.stage}`}</Text>
             )}
           </View>
+          {trend && (
+            <View testID="reading-trend" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
+              <Icon name={TREND_ICON[trend.key]} colour={palette.ink} size={24} />
+              <Text style={{ ...TYPE.name, color: palette.ink, flexShrink: 1 }}>{trend.word}</Text>
+            </View>
+          )}
           {/* (T1845) in ice water the rank is left out: the ice line says why */}
           {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
             {at?.percentile != null && theme && !noRecord ? (
@@ -378,11 +388,15 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
 
   /* ONE READING ORDER, decided in `DonorPanel`: header → headline → detail → chart → map (T920) →
      donors → the day strip (`footer`, T506) → the fold, last (Sources and notes: the credits, the disclaimer). */
+  // (T2103) a lake read at its own gauge answers in the top box, where the level is current and ranked by its own past years
+  const ownAnswer = vm.own && station === vm.own.station && horizon === 0 && shown === "level" && reading && !reading.notNow && !undecided && !otherOnly && !noRecord
+    && at?.percentile != null && (others !== null || reading.quantity === shown)
+    ? { percentile: at.percentile, rows: [{ label: OWN_LAKE_WORDS.level, value: `${figureIn(figure, shown)} ${UNIT[shown]}` }, { label: OWN_LAKE_WORDS.from, value: OWN_LAKE_WORDS.gauge }], note } : null;
   const body = (
     <>
       {lead && <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>}
       {lost ? <>{lost}{footer}</> : <>
-      {note && <Text testID="conditions-note" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{note}</Text>}
+      {note && !ownAnswer && <Text testID="conditions-note" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{note}</Text>}
       {link && link.kind !== "today" && (
         <Text testID="conditions-day-link" style={{ ...TYPE.meta, color: palette.sub }}>{link.line}</Text>
       )}
@@ -394,7 +408,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
-                  own={vm.own} {...(noun ? { noun } : {})} />
+                  own={vm.own} ownAnswer={ownAnswer} {...(noun ? { noun } : {})} />
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (
         <WaterReportLink where={waterReportWhere({ view: "conditions", ...reportAbout, day: dayLabel(vm.day), station,

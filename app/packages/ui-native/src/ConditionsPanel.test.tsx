@@ -11,7 +11,7 @@ import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-han
 import { CHANGE_LOW_WATER, changeBrief, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
          stageLine, TIDAL_NOTE, BACKWATER_NOTE, rankedOnWords } from "@app/core";
 import type { Panel, WaterSource, SectionId } from "@app/data";
-import { clearPanelCache } from "@app/ui";
+import { clearAnswers, clearPanelCache } from "@app/ui";
 import type { MenuControls } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { MenuContext } from "./menu/MenuContext";
@@ -84,6 +84,30 @@ describe("the conditions panel", () => {
     expect(screen.getByText("Lower than normal · less water than on 9 of 10 days at this time of year")).toBeTruthy();
     // The donor panel above it is drawn for the CHOSEN day.
     expect(screen.getByText("Less water than on 8 of 10 days")).toBeTruthy();
+  });
+
+  describe("(T2103) what the water did over the last day, on its own line under the number", () => {
+    /** an hourly line of three days that moves by `f` over its last day, ending `end` */
+    const line = (f: number, parameter = "discharge", end = "2026-09-04T06:00:00Z") => {
+      const t = Date.parse(end), at = Array.from({ length: 73 }, (_, i) => new Date(t - (72 - i) * 3_600_000).toISOString());
+      const values = at.map((_, i) => 10 * (i < 48 ? 1 : 1 + ((f - 1) * (i - 48)) / 24));
+      return { fetchedAt: t, value: { step: "1h", from: at[0], parameter, at, values, band: at.map(() => null), now: { index: 72, value: values[72] }, forecast: null, models: [] } };
+    };
+    const show = async (series: unknown, extra: object = {}, parameter: "discharge" | "level" = "discharge", horizon: 0 | "change" = 0) => {
+      const source = { ...sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z", ...extra }, PANEL),
+                       gaugeSeries: async () => series } as unknown as WaterSource;
+      render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} parameter={parameter} onParameter={() => {}} horizon={horizon} />);
+      await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+      return screen.queryByTestId("reading-trend")?.textContent ?? null;
+    };
+    it.each([[3, "Rising"], [1, "Steady"], [0.4, "Falling"]])("a line that ends at x%s: %s", async (f, word) => expect(await show(line(f))).toBe(word));
+    it("no word: an old line, a tidal level, another quantity's line, or under Change, whose headline has the same words", async () => {
+      for (const ask of [() => show(line(3, "discharge", "2026-09-03T12:00:00Z")), () => show(line(3, "level"), { tidal: true }, "level"), () => show(line(3, "level")), () => show(line(3), {}, "discharge", "change")]) {
+        expect(await ask()).toBeNull();
+        cleanup(); clearPanelCache(); clearAnswers();
+      }
+    });
   });
 
   it("(T585 F8, F14) a figure the index did not rank says both times, a kept one says it is the phone's copy — never 'no record'", async () => {
