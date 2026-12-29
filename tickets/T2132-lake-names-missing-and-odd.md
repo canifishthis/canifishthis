@@ -1,0 +1,31 @@
+# T2132 — 34 stocked lakes get their name, and odd names are put right
+
+Status: IN PROGRESS — built, in its pull request; it shows after the Mac's data build.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T2132 | 34 stocked lakes get their name, and odd names are put right | IN PROGRESS | — | the Mac's data build; merge |
+
+Release: this release
+Affects: data
+
+Source: the second bug hunt of 1.1.0 (n4-1, n4-4, n6-2, n6-3). Owner 2026-12-29, on the findings page: yes, "Only concern is the wrong
+lakes do everything then double check wrong lakes with me. Give data on why you think that". The two wrong lakes are T2133.
+
+## What changes
+- **34 lakes** that GoFishBC stocks had no page and no name. They get the GoFishBC name with "Lake" after it (Lookout Lake in Colwood). Which
+  lake each is stands with its proof in `data/curated/stocking/matches.json`. Diamond, Silent, Deep and Barton are "likely" there, not proven.
+- **Spelling**, by rule in the one caser (`place_names.mend_mixed`): a lost space ("HelenaLake"), a capital after an apostrophe ("Cat'S Eye"),
+  compass letters ("Sw Denison") and Mc ("Mccrae").
+- **Odd names**: the lake shown as "3296" is "Unnamed lake" and still found by its number; the pond by Vaseux Lake is "Vaseux Lake lagoon";
+  "Fish Lake (unnamed lake approx. 2 km northwest of McClinchy Lake)" is "Fish Lake".
+- **For search**: Maydoe Lake, East Fork White River, North Fork White River.
+
+## Left as they are
+Names that are a chart's title for several lakes ("1-Nonie Lake 2-North Cariboo L. 3-South Cariboo L.", "Jade L. & No.1 & 3" twice, "Serpent
+L. & No. 9", "Bleeker L. No.3 L. Roche Lake Group"): which lake is which has to be read off the chart first.
+
+## For the Mac
+1. Search after the build: "lookout lake" (one in Colwood), "helena lake", "maydoe lake", "3296".
+2. `python -m pipeline.stocking.matches` names the `absent` marks that can come off now.
+3. The binding diff shows no rule that moved: more lakes are called Bear, Long, Loon or Summit Lake now.
