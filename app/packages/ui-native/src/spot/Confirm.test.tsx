@@ -29,6 +29,6 @@ it("the button that keeps the work is solid and first; the one that loses it is 
     ["Keep the visit: solid accent, white words", "Save spot only: frame, red words"]]);
 });
 it("the questions that delete are as they were", () => {
-  expect([look({ kind: "delete" }), look({ kind: "visit" })]).toEqual([
+  expect([look({ kind: "delete", spot: { name: "Bridge pool", visits: 2 } }), look({ kind: "visit" })]).toEqual([
     ["Keep it: frame, accent words", "Delete: solid red, white words"], ["Keep it: frame, accent words", "Remove: solid red, white words"]]);
 });

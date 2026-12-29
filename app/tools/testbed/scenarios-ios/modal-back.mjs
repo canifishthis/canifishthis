@@ -84,7 +84,7 @@ export const modalBackIos = {
       ctx.flow('tap-text', { TEXT: 'Open this visit: .*' });
       await d.sleep(2000);
       if (!d.screenText().some((x) => /^Photo \d+ of \d+/.test(x))) {
-        // the iOS photo picker: its tiles are "Photo, <date>" in the tree; one pick returns at once
+        // the iOS photo picker: its tiles are "Photo, <date>" in the tree; it takes several, so Add ends it (T2121)
         ctx.flow('tap-text', { TEXT: 'Edit( .*)?' });   // its label is "Edit visit", its words "Edit"
         await d.sleep(1500);
         ctx.flow('scroll-to', { TEXT: 'Add from photos' });
@@ -95,7 +95,7 @@ export const modalBackIos = {
         // under the picker's "Private Access" card (iPhone 17e, T723-mb-picker.png)
         try { ctx.flow('tap-point', { POINT: '16%,43%' }); } catch (e) { ctx.skip(`the iOS photo picker could not be driven (${e.message.slice(0, 120)}): photo viewer by reading only`); }
         await d.sleep(2000);
-        try { ctx.flow('tap-text', { TEXT: '(Add|Done)' }); } catch { /* a single pick returns by itself */ }
+        try { ctx.flow('tap-text', { TEXT: '(Add|Done)' }); } catch { /* no such button: the next step says */ }
         await d.sleep(3000);
         ctx.flow('scroll-to', { TEXT: 'Save changes' });
         ctx.flow('tap-text', { TEXT: 'Save changes' });

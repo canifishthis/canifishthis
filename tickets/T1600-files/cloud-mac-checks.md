@@ -355,6 +355,14 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 54. T2104, on both phones: from the map open Elk Lake (Vancouver Island), Facts, press Key: a bar "Depth in metres" 0 to 15 over "boat launch", also with the
     phone's largest text. Pick a depth chart and press Done: the facts are back under the map, the chart still on it. Cheslatta Lake is blue, not
     grey. On Runs, drag the handle from the last days of December: the day moves and Android does not go back.
+- T2121 (Release pass, iPhone simulator, with the software keyboard): open a saved spot, Add a visit, tap the box under "What happened this day" and type
+    "test". The word is whole above the purple bar, and only one Save visit is on the screen. Type six lines with Return: the line you type stays above the
+    bar. Drag the page down: the keyboard and the bar go, and Save visit is at the bottom as before. The same with a new spot (step 2 "About", step 3 the
+    note), at the largest text, and in the edit of a visit ("What happened this day") and of a spot ("About"). `run-ios.mjs keyboard`: spot-notes is "clear".
+    Then, on either phone: Spots, Add, "+ Visit" at one spot, type a note and add a photo, Back, "+ Visit" at another spot: the form is empty. Save it: its
+    page has its own words only. On the first spot's page, Add a visit: your note and photo are there.
+    In a visit, Photos: choose five at once, on both phones: "Adding the photos…", then all five in the order chosen; Camera still adds one. On the
+    smallest phone at the largest text, scroll step 2 of Add to its end and press Next: step 3 starts at "When were you there?".
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

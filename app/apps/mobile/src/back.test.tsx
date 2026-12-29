@@ -622,7 +622,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
   /** the phone's photos: what is on it, by file */
   const phone = () => {
     const files = new Set<string>();
-    return { files, photos: { sources: ["library" as const], pick: async () => ({ uri: "file:///a.jpg" }),
+    return { files, photos: { sources: ["library" as const], pick: async () => [{ uri: "file:///a.jpg" }],
       store: { add: async (id: string) => { files.add(`photos/${id}-1.jpg`); return `photos/${id}-1.jpg`; }, remove: async (r: string) => { files.delete(r); }, uri: async () => null } } };
   };
 

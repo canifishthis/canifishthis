@@ -11,7 +11,7 @@ import { toneColour } from "../tone";
 
 const { keep, discard: go } = DRAFT_WORDS;
 const WORDS = {
-  delete: SPOT_CONFIRM_WORDS.delete, discard: SPOT_CONFIRM_WORDS.discard, visit: VISIT_CONFIRM_WORDS, skip: ADD_SPOT_WORDS.skipAsk,
+  discard: SPOT_CONFIRM_WORDS.discard, visit: VISIT_CONFIRM_WORDS, skip: ADD_SPOT_WORDS.skipAsk,
   draft: { ...DRAFT_WORDS, go }, draftVisit: { ...ADD_SPOT_WORDS.visitAsk, label: ADD_SPOT_WORDS.visitAsk.title, keep, go },
 };
 
@@ -22,13 +22,16 @@ const WORDS = {
  * (T2097, owner 2026-12-28 "A: Keep on top") Where work can be kept, the button that keeps it is the solid one, on its own line; the one
  * that loses it is a plain frame with red words. The two Delete questions keep their row.
  */
-export function Confirm({ palette, kind, onCancel, onConfirm, onSaveInstead, saving = false }: {
-  palette: Palette; kind: keyof typeof WORDS;
+export function Confirm({ palette, kind, spot, onCancel, onConfirm, onSaveInstead, saving = false }: {
+  palette: Palette; kind: keyof typeof WORDS | "delete";
+  /** `delete`: the spot's name, and how many visits go with it */
+  spot?: { name: string; visits: number };
   onCancel: () => void; onConfirm: () => void; onSaveInstead?: () => void;
   /** the save is running already, or waits for a photo */
   saving?: boolean;
 }) {
-  const w = WORDS[kind], del = kind === "delete" || kind === "visit", draft = kind === "draft" || kind === "draftVisit";
+  const { delete: ask } = SPOT_CONFIRM_WORDS;
+  const w = kind === "delete" ? { ...ask, title: ask.title(spot!.name), detail: ask.detail(spot!.visits) } : WORDS[kind], del = kind === "delete" || kind === "visit", draft = kind === "draft" || kind === "draftVisit";
   return (
     <View accessibilityLabel={w.label}
           style={{ marginHorizontal: draft ? 0 : 18, marginBottom: draft ? 4 : 8, padding: 16, borderRadius: palette.r.box,

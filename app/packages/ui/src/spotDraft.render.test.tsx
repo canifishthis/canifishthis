@@ -100,6 +100,17 @@ describe("the offer at the next start", () => {
     forgetDraft(store, DRAFT.id);
     expect(seen(open())).toEqual([null, null]);
   });
+  it("one that a visit's page took up and threw away is not offered after it; one it changed is offered as it is now (T2121)", () => {
+    const store = shelf(kept(DRAFT)), h = start(store);
+    h.rerender({ ...on, adding: true, held: true });
+    keepDraft(store, { ...DRAFT, notes: "Three coho" });
+    h.rerender(on);
+    expect(h.result.current.offered?.notes).toBe("Three coho");
+    h.rerender({ ...on, adding: true, held: true });
+    forgetDraft(store, DRAFT.id);
+    h.rerender(on);
+    expect(h.result.current.offered).toBeNull();
+  });
   it("one that cannot be read is reported once and let go", async () => {
     const store = shelf("{\"v\":1,\"drafts\":[{}]}");
     expect(await failures(() => { expect(start(store).result.current.offered).toBeNull(); })).toEqual(["the kept spots cannot be read: id"]);

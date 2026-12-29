@@ -402,7 +402,7 @@ describe("<SpotHost> (T1700) what an edit saves, and when it is over", () => {
   const quickPhotos = () => {
     const removed: string[] = [];
     return { removed, photos: { store: { add: async () => "photos/v2-3.jpg", remove: async (r: string) => { removed.push(r); }, uri: async () => null },
-                                sources: ["library"], pick: async () => ({ uri: "a" }) } as never };
+                                sources: ["library"], pick: async () => [{ uri: "a" }] } as never };
   };
   const slowDay = () => {
     let end!: () => void;
@@ -463,7 +463,7 @@ describe("<SpotHost> (T1700) what an edit saves, and when it is over", () => {
   it("Save waits for a photo that is on its way, then saves it with the visit", async () => {
     let picked!: () => void;
     const photos = { store: { add: async () => "photos/v2-3.jpg", remove: async () => {}, uri: async () => null }, sources: ["library"],
-                     pick: () => new Promise((done) => { picked = () => done({ uri: "a" }); }) } as never;
+                     pick: () => new Promise((done) => { picked = () => done([{ uri: "a" }]); }) } as never;
     const { saved } = mountState({ photos });
     openEdit();
     await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
@@ -513,7 +513,7 @@ describe("<SpotHost> what the pages say where something fails (T1317)", () => {
     const sunk: unknown[] = [];
     const off = setFailureSink((e) => { sunk.push(e); });
     const photos = { store: { add: async () => { throw new Error("disk full"); }, remove: async () => {}, uri: async () => null },
-                     sources: ["library"], pick: async () => ({ uri: "file:///cache/a.jpg" }) } as never;
+                     sources: ["library"], pick: async () => [{ uri: "file:///cache/a.jpg" }] } as never;
     mount({ photos, onPatchSpot: async () => {} });
     fireEvent.click(screen.getByTestId("visit-card-v1"));
     fireEvent.click(screen.getByLabelText("Edit visit"));

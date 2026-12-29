@@ -12,7 +12,7 @@ import { usePhotoEdit, usePhotoUris, type PhotoEdit, type SpotPhotos } from "./p
 
 afterEach(cleanup);
 
-function fakePhotos(picks: (PickedPhoto | null | Error)[] = [{ uri: "file:///cache/a.jpg" }]) {
+function fakePhotos(picks: (PickedPhoto | readonly PickedPhoto[] | Error)[] = [{ uri: "file:///cache/a.jpg" }]) {
   const kept = new Set<string>(["photos/s1-1.jpg"]);
   const removed: string[] = [];
   const store: PhotoStore = {
@@ -31,9 +31,9 @@ function fakePhotos(picks: (PickedPhoto | null | Error)[] = [{ uri: "file:///cac
     store, sources: ["library", "camera"],
     pick: async (from) => {
       asked.push(from);
-      const next = picks.shift() ?? null;
+      const next = picks.shift() ?? [];
       if (next instanceof Error) throw next;
-      return next;
+      return Array.isArray(next) ? next : [next as PickedPhoto];
     },
   };
   return { photos, removed, asked, kept };
@@ -60,11 +60,31 @@ describe("usePhotoEdit", () => {
   });
 
   it("a picker closed without a choice changes nothing", async () => {
-    const f = fakePhotos([null]);
+    const f = fakePhotos([[]]);
     const { out, r } = mount(f.photos);
     act(() => out.api!.begin("s1", []));
     await act(async () => { await out.api!.add("library"); });
     expect(r.container.textContent).toBe("||library,camera");
+  });
+
+  // MUTATION: end at the first photo that fails -> the third is missing
+  it("(T2121) several photos at once are all added, in their order; one that cannot be stored is said, and the others are still added", async () => {
+    const f = fakePhotos([[{ uri: "a" }, { uri: "b" }, { uri: "c" }]]);
+    const { add } = f.photos.store, taken: string[] = [];
+    let last!: () => void;
+    const { out } = mount(f.photos);
+    f.photos.store.add = async (id, p, t) => {
+      taken.push(p.uri!);
+      if (p.uri === "b") throw new Error("disk full");
+      if (p.uri === "c") await new Promise<void>((done) => { last = done; });
+      return add(id, p, t);
+    };
+    act(() => out.api!.begin("s1", ["photos/s1-1.jpg"]));
+    await act(async () => { void out.api!.add("library"); });
+    expect([out.api!.busy, out.api!.many, out.api!.refs.length]).toEqual([true, true, 2]);   // "Adding the photos…", and no save meanwhile
+    await act(async () => { last(); });
+    expect([taken, out.api!.refs, out.api!.busy, out.api!.error]).toEqual(
+      [["a", "b", "c"], ["photos/s1-1.jpg", "photos/s1-2.jpg", "photos/s1-3.jpg"], false, "The photo was not added (disk full). Nothing else changed."]);
   });
 
   it("a photo that cannot be added is said whole, and nothing else changes", async () => {
@@ -121,9 +141,9 @@ describe("usePhotoEdit", () => {
   /** the picker answers only when told to */
   const slowPick = () => {
     const f = fakePhotos();
-    let answer!: (p: PickedPhoto) => void;
+    let answer!: (p: readonly PickedPhoto[]) => void;
     f.photos.pick = () => new Promise((done) => { answer = done; });
-    return { ...f, answer: () => act(async () => { answer({ uri: "file:///cache/a.jpg" }); }) };
+    return { ...f, answer: () => act(async () => { answer([{ uri: "file:///cache/a.jpg" }]); }) };
   };
 
   // MUTATION: read `session.current` after the picker answers (as before T1700) -> the photo is in v2's edit

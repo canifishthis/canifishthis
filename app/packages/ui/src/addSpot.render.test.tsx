@@ -119,7 +119,7 @@ describe("(T1700) an answer that comes after a later choice is dropped", () => {
     const onSaved = vi.fn();
     let picked!: () => void;
     const photos = { store: { add: async () => "photos/a-1.jpg", remove: async () => {}, uri: async () => null }, sources: ["library"],
-                     pick: () => new Promise((done) => { picked = () => done({ uri: "a" }); }) } as never;
+                     pick: () => new Promise((done) => { picked = () => done([{ uri: "a" }]); }) } as never;
     const source = { gaugeForSection: async () => null, gaugeNow: async () => null, traceToGauge: async () => [], panelsFor: async () => new Map(),
                      lakeStationsFor: async () => new Map() } as unknown as WaterSource;
     const out = mountHook({ at: PARK, onSaved, photos, source });

@@ -86,6 +86,8 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   T2120 small map and phone fixes.
 - Added 2026-12-29, the audit's cards of small fixes (owner: "Yes, all"): T2122 the map, search and two website problems.
   T2123 tiny fixes on the Rules page, in More, in Conditions and Facts.
+  T2100 search, T2101 Rules page, T2102 calendar, tour and More, T2103 Conditions, T2104 Stocked and Depth maps, T2105 computer and tablet,
+  T2121 five small repairs on the Spots pages.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)

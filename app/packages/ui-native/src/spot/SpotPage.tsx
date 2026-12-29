@@ -151,7 +151,7 @@ export function SpotPage(p: SpotPageProps) {
                scroll={visits?.scroll}
                foot={p.onAddVisit && <Button palette={palette} icon="plus" label={W.addVisit} a11yLabel={W.addVisitLabel} onPress={p.onAddVisit} testID="visit-add" />}
                ask={shown && (
-                 <Confirm palette={palette} kind={shown} onCancel={keep}
+                 <Confirm palette={palette} kind={shown} spot={{ name: vm.title, visits: vm.cards.length }} onCancel={keep}
                           onConfirm={() => { setConfirm(null); if (shown === "delete") p.onDelete?.(); else p.onDiscard(); }}
                           // (T1700) the question closes with its answer
                           onSaveInstead={shown === "discard" && p.onSave ? () => { setConfirm(null); p.onSave!(); } : undefined} />
