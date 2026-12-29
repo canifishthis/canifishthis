@@ -18,7 +18,7 @@ const source = { traceToGauge: async (s: number) => [s, ...(INTO[s] ?? [])],
                  waterFor: async (s: number) => (s <= 4 ? { item: RIVER, name: "River", kind: "stream" }
                    : s === 31 || s === 32 ? { item: LAKE, name: "Lake", kind: "lake" } : null) } as never;
 const store = { itemOrd: async (i: string) => (i === RIVER ? 5 : 6), sectionPlace: async (s: number) => (s === 13 ? 3 : 8), place: async (p: number) => ({ regions: [String(p)] }),
-                navRows: async () => ({ sections: [1, 2, 3, 4].map((sid) => ({ sid, partIx: 0 })) }),
+                navRows: async (o: number) => ({ sections: (o === 5 ? [1, 2, 3, 4] : [31, 32]).map((sid) => ({ sid, partIx: 0 })) }),
                 statics: async () => ({ ends: { a: ["A"], b: ["B"] } }) } as never;
 const lines = { hasLines: async () => true, sectionLine: async (sid: number) => ({ blk: 7, from: (sid - 1) * 100, to: sid * 100 }) };
 const row = (id: string, change: string, water = "River") => ({ id, region: "8", water, effective: "", from: null, to: null, change });
@@ -62,10 +62,10 @@ it.each([[13, "stream", "another region"], [19, "stream", "no named water below"
     expect(ids(out)).toEqual([]);
   });
 
-it("a creek that runs through a named lake first has its river's notices, where the lake drains to it", async () => {
+it("a creek that runs through a named lake first has the notices of its whole river, not one on a stretch, which may end at the lake", async () => {
   const through: Out = { pages: [] }, above: Out = { pages: [] };
   render(<>{ui(15, "stream", through)}{ui(16, "stream", above)}</>);
-  await waitFor(() => expect([ids(through), ids(above)]).toEqual([["whole", "titled", "lower"], ["whole", "titled"]]));
+  await waitFor(() => expect([ids(through), ids(above)]).toEqual([["whole", "titled"], ["whole", "titled"]]));
   expect(through.page!.item).toBe(LAKE);        // still the page of the first water below it
   expect(through.notices!.every((n) => n.cover.failure === null)).toBe(true);
 });

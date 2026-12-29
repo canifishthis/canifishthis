@@ -138,6 +138,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
   More, Notifications: the lake is in "Stocked lake alerts" with On and Delete. A real notice needs a new stocking in the file: on the test channel,
   add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts
   with that stocking in it, also when that page was already open.
+- T1782 (after 1.1.0). Date August 10, 2026: tap a creek without a name that runs straight into the Granby River, and one that runs into Aberdeen
+  Lake or Nickel Plate Lake. Each shows its river's July 30 notice.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
