@@ -42,7 +42,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
   2. No "Done" on the first notice, nor on the units step: their one button each. Back and a tap beside still close them.
   3. The phone's location question waits for the tour's end or its Skip; in the app the tour's last card says that it comes.
      The bell's sheet and the other windows that open by themselves wait until it is answered.
-  4. The list of parts follows a step or a tap on the map, just far enough; the reader's own scroll stays.
+  4. The list of parts follows a step or a tap on the map, just far enough, and keeps the shown part in view while the list or its
+     rows change size; the reader's own scroll stays.
   5. Back from a page opened off About or Help returns there, at the same place, and is named "About" or "Help".
   6. Where a fold's name and limit do not fit side by side (Trout and char at 320 px), the limit goes under the name.
   7. A mark's name keeps clear of the map's round buttons at the right: it hangs on its ring's other side.
