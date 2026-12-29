@@ -186,6 +186,21 @@ describe("(T1996) quiet for 12 hours after a ring, unless the water rises a lot"
   });
 });
 
+describe("(T2089) a reading between two checks", () => {
+  const was: AlertRuleState = { past: true, at: iso(0), value: 60 };
+  const now = { at: iso(120), value: 70 }, r = rule({ threshold: { kind: "percentile", pct: 50, byDay: Array<number>(366).fill(50) } });
+  const due = (o: Partial<AlertRuleState>, between: AlertReading[]) => evaluateAlert(r, { ...was, ...o }, now, T0 + 7_200_000, false, between).due;
+  it("back over a line for the day by the margin arms the alert again; inside it, or before the last check, does not", () => {
+    expect(due({}, [{ at: iso(60), value: 49 }])).toBe(true);
+    expect(due({}, [{ at: iso(60), value: 49.01 }])).toBe(false);
+    expect(due({}, [{ at: iso(0), value: 40 }, { at: iso(-60), value: 40 }])).toBe(false);
+  });
+  it("says nothing after readings that ice could make wrong; after a silence it does", () => {
+    expect(due({ skipped: "ice", skippedSince: T0 }, [{ at: iso(60), value: 40 }])).toBe(false);
+    expect(due({ skipped: "stale", skippedSince: T0 }, [{ at: iso(60), value: 40 }])).toBe(true);
+  });
+});
+
 describe("the value at a percentile (flow.ts, one formula with the chart's ranking)", () => {
   it("is the knot itself at p10 / p25 / p50 / p75 / p90", () => {
     expect([0.1, 0.25, 0.5, 0.75, 0.9].map((p) => valueAtPercentile(BAND, p))).toEqual([10, 20, 40, 60, 80]);

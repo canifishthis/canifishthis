@@ -125,6 +125,28 @@ describe("what is kept by item id is rewritten once (T555 item 5)", () => {
     expect(await followSavedItems(source(), kept)).toBe(0);
     expect([spotWrites, alertWrites]).toEqual([1, 1]);
   });
+  const lake = (item: string, o: object = {}) => ({ item, name: "Camp Slough", on: true, since: "2026-06-01", known: [], last: null, missing: false, ...o });
+  const stocked = (...stocking: object[]) => ({ ...NOTIFY_DEFAULT, stocking }) as typeof NOTIFY_DEFAULT;
+  it("(T2089) a stocked lake alert follows its lake, and keeps what it told", async () => {
+    const known = [["2026-06-12", "KO", "Fry", 2500]];
+    let state = stocked(lake("wbk:328965685", { known, last: "2026-06-12" }), lake("wbk:0"));
+    const kept = { spots: { list: async () => [], rewrite: async () => { throw new Error("no write expected"); } },
+                   alerts: { read: () => state, update: (fn: (s: typeof state) => typeof state) => { state = fn(state); } } };
+    expect(await followSavedItems(source(), kept)).toBe(1);
+    expect(state.stocking).toEqual([lake("gnis:17795", { known, last: "2026-06-12" }), lake("wbk:0")]);
+    expect(await followSavedItems(source(), kept)).toBe(0);
+  });
+  it("(T2089) two alerts that end on one lake are one: on when either is, with all that both knew", async () => {
+    const renames = await savedItemRenames(source(), ["wbk:328965685"]);
+    const a = ["2026-06-12", "KO", "Fry", 2500], b = ["2026-06-20", "RB", "Fry", 100];
+    const out = alertsWithCurrentItems(renames)(stocked(
+      lake("wbk:328965685", { since: "2026-05-01", known: [a], last: "2026-06-12" }),
+      lake("gnis:17795", { name: "Now", since: "2026-06-05", known: [a, b], last: "2026-06-20" })));
+    expect(out.stocking).toEqual([lake("gnis:17795", { name: "Now", since: "2026-05-01", known: [a, b], last: "2026-06-20" })]);
+    // the one that is off gives neither its switch nor its day
+    const half = alertsWithCurrentItems(renames)(stocked(lake("wbk:328965685", { on: false, since: "2026-05-01" }), lake("gnis:17795")));
+    expect(half.stocking).toEqual([lake("gnis:17795")]);
+  });
   it("followSavedItems on the web (no alerts) and with nothing kept writes nothing", async () => {
     const kept = { spots: { list: async () => [], rewrite: async () => { throw new Error("no write expected"); } }, alerts: null };
     expect(await followSavedItems(source(), kept)).toBe(0);
