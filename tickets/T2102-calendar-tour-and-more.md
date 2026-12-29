@@ -33,9 +33,11 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - The calendar: a day pressed sets it and closes the calendar (`DayCalendar` `onPicked`), on the map and on a water's page, web and phone.
   Day before, Today, Day after, the month arrows and the arrow keys keep it open. On a computer the popover goes at once, so a double click's
   second press opened the river under it: the page takes no press for 0.4 s, and the focus stays on the date button when the page is drawn again.
+  That ends after two seconds, at the reader's next press, when the calendar opens again, or when its page goes.
 - The tour: card 4 is "Read the colours" with the three colours as the map draws them now (`shell/GuideColours.tsx`: light, dark, colour-blind,
   satellite), rings Key and the fish switch, and under 360 px shows the Key button's bars. While the map shows other colours (Salmon, Stocked,
   Depth) the card has its words alone. The key is not changed.
+  Every tour card stays within its room: at a large text size its words scroll, and Skip, Back and Next stay in view.
 - More, on a phone: the menu, then all the data. While something is out of date, the data block's own line ("4 likely out of date") is also at
   the top beside "More", which never scrolls. A tablet and a computer keep their two columns.
 - The store video and the test bed follow: no Done after a day, and a scroll to the data on More.

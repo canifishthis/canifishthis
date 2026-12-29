@@ -54,4 +54,25 @@ describe("(T2102) the tour's colours card", () => {
     expect([320, 359, 360, 390].map((w) => guideColours(col(), LIGHT, "light", w).bars !== null)).toEqual([true, true, false, false]);
     expect(guideColours(col(), LIGHT, "light", 390).said).toBe("Closed. Open: its own rules. Open: region rules only.");
   });
+
+  it("the card is never taller than its room: its words scroll, and Skip, Back and Next stay outside the scroll, on every card", () => {
+    const h = document.documentElement;
+    Object.defineProperty(h, "clientWidth", { configurable: true, value: 320 });
+    Object.defineProperty(h, "clientHeight", { configurable: true, value: 568 });
+    window.dispatchEvent(new Event("resize"));
+    try {
+      for (const { key } of GUIDE_STEPS) {
+        card(key, guideColours(col(), LIGHT, "light", 320));
+        const scroll = screen.getByTestId("guide-scroll");
+        const inside = (id: string) => { const e = screen.queryByTestId(id); return e && scroll.contains(e); };
+        expect([key, screen.getByTestId(`guide-step-${key}`).style.maxHeight, getComputedStyle(scroll).overflowY]).toEqual([key, `${568 - 60 - 64}px`, "auto"]);
+        expect([inside("guide-body"), inside("guide-colours"), inside("guide-skip"), inside("guide-back"), inside("guide-primary")])
+          .toEqual([true, key === "modes" ? true : null, key === "done" ? null : false, key === "search" ? null : false, false]);
+        cleanup();
+      }
+    } finally {
+      delete (h as { clientWidth?: number }).clientWidth; delete (h as { clientHeight?: number }).clientHeight;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
 });

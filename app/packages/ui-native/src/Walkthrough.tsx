@@ -24,7 +24,7 @@
  * (and, on a phone, announced), so a screen reader hears every step; focus is never moved or trapped.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, Platform, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Animated, Platform, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { guideAnnounce, guideProgress, now, WALKTHROUGH_VERSION, WALKTHROUGH_WORDS, guideResumeAt, guideSteps, walkthroughSeen, withGuideAt,
@@ -352,6 +352,8 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
   const dim = ring && targets.length > 0 && looked === guide.at ? "cut" : "whole";
   // the card rides its highlight's scroll too, kept on the screen
   const floor = win.h - room.bottom;
+  /** the card is never taller than its room: at a large text size its words scroll between the top line and the buttons */
+  const most = floor > room.top ? floor - room.top : undefined;
   const lo = room.top - pos.top, hi = floor - cardH - pos.top;
   const cardFollow = follow && ring && lo < 0 && hi > 0
     ? follow.interpolate({ inputRange: [lo, hi], outputRange: [lo, hi], extrapolate: "clamp" }) : null;
@@ -388,7 +390,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
       )}
       <Animated.View testID={`guide-step-${step.key}`} role="dialog" aria-modal={false} aria-labelledby="guide-title"
             onLayout={(e: LayoutChangeEvent) => setCardH(e.nativeEvent.layout.height)}
-            style={{ position: "absolute", width, left: pos.left, top: pos.top, opacity: ready ? cardIn : 0,
+            style={{ position: "absolute", width, maxHeight: most, left: pos.left, top: pos.top, opacity: ready ? cardIn : 0,
                      transform: [{ translateY: cardFollow ? Animated.add(cardRise, cardFollow) : cardRise }],
                      backgroundColor: palette.card, borderWidth: 1.5,
                      borderColor: palette.ink, ...palette.lift, paddingHorizontal: SPACE.s4, paddingTop: SPACE.s3,
@@ -413,15 +415,19 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
             </Pressable>
           )}
         </View>
-        <View accessibilityLiveRegion="polite" aria-live="polite" style={{ gap: SPACE.s1 }}>
-          <Text nativeID="guide-title" accessibilityRole="header" style={{ ...SHEET_TITLE, color: palette.ink }}>
-            {title}
-          </Text>
-          {key?.rows}
-          <View style={{ flexDirection: "row", alignItems: "flex-start", columnGap: SPACE.s3, marginTop: key?.bars ? SPACE.s2 : 0 }}>
-            {key?.bars}
-            <Text testID="guide-body" style={{ ...TYPE.body, color: palette.ink, flexShrink: 1 }}>{body}</Text>
-          </View>
+        <View accessibilityLiveRegion="polite" aria-live="polite" style={{ flexShrink: 1 }}>
+          {/* a new step starts at its top */}
+          <ScrollView key={step.key} testID="guide-scroll" alwaysBounceVertical={false} style={{ flexGrow: 0 }}
+                      contentContainerStyle={{ gap: SPACE.s1 }}>
+            <Text nativeID="guide-title" accessibilityRole="header" style={{ ...SHEET_TITLE, color: palette.ink }}>
+              {title}
+            </Text>
+            {key?.rows}
+            <View style={{ flexDirection: "row", alignItems: "flex-start", columnGap: SPACE.s3, marginTop: key?.bars ? SPACE.s2 : 0 }}>
+              {key?.bars}
+              <Text testID="guide-body" style={{ ...TYPE.body, color: palette.ink, flexShrink: 1 }}>{body}</Text>
+            </View>
+          </ScrollView>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: SPACE.s4, marginTop: SPACE.s1 }}>
           {guide.at > 0 && (
