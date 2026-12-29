@@ -338,6 +338,61 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 52. The smaller gzip of the release files (`pipeline/deliver/release/gz.py`; PR #1489, for 1.1.0, rc 3). BEFORE MERGE, on the Mac:
     `.venv/bin/pip install -r requirements.txt -c constraints.txt` (one new package, `deflate`; a cached cloud environment needs it too), then
     `.venv/bin/python -m pytest pipeline/tests/test_release_gz.py`. The next data build then says `core` about 6 % smaller for the same content.
+53. T2082, after the new feeds worker runs on staging, in COFFEE's season: in `index.json` list the gauges with `"changeUnknown":true`. Open one that is
+    alone on its water, Conditions, Change: "The app cannot tell from the forecast if the river will rise or fall now.", whole at 320 px and the largest
+    text. It never says there "There is no forecast for this gauge now" or "only in some months". Note how many there are.
+54. T2085, after the new feeds worker runs on staging, on a cold day: in `index.json` list the gauges with `"ice":true` and no `temperatureC`. Open one in
+    the app: "Ice can make this reading too high", no "Far higher than normal". Its neighbours in the list are iced or below 1 °C. None is a lake, stands
+    below a dam or on the mild coast. Note how many there are.
+55. T2086, on a phone with a line: add a visit for 2 days ago and one for 7 days ago to a saved spot. Both show air, wind and pressure for their hour,
+    and the hours before and after are filled. No Refresh for the weather stays on their pages.
+56. T2087, at the release pass, on an Android phone or emulator: Developer options > "Don't keep activities" on. Hold a finger on the map, pick the
+    water, give the spot a name, a description and notes. Go to the phone's Settings and come back: the page is as you left it, on the same step, with
+    the water and all the words, and nothing is asked. The same with "Add a visit" with notes and stars. Go to the phone's Home, end the app
+    (`adb shell am kill` with the app's id), open it: "You did not finish a spot" comes up; Keep adding shows all of it. Save it, close the app fully
+    and open it: nothing is asked. Then a new spot with notes, take a photo, accept it: the notes, name and water are there. Write down if the photo
+    is there too, and if a second photo can be taken (by the picker's code, it may answer "closed" until the app is closed fully). Switch the option
+    off: take a photo, go back to the first step, press "All saved spots": it asks; Discard opens the list. Close the app fully and open it: nothing is asked.
+57. T2088, on a phone, profile 16 or over, a spot with a visit at Idlewild Lake (Cranbrook): no day is "Best" or "Closed". Over the days stands the
+    Rules page's red warning "⚠ Closed to some anglers" with its sentence ("Angling closed to anglers 16 and over, except ..."), with and without a
+    rated visit; the same sentence is on the lake's Rules page. A tap on the warning does nothing. VoiceOver or TalkBack says "Closed to some
+    anglers" on each day. Look at it at the largest text size. Profile under 16: the warning is gone.
+    Then profile "From outside Canada", a spot on the lower Zymoetz River (Terrace): the warning is in the quiet colour and names the weekdays and
+    dates; a Friday, Saturday or Sunday is never "Best". Profile "B.C. resident": no warning.
+    Then no internet and the phone's date on April 5, 2027: no day is "Closed" or "Best", there is no warning, the weather and score stay as far as
+    they were fetched.
+58. T2090, at the release pass, on an Android phone or emulator and an iPhone or simulator: get the app to where a data update is downloaded and ready. Open
+    River A, go to another app, tap a canifishthis.ca/water/... link to River B: River B opens and the app does not restart. Go away and come back:
+    now it restarts, on River B. The same with a tapped river level alert, and with the plain map open. Then tap
+    https://canifishthis.ca/?browse=conditions&lat=49.1&lon=-121.9&z=9 : the Conditions map opens there.
+59. T2091, at the release pass, on an Android phone or emulator and an iPhone or simulator. An update: have older data in use and newer data on the
+    server, open the app on Wi-Fi so that the update starts, go to the home screen before it ends (do not swipe the app away) and wait for the
+    download. Let the phone end the app (Android: `adb shell am kill <package>`), turn on airplane mode, open it: the new data is in use and
+    "Updated to ..." shows once. The same with a fresh install: it sets up and opens, with no "The first start needs a connection". Then on mobile data
+    only, set to wait for Wi-Fi: the bell says "New regulations waiting for Wi-Fi". Close the app, airplane mode, open it: the bell still says so.
+60. T2092, on a phone: on the Rules map pick tomorrow, press Home, and open the app the next day (or set the phone's date one day on): the day button
+    says "Today" and a river's page too. Then pick a day gone by and do the same: that day stays.
+61. T2094. After the merge, make the depth chart files again and upload them to staging: the commands are in the ticket, "On the Mac, after the
+    merge" (first delete the six sheets' old files). `--check` says "2656 charts, whole". Then on a phone on staging, Facts of Upper Arrow, Lower
+    Arrow, Whitesail and Clowhom Lake offer no printed chart; Tahtsa Lake still does. Production's charts: only Dawson.
+62. T2095, at the release pass, on an Android phone or emulator and an iPhone or simulator. Open the app on Wi-Fi, then airplane mode, and set the
+    phone's date two days ahead. Open a water that is open: one box says "In-season changes and DFO closures last checked" with the day, Try again
+    and two source links; nothing is cut at the largest text size. Put the date back, airplane mode off, press Try again: the box is gone.
+63. T2096, at the release pass, on an Android phone or emulator and an iPhone or simulator: open https://canifishthis.ca/?regs=gnis:99999999 . One page says
+    "The app does not have this water", with Search and Map and no tabs. Search opens the map with search open; Map opens the map. Open the link once
+    more while a data update is downloaded and not in use yet: the page also says "New data is waiting. It may have this water." With the largest
+    text the words and both buttons are whole.
+64. T2106. After the new feeds worker runs on staging: `index.json` has `forecastOldestAt`, the oldest of the newest CLEVER, COFFEE and ELF runs. More,
+    "River forecasts" says that age, not the newest run's; when that run is past its working day the row says "Likely out of date".
+65. T2108, at the release pass, on an iPhone simulator: open a river with a gauge, then its Conditions map, and zoom in until the gauge's reading shows. It
+    stands in a filled box with a thin edge and round corners, and the whole text is inside. On a river's Rules map tap a part with a boundary: the
+    boundary's label stands in a square box with a dark edge. Both look the same size as on Android, in light and dark. The app's log
+    (`xcrun simctl spawn booted log stream | grep stretch`) has no line "expected stretchX area lies within an image".
+66. T2109, at the release pass, on an Android phone or emulator and an iPhone or simulator: refuse location for the app, then tap My location on the map.
+    One box holds the reason and, under it, "Open Settings" (nothing stands on the map under the box). "Open Settings" opens the app's page in Settings.
+    Back in the app, a tap on the words closes the box. Also with the largest text, and with TalkBack or VoiceOver: both parts can be reached.
+67. T2110, at the release pass, on a phone: Fraser River near Prince George (a part whose estimate uses gauge 08KA004), Conditions, open "Sources and notes".
+    Over each reason stands a name, such as "Fraser River at Hansard", and no code. The title of the gauge's box is a name too.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
