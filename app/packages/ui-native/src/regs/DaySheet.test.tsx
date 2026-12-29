@@ -33,7 +33,7 @@ function mount(width: number | null, open = true) {
     return width === null ? sheet : <LayoutWidthContext.Provider value={width}>{sheet}</LayoutWidthContext.Provider>;
   };
   const r = render(el(open));
-  return { onClose, onDay, close: () => r.rerender(el(false)) };
+  return { onClose, onDay, close: () => r.rerender(el(false)), reopen: () => r.rerender(el(true)), unmount: r.unmount };
 }
 
 describe("T915: the day calendar on the web", () => {
@@ -111,7 +111,10 @@ describe("T915: the day calendar on the web", () => {
   it("(T2102) desktop: the second press of a double click on a day never reaches the page under the popover", async () => {
     mount(1440);
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Saturday, November 21" })); });
-    expect(getComputedStyle(screen.getByTestId("day-second-press")).position).toBe("fixed");
+    // jsdom has no hit test: that the cover spans the window, over the page, and takes presses is what it can show
+    const st = getComputedStyle(screen.getByTestId("day-second-press"));
+    expect([st.position, st.top, st.right, st.bottom, st.left, st.zIndex]).toEqual(["fixed", "0px", "0px", "0px", "0px", "50"]);
+    expect(st.pointerEvents).not.toBe("none");
     await waitFor(() => expect(screen.queryByTestId("day-second-press")).toBeNull(), { timeout: 3000 });
   });
 
@@ -125,6 +128,29 @@ describe("T915: the day calendar on the web", () => {
     button.replaceWith(again); button = again;
     expect(document.activeElement).toBe(document.body);
     await waitFor(() => expect(document.activeElement).toBe(again), { timeout: 3000 });
+  });
+
+  it("(T2102) the focus kept on the button ends with the page, at the next opening, and at the reader's next press", async () => {
+    const later = () => act(() => new Promise((r) => setTimeout(r, 350)));
+    for (const [end, back] of [["nothing", true], ["the page goes", false], ["opened again", false], ["a press", false], ["a second press", true]] as const) {
+      button.blur();                                     // else the sheet's own dialog gives the focus back as it goes
+      const { close, reopen, unmount } = mount(390);
+      act(() => { fireEvent.click(screen.getByRole("button", { name: "Saturday, November 21" })); });
+      act(() => close());
+      await later();
+      const cover = document.createElement("div");
+      cover.setAttribute("data-testid", "day-second-press");
+      document.body.appendChild(cover);
+      if (end === "the page goes") unmount();
+      if (end === "opened again") { act(() => reopen()); act(() => close()); await later(); }
+      if (end === "a press") fireEvent.pointerDown(document.body);
+      if (end === "a second press") fireEvent.pointerDown(cover);
+      const focus = vi.spyOn(button, "focus");
+      (document.activeElement as HTMLElement | null)?.blur();
+      await later();
+      expect([end, focus.mock.calls.length > 0]).toEqual([end, back]);
+      focus.mockRestore(); cover.remove(); cleanup();
+    }
   });
 
   it("closed, focus goes back to the button that opened it", async () => {

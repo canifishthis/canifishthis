@@ -44,14 +44,19 @@ function anchorEl(testID: string): HTMLElement | undefined {
 
 /**
  * (T2102) FOCUS AFTER A DAY IS PRESSED: a water's page is drawn again for the new day, its date pill with it, so a focus given to the pill at
- * the close was lost to the page. For two seconds a lost focus (on nothing) goes back to the button; a focus the reader has moved is left alone.
+ * the close was lost to the page. For two seconds a lost focus (on nothing) goes back to the button; a focus the reader has moved is left alone,
+ * and the reader's next press ends it (the second press of a double click, which the page does not take, does not). Returns what ends it early.
  */
-function keepFocusOn(anchor: string, tries = 20): void {
-  setTimeout(() => {
-    if (typeof document === "undefined") return;
+function keepFocusOn(anchor: string): () => void {
+  let tries = 20;
+  const stop = () => { clearInterval(timer); document.removeEventListener("pointerdown", pressed, true); };
+  const pressed = (e: Event) => { if (!(e.target as Element).closest?.('[data-testid="day-second-press"]')) stop(); };
+  const timer = setInterval(() => {
     if (document.activeElement === document.body) anchorEl(anchor)?.focus({ preventScroll: true });
-    if (tries > 1) keepFocusOn(anchor, tries - 1);
+    if (--tries <= 0) stop();
   }, 100);
+  document.addEventListener("pointerdown", pressed, true);
+  return stop;
 }
 
 export function DaySheet({ open, onClose, palette, day, onDay, range, now, anchor }: DaySheetProps) {
@@ -103,6 +108,12 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
     return () => cancelAnimationFrame(f);
   }, [pop]);
 
+  // the focus kept on the button ends when the calendar opens again or goes with its page
+  const endFocus = useRef(() => {});
+  useEffect(() => { if (open) endFocus.current(); }, [open]);
+  useEffect(() => () => endFocus.current(), []);
+  const picked = () => { onClose(); endFocus.current(); endFocus.current = keepFocusOn(anchor); };
+
   const [covered, setCovered] = useState(false);
   useEffect(() => {
     if (!covered) return;
@@ -123,7 +134,7 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
   if (!desktop) return (
     <Sheet open={open} onClose={onClose} title={WORDS.DAY_SHEET_TITLE} palette={palette} scroll={scrolls}>
       <View style={{ paddingHorizontal: scrolls ? 0 : GUTTER, paddingTop: 8 }}>
-        <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} onPicked={() => { onClose(); keepFocusOn(anchor); }} />
+        <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} onPicked={picked} />
       </View>
     </Sheet>
   );
@@ -149,7 +160,7 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
             </Pressable>
           </View>
           <View style={{ padding: POPOVER.pad, paddingTop: POPOVER.pad - 4 }}>
-            <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} onPicked={() => { setCovered(true); onClose(); keepFocusOn(anchor); }} />
+            <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} onPicked={() => { setCovered(true); picked(); }} />
           </View>
         </View>
       </View>
