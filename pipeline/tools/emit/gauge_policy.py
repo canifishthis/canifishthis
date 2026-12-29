@@ -272,6 +272,7 @@ export const LOW_WATER_MODEL = {_ts(c.LOW_WATER_MODEL)};
 export const CHANGE_SCALE = {_ts(c.CHANGE_SCALE)};
 export const CODE_FLOOR = {_ts(c.CODE_FLOOR)};
 export const PEAK_MODELS: readonly string[] = {_ts(c.PEAK_MODELS)};
+export const PEAK_GAP = {_ts(c.PEAK_GAP)};
 export const AHEAD_DAYS = {_ts(c.AHEAD_DAYS)};
 export const DAY_COVER = {_ts(c.DAY_COVER)};
 

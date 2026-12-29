@@ -118,6 +118,7 @@ const FIXTURES: { state: string; r: DonorFacts; horizon: Horizon; word: string }
   { state: "no-forecast", r: row(), horizon: "change", word: "no forecast" },
   { state: "flow-only", r: row({ aheadWhy: "flow-only" }), horizon: 3, word: "flow" },
   { state: "forecast-unranked", r: row({ aheadWhy: "no-record" }), horizon: 3, word: "past years to compare" },
+  { state: "change-unknown", r: row({ aheadWhy: "change-unknown" }), horizon: "change", word: "" },
   // (T567) Fraser at Mission under Flow: a level today and no flow
   { state: "other-quantity", r: row({ observedAt: "2026-10-20T20:35:00-08:00", otherOnly: "level" }), horizon: 0,
     word: "level only" },
@@ -162,6 +163,10 @@ describe("one donor state: core's donorState decides, every label switches over 
         map: "no past years to compare with", key: "08MH024 · no past years to compare with", silent: true,
         label: "08MH024, upstream, 2.4 times different in size, no past years to compare its forecast with, so it counts for nothing",
         same: true },
+      { kind: "change-unknown", line: "The app cannot tell from the forecast if the river will rise or fall now.",
+        map: "no estimate", key: "08MH024 · no estimate", silent: false,
+        label: "08MH024, upstream, 2.4 times different in size, The app cannot tell from the forecast if the river will rise or fall now, so it counts for nothing",
+        same: true },
       { kind: "other-quantity", line: "Reports water level only today, not flow. Choose Level to see the reading.",
         map: "level only", key: "08MH024 · level only", silent: false,
         label: "08MH024, upstream, 2.4 times different in size, reports level only, no flow, so it counts for nothing", same: true },
@@ -179,7 +184,7 @@ describe("one donor state: core's donorState decides, every label switches over 
     ]);
     // every state has a fixture
     expect([...new Set(got.map((g) => g.kind))].sort())
-      .toEqual(["flow-only", "forecast-unranked", "no-forecast", "no-signal", "not-realtime", "other-quantity", "quiet", "reads",
+      .toEqual(["change-unknown", "flow-only", "forecast-unranked", "no-forecast", "no-signal", "not-realtime", "other-quantity", "quiet", "reads",
                 "unranked"]);
   });
 
@@ -235,6 +240,6 @@ describe("one donor state: core's donorState decides, every label switches over 
     const body = text.slice(text.indexOf("export function donorState("));
     const own = body.slice(0, body.indexOf("\n}\n"));
     expect(Object.fromEntries(Object.entries(TESTS).map(([k, re]) => [k, own.match(re)?.length ?? 0])))
-      .toEqual({ percentile: 1, percentileType: 0, realtime: 1, aheadWhy: 2, withinADay: 1 });
+      .toEqual({ percentile: 1, percentileType: 0, realtime: 1, aheadWhy: 3, withinADay: 1 });
   });
 });
