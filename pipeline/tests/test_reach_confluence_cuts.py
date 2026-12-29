@@ -275,7 +275,7 @@ def test_including_takes_in_a_creek_with_no_row(world):
 
 
 def test_a_pointer_at_the_creek_no_longer_keeps_it_in_the_row_that_ends_there(world):
-    """BURNT BRIDGE CREEK (upstream of Sitkatapa Creek), T2113 (owner 2026-12-29, "Change both"): its pointer "Downstream of
+    """BURNT BRIDGE CREEK (upstream of Sitkatapa Creek), T2120 (owner 2026-12-29, "Change both"): its pointer "Downstream of
     Sitkatapa Creek: see Atnarko/Bella Coola Rivers" gives the creek to the other row, not to this one."""
     entry = {**ENTRY, "see": [{"verbatim": "Downstream of X Creek: see Other River", "entry_ids": ["r9:other@9-1"]}]}
     got, d = _bind(world, "No Fishing for steelhead", UP, entry=entry, owned={})
@@ -295,7 +295,7 @@ def big(world, request):
 
 
 def test_a_creek_where_a_carve_out_starts_stays_in_the_rule(big):
-    """ATNARKO/BELLA COOLA, "EXCEPT: Burnt Bridge Creek upstream of Sitkatapa Creek" (T2113): the carve-out starts at the
+    """ATNARKO/BELLA COOLA, "EXCEPT: Burnt Bridge Creek upstream of Sitkatapa Creek" (T2120): the carve-out starts at the
     creek, which drains into the part the rule keeps, whichever piece FWA hung its mouth on."""
     g, reg, row = big
     b, d = build_reach(row, CARVED, reg, g, owned={})

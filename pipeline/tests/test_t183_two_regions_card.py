@@ -41,7 +41,8 @@ JUL15, JAN15 = (7, 15), (1, 15)
 #: shape -> (steelhead water, steelhead presence) as the side bundle keyed the piece
 FLAGS = {"fraser_3_5": (True, "known"), "big_bend_6_7a": (False, "possible"),
          "contact_6_7b": (False, "possible"), "west_road_5_6": (True, "known"),
-         "copper_2_8": (False, "possible"), "qualcho_5_6": (True, "known"), "arrow_4_8": (False, "possible")}
+         "copper_2_8": (False, "possible"), "qualcho_5_6": (True, "known"), "arrow_4_8": (False, "possible"),
+         "cottonwood_5_7a": (False, "possible")}
 
 
 class _B:
@@ -56,7 +57,20 @@ FILES = {"qualcho_5_6": (QUALCHO, "fixture:t678_qualcho_5_6"),
          "arrow_4_8": (QUALCHO.parent / "t1717_regions_4_8.json", "fixture:t1717_regions_4_8")}
 
 
+def _cottonwood():
+    """T2120: the Cottonwood River (gnis:12179), in Regions 5 and 7A with no row of its own: both regions' tables, their
+    rules as the fixture holds them (Region 5's from the Fraser in 3 and 5, Region 7A's from Big Bend Creek in 6 and 7A)."""
+    B, _path = _load()
+    want = [*(r for r in B.sets["fraser_3_5"] if r[0].startswith("z5:")), *(r for r in B.sets["big_bend_6_7a"]
+                                                                           if r[0].startswith("z7a:"))]
+    path = "fixture:t2120_cottonwood_5_7a"
+    read._RULES_BY_PATH.setdefault(path, B.rules)
+    return _B(B.rules, {"cottonwood_5_7a": sorted(want)}), path
+
+
 def _load(shape=None):
+    if shape == "cottonwood_5_7a":
+        return _cottonwood()
     fixture, path = FILES.get(shape, (FIXTURE, PATH))
     blob = json.loads(fixture.read_text(encoding="utf-8"))
     got = read._RULES_BY_PATH.get(path)
@@ -246,7 +260,7 @@ def test_mutation_the_kind_rows_from_the_rows_number_say_2_rainbow_where_1_may_b
     assert any("kind ['RB'] says 2" in p for p in CC.check_card(P, out))     # (and the brook trout's kind)
 
 
-@pytest.mark.parametrize("shape", sorted(FLAGS))
+@pytest.mark.parametrize("shape", sorted(set(FLAGS) - {"cottonwood_5_7a"}))
 def test_every_shape_draws_on_both_tables(shape):
     """The group of every shape takes a cap of each region's table (the badge's `both`)."""
     from pipeline.deliver.answers.rows.groups import two_tables
@@ -334,3 +348,44 @@ def test_f14_one_region_cards_keep_their_rules_own_names():
                          "subcaps": [{"r": "z3:daily_quotas::trout_char_quota.r2"}]}) is None
     assert tables_words({"pool": "z3:daily_quotas::trout_char_quota.r1",
                          "subcaps": [{"r": "z5:daily_quotas::trout_char_quota.r3"}]}) == "Regions 3 and 5"
+
+
+# ------------------------------------------------------------------------------------------- T2120: one number, two regions
+
+
+def test_the_cottonwood_names_both_regions_where_both_tables_print_one_limit(monkeypatch):
+    """Region 5 and Region 7A both print "Trout/char: 5" and "2 from streams": every number of the card is Region 5's, and
+    the water lies in both (owner 2026-12-29, hunt3-who-words). MUTATION: the flag off names Region 5 alone."""
+    out, P = _card("cottonwood_5_7a")
+    row, g = _trout(out)
+    says = row["elsewhere"]["says"]
+    # `scope.both` stays off: the app reads it as "On this water: up to 5", and 2 is the most here
+    assert (g["total"], g["headline"]["n"], "both" in row["scope"]) == (5, 2, False)
+    single = [r["elsewhere"]["says"] for r in out["rows"] if r["members"] == ["BB"]]
+    assert single and all("Regions 5 and 7A" in s for s in single), single          # a fish with no card of its own
+    assert "every stream in Regions 5 and 7A you fish" in says, says
+    assert not RW.groups.two_tables(g) and g["peer_regions"] == ["7a"]
+    shipped = {k: v for k, v in g.items() if k != "peer_regions"}
+    card = {"rows": [{**row, "group": shipped}]}
+    assert CC.check_card(P, card) == [] and "Regions 5 and 7A" in str(shipped)
+    monkeypatch.setattr(CC, "_both_tables", lambda P, g: [])          # the check proves the regions from the part's own rules
+    assert any("states [7.0], which nothing proves" in p for p in CC.check_card(P, card))
+    monkeypatch.setattr(RW.groups, "A_SAME_LIMIT_NAMES_BOTH_REGIONS", False)
+    row, g = _trout(_card("cottonwood_5_7a")[0])
+    assert "both" not in row["scope"] and "every Region 5 stream you fish" in row["elsewhere"]["says"]
+
+
+def test_a_region_with_another_number_is_not_named():
+    """Big Bend Creek in July: whatever Region 6 and Region 7A print differently is still said of the tables the numbers
+    come from. MUTATION: drop the equal-number test."""
+    for shape in T183_SHAPES:
+        out, _P = _card(shape)
+        for r in out["rows"]:
+            g = r.get("group")
+            for reg in (g or {}).get("peer_regions") or ():
+                same = [x for x in _load(shape)[0].sets[shape] if x[0].startswith(f"z{reg}:")]
+                assert any(_load(shape)[0].rules[x[:2]].get("take") == g["total"] for x in same), (shape, reg, g["pool"])
+
+
+#: the shapes cut from real pieces
+T183_SHAPES = [s for s in FLAGS if s != "cottonwood_5_7a"]

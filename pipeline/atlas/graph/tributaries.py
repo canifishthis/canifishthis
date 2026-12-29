@@ -360,7 +360,7 @@ CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT = True
 #:     Schedule A), so a creek with no row keeps the river's class at a class boundary;
 #:   * a cut at SIGNS near a confluence (the Lardeau's, 53 m below Mobbs Creek): the rule ends at the signs, not at the
 #:     creek;
-#: (T2113, owner 2026-12-29, hunt3-end-creeks: "Change both") A row whose pointer hands the rest of its water to another row
+#: (T2120, owner 2026-12-29, hunt3-end-creeks: "Change both") A row whose pointer hands the rest of its water to another row
 #: AT that creek (Burnt Bridge Creek at Sitkatapa Creek) no longer keeps the creek: it is the end of that rule too, and it
 #: goes to the row whose carve-out starts there (`reach.build.A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`).
 #: The rule's own words decide first, as before ("including Kirkup Creek" closes it). False = the mutation pin.
@@ -907,7 +907,7 @@ PASSING_THROUGH = "river_passing_through"
 #: takes it (`tributaries_of_reach`); a subtree and the picker still stop at every canal.
 THROUGH_A_CANAL = "through_a_listed_canal"
 
-#: POLICY (T2113, RULINGS T29; owner 2026-12-29, findings page hunt3-side-creeks: "Yes, fix it"): A LISTED CANAL IS WALKED
+#: POLICY (T2120, RULINGS T29; owner 2026-12-29, findings page hunt3-side-creeks: "Yes, fix it"): A LISTED CANAL IS WALKED
 #: THROUGH. Fleetwood Creek reaches the Serpentine only through a ditch (FWA 2300), and the walk stops at every ditch, so
 #: the creek missed the Serpentine's closures. The canals of `data/curated/waters/canal_passes.json`
 #: (`reach.canal_passes.load`) are passed and stay out themselves; no other canal moves. False = the mutation pin.

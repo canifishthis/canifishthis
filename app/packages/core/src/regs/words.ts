@@ -167,6 +167,8 @@ export const WORDS = Object.freeze({
   DAYLIGHT_HOURS: (range: string) => `Daylight only · fishing ${range}`,
   TIMED_H: (min: number) => (min % 60 === 0 ? `${min / 60} h` : `${min} min`),
   ANGLER_TITLE: `⚠ ${SOME_ANGLERS}`, ANGLER_SAID: SOME_ANGLERS,   // (T2088) ANGLER_SAID: the same, for a screen reader
+  /** (T2120, owner 2026-12-29, hunt3-who-words) who "an authorized angler" is on a Youth/Disabled Accompanied Water (book p.4) */
+  AUTHORIZED_ANGLER: "An authorized angler is someone under 16 or a disabled B.C. resident. Each may have up to two companions.",
   /** (T1722, proposal) the head over an area's own rules, each listed under it: "Rules in Widgeon Valley National Wildlife Area" */
   PLACE_TITLE: (area: string) => `Rules in ${area}`,
   TODAY_PAREN: (m: string) => "{day} (" + m + ")",
@@ -662,6 +664,8 @@ export const LIC = Object.freeze({
   BOOK_TERMS: `From the ${RULE_BOOK}:`,
   /** (T1674, proposed words for the owner) p.5's price for people of 65 and over, said as the book says the one for disabled people */
   SENIOR_FEE: (p: string) => `If you are a resident of B.C. and 65 or over: You may buy the annual licence for $${p}.`,
+  /** (T2120, owner 2026-12-29, hunt3-who-words) the book's p.5 on people registered under the Indian Act, beside the lines for others */
+  INDIAN_NONE: "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here.",
   NOT_KOKANEE: "(not kokanee)",
   // the paper licence
   PAPER_LEAD: (a: string, fish: string) => `Keep ${a} ${fish}? `, A: "a", AN: "an", PAPER_STRONG: "Carry your paper licence",

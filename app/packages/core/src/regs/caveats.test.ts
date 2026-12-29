@@ -228,6 +228,16 @@ describe("sideOf / anglerOf", () => {
     const hot = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.hot;
     expect([hot(youth), hot(alien), hot(alien, youth)]).toEqual([true, false, true]);
   });
+  // MUTATION: say it under every angler closure -> the Skeena's weekend zones speak of a companion
+  it("(T2120) an age closure that lets a companion fish says last, once, who an authorized angler is", () => {
+    const f = { closed_to: { age: ["16_plus"] }, closed_to_except: [{ residency: ["resident"], status: ["disabled"] }, { role: ["companion"] }] };
+    const youth = (n: number) => view(n, 3351, { label: "Closed to anglers 16 and over" }, f), bare = view(8, 3351, { label: "Closed to anglers 16 and over" }, { closed_to: f.closed_to });
+    const alien = view(9, 3351, { label: "Closed to non-residents" }, { closed_to: { residency: ["non_resident_alien"] } });
+    const lines = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.items.map((x) => plain(x.what));
+    const SAYS = "An authorized angler is someone under 16 or a disabled B.C. resident. Each may have up to two companions.";
+    expect(lines(youth(6), youth(7), alien).slice(3)).toEqual([SAYS]);
+    expect([...lines(bare), ...lines(alien)]).not.toContain(SAYS);
+  });
   // MUTATION: every closure bars everybody -> a resident loses the mark on the Skeena; one axis alone -> a child is barred by an adult visitors' rule
   it("(T2088) barredOf: a closure bars the angler it names on every axis the app asks (age, home), whatever else it names", () => {
     const bars = (closed_to: object, more: object = {}) => (["adult", "u16"] as const).flatMap((age) =>

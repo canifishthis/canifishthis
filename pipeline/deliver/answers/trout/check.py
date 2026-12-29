@@ -1895,7 +1895,7 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
     also-lines (every other multiplier of another number of days, then every count, less the trout- and char-only ones,
     `card.trout_only`). The same choice functions; the inputs are the shipped bytes and the bundle."""
     import types
-    from pipeline.deliver.answers.card import may_be_held, possession_lead, trout_only
+    from pipeline.deliver.answers.card import is_clause_of, may_be_held, possession_count_says, possession_lead, trout_only
     from pipeline.deliver.answers.display.rule import possession_value, rule_facts
     per: Dict[int, object] = {}
     caps: Dict[int, object] = {}
@@ -1914,7 +1914,9 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
         w = rule_facts(r.f).get("plain")
         if not w:
             raise _Fail(f"the possession rule {r.key} has no sentence")
-        return w
+        row = r.key.split("::", 1)[0] + "::"
+        return possession_count_says(r, w, [c for c in (types.SimpleNamespace(key=k, f=rule(i))
+                                                        for i, k in enumerate(ids) if k.startswith(row)) if is_clause_of(c, r)])
     also = [r for r in per.values() if r is not lead and float(r.f.get("per_daily") or 0) != float(lead.f["per_daily"])] \
         if lead is not None else []
     def status_of(S):

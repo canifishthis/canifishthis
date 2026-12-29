@@ -206,8 +206,13 @@ export const namesAnAge = (closedTo: unknown): boolean => !!(closedTo as { age?:
 
 /** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). (T1750) `hot`: one of
  *  them closes the water to an age, so the note is drawn as a red warning. */
-export const anglerOf = (s: Settled): CaveatVM | null =>
-  anglerBlock(s.anglerclosed, (r) => item([text(sideCreekLabel(r) + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r));
+export const anglerOf = (s: Settled): CaveatVM | null => {
+  const v = anglerBlock(s.anglerclosed, (r) => item([text(sideCreekLabel(r) + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r));
+  return v && s.anglerclosed.some(letsCompanions) ? { ...v, items: [...v.items, item([text(WORDS.AUTHORIZED_ANGLER)], null, null)] } : v;
+};
+/** (T2120, owner 2026-12-29) an age closure that lets a companion of an authorized angler fish: the note says who that angler is */
+const letsCompanions = (r: RuleView): boolean => closedToAge(r)
+  && !!(r.f.closed_to_except as readonly { role?: readonly string[] | null }[] | null | undefined)?.some((x) => x.role?.includes("companion"));
 const anglerBlock = (rules: readonly RuleView[], line: (r: RuleView) => CaveatItemVM): CaveatVM | null => (rules.length
   ? { kind: "angler", hot: rules.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null, items: rules.map(line) } : null);
 

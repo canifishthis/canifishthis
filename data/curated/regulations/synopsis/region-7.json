@@ -6860,7 +6860,8 @@
               "op": "whole"
             }
           ],
-          "max_power_kw": 7.5
+          "max_power_kw": 7.5,
+          "undrawn_part": "on the south lake"
         }
       ]
     },

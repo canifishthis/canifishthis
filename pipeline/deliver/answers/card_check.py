@@ -249,6 +249,20 @@ def check_group(P, g: dict) -> List[str]:
     return probs
 
 
+def _both_tables(P, g) -> List[str]:
+    """T2120: the words that may name the regions of a group whose number two regions' tables print, read again from the
+    part's own rules, never from the card: the zone totals here of the pool's own fish and number. [] off such a water —
+    a card that names a region with another number then states numbers nothing proves."""
+    from pipeline.common import entry_id as EID
+    T = P.by_key.get(g["pool"])
+    if T is None or not EID.is_zone(T.entry_id) or T.f.get("take") is None:
+        return []
+    same = {EID.zone_region(r.entry_id) for r in P.by_key.values() if EID.is_zone(r.entry_id) and r.k == T.k
+            and r.f.get("take") == T.f["take"] and set(r.f.get("species") or ()) == set(T.f.get("species") or ())
+            and r.f.get("water") == T.f.get("water")} - {None}
+    return [EID.region_words(same)] if len(same) > 1 else []
+
+
 def _numbers(text: str, strip: Sequence[str] = ()) -> List[float]:
     """The numbers a sentence states (a water's or region's name taken out first: "Region 2")."""
     import re
@@ -356,7 +370,7 @@ def check_tree(P, g: dict) -> List[str]:
     E = Engine(P, g["pool"])
     from pipeline.deliver.answers.rows.groups import tables_words
     names = [P.by_key[r].x.get("entry_name") for r in {g["pool"], *(s["r"] for s in g["subcaps"])}
-             if r in P.by_key] + [tables_words(g)]                     # T623 F14: "Regions 3 and 5" states no number
+             if r in P.by_key] + [tables_words(g), *_both_tables(P, g)]                     # T623 F14: "Regions 3 and 5" states no number
     seen: List[str] = []
 
     def kinds_under(t: dict) -> List[str]:
@@ -803,7 +817,7 @@ def _check_headline(P, E: Engine, g: dict, head: dict, where: str, kinds: Sequen
             probs.append(f"{where}: the headline's ⓘ cites {info['by']}, which is no share of this total")
         allowed = {float(v) for v in (head.get("n"), _claim(g["total"]), sub and sub["take"]) if v is not None}
         from pipeline.deliver.answers.rows.groups import tables_words
-        names = [P.by_key[k].x.get("entry_name") for k in (g["pool"], info["by"]) if k in P.by_key] + [tables_words(g)]
+        names = [P.by_key[k].x.get("entry_name") for k in (g["pool"], info["by"]) if k in P.by_key] + [tables_words(g), *_both_tables(P, g)]
         for key in ("title", "says"):
             bad = [x for x in _numbers(info[key], names) if x not in allowed]
             if bad:

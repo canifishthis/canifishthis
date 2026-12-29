@@ -369,6 +369,32 @@ def test_placement_strip_band_and_row(monkeypatch):
                                            "row": {"0:2": "rule changes Apr 1"}}
 
 
+def test_the_card_line_is_the_kept_fishs_end(monkeypatch):
+    """T2120 (owner 2026-12-29, more-headline-date). The Stellako, Sep 15 (book p.49 "1 trout from streams July 1-Oct 31",
+    p.53 "No Fishing Nov 15-May 14"): four released fish close Nov 15, three kept ones go back from Nov 1. The Kitimat
+    (p.51): its hatchery rainbow go on after the others end, so no one date stands over both. MUTATION: the flag off."""
+    kept, let_go = "until Oct 31, then release", "until Nov 14, then closed to all fishing"
+    boxes = [T.BoxRows("keep", ("RB", "CT", "EB"), ((0, 2, "shared"),)), T.BoxRows("release", ("DV", "LT", "ST", "GB"))]
+    stellako = {**dict.fromkeys(("RB", "CT", "EB"), kept), **dict.fromkeys(("DV", "LT", "ST", "GB"), let_go)}
+    got = T.place_dates(boxes, stellako)
+    assert got["card"] == "Until Oct 31, then release"
+    assert got["box"] | got["row"] == {f"1:{i}": let_go for i in range(4)}     # too long for the column: under each name
+    on, over = "until Mar 15, then closed to all fishing", [T.BoxRows("keep", ("RB+H", "RB", "CT"), ()), T.BoxRows("release", ("DV",))]
+    kitimat = {"RB+H": on, "RB": kept, "CT": kept, "DV": kept}
+    got = T.place_dates(over, kitimat)
+    assert (got["card"], got["box"], got["row"]) == (None, {"0": kept, "1": kept}, {"0:0": on})
+    # one end in other words ("closed for steelhead"), or a kept fish that never ends, moves nothing
+    same = {**kitimat, "RB+H": "until Oct 31, then closed to all fishing"}
+    assert T.place_dates(over, same)["card"] == "Until Oct 31, then release"
+    # the review's cases: the kept fish turn hatchery only, or their rules change, before the released ones close
+    for first in ("until Sep 30, then hatchery only", "rule changes Nov 1"):
+        dates = {**stellako, **dict.fromkeys(("RB", "CT", "EB"), first)}
+        assert T.place_dates(boxes, dates)["card"] == first[:1].upper() + first[1:]
+    monkeypatch.setattr(T, "THE_CARD_LINE_IS_THE_KEPT_FISHS", False)
+    assert T.place_dates(boxes, stellako)["card"] == "Until Nov 14, then closed to all fishing"
+    assert T.place_dates(over, kitimat)["card"] == "Until Oct 31, then release"
+
+
 def test_a_box_says_its_common_date_and_a_row_without_one_keeps_the_level_off():
     """A box whose rows mostly share a date says it once, the others their own; a row with no change keeps every level
     above it silent (a level's date would read as its change)."""

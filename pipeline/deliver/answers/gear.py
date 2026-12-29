@@ -555,7 +555,7 @@ def repeats_main_count(c: dict, main: Optional[dict], held: Sequence[dict] = ())
         bool(c.get("unlimited")) == bool(b.get("unlimited"))
 
 
-#: (T2113, RULINGS G14; owner 2026-12-29, findings page hunt3-fish-bait: "Yes, fix it") A LIFTED BAIT BAN IS THE BAIT BAN'S ONLY.
+#: (T2120, RULINGS G14; owner 2026-12-29, findings page hunt3-fish-bait: "Yes, fix it") A LIFTED BAIT BAN IS THE BAIT BAN'S ONLY.
 #: "EXEMPT from bait ban" (`allow: [any_bait]`; the Fraser above the Cottonwood, the lower Nechako, three creeks of Region
 #: 7A) lifts the region's ban on all bait. It says nothing of a ban that names one bait itself: the province's "The use of fin
 #: fish … is prohibited throughout the province". False = the mutation pin (the nearer allow wins: "Fish: OK").

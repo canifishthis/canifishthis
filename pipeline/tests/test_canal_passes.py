@@ -1,4 +1,4 @@
-"""T2113 (RULINGS T29): Fleetwood Creek reaches the Serpentine only through a ditch (FWA 2300). The canals of
+"""T2120 (RULINGS T29): Fleetwood Creek reaches the Serpentine only through a ditch (FWA 2300). The canals of
 `data/curated/waters/canal_passes.json` are walked through and never collected; every other canal stops the walk. Toy
 graphs only."""
 from __future__ import annotations

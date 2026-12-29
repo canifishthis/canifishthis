@@ -403,7 +403,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Back in the app, a tap on the words closes the box. Also with the largest text, and with TalkBack or VoiceOver: both parts can be reached.
 68. T2110, at the release pass, on a phone: Fraser River near Prince George (a part whose estimate uses gauge 08KA004), Conditions, open "Sources and notes".
     Over each reason stands a name, such as "Fraser River at Hansard", and no code. The title of the gauge's box is a name too.
-69. T2113, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
+69. T2120, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
        Bull River cuts change kind, which the reach run reads from the atlas), then `reach`, then `deliver`; the tiles should not change.
     a. The binding diff against the live reach run. Only these may move: `serpentine_river` gains Fleetwood Creek and two unnamed creeks (blue
        lines 356161149, 356287600, 356261871) and no ditch; `kootenay_lake_tributaries.r1` loses the East Branch (`gnis:39068`) and what

@@ -1,4 +1,4 @@
-"""T2113: the data edits of the side creek fixes, held to the book's words (the walk itself: `test_canal_passes.py`,
+"""T2120: the data edits of the side creek fixes, held to the book's words (the walk itself: `test_canal_passes.py`,
 `test_reach_confluence_cuts.py`)."""
 from __future__ import annotations
 

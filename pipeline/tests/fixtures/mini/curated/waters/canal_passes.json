@@ -1,13 +1,13 @@
 {
- "_about": "THE CANALS A TRIBUTARY WALK MAY CLIMB THROUGH (T2113, RULINGS T29). A walk never enters a canal (FWA edge type 2300: `graph.tributaries.may_enter`, `barrier`), so a natural creek that reaches its river only through a drawn ditch misses its river's rules. A canal listed here is walked and never collected: the creeks above it get the river's rules, the ditch itself does not (a ditch is not its river). Every other canal still stops the walk: the owner said yes to these creeks by name, not to a general rule. A canal is named by its FWA blue line key. Hand-written from a recorded owner answer; read by the reach run (`reach.canal_passes.load`). A missing file stops the run.",
+ "_about": "THE CANALS A TRIBUTARY WALK MAY CLIMB THROUGH (T2120, RULINGS T29). A walk never enters a canal (FWA edge type 2300: `graph.tributaries.may_enter`, `barrier`), so a natural creek that reaches its river only through a drawn ditch misses its river's rules. A canal listed here is walked and never collected: the creeks above it get the river's rules, the ditch itself does not (a ditch is not its river). Every other canal still stops the walk: the owner said yes to these creeks by name, not to a general rule. A canal is named by its FWA blue line key. Hand-written from a recorded owner answer; read by the reach run (`reach.canal_passes.load`). A missing file stops the run.",
  "canals": [
   {"id": "fleetwood", "blk": "355992376", "river": "Serpentine River",
    "why": "Fleetwood Creek (blue line 356161149) and an unnamed creek (356287600) reach the Serpentine only through this ditch: they said open in May while the Serpentine River's tributaries are closed April 1 to June 30",
    "source": "owner 2026-12-29 (findings page, hunt3-side-creeks): \"Yes, fix it\"; the card: \"If it moves other creeks, only these three are changed.\"",
-   "added_by": "Claude (T2113), the owner's yes", "added": "2026-12-29"},
+   "added_by": "Claude (T2120), the owner's yes", "added": "2026-12-29"},
   {"id": "serpentine_168th", "blk": "356001231", "river": "Serpentine River",
    "why": "an unnamed creek (blue line 356261871) reaches a branch of the Serpentine above 168th Street only through this ditch",
    "source": "owner 2026-12-29 (findings page, hunt3-side-creeks): \"Yes, fix it\"; the card: \"Two unnamed creeks beside it have the same fault.\"",
-   "added_by": "Claude (T2113), the owner's yes", "added": "2026-12-29"}
+   "added_by": "Claude (T2120), the owner's yes", "added": "2026-12-29"}
  ]
 }

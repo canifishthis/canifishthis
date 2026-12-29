@@ -302,7 +302,7 @@ from __future__ import annotations
 #:     Jacobs Lake (the creeks above Alouette Lake were in the Alouette's closures before). The words
 #:     are general, so every "upstream of X, including tributaries" row of the book moves with them, licences too. Counted on
 #:     the live atlas (Mac, 2026-12-28): five rules and one licence gain water, none loses any (the ticket). On top of 62.
-#: 64: (T2113, owner 2026-12-29, findings page hunt3-side-creeks and hunt3-end-creeks) the canals of
+#: 64: (T2120, owner 2026-12-29, findings page hunt3-side-creeks and hunt3-end-creeks) the canals of
 #:     `waters/canal_passes.json` are walked through (`tributaries.A_LISTED_CANAL_IS_WALKED_THROUGH`: Fleetwood Creek and two
 #:     unnamed creeks get the Serpentine's rules); a creek that only marks where a carve-out starts is not carved out
 #:     (`build.A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`) and a pointer no longer keeps it in the row that ends there: Sitkatapa

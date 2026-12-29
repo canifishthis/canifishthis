@@ -148,7 +148,7 @@ def _page_problems(rel: _Release) -> tuple:
     sentence of its rule; the value words are in it; no kept also-line holds only trout or char (fight #3) and each
     is a possession rule some answer gives that role; the rows-34 frame with the field passes its model."""
     problems: List[str] = []
-    n = {"leads": 0, "also": 0, "null": 0, "dropped_trout": 0}
+    n = {"leads": 0, "also": 0, "null": 0, "dropped_trout": 0, "sizes": 0}
     ad = TypeAdapter(RM.RowsFrame34)
     for fid, P, model, _main in rel.each():
         got = CD.page_line(P, model)
@@ -174,7 +174,12 @@ def _page_problems(rel: _Release) -> tuple:
             sp = C.expand(P.by_key[a["src"]].f.get("species"))
             if sp and set(sp) <= TC:
                 problems.append(f"frame {fid}: also-line {a['src']} holds only trout or char {sp}")
-            if a["says"] != rel.plain[rel.ix[a["src"]]]:
+            r = P.by_key[a["src"]]
+            sizes = [w for k, c in sorted(P.by_key.items()) if c.f.get("within") == r.key.split("::")[1]
+                     and k.split("::")[0] == r.key.split("::")[0] for w in CD._over_clauses(c)]
+            n["sizes"] += len(sizes)
+            if a["says"] != rel.plain[rel.ix[a["src"]]].replace(
+                    " in possession.", "".join([" in possession", *(f", {w}" for w in sizes), "."])):
                 problems.append(f"frame {fid}: also says {a['says']!r}, display says {rel.plain[rel.ix[a['src']]]!r}")
         fr = rel.frames[fid]
         wire = {"spp": fr[0],
@@ -200,6 +205,7 @@ def test_every_frames_page_line_is_the_lead_and_the_non_trout_lines(release):
         # the region's "2 days' quota" leads everywhere but a tidal lake; the trout counts (Bowron's 1, Cunningham's 2)
         # left the page row for the table, the non-trout ones (Bennett Lake's pike 4) stay on it
         assert n["leads"] >= 500 and n["dropped_trout"] >= 50 and n["also"] >= 1, n
+        assert n["sizes"] >= 1, n          # T2120: Bennett Lake's pike "only 1 over 100 cm" is said with the count
     else:
         # the invented world's one region-wide multiplier leads every frame, alone
         assert n["leads"] == len(rel.frames) and n["also"] == 0, n
@@ -615,3 +621,40 @@ def test_cunningham_and_nation_lakes(live, item):
 def test_a_water_with_no_possession_rule_nitinat_lake(live):
     f = _live(live, NITINAT)
     assert f["page_possession"] is None and not any(_table_lines(live, NITINAT).values())
+
+
+# ---------------------------------------------------------------------------- T2120: a possession count says its sizes
+
+def _counts() -> dict:
+    """{entry: {count rule: its page line}} of Region 6's possession counts of pike and grayling, from the curated rows."""
+    from pipeline.deliver.answers.display.rule import rule_facts
+    doc = json.loads((under_test.curated().regulations.synopsis / "region-6.json").read_text())
+    out: dict = {}
+    for e in doc["entries"]:
+        rs = [RW.R(f"{e['entry_id']}::{r['rule_id']}", {**r, "entry": e["entry_id"], "rule": r["rule_id"], "entry_id": e["entry_id"],
+                                                       "_rank": 1}, "reach") for r in e.get("rules", ())]
+        for r in rs:
+            if r.f.get("period") == "possession" and not r.f.get("within") and r.f["species"][0] in ("NP", "GR"):
+                says = CD.possession_count_says(r, rule_facts(r.f)["plain"], [c for c in rs if CD.is_clause_of(c, r)])
+                out.setdefault(e["entry_id"].split(":")[1].split("_")[0], []).append(says)
+    return out
+
+
+def test_a_possession_count_says_its_size_clause(monkeypatch):
+    """Book pp.50-55: "northern pike daily and possession quotas = 4 (only 1 over 100 cm, none between 70 cm and 100 cm)" and
+    the grayling's 44 cm, on the four lakes (owner 2026-12-29, hunt3-book-words). A slot that keeps none is the day's rule.
+    MUTATION: the flag off."""
+    home = " Fish at home don’t count."
+    said = ["Have no more than 4 Arctic grayling in possession, only 1 over 44 cm (17.3 in)." + home,
+            "Have no more than 4 northern pike in possession, only 1 over 100 cm (39.4 in)." + home]
+    assert {k: sorted(v) for k, v in _counts().items()} == dict.fromkeys(["bennett", "teslin", "tagish", "morley"], said)
+    monkeypatch.setattr(CD, "A_PAGE_POSSESSION_COUNT_SAYS_ITS_SIZES", False)
+    assert sorted(_counts()["bennett"])[1] == "Have no more than 4 northern pike in possession." + home
+
+
+def test_a_count_with_no_place_for_its_sizes_is_refused(monkeypatch):
+    r = types.SimpleNamespace(key="r6:x::x.r1", f={"take": 4})
+    c = types.SimpleNamespace(key="r6:x::x.r2", f={"take": 1, "lengths": [{"min_cm": 100}], "verbatim": "only 1 over 100 cm"})
+    monkeypatch.setattr(CD, "_over_clauses", lambda _r: ["only 1 over 100 cm"])
+    with pytest.raises(C.AnswersError, match="no place for its sizes"):
+        CD.possession_count_says(r, "Possession: 4.", [c])

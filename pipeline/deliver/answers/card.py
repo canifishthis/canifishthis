@@ -520,7 +520,7 @@ def page_line(P, model: dict) -> Optional[dict]:
         w = rule_facts(r.f).get("plain")
         if not w:
             raise common.AnswersError(f"answers: the possession rule {r.key} has no sentence; the page's row needs one")
-        return w
+        return possession_count_says(r, w, [c for c in P.by_key.values() if is_clause_of(c, r)])
     out_lead = None
     if lead is not None:
         out_lead = {"says": says(lead), "value": possession_value(lead.f), "src": lead.key}
@@ -590,6 +590,48 @@ def possession_duty(P, model: dict, S: str) -> Optional[str]:
         not_page = f", not {_js(page.f['per_daily'])}" if page is not None and float(page.f["per_daily"]) != k else ""
         return f"in your possession: {days}{not_page} ({POSSESSION_HOME})"
     return None
+
+
+#: T2120 (owner 2026-12-29, hunt3-book-words "yes"): the page's own line of a possession count says the count's size clause
+#: too, as the fish row does — Bennett Lake's "northern pike daily and possession quotas = 4 (only 1 over 100 cm …)" read
+#: "Have no more than 4 northern pike in possession." False = the count alone (the mutation pin).
+A_PAGE_POSSESSION_COUNT_SAYS_ITS_SIZES = True
+
+
+def is_clause_of(c, r) -> bool:
+    """`c` is a clause `within` the possession count `r` (the same row of the book)."""
+    return c.f.get("within") == r.key.split("::", 1)[1] and c.key.split("::", 1)[0] == r.key.split("::", 1)[0]
+
+
+def _over_clauses(c) -> List[str]:
+    """A count's size clause in the approved words, the book's own: "only 1 over 100 cm (39.4 in)" — also where the clause
+    prints its "none between 70 cm and 100 cm" in the same rule, so the four lakes say one sentence. A band of any other
+    kind has no words here yet and is refused."""
+    from pipeline.deliver.answers.rows import _bands
+    out = []
+    for a, b, t in _bands(c):
+        t = c.f.get("take") if t is None else t
+        if not t or not a:
+            continue                                # none may be kept (the day's rules say so), or the fish below the size
+        if b is not None and b != INF:
+            raise common.AnswersError(f"answers: the possession clause {c.key} keeps {a}-{b} cm: no approved words for it")
+        out.append(f"only {_js(t)} over {common.cm_in(a)}")
+    return out
+
+
+def possession_count_says(r, says: str, clauses: Sequence) -> str:
+    """A possession count's sentence `says` with its size clauses, before the home exception: "Have no more than 4
+    northern pike in possession, only 1 over 100 cm (39.4 in)."; `says` itself where it has none.
+    A count whose sentence has no "in possession." to say them after is refused."""
+    if not A_PAGE_POSSESSION_COUNT_SAYS_ITS_SIZES or not isinstance(r.f.get("take"), (int, float)):
+        return says
+    more = "".join(f", {w}" for c in sorted(clauses, key=lambda c: c.key) for w in _over_clauses(c))
+    if not more:
+        return says
+    head, at, tail = says.partition(" in possession.")
+    if not at:
+        raise common.AnswersError(f"answers: the possession count {r.key} says {says!r}: no place for its sizes{more}")
+    return f"{head} in possession{more}.{tail}"
 
 
 def _possession_clauses(r) -> List[str]:
