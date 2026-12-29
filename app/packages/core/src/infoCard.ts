@@ -53,7 +53,8 @@ export interface InfoWater {
   readonly kind: string | null;
   readonly areaHa: number | null;
   /** `outsideKm` (T1869): the river's km below the B.C. border, when its mouth is outside B.C. */
-  readonly facts: (WaterFactsOf & { readonly outsideKm?: number }) | null;
+  /** `leavesBc` (T2136): the lake goes on outside B.C., so its size and shoreline are the part in B.C. */
+  readonly facts: (WaterFactsOf & { readonly outsideKm?: number; readonly leavesBc?: boolean }) | null;
 }
 
 /** The water's own noun for the card's words: "lake"; a stream's from its size word ("creek", "river"), else "stream". */
@@ -133,7 +134,7 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
 
 // ---- tiles -----------------------------------------------------------------------------------------------------------
 
-function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): InfoTile[] {
+function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit, leavesBc: boolean): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
   if (l?.max_depth) {
@@ -143,7 +144,7 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): I
   }
   if (areaHa) {
     const [ha, acres] = areaWords(areaHa).split(" · ");
-    out.push(tile("big", T.big, ha!, acres ?? null));
+    out.push(tile("big", T.big, ha!, join([leavesBc && T.inBc, acres])));
   }
   if (l?.secchi) {
     out.push(tile("clear", T.clear, depthText(l.secchi, unit),
@@ -188,7 +189,7 @@ export function infoTiles(w: InfoWater, units: Units = DEFAULT_UNITS): InfoTiles
   const captions: string[] = [];
   let tiles: InfoTile[];
   if (w.kind === "lake") {
-    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit), ...acc.tiles];
+    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit, f?.leavesBc === true), ...acc.tiles];
   } else if (w.kind === "stream") {
     const noun = infoNoun(w.kind, f?.stream ?? null);
     const reach = reachTile(f?.reach ?? null, noun, f?.outsideKm);
@@ -336,7 +337,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       sum.push(S.elevation(height(l.elevation, units)));
     }
     if (l?.shoreline) {
-      const km = units === "imperial" ? kmFigure(l.shoreline, units) : kmText(l.shoreline), mark = kmMark(units);
+      const km = units === "imperial" ? kmFigure(l.shoreline, units) : kmText(l.shoreline), mark = `${kmMark(units)}${f.leavesBc ? ` ${W.tiles.inBc}` : ""}`;
       rows.push(row("shoreline", M.shoreline, `${km} ${mark}`));
       sum.push(S.shoreline(km, mark));
     }

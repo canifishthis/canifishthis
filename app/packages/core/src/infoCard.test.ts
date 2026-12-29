@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { OPEN, type SheetKey } from "./regs/sheetKey";
 import type { SheetVM } from "./regs/model";
 import { factsFishKey, fishSeen, withFishSheets, infoNoun, infoTiles, moreAbout, surveyReportUrl, type InfoWater } from "./infoCard";
+import { lakeLeavesBc } from "./borderLakes";
 import type { WaterFactsOf } from "./waterFacts";
 
 /** A water with no facts in any table; a test fills the ones it needs. */
@@ -73,6 +74,15 @@ describe("info tiles (B+A)", () => {
       ["Camping", "11 sites", "rec site", false],
     ]);
     expect(t.caption).toBe("The app shows boat launches and camping at public sites only. The sites come from BC Recreation Sites and Trails. † © OpenStreetMap contributors.");
+  });
+
+  // MUTATION: leave `leavesBc` out of the size or the shoreline -> Osoyoos Lake is 1,500 ha, though a third of it lies in Washington
+  it("(T2136) a lake that goes on outside B.C.: its size and shoreline say in B.C.", () => {
+    const lake = { kind: "lake", areaHa: 1500, facts: { ...facts({ lake: lakeRow({ shoreline: 38.4 }) }), leavesBc: true } };
+    expect(infoTiles(lake)!.tiles.map((x) => [x.question, x.answer, x.sub])).toEqual([["Size", "1,500 ha", "in B.C. · 3,707 acres"]]);
+    expect(moreAbout(lake)!.summary).toBe("shoreline 38.4 km in B.C.");
+    expect(lakeLeavesBc("wbk:328961724")).toBe(true);
+    expect(lakeLeavesBc("wbk:329314200")).toBe(false);
   });
 
   it("a depth from the chart says so; a BC Parks campground with no site count; a shallow lake keeps its decimal", () => {
