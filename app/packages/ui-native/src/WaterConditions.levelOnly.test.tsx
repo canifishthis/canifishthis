@@ -263,9 +263,9 @@ describe("a live level with no band is offered on the water's view (T1043)", () 
     await pickQuantity("Flow");
     await waitFor(() => expect(screen.queryByTestId("reading-no-record")).toBeNull());
     expect([flow, level, card()]).toEqual([
-      ["G1", "Flow* Level", "12.5"],
-      ["G1", "Flow Level*", "0.59", NO_RECORD_LINE, null],
-      ["G1", "Flow* Level", "12.5"],
+      ["Lake Near Town", "Flow* Level", "12.5"],
+      ["Lake Near Town", "Flow Level*", "0.59", NO_RECORD_LINE, null],
+      ["Lake Near Town", "Flow* Level", "12.5"],
     ]);
   });
 
@@ -322,8 +322,8 @@ describe("a live level with no band is offered on the water's view (T1043)", () 
     const levelKey = screen.getByTestId("chart-legend").textContent!;
     expect([flow, [...card(), screen.getByTestId("reading-no-record").textContent,
                    levelKey.includes(CONDITIONS_WORDS.key.band), levelKey.includes(CONDITIONS_WORDS.key.noEnvelope)]]).toEqual([
-      ["G1", "Flow* Level", "77", null, true],
-      ["G1", "Flow Level*", "2.06", NO_RECORD_LINE, false, true],
+      ["Lake Near Town", "Flow* Level", "77", null, true],
+      ["Lake Near Town", "Flow Level*", "2.06", NO_RECORD_LINE, false, true],
     ]);
   });
 });
