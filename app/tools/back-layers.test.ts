@@ -400,7 +400,7 @@ export function AboutPage({ onBack }: { onBack: () => void }) { return <View />;
 /**
  * BACK STEPS OUT ONE LAYER (owner 2026-10-22 late: "it gets extremely hard to go from the regulation, condition, map
  * page for a specific body back to the main view"). Back never undoes a move: every move within one water — a part
- * step, a view through the strip or the swipe, "Show regulations for this part", a split lake's other closure area,
+ * step, a view through the strip or the swipe, "Show rules for this part", a split lake's other closure area,
  * the same water tapped again, and ▲ / ▼ across a name change into the water this one continues as / from (owner
  * 2026-10-22 late: "one system", the Vedder ↔ Chilliwack) — REPLACES its frame; a DIFFERENT water opened from inside
  * ("Flows into" from a tributary, a tap) is one layer, and a water

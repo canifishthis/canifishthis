@@ -28,7 +28,7 @@ export const small0121a = {
         await ctx.step(`T1485 More: the Refresh data line (text ${scale})`, async () => {
           await closeWaters(ctx); await toMap(ctx);
           ctx.flow('tab', { TAB: 'More' }); await d.sleep(2500);
-          ctx.flow('scroll-to-id', { ID: 'more-sync-label' });   // (T2102) the data is under the menu
+          ctx.flow('scroll-to-id', { ID: 'more-sync-button' });   // (T2102) the data is under the menu
           shot(scale, 'more'); return 'ok';
         });
         await ctx.step(`T1486 the tour card's top line (text ${scale})`, async () => {

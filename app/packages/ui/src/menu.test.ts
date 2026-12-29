@@ -12,7 +12,7 @@ const run = (...as: MenuAction[]): MenuState => as.reduce(menuReduce, MENU_CLOSE
 describe("the menu's state", () => {
   it("(T48) no drawer: the More tab lists the pages, and a page opens over it (back from the page is the More tab)", () => {
     expect([MENU_CLOSED, run({ type: "page", page: "glossary" }), menuReduce(MENU_CLOSED, { type: "closePage" })])
-      .toEqual([{ page: null, term: null, report: null, from: null, under: null }, { page: "glossary", term: null, report: null, from: null, under: null }, MENU_CLOSED]);
+      .toEqual([{ page: null, term: null, report: null, from: null, under: null, settingsAsked: 0 }, { page: "glossary", term: null, report: null, from: null, under: null, settingsAsked: 0 }, MENU_CLOSED]);
     expect(menuReduce(MENU_CLOSED, { type: "closePage" })).toBe(MENU_CLOSED);
   });
 
@@ -20,7 +20,7 @@ describe("the menu's state", () => {
     expect(run({ type: "page", page: "about" }, { type: "term", id: "bait" }).term).toBeNull();
     const t = run({ type: "page", page: "glossary" }, { type: "term", id: "bait" });
     expect(t.term).toBe("bait");
-    expect(menuReduce(t, { type: "closeTerm" })).toEqual({ page: "glossary", term: null, report: null, from: null, under: null });
+    expect(menuReduce(t, { type: "closeTerm" })).toEqual({ page: "glossary", term: null, report: null, from: null, under: null, settingsAsked: 0 });
     expect(menuReduce(t, { type: "closePage" })).toEqual(MENU_CLOSED);
   });
 
@@ -29,6 +29,12 @@ describe("the menu's state", () => {
     const about = menuReduce(s, { type: "closePage" });
     expect([about, menuReduce(about, { type: "closePage" }), menuReduce(s, { type: "closePage", all: true })])
       .toEqual([{ ...MENU_CLOSED, page: "about", from: "more" }, MENU_CLOSED, MENU_CLOSED]);
+  });
+
+  it("(T2123, owner 2026-12-28) Help's button to Settings closes Help and asks More to open Settings, each time it is pressed", () => {
+    const once = run({ type: "page", page: "help", from: "more" }, { type: "settings" });
+    expect(once).toEqual({ ...MENU_CLOSED, settingsAsked: 1 });
+    expect(menuReduce(menuReduce(once, { type: "page", page: "help" }), { type: "settings" }).settingsAsked).toBe(2);
   });
 
   it("keeps where a report was asked from, and only for a report", () => {

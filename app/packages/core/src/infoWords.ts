@@ -37,6 +37,8 @@ export const INFO_CARD_WORDS = {
     /** (T1401, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
     deep: "Deepest",
     big: "Size",
+    /** (T2123, owner 2026-12-28) a river's: its length is the big answer, the size in words under it */
+    long: "Length",
     clear: "See down to",
     launch: "Boat launch",
     road: "Road",
@@ -50,9 +52,10 @@ export const INFO_CARD_WORDS = {
     chartLine: "deepest chart line",
     /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
-    lengthKm: (km: string, mark = "km") => `${km} ${mark} long`,
-    /** (T1869, Dawson 2026-12-24, r42-along-2) a river whose mouth is outside B.C. */
-    lengthInBc: (km: string, mark = "km") => `${km} ${mark} long in B.C.`,
+    /** (T1869, Dawson 2026-12-24, r42-along-2) under the length of a river whose mouth is outside B.C. */
+    inBc: "in B.C.",
+    /** (T2123, owner 2026-12-28) a depth's year, never the year alone */
+    measured: (year: number) => `measured ${year}`,
     atMouth: "at the mouth",
     /** (T1931, Dawson 2026-12-25, q-words-96) in its place on a river whose mouth is outside B.C. */
     atBorder: "at the B.C. border",

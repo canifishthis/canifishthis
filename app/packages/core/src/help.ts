@@ -17,18 +17,16 @@
  *
  * Pure, and no hex anywhere: the colour of each swatch is resolved by the surface through the map's theme.
  */
-import { ACCESS_WORDS } from "./access";
 import { WATER_VIEW_LABEL } from "./waterViews";
 import { FRESHNESS_WORDS, type SourceFreshness } from "./menu/freshness";
 import { MENU_WORDS } from "./menu/words";
 import { MORE_WHERE, showsOn } from "./menu/where";
-import { GEAR_LEGEND, METHOD_WORDS, type GearMark } from "./method";
+import { GEAR_LEGEND, type GearMark } from "./method";
 import { syncVM, type SyncKind, type SyncVM } from "./more";
 import { RUN_STATES, RUN_WORDS, type RunState } from "./runTiming";
 import { SALMON_MAP_STATUSES, SALMON_WORDS, type SalmonMapStatus } from "./salmon";
 import { WATER_STATUS, WATER_STATUSES, WATER_STATUS_LINE, type WaterStatus } from "./status";
 import { AGE_CLOSED_WORDS } from "./ageClosed";
-import { NOT_FISHING_WORDS } from "./notFishing";
 import { NO_ESTIMATE_KEY } from "./conditions";
 import { BAND_SHORT_ORDER, bandShort } from "./standing";
 import { MAP_KEY } from "./mapKey";
@@ -237,6 +235,8 @@ export const HELP_WORDS = {
       "This page needs a signal. The phone app works without one.",
       ZOOM_LINE,
     ],
+    /** (T2123) the line the button to Settings stands under */
+    zoom: ZOOM_LINE,
     /** the button to the Offline maps page (the app only) */
     offlineMaps: "Offline maps",
   },
@@ -338,14 +338,14 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
     sec("lines", [
       ...GEAR_LEGEND.map((m): HelpRow => ({
         key: `gear-${m}`, swatch: { kind: "gear", mark: m, edge: m === "fly" ? "solid" : "dashed" },
-        name: METHOD_WORDS.legend[m], note: HELP_WORDS.gear[m] })),
+        name: MAP_KEY.gear[m], note: HELP_WORDS.gear[m] })),
       // (T2008) the lakes with red stripes: the key's own words
       { key: "age-closed", swatch: { kind: "ageclosed" }, name: AGE_CLOSED_WORDS.key, note: null },
       { key: "status-no_access", swatch: { kind: "status", status: "no_access", dotted: WATER_STATUS_LINE.no_access === "dotted" },
-        name: ACCESS_WORDS.legend, note: HELP_WORDS.status.no_access },
+        name: MAP_KEY.status.no_access, note: HELP_WORDS.status.no_access },
       { key: "tidal", swatch: { kind: "tidal" }, name: "Tidal water", note: HELP_WORDS.tidal },
       // (T292) sewage lagoons, tailings ponds, dumps: the muted fill, no regulations
-      { key: "not-fishing", swatch: { kind: "notfishing" }, name: NOT_FISHING_WORDS.legend, note: HELP_WORDS.notFishing },
+      { key: "not-fishing", swatch: { kind: "notfishing" }, name: MAP_KEY.notFishing, note: HELP_WORDS.notFishing },
     ]),
     sec("salmon", SALMON_MAP_STATUSES.map((s) => ({
       key: `salmon-${s}`, swatch: { kind: "salmon", status: s }, name: SALMON_WORDS.legend[s], note: HELP_WORDS.salmon[s] }))),

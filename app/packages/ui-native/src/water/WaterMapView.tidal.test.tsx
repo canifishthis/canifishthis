@@ -60,7 +60,7 @@ describe("(T688) a wholly tidal water's Map view", () => {
     expect(s.fit?.key).toBe("gnis:19986:tidal:0");
     expect(s.fit?.box).toHaveLength(4);
     expect(screen.getByTestId("water-map-tidal-body").textContent).toMatch(/^Tidal water: a different regulation system\./);
-    fireEvent.click(screen.getByRole("button", { name: "Show regulations for this water" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show rules for this water" }));
     expect(calls).toEqual(["regs gnis:19986 part 0"]);
   }, 30_000);
 

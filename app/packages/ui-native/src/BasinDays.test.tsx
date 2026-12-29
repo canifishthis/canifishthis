@@ -1,9 +1,9 @@
 /**
- * (T377 item 1) The forecast-day card of one watershed group, drawn: each day a button named in full, a tap is the
- * horizon pick for that day, the map ramp's colour per day, a day no gauge reads shown (a dash and its key), and the
+ * (T377 item 1) The forecast-day card of one watershed group, drawn: each day a row named in full, read and not pressed
+ * (T2123), the map ramp's colour per day, a day no gauge reads shown (a dash and its key), and the
  * failure face / the "in no group" line — never a blank card.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { basinDaysVM, type DayHorizon } from "@app/core";
 import { BasinDays } from "./BasinDays";
@@ -35,8 +35,7 @@ describe("BasinDays", () => {
   });
 
   it("(T872) rows: folded by default — the name and the change points; a tap opens the days and says so", () => {
-    const onPick = vi.fn();
-    render(<BasinDays state={ready} palette={LIGHT} theme="light" onPick={onPick} />);
+    render(<BasinDays state={ready} palette={LIGHT} theme="light" />);
     const toggle = screen.getByTestId("basin-days-toggle");
     expect(toggle.getAttribute("role")).toBe("button");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
@@ -52,11 +51,10 @@ describe("BasinDays", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByTestId("basin-days-scale").textContent).toBe("Flow compared with past years, by day");
     expect(screen.queryByTestId("basin-days-summary")).toBeNull();
-    expect(screen.getAllByRole("button")).toHaveLength(9);
     expect(screen.getByText("— no reading or forecast for that day")).toBeTruthy();
-    // a day is still the horizon pick when open
-    fireEvent.click(screen.getByRole("button", { name: "Forecast 2 days ahead: no forecast" }));
-    expect(onPick).toHaveBeenCalledWith(2);
+    // (T2123, owner 2026-12-28) the days are a list to read: the fold stays the card's only button
+    expect(screen.getAllByRole("button")).toEqual([toggle]);
+    expect(screen.getByTestId("basin-days-day-2").getAttribute("aria-label")).toBe("Forecast 2 days ahead: no forecast");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryAllByRole("button")).toHaveLength(1);

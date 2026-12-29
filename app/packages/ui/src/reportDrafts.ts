@@ -7,7 +7,7 @@ import { useRef } from "react";
 import type { DiagKey, ReportReason, ReportWhere } from "@app/core";
 
 export interface KeptReport {
-  readonly reason: ReportReason; readonly what: string; readonly email: string; readonly mayContact: boolean;
+  /** null: none chosen yet */ readonly reason: ReportReason | null; readonly what: string; readonly email: string; readonly mayContact: boolean;
   /** the rows the reader switched off */
   readonly off: Partial<Record<DiagKey, boolean>>;
 }

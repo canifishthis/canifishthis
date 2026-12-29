@@ -26,20 +26,23 @@ export interface MenuState {
   readonly from: "more" | null;
   /** (T2120) the page that opened this one and stands behind it: Back returns there */
   readonly under: MenuPageKey | null;
+  /** (T2123) how many times a page asked for Settings: More opens it at each one (Settings is More's own, not a page here) */
+  readonly settingsAsked: number;
 }
 
 export type MenuAction =
   | { type: "page"; page: MenuPageKey; report?: ReportWhere | null; from?: "more" | null; under?: MenuPageKey | null }
-  | { type: "closePage"; all?: boolean }
+  | { type: "closePage"; all?: boolean } | { type: "settings" }
   | { type: "term"; id: string } | { type: "closeTerm" };
 
-export const MENU_CLOSED: MenuState = { page: null, term: null, report: null, from: null, under: null };
+export const MENU_CLOSED: MenuState = { page: null, term: null, report: null, from: null, under: null, settingsAsked: 0 };
 
 export function menuReduce(s: MenuState, a: MenuAction): MenuState {
   switch (a.type) {
     // a report keeps where it was asked from, any other page forgets it
-    case "page": return { page: a.page, term: null, report: a.page === "report" ? a.report ?? null : null, from: a.from ?? null, under: a.under ?? null };
-    case "closePage": return s.page === null ? s : !a.all && s.under ? { ...MENU_CLOSED, page: s.under, from: s.from } : MENU_CLOSED;
+    case "page": return { ...s, page: a.page, term: null, report: a.page === "report" ? a.report ?? null : null, from: a.from ?? null, under: a.under ?? null };
+    case "closePage": return s.page === null ? s : { ...MENU_CLOSED, settingsAsked: s.settingsAsked, ...(!a.all && s.under ? { page: s.under, from: s.from } : {}) };
+    case "settings": return { ...MENU_CLOSED, settingsAsked: s.settingsAsked + 1 };
     case "term": return s.page === "glossary" ? { ...s, term: a.id } : s;
     case "closeTerm": return s.term === null ? s : { ...s, term: null };
   }
@@ -55,6 +58,8 @@ export interface MenuControls {
   closePage(): void;
   /** every page at once (the desktop card's ✕ and scrim, the tour) */
   closeAll(): void;
+  /** (T2123) close the page and open Settings on the More tab under it */
+  settings(): void;
   openTerm(id: string): void;
   closeTerm(): void;
 }
@@ -66,10 +71,11 @@ export function useMenu(): MenuControls {
     go({ type: "page", page: "report", report: where ?? null, from: from ?? null, under: under ?? null }), []);
   const closePage = useCallback(() => go({ type: "closePage" }), []);
   const closeAll = useCallback(() => go({ type: "closePage", all: true }), []);
+  const settings = useCallback(() => go({ type: "settings" }), []);
   const openTerm = useCallback((id: string) => go({ type: "term", id }), []);
   const closeTerm = useCallback(() => go({ type: "closeTerm" }), []);
-  return useMemo(() => ({ state, show, report, closePage, closeAll, openTerm, closeTerm }),
-    [state, show, report, closePage, closeAll, openTerm, closeTerm]);
+  return useMemo(() => ({ state, show, report, closePage, closeAll, settings, openTerm, closeTerm }),
+    [state, show, report, closePage, closeAll, settings, openTerm, closeTerm]);
 }
 
 /**

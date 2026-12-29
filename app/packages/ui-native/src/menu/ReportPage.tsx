@@ -27,17 +27,19 @@ import { linkTo, openLink } from "../openLink";
 import { errorTone } from "@app/core";
 import { toneColour } from "../tone";
 
-export function ReportPage({ diagnostics, contact, palette, sender = null, drafts = null }: {
+export function ReportPage({ diagnostics, contact, palette, sender = null, drafts = null, fromMore = false }: {
   diagnostics: Diagnostics; contact: string | null; palette: Palette;
   /** (T237) the app's report outbox; null: this build has no report address (email / share only) */
   sender?: ReportSender | null;
   /** (T1707) the unfinished reports, held by the menu; null: a page on its own keeps none */
   drafts?: ReportDrafts | null;
+  /** (T2123) opened from More, about nothing yet: no kind is chosen for the reader (none chosen is sent as "other") */
+  fromMore?: boolean;
 }) {
   const w = MENU_WORDS.report;
   const at = diagnostics.where;
   const [kept] = useState(() => drafts?.get(at) ?? null);
-  const [reason, setReason] = useState<ReportReason>(kept?.reason ?? "rule");
+  const [reason, setReason] = useState<ReportReason | null>(kept ? kept.reason : fromMore ? null : "rule");
   const [email, setEmail] = useState(kept?.email ?? "");
   // (owner 2026-10-29) "You may contact me": only with an email, off by default, cleared with the email
   const [mayContact, setMayContact] = useState(kept?.mayContact ?? false);
@@ -55,16 +57,16 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
   const rows = useMemo(() => diagnosticRows(diagnostics), [diagnostics]);
   const on = useMemo(() => Object.fromEntries(rows.map((r) => [r.k, !off[r.k]])) as Partial<Record<DiagKey, boolean>>,
                      [rows, off]);
-  const message = useMemo(() => reportMessage(what, diagnostics, on, tx.send ? reason : null), [what, diagnostics, on, tx.send, reason]);
+  const message = useMemo(() => reportMessage(what, diagnostics, on, tx.send ? reason ?? "other" : null), [what, diagnostics, on, tx.send, reason]);
   const to = contactVM(contact);
   const ready = what.trim().length > 0;
   const emailBad = emailProblem(email);
   const contactShown = email.trim().length > 0 && !emailBad;
   const preview = reportPreview(message, tx.send ? { email, contact: contactShown && mayContact } : null);
   const sendNow = tx.send && ready && !emailBad && tx.state.kind !== "sending"
-    ? () => tx.send!({ reason, what, email, contact: contactShown && mayContact, diagnostics, on }, () => drafts?.forget(at)) : undefined;
+    ? () => tx.send!({ reason: reason ?? "other", what, email, contact: contactShown && mayContact, diagnostics, on }, () => drafts?.forget(at)) : undefined;
   const reasons = useMemo(() => REPORT_REASONS.map((k) => ({ k, t: w.reasons[k] })), [w]);
-  const ask = w.whatFor[reason] ?? { what: w.what, hint: w.whatHint };
+  const ask = (reason && w.whatFor[reason]) ?? { what: w.what, hint: w.whatHint };
 
   const mail = to.kind === "email" && ready ? () => { void openLink(mailtoUrl(to.value, message)); } : undefined;
   const share = ready ? () => {

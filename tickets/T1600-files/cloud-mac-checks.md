@@ -373,6 +373,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 53. T2105, the website on tablets, at the release pass. On an iPad and an Android tablet in the browser, held sideways, open the Chilliwack River:
     rules left, map right. Scroll both sides with a finger; press Facts, then Rules: the map changes at once and loads nothing again. Turn the
     tablet upright and back: the page keeps its tab. The apps do not change.
+- T2123, on both phones at the release pass: More, Help, Settings: Help closes and Settings opens (one sheet after the other, on the iPhone above all).
+  Facts of the Chilliwack River: number 1 is clear of the Key. Facts of Green Lake (Cariboo): tap a coloured square, its answer is under the calendar.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

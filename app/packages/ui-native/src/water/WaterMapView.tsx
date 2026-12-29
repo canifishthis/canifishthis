@@ -633,7 +633,7 @@ function Step({ dir, palette, label, aria, disabled, onPress, stacked = false }:
   );
 }
 
-/** "Show regulations for this part" (a tidal water's: "for this water"; T2100: conditions, facts): the bar's one filled button. `centred`: its words
+/** "Show rules for this part" (a tidal water's: "for this water"; T2100: conditions, facts): the bar's one filled button. `centred`: its words
  *  centred when they wrap (the short card's, T1418 "C"). */
 function RegsButton({ regs, label, palette, ring, onShowRegs, centred = false }: {
   regs: { item: string; partIx: number }; label: string; palette: Palette; ring?: ReturnType<typeof useCoachTarget>;

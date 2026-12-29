@@ -74,7 +74,7 @@ describe("(T2100) a water picked in search opens on the tab it was searched from
 
   it("several parts: its Map with the list of parts, and the big button leads to that tab", async () => {
     for (const [tab, words, to] of [["conditions", "Show conditions for this part", "Conditions"], ["runs", "Show facts for this part", "Facts"],
-                                    ["map", "Show regulations for this part", "Rules"]] as const) {
+                                    ["map", "Show rules for this part", "Rules"]] as const) {
       expect(await open(tab, "Chilliwack River", button)).toBe("Map");
       await waitFor(() => expect(screen.queryByTestId("water-map-parts-list")).not.toBeNull(), { timeout: 20_000 });
       const big = screen.getByTestId("water-map-regs");

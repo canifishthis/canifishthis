@@ -232,14 +232,21 @@ export interface FactsMapFrame {
  * B.C. round it (r52-others-3): the room is then at the sides, where such a window has it to spare, unless that shows the water smaller.
  */
 export function factsMapFrame(box: readonly [number, number, number, number],
-                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number; readonly low?: boolean }): FactsMapFrame {
+                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number; readonly low?: boolean;
+                                /** (T2123) what the Key button takes under the name: the water is kept clear of it, under it or beside it */ readonly key?: number }): FactsMapFrame {
   const room = { top: o.edge + FACTS_MAP_PIECE, right: o.edge, bottom: o.edge + FACTS_MAP_PIECE, left: o.edge };
-  const inner = Math.max(1, o.width - room.left - room.right);
-  const wanted = inner * boxAspect(box) + room.top + room.bottom;
-  const height = Math.round(Math.min(o.low ? FACTS_MAP_HEIGHT.min : FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
-  const framed = (r: FactsMapFrame["room"]): FactsMapFrame => ({ height, camera: fitCameraIn(box, o.maxZoom, o.width, height, r), room: r });
+  const framed = (r: FactsMapFrame["room"]): FactsMapFrame => {
+    const wanted = Math.max(1, o.width - r.left - r.right) * boxAspect(box) + r.top + r.bottom;
+    const height = Math.round(Math.min(o.low ? FACTS_MAP_HEIGHT.min : FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
+    return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, r), room: r };
+  };
   const upright = framed(room);
-  if (!o.low) return upright;
+  if (!o.low) {
+    if (!o.key) return upright;
+    // (T2123, owner 2026-12-28) clear of the Key: a long water under it, a tall one beside it, whichever draws the water larger
+    const under = framed({ ...room, top: room.top + o.key }), right = framed({ ...room, left: room.left + o.key });
+    return right.camera.zoom > under.camera.zoom ? right : under;
+  }
   const half = FACTS_MAP_PIECE / 2;                 // a mark at the water's very end is drawn whole
   const sides = { top: half, right: o.edge + FACTS_MAP_PIECE + half, bottom: half, left: o.edge + FACTS_MAP_NAME + half };
   if (o.width - sides.left - sides.right < 1) return upright;

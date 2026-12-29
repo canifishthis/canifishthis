@@ -182,6 +182,10 @@ describe("Level and Temperature", () => {
     for (const b of TEMP_LEGEND.metric) expect(screen.getByText(b.label)).toBeTruthy();
     expect(screen.queryByTestId("forecast-row-day-0")).toBeNull();
   });
+  it("(T2123, owner 2026-12-28) while the Key is open its card says the three colours, so the bar does not say them again", () => {
+    render(<TemperatureRow palette={LIGHT} keyOpen />);
+    expect(screen.getByTestId("temperature-row").textContent).toBe("Water temperature nowNo forecast for temperature");
+  });
 });
 
 describe("every state is a shown state", () => {

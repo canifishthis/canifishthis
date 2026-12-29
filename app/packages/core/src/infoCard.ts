@@ -139,7 +139,7 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): I
   if (l?.max_depth) {
     const chart = l.max_depth_source === "chart";
     out.push(tile("deep", T.deep, depthText(l.max_depth, unit),
-      join([l.max_depth_year !== null && String(l.max_depth_year), chart && T.chartLine])));
+      join([l.max_depth_year !== null && (chart ? String(l.max_depth_year) : T.measured(l.max_depth_year)), chart && T.chartLine])));
   }
   if (areaHa) {
     const [ha, acres] = areaWords(areaHa).split(" · ");
@@ -157,11 +157,12 @@ function streamTiles(s: StreamRow | null, units: Units, outside: boolean): InfoT
   const out: InfoTile[] = [];
   // (T1458) a river's length in km, or in miles under Imperial
   // (T1869) the length is the part in B.C.: a river whose mouth is outside says so
-  const long = outside ? T.lengthInBc : T.lengthKm;
-  const len = !s?.length ? null : units === "imperial" ? long(kmFigure(s.length, units), kmMark(units))
-    : long(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length)));
-  if (s?.size_word) out.push(tile("big", T.big, s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1), len));
-  else if (len) out.push(tile("big", T.big, len, null));
+  // (T2123, owner 2026-12-28) the length is the big answer, the size in words under it; a river with no length keeps its size
+  const len = !s?.length ? null : units === "imperial" ? `${kmFigure(s.length, units)} ${kmMark(units)}`
+    : `${s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length))} km`;
+  const size = s?.size_word ? s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1) : null;
+  if (len) out.push(tile("big", T.long, len, join([outside && T.inBc, size])));
+  else if (size) out.push(tile("big", T.big, size, null));
   if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
     const mouth = Math.round(s.aug_temp_mouth);
     const warm = s.aug_temp_warmest !== null ? Math.round(s.aug_temp_mouth + s.aug_temp_warmest) : mouth;
@@ -174,7 +175,7 @@ function streamTiles(s: StreamRow | null, units: Units, outside: boolean): InfoT
 
 /**
  * THE ANSWER TILES of one water, in the owner's order. Lake: Deepest / Size / See down to / Boat launch / Road /
- * Camping. Stream: Size / Water in August (ESTIMATE) / Salmon go up (ESTIMATE, R3), then any Boat launch /
+ * Camping. Stream: Length / Water in August (ESTIMATE) / Salmon go up (ESTIMATE, R3), then any Boat launch /
  * Road / Camping the data holds for it (the looks' river did). A tile with no answer is not in the list; null: no
  * tile and no caption at all (no facts, or a kind the card does not word). (T1354) No tile but a caption: the water's one
  * access fact is a possibly private point, said in the caption alone.

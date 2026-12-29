@@ -246,7 +246,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
                       ? { value: syncState.updates.mobileData, set: syncState.setMobileData } : null}
                     onBack={back}
-                    contact={menuInfo?.contact ?? null} sync={sync} onSync={onSync}
+                    contact={menuInfo?.contact ?? null} sync={sync} onSync={onSync} settingsAsked={menu.state.settingsAsked}
                     theme={themeName} onTheme={onTheme}
                     onPick={(k) => (k === "report" ? menu.report(routeWhere(route, mapDay ? dayLabel(mapDay) : null), "more")
                                     : menu.show(k, "more"))} />
