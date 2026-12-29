@@ -26,11 +26,11 @@ describe("(T2098) a water opened from a spot's page", () => {
     const { result } = renderHook(() => useShellNav({ source: makeFixtureSource(), loader: null, initialRoute, spotName } as never) as { waterViews: { backLabel: string; closeLabel: string } });
     return [result.current.waterViews.backLabel, result.current.waterViews.closeLabel];
   };
-  it("its ‹ and × name the spot they go back to; with no spot under it, the tab", () => {
+  it("its × names the spot it goes back to; with no spot under it, the tab; ‹ says Back (T2101)", () => {
     const open = openWater({ item: "gnis:1" as ItemId, fromSpot: true });
-    expect(exits(reduce(spots, open))).toEqual(["Bridge pool", "Close, back to Bridge pool"]);
-    expect(exits(reduce({ ...spots, spot: "gone" }, open))).toEqual(["Spots", "Close, back to Spots"]);
-    expect(exits(reduce(HOME, open))).toEqual(["Map", "Close, back to Map"].map((w) => w.replace("Map", TABS.find((t) => t.k === "map")!.t)));
+    expect(exits(reduce(spots, open))).toEqual(["Back", "Close, back to Bridge pool"]);
+    expect(exits(reduce({ ...spots, spot: "gone" }, open))).toEqual(["Back", "Close, back to Spots"]);
+    expect(exits(reduce(HOME, open))).toEqual(["Back", "Close, back to Map"].map((w) => w.replace("Map", TABS.find((t) => t.k === "map")!.t)));
   });
 });
 
