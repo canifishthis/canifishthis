@@ -42,12 +42,14 @@ Tatshenshini's "all other tributaries" (Kwatini, Stanley, Goat Creeks), Bulkley 
 
 ## Built (2026-12-29)
 - `region-6.json`: the Suskwa on the chinook row and Two Mile Creek on ~2 carry `walk_past`. Both rows only restrict (chinook closed; no
-  natural bait), so the two streams' own creeks get stricter, nothing gets looser. The Morice and the Suskwa on ~2 stay whole.
+  natural bait), so the two streams' own creeks get stricter, nothing gets looser. Streams
+  only (RULINGS T1): Robinson Lake itself does not move. The Morice and the Suskwa on ~2 stay whole.
 - The review app cannot say such an exception yet (item 1, a look for his own tool): it shows why, and its checklist says "taken out, its
   tributaries kept".
 - His marks of 2026-11-16 on the two places were made on the old extent, so both read stale and ask for his look again. No owner carry was
   written: he gave no word for one.
 
 ## His to say
-- Bella Coola "(not including Atnarko River)" ×2 and the Tatshenshini's "all other tributaries" (Kwatini, Stanley, Goat Creeks): do those
-  streams' own creeks stay in the row too? Unchanged until he says.
+- Bella Coola "(not including Atnarko River)" ×2: his pick ("wherever DFO names an exception WITHOUT 'and tributaries'") fits it, but the words
+  stand in a heading, not in a "tributaries other than" list, and he was not shown what moves. The Tatshenshini's "all other tributaries"
+  (Kwatini, Stanley, Goat Creeks) names no exception at all. Both are unchanged until he says.
