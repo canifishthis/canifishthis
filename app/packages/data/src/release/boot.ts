@@ -64,7 +64,7 @@ export interface ReleasePlatform {
              onBytes?: (n: number) => void) => Promise<void>;
     dirUri(path: string): string;
     fileUri(path: string): string;
-    background?: { queue(items: BgItem[], metered: boolean): Promise<void> };
+    background?: { queue(items: BgItem[], metered: boolean): Promise<void>; forget?(): Promise<void> };
     /** (T2091) `download` and `toDisk` from what the system's downloader finished, and nothing else */
     finished?: { download: Download; toDisk: DownloadTo };
     /** (T738) what the device holds of each big file now: the bar counts them from the first moment (`tally.ts`) */
@@ -200,6 +200,11 @@ export interface Booted {
    * is that answer, `ReleaseSpec.system`); a no-op with nothing in flight.
    */
   remeter?(metered: boolean): Promise<void>;
+  /**
+   * (T2119) The server names the release in use: a newer one whose files were on their way was taken back. Its kept manifest and its downloads
+   * go, or the next start with no signal would put it in use. Nothing while a stage is on.
+   */
+  takenBack?(): Promise<void>;
   /** (T231) The manifest this launch read from the server (the web's is `manifest`), or null (offline): the update
    *  service's first check (`seedRelease`), so a launch asks for the manifest once. */
   latest: Manifest | null;
@@ -771,6 +776,13 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     if (stagingOf) await handOver(stagingOf, now, metered);
     else if (staging) remetered = metered;           // its own hand-over has not run yet: it takes this rule
   };
+  const takenBack = async () => {
+    if (staging) return;
+    const m = await readComing(dev.fs);
+    if (!m || sameSet(pointerFor(m), now)) return;
+    await dropComing(dev.fs);
+    await dev.background?.forget?.();
+  };
   /** the launch's own update: the set installed for the next launch; an unreadable release is its failure, as before */
   const heldOf = (r: StageOutcome): Held | null => {
     if (r.kind === "unreadable") throw new ReleaseError(r.reason);
@@ -783,7 +795,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   return { manifest: set.m, held: now, loader, paint: set.paint, tileKeys: set.keys,
            source: makeReleaseSource(loader, { feed: o.feed }),
            locate: (path) => dev.fileUri(`release/${path}`), update, rolledBack, applied, stage, kept: null,
-           ...(dev.background ? { remeter } : {}), latest };
+           ...(dev.background ? { remeter, takenBack } : {}), latest };
 }
 
 /**
