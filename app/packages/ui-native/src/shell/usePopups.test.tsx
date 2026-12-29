@@ -1,5 +1,5 @@
 /** (T1795) What opens by itself, by the real hook: each thing waits for everything before it, and for whatever the reader opened. */
-import { cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ guide: { open: false, pending: false }, guideAsked: [] as unknown[][], app: [] as unknown[][], data: [] as unknown[][], draft: [] as unknown[][],
@@ -57,6 +57,40 @@ describe("(T700) the bell's sheet", () => {
     expect(shown.mock.calls).toEqual([[false], [true]]);
     h.guide = { open: false, pending: true }; rerender({ bellOpen: true });
     expect(shown.mock.calls.at(-1)).toEqual([false]);
+  });
+});
+
+describe("(T2120) the phone's location question, first use", () => {
+  /** the platform's answer comes when the test says so; `tell` is the reader's answer to the question itself */
+  const place = (may: "prompt" | "granted") => {
+    let tell = () => {};
+    const open = vi.fn(() => new Promise<void>((r) => { tell = r; })), kept = { v: null as string | null, read: () => kept.v, write: (t: string) => { kept.v = t; } };
+    return { open, tell: () => act(async () => tell()), args: { me: { open, offer: () => {} }, opensHere: true, inbox: { open: true, shown: () => {} },
+      p: { locate: { permission: async () => may, here: async () => ({ lat: 49, lon: -122 }) }, locationAsk: kept } } };
+  };
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+  it("the tour skipped with a notice waiting: the question stands alone, and the sheet comes once it is answered", async () => {
+    h.guide = { open: true, pending: false };
+    const q = place("prompt"), t = setup(q.args), seen: unknown[] = [];
+    const say = () => seen.push([q.open.mock.calls.length, t.result.current.bellUp, held()[0]]);
+    await settle(); say();
+    h.guide = { open: false, pending: false }; t.rerender({}); say();
+    await settle(); say();
+    await q.tell(); say();
+    expect(seen).toEqual([[0, false, true], [0, false, true], [1, false, true], [1, true, true]]);
+  });
+  it("location given already: nothing is asked, so the sheet does not wait for the place", async () => {
+    const q = place("granted"), t = setup(q.args);
+    await settle();
+    expect([q.open.mock.calls.length, t.result.current.bellUp]).toEqual([1, true]);
+  });
+  it("the bell opened by hand: the question waits until it is shut", async () => {
+    const q = place("prompt"), t = setup({ ...q.args, bellOpen: true, inbox: { open: false, shown: () => {} } });
+    await settle();
+    expect(q.open).not.toHaveBeenCalled();
+    t.rerender({ bellOpen: false }); await settle();
+    expect(q.open).toHaveBeenCalledTimes(1);
   });
 });
 

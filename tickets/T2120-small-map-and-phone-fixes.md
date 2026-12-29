@@ -30,16 +30,17 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 ## Work
 - ui-ios-swipe: a strip as wide as the map's margin (16 px) keeps the map's own drag off the left edge, on iPhone only. A tap
   on that strip picks no water; the rest of the map does as before.
-- ui-find-10: the browse map's place is kept in a small file on the device a second after the map rests, and is the start value of the
+- ui-find-10: the browse map's place is kept in a small file on the device a second after the map rests, or at once when the app leaves the front, and is the start value of the
   next open. The reader's location, a link and a map held over a restart of the screen still come first.
 - ui-read-18: Offline maps draws the setting that Settings has (Always, Ask, Wi-Fi only), on the one stored value.
 - ui-water-4: a tap on a fish shows that fish alone, "All" shows every fish. Two or three fish at once can no longer be chosen (the card
-  said so); the long press that did the same is gone.
+  said so); the long press that did the same is gone. A stored pair from before starts as for a new reader (steelhead).
 - ui-g-map, seven parts:
   1. "Show all" is a row at the foot of the open Key, always there (faded with nothing to undo), so nothing moves; the bar's
      second row comes once the Key is shut.
   2. No "Done" on the first notice, nor on the units step: their one button each. Back and a tap beside still close them.
   3. The phone's location question waits for the tour's end or its Skip; in the app the tour's last card says that it comes.
+     The bell's sheet and the other windows that open by themselves wait until it is answered.
   4. The list of parts follows a step or a tap on the map, just far enough; the reader's own scroll stays.
   5. Back from a page opened off About or Help returns there, at the same place, and is named "About" or "Help".
   6. Where a fold's name and limit do not fit side by side (Trout and char at 320 px), the limit goes under the name.

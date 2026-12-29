@@ -33,7 +33,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
-import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
+import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
@@ -360,7 +360,6 @@ export function Shell(p: ShellProps) {
   const { open: bellOpen, setOpen: setBellOpen, inbox, dfoNotice, releaseVM } = bell;
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
   const firstRun = useFirstRun(p.firstRun ?? null);
-  // (T384) ...once the first-run notice is answered: the platform's prompt never comes up over it
   /*
    * (T293) THE GUIDED WALKTHROUGH comes SECOND: held while the notice is up, and the in-season notice waits for it. It
    * starts on the Map tab (where its steps' controls are). (T984) It only points and describes: it reads nothing of the
@@ -393,12 +392,10 @@ export function Shell(p: ShellProps) {
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
     || notFishing !== undefined || rail.drop !== null;
   /** WHAT OPENS BY ITSELF, one at a time (`shell/usePopups.ts`) */
-  const { guide, bellUp, appUpdate, dataPopup, unfinished, draftStore } = usePopups({
+  const { guide, place, bellUp, appUpdate, dataPopup, unfinished, draftStore } = usePopups({
     p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
-    resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null,
+    resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null, me, opensHere,
   });
-  // (T2120, ui-g-map 3) the phone's location question waits for the tour's end or its Skip: it stood over the first card, the map unseen
-  const asksPlace = useOpenAtMe(me, locate, p.locationAsk ?? null, opensHere, !firstRun.open && !guide.open && !guide.pending);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -407,7 +404,7 @@ export function Shell(p: ShellProps) {
   const dropUp = route.mode === "browse" && rail.drop !== null;
   /** the walkthrough's card, over whatever is on screen (a spot and the capture included) */
   const guideCard = (
-    <GuideCard guide={guide} palette={palette} registry={coach} asksPlace={asksPlace} colours={guide.open ? guideColours(col, palette, theme, winW) : null}
+    <GuideCard guide={guide} palette={palette} registry={coach} asksPlace={place.asks} colours={guide.open ? guideColours(col, palette, theme, winW) : null}
                top={(route.mode === "browse" && !adding && !openSpot ? topBarBottom() : 0) + 8}
                bottom={bottomBarShown(route) && !tabsRail ? TAB_BAR_ROOM : 0}
                left={tabsRail && bottomBarShown(route) ? NAV_RAIL.width : 0} />
@@ -840,7 +837,7 @@ export function Shell(p: ShellProps) {
       {menuSheets()}
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
-      <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
+      <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending && !place.up) || bellOpen} dfo={dfoNotice}
                       inbox={inbox} downloads={bell.downloads} standing={col.standing.bell}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}

@@ -101,10 +101,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
 - T2120, the rest of it, at the release pass, on a phone:
-   1. Move the map to Merritt, wait 2 seconds, close the app fully, turn location off for the app, open it: the map is at Merritt. With location on it
+   1. Move the map to Merritt, close the app fully at once, turn location off for the app, open it: the map is at Merritt. With location on it
       opens where you are.
    2. A new install: "I understand" is the only button of the first notice and "Continue" of the units. The tour comes with no question over it; its last
       card says "Next, your phone asks for your location, to show the waters near you."; the question comes after the last card, and after Skip.
+      With an in-season notice that is not on the map yet: its sheet opens by itself only once the question is answered, never under it.
    3. More, Offline maps: Mobile data has Always, Ask and Wi-Fi only, the same one as Settings. Change it on one page, look at the other.
    4. Facts, Runs: tap Coho, then Steelhead: only Steelhead is on. "All" shows every fish.
    5. Open the Key, tap two colours: nothing moves. "Show all" is in the Key. Shut the Key: its row at the bottom is there.

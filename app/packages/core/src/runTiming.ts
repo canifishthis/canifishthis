@@ -345,12 +345,13 @@ export const RUN_SPECIES_CODE: Readonly<Record<string, string>> =
 export function saveRunSpecies(names: readonly string[]): string { return JSON.stringify([...names]); }
 
 /** The kept choice against the species the feed offers: unknown names dropped; none left (or nothing kept): the
- *  default — the feed's default species (steelhead, Q144). */
+ *  default — the feed's default species (steelhead, Q144). (T2120) A tap shows one fish, "All" every one: a kept set that is neither is from
+ *  before that, when a tap on Coho left Steelhead on, and starts as a new reader does. */
 export function restoreRunSpecies(text: string | null, offered: readonly RunSpecies[]): string[] {
   let names: unknown = null;
   try { names = text ? JSON.parse(text) : null; } catch { names = null; }
-  const ok = Array.isArray(names) ? names.filter((n): n is string => offered.some((s) => s.name === n)) : [];
-  return ok.length ? [...new Set(ok)] : offered[0] ? [offered[0].name] : [];
+  const ok = [...new Set(Array.isArray(names) ? names.filter((n): n is string => offered.some((s) => s.name === n)) : [])];
+  return ok.length === 1 || (ok.length > 0 && ok.length === offered.length) ? ok : offered[0] ? [offered[0].name] : [];
 }
 
 /** The pentad of a day on the common year (Feb 29 reads as Feb 28): 0..72. */

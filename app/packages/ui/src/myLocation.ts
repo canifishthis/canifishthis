@@ -93,8 +93,9 @@ export interface MyLocation {
   /** waiting on the platform (the prompt, the first fix) */
   busy: boolean;
   press(): void;
-  /** (T384) the open's centre: as a press from off, at `OPEN_ZOOM`; a refusal or no fix is said as a press's is */
-  open(): void;
+  /** (T384) the open's centre: as a press from off, at `OPEN_ZOOM`; a refusal or no fix is said as a press's is. (T2120) Ends when the phone has
+   *  answered, or the reader has gone on without an answer (a browser's question can be left standing). */
+  open(): Promise<void>;
   /**
    * (T982) the open's ask was dismissed or refused, so the map offers "Show my location" (a card; `MY_LOCATION.offer`)
    * instead of staying silently at the default. Cleared by a press or once the dot is on.
@@ -137,7 +138,8 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   awayNow.current = away;
   /** (T2009) the button pressed while the open still waits for its place: then it is that press that is answered */
   const pressed = useRef(false);
-  const take = useCallback(() => { taken.current = true; if (rough.current) rough.current.byHand = true; }, []);
+  const goneOn = useRef(() => {});
+  const take = useCallback(() => { taken.current = true; goneOn.current(); if (rough.current) rough.current.byHand = true; }, []);
   useEffect(() => { if (away) take(); }, [away, take]);
 
   /** centre on `f`: at the zoom asked for, or out to its whole circle, with the line that says how far */
@@ -242,12 +244,13 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   useEffect(() => { const off = onAppActive(() => back.current()); return () => { off(); clearTimeout(waiting.current); }; }, []);
 
   /** off → on: read the fix (the platform may ask), centre on it at `z` (null: a press's zoom), then keep the dot moving */
-  const start = (z: number | null) => {
+  const start = async (z: number | null): Promise<void> => {
     if (!locate) return;
     setBusy(true);
     const from = whereNow.current?.() ?? null;
     taken.current = awayNow.current; pressed.current = z !== OPEN_ZOOM;
-    locate.here({ ask: z !== OPEN_ZOOM }).then((f) => {
+    const onward = new Promise<void>((go) => { goneOn.current = go; });
+    const answer = locate.here({ ask: z !== OPEN_ZOOM }).then((f) => {
       if (!alive.current) return;
       // (T864) nowhere this app can show: said, and nothing moves (the dot stays off, the button can try again)
       if (!nearBC(f)) { setOn(false); setFollowing(false); setBusy(false); setNotice(MY_LOCATION.far); return; }
@@ -264,6 +267,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
       // (T982) the open's own ask came to nothing (dismissed, refused, no fix): offered again, not left at the default in silence
       if (z === OPEN_ZOOM) setOffered(true);
     });
+    await Promise.race([answer, onward]);
   };
 
   const press = useCallback(() => {
@@ -273,13 +277,13 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
     if (isOld()) { askAgain(); return; }
     if (on && !following) { setFollowing(true); if (fix) centreOn(fix, null); return; }
     if (on && following) { setFollowing(false); return; }
-    start(null);
+    void start(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locate, busy, on, following, fix]);
 
-  const open = useCallback(() => {
+  const open = useCallback(async () => {
     if (!locate || busy || on) return;
-    start(OPEN_ZOOM);
+    await start(OPEN_ZOOM);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locate, busy, on]);
 
@@ -311,14 +315,17 @@ export function opensAtMe(initial: Route | undefined, arrive: unknown, heldCamer
  * asked on an earlier open and still not granted: today's default, WITH the offer ("Show my location", `me.offered`) so
  * the map is never silently somewhere else. No location here (no `locate`): nothing.
  * No store: never asks by itself (a test, a tool); a permission already given still centres.
- * (T2120) Returns whether the platform's question is still to come (the tour's last card says so); false once asked, or if it never will be.
+ * (T2120) Returns `asks`: the platform's question is still to come (the tour's last card says so; false once asked, or if it never will be);
+ * and `up`: from `ready` until it is known that nothing is asked, or the question is answered. What else opens by itself waits for that
+ * (`shell/usePopups.ts`), or the phone's question stands over it.
  */
 export function useOpenAtMe(me: MyLocation | null, locate: Locate | null, store: LocationAskStore | null,
-                            opens: boolean, ready: boolean): boolean {
+                            opens: boolean, ready: boolean): { asks: boolean; up: boolean } {
   const done = useRef(false);
   const meNow = useRef(me);
   meNow.current = me;
   const [asks, setAsks] = useState(false);
+  const [phase, setPhase] = useState<"due" | "up" | "over">("due");
   useEffect(() => {
     if (done.current || ready || !opens || !locate || !store || store.read() === ASKED) return;
     let live = true;
@@ -330,14 +337,15 @@ export function useOpenAtMe(me: MyLocation | null, locate: Locate | null, store:
     done.current = true;
     setAsks(false);
     if (!opens || !locate || !meNow.current) return;
+    setPhase("up");
     // not cancelled by a later render: asked once, answered once (the hook's own `alive` guards an unmounted map)
-    locate.permission().then((p) => {
-      if (p === "granted") { meNow.current?.open(); return; }
+    locate.permission().then(async (p) => {
+      if (p === "granted") { void meNow.current?.open(); return; }
       if (p === "denied" || (p === "prompt" && store?.read() === ASKED)) { meNow.current?.offer(); return; }
       if (p !== "prompt" || !store) return;
       store.write(ASKED);
-      meNow.current?.open();
-    }, reportFailure);
+      await meNow.current?.open();
+    }).catch(reportFailure).finally(() => setPhase("over"));
   }, [ready, opens, locate, store]);
-  return asks;
+  return { asks, up: opens && locate !== null && me !== null && (phase === "up" || (ready && phase === "due")) };
 }
