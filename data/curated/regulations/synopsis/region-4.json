@@ -7341,6 +7341,10 @@
         "kootenay_river__kootenay_lake_main_body"
        ],
        "item_id": "gnis:14097"
+      },
+      {
+       "op": "whole",
+       "item_id": "gnis:39068"
       }
      ]
     },

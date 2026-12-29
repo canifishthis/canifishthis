@@ -3053,7 +3053,8 @@
     43
    ],
    "matched": [
-    "wbk:329079684"
+    "wbk:329079684",
+    "wbk:329079713"
    ],
    "extents": [
     {
@@ -3167,13 +3168,27 @@
      "level": "unpowered",
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_id": "wbk:329079713"
+      }
+     ]
+    },
+    {
+     "rule_id": "chilko_lake.r7",
+     "type": "vessel_rule",
+     "verbatim": "No powered boats on Big Lagoon (west side of lake)",
+     "aspect": "propulsion",
+     "level": "unpowered",
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329079684"
       }
      ],
      "unresolved_locators": [
       "Big Lagoon (west side of lake)"
      ],
-     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): Big Lagoon has no cut-point; the lake only has op:whole bindable",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): Big Lagoon is its own water in the atlas, where r6 holds it; this keeps the note on the lake",
      "undrawn_part": "Big Lagoon (west side of lake)"
     }
    ]
