@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2125 | The looks, large text and salmon map picks | IN PROGRESS — built, in its pull request | — | the merge; `look-speak-change`, `look-first-visit` |
+| T2125 | The looks, large text and salmon map picks | IN PROGRESS — built, in its pull request | — | the merge; `look-first-visit` |
 
 Release: this release
 Affects: mobile app
@@ -23,6 +23,7 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - [x] 2026-12-29 — look-runs-year: Which year should the slider mean? → "Keep as now", with "Make this automatic current year". The slider's year is
   the B.C. clock's own (`useRunTiming` `year`), so it moves by itself on January 1. Nothing to build.
 - [x] 2026-12-29 — look-speak-words: Should we do these? → "Yes, do it"
+- [x] 2026-12-29 — look-speak-change: Should we do these? → "Yes, do it"
 - [x] 2026-12-29 — ui-words-3: Are these seven wordings okay? → yes to all
 - [x] 2026-12-29 — ui-water-6v2: How should the Stocked map show lakes with catchable fish? → "A: Small and big"
 - [x] 2026-12-29 — ui-water-5v2: Which combined mark, when you are zoomed out? → "A: Two numbers"
@@ -45,6 +46,10 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 
 - Screen reader: a day chip says its date ("Friday, January 1, forecast 4 days ahead"), a year bar says its closed days, a boundary mark is no second button,
   only the chosen star or drop is "selected".
+- Screen reader, when the screen changes: search says "3 waters found" once the typing rests (or "Nothing found with that name.") and "Vedder River, shown on
+  the map" after a tap; a page that opens is read from its name; a page, menu or question that closes gives the keyboard back to what opened it, or on a wide
+  window to the search field; the calendar, a visit's hour and day, and a map's part steps say the new line; the ⋯ menu and the first tour have the keyboard
+  alone while they are up. The words are in `useSay.ts`, the browser's and the phone's ways in `speak.*`.
 - Words: "No public access" and "Fly fishing only" in the Key, Help and search dots; the map's Help card says both taps; "Open today until noon" on a spot and in the list
   of parts, where every closure of the day begins at noon; "1 photo could not be added. The others were added."
 - A gauge's page never says "rising" with ice. A watershed's list of days says "Normal, forecast unsure" and draws it pale, by the map tiles' own rule.
@@ -57,7 +62,9 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - Very small bars of the chart are drawn taller than their true share, as the card said.
 - Dark map: the brown of a big fall and the high-flow blue on wide rivers are still under 3 to 1, and the test does not hold them.
 - There a tab with no name is about 38 px wide (24 at least), under our 44; the card said so.
-- Seen on the web version only, not on a phone.
+- A count says how many waters the list holds: it stops at 40.
+- When only a town is found, its name is said, not a count (no words were asked for that).
+- Seen on the web version only, not on a phone; TalkBack and VoiceOver were not heard.
 
 ## Acceptance
 - A test per item that fails on the old code. `tools/map-contrast.test.ts` holds the dark colours.

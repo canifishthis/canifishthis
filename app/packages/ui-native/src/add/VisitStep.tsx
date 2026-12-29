@@ -16,6 +16,7 @@ import { CAPPED_SCALE, TYPE } from "../type";
 import { hitProps } from "../regs/hit";
 import { radioKeyProps } from "../radioKeys";
 import type { Palette } from "../theme";
+import { useSay } from "../useSay";
 import { Drops, Stars } from "./Marks";
 import { fieldStyle } from "./SpotStep";
 
@@ -43,6 +44,8 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
   // a day other than the quick ones: the arrows are shown
   const quick = VISIT_QUICK_DAYS.some(([, off]) => off === steps.dayOffset);
   const [picking, setPicking] = useState(!quick);
+  useSay(steps.dayText);
+  useSay(W.arrived(steps.hourLabel));
   const uris = usePhotoUris(photoStore, cap.photos.refs);
   return (
     <View style={{ gap: 18 }}>

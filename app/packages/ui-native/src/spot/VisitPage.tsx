@@ -26,6 +26,7 @@ import { DayFlowBlock } from "./DayFlow";
 import { Fold } from "./Fold";
 import { PageFrame } from "./PageFrame";
 import { Block, Meta } from "./parts";
+import { usePageName } from "../useSay";
 import { WaterRecord } from "./Record";
 import { Drops, Stars } from "./Rating";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
@@ -108,6 +109,7 @@ export function VisitPage(p: VisitPageProps) {
   const stars = p.edit ? starsOf(p.edit.rating) : vm.stars;
   const clarity = p.edit ? clarityOf(p.edit.clarity) : vm.clarity;
   const title = p.edit ? visitTitle(p.edit.visitedAt, now()) : vm.title;
+  const heading = usePageName(title);
   return (
     <PageFrame palette={palette} back={{ text: p.back, onPress: p.onBack }} editing={editing}
                onEdit={p.onEdit} editLabel={W.visit.editVisit} onCancel={leaveEdit}
@@ -119,9 +121,9 @@ export function VisitPage(p: VisitPageProps) {
                           saving={busy}
                           onSaveInstead={shown === "discard" && p.onSave ? () => { setConfirm(null); p.onSave!(); } : undefined} />
                )}
-               overlay={menu ? <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} /> : null}>
+               covered={menu} overlay={menu ? <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} /> : null}>
       <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" testID="visit-title" style={{ ...TYPE.title, color: palette.ink }}>{title}</Text>
+        <Text ref={heading} accessibilityRole="header" testID="visit-title" style={{ ...TYPE.title, color: palette.ink }}>{title}</Text>
         <Text testID="visit-subtitle" style={{ ...TYPE.small, color: palette.sub }}>{vm.subtitle}</Text>
       </View>
 
