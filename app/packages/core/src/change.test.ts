@@ -236,11 +236,11 @@ describe("the Change horizon on the conditions surfaces", () => {
   it("(T2082) a gauge whose forecast can't tell the way says so, is not listed under 'No forecast now', and is not counted", () => {
     const row = { station: "08HA072", role: "up", percentile: null, weight: 0, areaRatio: 1, observedAt: null, aheadWhy: "change-unknown" } as unknown as DonorFacts;
     const ask = { ref: Date.UTC(2026, 11, 29), horizon: "change" as const };
-    expect(donorReads(row, ask)).toBe("The app cannot tell from the forecast if the river will rise or fall now.");
-    expect(donorReason("change-unknown", "change")).toBe(donorReads(row, ask));
+    expect(donorReads(row, ask)).toBe("The app cannot tell from this gauge's forecast if the water will rise or fall now.");
+    expect(donorReason("change-unknown", "change")).toBe("The app cannot tell from the forecast if the water will rise or fall now.");
     expect(silentLine([row], ask)).toBeNull();
     expect(donorRowLabel(row, false, false, ask)).toBe(
-      "08HA072, upstream, same size, The app cannot tell from the forecast if the river will rise or fall now, so it counts for nothing");
+      "08HA072, upstream, same size, The app cannot tell from this gauge's forecast if the water will rise or fall now, so it counts for nothing");
   });
 
   it("says the caveat the spike implies", () => {
