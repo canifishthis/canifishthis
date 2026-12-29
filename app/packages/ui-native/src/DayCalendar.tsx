@@ -80,11 +80,13 @@ function Btn({ palette, text, icon, label, onPress, enabled = true, strong = fal
   );
 }
 
-export function DayCalendar({ palette, day, onDay, range, now: nowProp }: {
+export function DayCalendar({ palette, day, onDay, onPicked, range, now: nowProp }: {
   palette: Palette;
   /** THE day (the Shell's `mapDay`); null = today */
   day: Date | null;
   onDay: (d: Date | null) => void;
+  /** (T2102, owner 2026-12-28 "Close it") a day of the grid was pressed: the sheet closes. A step, Today, a month or an arrow key keeps it open */
+  onPicked?: () => void;
   /** the days the data covers (`dayRange(now, manifest.regulations.valid_until)`) */
   range: DayRange;
   /** for tests; the device's clock otherwise */
@@ -182,7 +184,7 @@ export function DayCalendar({ palette, day, onDay, range, now: nowProp }: {
               ? <View key={`b${ci}`} style={{ ...CELL, minHeight: TARGET }} />
               : (
                 <Pressable {...hitProps({ w: TARGET, h: TARGET })} key={c.iso} ref={(el) => { cellRefs.current.set(c.iso, el as never); }}
-                           onPress={() => onDay(chooseDay(new Date(shownView.year, shownView.month, c.n, 12), now))}
+                           onPress={() => { onDay(chooseDay(new Date(shownView.year, shownView.month, c.n, 12), now)); onPicked?.(); }}
                            disabled={c.disabled} accessibilityRole="button" accessibilityLabel={c.label}
                            aria-selected={c.chosen} aria-disabled={c.disabled}
                            tabIndex={c.iso === tabStop ? 0 : -1}

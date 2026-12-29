@@ -41,6 +41,7 @@ import { TYPE } from "./type";
 import { hitProps } from "./regs/hit";
 import { announce } from "./announce";
 import { windowSize } from "./windowSize";
+import type { GuideColours } from "./shell/GuideColours";
 
 /** Where the seen version is kept (`@app/data` `openWalkthroughStore`). */
 export interface WalkthroughStore { read(): string | null; write(text: string): void }
@@ -166,12 +167,14 @@ export function spotFollow(spot: GuideSpot | null): ReturnType<typeof Animated.s
  * the ring, rises and fades in for each step (fades only, under Reduce Motion), and shows once its ring is placed, so it
  * never appears in one place and jumps to another.
  */
-export function GuideCard({ guide, palette, registry, top, bottom, left = 0 }: {
+export function GuideCard({ guide, palette, registry, top, bottom, left = 0, colours = null }: {
   guide: Guide; palette: Palette; registry: CoachRegistry;
   /** where a card docked at the top sits (under the search field) */
   top: number;
   /** room kept at the foot (the tab bar, when it is shown) */
   bottom: number;
+  /** (T2102) what the colours card shows of the map (`shell/GuideColours.tsx`) */
+  colours?: GuideColours | null;
   /** (T839) room kept at the left edge: the desktop's navigation rail, which the card and its ring start to the right of */
   left?: number;
 }) {
@@ -181,6 +184,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0 }: {
   const title = step.title;
   const body = step.body;
   const targets = step.targets;
+  const key = step.key === "modes" ? colours : null;
   const last = guide.at >= n - 1;
   const still = useReducedMotion();
 
@@ -328,7 +332,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0 }: {
 
   // (a phone) each step said aloud as it comes up; on the web the live region says it
   useEffect(() => {
-    if (showing) announce(guideAnnounce(title, body));
+    if (showing) announce(guideAnnounce(title, key?.said ? `${key.said} ${body}` : body));
   }, [showing, guide.at]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per step
 
   // (T874) Next: the step's move (a DO step), then on; the last step's finishes the walk
@@ -413,7 +417,11 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0 }: {
           <Text nativeID="guide-title" accessibilityRole="header" style={{ ...SHEET_TITLE, color: palette.ink }}>
             {title}
           </Text>
-          <Text testID="guide-body" style={{ ...TYPE.body, color: palette.ink }}>{body}</Text>
+          {key?.rows}
+          <View style={{ flexDirection: "row", alignItems: "flex-start", columnGap: SPACE.s3, marginTop: key?.bars ? SPACE.s2 : 0 }}>
+            {key?.bars}
+            <Text testID="guide-body" style={{ ...TYPE.body, color: palette.ink, flexShrink: 1 }}>{body}</Text>
+          </View>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: SPACE.s4, marginTop: SPACE.s1 }}>
           {guide.at > 0 && (

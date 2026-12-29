@@ -5,7 +5,7 @@
  * Done close it, focus goes back to the button, and the keyboard starts on the chosen day.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Dimensions } from "react-native";
 import { dayRange, setFailureSink } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
@@ -93,6 +93,38 @@ describe("T915: the day calendar on the web", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it("(T2102, owner 2026-12-28 \"Close it\") a day pressed closes it, phone and desktop; Day before, Today, Day after, a month and an arrow key keep it open", () => {
+    for (const w of [390, 1440]) {
+      const { onClose, onDay } = mount(w);
+      const press = (name: string) => act(() => { fireEvent.click(screen.getByRole("button", { name })); });
+      for (const n of ["One day earlier", "Back to today", "One day later", "Previous month", "Next month"]) press(n);
+      act(() => { fireEvent.keyDown(screen.getByRole("button", { name: "Thursday, November 19, today, chosen" }), { key: "ArrowRight" }); });
+      expect([w, onDay.mock.calls.length, onClose.mock.calls.length]).toEqual([w, 4, 0]);
+      press("Saturday, November 21");
+      expect([w, (onDay.mock.lastCall![0] as Date).getDate(), onClose.mock.calls.length]).toEqual([w, 21, 1]);
+      cleanup();
+    }
+  });
+
+  it("(T2102) desktop: the second press of a double click on a day never reaches the page under the popover", async () => {
+    mount(1440);
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "Saturday, November 21" })); });
+    expect(getComputedStyle(screen.getByTestId("day-second-press")).position).toBe("fixed");
+    await waitFor(() => expect(screen.queryByTestId("day-second-press")).toBeNull(), { timeout: 3000 });
+  });
+
+  it("(T2102) a day pressed: the page draws its button again for the new day, and the focus goes to the new one", async () => {
+    const { close } = mount(1440);
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "Saturday, November 21" })); });
+    act(() => close());
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    const again = button.cloneNode(true) as HTMLElement;
+    again.getBoundingClientRect = button.getBoundingClientRect;
+    button.replaceWith(again); button = again;
+    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(again), { timeout: 3000 });
   });
 
   it("closed, focus goes back to the button that opened it", async () => {

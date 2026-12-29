@@ -1,10 +1,10 @@
 # T2102 — The calendar closes, the tour shows the colours, More starts with its menu
 
-Status: OPEN.
+Status: IN PROGRESS, in its pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2102 | The calendar closes, the tour shows the colours, More starts with its menu | OPEN | — | the change (app) |
+| T2102 | The calendar closes, the tour shows the colours, More starts with its menu | IN PROGRESS | — | its pull request; line 53 of cloud-mac-checks |
 
 Release: this release
 Affects: both apps
@@ -28,6 +28,17 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-find-4: The calendar closes and you see the map or the rules of that day.
 - ui-find-3: Tour card 4 shows the three colours; the key stays.
 - ui-read-4: Settings, Help and the other pages come first, then all the data dates.
+
+## Built
+- The calendar: a day pressed sets it and closes the calendar (`DayCalendar` `onPicked`), on the map and on a water's page, web and phone.
+  Day before, Today, Day after, the month arrows and the arrow keys keep it open. On a computer the popover goes at once, so a double click's
+  second press opened the river under it: the page takes no press for 0.4 s, and the focus stays on the date button when the page is drawn again.
+- The tour: card 4 is "Read the colours" with the three colours as the map draws them now (`shell/GuideColours.tsx`: light, dark, colour-blind,
+  satellite), rings Key and the fish switch, and under 360 px shows the Key button's bars. While the map shows other colours (Salmon, Stocked,
+  Depth) the card has its words alone. The key is not changed.
+- More, on a phone: the menu, then all the data. While something is out of date, the data block's own line ("4 likely out of date") is also at
+  the top beside "More", which never scrolls. A tablet and a computer keep their two columns.
+- The store video and the test bed follow: no Done after a day, and a scroll to the data on More.
 
 ## Acceptance
 - A tap on a day closes the calendar on the map and on a water’s page; Day before and Day after keep it open.

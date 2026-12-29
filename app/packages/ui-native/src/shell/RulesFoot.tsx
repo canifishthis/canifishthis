@@ -19,6 +19,7 @@ import { LEGEND_TEXT, TYPE } from "../type";
 import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine, KeyOver } from "./FootLine";
+import { rulesLead } from "./keyLead";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
@@ -129,8 +130,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     : { label: cls === "closed" ? closedKey(mapDay) : MAP_KEY.status[cls as keyof typeof MAP_KEY.status] ?? cls,
         colour: palette.waterStatus[cls as WaterStatus] };
   // (T1498) the map's lead colours, the Key button's bars: the first three of the salmon key, or the three water statuses
-  const lead = salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
-                      : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
+  const lead = rulesLead(palette, theme, salmon, sat);
   return (
     <>
     <KeyOver card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} /> : undefined} />

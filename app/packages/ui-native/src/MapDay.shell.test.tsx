@@ -120,7 +120,10 @@ describe("the one day, from the map's calendar and the page's pill", () => {
     seen.push(look());
     press("Saturday, October 10");
     seen.push(look());
-    // back closes the sheet first, and only the sheet
+    // (T2102) the day pressed closed the sheet. A step keeps it open; back closes the sheet first, and only the sheet
+    press("Map coloured for Saturday, October 10. Choose a day");
+    press("One day later"); press("One day earlier");
+    seen.push(look());
     expect(back()).toBe(true);
     seen.push(look());
 
@@ -132,7 +135,10 @@ describe("the one day, from the map's calendar and the page's pill", () => {
     seen.push(`pill ${pill().textContent}`);
     // the pill's sheet is the same calendar, on the same day; its Today puts THE day back on today
     fireEvent.click(pill());
-    seen.push(look());
+    press("Friday, October 9");
+    seen.push(look());                                     // (T2102) closed by the day pressed, on the water's page too
+    await waitFor(() => expect(pill().textContent).toBe("Fri, Oct 9"));
+    fireEvent.click(pill());
     press("Back to today");
     await waitFor(() => expect(pill().textContent).toBe("Today, Oct 21"));
     seen.push(`pill ${pill().textContent}`);
@@ -145,11 +151,12 @@ describe("the one day, from the map's calendar and the page's pill", () => {
     expect(seen).toEqual([
       "map Wed Oct 21 2026 | button Today | Closed | no sheet",
       "map Wed Oct 21 2026 | button Today | Closed | sheet: Showing today, Wednesday, October 21",
+      "map Sat Oct 10 2026 | button Sat, Oct 10 | Closed Oct 10 | no sheet",
       "map Sat Oct 10 2026 | button Sat, Oct 10 | Closed Oct 10 | sheet: Showing Saturday, October 10",
       "map Sat Oct 10 2026 | button Sat, Oct 10 | Closed Oct 10 | no sheet",
       "pill Sat, Oct 10",
       // (T717) the map is kept under the water's page (hidden), coloured as it was left; it takes the page's day after Back
-      "map Sat Oct 10 2026 | button none | no legend | sheet: Showing Saturday, October 10",
+      "map Sat Oct 10 2026 | button none | no legend | no sheet",
       "pill Today, Oct 21",
       "back true: map Sat Oct 10 2026 | button none | no legend | no sheet | on the water",
       "back true",
