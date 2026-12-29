@@ -5,9 +5,9 @@
  */
 import { createElement, forwardRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { PixelRatio, Platform } from "react-native";
-import { SPOT_PAGE_WORDS as W, SPOT_WORDS } from "@app/core";
+import { likeDays, SPOT_PAGE_WORDS as W, SPOT_WORDS, type CaveatVM } from "@app/core";
 import { dayFlowView, likeVisitView, spotPageView, visitPageView } from "@app/ui";
 import type { Spot, Visit } from "@app/data/spots";
 import { NOTHING_FETCHED } from "@app/data/spots";
@@ -83,6 +83,29 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     expect(screen.getByTestId("spot-about").textContent).toBe("Park at the pull-out.");
     fireEvent.click(screen.getByTestId("page-more"));
     expect(screen.getByText("It has no visits or photos")).toBeTruthy();
+  });
+
+  // MUTATION: the note not drawn, drawn after the days, or with a rule to open (no sheet here); the line under it kept
+  it.each([null, 4])("(T2088) rating %s: who may not fish here and when, over the days, in the Rules page's own note; not one press in it", (rating) => {
+    const WHO = "People from outside Canada may not fish here on Sundays without a licensed guide";
+    const note: CaveatVM = { kind: "angler", hot: false, title: "⚠ Closed to some anglers", calm: null, later: null,
+      items: [{ what: [{ t: "text", s: WHO }], where: null, rule: null, fish: null, book: [] }] };
+    const at = new Date(2026, 10, 20, 9).getTime(), hour = { tempC: 5, cloudPct: 40, pressureHpa: 1014, humidityPct: 70 };
+    const s = spot([visit(1, { visitedAt: at, createdAt: at, rating, weather: { tempC: 5, windKph: 8, windDir: 210, rain3h: 0, pressureHpa: 1014, code: 3, at: "x",
+      window: { before: null, after: null, at: { at: "x", ...hour } } } })]);
+    const dates = likeDays(NOW), f = { ...NOTHING_FETCHED, weatherAt: NOW, weather: { days: dates.map((date) => ({ date, precipMm: 1 })),
+      hours: dates.map((date) => ({ at: `${date}T09:00`, tempC: 5, windKph: 8, cloudPct: 40, pressureHpa: 1014 })) } };
+    const like = (rules: Parameters<typeof likeVisitView>[6]) => likeVisitView(s, f, false, NOW, null, "metric", rules);
+    render(spotPage(s, palette, { like: like(new Map(dates.map((d) => [d, note]))) }));
+    const drawn = screen.getByTestId("keep-caveat"), days = screen.getByTestId(rating ? "spot-days" : "spot-forecast");
+    expect(drawn.textContent!.replace("\uFE0E", "")).toBe(`⚠ Closed to some anglers${WHO}`);
+    expect(within(drawn).getByRole("heading").textContent!.replace("\uFE0E", "")).toBe("⚠ Closed to some anglers");
+    expect([within(drawn).queryAllByRole("button").length, !!(drawn.compareDocumentPosition(days) & Node.DOCUMENT_POSITION_FOLLOWING)]).toEqual([0, true]);
+    expect(screen.queryByTestId("spot-forecast-sentence")).toBeNull();
+    expect(within(days).getAllByRole("button").map((b) => b.getAttribute("aria-label")!.endsWith("Closed to some anglers" + (rating ? "" : ".")))).toEqual(dates.map(() => true));
+    cleanup();
+    render(spotPage(s, palette, { like: like("none") }));
+    expect(screen.queryByTestId("keep-caveat")).toBeNull();
   });
 
   it("a press on a card opens that visit; Add a visit is the add flow's, with no inline path", () => {

@@ -4,26 +4,30 @@
  * MUTATION: `partsBySpot` -> every part (the Nitinat above its closed stretches is no longer open); the closed-all-year filter off
  * (nothing is ever sure on a river with one such side channel); a part with no rules left out (a tidal spot is closed by the rules upstream);
  * DFO's closure not asked; no answer from the device while the feed is slow; every -> some ("partly" said as closed);
- * (T2088) `barsWho` never asked, or said as closed; `regsLapsedOn` -> false, or the last day itself taken for ended;
+ * (T2088) `barredOf` never asked, or said as closed; `regsLapsedOn` -> false, or the last day itself taken for ended;
  * (T2098) the line of today: `every` -> some; the salmon not asked on a closed page; any one of the open page's guards left out.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { likeDays, pickSalmon, setFailureSink, type InSeasonChange, type SalmonFacts, type Who } from "@app/core";
+import { likeDays, pickSalmon, plain, setFailureSink, type CaveatVM, type InSeasonChange, type SalmonFacts, type Who } from "@app/core";
 import { openRegsFixture } from "@app/data/release/node";
 import { openLineReads } from "@app/data/regs/place";
 import type { Spot } from "@app/data/spots";
 import { FINFISH_FEED_MS, loadRegsStore } from "./regs";
 import { InSeasonContext } from "./inseason";
-import { closedDaysAt, spotTodayAt, useSpotRules, useSpotToday } from "./spotRules";
+import { closedDaysAt, spotTodayAt, useSpotRules, useSpotToday, type ClosedDays } from "./spotRules";
 
 const ADULT = { age: "adult", residency: "resident" } as const;
 const VEDDER = "gnis:3062", NITINAT = "gnis:23318", WAHLEACH = "gnis:22472", COQUITLAM = "gnis:19986", PEACE = "gnis:14619", ZYMOETZ = "gnis:3137";
+const LOW = "People from outside Canada may not fish here on Fridays, Saturdays and Sundays, Jul 24–May 31, without a licensed guide — downstream of the Limonite Creek confluence";
+const HIGH = "People from outside Canada may not fish here on Fridays, Saturdays and Sundays, Jul 24–Dec 31, without a licensed guide — upstream of the Limonite Creek confluence";
 const loader = openRegsFixture();
 const at = async (item: string, spot: { lat: number; lon: number }, dates: string[], of: Parameters<typeof closedDaysAt>[0] = loader, who: Who = ADULT, until: string | null = null) => {
   const r = await closedDaysAt(of, await loadRegsStore(loader), { item, ...spot }, dates, who, until);
-  return typeof r === "string" ? r : Object.fromEntries(r);
+  return typeof r === "string" ? r : Object.fromEntries([...r].map(([d, x]) => [d, said(x)]));
 };
+/** (T2088) a day's note as its sentences */
+const said = (x: "closed" | "partly" | CaveatVM) => (typeof x === "string" ? x : x.items.map((i) => plain(i.what)));
 
 /** One chain on every section: DFO closes it to all fishing on Oct 10 (day 283) alone. */
 const DFO = { handles: "0".repeat(16), chains: 1, chainOf: () => 0, loaded: [], payload: {
@@ -64,10 +68,12 @@ describe("closedDaysAt", () => {
     vi.useRealTimers();
     expect(await slow).toEqual(shut);
   });
-  it("(T2088) a day the water is closed to this angler is marked, and never said to be closed; to another angler it is an open day", async () => {
+  it("(T2088) a day the water is closed to this angler says who may not fish and when, never that it is closed; to another angler it is an open day", async () => {
     // below Limonite Creek: nobody from outside Canada without a guide on Fridays, Saturdays and Sundays, Jul 24-May 31 (Jan 1, 2027 is a Friday)
     const low = { lat: 54.543239, lon: -128.481069 }, days = ["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"];
-    expect(await at(ZYMOETZ, low, days, loader, { age: "adult", residency: "non_resident_alien" })).toEqual({ "2027-01-01": "some", "2027-01-03": "some" });
+    expect(await at(ZYMOETZ, low, days, loader, { age: "adult", residency: "non_resident_alien" })).toEqual({ "2027-01-01": [LOW], "2027-01-03": [LOW] });
+    // on the zones' border (Limonite Creek) the spot can be on either: both sentences, once each
+    expect(await at(ZYMOETZ, { lat: 54.4988, lon: -127.96 }, ["2026-12-25"], loader, { age: "adult", residency: "non_resident_alien" })).toEqual({ "2026-12-25": [LOW, HIGH] });
     for (const residency of ["resident", "non_resident"] as const) expect(await at(ZYMOETZ, low, days, loader, { age: "adult", residency })).toEqual({});
   });
   it("(T2088) a lake for young and disabled anglers, all year (Idlewild Lake): every day is so for an adult, and open to a child", async () => {
@@ -76,7 +82,7 @@ describe("closedDaysAt", () => {
       ? { ...r, export: { ...r.export, fields: { ...r.export.fields, closed_to: { age: ["16_plus"] } } } } : r]));
     const youth = new Proxy(real, { get: (t, k) => { const v = k === "rules" ? async () => rules : Reflect.get(t, k, t) as unknown; return typeof v === "function" ? v.bind(t) as unknown : v; } });
     const ask = async (age: Who["age"]) => closedDaysAt(loader, youth, { item: ZYMOETZ, lat: 54.543239, lon: -128.481069 }, ["2027-01-01"], { age, residency: "resident" }, null);
-    expect([[...await ask("adult") as ReadonlyMap<string, string>], [...await ask("u16") as ReadonlyMap<string, string>]]).toEqual([[["2027-01-01", "some"]], []]);
+    expect([await ask("adult"), await ask("u16")].map((r) => [...(r as ClosedDays)].map(([d, x]) => [d, said(x)]))).toEqual([[["2027-01-01", [LOW]]], []]);
   });
   it("(T2088) after the book's last day no day is judged by it: not closed, and not one that may be marked; through that day it is", async () => {
     const all = { lat: 49.19, lon: -121.6529 }, days = ["2027-03-30", "2027-03-31", "2027-04-01", "2027-04-02"];   // closed all year

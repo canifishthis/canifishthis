@@ -25,6 +25,8 @@ import { CAPPED_SCALE, labelMinWidth, TYPE } from "../type";
 import { SectionHead } from "../SectionHead";
 import { SPACE, type Palette } from "../theme";
 import { toneColour } from "../tone";
+import { CaveatBlock } from "../regs/KeepBlocks";
+import { NO_ACTIONS } from "../regs/LineText";
 import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
 import { ParkingBlock } from "./Parking";
@@ -209,6 +211,8 @@ export function SpotPage(p: SpotPageProps) {
           {days && (
             <View testID="spot-next-days" ref={coachDays} collapsable={false} style={{ gap: 8 }}>
               <Section palette={palette} title={W.nextDays} testID="spot-next-days-section">
+                {/* (T2088, owner 2026-12-28 "B: warning over the days") who may not fish here, and when: the Rules page's own note */}
+                {p.like?.barred && <CaveatBlock caveat={p.like.barred} palette={palette} actions={NO_ACTIONS} inset={false} />}
                 {p.like?.mode === "predict" ? (
                   // (T1476) the days predicted from rated visits: score tiles, and the picked day's pane
                   <SpotDays like={p.like} picked={openDay} palette={palette} onPick={(i) => setOpenDay(i)} />
