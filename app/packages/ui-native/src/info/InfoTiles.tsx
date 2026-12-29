@@ -5,6 +5,7 @@
  * are tight (a small pad, no empty space), the tiles of a row share the row's height, and a short last row keeps half width. A tile with no answer is not in the list (core drops it).
  * An OpenStreetMap value carries its † in its words; the caption under the grid says the credit. The words are core's.
  */
+import { useNarrowWindow } from "../NameValue";
 import { PixelRatio, View } from "react-native";
 import { INFO_CARD_WORDS } from "@app/core";
 import { Text } from "../Text";
@@ -26,7 +27,8 @@ export interface TileCell {
 export function InfoTileGrid({ tiles, caption, palette, testID }: {
   tiles: readonly TileCell[]; caption?: string | null; palette: Palette; testID: string;
 }) {
-  const width = TILE_WIDTH[tileColumns(PixelRatio.getFontScale())];
+  const columns = tileColumns(PixelRatio.getFontScale()), narrow = useNarrowWindow();   // (T2125) one in a row in a very narrow window: words broke in the middle
+  const width = narrow ? "100%" : TILE_WIDTH[columns];
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: SPACE.s2 }}>

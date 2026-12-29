@@ -3,6 +3,7 @@
  * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
  * shared style). Nothing here reads data: `WaterInfo` hands it words and numbers.
  */
+import { useNarrowWindow } from "./NameValue";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
@@ -197,7 +198,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
             </View>}
           </>} />
   );
-  const chartMenu = <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" raised={keyPlace === "bottom" && !chart.active && hasKey} />;
+  const narrow = useNarrowWindow();
+  const chartMenu = <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" raised={keyPlace === "bottom" && !chart.active && hasKey} beside={narrow && keyPlace === "inline" && hasKey} />;
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={(e) => { chart.onMapHeight(Math.round(e.nativeEvent.layout.height)); if (slot.on) slot.onLayout(); }} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}

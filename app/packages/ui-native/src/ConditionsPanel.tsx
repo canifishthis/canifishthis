@@ -11,6 +11,7 @@
  * finished from `useConditionsView` in @app/ui (rule 25, P12a); the chart's words are
  * core's (`conditions.ts`). What is left here is drawing, and the chart's own controls.
  */
+import { useNarrowWindow } from "./NameValue";
 import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { PageScroll } from "./PageScroll";
@@ -463,11 +464,11 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
   const [open, setOpen] = useState(false);
   useEscapeClosesFirst(open, () => setOpen(false));
   // (T1487) at a large text size the name takes the field's whole width and "2 gauges" and the chevron go under it, so the name wraps only between words
-  const grown = useCappedScale() > LABEL_SCALE;
+  const grown = [useCappedScale() > LABEL_SCALE, useNarrowWindow()].some(Boolean);   // (T2125) and in a very narrow window
   const head = <Text testID="gauge-title" style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>{title}</Text>;
   const bar = (name: ReactNode) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2 }}>
-      <View style={{ flexGrow: 1, flexBasis: 220, flexDirection: "row" }}>{name}</View>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220, flexDirection: "row" }}>{name}</View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>{share && <GaugeShare share={share} palette={palette} />}</View>
     </View>
   );

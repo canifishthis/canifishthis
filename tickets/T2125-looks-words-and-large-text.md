@@ -19,6 +19,7 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - [x] 2026-12-29 — look-runs-key: Should the key say this? → "Yes, do it"
 - [x] 2026-12-29 — look-runs-chart: Should we change the chart? → "Yes, do it"
 - [x] 2026-12-29 — look-key: What should make room for the key? → "Days fold away", with "Maybe only when it needs to?"
+- [x] 2026-12-29 — look-zoom: How should the bar at the bottom fit? → "Chosen name only"
 - [x] 2026-12-29 — look-runs-year: Which year should the slider mean? → "Keep as now", with "Make this automatic current year". The slider's year is
   the B.C. clock's own (`useRunTiming` `year`), so it moves by itself on January 1. Nothing to build.
 
@@ -34,10 +35,13 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - After a finger's tap the date label goes; the arrow keys show it. Until the runs are loaded the waters are grey. One counted year is "1969".
 - Small phones and low windows: an open Key that would show less than 160 px takes the place of the days (or the Runs slider); they come back when it closes.
   With more room nothing changes.
+- A phone's browser at 200 % zoom (a window under 280 px): only the chosen tab shows its name, all are said; the open search box takes the whole row; the
+  rows of choices wrap, the gauge's field and Facts' boxes fit, and the depth charts' icon stands beside the Key.
 
 ## Known limits
 - Very small bars of the chart are drawn taller than their true share, as the card said.
 - Dark map: the brown of a big fall and the high-flow blue on wide rivers are still under 3 to 1, and the test does not hold them.
+- There a tab with no name is about 38 px wide (24 at least), under our 44; the card said so.
 - Seen on the web version only, not on a phone.
 
 ## Acceptance

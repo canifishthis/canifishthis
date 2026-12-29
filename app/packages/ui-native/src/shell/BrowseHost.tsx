@@ -3,6 +3,7 @@
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
 import { dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { useNarrowWindow } from "../NameValue";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
@@ -104,6 +105,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
+  const railAway = useNarrowWindow() && searching;   // (T2125) the open search takes the whole row of a very narrow window
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   /**
    * Tapping a map. A tile carries a `section_id`, and a section is not something a person asked about — they tapped a
@@ -251,7 +253,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     onPick={(k) => (k === "report" ? menu.report(routeWhere(route, mapDay ? dayLabel(mapDay) : null), "more")
                                     : menu.show(k, "more"))} />
       : tab === "map" || tab === "conditions" || tab === "runs"
-        ? <MapScreen at={tiles} palette={palette} insetLeft={railOver ? NAV_RAIL.width : 0} theme={theme} me={me} lookKey={lookKey} onLookDrawn={look?.drawn}
+        ? <MapScreen at={tiles} palette={palette} insetLeft={railOver ? NAV_RAIL.width : 0} theme={theme} me={railAway ? null : me} lookKey={lookKey} onLookDrawn={look?.drawn}
                      camera={camera.current}
                      // (T48) the top bar over the map: the corner's chips, the rail and the web map's controls go under it
                      insetTop={insetTop} insetBottom={insetBottom} creditsBottom={winOpen ? factsWin.creditsBottom : creditsBottom} creditsWindow={winOpen}
@@ -343,7 +345,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // LAYERS ON EVERY MAP TAB (owner 2026-10-22; T1372 item 10): on Conditions the sheet is that map's own —
                      // Show (Flow · Level · Temperature), the ground, gauges and arrows — never the Map tab's; on Info (Runs, Depth)
                      // it holds the ground (the basemap) alone, never an empty sheet
-                     onLayers={onLayers}
+                     onLayers={railAway ? undefined : onLayers}
                      // press and hold: a provisional pin, and the sheet that asks before anything is made
                      onLongPress={onSaveSpot && !winOpen ? rail.pressLong : undefined}
                      // either map's tap opens the ONE water screen (see onPressFeature): only the view in front differs
