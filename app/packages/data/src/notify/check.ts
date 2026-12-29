@@ -6,7 +6,7 @@
  *
  *   gauges    only when an alert is on: the feed-wide newest rows (`obs.json`), each alert against its gauge's newest
  *             reading through `@app/core` `evaluateAlerts` (T527: once per crossing of a value or of a percentile's line
- *             for the reading's day, re-armed past a small margin; stale, missing, a day with no line, or a level on another zero than the record (T1694) = nothing).
+ *             for the reading's day, re-armed past a small margin, (T2089) also by a held reading since the last check; stale, missing, a day with no line, or a level on another zero than the record (T1694) = nothing).
  *             (T554 item 1) a skip is kept on the alert with since-when (its row says "gauge not reporting since …"),
  *             the run line counts the silent ones, and a gauge silent for ALERT_SILENT_TELL_MS is told once.
  *   release   only when "new data ready" is on: the manifest's data release against the one in use (noted by the app
@@ -30,7 +30,7 @@
  * remembers it. (T200) Not a stocking: it is kept before it is told, so with no room even then it waits for a later check.
  */
 import {
-  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading, newestReading,
+  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading, heldReadings, newestReading,
   NOTIFY_WORDS, releaseAllowed, reportFailure, stockNotice, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE, type AppVersion, type StockAlert, type StockingFeed,
 } from "@app/core";
 import type { Manifest } from "../manifest";
@@ -145,7 +145,8 @@ async function check(d: CheckDeps): Promise<BgResult> {
       const stateNow = { ...cur.ruleState, ...Object.fromEntries(Object.entries(mem).filter(([id, m]) => m.over === base(id)).map(([id, m]) => [id, m.state])) };
       const e = evaluateAlerts(wanted, stateNow, (r) => alertReading(obs, r.station, r.quantity), d.now(),
                                (r) => r.quantity === "level" && !!obs.offRecord?.includes(r.station),
-                               (r) => newestReading(obs.stations[r.station], r.quantity === "level" ? "discharge" : "level"));
+                               (r) => newestReading(obs.stations[r.station], r.quantity === "level" ? "discharge" : "level"),
+                               (r) => heldReadings(obs.stations[r.station], r.quantity));
       const states = { ...e.states };
       for (const f of e.fire) {
         if (!may("gauges")) {

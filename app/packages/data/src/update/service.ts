@@ -219,7 +219,8 @@ export interface ReleaseStatus extends SourceStatus {
   readonly queued?: boolean;
   /** (T251) `app-too-old`: the app version the release asks for */
   readonly needsApp?: string | null;
-  /** (T1980) true once the server's manifest was read this session and names the set in use; false once it names another one; absent: not read. */
+  /** (T1980) true once the server's manifest was read this session and names the set in use; false once it names another one, or (T2091) did at an
+   *  earlier start; absent: not read. */
   readonly newest?: boolean;
 }
 
@@ -276,7 +277,18 @@ interface Persisted {
   /** (T676 item 2) the index each feed's loader REFUSED as newer than this app — its validator and the version asked
    *  for — so the next check sends it (a 304 or the same bytes is the same refusal, nothing downloaded) */
   refused?: Partial<Record<FeedId, Seen & { need: string }>>;
+  /** (T2091) the newer release this device knows of and does not use yet, and what it said of it: said again by a start with no signal */
+  newer?: Newer;
 }
+interface Newer {
+  set: Held; date: string | null; phase: ReleasePhase; of: number; queued: boolean; needsApp: string | null; refused: string | null;
+  /** the app version that said it (`app-too-old` holds for that one only) */
+  app: string | null;
+}
+const PHASES: ReadonlySet<unknown> = new Set<ReleasePhase>(["current", "waiting-wifi", "downloading", "ready", "app-too-old"]);
+/** (T2091) A kept `newer` is held to its shape, never trusted (a cache: losing one costs a notice until the next signal). */
+const isNewer = (x: unknown): x is Newer => isPlain(x) && isPlain(x.set) && isPlain(x.set.files) && PHASES.has(x.phase)
+  && typeof x.of === "number" && typeof x.queued === "boolean" && [x.date, x.needsApp, x.refused, x.app].every(strOrNull);
 
 const STORE_VERSION = 1;
 
@@ -342,6 +354,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       const refused = keptRefusals(p.refused);
       if (refused) kept.refused = refused;
       else delete kept.refused;
+      if (!isNewer(p.newer)) delete kept.newer;
     }
   } catch { /* unreadable: start clean — it is a cache of validators and times */ }
   const save = () => { try { o.store?.write(JSON.stringify(kept)); } catch { /* a refused write costs a re-download */ } };
@@ -388,7 +401,20 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     const need = o.feedGate.refused()[s.id as FeedId] ?? null;
     return (s.needsApp ?? null) === need ? s : { ...s, needsApp: need };
   };
+  /** (T2091) the newer release the server named, and the bytes its download was counted at */
+  let newerSet: { set: Held; date: string | null } | null = null, newerOf = 0;
+  /** (T2091) Kept as it changes, not only at the end of a check: the app can be closed at any moment. Not asked yet: as it was. */
+  const remember = () => {
+    if (!release || release.newest === undefined) return;
+    const next: Newer | undefined = release.newest || !newerSet ? undefined
+      : { ...newerSet, phase: release.phase, of: newerOf, queued: !!release.queued, needsApp: release.needsApp ?? null,
+          refused: release.refused, app: o.appVersion?.version ?? null };
+    if (JSON.stringify(next) === JSON.stringify(kept.newer)) return;
+    if (next) kept.newer = next; else delete kept.newer;
+    save();
+  };
   const publish = () => {
+    remember();
     snap = { checking, manual, feeds: o.feeds.map((s) => rowOf(feeds.get(s.id)!)), release, allowMetered, mobileData, mobileDataAnswered,
              needsApp: o.feedGate?.needs() ?? null };
     for (const l of [...listeners]) l();
@@ -511,6 +537,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
   function startStage(m: Manifest, need: number): void {
     const spec = o.release!;
     if (staging || !release) return;
+    newerOf = need;
     stagedBig = need > P.bigBytes;
     stagedMetered = !stagedBig || allowMetered;
     const wifi = !stagedMetered && expensive();
@@ -590,6 +617,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     const need = spec.need ? spec.need(pending, held) : installBytes(pending, held);
     if (need > P.bigBytes && metered() && !allowMetered && (!expensive() || !spec.system?.())) {
       if (release.phase !== "waiting-wifi" || release.target !== pending.data_release || release.queued) {
+        newerOf = need;
         // (T1310 review) HELD, nothing queued with the system: the bell says it waits, never that it downloads by itself
         release = { ...release, phase: "waiting-wifi", target: pending.data_release, targetDate: manifestDate(pending),
                     progress: { bytes: 0, of: need }, queued: false };
@@ -632,6 +660,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       const g = gate(m);
       const moved = releaseMoved(held, m);
       release = { ...release, newest: !moved };
+      newerSet = moved ? { set: pointerFor(m), date: manifestDate(m) } : null;
       if (!g.ok && moved) tooOld = { m, need: g.need };
       pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       emit(tooOld ? { source: "release", kind: "app-too-old", status: r.status, bytes: r.got, ms: now() - t0, before,
@@ -660,6 +689,23 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     if (release.phase === "app-too-old") release = { ...release, phase: "current", needsApp: null };
     maybeStage();
     return true;
+  }
+
+  /**
+   * (T2091) A start that could not read the manifest says again what the last one knew: a newer release is out, and why it is
+   * not in use. A download the system holds waits for a network, so it reads "waiting for Wi-Fi" until a check answers.
+   */
+  function recall(): void {
+    const k = kept.newer, held = o.release?.held();
+    if (!k || !held || !release || release.newest !== undefined) return;
+    if (sameSet(k.set, held)) { delete kept.newer; save(); return; }
+    newerSet = { set: k.set, date: k.date }; newerOf = k.of;
+    const named = { target: k.set.release ?? null, targetDate: k.date };
+    release = { ...release, newest: false, refused: k.refused,
+      ...(k.phase === "app-too-old" && k.app === (o.appVersion?.version ?? null) ? { ...named, phase: k.phase, needsApp: k.needsApp }
+        : k.phase === "waiting-wifi" || (k.phase === "downloading" && o.release?.system?.())
+          ? { ...named, phase: "waiting-wifi" as const, progress: { bytes: 0, of: k.of }, queued: k.queued } : {}) };
+    publish();
   }
 
   /** (T237) queued problem reports: sent alongside a check, never awaited by it, never failing it */
@@ -734,6 +780,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
         if (failed) void service.check({});
         else maybeStage();
       }));
+      if (!seeded) recall();
       // the boot read the manifest an instant ago (`seedRelease`): the release is not asked again at start
       void service.check({ release: !seeded });
       if (seeded) maybeStage();
@@ -801,6 +848,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       const t = now();
       release = { ...release, checkedAt: t, newest: held ? !moved : undefined };
+      newerSet = moved ? { set: pointerFor(m), date: manifestDate(m) } : null;
       if (moved && !g.ok) {
         release = { ...release, phase: "app-too-old", target: m.data_release, targetDate: manifestDate(m), needsApp: g.need };
         emit({ source: "release", kind: "app-too-old", before: held?.release ?? null, after: m.data_release,
@@ -869,7 +917,11 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
           rephase();
           publish();
         });
-      } else if (allowMetered) maybeStage();
+      } else if (allowMetered) {
+        // (T2091) a release only known from an earlier start: its manifest is read first
+        if (release?.phase === "waiting-wifi" && !pending && started) void service.check({ feeds: false });
+        else maybeStage();
+      }
     },
     onFeedChange(on) { feedListeners.add(on); return () => { feedListeners.delete(on); }; },
   };

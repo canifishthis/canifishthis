@@ -40,13 +40,12 @@ writes paint, derives three per-water flags for search, converts the climatology
                  owner 2026-11-30; pipeline/atlas/water_facts/schema.py)          (pipeline/deliver/water_facts.py)
 
 Every SQLite file carries a `meta` table: format, section_handles, reach_digest (+ rule_ids_sha256 and the card-gate
-stamp where they apply). Each file ships as `<name>-<sha12>.<ext>.gz` (gzip -9, no timestamp); the manifest
+stamp where they apply). Each file ships as `<name>-<sha12>.<ext>.gz` (`gz.py`, no timestamp); the manifest
 (`manifest.py`) lists url, bytes, gz bytes, sha256 (of the raw file) and format. Two runs on the same inputs write the
 same bytes (`test_release.py` pins it).
 """
 from __future__ import annotations
 
-import gzip
 import hashlib
 import json
 import re
@@ -62,6 +61,7 @@ from pipeline.deliver import water_facts as WF
 from pipeline.deliver.bundle.spans import KM_OUTSIDE_BC
 from pipeline.deliver.release import access_tags as ACCESS_TAGS
 from pipeline.deliver.release import contract as C
+from pipeline.deliver.release import gz as GZ
 from pipeline.deliver.release import lines as LINES
 from pipeline.deliver.release import packed as PACKED
 from pipeline.deliver.release import part_line as PART_LINE
@@ -1109,7 +1109,7 @@ def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, da
     entries = {}
     for name, raw in sorted(files.items()):
         sha = _sha(raw)
-        gz = gzip.compress(raw.read_bytes(), compresslevel=9, mtime=0)
+        gz = GZ.pack(raw.read_bytes(), name)
         fname = f"{name}-{sha[:12]}{raw.suffix}.gz"
         (work / fname).write_bytes(gz)
         entries[name] = {"url": fname, "bytes": raw.stat().st_size, "gz": len(gz), "sha256": sha,

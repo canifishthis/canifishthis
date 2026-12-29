@@ -1,10 +1,10 @@
 # T2089 — A stocked lake's new number, a dip between two checks, and new dates in the bell
 
-Status: OPEN.
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2089 | A stocked lake's new number, a dip between two checks, and new dates in the bell | OPEN | — | the fix (app) |
+| T2089 | A stocked lake's new number, a dip between two checks, and new dates in the bell | IN PROGRESS | — | the merge |
 
 Release: this release
 Affects: mobile app
@@ -28,9 +28,24 @@ Source: the bug hunt on v1.1.0-rc.2 (2026-12-28), hunt-stock-alert, hunt-alert-b
 - Look through the last 6 hours of readings, which the file already holds. Ring only if the water is over the line now.
 - The phone compares the dates that it knew for a notice with the dates of now.
 
+## What it does now
+- When the app opens on a new release, a stocked lake alert takes the lake's new number, as saved spots and gauge alerts do. It keeps what it told.
+  Two alerts that end on one lake become one: on when either was on, and nothing that either knew is told again.
+- A gauge alert looks through the readings that the file holds (about 6 hours). If one since the last check was back over the line by the margin,
+  and the newest is past the line, it rings. A peak that is over is not told. The 12 quiet hours and the big rise stay as they were.
+- The phone keeps the printed dates of each in-season notice it read. Other dates now, changed since its last read, are marked "Updated".
+
+## Not covered
+- A dip that began and ended more than 6 hours before a check: the file no longer holds it.
+- A level that goes by the tide's average, and the first check after ice: single readings say nothing there.
+- The first read after this update has no kept dates yet. Only notices listed in the bell can be compared then.
+- The Stocked fish part of a lake's page still looks up the exact number between a data release and the next stocking feed.
+
 ## Acceptance
-- A test that fails today and pins this: The alert follows the lake, as saved spots and gauge alerts already do.
-- A test that fails today and pins this: If the readings show that the water went down and crossed the line again, the alert rings.
-- A test that fails today and pins this: The closure is marked “Updated” the next time the app opens.
+Each was seen failing on the old code, then passing.
+- [x] The alert follows the lake, as saved spots and gauge alerts already do: `release/alias.test.ts` "(T2089)".
+- [x] If the readings show that the water went down and crossed the line again, the alert rings: `notify/check.test.ts`, `alerts.test.ts` "(T2089)".
+- [x] The closure is marked "Updated" the next time the app opens: `inseasonInbox.test.ts` "(T2089)".
+- [ ] Not checked: a real phone in the background.
 
 Size: S.
