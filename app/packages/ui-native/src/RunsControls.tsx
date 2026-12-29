@@ -161,7 +161,9 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
                           backgroundColor: palette.accent }}>
         <Icon name={playing ? "pause" : "play"} colour={palette.onAccent} size={24} />
       </Pressable>
-      <View style={{ flex: 1 }}>
+      {/* (T2104) half a thumb short of the panel's edge, so on the last days of the year the whole thumb is clear of the screen's edge, where a
+          phone reads a swipe as Back; the bars and the letters are laid on the same width */}
+      <View testID="run-slider-room" style={{ flex: 1, marginRight: THUMB / 2 }}>
         <View testID="run-slider-track" {...pan.panHandlers} {...keys} focusable accessible
               accessibilityRole="adjustable" accessibilityLabel={RUN_WORDS.slider.label}
               accessibilityValue={{ min: 0, max: 72, now: pentad, text: RUN_WORDS.slider.value(pentad, pentad === today) }}
