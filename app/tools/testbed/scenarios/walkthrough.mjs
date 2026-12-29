@@ -1,5 +1,5 @@
 // (T984, owner 2026-11-21: "the tutorial should be only a walk through not modify the state") THE GUIDED WALKTHROUGH ON A
-// PHONE: replayed from More → Help, it is FIVE look-only cards on the Map tab (search, the map, the day, Trout / Salmon,
+// PHONE: replayed from More → Help, it is FIVE look-only cards on the Map tab (search, the map, the day, the colours,
 // all set). Nothing it shows is done for the reader and nothing the reader does reaches the app:
 //   - each step: its count "n of 5", and the card's box must never meet the ring's (uiautomator bounds of `guide-step-*`
 //     and `guide-ring`); no water page, search or keyboard may come up as it goes (the app stays on the Map tab);
@@ -52,7 +52,7 @@ export const walkthrough = {
     const replay = async () => {
       ctx.flow('tab', { TAB: 'More' });
       await d.sleep(1500);
-      ctx.flow('scroll-to', { TEXT: 'Help' });                                 // below the Data list on the More tab
+      ctx.flow('scroll-to', { TEXT: 'Help' });
       ctx.flow('tap-text', { TEXT: 'Help' });
       await d.sleep(1500);
       ctx.flow('scroll-to', { TEXT: 'Replay the walkthrough' });

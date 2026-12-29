@@ -17,7 +17,7 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now }: Day
   return (
     <Sheet open={open} onClose={onClose} title={WORDS.DAY_SHEET_TITLE} palette={palette} scroll={larger}>
       <View style={{ paddingHorizontal: larger ? 0 : GUTTER, paddingTop: 8 }}>
-        <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} />
+        <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} onPicked={onClose} />
       </View>
     </Sheet>
   );

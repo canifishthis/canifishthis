@@ -5,6 +5,10 @@ Cited from code and tests as "app/BACK.md". Android's back works everywhere a us
 > tab > the app. Every input is the same back: the ‹ links, Android's system back (button and edge gesture),
 the browser's back button and a phone browser's swipe-back, and the iOS edge swipe.
 
+**The water header's ‹ is one tap** (T2101, owner 2026-12-28): it says "Back" and leaves the water also while the list of parts is
+open on its map (`useBack` `leave` goes past the layer that says so). Anything else open there (a stretch being chosen to save, a mark, a menu) it closes
+first. The phone's own back, the browser's and the edge swipe close the list first too.
+
 **One mechanism.** `@app/ui` `useBack` (gestures.ts) is the one back: it closes the top **back layer**, else pops
 the route (`route.ts` `reduce(r, {type: "back"})`), else returns `false`. The platform glue is attached once, by the
 app shell (`apps/mobile/src/App.tsx` → `<Shell systemBack>`): `systemBack.native.ts` is Android's `BackHandler`
@@ -40,7 +44,7 @@ A `<Sheet>`'s Modal `onRequestClose` (Android delivers back there while a Modal 
 | "Delete this spot?" | answers "Keep it" — nothing deleted | SpotScreen | back.test |
 | Adding a spot: details → hour → point → water | one step back each (= that step's ‹ Back) | SpotCapture `useBackLayer` | back.test "adding a spot" |
 | Adding a spot, first step, nothing put in | leaves the capture | route `adding` | back.test |
-| Adding a spot, first step, a name/notes/photos put in | **asks** ("Discard this spot?", `DRAFT_WORDS`); back again = "Keep adding" | SpotCapture | back.test "notes typed" |
+| Adding a spot, first step, a name/notes/photos put in | **asks** ("Discard this spot?", `DRAFT_WORDS`); back again = "Keep adding"; Discard leaves at once (T2097); a visit is asked "Discard this visit?" | `useAddSpot` | back.test "notes typed", "(T2097)" |
 | A zoomed or panned map; a zoomed chart | **nothing is reset** — back is navigation, not undo (Android: Maps and Photos do not un-zoom on back); the map's ⤢ and the chart's own reset do that | — | (decision) |
 | Folds, expanders, the regs page's section tabs / pin bar | not back layers (they are the page's state, not something opened over it); back leaves the water | — | (decision) |
 | Keyboard up | the OS closes it first (Android's own) | — | — |

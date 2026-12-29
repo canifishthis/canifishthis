@@ -10,7 +10,7 @@ import { AppState, View, KeyboardAvoidingView, Platform } from "react-native";
 import { PageScroll } from "../PageScroll";
 import { ADD_SPOT_WORDS as W, addBackIsCancel, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
-import type { Spot, HydatDaily, WeatherSource, Folder } from "@app/data/spots";
+import { spotLabel, type Spot, type HydatDaily, type WeatherSource, type Folder } from "@app/data/spots";
 import { useAddSpot, type DraftStore, type Fix, type SpotDraft, type Locate, type SpotPhotos } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
@@ -112,9 +112,15 @@ export function AddSpot(props: AddSpotProps) {
           <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{cancelWord && view.kind === "steps" ? W.cancel : W.back}</Text>
         </Pressable>
         <Text accessibilityRole="header" style={{ ...TYPE.name, color: palette.ink, flex: 1, textAlign: "center", paddingRight: 80 }}>
-          {W.title}</Text>
+          {visitSave ? W.visitTitle : W.title}</Text>
       </View>
-      <StepBar palette={palette} step={nav.step} />
+      {/* (T2097, owner 2026-12-28 "A: Name on top") a visit has no steps: its spot is named, above the scroll */}
+      {!visitSave ? <StepBar palette={palette} step={nav.step} /> : add.target && (
+        <View testID="add-visit-spot" style={{ paddingHorizontal: GUTTER, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: palette.line }}>
+          <Text numberOfLines={2} style={{ ...TYPE.screen, color: palette.ink }}>{spotLabel(add.target)}</Text>
+          {add.target.waterName && add.target.waterName !== spotLabel(add.target) ? <Text numberOfLines={1} style={{ ...TYPE.small, color: palette.sub }}>{add.target.waterName}</Text> : null}
+        </View>
+      )}
     </>
   );
 
@@ -122,7 +128,7 @@ export function AddSpot(props: AddSpotProps) {
     <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", default: "height" })} style={{ flex: 1, backgroundColor: palette.card }} testID="add-page">
       {stepTitle}
       {/* above the scroll, so it is seen however far the page is scrolled and with the keyboard up */}
-      {add.asking && <View style={{ paddingHorizontal: GUTTER }}><Confirm palette={palette} kind="draft" onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
+      {add.asking && <View style={{ paddingHorizontal: GUTTER, paddingTop: visitSave ? 12 : 0 }}><Confirm palette={palette} kind={add.losing} onCancel={add.keepAdding} onConfirm={add.discard} /></View>}
       {add.skipping && <Confirm palette={palette} kind="skip" onCancel={add.keepVisit} onConfirm={() => void add.skipAnyway()} />}
       <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                   contentContainerStyle={{ padding: GUTTER, paddingTop: 12, gap: 18, paddingBottom: 40 }}>

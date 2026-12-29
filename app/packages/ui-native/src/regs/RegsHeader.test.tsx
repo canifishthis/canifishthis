@@ -69,6 +69,27 @@ describe("<RegsHeader> over every frozen page's header", () => {
 });
 
 describe("<RegsHeader>", () => {
+  // (T2101, owner 2026-12-28, ui-read-11 "A: One row") the way to the other parts was a 24 px line right above the tabs
+  it("the part's name and the way to the other parts are one large press under the river's name; the thin line is gone", () => {
+    const h = { ...headerOf("vedder_1010"), others: "Other parts have different rules" }, calls: string[] = [];
+    render(<RegsHeader header={h} palette={LIGHT} tabs={createTabStore()} onDate={() => {}} onTab={() => {}} onParts={() => calls.push("parts")} />);
+    const row = screen.getByTestId("regs-parts-row"), all = [...screen.getByTestId("regs-header").querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid"));
+    expect([row.getAttribute("role"), row.getAttribute("aria-label"), row.contains(screen.getByTestId("regs-place")), Number.parseInt(row.style.minHeight, 10) >= 44])
+      .toEqual(["button", `${h.place!.aria ?? h.place!.full}. Other parts have different rules`, true, true]);
+    expect([screen.queryByTestId("regs-parts-others"), all.indexOf("regs-parts-row") < all.indexOf("regs-day-line")]).toEqual([null, true]);
+    fireEvent.click(row);
+    expect(calls).toEqual(["parts"]);
+  });
+
+  it("a river with no other rules has the name alone, not a press; with no map to open, the words are still said", () => {
+    const h = headerOf("vedder_1010");
+    render(<RegsHeader header={h} palette={LIGHT} tabs={createTabStore()} onDate={() => {}} onTab={() => {}} onParts={() => {}} />);
+    expect([screen.queryByTestId("regs-parts-row"), screen.queryByTestId("regs-place") !== null]).toEqual([null, true]);
+    cleanup();
+    render(<RegsHeader header={{ ...h, others: "Other parts have different rules" }} palette={LIGHT} tabs={createTabStore()} onDate={() => {}} onTab={() => {}} />);
+    expect([screen.queryByTestId("regs-parts-row"), screen.getByTestId("regs-parts-others").textContent]).toEqual([null, "Other parts have different rules"]);
+  });
+
   it("vedder_1010: the heading, the pill, NO Map button (T71: the view strip's), the place, the tabs, the open dot", () => {
     mount(headerOf("vedder_1010"));
     expect(drawn()).toEqual({
