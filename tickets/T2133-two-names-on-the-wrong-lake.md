@@ -21,6 +21,8 @@ me. Give data on why you think that".
 
 The depth (8.5 m) and clarity (6.5 m) of 1993 are taken off the wrong lake.
 
+The survey is number 5217 in the Province's table (found there by the Mac, 2026-12-29); `lake_surveys.json` gives it to McCormick Lake.
+
 ## For the Mac
-Give the 1993 survey to the right lake: find its LAKE_SURVEY_ID in the survey table (lake number 1833, 1993) and add a `take` row for
-`wbk:329650767` in `lake_surveys.json`. Until then McCormick Lake shows no depth.
+After the facts stage: lake 329650767 reads 8.5 m deep and clear to 6.5 m, from 1993, and lake 329650506 reads no depth. If survey 5217 holds a
+mean depth or a share of shallow water, they come along with it.
