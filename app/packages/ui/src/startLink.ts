@@ -32,6 +32,11 @@ import { HOME, reduce, waterFrame, type BrowseTab, type LatLon, type Route, type
 export const ROUTE_KEYS = ["regs", "blk", "m", "whole", "ix", "part", "view", "tab", "sheet", "scroll", "show", "fit",
                           "here", "tap", "browse", "spot", "date", "horizon", "gauge"] as const;
 const BROWSE_TABS: readonly BrowseTab[] = ["map", "conditions", "runs", "spots", "more"];
+/** (T369 D11, T2090) `browse=<tab>`: the tab the map's address was copied on, read one way for the web and the phone's app link. Null: not named. */
+export function linkTab(q: URLSearchParams, bad: LinkBad): BrowseTab | null {
+  const s = q.get("browse");
+  return s === null ? null : (BROWSE_TABS as readonly string[]).includes(s) ? (s as BrowseTab) : bad("browse", BROWSE_TABS.join("|"));
+}
 
 /** (T1010) A box on the map, [west, south, east, north] in degrees. */
 export type FitBox = readonly [w: number, s: number, e: number, n: number];
@@ -429,14 +434,12 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
     const gaugeS = q.get("gauge");
     if (gaugeS !== null && !/^[0-9A-Za-z]{3,12}$/.test(gaugeS)) bad("gauge", "a station id");
     // (T369 D11) a browse address: the tab and an open spot
-    const browseS = q.get("browse"), spot = q.get("spot");
-    const tab = browseS === null ? HOME.tab
-      : (BROWSE_TABS as readonly string[]).includes(browseS) ? (browseS as BrowseTab) : bad("browse", BROWSE_TABS.join("|"));
+    const named = linkTab(q, bad), tab = named ?? HOME.tab, spot = q.get("spot");
     // (T1010) `?fit=w,s,e,n`: the map framed on a box (a region page's "Open the map")
     const fitS = q.get("fit");
     const fit = fitS === null ? null : typeof fitOf(fitS) === "string" ? bad("fit", fitOf(fitS) as string) : (fitOf(fitS) as FitBox);
-    if (show === null && fit === null && gaugeS === null && browseS === null && spot === null && day === null && !past && horizon === null) return null;
-    if (gaugeS !== null && (show !== null || fit !== null || spot !== null || browseS !== null))
+    if (show === null && fit === null && gaugeS === null && named === null && spot === null && day === null && !past && horizon === null) return null;
+    if (gaugeS !== null && (show !== null || fit !== null || spot !== null || named !== null))
       bad("gauge", "a station beside show=, fit=, spot= or browse= (a link opens one place)");
     if (show !== null && !isItemId(show)) bad("show", "an item id");
     if (show !== null && fit !== null) bad("fit", "a box beside show= (a link frames one or the other)");

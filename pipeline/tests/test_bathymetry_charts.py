@@ -39,6 +39,26 @@ def test_the_committed_list_is_in_shape_and_written_one_chart_a_line():
     assert len(doc["charts"]) > 2600 and doc["left_out"]
 
 
+#: the lakes a dam raised and the year of the dam (T2094; the proof is in the ticket): WATERBODY_KEY -> (lake, year)
+RAISED = {"328961689": ("Upper Arrow Lake", 1968), "328961720": ("Lower Arrow Lake", 1968), "329645532": ("Whitesail Lake", 1952),
+          "329197060": ("Clowhom Lake", 1952)}
+
+
+def test_a_lake_a_dam_raised_offers_no_chart_of_the_old_smaller_lake():
+    """(T2094) Six charts of 1949 to 1951 were still laid on lakes that a later dam made deeper and bigger."""
+    doc = L.load(under_test.curated().bathymetry.charts)
+    old = [f"{RAISED[w][0]}: {s} of {r['year']}" for s, r in doc["charts"].items() for w in r["lakes"]
+           if w in RAISED and (r["year"] is None or r["year"] < RAISED[w][1])]
+    assert old == []
+    assert {s: why for s, why in doc["left_out"].items() if "Dam" in why} == {
+        "00098101": "Measured before a dam changed the lake: Clowhom Lake in 1950, Clowhom Dam 1952.",
+        "00173101": "Measured before a dam changed the lake: Whitesail Lake in 1951, Kenney Dam 1952.",
+        "00295001": "Measured before a dam changed the lake: Lower Arrow Lake in 1949, Keenleyside Dam 1968.",
+        "00295002": "Measured before a dam changed the lake: Lower Arrow Lake in 1949, Keenleyside Dam 1968.",
+        "00323701": "Measured before a dam changed the lake: Upper Arrow Lake in 1949, Keenleyside Dam 1968.",
+        "00323702": "Measured before a dam changed the lake: Upper Arrow Lake in 1949, Keenleyside Dam 1968."}
+
+
 def test_a_row_out_of_shape_is_refused_and_named():
     assert L.check(_doc())
     mirrored = [PAGE[1], PAGE[0], PAGE[3], PAGE[2]]

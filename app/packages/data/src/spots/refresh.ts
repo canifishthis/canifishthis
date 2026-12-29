@@ -19,10 +19,10 @@
  */
 import { leadUpDays, localDate, now as clockNow, recordOfOtherDay } from "@app/core";
 import type { WaterSource } from "../index";
-import type { FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherSample, WeatherWindow } from "./model";
+import type { FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherWindow } from "./model";
 import { FEED_REACH_MS, FLOW_SAMPLE_SLACK_MS, flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
 import { toKeep } from "./fastFail";
-import { windowHours } from "./weather";
+import { fillSamples, PAST_HOURS_REACH_MS, sampleHolds, weatherPending, windowHours } from "./weather";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
 import { DAY_FLOW_WORDS, DAY_PANEL_WORDS, LEAD_UP_WORDS } from "./words";
@@ -47,7 +47,7 @@ function needsRefreshVisit(spot: VisitSpot): boolean {
   // will never change it. The weather, and the week before, are retryable.
   // T170: and the visit day's flow, when the reading is not the day's and it has never been asked for
   // Q161: and the trip day's gauge panel, when it is still to read or was read on the day the spot was saved
-  return spot.weather === null || leadUpMissing(leadUpOf(spot)) || needsDayFlow(spot) || needsDayPanel(spot);
+  return weatherPending(spot.weather) || leadUpMissing(leadUpOf(spot)) || needsDayFlow(spot) || needsDayPanel(spot);
 }
 
 /**
@@ -79,7 +79,7 @@ export function refreshReason(spot: Spot | VisitSpot): string | null {
 }
 
 function visitReason(spot: VisitSpot): string | null {
-  if (spot.weather === null) return "No weather was recorded — it can be filled in from the day this was pinned.";
+  if (weatherPending(spot.weather)) return "No weather was recorded — it can be filled in from the day this was pinned.";
   if (leadUpUnread(leadUpOf(spot))) return LEAD_UP_WORDS.notRecorded;
   if (leadUpMissing(leadUpOf(spot))) return LEAD_UP_WORDS.someDaysPending;
   if (needsDayFlow(spot)) return DAY_FLOW_WORDS.notRecorded;
@@ -129,11 +129,16 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
     const got = source ? await flowHoursFor(source, old!.station, spot.visitedAt, clockNow()) : null;
     next = got ? { ...rest, flowHours: got } : rest;
   }
-  if (spot.weather === null) {
+  const askSky = weatherPending(spot.weather);
+  if (askSky) {
     // `visitedAt`, never `createdAt`: a spot typed up a week later must be backfilled with
     // the weather of the day at the water, not of the evening at the kitchen table.
     const got = await weather.at(spot.lat, spot.lon, new Date(spot.visitedAt));
-    if (got) next = { ...next, weather: got };   // still no answer: leave the record honest
+    // still no answer: leave the record honest. (T2086) An hour the record does hold a value for stays (a record saved empty
+    // at the visit's hour alone); a window of before 0.11.0 is on other hours, so it is kept as it is
+    const had = spot.weather?.window ?? null;
+    const kept = had && [had.before, had.at, had.after].some(sampleHolds) ? (windowOf0110(had) ? fillSamples(had, got?.window ?? null) : had) : null;
+    if (got) next = { ...next, weather: kept ? { ...got, window: kept } : got };
   }
   if (leadUpMissing(leadUpOf(spot))) {
     const filled = await fillLeadUp(spot, weather, source, feed);
@@ -162,7 +167,7 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
   }
   // (T1927) a reading of another hour than the visit's, with the hour's own flow in the record: put right
   if (source) next = await settleHour(next, source);
-  if (windowFillable(next)) {
+  if (!askSky && windowFillable(next)) {   // (T2086) not twice in one refresh: the ask above read the same hours
     // (T1317 review) an hour of the weather window that had not passed when the visit was saved: only an empty one
     const window = await fillWindow(next.weather!.window!, weather, next);
     if (window !== next.weather!.window) next = { ...next, weather: { ...next.weather!, window } };
@@ -194,25 +199,23 @@ const windowOf0110 = (w: WeatherWindow): boolean => [w.before, w.at, w.after].so
  * (T1317 review) Is an hour of the visit's weather window still to fill? Only an EMPTY sample of a 0.11.0 window whose
  * hour had not passed when the visit was saved (`createdAt`: a sample read then is null rather than the forecast's), has
  * passed now, and is within `FEED_REACH_MS` of now (after that a sample still missing is one the service does not
- * have, and is left blank).
+ * have, and is left blank). (T2086) Or a sample saved with no value in it, an hour the archive had not reached: while the
+ * forecast endpoint still reaches back to it (`PAST_HOURS_REACH_MS`).
  */
 export function windowFillable(v: Pick<Visit, "visitedAt" | "createdAt" | "weather">, now: number = clockNow()): boolean {
   const w = v.weather?.window;
   if (!w || !windowOf0110(w)) return false;
   const hours = windowHours(v.visitedAt);
   return [w.before, w.at, w.after].some((x, k) =>
-    x === null && hours[k]! > v.createdAt && hours[k]! <= now && now - hours[k]! <= FEED_REACH_MS);
+    hours[k]! <= now && (x === null ? hours[k]! > v.createdAt && now - hours[k]! <= FEED_REACH_MS
+      : !sampleHolds(x) && now - hours[k]! <= PAST_HOURS_REACH_MS));
 }
 
 /** The window's empty samples filled from the same read a capture makes; a stored sample is never overwritten. */
 async function fillWindow(had: WeatherWindow, weather: WeatherSource, v: VisitSpot): Promise<WeatherWindow> {
   const got: SpotWeather | null = await weather.at(v.lat, v.lon, new Date(v.visitedAt));
-  const g = got?.window;
-  if (!g) return had;
-  const take = (h: WeatherSample | null, n: WeatherSample | null) => h ?? n;
-  const before = take(had.before, g.before), at = take(had.at, g.at), after = take(had.after, g.after);
-  if (before === had.before && at === had.at && after === had.after) return had;
-  return { ...had, before, at, after, filledIn: true };
+  const filled = fillSamples(had, got?.window ?? null);   // (T2086) an answer with no values fills nothing
+  return filled === had ? had : { ...filled, filledIn: true };
 }
 
 /**

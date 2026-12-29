@@ -29,6 +29,8 @@ export interface Device {
    * so they download with the app closed. `metered` false: they wait for an unmetered network.
    */
   background?: { queue(items: BgItem[], metered: boolean): Promise<void> };
+  /** (T2091) `download` and `toDisk` from what the system's downloader finished, and nothing else: a start with no signal. */
+  finished?: { download: Download; toDisk: DownloadTo };
   /**
    * (T738) What the device holds of each big file now (the finished file, its `.part`, its system download): the install
    * counts the big files' bytes from the first moment with it, not from each one's turn (`tally.ts`).

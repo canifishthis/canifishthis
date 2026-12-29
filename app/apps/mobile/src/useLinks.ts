@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ReleaseLoader } from "@app/data/release";
 import type { WaterSource } from "@app/data";
-import { askOfAlert, loadRegsStore, reportFailure, setAnglerProfile, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, useLinkFail, type AppLinkOpen, type NumberedAsk,
+import { askOfAlert, loadRegsStore, reportFailure, setAnglerProfile, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, tapArrived, useLinkFail, type AppLinkOpen, type NumberedAsk,
          type Route, type StartLink } from "@app/ui";
 import { onAppLink } from "./appLink";
 import { applyAppLink, numbered, shownNotice } from "./appLinkOpen";
@@ -32,7 +32,7 @@ export interface LinksIn {
 export function useLinks({ startLink, data, setTheme, resumed, takeResume, onRoute, onStockingAlert }: LinksIn) {
   // (T234, T1794) what a tapped notification or link opens, handed to the Shell's one reader
   const [ask, setAsk] = useState<NumberedAsk | null>(null);
-  useEffect(() => onTap((d) => { if (d.kind === "stocking") onStockingAlert(); const a = askOfAlert(d); if (a) setAsk(numbered(a)); }), []);
+  useEffect(() => onTap((d) => { if (d.kind === "stocking") onStockingAlert(); const a = askOfAlert(d); if (a) { tapArrived(); setAsk(numbered(a)); } }), []);
 
   const [shut, setShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);

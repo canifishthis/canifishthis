@@ -12,11 +12,13 @@
  */
 export * from "./async";
 export * from "./today";
+export * from "./mapDay";
 export * from "./frontTimer";
 export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";
 export * from "./drafts";
+export * from "./linkHold";
 export * from "./spotDraft";
 export * from "./units";
 export * from "./heldHeight";

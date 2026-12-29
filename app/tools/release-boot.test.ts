@@ -439,6 +439,10 @@ function phoneBg(fs: ReturnType<typeof memFs>, bg: BackgroundNative): ReleasePla
         fs, download: (url, e) => sys.fetch(url, e),
         toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, sys.fill),
         background: { queue: sys.queue },
+        finished: { download: (url, e) => sys.finished.fetch(url, e),
+                    toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, (...a) => sys.finished.fill(...a)) },
+        look: async (files) => { const jobs = await bg.jobs(); return Promise.all(files.map(async (f) => ({
+          file: await part.size(f.path), part: await part.size(`${f.path}.part`), job: jobs.find((j) => j.url === f.url) ?? null }))); },
         dirUri: (p) => `file:///doc/${p}`, fileUri: (p) => `file:///doc/${p}`,
       };
     },
@@ -560,6 +564,97 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect([cold.manifest.data_release, cold.held.tiles, cold.applied?.from]).toEqual([id2, v2, await idOf(r1)]);
       expect(await cold.source.water("gnis:8634" as ItemId)).not.toBeNull();
     });
+
+  describe("(T2091) a download that finished with the app closed, opened with no signal", () => {
+    const COMING = "release/coming", body = { "fonts/a/0-255.pbf": "glyphs" };
+    /** r1 installed, r2 (new data, new tiles, the same map assets) handed to the system, the app closed. */
+    const closedUpdate = async () => {
+      const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged"), v2 = tileVersion(r2, "bbbbbbbbbbbb");
+      const assets = { id: "map-assets-1", body };
+      const at1 = withTiles(r1, tileVersion(r1, "aaaaaaaaaaaa"), assets), at2 = withTiles(r2, v2, assets);
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at2, []));
+      const boot = (f: typeof fetch, platform: ReleasePlatform = phoneBg(fs, dm.native), more: Partial<Parameters<typeof bootRelease>[0]> = {}) =>
+        bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform, fetch: f, manifestTimeoutMs: 1000,
+                      deferUpdate: true, background: dm.native, ...more });
+      await boot(releaseFetch(BASE, at1, []), phone(fs));
+      const session = await boot(releaseFetch(BASE, at2, []));
+      const staging = session.stage(session.latest!, undefined, { metered: false });
+      await settle(() => dm.jobs.size === 4);
+      dm.st.closed = true;
+      await expect(staging).rejects.toThrow("the app was closed");
+      const reopen = () => { dm.st.closed = false; dm.log.length = 0; };
+      return { fs, dm, boot, reopen, at1, id1: await idOf(r1), id2: await idOf(r2), v2 };
+    };
+
+    it("an update is put in use, said once, and the old set goes", async () => {
+      const u = await closedUpdate(), stages: unknown[] = [];
+      await u.dm.run();
+      u.reopen();
+      const river = await u.boot(offline, undefined, { onStage: (...s) => stages.push(s) });
+      expect([river.manifest.data_release, river.held.tiles, river.applied]).toEqual([u.id2, u.v2, { from: u.id1 }]);
+      expect(stages.slice(0, 2)).toEqual([["manifest"], ["apply", u.id2]]);
+      expect(u.dm.log.every((l) => l.startsWith("claim "))).toBe(true);     // nothing asked of the network
+      expect([u.dm.jobs.size, u.fs.files.has(COMING), u.fs.files.has("release/previous")]).toEqual([0, false, false]);
+      expect(await river.source.water("gnis:8634" as ItemId)).not.toBeNull();
+      const again = await u.boot(offline);
+      expect([again.manifest.data_release, again.applied]).toEqual([u.id2, null]);
+    });
+
+    it("with one file still missing the old set opens, nothing is claimed or queued, and the finished files are kept", async () => {
+      const u = await closedUpdate();
+      await u.dm.run();
+      const late = [...u.dm.jobs.values()].at(-1)!;
+      late.status = "paused"; late.reason = 2;
+      u.reopen();
+      const river = await u.boot(offline);
+      expect([river.manifest.data_release, river.applied, u.dm.log, u.dm.jobs.size, u.fs.files.has(COMING)]).toEqual([u.id1, null, [], 4, true]);
+      // the last file comes down: the next start with no signal uses them
+      late.status = "done";
+      expect((await u.boot(offline)).manifest.data_release).toBe(u.id2);
+    });
+
+    it.each(["core", "atlas"])("a finished %s that is not the manifest's bytes is reported; the old set stays in use and nothing is queued", async (name) => {
+      const u = await closedUpdate(), said: string[] = [];
+      await u.dm.run();
+      const bad = [...u.dm.jobs.values()].find((j) => j.url.includes(name))!;
+      bad.body = bad.body!.map((b) => b ^ 1);
+      u.reopen();
+      setFailureSink((e) => { said.push(e.message); });
+      try {
+        const river = await u.boot(offline);
+        expect([river.manifest.data_release, river.applied]).toEqual([u.id1, null]);
+        expect(await river.source.water("gnis:8634" as ItemId)).not.toBeNull();
+      } finally { setFailureSink(null); }
+      expect(said).toHaveLength(1);
+      expect(u.dm.log.filter((l) => l.startsWith("enqueue"))).toEqual([]);
+    });
+
+    it("a release the server took back meanwhile is forgotten, and never put in use by a later start with no signal", async () => {
+      const u = await closedUpdate();
+      await u.dm.run();
+      u.reopen();
+      await u.boot(releaseFetch(BASE, u.at1, []));
+      expect(u.fs.files.has(COMING)).toBe(false);
+      expect((await u.boot(offline)).manifest.data_release).toBe(u.id1);
+    });
+
+    it("a FIRST INSTALL is set up and opens; with a file missing it still says it needs a connection", async () => {
+      const r1 = fixtureRelease("plain"), fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, r1.dir, []));
+      const m = JSON.parse(readFileSync(join(r1.dir, "manifest.json"), "utf8")) as Manifest;
+      const boot = (f: typeof fetch) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
+        platform: phoneBg(fs, dm.native), fetch: f, manifestTimeoutMs: 1000, deferUpdate: true, background: dm.native });
+      const first = boot(releaseFetch(BASE, r1.dir, [])).catch((e: Error) => e.message);
+      await settle(() => dm.jobs.size === Object.keys(m.files).length);
+      dm.st.closed = true;
+      expect(await first).toContain("the app was closed");
+      dm.st.closed = false;
+      await expect(boot(offline)).rejects.toMatchObject({ firstRunOffline: true });
+      await dm.run();
+      const river = await boot(offline);
+      expect([river.manifest.data_release, river.applied]).toEqual([await idOf(r1), null]);
+      expect(await river.source.water("gnis:8634" as ItemId)).not.toBeNull();
+    });
+  });
 
   it("(T1310) the reader opts in to mobile data while an update waits on Wi-Fi-only jobs: remeter hands them to the system again, followed, never queued twice",
     async () => {

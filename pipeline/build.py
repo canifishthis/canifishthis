@@ -833,6 +833,7 @@ def preflight(want_tiles: bool) -> None:
 
     FIRST (T324, owner 2026-11-05): the fast check of the hand-edited waters files (`check_curated --waters`, seconds) —
     a bad edit fails here, not an hour into the atlas."""
+    from pipeline.deliver.release import gz  # noqa: F401  (AGENTS 20a: deliver's `deflate` is missing now, not hours in)
     rc = subprocess.run([sys.executable, "-m", "pipeline.tools.audit.check_curated", "--waters"]).returncode
     if rc:
         raise SystemExit("build: a hand-edited waters file is wrong (check_curated --waters above); fix it, then rebuild")

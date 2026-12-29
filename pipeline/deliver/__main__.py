@@ -241,6 +241,7 @@ def _all(a) -> int:
     import shutil
     import tempfile
     from pipeline.common import vintage
+    from pipeline.deliver.release import gz  # noqa: F401  (AGENTS 20a: the last step's `deflate` is missing now, not then)
     dest = a.out_dir
     if dest:
         probs = out_dir_release_problems(dest / "release", a.tiles or Path(GENERATED.tiles), check_tiles=bool(a.tiles))

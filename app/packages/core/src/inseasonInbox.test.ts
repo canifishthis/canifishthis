@@ -523,3 +523,55 @@ describe("(T1693) the bell tells what changed since this phone last read, and dr
     expect(() => parseInbox(JSON.stringify({ ...s, feedAt: 5 }))).toThrow("in-season inbox: its last read cannot be read");
   });
 });
+
+describe("(T2089) new dates are told, also when the page moved again after them", () => {
+  const l = links({ k: ["w-kaslo"], d: ["w-duncan"] });
+  const day = (d: string, rows: InSeasonRow[]) => ({ ...feed(rows), fetchedAt: `${d}T18:00:00Z` });
+  const was = row({ id: "k", water: "Kaslo River", effective: "July 4 to August 31, 2026", from: "2026-07-04", to: "2026-08-31", status: "unchanged",
+                    firstSeen: "2026-07-05T12:00:00Z", changedAt: "2026-07-05T12:00:00Z" });
+  const moved: InSeasonRow = { ...was, effective: "July 4 to September 30, 2026", to: "2026-09-30", changedAt: "2026-08-25T12:00:00Z" };
+  const other = row({ id: "d", water: "Duncan River", from: "2026-08-20", status: "new", firstSeen: "2026-08-27T12:00:00Z", changedAt: "2026-08-27T12:00:00Z" });
+  const start = read(null, day("2026-07-10", [was]), l, "2026-07-10");
+  const listed = inboxReadAll(read({ ...start, known: [], feedAt: "2026-07-01T00:00:00Z", dates: {} }, day("2026-07-10", [was]), l, "2026-07-10"));
+  const after = (s: InboxState) => read(s, day("2026-08-28", [moved, other]), l, "2026-08-28");
+
+  it("a closure met at the first read, or listed in the bell, is marked Updated; the next read keeps it so", () => {
+    expect(listed.items).toHaveLength(1);
+    for (const s of [start, listed]) {
+      const a = after(parseInbox(inboxText(s))!);
+      expect([inboxMark(a, "k"), inboxMark(a, "d"), inboxUnread(a)]).toEqual(["updated", "new", 2]);
+      expect(a.items.find((i) => i.id === "k")).toMatchObject({ at: "2026-08-25", ended: null, to: "2026-09-30" });
+      const seen = after(inboxReadAll(a));
+      expect(inboxUnread(seen)).toBe(0);
+    }
+  });
+  it("one that had ended on the phone is back, marked Updated", () => {
+    const ended = read(listed, day("2026-09-02", [was]), l, "2026-09-02");
+    expect(ended.items[0]!.ended).not.toBeNull();
+    const back = read(ended, day("2026-09-05", [{ ...moved, changedAt: "2026-09-03T12:00:00Z" }, other]), l, "2026-09-05");
+    expect(inboxMark(back, "k")).toBe("updated");
+  });
+  it("told once when the phone opened between the two changes", () => {
+    const linked: InSeasonRow = { ...moved, status: "changed", previous: { change: was.change, effective: was.effective } };
+    const between = read(start, day("2026-08-26", [linked]), l, "2026-08-26");
+    expect(inboxMark(between, "k")).toBe("updated");
+    const a = after(inboxReadAll(between));
+    expect([inboxMark(a, "k"), inboxMark(a, "d")]).toEqual([null, "new"]);
+  });
+  it("the same dates are no news: a feed written anew, or the dates put back", () => {
+    const again = read(start, day("2026-08-28", [{ ...was, firstSeen: "2026-08-27T12:00:00Z", changedAt: "2026-08-27T12:00:00Z" }]), l, "2026-08-28");
+    const put = read(start, day("2026-08-28", [{ ...was, changedAt: "2026-08-27T12:00:00Z" }, other]), l, "2026-08-28");
+    expect([inboxMark(again, "k"), inboxMark(put, "k")]).toEqual([null, null]);
+  });
+  it("moved to a day more than two weeks off: news on the day it is listed", () => {
+    const later: InSeasonRow = { ...moved, effective: "October 1 to 31, 2026", from: "2026-10-01", to: "2026-10-31" };
+    const off = read(start, day("2026-08-28", [later, other]), l, "2026-08-28");
+    expect(inboxMark(off, "k")).toBeNull();
+    expect(inboxMark(read(off, day("2026-10-01", [later, other]), l, "2026-10-01"), "k")).not.toBeNull();
+  });
+  it("a history from before this kept no dates: quiet for what it only met", () => {
+    const { dates: _, ...old } = start;
+    expect(inboxMark(after(old), "k")).toBeNull();
+    expect(() => parseInbox(JSON.stringify({ ...start, dates: { k: 5 } }))).toThrow("last read");
+  });
+});
