@@ -51,7 +51,7 @@ function replacedByOwnRow(inp: RegsInputs, r: RuleView): boolean {
 /** (T1105) The release words a rule's row as "This water’s own row in the <book>: <water>."; on a page that only inherits the
  *  rule the row is the other water's. Any other sentence stays as it is. */
 export function theirRow(applies: string): string {
-  const m = /^This water’s own row in the ([^:]+): (.+?)(?<!\bSt)\.(?= |$)/.exec(applies);
+  const m = /^This water’s own row in the ([^:]+): ((?:[^.]*\bSt\. )?[^.]+)\.(?= |$)/.exec(applies);
   return m ? WORDS.SHEET_THEIR_ROW(m[2]!, m[1]!) + applies.slice(m[0].length) : applies;
 }
 
