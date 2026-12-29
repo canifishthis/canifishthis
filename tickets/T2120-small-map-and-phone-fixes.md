@@ -4,7 +4,7 @@ Status: IN PROGRESS, in its pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2120 | Small map and phone fixes: back swipe, start place, mobile data, Runs map | IN PROGRESS, in its pull request | — | the merge; the iPhone back swipe has its own pull request, which waits for a real iPhone |
+| T2120 | Small map and phone fixes: back swipe, start place, mobile data, Runs map | IN PROGRESS, in its pull request | — | the merge; the iPhone back swipe has its own pull request, and is tried on a real iPhone at the release pass |
 
 Release: this release
 Affects: mobile app
@@ -28,7 +28,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
   limit at 320 px; the Layers button over a place name.
 
 ## Work
-- ui-ios-swipe: a strip as wide as the map's margin (16 px) keeps the map's own drag off the left edge, on iPhone only. A tap
+- ui-ios-swipe: a strip as wide as the map's margin (16 px) keeps the map's own drag off the left edge, on iPhone only, where the map begins at the
+  window's left edge (not beside the words, as on a phone held sideways). A tap
   on that strip picks no water; the rest of the map does as before.
 - ui-find-10: the browse map's place is kept in a small file on the device a second after the map rests, or at once when the app leaves the front, and is the start value of the
   next open. The reader's location, a link and a map held over a restart of the screen still come first.

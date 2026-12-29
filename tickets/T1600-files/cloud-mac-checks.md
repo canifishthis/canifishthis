@@ -111,6 +111,16 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    5. Open the Key, tap two colours: nothing moves. "Show all" is in the Key. Shut the Key: its row at the bottom is there.
    6. A river's Map, open the list of parts, tap Upstream eight times: the chosen row stays in view.
    7. More, About, scroll down, Data sources, Back (the button and the phone's swipe): About, at the same place, with no blank page between.
+- T2120, the back swipe on a water's Map tab (branch `feat/T2120-ios-swipe`), Release pass, iPhone:
+   1. Map tab, open the Fraser River, Map. Put a thumb on the very left edge, half way up the map, and swipe right: the page follows the thumb,
+      then the browse map is back, whole and in its place. The river's map did not move. Do it five times: slow, and as a quick flick.
+   2. The same swipe, but let go after about 1 cm: the page springs back, nothing else moves.
+   3. Start the swipe a little further in, 3 to 4 mm from the edge (16 to 24 px), five times, slow and quick: each time the page goes back or the map
+      moves. The page never stays part way to the right.
+   4. Start a drag a thumb's width (2 cm) from the left edge: the map moves as before. Pinch and tap as before; the scale bar and "i" too.
+   5. Do 1 once with a swipe that goes up, then right: no jump. Then Rules, Conditions and Facts: the edge swipe goes back as before.
+   6. Hold the phone sideways: the map stands at the right, and a drag from its left edge moves it.
+   7. An Android phone: on the same map a drag from just inside the left edge moves the map as before, and the system's back swipe goes back.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 

@@ -24,6 +24,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonPlaced, useKeptWhilePending, usePartAnswers, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
+import { EdgeStrip } from "../EdgeStrip";
 import { useInPane, useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
 import { Button } from "../Button";
 import { Icon } from "../icons";
@@ -250,6 +251,8 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
+  // (T2120) the map begins at the window's left edge: not beside the words (T752, T1817), nor in a computer's pane
+  const beside = sideways && !save.panel, atEdge = !split && !beside && !inPane;
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
@@ -300,6 +303,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />}
+        {atEdge && <EdgeStrip />}
         {/* the map is read ahead under its cover while the place is on its way */}
         {noPlace && !unplaced && <FactsWindowCover palette={palette} testID="water-map-waiting" />}
         {unplaced && <View testID="water-map-no-place" style={{ flex: 1, backgroundColor: palette.tint }} />}
@@ -430,7 +434,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     // (T1418 "C") from 1.3x the map keeps its share at the top and the card under it scrolls (a little) for what is below
     // the steps. One tree whatever the size or the satellite window: the map is never mounted again by a switch between them.
     // (T1687) and in a low window (a phone browser held sideways: the bar took all of it, the map 4 px)
-    const short = (grown || low || sideways || (room !== null && areaH < BAR_AREA_MIN)) && !save.panel, beside = sideways && !save.panel;
+    const short = (grown || low || sideways || (room !== null && areaH < BAR_AREA_MIN)) && !save.panel;
     return (
       <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: beside ? "row-reverse" : "column" }} testID="water-map"
             onLayout={(e) => setAreaH(Math.round(e.nativeEvent.layout.height))}>
