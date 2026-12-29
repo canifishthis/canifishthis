@@ -11,7 +11,7 @@ A notice closes water no region page names (the B.C. part of the Yukon River dra
 
 A SECOND PLACE on the same water, `<id>-ended` (`ENDED_PRECEDENCE`: after the pages' named waters, before their area,
 section and region defaults), says "check DFO" for the notice's fish. While the notice is in force only the days it leaves
-out reach it (T2142: those after it runs out, never the page's opening); once it is over and no new one was approved, the
+out reach it (T2147: those after it runs out, never the page's opening); once it is over and no new one was approved, the
 live feed (the worker's `dfo/notices.ts`) speaks through it alone. A notice of a whole year leaves none, and its twin says
 nothing.
 So an ended notice never hides what a page says of a named water, a closure least of all.

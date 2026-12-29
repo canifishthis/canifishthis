@@ -130,7 +130,7 @@ export function closingRule(n: FisheryNotice, over: boolean): TypedRule {
            verbatim: `${c.rows.join("; ")} (${label(n)})`, when: { dates: [{ from_month: part(n.from, 1), from_day: part(n.from, 2), to_month: part(n.to, 1), to_day: part(n.to, 2) }] },
            ...(over ? { check: `${ENDED} (it ended ${n.to})` } : {}) };
 }
-/** (T2142) the notice leaves days of the year out: from its last day to its first, a year on. `isCloses` keeps it under a year */
+/** (T2147) the notice leaves days of the year out: from its last day to its first, a year on. `isCloses` keeps it under a year */
 export const leavesDays = (n: FisheryNotice): boolean =>
   new Date(Date.parse(`${n.to}T00:00:00Z`) + 86_400_000).toISOString().slice(5, 10) !== n.from.slice(5);
 /** `notices.notice_rows`: the notice's lines behind the answer */
@@ -140,7 +140,7 @@ export const noticeRows = (n: FisheryNotice): string[] => n.rows.map((r) => `${l
 export const ENDED_ID = "-ended";
 /** a place id of a notice, in a feed's `locs` */
 export const isNoticePlace = (lid: string): boolean => PLACE_RE.test(lid.endsWith(ENDED_ID) ? lid.slice(0, -ENDED_ID.length) : lid);
-/** the ids the live feed speaks through: the notices whose place is in the live release, each in force or ended. (T2142,
+/** the ids the live feed speaks through: the notices whose place is in the live release, each in force or ended. (T2147,
  *  owner 2026-12-29, "“Opens Apr 1” where only a DFO notice runs out": "Yes, fix it") One in force that leaves days of the
  *  year out speaks at its second id too: those days are the ones after it runs out, and read "check DFO" today as they will
  *  then, never the page's opening */

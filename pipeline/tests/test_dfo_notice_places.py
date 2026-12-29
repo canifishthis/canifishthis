@@ -219,7 +219,7 @@ def test_an_unnamed_line_gets_its_stream_sections_only_and_a_named_water_keeps_i
 
 
 def test_the_days_a_notice_leaves_out_read_check_dfo_at_the_second_place(tmp_path):
-    """(T2142) They are the days after it runs out: "Opens Apr 1" on Kuthai Lake was the end of FN0780, no opening of DFO's."""
+    """(T2147) They are the days after it runs out: "Opens Apr 1" on Kuthai Lake was the end of FN0780, no opening of DFO's."""
     places = _places(tmp_path, PLACE)
     bound = [{"location_id": p.location_id, "mapped": True} for p in places]
     rules = lambda n: [x.notice_rules for x in NP.with_notices({"3": _ef(_place())}, places, [n], bound)["3"].locations[-2:]]

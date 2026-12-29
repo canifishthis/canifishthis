@@ -1,10 +1,10 @@
-# T2142 — When only a DFO notice runs out the page says Check DFO, not Opens
+# T2147 — When only a DFO notice runs out the page says Check DFO, not Opens
 
 Status: IN PROGRESS — built, in pull request 1515 with T2140
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2142 | When only a DFO notice runs out the page says Check DFO, not Opens | IN PROGRESS | — | the merge |
+| T2147 | When only a DFO notice runs out the page says Check DFO, not Opens | IN PROGRESS | — | the merge |
 
 Release: next release
 Affects: both apps

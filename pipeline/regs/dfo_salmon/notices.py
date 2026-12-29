@@ -118,7 +118,7 @@ def closing_rule(n: dict) -> dict:
 
 
 def ended_rule(n: dict) -> dict:
-    """(T2142) "Check DFO" for the fish of a notice, at its place's second id: the days the notice does not cover are the
+    """(T2147) "Check DFO" for the fish of a notice, at its place's second id: the days the notice does not cover are the
     ones after it runs out, and no notice for them is approved (the worker's `closingRule(n, true)` the same)."""
     return {**closing_rule(n), "check": f"this DFO fishery notice has ended and the app has no new one yet (it ended {n['to']})"}
 

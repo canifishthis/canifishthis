@@ -170,7 +170,7 @@ describe("(T1645) approved fishery notices", () => {
     expect(mine((await run(feed, priv, "2027-05-17T20:00:00Z")).ix)).toEqual([]);
   });
 
-  it("(T2142) in force, the days it leaves out read check DFO at the second id, never the page's opening; a whole year leaves none", async () => {
+  it("(T2147) in force, the days it leaves out read check DFO at the second id, never the page's opening; a whole year leaves none", async () => {
     const priv = privStore();
     await priv.put("notices.json", file(C));
     const { ix } = await run(new MemStore(), priv, "2026-12-29T18:00:00Z");

@@ -101,7 +101,7 @@ export function keepOrder(has: {
   const lead = (k: CaveatVM["kind"]) => k === "note" || k === "partclosed" || k === "soon";
   has.caveats.forEach((c, i) => { if (c.kind === "note") order.push({ caveat: i }); });
   has.caveats.forEach((c, i) => { if (c.kind === "partclosed") order.push({ caveat: i }); });
-  has.caveats.forEach((c, i) => { if (c.kind === "soon") order.push({ caveat: i }); });   // (T2143)
+  has.caveats.forEach((c, i) => { if (c.kind === "soon") order.push({ caveat: i }); });   // (T2148)
   if (has.strip) order.push("strip");
   if (has.inherited) order.push("inherited");
   if (has.banner) order.push("banner");

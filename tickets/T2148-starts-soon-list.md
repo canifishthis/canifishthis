@@ -1,10 +1,10 @@
-# T2143 — Rules that start within 30 days are said in one list at the top
+# T2148 — Rules that start within 30 days are said in one list at the top
 
 Status: IN PROGRESS — built, in pull request 1515 with T2140
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2143 | Rules that start within 30 days are said in one list at the top | IN PROGRESS | — | the merge |
+| T2148 | Rules that start within 30 days are said in one list at the top | IN PROGRESS | — | the merge |
 
 Release: next release
 Affects: both apps

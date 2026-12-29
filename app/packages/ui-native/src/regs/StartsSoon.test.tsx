@@ -1,5 +1,5 @@
 /**
- * (T2143) The rules that start soon: one titled list, a line a rule that opens the rule, its book link beside it.
+ * (T2148) The rules that start soon: one titled list, a line a rule that opens the rule, its book link beside it.
  */
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";

@@ -225,7 +225,7 @@ export function TimedLines({ caveat, palette, actions, hoursSaid = false, daylig
 }
 
 /**
- * (T2143, owner 2026-12-29: "B: one list at the top") THE RULES THAT START SOON, above the year bars: the bars' own title, then a
+ * (T2148, owner 2026-12-29: "B: one list at the top") THE RULES THAT START SOON, above the year bars: the bars' own title, then a
  * line a rule in the timed lines' look (its words open its sheet, the book link after them). Core `soonOf` picks and words them.
  */
 function StartsSoon({ soon, palette, actions }: { soon: CaveatVM; palette: Palette; actions: KeepActions }) {
