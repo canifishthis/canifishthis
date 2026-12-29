@@ -12,7 +12,7 @@
 // edit open the visit's card. Added: a second spot saved with "Skip: spot only" (T1317 E), offline: "0 visits", the
 // line that none is saved, and it survives the cold start like the first.
 import path from 'node:path';
-import { coldStart, toMap } from './common.mjs';
+import { coldStart, onSpotPage, toMap } from './common.mjs';
 import { all, find, look, shown, tap, within } from '../lib/screen.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -23,6 +23,10 @@ const AT = process.env.SPOTS_AT ? (([lon, lat]) => ({ lon, lat }))(process.env.S
 /** The lines "Gauges behind the estimate" (spot/Record.tsx) draws, one of them always unless the water has no gauge. */
 /** (`gauges-fold`: the saved estimate's own gauge fold, DonorPanel, drawn whenever the record holds a panel) */
 const GAUGE_LINES = ['spot-gauges-pending', 'spot-gauges-day', 'spot-gauges-flow', 'spot-observed', 'gauges-fold'];
+
+/** What the fold says on a water with no gauge (core gaugeSide.ts NO_GAUGE_SENTENCE). Right for Cultus Lake, which has none
+ *  in the release; a gauged water (SPOTS_AT) that says it did not fill, so it is taken at the lake only. */
+const NO_GAUGE = 'The app cannot show conditions for this water. This water has no gauge. The nearest gauges are on much bigger rivers.';
 
 /** Wait for a testID; when it never comes, the error carries the screen's first words (what the page said instead). */
 async function need(ctx, id, what, ms = 15_000) {
@@ -138,7 +142,8 @@ export async function openSpot(ctx, title, { visit = false } = {}) {
   ctx.flow('tab', { TAB: 'Spots' });
   await ctx.waitText(new RegExp(title), 15_000);
   ctx.flow('tap-text', { TEXT: title });          // the row's own label ("Show … on the map" is the other button)
-  await need(ctx, 'spot-visits', 'spot\'s page');
+  if (!await ctx.until(() => onSpotPage(ctx), { ms: 15_000, soft: true }))
+    throw new Error(`no spot's page (spot-title, spot-visits) in 15 s (saw: ${ctx.device.screenText().slice(0, 10).join(' | ').slice(0, 300)})`);
   if (!visit) return;
   ctx.flow('scroll-to', { TEXT: 'Open this visit: .*' });
   ctx.flow('tap-text', { TEXT: 'Open this visit: .*' });
@@ -269,7 +274,8 @@ export const spots = {
       // the fold's record line on screen (the scroll stopped at its heading, so the line under it may be below the fold
       // of the screen): the pending line, the day's gauges, the observed line, the flow-only line, or "no gauge"
       const isLine = (n) => shown(n) && n.box.y0 >= 300 && n.box.y1 <= 2170
-        && (GAUGE_LINES.includes(n.id) || /^The app cannot show the .* here\. No nearby gauge/.test(n.text));
+        && (GAUGE_LINES.includes(n.id) || /^The app cannot show the .* here\. No nearby gauge/.test(n.text)
+          || (AT === LAKE && n.text === NO_GAUGE));
       let rec = null;
       for (let i = 0; i < 8 && !rec; i++) {
         rec = (await look(d)).find(isLine) ?? null;

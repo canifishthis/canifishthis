@@ -6,7 +6,7 @@ appId: ca.canifishthis.app
 - tapOn: { text: "SPOTS", index: 0 }
 - tapOn: { text: "${TITLE}", index: 0 }
 - extendedWaitUntil:
-    visible: { id: "spot-visits" }
+    visible: { id: "spot-title" }
     timeout: 10000
 - takeScreenshot: "${SHOT}-spot-page"
 # the visit's card (newest first): its label is "Open this visit: <day>, …"

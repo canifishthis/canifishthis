@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
-import { coldStart, toMap } from './common.mjs';
+import { coldStart, onSpotPage, toMap } from './common.mjs';
 import { addAtMine, LAKE, openSpot, saveSpot } from './spots.mjs';
 import { touchscreen, pinch } from './gestures.mjs';
 import { changed, readPng } from '../lib/png.mjs';
@@ -255,7 +255,7 @@ export const photoZoom = {
       d.sh('input keyevent 4');                       // the viewer closes onto the visit's page
       await d.sleep(1000);
       d.sh('input keyevent 4');                       // the visit's page → the spot's (its ⋯ holds Delete spot)
-      await ctx.until(() => ctx.hasId('spot-visits') && !ctx.hasId('visit-title'), { ms: 8000, what: 'the spot\'s page' });
+      await ctx.until(() => onSpotPage(ctx) && !ctx.hasId('visit-title'), { ms: 8000, what: 'the spot\'s page' });
       ctx.flow('spot-delete');
       await d.sleep(1500);
       await toMap(ctx);

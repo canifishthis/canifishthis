@@ -4,6 +4,8 @@
 // (T1317) What a visit recorded, and that line, are on the VISIT's page now: `open` goes on from the spot's page to its
 // newest visit's card, and `back` returns through the spot's page to the Spots list.
 
+import { onSpotPage } from '../scenarios/common.mjs';
+
 /**
  * What a spot says while something it records is still to be read (`@app/data/spots` refreshReason words). (T1317) Not a
  * bare "not recorded": the visit's page says that of every empty cell of its table and tile ("Rain, Mon 25: not
@@ -25,7 +27,7 @@ export function localAdapter(ctx) {
     ctx.flow('tab', { TAB: 'Spots' });
     await ctx.waitText(new RegExp(spot.title), 15_000);
     ctx.flow('tap-text', { TEXT: spot.title });          // the row's own label ("Show … on the map" is the other button)
-    await ctx.until(() => ctx.hasId('spot-visits'), { ms: 10_000, what: "the spot's page (spot-visits)" });
+    await ctx.until(() => onSpotPage(ctx), { ms: 10_000, what: "the spot's page (spot-title, spot-visits)" });
     // the newest visit's card: its label is "Open this visit: <day>, …" (SPOT_PAGE_WORDS.card.open)
     ctx.flow('scroll-to', { TEXT: 'Open this visit: .*' });
     ctx.flow('tap-text', { TEXT: 'Open this visit: .*' });
@@ -35,7 +37,7 @@ export function localAdapter(ctx) {
   /** the visit's page → the spot's page → the Spots list */
   const back = async () => {
     ctx.device.sh('input keyevent 4');
-    await ctx.until(() => ctx.hasId('spot-visits') && !ctx.hasId('visit-title'), { ms: 8000, what: "the spot's page after back" });
+    await ctx.until(() => onSpotPage(ctx) && !ctx.hasId('visit-title'), { ms: 8000, what: "the spot's page after back" });
     ctx.device.sh('input keyevent 4');
   };
   return {
