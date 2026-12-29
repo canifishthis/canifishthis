@@ -216,6 +216,7 @@ export async function deliver(
   const log = o.log ?? (() => {});
   const { st, etag } = await readStateAt(o.store);
   const orig: NotifyState = JSON.parse(JSON.stringify(st));
+  const before = JSON.stringify(st);
   const nowIso = o.now.toISOString();
   for (const [k, at] of Object.entries(st.told)) if (o.now.getTime() - Date.parse(at) > FORGET_MS) delete st.told[k];
   const queuedKeys = new Set(st.pending.map((e) => e.key));
@@ -282,6 +283,8 @@ export async function deliver(
       }
     }
   }
+  // (T2128) the outbox opened with nothing to say (the hourly map count does) and nothing changed: no write
+  if (!events.length && etag !== null && JSON.stringify(st) === before) return res;
   // (T558 W13) written only over the state read (etag), else this run's change is merged onto the other job's; (W8) a
   // write that fails THROWS: the caller prints it (messages sent but not recorded may be sent again: never lost)
   try {

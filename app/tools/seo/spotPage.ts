@@ -9,7 +9,7 @@
  * one block (`getAppBlock`), as the app's web build says it.
  *
  */
-import { SPOT_LINK_WORDS as W, parseSpotLink, spotLinkDay, spotLinkPlace, spotLinkVisitDay, type SharedSpot } from "@app/core/spot-link";
+import { SPOT_LINK_WORDS as W, parseSpotLink, spotLinkDay, spotLinkPlace, spotLinkVisit, type SharedSpot } from "@app/core/spot-link";
 import { STORE_BADGES, STORE_CONTACT, badgeDrawn, type BadgeStore, appStoreLink, playStoreLink } from "@app/core/store-links";
 import { getAppBlock } from "@app/core/join-test";
 
@@ -32,6 +32,7 @@ function facts(doc: Document, s: SharedSpot, cls: string): HTMLElement {
   const dl = h(doc, "dl", { class: cls });
   const row = (label: string, value: string, id: string) => { dl.append(h(doc, "dt", {}, label), h(doc, "dd", { id }, value)); };
   row(W.placeLabel, spotLinkPlace(s), "spot-place");
+  if (s.parking) row(W.parkingLabel, spotLinkPlace(s.parking), "spot-parking");
   if (s.note !== "") row(W.noteLabel, s.note, "spot-note");
   const day = spotLinkDay(s.date);
   if (day !== "") row(W.dayLabel, day, "spot-day");
@@ -61,11 +62,11 @@ function getApp(doc: Document): HTMLElement {
   return box;
 }
 
-/** The visits, read-only: the day, the stars and the note of each (newest first). Nothing here saves anything. */
+/** The visits, read-only: the day, the stars, the clarity and the note of each (newest first). Nothing here saves anything. */
 function visits(doc: Document, s: SharedSpot): HTMLElement | null {
   if (s.visits.length === 0) return null;
   const ul = h(doc, "ul", { class: "spot-visits", id: "spot-visits" });
-  for (const v of [...s.visits].reverse()) ul.append(h(doc, "li", {}, [spotLinkVisitDay(v.at), v.rating ? `${v.rating}★` : "", v.notes].filter(Boolean).join(" · ")));
+  for (const v of [...s.visits].reverse()) ul.append(h(doc, "li", {}, spotLinkVisit(v, (n) => `${n}★`)));
   return h(doc, "div", { class: "card spot-card" }, h(doc, "h2", {}, W.visitsHeading(s.visits.length)), ul);
 }
 

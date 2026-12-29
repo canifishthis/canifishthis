@@ -5,6 +5,7 @@ import { erf, pyRound, pySum } from "./py";
 import { addDays, centreWall, DAY_MS, dayMs, dayOf, HOUR, hours, instant } from "./time";
 import type { Run, Runs } from "./forecast";
 import { STEADY_RATIO } from "../../../../packages/core/src/change";
+import { standing } from "../../../../packages/core/src/flow";
 
 // (T557 item 2) The policy constants are pipeline/gauges/feed/policy.py's, generated (pipeline.tools.emit.gauge_policy), never typed here.
 import {
@@ -16,7 +17,8 @@ export {
 
 /** `rank(flow, day)`: that day's percentile for a flow, or null. */
 export type Rank = (v: number, day: string) => number | null;
-type Day = [string, number, number];
+/** A forecast day: its lowest, its highest and (T2113) its last value. */
+type Day = [string, number, number, number];
 
 /** forecast.step_day (lives here to keep forecast.ts free of a cycle): the Centre day a DAILY step answers for. */
 export function stepDay(series: Record<string, any> | null | undefined, at: unknown): string | null {
@@ -120,7 +122,7 @@ export function dailyExtremes(series: Record<string, any>, start: number, last: 
     if (!a) days.set(d, (a = []));
     a.push(v);
   }
-  return [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, vs]) => [d, minOf(vs), maxOf(vs)]);
+  return [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, vs]) => [d, minOf(vs), maxOf(vs), vs[vs.length - 1]!]);
 }
 
 function minOf(vs: number[]): number {
@@ -179,7 +181,7 @@ function measure(days: Day[], base: number, scale: number | null, rank: Rank | n
   for (let i = 1; i < days.length; i++) if (days[i]![1] < days[it]![1]) it = i;
 
   const end = (i: number, rise: boolean): Record<string, any> => {
-    const [d, lo, hi] = days[i]!;
+    const [d, lo, hi, last] = days[i]!;
     const v = rise ? hi : lo;
     const p = rank !== null && scale !== null ? rank(v * scale, d) : null;
     let until: string | null = null;
@@ -192,6 +194,8 @@ function measure(days: Day[], base: number, scale: number | null, rank: Rank | n
       ...(p !== null && p0 !== null ? { points: pyRound(p - p0, 4) + 0.0 } : {}),
       back: bk,
       ...(until !== null && bk === null && moved ? { until } : {}),
+      // (T2113) the forecast's last day ends well off this end: the river has turned, so it is not "still falling" (or rising) there
+      ...(i === days.length - 1 && moved && (rise ? last * STEADY_RATIO <= v : last >= v * STEADY_RATIO) ? { turned: true } : {}),
     };
   };
   const peak = end(ip, true);
@@ -231,16 +235,16 @@ export function changeSource(runs: Map<string, [number, Day[]]>): { models: stri
   const flood = FLOOD_MODELS.filter((m) => runs.has(m)) as string[];
   const use = flood.length ? flood : runs.has(LOW_WATER_MODEL) ? [LOW_WATER_MODEL] : [];
   if (!use.length) return null;
-  const byDay = new Map<string, Map<string, [number, number]>>();
+  const byDay = new Map<string, Map<string, [number, number, number]>>();
   for (const m of use) {
     const [base, days] = runs.get(m)!;
-    for (const [d, lo, hi] of days) {
+    for (const [d, lo, hi, last] of days) {
       let e = byDay.get(d);
       if (!e) byDay.set(d, (e = new Map()));
-      e.set(m, [lo / base, hi / base]);
+      e.set(m, [lo / base, hi / base, last / base]);
     }
   }
-  const joined = (d: string, k: 0 | 1): number => {
+  const joined = (d: string, k: 0 | 1 | 2): number => {
     const vals: Record<string, number> = {};
     for (const [m, v] of byDay.get(d)!) vals[m] = v[k];
     return combineDay(vals)![1];
@@ -252,7 +256,7 @@ export function changeSource(runs: Map<string, [number, Day[]]>): { models: stri
   }
   return {
     models: use, lowWater: !flood.length,
-    days: [...byDay.keys()].sort().map((d) => [d, joined(d, 0), joined(d, 1)] as Day),
+    days: [...byDay.keys()].sort().map((d) => [d, joined(d, 0), joined(d, 1), joined(d, 2)] as Day),
     reach,
   };
 }
@@ -332,6 +336,27 @@ const onlyItself = ([base, days]: [number, Day[]], now: number): boolean =>
 function tellsFall(c: Record<string, any>): boolean {
   const { ratio, dir } = summaryOf(c);
   return ratio < 1 && (dir !== "steady" || ratio <= 1 / STEADY_RATIO);
+}
+
+/** One run's own days with its change, null: none. `silent` (T2082): its peak of today may still come and it tells a fall, so its change is not told. */
+function modelChange(model: string, run: Run, now: number, observed: number | null, rank: Rank | null, p0: number | null, high: number | null) {
+  const all = runDays(run, now);
+  const zero = zeroDays(model, run, now, observed);
+  const kept: typeof all = all && [all[0], all[1].filter(([d]) => !zero.has(d))];
+  if (kept === null || !kept[1].length) return null;
+  const ahead = PEAK_MODELS.includes(model) && peakAhead(kept[0], observed, high);
+  const got: typeof kept = ahead ? [peakNow(kept[0], dayBefore(run, now), observed), kept[1]] : kept;
+  const change = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
+  return { got, change, silent: ahead && tellsFall(change) };   // nothing is said, never the wrong way
+}
+
+/**
+ * (T2113) The peak models whose change is not told (`silent`). Their coming days are compared with the same number for today, so a drop in
+ * them is no more known than the fall: `dayValues` never puts such a day under the reading.
+ */
+export function silentPeaks(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null, high: number | null): ReadonlySet<string> {
+  const p0 = todayRank(now, observed, rank);
+  return new Set(PEAK_MODELS.filter((m) => runs?.[m] && modelChange(m, runs[m]!, now, observed, rank, p0, high)?.silent));
 }
 
 /** The flood model whose file can hold a flow of exactly 0 for a river that runs (T1864). */
@@ -448,6 +473,8 @@ export function afterFlood(picks: ReadonlyArray<[string[], number, boolean] | nu
   return picks.map((p, k) => (p && p[2] && !(current && k === AHEAD_DAYS - 1) ? null : p));
 }
 
+const NONE_SILENT: ReadonlySet<string> = new Set();
+
 /**
  * change.day_picks (T1278): THE ONE PLACE A FORECAST DAY IS MADE. Day N is the Centre day N after today (the Centre's
  * PST wall clock); its value is every fresh run's DAILY MEAN for that day (`dayMeans`) on the gauge's scale
@@ -455,14 +482,15 @@ export function afterFlood(picks: ReadonlyArray<[string[], number, boolean] | nu
  * day, so the step nearest the run's clock hour flipped a day's percentile from day to day. `forecastDays` and the
  * horizons (`publish.forecastPercentiles`) both read this.
  */
-export function dayPicks(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<[string[], number, boolean] | null>] {
-  const [first, values] = dayValues(runs, now, observed, quantity);
+export function dayPicks(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge", silent: ReadonlySet<string> = NONE_SILENT): [string, Array<[string[], number, boolean] | null>] {
+  const [first, values] = dayValues(runs, now, observed, quantity, silent);
   const picks = values.map(combineDay);
   return [first, quantity === "level" ? picks : afterFlood(picks, runs, now)];
 }
 
-/** Each forecast day's value of every fresh run, on the gauge's scale: what `dayPicks` joins, and `daysApart` compares. */
-export function dayValues(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<Record<string, number | null>>] {
+/** Each forecast day's value of every fresh run, on the gauge's scale: what `dayPicks` joins, and `daysApart` compares. A model of `silent`
+ *  (`silentPeaks`, T2113) is never under the reading. */
+export function dayValues(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge", silent: ReadonlySet<string> = NONE_SILENT): [string, Array<Record<string, number | null>>] {
   const first = addDays(dayOf(centreWall(now)), 1);
   const key = quantity === "level" ? "level_mid" : "mid";
   const means = new Map<string, [Map<string, number>, number | null]>();
@@ -477,7 +505,7 @@ export function dayValues(runs: Runs | null | undefined, now: number, observed: 
   for (let k = 0; k < AHEAD_DAYS; k++) {
     const d = addDays(first, k);
     const vals: Record<string, number | null> = {};
-    for (const [m, [v, s]] of means) vals[m] = v.has(d) && s !== null ? v.get(d)! * s : null;
+    for (const [m, [v, s]] of means) vals[m] = v.has(d) && s !== null ? Math.max(v.get(d)! * s, (silent.has(m) && flow) || 0) : null;
     values.push(vals);
   }
   return [first, values];
@@ -489,8 +517,8 @@ export function dayValues(runs: Runs | null | undefined, now: number, observed: 
  * ratio of two joined days jumps where the model mix changes with no water moving. The runs are `dayPicks`' (fresh;
  * COFFEE only with a reading to scale by), and a day's move comes from the same runs as its pick, else null. Discharge only.
  */
-export function dayMoves(runs: Runs | null | undefined, now: number, observed: number | null | undefined): Array<number | null> {
-  const [first, picks] = dayPicks(runs, now, observed);
+export function dayMoves(runs: Runs | null | undefined, now: number, observed: number | null | undefined, silent: ReadonlySet<string> = NONE_SILENT): Array<number | null> {
+  const [first, picks] = dayPicks(runs, now, observed, "discharge", silent);
   const byModel = new Map<string, Map<string, number>>();
   for (const model of Object.keys(runs || {}).sort()) {
     const run = (runs || {})[model];
@@ -506,6 +534,9 @@ export function dayMoves(runs: Runs | null | undefined, now: number, observed: n
     for (const [m, means] of byModel) {
       const a = means.get(before) ?? null;
       const b = means.get(d) ?? null;
+      // (T2113) of a silent model's days neither the way from today is known, nor the way to or from a day held at the reading
+      const s = silent.has(m) ? gaugeScale(m, runs![m]!, now, observed) : null;
+      if (s !== null && (k === 0 || (a ?? 0) * s < observed! || (b ?? 0) * s < observed!)) { ratios[m] = null; continue; }
       ratios[m] = a !== null && b !== null && a > 0 && b > 0 ? b / a : null;
     }
     const got = combineDay(ratios);
@@ -515,9 +546,9 @@ export function dayMoves(runs: Runs | null | undefined, now: number, observed: n
   return moves;
 }
 
-export function forecastDays(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null): Record<string, any> | null {
+export function forecastDays(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null, silent: ReadonlySet<string> = NONE_SILENT): Record<string, any> | null {
   if (!runs || !Object.keys(runs).length || rank === null) return null;
-  const [first, picks] = dayPicks(runs, now, observed);
+  const [first, picks] = dayPicks(runs, now, observed, "discharge", silent);
   const ps: Array<number | null> = [];
   const ms: Array<string | null> = [];
   const low: number[] = [];
@@ -570,6 +601,19 @@ export function farModels(starts: Starts | undefined, now: number, observed: num
   });
 }
 
+/** (T2117) tomorrow's flow hardly moves from today's in the forecast itself; its rank is this far from the reading's */
+const HELD_RATIO = 1.15, OFF_STEP = 0.15;
+/**
+ * (T2117) THE MODELS OF TOMORROW'S FLOW THAT PUT A RIVER THAT STAYS AS IT IS IN ANOTHER BAND THAN THE READING: the Peace was "Normal" today and "Far higher than
+ * normal" tomorrow under "Little change expected", its forecast 1.2 times the reading (`FAR_START_RATIO` is 1.5). `tomorrow`: day 1 of the ranked days ahead.
+ */
+export function offStepModels(tomorrow: Record<string, any> | null | undefined, rankNow: number | null): string[] {
+  const p = tomorrow?.discharge, move = tomorrow?.move;
+  if (typeof p !== "number" || typeof move !== "number" || rankNow === null) return [];
+  const held = move <= HELD_RATIO && move >= 1 / HELD_RATIO;
+  return held && Math.abs(p - rankNow) >= OFF_STEP && standing(p) !== standing(rankNow) ? String(tomorrow!.model).split("+") : [];
+}
+
 /** (T1841) A station's change with the mark `far` on it, or off it: on where a model it is made of is one of `far`. */
 export function markFar<T extends Record<string, any>>(change: T | null | undefined, far: readonly string[]): T | null {
   if (!change) return null;
@@ -607,17 +651,10 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
   const p0 = todayRank(now, observed, rank);
   for (const model of Object.keys(runs || {}).sort()) {
     const run = runs![model]!;
-    const all = runDays(run, now);
-    const zero = zeroDays(model, run, now, observed);
-    const kept: typeof all = all && [all[0], all[1].filter(([d]) => !zero.has(d))];
-    if (kept === null || !kept[1].length) continue;
-    const ahead = PEAK_MODELS.includes(model) && peakAhead(kept[0], observed, high);
-    const got: typeof kept = ahead ? [peakNow(kept[0], dayBefore(run, now), observed), kept[1]] : kept;
-    const change = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
-    if (ahead && tellsFall(change)) continue;   // (T2082) nothing is said, never the wrong way; the flood model beside it speaks alone
-    if (onlyItself(got, now)) continue;
-    raw.set(model, got);
-    per[model] = change;
+    const its = modelChange(model, run, now, observed, rank, p0, high);
+    if (!its || its.silent || onlyItself(its.got, now)) continue;   // (T2082) the flood model beside a silent one speaks alone
+    raw.set(model, its.got);
+    per[model] = its.change;
   }
   const chosen = changeSource(raw);
   if (chosen === null) return [per, null, null];

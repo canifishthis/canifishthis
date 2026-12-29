@@ -19,14 +19,14 @@
  */
 import { leadUpDays, localDate, now as clockNow, recordOfOtherDay } from "@app/core";
 import type { WaterSource } from "../index";
-import type { FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherWindow } from "./model";
+import type { DailyGauge, FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherWindow } from "./model";
 import { FEED_REACH_MS, FLOW_SAMPLE_SLACK_MS, flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
 import { toKeep } from "./fastFail";
 import { fillSamples, PAST_HOURS_REACH_MS, sampleHolds, weatherPending, windowHours } from "./weather";
-import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
+import { archiveDue, declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
 import { DAY_FLOW_WORDS, DAY_PANEL_WORDS, LEAD_UP_WORDS } from "./words";
-import { dayFlowAskable, dayFlowStation, fillDayFlow, fillDayPanel, liveFillable, needsDayFlow, needsDayPanel, noRecordUnsettled, readingIsTheDays, visitDay,
+import { dayFlowAskable, dayFlowStation, dayPanelDue, fillDayFlow, fillDayPanel, liveFillable, needsDayFlow, needsDayPanel, noRecordUnsettled, readingIsTheDays, visitDay,
          type HydatDaily, type LiveIndex } from "./dayFlow";
 import { fillLive, hourSettleable, settleHour } from "./hourFlow";
 import { rereadVisitRecord, spotVisits, visitSpot, withVisit } from "./visits";
@@ -121,7 +121,7 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
                             feed?: FeedIndex,
                             history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<VisitSpot> {
   if (!needsRefreshVisit(spot) && !dayFlowAskable(spot) && !(source && flowHoursFillable(spot)) && !flowHoursOfOtherDay(spot)
-      && !windowFillable(spot) && !(source && hourSettleable(spot))) return spot;
+      && !windowFillable(spot) && !(source && hourSettleable(spot)) && !(source && archiveAskable(spot))) return spot;
   let next = spot;
   if (flowHoursOfOtherDay(spot)) {
     // (T1701) hours kept from the day the visit had before its day was changed: this day's while the feed still holds them, else none
@@ -140,7 +140,7 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
     const kept = had && [had.before, had.at, had.after].some(sampleHolds) ? (windowOf0110(had) ? fillSamples(had, got?.window ?? null) : had) : null;
     if (got) next = { ...next, weather: kept ? { ...got, window: kept } : got };
   }
-  if (leadUpMissing(leadUpOf(spot))) {
+  if (leadUpMissing(leadUpOf(spot)) || weekDue(spot, clockNow())) {
     const filled = await fillLeadUp(spot, weather, source, feed);
     if (filled) next = { ...next, leadUp: filled };
   }
@@ -154,7 +154,7 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
     const got = await fillDayFlow(next, { source, ...history });
     if (got.spot !== next) next = { ...next, dayFlow: got.spot.dayFlow };
   }
-  if (source && needsDayPanel(next)) {
+  if (source && (needsDayPanel(next) || dayPanelDue(next, clockNow()))) {
     // THE TRIP DAY'S PANEL (Q161), through the same one read: a spot saved before it, or added offline, is refilled
     // for its own day; a reading taken on the trip day is never touched (`needsDayPanel`)
     next = await fillDayPanel(next, { source, ...history });
@@ -185,7 +185,7 @@ export function spotWantsRefresh(spot: Spot | VisitSpot, now: number = clockNow(
   if (needsRefresh(spot)) return true;
   const visits: VisitSpot[] = "visitId" in spot ? [spot] : spot.visits.map((v) => visitSpot(spot, v.id));
   return visits.some((v) => flowHoursFillable(v, now) || windowFillable(v, now) || flowHoursOfOtherDay(v) || ofOtherDay(v)
-    || noRecordUnsettled(v) || hourSettleable(v));
+    || noRecordUnsettled(v) || hourSettleable(v) || archiveAskable(v, now));
 }
 
 /**
@@ -259,6 +259,13 @@ async function fillFlowHours(had: FlowHours, source: WaterSource, visitedAt: num
   return { ...had, before, at, after, backfilled: true };
 }
 
+/** (T2116) A day of the week the archive may have by now. */
+const weekDue = (v: VisitSpot, now: number): boolean => leadUpOf(v)?.gauge?.some((d) => archiveDue(d.unpublished, now)) ?? false;
+/** (T2116) Is anything of the visit worth asking the archive for again? Every two weeks for two years, with no line and no button on the page. */
+const archiveAskable = (v: VisitSpot, now: number = clockNow()): boolean => dayPanelDue(v, now) || weekDue(v, now);
+
+const anyValue = (d: DailyGauge): boolean => d.discharge !== null || d.level !== null;
+
 /** The week before, with only its missing halves and days fetched; null when nothing new was learned. */
 async function fillLeadUp(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                           feed?: FeedIndex): Promise<LeadUp | null> {
@@ -269,13 +276,17 @@ async function fillLeadUp(spot: VisitSpot, weather: WeatherSource, source?: Wate
   const hw = had?.weather ?? null, hg = had?.gauge ?? null;
   const w = hw && !hw.some(weatherDayPending) ? hw
     : fillDays(hw, await weekWeather(weather, spot.lat, spot.lon, days), weatherDayPending);
-  const g = !station || !source || (hg && !hg.some(gaugeDayPending)) ? hg
-    : fillDays(hg, await weekGauge(source, station, days, feed), gaugeDayPending);
+  const now = clockNow(), waits = (d: DailyGauge) => gaugeDayPending(d) || archiveDue(d.unpublished, now);
+  const g = !station || !source || (hg && !hg.some(waits)) ? hg
+    : fillDays(hg, await weekGauge(source, station, days, feed, now), waits);
+  // (T2116) the archive asked again and still without the day is no filling in
+  const gained = g !== hg && (!hg || !g || g.some((d, i) => anyValue(d) && !anyValue(hg[i]!)) || !hg.some((d) => d.unpublished));
   if (had && w === hw && g === hg) return null;
   if (!had && w === null && g === null) return null;
+  if (had && w === hw && !gained) return { ...had, gauge: g };
   // which half this refresh filled, added to any an earlier one did: each row says "filled in" only if it was
   const filledIn = { ...had?.filledIn, ...(w !== hw ? { weather: true as const } : {}),
-                     ...(g !== hg ? { gauge: true as const } : {}) };
+                     ...(gained ? { gauge: true as const } : {}) };
   // the declared quantity beside days this refresh read (T106 review): a spot saved offline has none on its reading
   const parameter = had?.parameter ?? (g && g !== hg && station && source ? await declaredQuantity(source, station) : null);
   return { weather: w, station, gauge: g, backfilled: true, filledIn, ...(parameter ? { parameter } : {}) };

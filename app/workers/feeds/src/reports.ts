@@ -245,8 +245,9 @@ export async function rateLimit(env: ReportEnv, ip: string, now: Date,
     } catch { /* the binding failing never blocks a report: the R2 gate still holds */ }
   }
   if (!env.REPORT_SALT) throw new Error("REPORT_SALT is not set");
-  const key = `${prefix}${(await sha256hex(`${env.REPORT_SALT}:${ipKey(ip)}`)).slice(0, 32)}.json`;
   const day = now.toISOString().slice(0, 10);
+  // (T2128) its day in its name: the nightly clean-up knows the old ones from the list alone
+  const key = `${prefix}${day}/${(await sha256hex(`${env.REPORT_SALT}:${ipKey(ip)}`)).slice(0, 32)}.json`;
   let st: { last: number; day: string; n: number } = { last: 0, day, n: 0 };
   // (T609 W1) a counter that cannot be read THROWS (the caller answers 503; the app keeps the report): never "fresh"
   const cur = await env.BUCKET.get(key);
@@ -356,9 +357,14 @@ export async function purgeReports(bucket: R2BucketLike, now: Date = new Date())
 /** (T1386) and of POST /map/start (src/mapguard.ts) */
 export const LIMIT_PREFIXES = [LIMITS_PREFIX, "private/crashes/limits/", "private/push/limits/", "private/mapguard/limits/"] as const;
 
+/** (T2128) R2 deletes this many keys in one call */
+const DELETE_AT_ONCE = 1000;
+
 /**
  * (T559) Delete every rate-limit counter whose day is over (privacy page: the salted hash is kept "for a day's counting").
- * Run daily (09:25 UTC): a counter lives at most until the next run after its UTC day ends. One that cannot be read goes.
+ * Run daily (09:25 UTC): a counter lives at most until the next run after its UTC day ends. (T2128) The day is in the key, so nothing is
+ * read, and up to 1,000 go in one call: a read and a delete each used up the run's calls at some thousand addresses a day. A key with no day
+ * is one from before that: deleted.
  */
 export async function purgeLimits(bucket: R2BucketLike, now: Date = new Date()): Promise<PurgeResult> {
   const at = now.toISOString();
@@ -367,11 +373,11 @@ export async function purgeLimits(bucket: R2BucketLike, now: Date = new Date()):
   const res: PurgeResult = { ok: true, at, deleted: 0, kept: 0, failed: 0 };
   try {
     for (const prefix of LIMIT_PREFIXES) {
-      for (const k of await listKeys(bucket, prefix, Infinity)) {
-        let day: unknown = null;
-        try { const o = await bucket.get(k); day = o ? JSON.parse(await o.text()).day : null; } catch { /* unreadable: deleted */ }
-        if (day === today) { res.kept++; continue; }
-        try { await bucket.delete(k); res.deleted++; } catch { res.failed++; }
+      const keys = await listKeys(bucket, prefix, Infinity), old = keys.filter((k) => !k.slice(prefix.length).includes(today));
+      res.kept += keys.length - old.length;
+      for (let i = 0; i < old.length; i += DELETE_AT_ONCE) {
+        const some = old.slice(i, i + DELETE_AT_ONCE);
+        try { await bucket.delete(some); res.deleted += some.length; } catch { res.failed += some.length; }
       }
     }
     if (res.failed) { res.ok = false; res.error = `${res.failed} rate-limit counter(s) could not be deleted`; }

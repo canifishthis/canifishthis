@@ -27,7 +27,7 @@ import { LINK_ASK_MS, fitOf, linkDay, linkGauge, linkPage, linkTab, linkWhole, p
 
 const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
-const DAY_KEYS = ["date", "horizon"] as const;
+const DAY_KEYS = ["date", "forecast", "horizon"] as const;
 /** (T1038) the water page's keys: carried on a water's link (the web reads them on no other) */
 const PAGE_KEYS = ["tab", "sheet", "scroll", "age", "res", "whole"] as const;
 /** (T1038) the keys only a water's link opens (its view, part and theme) */
@@ -210,6 +210,8 @@ export function itemOfWaterPage(html: string): ItemId {
 
 /** (T1925) A link that asking again cannot open: an address the app does not read, or a page the site does not have. */
 export class AppLinkRefused extends Error {}
+/** (T2126) ... and the site says the water is gone: an old address answers with its region's page. */
+export class AppLinkGone extends AppLinkRefused {}
 /** (T1925) Whether asking again can open a link that failed with `e`: the site did not answer, or not with the water's page. */
 export const linkCanRetry = (e: unknown): boolean => !(e instanceof AppLinkRefused);
 
@@ -239,5 +241,6 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   const r = await fetcher(page);
   if (r.status === 404 || r.status === 410) throw new AppLinkRefused(`app link: ${page} answered ${r.status}`);
   if (!r.ok) throw new Error(`app link: ${page} answered ${r.status}`);
+  if (r.url && r.url.startsWith(`${page.slice(0, page.indexOf("/water/"))}/region/`)) throw new AppLinkGone(`app link: ${page} is a water that is gone (${r.url})`);
   return opens(itemOfWaterPage(await r.text()));
 }

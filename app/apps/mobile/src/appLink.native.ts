@@ -6,10 +6,12 @@
  * and (T1925) said on screen (`onFail`).
  */
 import { Linking } from "react-native";
-import { holdLink, linkCanRetry, reportFailure, resolveAppLink, type AppLinkOpen, type LinkFail } from "@app/ui";
+import { AppLinkGone, holdLink, linkCanRetry, reportFailure, resolveAppLink, type AppLinkOpen, type LinkFail } from "@app/ui";
 
 /** (T1694) the link that started the app, once opened: a screen made again (a new text size) reads the same one back */
 let started: string | null = null;
+
+const goneOf = (e: unknown): { gone?: true } => (e instanceof AppLinkGone ? { gone: true } : {});
 
 /**
  * (T605) a region page's `/?fit=` opens the map framed on its box, through the same request. (T1925) `onFail`: a link that did not open,
@@ -33,13 +35,13 @@ export function onAppLink(open: (r: AppLinkOpen) => void, o: { readonly resumed:
     });
     const drop = () => { if (!on()) return; turn++; free(); opened?.(); o.onFail?.(null); };
     // the first failure is reported; the tries after it say the same thing again
-    const again = () => ask().catch((e: unknown) => { if (on() && !linkCanRetry(e)) { free(); reportFailure(e); o.onFail?.({ again: null, drop }); } });
+    const again = () => ask().catch((e: unknown) => { if (on() && !linkCanRetry(e)) { free(); reportFailure(e); o.onFail?.({ again: null, drop, ...goneOf(e) }); } });
     o.onFail?.(null);
     ask().catch((e: unknown) => {
       reportFailure(e);
       if (!on()) return;
       if (!linkCanRetry(e)) free();
-      o.onFail?.({ again: linkCanRetry(e) ? again : null, drop });
+      o.onFail?.({ again: linkCanRetry(e) ? again : null, drop, ...goneOf(e) });
     });
   };
   // (T1698) a restart for an update keeps the phone's first link: it was opened before the restart, and the reader has

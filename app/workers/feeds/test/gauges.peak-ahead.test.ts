@@ -3,7 +3,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { changeHeadline } from "../../../packages/core/src/change";
-import { changeUnknown, dayHigh, dayPicks, gaugeScale, stationChange } from "../src/gauges/change";
+import { changeMore } from "../../../packages/core/src/changeWords";
+import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, forecastDays, gaugeScale, silentPeaks, stationChange } from "../src/gauges/change";
 import { parseSeries } from "../src/gauges/forecast";
 import { recordedRun } from "../parity/gauges/recorded-run";
 import elk from "./fixtures/t1278-elk-08HD018.json";
@@ -135,5 +136,56 @@ describe("COFFEE while today's high water is still ahead (T2082)", () => {
   it("today's highest reading is of the Centre's day, and of the flow", () => {
     const rows = [["2026-10-29T23:55:00-08:00", 1, 99], ["2026-10-30T00:05:00-08:00", 9, 7], ["2026-10-30T09:00:00-08:00", 1, null]] as const;
     expect([dayHigh(rows, MORNING), dayHigh(rows.slice(2), MORNING)]).toEqual([7, null]);
+  });
+});
+
+describe("the coming days while COFFEE's change can't be told (T2113)", () => {
+  const silentAt = (runs: any, now: number, flow: number, high: number | null = flow) => silentPeaks(runs, now, flow, null, high);
+  // the Klaskish on December 26: 14.57 on the gauge, 86 forecast for that day. The river went to 26 the next day; the app worked out 12.3
+  const KLASKISH = { COFFEE: runOf("2026-12-24", [75, 41, 86, 72.7, 67.2]) } as any, DEC26 = at("2026-12-26T18:00:00Z");
+  it("are never under the reading, and no arrow tells of the way there", () => {
+    const silent = silentAt(KLASKISH, DEC26, 14.57);
+    expect([...silent]).toEqual(["COFFEE"]);
+    expect(dayPicks(KLASKISH, DEC26, 14.57)[1][0]![1]).toBeCloseTo(12.32, 1);
+    expect(dayPicks(KLASKISH, DEC26, 14.57, "discharge", silent)[1].slice(0, 2).map((d) => d![1])).toEqual([14.57, 14.57]);
+    expect(dayMoves(KLASKISH, DEC26, 14.57)[0]).toBeCloseTo(72.7 / 86, 4);
+    expect(dayMoves(KLASKISH, DEC26, 14.57, silent).slice(0, 2)).toEqual([null, null]);
+    const rank = (v: number) => v / 100;
+    expect(forecastDays(KLASKISH, DEC26, 14.57, rank, silent)!.discharge.slice(0, 3)).toEqual([0.1457, 0.1457, null]);
+  });
+  it("a day that the same run puts over the reading keeps its flow", () => {
+    const runs = { COFFEE: runOf("2026-10-30", [10, 1, 21]) } as any;
+    expect(dayPicks(runs, MORNING, 2, "discharge", silentAt(runs, MORNING, 2))[1].slice(0, 2).map((d) => d![1])).toEqual([2, 4.2]);
+  });
+  it("where the change is told, the days are as before: a rise to come, a peak that has been, and a calm river", () => {
+    for (const [flow, high] of [[2.5, 2.5], [5, 13], [14, 14]] as const) {
+      const silent = silentAt({ COFFEE: STORM }, MORNING, flow, high);
+      expect([flow, [...silent], dayPicks({ COFFEE: STORM } as any, MORNING, flow, "discharge", silent)]).toEqual([flow, [], dayPicks({ COFFEE: STORM } as any, MORNING, flow)]);
+    }
+  });
+  it("CLEVER beside it keeps its own days", () => {
+    const at24 = Array.from({ length: 48 }, (_, h) => new Date(at("2026-10-30T08:00:00Z") + h * 3_600_000).toISOString());
+    const runs = { CLEVER: { model: "CLEVER", issuedAt: "2026-10-30T09:00:00-08:00", series: { at: at24, mid: at24.map((_, h) => (h < 24 ? 5 : 3)) } }, COFFEE: STORM } as any;
+    expect(dayValues(runs, MORNING, 5, "discharge", silentAt(runs, MORNING, 5))[1][0]).toEqual({ CLEVER: 3, COFFEE: 5 });
+  });
+});
+
+describe("a forecast whose last day turns (T2113)", () => {
+  // 08HB025 on the feed of 2026-12-29: 3 m3/s in the small hours of January 2, 39 that night
+  const hourly = (last: number[]) => { const mid = [...Array(24).fill(39), ...Array(24).fill(20), ...last]; return { model: "CLEVER", issuedAt: "2026-10-30T08:00:00-08:00",
+    series: { at: mid.map((_, h) => new Date(at("2026-10-30T08:00:00Z") + h * 3_600_000).toISOString()), mid } }; };
+  const more = (mid: number[]) => { const c: any = stationChange({ CLEVER: hourly(mid) } as any, MORNING, 39, null)[1]; return [c.trough.day, c.trough.turned ?? c.peak.turned ?? false, changeMore(c, [], "2026-10-30").filter((l) => /last day/.test(l))]; };
+  const ramp = (a: number, b: number) => Array.from({ length: 24 }, (_, h) => a + ((b - a) * h) / 23);
+  it("is not said to be still falling when it climbs from its low before the day ends", () => {
+    expect(more([...ramp(18, 3).filter((_, h) => h % 2 === 0), ...ramp(3, 39).filter((_, h) => h % 2 === 1)])).toEqual(["2026-11-01", true, []]);
+  });
+  it("is said to be when it ends at its low, however far it fell that day", () => {
+    expect(more(ramp(20, 3))).toEqual(["2026-11-01", false, ["The water is still falling on the last day shown."]]);
+    expect(more([...ramp(20, 3).slice(0, 23), 3.6])).toEqual(["2026-11-01", false, ["The water is still falling on the last day shown."]]);
+  });
+  it("nor still rising when it is on its way down by then", () => {
+    const up = (mid: number[]) => { const c: any = stationChange({ CLEVER: hourly(mid) } as any, MORNING, 39, null)[1]; return changeMore(c, [], "2026-10-30").filter((l) => /last day|after that/.test(l)); };
+    expect(up(ramp(20, 100))).toEqual(["The water is still rising on the last day shown."]);
+    expect(up([...ramp(20, 100).slice(0, 12), 100, ...ramp(100, 20).slice(0, 11)])).toEqual([]);
   });
 });

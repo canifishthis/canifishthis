@@ -116,6 +116,8 @@ export interface BuildArgs {
   /** (T724) the Apple Team ID (`readIosTeamId`); null/absent → no apple-app-site-association is written (never a made-up one) */
   readonly iosTeamId?: string | null;
   readonly loader: ReturnType<typeof openRegsFixture>;
+  /** (T2126) a test's own aliases; absent: the release's */
+  readonly becomes?: (id: string) => Promise<string | null>;
   readonly config?: Config; readonly on: BuildDay;
   readonly slugMap?: SlugMap; readonly previous?: Snapshot | null;
   /** (T1837) moved-slugs.json; none = no moved addresses */
@@ -237,11 +239,12 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   // (T1425 pick B) the composer's shared-name lines, from the release's own search read and item_place points
   const sameNames = a.sameNames !== undefined ? a.sameNames : await sameNamesOf(makeReleaseSource(a.loader));
   const access = await a.loader.accessTags();
+  const ids = makeReleaseSource(a.loader);
   try {
     try {
       build = await buildSite({
         store, access, salmon: a.loader, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
-        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}), ...(a.listSplitAt ? { listSplitAt: a.listSplitAt } : {}),
+        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), becomes: a.becomes ?? ((id: string) => ids.currentItem!(id as ItemId)), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}), ...(a.listSplitAt ? { listSplitAt: a.listSplitAt } : {}),
         waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();

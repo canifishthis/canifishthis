@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pentadLabel, pentadOf } from "./runTiming";
+import { bcMidnight } from "./day";
 import { DAY_LABELS, FORECAST_WINDOW, regsDayLink } from "./dayLink";
 
 // Tue 10 Nov 2026
@@ -17,7 +18,8 @@ describe("T582: the regulations day against the Conditions window", () => {
     if (l.kind !== "inside") return;
     expect(l.name).toBe("Sat 14 Nov");
     expect(l.mark).toBe("Sat 14 Nov");
-    expect(new Date(l.at).getDate()).toBe(14);
+    // (T2126) noon in B.C., whatever the phone's zone (MUTATION: the phone's own noon -> red with TZ=America/Toronto)
+    expect(l.at).toBe(bcMidnight("2026-11-14") + 12 * 3_600_000);
   });
   it("the last forecast day is inside, the next is past, with the one line", () => {
     expect(regsDayLink(plus(FORECAST_WINDOW), NOW).kind).toBe("inside");

@@ -291,7 +291,7 @@ export interface StationFile {
   station: string;
   /** `dischargeAt` / `levelAt` (T1685): that quantity's own time, where it is older than `at` (`IndexFile`) */
   now: { discharge: number | null; level: number | null; at: string | null; dischargeAt?: string; levelAt?: string;
-         percentile: number | null; parameter?: Parameter };
+         percentile: number | null; parameter?: Parameter; ice?: boolean };
   /** `[timestamp, level, discharge]`, thinned to 30-minute steps by the publisher. */
   recent?: [string, number | null, number | null][];
   /** Every BC River Forecast Centre run for this station, keyed by model name. */
@@ -854,7 +854,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
           ...(row && same ? { ranks: ranksOf(row) } : {}),
-          ...(row?.ice ? { ice: true as const } : {}),
+          // (T2116) no index to ask: the file says it itself
+          ...((row ? row.ice : f.now.ice) ? { ice: true as const } : {}),
           ...(row?.tidal ? { tidal: true as const } : {}),
         },
       };
