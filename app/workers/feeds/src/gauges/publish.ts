@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
+import { dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -1454,6 +1454,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const onOldOf = (s: Starts | undefined) => oldFlowModels(s ?? { from: 0, flow: {} }, now, flowNow, sent, nowDay);
     const reuseF = !!(cprev && cprev.fsig === fsigOf(runs, now) && prevFile?.ok && prevFile.forecastsText !== undefined
       && cprev.flow === flowNow && !cprev.iced && String(cprev.old ?? "") === String(onOldOf(cprev.starts)) && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
+    const high = flowNow === null ? null : dayHigh(r.recent, now);   // (T2082) has today's forecast peak been?
     let changed: ReturnType<typeof stationChange>;
     if (reuseF) changed = [{}, null, null] as unknown as ReturnType<typeof stationChange>;
     else if (a.reuse && prevFile?.ok && prevFile.forecastsText !== undefined) {
@@ -1463,8 +1464,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const withSer: Runs = {};
       for (const [m, run] of Object.entries(runs || {})) withSer[m] = !run.series && fromFile[m]?.issuedAt === run.issuedAt && fromFile[m]?.series ? { ...run, series: fromFile[m]!.series } : run;
       forecast[st] = withSer;
-      changed = stationChange(withSer, now, flowNow, rankDay);
-    } else changed = stationChange(runs, now, flowNow, rankDay);
+      changed = stationChange(withSer, now, flowNow, rankDay, high);
+    } else changed = stationChange(runs, now, flowNow, rankDay, high);
     const runsNow = forecast[st];
     const per: Record<string, any> = {};
     for (const q of ["discharge", "level"]) {
