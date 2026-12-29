@@ -22,12 +22,12 @@ import { inPartVessels } from "./boats";
 import { mainRes, rowsAt, type HydRes } from "./card";
 import { closedGate, describe } from "./describe";
 import type { RegsInputs, RuleView } from "./inputs";
-import { text, type Line } from "./line";
-import type { CaveatItemVM, CaveatVM, Day } from "./model";
+import { plain, text, type Line } from "./line";
+import type { CaveatItemVM, CaveatVM, Day, Who } from "./model";
 import { cap, clean, gameFish, spName, type SpeciesBook } from "./names";
 import { makePlace } from "./place";
 import { settleAt, type Settled } from "./settle";
-import { daySegments, tapDay } from "./tap";
+import { AGE_DIM, daySegments, tapDay } from "./tap";
 import { BOOK_DAYS, dayPhrase } from "./strip";
 import { sideCreekLabel } from "./sideCreek";
 import { timeCond, winTxt } from "./time";
@@ -206,16 +206,32 @@ export const namesAnAge = (closedTo: unknown): boolean => !!(closedTo as { age?:
 
 /** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). (T1750) `hot`: one of
  *  them closes the water to an age, so the note is drawn as a red warning. */
-export function anglerOf(s: Settled): CaveatVM | null {
-  if (!s.anglerclosed.length) return null;
-  return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
-    items: s.anglerclosed.map((r) => item([text(sideCreekLabel(r) + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r)) };
-}
+export const anglerOf = (s: Settled): CaveatVM | null =>
+  anglerBlock(s.anglerclosed, (r) => item([text(sideCreekLabel(r) + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r));
+const anglerBlock = (rules: readonly RuleView[], line: (r: RuleView) => CaveatItemVM): CaveatVM | null => (rules.length
+  ? { kind: "angler", hot: rules.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null, items: rules.map(line) } : null);
 
 /** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its
  *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */
 const closedToVisitors = (r: RuleView): boolean =>
   !!(r.f.closed_to as { residency?: readonly string[] | null } | null | undefined)?.residency?.includes("non_resident_alien");
+
+/**
+ * (T2088) The same note with the settled day's closures to some anglers that close the water to `who` (null: none does), for a page with no
+ * day of its own and no rule to open (a saved spot): the rule's sentence without "(applies today)", its dates and weekdays in it. Read from
+ * the stored `closed_to`, on the axes the app asks (age, home). What it does not ask can still let the angler fish (a guide, a disabled
+ * resident, a companion), so it is "may not fish, as far as the app knows": never a reason to say "Closed".
+ */
+export const barredOf = (s: Settled, who: Who): CaveatVM | null => anglerBlock(s.anglerclosed.filter((r) => {
+  const to = r.f.closed_to as { age?: readonly string[] | null; residency?: readonly string[] | null } | null | undefined;
+  return !!to && (!to.age?.length || to.age.includes(AGE_DIM[who.age])) && (!to.residency?.length || to.residency.includes(who.residency));
+}), (r) => item([text(sideCreekLabel(r))], null, null));
+/** (T2088) Such notes of several days or parts as one: each sentence once. Null: there is none. */
+export function oneBarred(notes: readonly CaveatVM[]): CaveatVM | null {
+  if (!notes.length) return null;
+  const items = new Map(notes.flatMap((n) => n.items).map((x) => [plain(x.what), x]));
+  return { ...notes[0]!, hot: notes.some((n) => n.hot), items: [...items.values()] };
+}
 
 /**
  * (T1722) THE RULES OF AN AREA ANOTHER AUTHORITY RUNS where it allows fishing (a National Wildlife Area: from a boat with no

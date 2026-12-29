@@ -6,11 +6,16 @@
  * A spot keeps its water, not its part (AGENTS 5), so every part it can be on is asked (`partsBySpot`):
  *   "closed"  every one of them is closed that day: the day says so;
  *   "partly"  some are closed and some open: nobody can say which one the spot is on, so the day says nothing and is not marked best.
+ *             (T2088) So does every day after the book's last day (`regsLapsedOn`): the old book does not judge it;
+ *   a note    (T2088) no part is open to this angler, and one is closed to some anglers, them among these (`barredOf`): not marked best, and
+ *             the Rules page's own note of those closures stands over the days, never "Closed": a visitor with a guide, or an adult with a
+ *             child, may still fish. The day's value is that note.
  * A part closed all year is asked only when it is the nearest to the spot (`nearestPart`, an estimate) or no other part is there: a side
  * channel nobody may fish on any day would else take the mark from the whole river for good.
  * A part with no rules in the book (tidal, outside B.C.) is never known to be closed: near one, no other part's closure is said of the spot.
  */
-import { buildRegsPage, finfishOfSections, isEnvironment, likeDays, now as clockNow, nearestPart, partsBySpot, reportFailure, SPOT_REACH_KM, type Who } from "@app/core";
+import { barredOf, buildRegsPage, finfishOfSections, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart, oneBarred, partsBySpot, regsLapsedOn,
+         reportFailure, settle, SPOT_REACH_KM, type CaveatVM, type Who } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import { loadRegsInputs, type RegsStore } from "@app/data/regs";
 import type { Spot } from "@app/data/spots";
@@ -22,8 +27,8 @@ import { FINFISH_FEED_MS, idOf, loadRegsStore, onDevice, pageSalmon, regsDay, us
 import { partShape } from "./searchPart";
 import { useBcToday } from "./today";
 
-/** The days (YYYY-MM-DD) that are not open on every part the spot can be on. */
-export type ClosedDays = ReadonlyMap<string, "closed" | "partly">;
+/** The days (YYYY-MM-DD) that are not known to be open to this angler on every part the spot can be on. */
+export type ClosedDays = ReadonlyMap<string, "closed" | "partly" | CaveatVM>;
 /** `"none"`: there are no rules to ask (no water kept with the spot, or no release). `"unknown"`: not read yet, or the read failed. */
 export type SpotRules = ClosedDays | "none" | "unknown";
 
@@ -40,7 +45,8 @@ async function salmonOf(loader: SalmonLoader, store: RegsStore, page: Parameters
   return typeof got === "string" ? pageSalmon(onDevice(loader), store, page) : got;
 }
 
-export async function closedDaysAt(loader: SalmonLoader, store: RegsStore, spot: SpotPlace, dates: readonly string[], who: Who): Promise<SpotRules> {
+export async function closedDaysAt(loader: SalmonLoader, store: RegsStore, spot: SpotPlace, dates: readonly string[], who: Who,
+                                   /** the book's last day (`regulations.valid_until`); null: the release states none */ validUntil: string | null): Promise<SpotRules> {
   const ord = await store.itemOrd(spot.item);
   if (ord === null) return "none";
   const parts = await store.parts(ord);
@@ -50,18 +56,22 @@ export async function closedDaysAt(loader: SalmonLoader, store: RegsStore, spot:
   const fished = reach.filter((i) => i === nearest || !parts[i]!.facts?.closed_all_year);
   const near = (fished.length ? fished : reach).map((i) => parts[i]!);
   const shut = await Promise.all(near.map(async (p) => {
-    if (p.akey === null) return dates.map(() => false);
+    if (p.akey === null) return dates.map(() => "open" as const);
     const target = { kind: "part", item: spot.item, partIx: p.partIx } as const;
     const dfo = await salmonOf(loader, store, { subject: { kind: "part", item: spot.item, ord, partIx: p.partIx, parts: parts.length }, akey: p.akey });
     return Promise.all(dates.map(async (date) => {
+      if (regsLapsedOn(validUntil, date)) return "partly";
       const on = new Date(`${date}T12:00:00`), { day, weekday, calendarYear } = regsDay(on);
       const inputs = await loadRegsInputs(store, target, day, weekday, calendarYear);
-      return buildRegsPage(inputs, { today: day, who }).status === "closed" || (!!dfo && finfishOfSections(dfo.f, dfo.sids, on).finfish.length > 0);
+      if (buildRegsPage(inputs, { today: day, who }).status === "closed" || (!!dfo && finfishOfSections(dfo.f, dfo.sids, on).finfish.length > 0)) return "closed";
+      return barredOf(settle(inputs, makePlace(inputs)), who) ?? "open";
     }));
   }));
   return new Map(dates.flatMap((date, i) => {
-    const n = shut.filter((s) => s[i]).length;
-    return n === 0 ? [] : [[date, n === shut.length ? "closed" : "partly"] as const];
+    const said = shut.map((s) => s[i]);
+    if (said.every((x) => x === "open")) return [];
+    const notes = said.flatMap((x) => (typeof x === "object" ? [x] : []));
+    return [[date, said.some((x) => x === "open" || x === "partly") ? "partly" : oneBarred(notes) ?? "closed"] as const];
   }));
 }
 
@@ -72,7 +82,8 @@ export function useSpotRules(loader: ReleaseLoader | null, spot: Spot | null): S
   const asks = !!loader && !!spot?.item && spot.visits.length > 0;
   const key = `spotRules:${loader ? idOf(loader) : ""}:${spot?.id ?? ""}:${spot?.item ?? ""}:${spot?.lat},${spot?.lon}:${who.age}:${who.residency}:${today.toDateString()}`;
   const read = answerFor(useAsync(askedFor(key, async () =>
-    closedDaysAt(loader!, await loadRegsStore(loader!), { item: spot!.item!, lat: spot!.lat, lon: spot!.lon }, likeDays(clockNow()), who)),
+    closedDaysAt(loader!, await loadRegsStore(loader!), { item: spot!.item!, lat: spot!.lat, lon: spot!.lon }, likeDays(clockNow()), who,
+      loader!.manifest?.regulations?.valid_until ?? null)),
     `${key}#${dfo}:${ask.n}`, asks, key), key);
   useRetried(ask, read.state, key);
   return useMemo(() => (!asks ? "none" : read.state === "ready" ? read.value : "unknown"), [asks, read]);
