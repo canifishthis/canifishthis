@@ -1,0 +1,38 @@
+# T2107 — Small map and phone fixes: back swipe, start place, mobile data, Runs map
+
+Status: IN PROGRESS, in its pull request.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T2107 | Small map and phone fixes: back swipe, start place, mobile data, Runs map | IN PROGRESS, in its pull request | — | the merge; the iPhone back swipe on a real iPhone before it (cloud-mac-checks) |
+
+Release: this release
+Affects: mobile app
+
+Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the All findings page.
+
+## Owner
+- [x] 2026-12-28 — ui-ios-swipe: Should we fix this? → "Yes, fix it" (2026-12-28)
+- [x] 2026-12-28 — ui-find-10: Should we fix this? → "Yes, fix it" (2026-12-28)
+- [x] 2026-12-28 — ui-read-18: Should we fix this? → "Yes, fix it" (2026-12-28)
+- [x] 2026-12-28 — ui-water-4: Should we fix this? → "Yes, fix it" (2026-12-28)
+- [x] 2026-12-28 — ui-g-map: Do all of these (7 small repairs)? → "Yes, all" (2026-12-28)
+
+## What was wrong
+- **On a river's Map tab, the back swipe only moves the map** (iPhone). From Rules the same swipe goes back.
+- **Each new start goes back to Chilliwack.** You look at Merritt, close the app and open it again.
+- **Offline maps can change your choice "Ask" for mobile data.** It shows "Wi-Fi only", and a tap there loses your choice.
+- **A tap on Coho also leaves Steelhead on** on the Runs map, in the same colour and out of sight.
+- **Seven small repairs**: the Key moves when a colour is tapped; "Done" on the first notice; the location question over the
+  first tour card; the list of parts does not follow the steps; Back from a page inside About; "Trout and char" over its
+  limit at 320 px; the Layers button over a place name.
+
+## Work
+- ui-ios-swipe: a strip as wide as the map's margin (16 px) keeps the map's own drag off the left edge, on iPhone only. A tap
+  on that strip picks no water; the rest of the map does as before.
+
+## Acceptance
+- A test per item that fails on the old code. Pictures of each changed screen at 390 and 320 wide.
+- On a real iPhone, a swipe from the very edge of a water's Map tab goes back, and the map can still be moved.
+
+Size: S.
