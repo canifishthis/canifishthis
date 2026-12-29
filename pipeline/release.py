@@ -153,7 +153,8 @@ WHERE THINGS MOVE BEFORE THE CHECKS: the build writes the live working outputs (
 run-timing feed) as `pipeline build` always has — the review app reads them — and only the release POINTER waits. A
 release whose checks failed is on disk under data/release/<r-id>/ and named by CANDIDATE; nothing ships it.
 
-PROD (`--prod <r-id>`) builds nothing and checks nothing new but one thing (T537): staging must still serve that
+PROD (`--prod <r-id>`) builds nothing and checks nothing new but two things: (T2093) the release's rule book has
+started (`deliver.release.book_gate`: the first day on its cover, against today in B.C.), and (T537) staging must still serve that
 release (its live `release/manifest.json`, read first, also in the dry run — `deploy/prod/upload.sh` promotes what
 staging serves); otherwise: it re-uploads the SAME release folder that passed this
 command's checks and reached staging (the ledger says so, and its content fingerprint must be unchanged), through
@@ -1207,6 +1208,12 @@ def classified_problems(rid: str) -> str:
 def app_gate_problems(rid: str, min_app: str | None) -> list[str]:
     from pipeline.deliver.release.app_gate import problems
     return problems(manifest_of(rid), min_app)
+
+
+def book_problems(rid: str) -> list[str]:
+    """(T2093) Why the release's rule book may not reach the public today: it has not started (`deliver.release.book_gate`)."""
+    from pipeline.deliver.release.book_gate import problems
+    return problems(release_root() / rid / "manifest.json")
 
 
 def site_problems(min_app: str | None, manifest: dict | None = None) -> tuple[list[str], str]:
@@ -3726,6 +3733,10 @@ def prod(rid: str, ask=input, on_battery: str | None = None) -> int:
         print(f"release --prod: {rid}'s release tags are not right (T995) — refused:\n" + "\n".join(f"  - {x}" for x in bad),
               file=sys.stderr)
         return 1
+    book = book_problems(rid)
+    if book:
+        print("release --prod: refused — " + "; ".join(book), file=sys.stderr)
+        return 1
     agent = agent_env()
     why = ([f"an agent environment ({agent})"] if agent else []) \
         + ([f"CONFIRM_PROD is not {rid}"] if os.environ.get("CONFIRM_PROD") != rid else []) \
@@ -3844,7 +3855,9 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError) as e:
                 said = f"WOULD STOP: cannot read {STAGING_MANIFEST_URL} ({e})"
             tags = tag_problems(a.prod, r) if r else ["no ledger record"]
+            book = book_problems(a.prod)
             print(f"staging serves: {said}\ntags (T995): " + ("ok" if not tags else "WOULD STOP: " + "; ".join(tags))
+                  + "\nbook (T2093): " + ("ok" if not book else "WOULD STOP: " + "; ".join(book))
                   + f"\n{prod_instructions(a.prod, r)}")
             return 0
         return prod(a.prod, on_battery=a.on_battery)
