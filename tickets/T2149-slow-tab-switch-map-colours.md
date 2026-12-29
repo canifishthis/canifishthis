@@ -25,6 +25,10 @@ Source: owner 2026-12-29, on 1.1.0 rc.3 (Android, Play internal): "One issue ove
 - On an iPhone the binding keeps a copy of each label layer and writes all of it back when any property is handed. The Mac saw it on b134f19db: the
   flow arrows stood in the Rules colours on Conditions. The binding patch now reads the layer again before both of its writes.
 - A new salmon, gear or closure file still loads the style whole: its values must never be drawn over the labels of the last file.
+- River lines could keep the last tab's colour until the map was moved: seen by the Mac on the build joined with T2151, on Android and iPhone (Level to
+  Temp 3 of 3, Flow to Temp 0 of 3). What fits: only the first kind sends labels right after the layers are written. So the labels now wait until the map has drawn
+  the new look, at most a second (`native/mapbox/lookWait.ts`). The cause inside Mapbox is a guess until the Mac has tried it: the Developer card's
+  "River labels wait for a new look" turns the wait off, and "Colours fade in" turns Mapbox's 0.3 s fade off, the second suspect.
 
 Label calls per switch, counted with the real colouring code on staging's tiles (2026-12-29; no phone):
 
@@ -49,4 +53,5 @@ The Mac's speed test of rc.3: a map tap to Conditions on Norrish Creek took 837 
   one frame 0.1 to 0.2 s after the tap. Left as it is: a dash changes at once and a colour fades, and rc.3 has a pale moment there.
 
 ## Not verified
+- The wait for the new look on any phone. It can show a first visit's colours, and those at the start of the app, up to a second later than without it.
 - No time on a phone yet, before or after. On an iPhone each zoom reads the label layers twice more: whether a real iPhone shows it is not known.

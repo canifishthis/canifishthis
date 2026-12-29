@@ -87,4 +87,11 @@ describe("the map lab", () => {
     const s = today(), off = { ...LAB_DEFAULT, hideInvisible: false };
     expect(labStyle(s, { ...off, holdLabels: false })).toBe(s);
   });
+
+  it("(T2149) the look wait never touches the style; the fade off is one word at its root", () => {
+    const s = today(), off = { ...LAB_DEFAULT, hideInvisible: false };
+    expect(labStyle(s, { ...off, lookWait: false })).toBe(s);
+    const t = lab({}), u = lab({ paintFade: false });
+    expect(u).toEqual({ ...t, transition: { duration: 0, delay: 0 } });
+  });
 });
