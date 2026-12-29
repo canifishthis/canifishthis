@@ -16,7 +16,7 @@
  * for them again (`leadUpPendingDays`); a day the feed had been published past and holds nothing for is `none: true`,
  * and is never asked for again. A weather day with no value at all is one the service did not send: asked again too.
  */
-import { calendarDayOfYear, localDate, placeInBand, reported, reportFailure, type Band } from "@app/core";
+import { calendarDayOfYear, localDate, now as clockNow, placeInBand, reported, reportFailure, type Band } from "@app/core";
 import type { Aged, Parameter, WaterSource, Series, StationId } from "../index";
 import type { WeatherSource } from "./capture";
 import type { DailyGauge, DailyWeather, LeadUp } from "./model";
@@ -95,21 +95,15 @@ export function dayIn(s: Series | null, date: string): { v: number | null; band:
   return { v: v !== null && Number.isFinite(v) ? v : null, band: band ?? null };
 }
 
-/** How many years before the feed's own a day can still be waiting for the archive. */
-const ARCHIVE_LATE_YEARS = 2;
-
-/**
- * (T2116) Has the archive still to publish this day? A day of a year between the last one the series holds and the feed's own, or past the last
- * day held of that last year (HYDAT publishes a year in parts). An older day without a value has none.
- */
-function notPublishedYet(s: Series | null | undefined, date: string): boolean {
-  if (!s) return false;
-  const year = Number(date.slice(0, 4)), own = Number(s.from.slice(0, 4));
-  if (year >= own || year < own - ARCHIVE_LATE_YEARS) return false;
-  const has = (v: number | null | undefined) => typeof v === "number" && Number.isFinite(v);
-  const last = Math.max(...s.priorYears.filter((p) => p.values.some(has)).map((p) => p.year));   // none: -Infinity, so any day is waited for
-  return year > last || (year === last && !s.priorYears.find((p) => p.year === year)!.values.slice(calendarDayOfYear(date) - 1).some(has));
+/** How many years back a day can still be waiting for the archive (HYDAT publishes a year late, and in parts), and how often it is asked. */
+const ARCHIVE_LATE_YEARS = 2, ARCHIVE_ASK_MS = 14 * 86_400_000;
+/** (T2116) Can the archive still publish this day? A day of the last two years; one of this year is the feed's, an older one has none. */
+export function archiveMayCome(date: string, now: number): boolean {
+  const ago = Number(localDate(now).slice(0, 4)) - Number(date.slice(0, 4));
+  return ago >= 1 && ago <= ARCHIVE_LATE_YEARS;
 }
+/** (T2116) Is it time to ask the archive for it again? Nothing waits on the page for it, and no button offers it. */
+export const archiveDue = (askedAt: number | undefined, now: number): boolean => askedAt !== undefined && now - askedAt >= ARCHIVE_ASK_MS;
 
 /**
  * The station's daily means for these days, each placed in its envelope.
@@ -123,7 +117,7 @@ function notPublishedYet(s: Series | null | undefined, date: string): boolean {
  * for it: that mean is of a day not yet over, and freezing it would keep a morning as the day.
  */
 export async function weekGauge(source: WaterSource, station: string, days: readonly string[],
-                                feed?: FeedIndex): Promise<DailyGauge[] | null> {
+                                feed?: FeedIndex, now: number = clockNow()): Promise<DailyGauge[] | null> {
   const id = station as StationId;
   let params: readonly Parameter[];
   try { params = await source.gaugeParameters(id); } catch (e) { reportFailure(e); return null; }   // (T368 Q7)
@@ -144,7 +138,7 @@ export async function weekGauge(source: WaterSource, station: string, days: read
   return days.map((date) => {
     if (date >= written) return emptyDay(date, false);
     const a = dayIn(q?.value ?? null, date), b = dayIn(lv?.value ?? null, date);
-    if (a.v === null && b.v === null) return emptyDay(date, !notPublishedYet(q?.value, date) && !notPublishedYet(lv?.value, date));
+    if (a.v === null && b.v === null) return { ...emptyDay(date, true), ...(archiveMayCome(date, now) ? { unpublished: now } : {}) };
     return { date, discharge: a.v, level: b.v,
              dischargePlace: placeInBand(a.v, a.band), levelPlace: placeInBand(b.v, b.band) };
   });

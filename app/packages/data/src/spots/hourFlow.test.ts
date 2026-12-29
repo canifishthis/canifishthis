@@ -20,12 +20,12 @@ const PANEL = { areaKm2: 900, members: [LEAD, OTHER].map((station) => (
 /** each gauge every 30 minutes for the last 72 hours: a flat 39.3 (or 10) until noon of the visit's day, then the storm */
 const flowAt = (st: string, t: number) => (st === LEAD ? 1 : 0.25) * (t < Date.parse("2026-12-23T12:00:00-08:00") ? 39.3 : 127);
 const BAND = [10, 20, 39.3, 80, 120];
-let ice = false, last = 0;
+let ice = false, last = 0, silent = false;
 let year: "read" | "down" | "none" = "read", hours = true, slow: string[] = [];
 const source = (): WaterSource => ({
   panelsFor: async () => new Map([[1 as SectionId, PANEL]]), lakeStationsFor: async () => new Map(), gaugeForSection: async () => null,
   traceToGauge: async () => [], gaugeParameters: async () => ["discharge", "level"],
-  gaugeNow: async () => ({ fetchedAt: Date.now(), value: { discharge: 127, level: 4, parameter: "discharge", percentile: ice ? null : 0.9, ...(ice ? { ice: true } : {}),
+  gaugeNow: async () => silent ? null : ({ fetchedAt: Date.now(), value: { discharge: 127, level: 4, parameter: "discharge", percentile: ice ? null : 0.9, ...(ice ? { ice: true } : {}),
                                                            at: new Date(last || Date.now() - 600_000).toISOString() } }),
   gaugeSeries: async (st: string, span: string) => {
     if (span === "year" && year === "down") throw new TypeError("Network request failed");
@@ -46,7 +46,7 @@ const capture = (visitedAt: number) => captureSpot({ source: source(), weather, 
 const water = (s: Pick<VisitSpot, "reading" | "panel">) =>
   [s.reading?.discharge, s.reading?.percentile, s.reading?.at, s.panel?.rows.map((r) => r.percentile)];
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(SAVED); year = "read"; hours = true; slow = []; ice = false; last = 0; });
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(SAVED); year = "read"; hours = true; slow = []; ice = false; last = 0; silent = false; });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("(T1927) the water at the visit's hour", () => {
@@ -66,6 +66,16 @@ describe("(T1927) the water at the visit's hour", () => {
       .toEqual([39.3, null, expect.objectContaining({ ok: false, why: "ice" }), [true, true]]);
     const r = await refreshSpot(before, weather, source(), feed);
     expect([r.reading?.discharge, r.reading?.percentile, r.panel?.answer.ok, spotWantsRefresh(r)]).toEqual([39.3, null, false, false]);
+  });
+
+  it("(T2116) whether the gauge is in ice could not be read: no hour is ranked yet, and it is asked again", async () => {
+    silent = true;
+    const s = await capture(VISIT);
+    expect([s.reading?.percentile ?? null, s.panelDay?.state, spotWantsRefresh(s)]).toEqual([null, "pending", true]);
+    silent = false;
+    ice = true;
+    const r = await refreshSpot(s, weather, source(), feed);
+    expect([r.reading?.discharge, r.reading?.percentile, r.panel?.answer.ok]).toEqual([39.3, null, false]);
   });
 
   it("(T2116) a refresh takes no reading of a gauge that has been silent for hours, as the save took none", async () => {

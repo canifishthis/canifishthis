@@ -52,9 +52,13 @@ async function rankOn(source: WaterSource, station: string, q: Parameter, day: s
   return year ? percentileInBand(value, dayIn(year.value, day).band) : null;
 }
 
-/** (T2116) Does the feed mark the gauge with ice, on the visit's own day? Then no hour of that day is ranked, as today's reading is not (T1845). */
-const icy = async (source: WaterSource, station: string, visitedAt: number): Promise<boolean> =>
-  localDate(visitedAt) === localDate(clockNow()) && (await source.gaugeNow(station as StationId))?.value.ice === true;
+/** (T2116) Does the feed mark the gauge with ice, on the visit's own day? Then no hour of that day is ranked, as today's reading is not (T1845).
+ *  "unread": it could not be asked, so nothing is ranked yet and it is asked again. */
+async function icy(source: WaterSource, station: string, visitedAt: number): Promise<boolean | "unread"> {
+  if (localDate(visitedAt) !== localDate(clockNow())) return false;
+  const got = await source.gaugeNow(station as StationId);
+  return got ? got.value.ice === true : "unread";
+}
 
 /** One gauge at the visit's hour, in one quantity. */
 function gaugeAt(source: WaterSource, station: string, q: Parameter, visitedAt: number): Promise<HourRead> {
@@ -63,7 +67,9 @@ function gaugeAt(source: WaterSource, station: string, q: Parameter, visitedAt: 
     const got = await source.gaugeSeries(station as StationId, "72h", q);
     if (!got || got.fetchedAt === null) return "unread";          // no answer in time, or the feed not reached
     const near = got.value.parameter === q ? nearestTo(got.value, visitedAt) : null;
-    if (near && await icy(source, station, visitedAt)) return { ...near, rank: null, ice: true };
+    const ice = near ? await icy(source, station, visitedAt) : false;
+    if (ice === "unread") return ice;
+    if (near && ice) return { ...near, rank: null, ice: true };
     return near ? { ...near, rank: await rankOn(source, station, q, localDate(visitedAt), near.value) } : "none";
   };
   return read().catch(reported("unread" as const));
@@ -127,7 +133,7 @@ export async function settleHour(v: VisitSpot, source: WaterSource, now: number 
   const h = hourHeld(v);
   if (!h) return v;
   const station = v.reading!.station!;
-  const rank = await icy(source, station, v.visitedAt).then((ice) => (ice ? null : rankOn(source, station, "discharge", visitDay(v), h.discharge))).catch(reported(undefined));
+  const rank = await icy(source, station, v.visitedAt).then((ice) => (ice === "unread" ? undefined : ice ? null : rankOn(source, station, "discharge", visitDay(v), h.discharge))).catch(reported(undefined));
   if (rank === undefined) return v;
   const next = withHour(v, h, rank);
   if (!v.panel) return next;
