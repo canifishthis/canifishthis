@@ -5,7 +5,8 @@
  * on the map enters at step 2 with the pin set; "Add a visit" on a spot's page, and "+ Visit" on step 1, at step 3.
  * It replaces SpotCapture's steps and the Spots list's unfolding Add rows.
  */
-import { View, KeyboardAvoidingView, Platform } from "react-native";
+import { useEffect, useRef } from "react";
+import { AppState, View, KeyboardAvoidingView, Platform } from "react-native";
 import { PageScroll } from "../PageScroll";
 import { ADD_SPOT_WORDS as W, addBackIsCancel, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
@@ -80,6 +81,13 @@ export function AddSpot(props: AddSpotProps) {
     resume: props.resume ?? null, draftStore: props.draftStore ?? null,
     ...(props.leaveGate ? { leaveGate: props.leaveGate } : {}),
   });
+  // (T2087) another app comes in front (the phone's Settings, a call): Android may take this page away, or end the app
+  const away = useRef(add.away);
+  away.current = add.away;
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => { if (st === "background" || st === "active") away.current(st === "background"); });
+    return () => sub.remove();
+  }, []);
   const { nav, view } = add;
 
   // the maps the page shows over its steps (each hands back to the steps)

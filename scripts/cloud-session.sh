@@ -25,7 +25,8 @@ if [ ! -d app/node_modules ]; then
   { corepack enable && corepack prepare pnpm@9.12.0 --activate && (cd app && pnpm install --frozen-lockfile); } \
     || say "pnpm install failed: the app checks cannot run"
 fi
-if [ ! -x .venv/bin/python ]; then
+# (or a cached .venv from before a package was added: `deflate` is the newest one, release/gz.py)
+if [ ! -x .venv/bin/python ] || ! .venv/bin/python -c "import deflate" 2>/dev/null; then
   { python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt -c constraints.txt; } \
     || say "the .venv install failed: the pipeline checks cannot run"
 fi
