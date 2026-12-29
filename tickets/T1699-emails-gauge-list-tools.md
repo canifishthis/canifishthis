@@ -1,12 +1,12 @@
 # T1699 — Owner emails, the gauge list and the owner's tools say what really happened
 
-Status: IN PROGRESS — the pull request below
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1699 | Owner emails, the gauge list and the owner's tools say what really happened | IN PROGRESS | — | the pull request |
+| T1699 | Owner emails, the gauge list and the owner's tools say what really happened | IN PROGRESS — merged, in v1.1.0-rc.2 | c14577d40 | 1.1.0 in production, with its feeds worker |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to each on the All findings page, 2026-12-22, with no note.

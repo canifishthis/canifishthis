@@ -1,12 +1,12 @@
 # T1712 — The review tool never loses, misplaces or misreports a save
 
-Status: OPEN — merged (#1195), checked on the Mac; the fix of two of its tests waits to merge.
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1712 | The review tool never loses, misplaces or misreports a save | OPEN | — | the pull request that fixes two tests |
+| T1712 | The review tool never loses, misplaces or misreports a save | IN PROGRESS — merged, in v1.1.0-rc.2 | 3d70e2308 | nothing to build; closes with 1.1.0 |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Seventeen bugs the bug hunt found and the owner answered "Yes, a bug" to on the All findings page (2026-12-22). Proofs:
