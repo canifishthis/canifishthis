@@ -136,7 +136,7 @@ describe("the add flow's words, pinned whole (AGENTS 33)", () => {
   it("says these, in the picture's words", () => {
     const { stepLabel, visitLabel, spotLine, away, coordsFound, arrived, rateLabel, rateClear, clarityLabel, ...table } = ADD_SPOT_WORDS;
     expect(table).toEqual({
-      visitTitle: "Add a visit",
+      visitTitle: "Add a visit", here: "Save a spot here",
       visitAsk: { title: "Discard this visit?", detail: "The day, stars, notes and photos you added will be deleted. The spot stays." },
       title: "Add", steps: ["1 Where", "2 The spot", "3 This visit"],
       cancel: "Cancel", back: "Back", next: "Next",

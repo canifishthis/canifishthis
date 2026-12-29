@@ -52,6 +52,7 @@
 import { useReducer } from "react";
 import { WATER_VIEWS, type WaterView } from "@app/core";
 import type { ItemId, SectionId, StationId } from "@app/data";
+import type { StartWater } from "./startWater";
 
 export type BrowseTab = "map" | "conditions" | "runs" | "spots" | "more";
 /** The tabs search opens over (T48): the maps — (T261) the Runs map too, so its top bar (search, sync, the bell) is
@@ -100,6 +101,8 @@ export interface AddingSpot {
    * spot's own page (`spot` is that spot) the route keeps it under the page, so back is that page again; from the list, the list.
    */
   visitOf: SpotId | null;
+  /** (T2099) from a water's own page: that water, picked */
+  water?: StartWater;
 }
 export interface BrowseRoute {
   mode: "browse"; tab: BrowseTab;
@@ -130,6 +133,8 @@ export interface WaterRoute {
    * it was). While it is open nothing of the water moves; its tab bar leaves the water for that tab. Absent: none.
    */
   spot?: SpotId;
+  /** (T2099) A spot being added OVER the water, from its page's pin: one back layer too. */
+  adding?: AddingSpot;
 }
 /** (T1194) One gauge's page: the station, over the browse state it was opened from. */
 export interface GaugeRoute { mode: "gauge"; station: StationId; from: BrowseRoute }
@@ -206,6 +211,8 @@ export type RouteAction =
   | { type: "savedSpot"; id: SpotId }
   /** Start adding a spot, at a point when one was given (a long press, a tap in pick mode, the reader's location). */
   | { type: "addSpot"; at?: (LatLon & { accuracy?: number }) | null;
+      /** (T2099) the pin on a water's page: over that water, which back returns to */
+      water?: StartWater;
       /** (T1315) "Add a visit" on a spot's page: the add page at its step 3 for that spot; back returns to the spot */
       visitOf?: SpotId | null };
 
@@ -315,6 +322,17 @@ export function reduce(r: Route, a: RouteAction): Route {
       default: return r;
     }
   }
+  if (r.adding !== undefined) {     // (T2099) a spot being added over the water: back is the water as it was
+    const { adding, ...water } = r;
+    switch (a.type) {
+      case "back": return water;
+      case "tab": case "savedSpot": return reduce(r.from, a);
+      case "carry": return a.stack.length ? { ...r, stack: a.stack.slice(-STACK_CAP) } : { ...r.from, spot: null, search: false, adding };
+      // an alert or a link tapped, once the page let it go
+      case "openWater": case "openGauge": case "openSpot": case "close": { const next = reduce(water, a); return next === water ? r : next; }
+      default: return r;
+    }
+  }
   if (r.spot !== undefined) {       // (T131) a spot over the water: back drops it; × and a tab leave the water too
     switch (a.type) {
       case "openSpot": return { ...r, spot: a.id };
@@ -337,6 +355,7 @@ export function reduce(r: Route, a: RouteAction): Route {
   }
   switch (a.type) {
     case "openSpot": return { ...r, spot: a.id };
+    case "addSpot": return a.water ? { ...r, adding: { at: null, visitOf: null, water: a.water } } : r;
     // (T1683) a link to a gauge no card lists, with a water open: its page, over the browse state (as from the map)
     case "openGauge": return { mode: "gauge", station: a.station, from: r.from };
     case "view": return frameViews(top(r)).includes(a.view)
@@ -405,5 +424,5 @@ export function placeKey(r: Route): string {
   if (r.mode === "gauge") return `gauge:${r.station}`;
   if (r.mode === "browse") return `browse:${r.tab}:${r.spot ?? ""}:${r.adding ? "add" : ""}`;
   const f = r.stack[r.stack.length - 1]!;
-  return `water:${f.item ?? ""}:${f.view}:${r.spot ?? ""}`;
+  return `water:${f.item ?? ""}:${f.view}:${r.spot ?? ""}${r.adding ? ":add" : ""}`;
 }

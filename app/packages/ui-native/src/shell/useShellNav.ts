@@ -3,16 +3,17 @@
  * navigation, read once here and handed down (T62 3.4).
  */
 import type { MutableRefObject } from "react";
-import { GAUGE_PAGE_WORDS, PLACE_MISSED_WORDS, waterExit } from "@app/core";
+import { GAUGE_PAGE_WORDS, PLACE_MISSED_WORDS, reported, waterExit } from "@app/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, startWaterOf, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseRoute, type BrowseTab, type Opening, type Route, type WaterAsk } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { landWater, placePartOf, placeReads } from "@app/ui/place";
 import { searchPartOf } from "@app/ui/searchPart";
+import { SPOTS_HERE } from "../spotParts";
 import { TABS, type TabKey } from "../TabBar";
 import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
@@ -44,7 +45,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const afterClose = useCallback((f: () => void) => { if (held.current) held.current.push(f); else f(); }, []);
   const go = useCallback((a: Parameters<typeof rawGo>[0]) => {
     const r = routeSeen.current;
-    const leaves = r.mode === "water" && (a.type === "close" || (a.type === "back" && r.stack.length <= 1));
+    const leaves = r.mode === "water" && !r.adding && (a.type === "close" || (a.type === "back" && r.stack.length <= 1));
     if (held.current) { if (a.type !== "close" && a.type !== "back") held.current.push(() => rawGo(a)); return; }
     const fire = () => { const after = held.current ?? []; held.current = null; rawGo(a); after.forEach((f) => f()); };
     if (leaves && leaveGate?.current?.(fire)) { held.current = []; return; }
@@ -61,7 +62,8 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   // (T737, 2026-11-15) no longer the P11 placeholder read (`useRegulationKeys`): it opened the region file of EVERY part
   // of the open water one after another (a Fraser part in Region 2: regs-3, then regs-5, then regs-7a, ~1 MB in series
   // beside the page). The page opens its own part's file; the others come ahead behind the reader (Shell: `want`).
-  const adding = route.mode === "browse" ? route.adding : null;
+  // (T2099) or over a water, from its page's pin
+  const adding = route.mode === "browse" ? route.adding : route.mode === "water" ? route.adding ?? null : null;
   // a spot open over the browse map, or (T131) over a water, its pin tapped on the water's map
   const openSpot = route.mode === "browse" ? route.spot : route.mode === "water" ? route.spot ?? null : null;
   const toTab = (k: BrowseTab) => go({ type: "tab", tab: k });
@@ -174,6 +176,13 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const exit = route.mode === "water"
     ? waterExit(route.stack.length, route.via ? GAUGE_PAGE_WORDS.backName : under(route.from),
                 route.via ? false : route.from.search) : null;   // (T1194) opened off a gauge page: ‹ and × go back to it
+  /** (T2099) the pin on a water's page. A release that cannot be read is reported, and the reader taps the water on the map */
+  const saveSpot = useCallback(() => {
+    const r = routeNow.current, f = waterFrame(r);
+    if (!f || !loader) return;
+    void loadRegsStore(loader).then((store) => startWaterOf(store, source, f)).catch(reported({ water: null, box: null, at: f.at, near: [] }))
+      .then((water) => { if (routeNow.current === r) go({ type: "addSpot", water }); });
+  }, [loader, source, go]);
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null
     ? { views: frameViews(frame), on: frame.view, onView: (v) => go({ type: "view", view: v }),
         // (T2101, ui-find-12) one tap leaves the water, the list of parts open or not; the phone's own back closes the list first. Anything
@@ -182,6 +191,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
         backLabel: exit.back,
         // (owner 2026-10-22 late) the one-tap way out of every water, back to the tab the first was opened from
         close: () => go({ type: "close" }), closeLabel: exit.close,
+        ...(SPOTS_HERE && loader ? { saveSpot } : {}),
         swipe: viewSwipe, bodySwipe: frame.view === "map" ? null : viewSwipe,
         // (T1140) the heads' "Other parts have different rules": onto the Map, its list of parts open
         // (a named water's only: an unnamed reach has no Map)

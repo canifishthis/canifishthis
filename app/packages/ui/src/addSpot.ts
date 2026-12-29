@@ -38,6 +38,7 @@ import { refusedLine, type Fix } from "./myLocation";
 import type { Locate, LocatePermission } from "./mapRail";
 import { parkingHere } from "./parkingHere";
 import { spotSaveFailed } from "./spots";
+import { nearPart, type StartWater } from "./startWater";
 import type { SectionId } from "@app/data";
 
 /** What the page is showing over its steps: the coordinates, the map to pick on, or the parking's map. */
@@ -50,6 +51,8 @@ export type AddView =
 
 export interface AddSpotOptions extends CaptureOptions {
   at: (LatLon & { accuracy?: number }) | null;
+  /** (T2099) From a water's own page: that water picked, the map open on it. */
+  startWater?: StartWater | null;
   visitOf: string | null;
   spots: readonly Spot[];
   locate: Locate | null;
@@ -179,11 +182,12 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   });
   const [nav, setNav] = useState<AddNav>(() => (r ? { step: r.step, visitOf: r.visitOf, picked: r.picked } : addStart({ visitOf: o.visitOf })));
   // a point given at the start (a long press) opens the map on it, to pick the water near it
-  const [view, showView] = useState<AddView>(() => ((r ? r.visitOf === null && r.point !== null && r.water === null : o.at !== null && o.visitOf === null) ? { kind: "pick", only: "water" }
+  const page = r ? null : o.startWater ?? null;
+  const [view, showView] = useState<AddView>(() => (page ? { kind: "pick", only: "both" } : (r ? r.visitOf === null && r.point !== null && r.water === null : o.at !== null && o.visitOf === null) ? { kind: "pick", only: "water" }
     : r && r.step === 1 && r.coords !== "" ? { kind: "coords" } : { kind: "steps" }));
   const [point, setPoint] = useState<LatLon | null>(r ? r.point : o.at ? { lat: o.at.lat, lon: o.at.lon } : null);
   const [fix, setFix] = useState<Fix | null>(r ? null : o.at);
-  const [water, setWater] = useState<PickedWater | null>(r?.water ?? null);
+  const [water, setWater] = useState<PickedWater | null>(r?.water ?? page?.water ?? null);
   const [permission, setPermission] = useState<LocatePermission | null>(null);
   const [here, setHere] = useState<Fix | null>(null);
   const [mineError, setMineError] = useState<string | null>(null);
@@ -212,11 +216,15 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
                         | { kind: "parking"; parking: LatLon | null } | null>(view.kind === "pick" ? { kind: "pick", point, water, fix } : null);
   /** the latest tap on a water: only its answer is taken */
   const waterTap = useRef(0);
+  /** (T2099) the map a water's page opened: Cancel there is that page again */
+  const first = useRef(page !== null);
   const setView = (v: AddView) => {
+    first.current = false;
     before.current = v.kind === "pick" ? { kind: "pick", point, water, fix } : v.kind === "parking" ? { kind: "parking", parking } : null;
     showView(v);
   };
   const cancelPick = () => {
+    if (first.current) { cancel(); return; }
     const was = before.current;
     waterTap.current++;                       // a water still being read was the cancelled map's
     setPickError(null);
@@ -472,7 +480,12 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       catch (e) { reportFailure(e); if (waterTap.current === tap) setPickError(W.pickFailed); }
     },
     pickError,
-    pickPoint: (p) => { setPoint(p); setFix(null); },
+    pickPoint: (p) => {
+      // (T2099) beside the page's river, on no line: the readings are the nearest part's. A tap on a line says its own (`pickWater`)
+      const now = page && water && water.item === page.water?.item ? nearPart(page.near, p) : null;
+      if (now !== null && now !== nearPart(page!.near, point)) setWater({ ...water!, section: page!.near[now]!.sid });
+      setPoint(p); setFix(null);
+    },
     pickDone: () => { if (point && water) { setView({ kind: "steps" }); setNav((n) => addNext(n)); } },
     title, setTitle, about, setAbout, parking, setParking, folder, setFolder,
     parkHere: async () => {

@@ -215,7 +215,7 @@ export function mapPointTap(rail: Pick<MapRail, "selected" | "deselect">,
 
 /** Where the route is, as far as the rail cares: any change of it forgets the pin and the framing. */
 export function railPlace(r: Route): string {
-  return r.mode === "water" ? `water|${r.spot ?? ""}`
+  return r.mode === "water" ? `water|${r.spot ?? ""}${r.adding ? "|adding" : ""}`
     : r.mode === "gauge" ? `gauge|${r.station}`       // (T1194)
     : `${r.tab}|${r.spot ?? ""}|${r.adding === null ? "" : "adding"}|${r.search ? "search" : ""}`;
 }

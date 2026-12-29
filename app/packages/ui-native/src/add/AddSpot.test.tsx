@@ -14,7 +14,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource, FIXTURE_SECTIONS } from "@app/data/fixture";
 import { spotOf, type Spot } from "@app/data/spots";
-import { draftOpen, readDrafts, type DraftStore, type Locate, type SpotDraft } from "@app/ui";
+import { draftOpen, readDrafts, type DraftStore, type Locate, type SpotDraft, type StartWater } from "@app/ui";
 import { DARK, LIGHT, type Palette } from "../theme";
 
 vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
@@ -75,7 +75,7 @@ const granted = (at: { lat: number; lon: number; accuracy?: number } = { lat: 49
 
 interface Opts { source?: ReturnType<typeof makeFixtureSource>; palette?: Palette; spots?: Spot[]; locate?: Locate | null; at?: { lat: number; lon: number } | null;
                  visitOf?: string | null; leaveGate?: { current: ((go: () => void) => boolean) | null };
-                 draftStore?: DraftStore; resume?: SpotDraft; /** what the store holds of a spot when its visit is saved */ stored?: (s: Spot) => Spot; folders?: { id: string; name: string }[] }
+                 draftStore?: DraftStore; resume?: SpotDraft; startWater?: StartWater; /** what the store holds of a spot when its visit is saved */ stored?: (s: Spot) => Spot; folders?: { id: string; name: string }[] }
 function mount(o: Opts = {}) {
   const saved: Spot[] = [];
   const calls: string[] = [];
@@ -85,7 +85,7 @@ function mount(o: Opts = {}) {
                camera={{ lon: -121.9, lat: 49.1, zoom: 10 }} at={o.at ?? null} visitOf={o.visitOf ?? null}
                spots={o.spots ?? [FAR, NEAR]} locate={o.locate ?? null}
                {...(o.leaveGate ? { leaveGate: o.leaveGate } : {})}
-               resume={o.resume ?? null} draftStore={o.draftStore ?? null}
+               resume={o.resume ?? null} startWater={o.startWater ?? null} draftStore={o.draftStore ?? null}
                {...(o.folders ? { loadFolders: () => o.folders! } : {})}
                onCancel={() => calls.push("cancel")} onAllSpots={() => calls.push("all spots")}
                onSaved={async (s) => { saved.push(s); }}
@@ -507,6 +507,18 @@ describe("a visit to a saved spot", () => {
     expect([asked, screen.queryByTestId("add-visit-spot"), step()]).toEqual([SPOT_ASK, null, 1]);
     press("Keep adding");
     expect([step(), id("add-visit-spot").textContent, (id("add-notes") as HTMLInputElement).value]).toEqual(["visit", "Crossing tailoutVedder River", "one coho"]);
+  });
+
+  it("(T2099) from a water's own page: that water is picked, so only its place is asked for, and Cancel leaves for the page", async () => {
+    const source = makeFixtureSource(), item = (await source.itemForSection(FIXTURE_SECTIONS.lowerChilliwack))!, w = (await source.water(item))!;
+    const { calls } = mount({ source, startWater: { water: { section: FIXTURE_SECTIONS.lowerChilliwack, item, name: w.name, lit: w.sections }, box: null, at: null, near: [] } });
+    await settle();
+    expect([screen.getByText("Tap the exact place") !== null, id("add-pick-chose").textContent, id("map-lit").textContent, screen.queryByTestId("add-pick-need"),
+            id("add-pick-use").getAttribute("aria-disabled")]).toEqual([true, `Water picked: ${w.name}`, `lit [${w.sections.join(",")}]`, null, "true"]);
+    press("tap a point");
+    expect([id("map-pin").textContent, id("add-pick-chose").textContent]).toEqual(["49.3,-122.3", `Water picked: ${w.name}`]);
+    press("Cancel");
+    expect(calls).toEqual(["cancel"]);
   });
 
   it("(T2097) a spot with no name of its own is named by its water once", async () => {

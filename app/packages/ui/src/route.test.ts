@@ -69,6 +69,18 @@ describe("route (P13): one value, one back rule", () => {
       { ...w, spot: "s1" }, w, HOME, HOME, { ...HOME, tab: "spots" }, { ...w, spot: "s2" }, 1, 2]);
   });
 
+  it("(T2099) the pin on a water's page adds a spot OVER that water: one back is the page as it was; saved, a tab, or a link leaves it", () => {
+    const w = run(HOME, { type: "tab", tab: "conditions" }, { type: "openWater", item: VEDDER, part: 2 }, { type: "view", view: "info" });
+    const water = { water: null, box: null, at: null, near: [] }, add = reduce(w, { type: "addSpot", water });
+    const from = { ...HOME, tab: "conditions" };
+    expect([add, backDepth(add), reduce(add, { type: "back" }), reduce(add, { type: "tab", tab: "spots" }), reduce(add, { type: "savedSpot", id: "s1" }),
+            reduce(add, { type: "view", view: "map" }), bottomBarShown(add)]).toEqual([
+      { ...w, adding: { at: null, visitOf: null, water } }, 3, w, { ...HOME, tab: "spots" }, { ...HOME, tab: "spots", spot: "s1" }, add, false]);
+    expect(reduce(add, { type: "openWater", item: "gnis:2" as ItemId })).toEqual(reduce(w, { type: "openWater", item: "gnis:2" as ItemId }));
+    // a data update without that water: what is being written stays, over the map
+    expect(reduce(add, { type: "carry", stack: [] })).toEqual({ ...from, adding: { at: null, visitOf: null, water } });
+  });
+
   it("(T131) under a spot nothing of the water moves: a view, a part or a water crossed to is not taken", () => {
     const spot = run(HOME, { type: "openWater", item: VEDDER }, { type: "openSpot", id: "s1" });
     for (const a of [{ type: "view", view: "map" }, { type: "part", part: 3 }, { type: "flowInto", item: FRASER, part: 0 },

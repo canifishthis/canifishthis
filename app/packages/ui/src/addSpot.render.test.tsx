@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { setFailureSink } from "@app/core";
-import type { WaterSource } from "@app/data";
+import type { SectionId, WaterSource } from "@app/data";
+import type { PickedWater } from "./capture";
 import type { Locate } from "./mapRail";
+import type { StartWater } from "./startWater";
 import { useAddSpot, type AddSpotApi } from "./addSpot";
 
 afterEach(cleanup);
@@ -45,6 +47,43 @@ function mountHook(over: Partial<Parameters<typeof useAddSpot>[0]> = {}) {
   return out;
 }
 const PARK = { lat: 49.2, lon: -122.2 };
+
+describe("(T2099) from a water's own page", () => {
+  const picked = (section: number, item = "gnis:1") => ({ section, item, name: "Long River", lit: [1, 2] }) as unknown as PickedWater;
+  const shape = (w: number, e: number) => ({ box: [w, 49, e, 49] as const, line: [{ lat: 49, lon: w }, { lat: 49, lon: e }] });
+  const startWater = { water: picked(9), box: [-124, 49, -122, 49], at: null,
+                       near: [{ sid: 1, shape: shape(-124, -123) }, { sid: 2, shape: shape(-123, -122) }] } as unknown as StartWater;
+  const source = { waterFor: async (s: number) => (s === 77 ? { item: "gnis:2", name: "Other Creek", kind: "stream" } : { item: "gnis:1", name: "Long River", kind: "stream" }),
+                   water: async () => ({ sections: [1, 2] }) } as unknown as WaterSource;
+
+  it("the map is open with that water picked; Cancel there leaves at once, a later map's Cancel is the steps", () => {
+    const onCancel = vi.fn();
+    const out = mountHook({ startWater, onCancel });
+    expect([out.api!.view, out.api!.nav.step, out.api!.water?.name, out.api!.point]).toEqual([{ kind: "pick", only: "both" }, 1, "Long River", null]);
+    act(() => out.api!.pickPoint({ lat: 49.01, lon: -122.2 }));
+    act(() => out.api!.cancelPick());
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    const later = mountHook({ startWater, onCancel });
+    act(() => later.api!.pickPoint({ lat: 49.01, lon: -122.2 }));
+    act(() => later.api!.pickDone());
+    act(() => later.api!.setView({ kind: "pick", only: "point" }));
+    act(() => later.api!.cancelPick());
+    expect([onCancel.mock.calls.length, later.api!.view, later.api!.nav.step]).toEqual([1, { kind: "steps" }, 2]);
+  });
+  it("a place beside the river takes the nearest part's readings; a tap on a line says its own, and one on another water changes the water", async () => {
+    const out = mountHook({ startWater, source });
+    act(() => out.api!.pickPoint({ lat: 49.01, lon: -122.2 }));
+    expect(out.api!.water).toEqual(picked(2));
+    act(() => out.api!.pickPoint({ lat: 49.01, lon: -123.7 }));
+    expect(out.api!.water).toEqual(picked(1));
+    await act(async () => { await out.api!.pickWater(source, 5 as SectionId); });
+    act(() => out.api!.pickPoint({ lat: 49.01, lon: -123.6 }));
+    expect(out.api!.water).toEqual(picked(5));                     // the same part: the line that was tapped stays
+    await act(async () => { await out.api!.pickWater(source, 77 as SectionId); });
+    act(() => out.api!.pickPoint({ lat: 49.01, lon: -122.2 }));
+    expect([out.api!.water?.name, out.api!.water?.section]).toEqual(["Other Creek", 77]);
+  });
+});
 
 describe("(T1700) an answer that comes after a later choice is dropped", () => {
   const slowFix = () => {
