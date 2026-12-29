@@ -152,6 +152,16 @@ describe("flowOnDay — the feed's record first, then HYDAT when online", () => 
     expect((await panelOnDay(panel, "2026-10-20", { source: src(false), hydat: hydat({ kind: "none" }) })).state).toBe("day");
   });
 
+  it("(T2116) a day the archive has not published at any gauge: the panel waits; one with a flow settles it", async () => {
+    const src = { gaugeParameters: async () => ["discharge"], gaugeSeries: async () => series({}) } as unknown as WaterSource;
+    const panel = { areaKm2: 40, members: ["08MH001", "08MH999"].map((station) => ({ station, role: "up", areaKm2: 60,
+      years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true })) } as never;
+    const on = async (one: HydatDay, other: HydatDay) =>
+      (await panelOnDay(panel, "2025-11-20", { source: src, hydat: { day: async (st: string) => (st === "08MH001" ? one : other) } })).state;
+    const none = { kind: "none" } as const, q = { kind: "day", discharge: 50, level: null } as const, nothing = { kind: "day", discharge: null, level: null } as const;
+    expect([await on(none, none), await on(none, nothing), await on(nothing, nothing), await on(none, q)]).toEqual(["pending", "pending", "day", "day"]);
+  });
+
   it("the feed unreachable (no age): its envelope still ranks HYDAT's value; its days are not read", async () => {
     const h = hydat({ kind: "day", discharge: 50, level: null });
     expect(await flowOnDay("08MH001", "2026-10-20", { source: source(series({ "2026-10-20": 30 }, {}, null)), hydat: h }))

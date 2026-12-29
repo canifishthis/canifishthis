@@ -95,6 +95,22 @@ export function dayIn(s: Series | null, date: string): { v: number | null; band:
   return { v: v !== null && Number.isFinite(v) ? v : null, band: band ?? null };
 }
 
+/** How many years before the feed's own a day can still be waiting for the archive. */
+const ARCHIVE_LATE_YEARS = 2;
+
+/**
+ * (T2116) Has the archive still to publish this day? A day of a year between the last one the series holds and the feed's own, or past the last
+ * day held of that last year (HYDAT publishes a year in parts). An older day without a value has none.
+ */
+function notPublishedYet(s: Series | null | undefined, date: string): boolean {
+  if (!s) return false;
+  const year = Number(date.slice(0, 4)), own = Number(s.from.slice(0, 4));
+  if (year >= own || year < own - ARCHIVE_LATE_YEARS) return false;
+  const has = (v: number | null | undefined) => typeof v === "number" && Number.isFinite(v);
+  const last = Math.max(...s.priorYears.filter((p) => p.values.some(has)).map((p) => p.year));   // none: -Infinity, so any day is waited for
+  return year > last || (year === last && !s.priorYears.find((p) => p.year === year)!.values.slice(calendarDayOfYear(date) - 1).some(has));
+}
+
 /**
  * The station's daily means for these days, each placed in its envelope.
  *
@@ -128,7 +144,7 @@ export async function weekGauge(source: WaterSource, station: string, days: read
   return days.map((date) => {
     if (date >= written) return emptyDay(date, false);
     const a = dayIn(q?.value ?? null, date), b = dayIn(lv?.value ?? null, date);
-    if (a.v === null && b.v === null) return emptyDay(date, true);
+    if (a.v === null && b.v === null) return emptyDay(date, !notPublishedYet(q?.value, date) && !notPublishedYet(lv?.value, date));
     return { date, discharge: a.v, level: b.v,
              dischargePlace: placeInBand(a.v, a.band), levelPlace: placeInBand(b.v, b.band) };
   });

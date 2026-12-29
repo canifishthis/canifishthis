@@ -247,12 +247,14 @@ function dayIndex(members: readonly PanelMember[], answers: readonly DayFlowAnsw
 /**
  * THE PANEL ON A DAY: every member's flow that day (`flowOnDay`), then `answerFrom` over them. `pending` when any member
  * could not be read yet (offline, or the day not over in its record): a panel half made of another day is never
- * frozen. A member with no flow that day (level only, no record, not published) is silent in it, as a quiet gauge is.
+ * frozen. A member with no flow that day (level only, no record, not published) is silent in it, as a quiet gauge is. (T2116) `pending` too
+ * while no member has a flow and one of them is not published yet: the archive still has to say that day.
  */
 export async function panelOnDay(panel: Panel, date: string, ports: DayFlowPorts):
   Promise<{ state: "day"; answer: PanelAnswer } | { state: "pending" }> {
   const answers = await Promise.all(panel.members.map((m) => flowOnDay(m.station, date, ports)));
   if (answers.some((a) => a.kind === "offline" || a.kind === "pending")) return { state: "pending" };
+  if (answers.some((a) => a.kind === "not-published") && !answers.some((a) => a.kind === "flow")) return { state: "pending" };
   return { state: "day", answer: stripRoutes(answerFrom(panel, dayIndex(panel.members, answers), "discharge")) };
 }
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { placeInBand, type Band } from "@app/core";
 import { captureSpot } from "./capture";
 import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
-import { weekGauge } from "./leadup";
+import { gaugeDayPending, weekGauge } from "./leadup";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { spotOf, visitSpot } from "./visits";
 import type { DailyGauge, DailyWeather, VisitSpot as Spot } from "./model";
@@ -283,6 +283,15 @@ describe("a visit in the first week of January", () => {
     expect(got!.map((d) => d.discharge)).toEqual([3, null, null, null, 500, 5, null]);
     expect(got![0]!.dischargePlace).toBe(placeInBand(3, HIGH));
     expect(got![5]!.dischargePlace).toBe(placeInBand(5, LOW));
+  });
+  it("(T2116) a day the archive has still to publish is asked again; a gap inside a published year, or an old year, is not", async () => {
+    const waits = async (days: string[], priorYears: Series["priorYears"]) =>
+      (await weekGauge(source({ gaugeParameters: async () => ["discharge"], gaugeSeries: async () => ({ ...s, value: { ...s.value, priorYears } }) }), "08MH001", days))!.map(gaugeDayPending);
+    const part = Array.from({ length: 365 }, (_, i) => (i < 200 && i !== 100 ? 3 : null));       // published to mid July, with a gap in April
+    expect(await waits(["2026-11-20"], [{ year: 2025, values: part }])).toEqual([true]);          // 2026: a whole year it does not hold yet
+    expect(await waits(["2025-11-20", "2025-04-11", "2024-11-20"], [{ year: 2025, values: part }])).toEqual([true, false, false]);
+    expect(await waits(["2025-01-03"], [{ year: 2020, values: part }])).toEqual([true]);
+    expect(await waits(["2024-12-30"], [{ year: 2020, values: part }])).toEqual([false]);
   });
 });
 
