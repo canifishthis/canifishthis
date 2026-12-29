@@ -6,7 +6,7 @@ Status: OPEN.
 |---|---|---|---|---|
 | T1082 | An in-app star-rating prompt that does not get in the way (design first) | OPEN — 0.11 or 0.12; design page for the owner first | | owner 2026-11-24, via the 0.9.1 chat |
 
-Release: this release
+Release: next release
 Affects: mobile app
 
 Source: owner 2026-11-24 ~14:25, relayed by the 0.9.1 chat, verbatim: "we need to add a random (sometimes on launch in
@@ -39,4 +39,6 @@ build. Size: S for the design, M to build. Owner: yes (picks when it asks).
 
 ## Owner
 
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.
 - [ ] 2026-11-24 — A star-rating prompt on launch (sometimes, not invasive, or after a certain feature): needs thought for 0.11 or 0.12; a design page and your pick come first. Your words: "we need to add a random (sometimes on launch in a reasonable amount) star rating review on launch. must be uninvasive."
