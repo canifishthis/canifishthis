@@ -20,7 +20,7 @@ import { mapModes, useWindowClass } from "@app/ui";
 import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
-import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
+import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, lakeDepths, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
 import { layersRoom, MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
@@ -30,6 +30,7 @@ import { SmallMapKey, useSmallKeyRoom } from "./info/SmallMapKey";
 import { DepthChartMenu } from "./info/DepthChartMenu";
 import { useChartOnMap, type LakeCharts } from "./info/useChartOnMap";
 import { LegendRow } from "./Legend";
+import { LakeDepthKey } from "./shell/DepthBandKey";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -161,6 +162,11 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const privateIcons = accessPrivateIcons(access);
   // (T1555) every row of this key stands its swatch in the same cell: the widest mark's, so no icon is under its words
   const keyCell = accessKeyCell(theme, [...key.map((k) => ({ icons: [k.icon] })), ...(privateKey ? [{ icons: privateIcons, maybe: true }] : [])]);
+  // (T2104) the depth colours the map draws on this lake: its own bar heads the Key
+  const depths = lakeDepths(lakes?.facts ?? null, sections.map(Number));
+  const rows = key.length > 0 || !!privateKey, hasKey = rows || depths.deepestM !== null;
+  // (T2104) a lake with none is the normal lake blue here: the grey of "no depth colours" is explained only by the big Depth map's key
+  const look = depths.drawn ? { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS } : { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS };
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
   const { height, room: keyRoom, onName, onNeed } = useSmallKeyRoom(chart.height, lines);
   const framed = name !== null;
@@ -170,13 +176,14 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const store = useContext(FactsWindowContext);
   // (T1570, owner 2026-12-14 "A: grey others") a lake's chart is always on and the other waters are grey, as the Map tab draws them
   // (T1910) while its charts are looked at, the card draws its own map: the browse map keeps its own look and camera
-  const slot = useFactsWindowSlot(store, store && onMap && !fill && !chart.active ? { key: onMap.key, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
-    look: { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS, sections } } : null, height);
+  const slot = useFactsWindowSlot(store, store && onMap && !fill && !chart.active ? { key: depths.drawn ? onMap.key : `${onMap.key}:plain`, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
+    look: { ...look, sections } } : null, height);
   // (T1571, owner 2026-12-14 "under the name") the Key stands under the name box; without a name box (the wide split) it keeps the bottom
   const keyPlace = framed && name !== "" ? "inline" : "bottom";
   const keyEl = !chart.active && (
-    <SmallMapKey palette={palette} testID={`${testID}-map-key`} place={keyPlace} room={keyRoom} onNeed={onNeed} rows={
-            <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
+    <SmallMapKey palette={palette} testID={`${testID}-map-key`} place={keyPlace} room={keyRoom} onNeed={onNeed} rows={<>
+            {depths.deepestM !== null && <LakeDepthKey palette={palette} deepestM={depths.deepestM} />}
+            {rows && <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
               {key.map((k) => (
                 <LegendRow key={k.kind} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
                   {k.words}
@@ -187,8 +194,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
                   {privateKey}
                 </LegendRow>
               )}
-            </View>
-          } />
+            </View>}
+          </>} />
   );
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
@@ -197,7 +204,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
         {!slot.on && (
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
-                 basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
+                 basemap={basemap} {...look} lakes={lakes}
                  waterLine={{ sections, box }} highlight={sections} focus selection="dim"
                  info={info} onError={onError} onWhole={onWhole} lockTo={chart.lockTo ?? lockTo} scan={chart.scan} fit={chart.fit} />
         )}
@@ -206,13 +213,13 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {framed && name !== "" && (
           <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName} room={layersRoom(zoomControls)}>
-            {keyPlace === "inline" && (key.length > 0 || privateKey) && keyEl}
+            {keyPlace === "inline" && hasKey && keyEl}
           </MapNameChip>
         )}
-        <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" raised={keyPlace === "bottom" && !chart.active && (key.length > 0 || !!privateKey)} />
+        <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" raised={keyPlace === "bottom" && !chart.active && hasKey} />
         {/* (T1536 A, owner 2026-12-11) the access marks' key is ON the map, behind the Key button (the one key pattern), never a strip
             under it. (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
-        {keyPlace !== "inline" && (key.length > 0 || privateKey) && keyEl}
+        {keyPlace !== "inline" && hasKey && keyEl}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
     </View>
