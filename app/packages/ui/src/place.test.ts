@@ -206,6 +206,14 @@ describe("(T388) a named water's place comes from part_line, never lines", () =>
     expect(asked).toEqual([]);
   });
 
+  it("(T2096) a link to a water this release does not have says nothing of its place: the page says the water is not there", async () => {
+    const link = `?regs=gnis:99999999&blk=${BLK}&m=2000`;
+    const web = await resolveStartLink(parseStartLink(link)!, relB, itemFor(B));
+    expect([waterFrame(web.route)?.item, web.notice]).toEqual(["gnis:99999999", null]);
+    const phone = waterOpener(itemFor(B), () => {}, { land: (w) => landWater(w, relB, itemFor(B)) });
+    expect(await phone.ask({ item: "gnis:99999999" as ItemId, place: { blk: BLK, m: 2000 }, view: "regs" })).toMatchObject({ routed: true, missed: null });
+  });
+
   it("an UNNAMED reach is unchanged: its place and its link still read lines", async () => {
     const { asked, reads } = noLines(relB);
     const reach = waterFrame(reduce(HOME, openWater({ item: null, part: null, view: "regs", tapSid: 24 as SectionId, at: AT })));

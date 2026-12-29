@@ -44,6 +44,7 @@ import { LicenceTab } from "./regs/LicenceTab";
 import { MethodsTab } from "./regs/MethodsTab";
 import { openBook } from "./regs/openBook";
 import { PartPending, RegsWaiting } from "./regs/NetWaiting";
+import { WATER_GONE_WORDS } from "@app/core";
 import { SPACE, type Palette } from "./theme";
 import { WaterFrame, WaterInset, WaterTitle } from "./WaterFrame";
 import { usePaneReady } from "./shell/paneReveal";
@@ -275,7 +276,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
         {/* (T254) a dead line: ask again (and by itself when the device comes back online) */}
         {sheet.state === "failed"
           ? <LoadFailed error={sheet.error} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} retryTestID="regs-retry" />
-          : <ErrorState palette={palette} size="body" message={WATER_SCREEN_WORDS.noSuchWater} />}
+          : <ErrorState palette={palette} size="body" message={WATER_GONE_WORDS.title} />}
       </WaterInset>
     ));
   }

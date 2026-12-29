@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { spaceLine } from "./install";
 import { syncVM } from "./more";
 import { updateLogText, updateLogVM } from "./updateLog";
-import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, keptRulesLine, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
+import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, keptRulesLine, newDataWaiting, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
          type UpdateSourceInput } from "./updates";
 
 const NOW = Date.parse("2026-10-28T20:00:00Z");
@@ -170,6 +170,11 @@ describe("the downloaded-data popup (T1330)", () => {
       expect(dataUpdatePopupVM({ phase, target: "r-b" }, null)).toBeNull();
     expect(dataUpdatePopupVM({ phase: "ready", target: null }, null)).toBeNull();
     expect(dataUpdatePopupVM(null, null)).toBeNull();
+  });
+
+  it("(T2096) newer data waits once it is downloaded, or held for Wi-Fi; no other time", () => {
+    expect((["current", "waiting-wifi", "downloading", "ready", "app-too-old"] as const).filter((phase) => newDataWaiting({ phase }))).toEqual(["waiting-wifi", "ready"]);
+    expect(newDataWaiting(null)).toBe(false);
   });
 
   it("the stuck restart's line, whole", () => {

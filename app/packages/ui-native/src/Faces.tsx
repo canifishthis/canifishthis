@@ -96,7 +96,7 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
           </View>
         </View>
       )}
-      <ViewTabs palette={palette} views={views} on={on} onView={pick} conditionsFit={ctx?.conditionsFit} />
+      {views.length > 0 && <ViewTabs palette={palette} views={views} on={on} onView={pick} conditionsFit={ctx?.conditionsFit} />}
     </View>
   );
 }
