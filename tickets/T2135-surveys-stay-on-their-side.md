@@ -16,7 +16,7 @@ says Upper, Lower, Above or Below keeps nothing past the lake on its other side:
 more than 5 km from the river, nothing changes.
 
 Counted on the river base of 2026-12-28: 14 surveys lose sections, most the Kitsumkalum's lower one, which stood on the river above the lake (228
-sections). Where one leaves, the nearest other survey of that river takes its place ("Adams River" below Adams Lake).
+sections). Where one leaves, the nearest other survey of that river takes its place ("Chilliwack River" coho).
 
 ## For the Mac
 Make the run-timing files again and read the diff report. Runs map: the Pitt River at Pitt Meadows no longer lists "Pitt River - Upper".
