@@ -45,12 +45,12 @@ const memory = (v: string | null = null): LocationAskStore & { v: string | null 
 };
 
 type Hold = NonNullable<ComponentProps<typeof Shell>["cameraHold"]>;
-function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null; hold?: Hold }) {
+function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null; hold?: Hold; last?: { lat: number; lon: number; zoom: number } }) {
   render(
     <GestureHandlerRootView>
       <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={o.start}
-             locate={o.locate} locationAsk={o.ask ?? null} cameraHold={o.hold ?? {}} />   {/* the app always hands a hold; empty on a cold start */}
+             locate={o.locate} locationAsk={o.ask ?? null} cameraHold={o.hold ?? {}} lastCamera={o.last ?? null} />   {/* the app always hands a hold; empty on a cold start */}
     </GestureHandlerRootView>,
   );
 }
@@ -62,6 +62,21 @@ describe("(T384) the app opens on the reader's location", () => {
     mount({ locate: loc });
     await waitFor(() => expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 1 zoom ${OPEN_ZOOM}`));
     expect(loc.here).toHaveBeenCalledTimes(1);
+  });
+
+  describe("(T2107) a fresh start opens where the map was left", () => {
+    const MERRITT = { lat: 50.11, lon: -120.79, zoom: 11 };
+    it("no location: the map opens there; with none kept, on Chilliwack as before", () => {
+      const at = [MERRITT, undefined].map((last) => { mount({ locate: locateAs("denied"), last }); const s = state(); cleanup(); return s; });
+      expect(at).toEqual(["camera 50.11,-120.79,11 · me off", "camera 49.15,-121.85,10 · me off"]);
+    });
+    it("location given: the reader's place still comes first; a held camera (a link's spot, a remount) too", async () => {
+      mount({ locate: locateAs("granted"), last: MERRITT });
+      await waitFor(() => expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 1 zoom ${OPEN_ZOOM}`));
+      cleanup();
+      mount({ locate: locateAs("denied"), last: MERRITT, hold: { browse: { current: { lat: 54, lon: -128, zoom: 7 } } } });
+      expect(state()).toContain("camera 54,-128,7");
+    });
   });
 
   it("(T2009) the place comes after a search was opened: the dot alone, the map stays where it was", async () => {

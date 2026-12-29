@@ -193,7 +193,9 @@ export function Shell(p: ShellProps) {
    * every pan would otherwise re-render the whole shell, and nothing on screen depends on
    * the camera except the map itself.
    */
-  const ownCamera = useRef<Camera>(HOME);
+  /** (T2107) where the map starts: where the reader left it, else Chilliwack */
+  const [startsAt] = useState<Camera>(() => p.lastCamera ?? HOME);
+  const ownCamera = useRef<Camera>(startsAt);
   /** The water's map view keeps its own camera (P15), across waters, so the browse map's is left where it was. */
   const ownWaterCamera = useRef<Camera | null>(null);
   /** (T1957) was a camera held from before THIS mount: read before the line below puts this mount's own there, or every open says yes */
@@ -226,12 +228,12 @@ export function Shell(p: ShellProps) {
   useEffect(() => {
     if (p.arriveAt) search.landOn(p.arriveAt);
     else if (p.fitAt) search.landOnBox(p.fitAt);
-    else if (p.initialRoute?.mode === "water" && camera.current === HOME) {
+    else if (p.initialRoute?.mode === "water" && camera.current === startsAt) {
       // (T1981) a page started on a creek with no name (a link, a reload): the map behind it at the point in its link
       const f = p.initialRoute.stack.at(-1);
       if (f?.item === null && f.at) search.landOnBox(creekBox(f.at));
     }
-    else if (p.initialRoute?.mode === "gauge" && camera.current === HOME) search.landOnGauge(p.initialRoute.station);
+    else if (p.initialRoute?.mode === "gauge" && camera.current === startsAt) search.landOnGauge(p.initialRoute.station);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
   /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
@@ -552,7 +554,7 @@ export function Shell(p: ShellProps) {
                  dropOverlay={dropUp && guide.open ? guideCard : undefined}
                  // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
                  // own map while it is in front, else the browse map's
-                 camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
+                 camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current, startsAt)} />
   ), closeSheets, "bottom");
   if (viewing && !adding)
     return layered(withGuide(<>

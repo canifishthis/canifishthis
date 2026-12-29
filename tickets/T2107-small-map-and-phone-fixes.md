@@ -30,6 +30,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 ## Work
 - ui-ios-swipe: a strip as wide as the map's margin (16 px) keeps the map's own drag off the left edge, on iPhone only. A tap
   on that strip picks no water; the rest of the map does as before.
+- ui-find-10: the browse map's place is kept in a small file on the device a second after the map rests, and is the start value of the
+  next open. The reader's location, a link and a map held over a restart of the screen still come first.
 - ui-read-18: Offline maps draws the setting that Settings has (Always, Ask, Wi-Fi only), on the one stored value.
 
 ## Acceptance

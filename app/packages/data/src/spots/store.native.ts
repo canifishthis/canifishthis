@@ -158,6 +158,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return fileStore("depth-unit.txt");
 }
 
+/** (T2107) Where the map stood when the app was last open (`@app/ui` `lastPlace`), a small file of its own: never sent, and not in Android's backup set. */
+export function openLastPlaceStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("last-place.txt");
+}
+
 /** (T2039) The unfinished spot kept when the app sends the reader to the phone's Settings (`@app/ui` `spotDraft`), one of its own. */
 export function openSpotDraftStore(): { read(): string | null; write(text: string): void } {
   return fileStore("spot-draft.json");

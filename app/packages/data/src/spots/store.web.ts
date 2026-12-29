@@ -166,6 +166,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return keyStore("canifishthis.depthUnit.v1");
 }
 
+/** (T2107) Where the map stood at the last visit (`@app/ui` `lastPlace`), one key of its own: never sent. */
+export function openLastPlaceStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.lastPlace.v1");
+}
+
 /** (T2039) The unfinished spot kept when the app sends the reader to the phone's Settings (`@app/ui` `spotDraft`), one of its own. */
 export function openSpotDraftStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.spotDraft.v1");
