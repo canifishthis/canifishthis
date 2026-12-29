@@ -36,6 +36,6 @@ describe("<WaterScreen>", () => {
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:nope" as ItemId}
                         palette={LIGHT} />);
     await waitFor(() =>
-      expect(screen.getByText("No such water in this bundle.")).toBeTruthy());
+      expect(screen.getByText("The app does not have this water")).toBeTruthy());
   });
 });

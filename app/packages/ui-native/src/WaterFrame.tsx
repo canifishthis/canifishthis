@@ -86,7 +86,7 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const header = (
     <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
       <View style={{ paddingHorizontal: WATER_FRAME.gutter, paddingTop: WATER_FRAME.headerTop,
-                     paddingBottom: WATER_FRAME.headerBottom, minHeight: WATER_FRAME.headerHeight }}>
+                     paddingBottom: WATER_FRAME.headerBottom, minHeight: views?.views.length === 0 ? 0 : WATER_FRAME.headerHeight }}>
         <FaceBar palette={palette} face={face} onFace={() => {}} onBack={onBack} backLabel={backLabel} />
       </View>
       {title}

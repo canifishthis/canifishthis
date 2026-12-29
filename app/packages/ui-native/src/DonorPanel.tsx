@@ -392,9 +392,10 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           the notes that qualify the answer, how it is carried, and whose data it is. Every
           word as before, in the order it was said before, one tap away. */}
       <Fold palette={palette} head={sources}>
+        {/* (T2110) by its name, as the list above says it; the code only where the gauge has none */}
         {because.map((r) => (
-          <View key={r.station} style={{ gap: SPACE.s1 }}>
-            <Text style={{ ...TYPE.figure, color: palette.ink }}>{r.station}</Text>
+          <View key={r.station} testID={`donor-because-${r.station}`} style={{ gap: SPACE.s1 }}>
+            <Text style={{ ...TYPE.figure, color: palette.ink }}>{r.name || r.station}</Text>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{r.because}</Text>
           </View>
         ))}

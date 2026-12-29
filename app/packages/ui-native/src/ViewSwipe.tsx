@@ -160,8 +160,9 @@ export interface WaterViews {
   /**
    * (Owner 2026-10-22 late) The header's ×: leave every water at once for the tab the first was opened from (route
    * `close`), however deep the chain; `closeLabel` says where, for a screen reader (`@app/core` `waterExit`).
+   * (T2096) Null: no × (the page of a water the app does not have, whose one way back is the ‹).
    */
-  close: () => void;
+  close: (() => void) | null;
   closeLabel: string;
   /** (T385) the header's Share (`@app/ui` `useShare`): absent or null, not drawn */
   share?: import("@app/ui").ShareControl | null;
