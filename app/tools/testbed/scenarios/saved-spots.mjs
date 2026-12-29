@@ -32,7 +32,7 @@
 //   node app/tools/testbed/run.mjs saved-spots        SAVED_AT="lon,lat"  ALERT_Q / ALERT_ROW: the gauged water
 import path from 'node:path';
 import { addAtMine, openSpot, saveSpot } from './spots.mjs';
-import { coldStart, openWater, toMap, closeWaters } from './common.mjs';
+import { coldStart, onSpotPage, openWater, toMap, closeWaters } from './common.mjs';
 import { all, chipProblem, find, labelProblem, look, screenSize, scrollTo, shown, tap, within } from '../lib/screen.mjs';
 
 /** the Fraser at Hope, mid-river by the bridge (gauge 08MF005 just upstream) */
@@ -202,7 +202,7 @@ export const savedSpots = {
       // so not in the dump) or the spot's page. One back per page, each waited for, never more than the two pages.
       for (let n = 0; n < 2 && !ctx.hasId('spots-screen'); n++) {
         d.sh('input keyevent 4');
-        await ctx.until(() => ctx.hasId('spots-screen') || (ctx.hasId('spot-visits') && !ctx.hasId('visit-title')),
+        await ctx.until(() => ctx.hasId('spots-screen') || (onSpotPage(ctx) && !ctx.hasId('visit-title')),
           { ms: 10_000, what: 'the next page after back (the spot\'s page or the Spots list)' });
       }
       await ctx.until(() => ctx.hasId('spots-screen'), { ms: 10_000, what: 'the Spots list (spots-screen)' });
