@@ -35,6 +35,10 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-water-11: One sentence about the next 10 days. No row of days.
 - ui-water-12: A box with the answer: normal, the colour bar and the water level.
 
+## After the bug hunt (2026-12-29)
+- Rising / Falling on Level compares the middle of three hours at each end (`calm`), on the gauge's own page too: Kalamalka Lake shakes by 3 cm and said both in turn.
+- No "Rising" on the river's page over a reading that ice can lift. The gauge's own page still says it there: older than this ticket.
+
 ## Acceptance
 - The row of days and the river page never say it differently.
 - A test per item that fails on the old code. Pictures of each changed screen: 320 and 390 wide, light and dark.

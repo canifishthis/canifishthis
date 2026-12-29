@@ -30,6 +30,9 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 ## Work
 - ui-spots-9: A pin beside Share opens the map with this water already picked; you only tap the place.
 
+## After review (2026-12-29)
+- A place put beside the river takes the readings of the part a saved spot's Rules button would open (`nearPart`, `SPOT_REACH_KM`), and in the part the page showed it keeps the very section the page was opened at.
+
 ## Acceptance
 - The pin button opens the pick map with this water chosen; Cancel returns to the water.
 - A test per item that fails on the old code. Pictures of each changed screen: 320 and 390 wide, light and dark.

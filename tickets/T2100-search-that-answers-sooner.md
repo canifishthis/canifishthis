@@ -46,6 +46,9 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-find-8: `tabView`, `WATER_MAP_WORDS.show`.
 - Tests: `T2100.search.shell`, `SearchSheet.day`, `searchPart`, `place`, `search`, `Search.keys.shell`, core `search` and `waterNav`.
 
+## After the bug hunt (2026-12-29)
+- 53 waters have one part with book rules and a tidal stretch (Tlell River: its lowest 5.8 km). They open on their Map as before, which shows where the part is; only waters with no tidal stretch go straight to the rules (`SearchPart.map`).
+
 ## Acceptance
 - A water with one part opens on the tab you came from; one with several parts opens on its Map with the list of parts.
 - A test per item that fails on the old code. Pictures of each changed screen: 320 and 390 wide, light and dark.

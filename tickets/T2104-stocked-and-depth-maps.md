@@ -4,7 +4,7 @@ Status: IN PROGRESS — the depth bar is built, in its pull request; the rest wa
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2104 | The Stocked and Depth maps: lake names, chart marks and a depth bar | IN PROGRESS | — | the names (ui-water-3) and the numbers of stocked lakes (ui-water-5) wait for the owner's pick of new pictures |
+| T2104 | The Stocked and Depth maps: lake names, chart marks and a depth bar | IN PROGRESS | — | the lakes' names on the Stocked map (ui-water-3), its numbers (ui-water-6) and the chart mark on the Depth map (ui-water-5) wait for the owner's pick of new pictures |
 
 Release: this release
 Affects: both apps

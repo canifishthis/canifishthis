@@ -33,6 +33,10 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards ui-g-site and ui-g-t
    the Key ("No public access", "Fly fishing only"). They cannot both be done.
 7. With more than three old regions the DFO warning uses the sentence for all of B.C.; one, two or three regions are still named.
 
+## Known limits
+- Of ui-g-site 1, the map no longer fails in a window with no room. The other half, that one failed part never takes down the whole page, is not built.
+- Until the salmon closures are read, a river closed only by DFO's finfish closure can still be drawn as open.
+
 ## Acceptance
 - A test per item that fails on the old code. Pictures of the Key, the calendar and the bell at 320 and 360 to 390 wide, light and dark.
 

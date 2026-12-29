@@ -52,6 +52,10 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - Layers and the calendar as side panels from 900 wide. Search right after the tabs for the keyboard. The list
   of spots held to 680 on an Android tablet (the app, not the website).
 
+## After the bug hunt (2026-12-29)
+- The Facts map's lock is as wide as the map (`infoMapLockAt`): on windows over about 2120 px the ends of a long lake were cut off.
+- A list of parts that was closed stays closed when the window is made narrow and wide again.
+
 ## Acceptance
 - Below 1100 wide a water's page does not change; the phone apps do not change.
 - A test per item that fails on the old code. Pictures of each changed screen: 320 and 390 wide, light and dark.

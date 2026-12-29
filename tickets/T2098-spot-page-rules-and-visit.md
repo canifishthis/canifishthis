@@ -40,6 +40,9 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - Built on T2088 (its days, `barredOf`, `regsLapsedOn`) and T2097; guards: the tests named "(T2098)", `useKeepInView.test.tsx`,
   `Shell.visitSaved.test.tsx`, `Shell.spotRules.test.tsx`.
 
+## After review (2026-12-29)
+- No "Open today" when the in-season changes were last read more than 30 hours ago: a closure posted since is not in the app (`useSpotToday`, `inSeasonOldAt`).
+
 ## Acceptance
 - Rules opens the part nearest to the spot and Back returns to the spot; a saved visit is in view and says so.
 - A test per item that fails on the old code. Pictures of each changed screen: 320 and 390 wide, light and dark.

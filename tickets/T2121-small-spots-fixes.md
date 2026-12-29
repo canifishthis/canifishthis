@@ -34,6 +34,12 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
   camera takes one. They are stored one after the other in the order chosen, with "Adding the photos…", and Save waits. One that cannot be stored
   is said, and the others are added. Tests: `photos.render.test.tsx`, `pickPhoto.native.test.ts`, `pickPhoto.web.test.ts`.
 
+## After review (2026-12-29)
+- Back on a phone that cannot write the note down asks the delete question, so the page can be left.
+- Kept notes that cannot be read now are not written over, and a write cut short is read from its `.part` file.
+- An older version's draft of a visit and a new spot is kept as two.
+- Left: one photo the phone cannot read refuses the whole choice (Expo's picker); its words need the owner.
+
 ## Acceptance
 - A test per item that fails on the old code. The note box is looked at on an iPhone (no iPhone in the cloud).
 
