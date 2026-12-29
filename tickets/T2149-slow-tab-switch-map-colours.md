@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request; the Mac times it on a phone
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2149 | Switching tabs on the phone's map is slow, because it recolours | IN PROGRESS | in its pull request | Mac: time the tab switch before and after on Android, look for a flicker, and build and look on an iPhone |
+| T2149 | Switching tabs on the phone's map is slow, because it recolours | IN PROGRESS | in its pull request | Mac: time the tab switch before and after on Android |
 
 Release: this release
 Affects: both apps
@@ -43,6 +43,10 @@ The Mac's speed test of rc.3: a map tap to Conditions on Norrish Creek took 837 
 - The distance to a gauge (T1844, after rc.1) asks the name of every reach on the way, again for each gauge. On 1,086 stretches of 12 rivers on staging's
   release: at most 783 reads per opening before, 100 after, and the same answers (`routesOf`).
 
+## Seen on the Mac (10e7178de, 2026-12-29, simulator and emulator)
+- iPhone: the flow arrows keep the flow's colours from Rules to Conditions, after zooming and after Facts and back; river names as on rc.3.
+- Android: no grey flash and no whole style load between tabs, in light, dark and satellite. Going to Rules, some switches show dashed rivers in
+  one frame 0.1 to 0.2 s after the tap. Left as it is: a dash changes at once and a colour fades, and rc.3 has a pale moment there.
+
 ## Not verified
-- The second repair of the iPhone's binding patch has not been compiled or seen: the cloud has no Xcode. The Mac looks again.
-- No time on a phone, before or after. Mapbox's own 300 ms colour fade and a short grey moment on a switch have not been looked at.
+- No time on a phone yet, before or after. On an iPhone each zoom reads the label layers twice more: whether a real iPhone shows it is not known.
