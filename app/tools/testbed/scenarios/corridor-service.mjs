@@ -69,12 +69,11 @@ export const corridorService = {
       for (let i = 0; i < 5 && ctx.hasId('offline-imagery'); i++) { ctx.flow('tap-text', { TEXT: 'Remove' }); await d.sleep(2500); }
       if (ctx.hasId('offline-imagery')) throw new Error('a corridor could not be removed');
     };
-    /** (on the Offline maps page) "Download large updates on Wi-Fi only": OFF for the run, so a metered emulator link
+    /** (on the Offline maps page) "Download over mobile data" on Wi-Fi only: OFF for the run, so a metered emulator link
      *  never holds the download ("waiting-wifi" ends the service by design); ON again at the put-back */
     const setWifiOnly = async (on) => {
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);
-      if (text().includes('On') !== on) { ctx.flow('tap-id', { ID: 'offline-wifi' }); await d.sleep(1500); }
-      if (text().includes('On') !== on) throw new Error(`Wi-Fi only did not turn ${on ? 'on' : 'off'}`);
+      ctx.flow('tap-id', { ID: on ? 'data-mobile-wifi' : 'data-mobile-always' }); await d.sleep(1500);   // (T2107) Always / Ask / Wi-Fi only
     };
     /** a download of the whole river, from the water's Map tab (slow link: the bar is seen moving) */
     const startDownload = async (q = Q, row = ROW) => {

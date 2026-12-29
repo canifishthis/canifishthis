@@ -40,7 +40,7 @@ export const t1549Proof = {
       await d.sleep(5000);
       ctx.flow('tap-id', { ID: 'option-standard' }); await d.sleep(2500);
     };
-    /** "Download large updates on Wi-Fi only" (More > Offline maps): OFF for the run, so the download can run on mobile data,
+    /** "Download over mobile data" on Wi-Fi only (More > Offline maps): OFF for the run, so the download can run on mobile data,
      *  the only link the emulator slows (`adb emu network speed` never shapes its Wi-Fi: proof6 saved 4.1 MB before the
      *  bar was read); ON again at the end */
     const setWifiOnly = async (on) => {
@@ -48,8 +48,7 @@ export const t1549Proof = {
       ctx.flow('scroll-to', { TEXT: 'Offline maps' });
       ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2500);
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);
-      if (text().includes('On') !== on) { ctx.flow('tap-id', { ID: 'offline-wifi' }); await d.sleep(1500); }
-      if (text().includes('On') !== on) throw new Error(`Wi-Fi only did not turn ${on ? 'on' : 'off'}`);
+      ctx.flow('tap-id', { ID: on ? 'data-mobile-wifi' : 'data-mobile-always' }); await d.sleep(1500);   // (T2107) Always / Ask / Wi-Fi only
     };
     /** the slowed link: mobile data, at umts (~48 KB/s: a Standard save of a few MB takes a minute or more, the bar is seen
      *  moving) or hsdpa (~1.8 MB/s: a Close-up save of ~50 MB runs long enough to go offline mid-way) */

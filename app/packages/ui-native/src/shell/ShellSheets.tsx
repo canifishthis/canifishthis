@@ -57,7 +57,7 @@ export function ShellSheets({ nav, col, rail, menu, palette, loader, menuInfo, m
   const offline = useOfflineMaps({ loader, open: menu.state.page === "offline", platform: Platform.OS === "web" ? "web" : "phone",
                                    imagery, charts,
                                    updates: sync?.updates ?? null,
-                                   allowMetered: sync?.allowMetered ?? null });
+                                   allowMetered: sync?.allowMetered ?? null, setMobileData: sync?.setMobileData ?? null });
   return (
     <>
       <SpotDropSheet at={route.mode === "browse" ? rail.drop : null} palette={palette}

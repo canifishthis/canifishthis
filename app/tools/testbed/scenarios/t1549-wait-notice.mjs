@@ -1,5 +1,5 @@
 // (T1549, 1.0.1; owner 2026-12-16 "Yes, in 1.0.1") THE SHADE NOTICE WHILE A DOWNLOAD WAITS FOR WI-FI, shot from the real app on the
-// Mapbox phone: "Download large updates on Wi-Fi only" is ON, the phone is on mobile data, a satellite area is saved; the bar goes
+// Mapbox phone: "Download over mobile data" on Wi-Fi only is ON, the phone is on mobile data, a satellite area is saved; the bar goes
 // and the one notice stays (words: core `CORRIDOR_NOTICE_WORDS.waitTitle`; the owner picked look A 2026-12-17). Light and dark, text 1 and 1.3. Then Wi-Fi comes back: the notice goes, the bar returns.
 // The device's night mode, font scale, link and Wi-Fi only are PUT BACK in `finally`; the area is removed. Not in `all`.
 // Pictures: t1549-wait-A-<light|dark>-t<1|1.3>.png
@@ -39,8 +39,7 @@ export const t1549WaitNotice = {
     };
     const wifiOnly = async (on) => {
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);
-      if (text().includes('On') !== on) { ctx.flow('tap-id', { ID: 'offline-wifi' }); await d.sleep(1500); }
-      if (text().includes('On') !== on) throw new Error(`Wi-Fi only did not turn ${on ? 'on' : 'off'}`);
+      ctx.flow('tap-id', { ID: on ? 'data-mobile-wifi' : 'data-mobile-always' }); await d.sleep(1500);   // (T2107) Always / Ask / Wi-Fi only
     };
     try {
       await ctx.step('setup: notifications allowed, online, light, text 1; earlier areas removed; Wi-Fi only ON', async () => {

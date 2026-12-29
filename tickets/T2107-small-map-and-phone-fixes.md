@@ -30,6 +30,7 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 ## Work
 - ui-ios-swipe: a strip as wide as the map's margin (16 px) keeps the map's own drag off the left edge, on iPhone only. A tap
   on that strip picks no water; the rest of the map does as before.
+- ui-read-18: Offline maps draws the setting that Settings has (Always, Ask, Wi-Fi only), on the one stored value.
 
 ## Acceptance
 - A test per item that fails on the old code. Pictures of each changed screen at 390 and 320 wide.

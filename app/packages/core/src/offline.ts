@@ -17,7 +17,7 @@
  *   DEPTH CHARTS  (T1911, owner 2026-12-24 "users should have to download the bathy maps maybe by region") a phone's row per
  *                 region: how many lakes, its size, and its one action: Save, Stop, Remove, Update or Try again.
  *   PHONE         storage used is the installed set; a release download (T231) shows its progress, a paused one Resume;
- *                 "Download large updates on Wi-Fi only" is T231's mobile-data setting, inverted.
+ *                 (T2107) the mobile-data setting is drawn as Settings draws it, the same three choices.
  */
 import type { ChartPack } from "./depthCharts";
 import { megabytes } from "./install";
@@ -75,8 +75,6 @@ export const OFFLINE_WORDS = {
     ready: "New map data is downloaded. The app uses the new map data the next time you leave the app and come back.",
     resume: "Resume now",
   },
-  wifi: { label: "Download large updates on Wi-Fi only", hint: "Map and regulation updates can be hundreds of megabytes",
-          on: "On", off: "Off" },
   note: "Choosing map regions one at a time comes when the map is split by region. The regulations stay whole either way.",
   /** (PROPOSAL, T1911: every word waits for the owner's yes) a phone's depth charts, by region */
   charts: {
@@ -173,8 +171,6 @@ export interface OfflineInput {
   readonly book?: number | null;
   /** phone: the release download (the update service's release phase and progress) */
   readonly update?: { readonly phase: string; readonly bytes: number; readonly of: number } | null;
-  /** phone: large downloads wait for Wi-Fi (the inverse of T231's allow-on-mobile-data); null: no setting here */
-  readonly wifiOnly?: boolean | null;
   /** (T1154, T1411) the satellite kept by area (`KeptImagery.regions`); null / absent / empty: none, no rows */
   readonly imagery?: readonly ImageryRegion[] | null;
   /** the bytes they hold together (`KeptImagery.held`: a shared part once); null / absent: the regions' sum */
@@ -255,7 +251,6 @@ export interface OfflineVM {
   readonly update: { readonly line: string; readonly progress: number | null;
                      /** (T1696) held for Wi-Fi: the button, and the bell's own question about mobile data asked first */
                      readonly resume: { readonly label: string; readonly confirm: MobileDataAsk } | null } | null;
-  readonly wifi: { readonly label: string; readonly hint: string; readonly on: boolean; readonly value: string } | null;
   readonly note: string;
   /** (T1911) the depth charts by region; null: none here */
   readonly charts: { readonly head: string; readonly intro: string; readonly rows: readonly ChartRowVM[] } | null;
@@ -362,13 +357,11 @@ export function offlineVM(i: OfflineInput): OfflineVM {
       ? { line: W.update.downloading(`${pct(u.bytes, u.of)}%`), progress: u.of > 0 ? u.bytes / u.of : 0, resume: null }
       : u.phase === "waiting-wifi" ? { line: W.update.waitingWifi, progress: null, resume: { label: W.update.resume, confirm: mobileDataAsk(u.of) } }
       : u.phase === "ready" ? { line: W.update.ready, progress: null, resume: null } : null;
-  const wifi = phone && i.wifiOnly !== undefined && i.wifiOnly !== null
-    ? { label: W.wifi.label, hint: W.wifi.hint, on: i.wifiOnly, value: i.wifiOnly ? W.wifi.on : W.wifi.off } : null;
   return {
     title: W.title,
     intro: phone ? W.intro.phone : W.intro.web,
     total: used === null ? null : { label: W.total, value: megabytes(used), aloud: `${W.total}: ${megabytes(used)}` },
     breakdown: st ? breakdownOf(st, imageryBytes) : null, unread: failed ? W.unread : null,
-    regs, book, map, regionsHead: W.regionsHead, regions, update, wifi, note: W.note, imagery, charts,
+    regs, book, map, regionsHead: W.regionsHead, regions, update, note: W.note, imagery, charts,
   };
 }
