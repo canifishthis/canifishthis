@@ -21,6 +21,12 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - **The note box (ui-ios-bar).** On an iPhone the add page was moved twice for the keyboard: the page was lifted, and its scroll made room. The
   lift was too small by the room at the top of the screen, so a strip of the page's own Save row stood over the line being typed. Now only the
   scroll makes room, as on a spot's and a visit's own page, which had no lift. Test: `AddSpot.test.tsx` "(T2121)".
+- **A note stays with its own spot (ui-spots-4).** The add page held one note for whatever spot was chosen. Now what is typed for one spot is
+  written down as its own unfinished visit, with its stars, day and photos, when the page turns to another spot, and the next form is empty.
+  It stands there again at its own spot ("+ Visit", or Add a visit on the spot's page), and is offered at the next start (T2039). A new spot half
+  written waits the same way. Going back to step 1 from such a visit no longer asks "Discard this spot?" when you then leave: nothing is lost.
+  A question names only what this page would delete: over a new spot that waits it asks about the visit, and Discard leaves the new spot kept.
+  A phone that refuses to write keeps the page on the note and says so. Tests: `addSpot.draft.render.test.tsx`, `spotDraft.render.test.tsx`.
 
 ## Acceptance
 - A test per item that fails on the old code. The note box is looked at on an iPhone (no iPhone in the cloud).

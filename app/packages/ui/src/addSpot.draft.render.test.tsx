@@ -156,3 +156,71 @@ describe("All saved spots and a half-written spot (T2087)", () => {
     expect([p.api().asking, p.calls]).toEqual([false, ["spots list"]]);
   });
 });
+
+describe("a note stays with its own spot (T2121)", () => {
+  const OTHER = { ...SAVED, id: "o", title: "Other" } as Spot;
+  const two = { at: null, spots: [SAVED, OTHER] };
+  const form = (p: ReturnType<typeof open>) => [p.api().notes, p.api().rating, p.api().clarity, p.api().cap.photos.refs.length];
+  /** at "Old" (s): a note, stars, clarity and a photo */
+  const atFirst = async (p: ReturnType<typeof open>) => {
+    act(() => p.api().visitTo("s"));
+    act(() => { p.api().setNotes("Two coho"); p.api().setRating(4); p.api().setClarity(2); });
+    p.camera();
+    await p.answer(TAKEN);
+  };
+  it("the form of another spot starts empty, and the first note stands there again at its own spot, with its stars and photo", async () => {
+    const p = open(two);
+    await atFirst(p);
+    act(() => p.api().back());
+    act(() => p.api().visitTo("o"));
+    expect(form(p)).toEqual(["", null, null, 0]);
+    act(() => p.api().setNotes("Nothing"));
+    act(() => p.api().back()); act(() => p.api().visitTo("s"));
+    expect([form(p), p.phone.files.size]).toEqual([["Two coho", 4, 2, 1], 1]);
+    act(() => p.api().back()); act(() => p.api().visitTo("o"));
+    expect(form(p)).toEqual(["Nothing", null, null, 0]);
+  });
+  it("saving the other spot's visit saves its own words; the first note and its photo wait, for the next page and the next start", async () => {
+    const saved: [string, string, readonly string[]][] = [];
+    const p = open({ ...two, source: { water: async () => null, waterFor: async () => null } as never,
+                     onVisitSaved: (id, change) => { const v = change(OTHER).visits.at(-1)!; saved.push([id, v.notes, v.photos]); } });
+    await atFirst(p);
+    act(() => p.api().back()); act(() => p.api().visitTo("o"));
+    act(() => p.api().setNotes("Nothing"));
+    await act(async () => { await p.api().save(); });
+    expect([p.api().cap.error, saved]).toEqual([null, [["o", "Nothing", []]]]);
+    expect(p.kept().map((d) => [d.visitOf, d.notes, d.photos.length])).toEqual([["s", "Two coho", 1]]);
+    p.close();
+    const q = open({ ...two, visitOf: "s" }, p.phone);              // "Add a visit" on its own page
+    expect([form(q), q.phone.files.size]).toEqual([["Two coho", 4, 2, 1], 1]);
+    act(() => q.api().back());
+    expect(q.api().asking).toBe(true);                              // back is the spot's page: it asks, as for any typed visit
+    await act(async () => { q.api().discard(); });
+    expect([q.phone.text, q.phone.files.size, q.calls]).toEqual(["", 0, ["cancel"]]);
+  });
+  it("a new spot half written gives its note to no saved spot, and is as it was when the reader comes back to it", async () => {
+    const p = open({ spots: [SAVED, OTHER] });
+    p.write();
+    p.camera();
+    await p.answer(TAKEN);
+    act(() => p.api().back()); act(() => p.api().back());
+    act(() => p.api().visitTo("s"));
+    expect(form(p)).toEqual(["", null, null, 0]);
+    act(() => p.api().back());                                      // nothing put in at "Old": nothing is asked, nothing is kept of it
+    expect([form(p), p.api().title, p.api().asking, p.kept().map((d) => d.visitOf)]).toEqual([["Two coho", null, null, 1], "Crossing", false, [null]]);
+    await act(async () => { p.api().cancel(); });
+    expect(p.api().asking).toBe(true);
+    await act(async () => { p.api().discard(); });
+    expect([p.phone.text, p.phone.files.size]).toEqual(["", 0]);
+  });
+  it("a phone that refuses to write keeps the page on the note, and says so", async () => {
+    const seen: string[] = [], undo = setFailureSink((e) => seen.push((e as Error).message));
+    const p = open({ ...two, draftStore: { read: () => "", write: () => { throw new Error("disk full"); } } });
+    act(() => p.api().visitTo("s"));
+    act(() => p.api().setNotes("Two coho"));
+    act(() => p.api().back());
+    undo();
+    expect([p.api().nav.step, p.api().notes, p.api().noPoint, seen]).toEqual(
+      [3, "Two coho", "This spot was not saved (disk full). It is still on screen; try again.", ["disk full"]]);
+  });
+});
