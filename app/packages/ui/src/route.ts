@@ -58,6 +58,8 @@ export type BrowseTab = "map" | "conditions" | "runs" | "spots" | "more";
  *  the other maps'. Spots and More have no map behind them to search on. */
 export const SEARCH_TABS: readonly BrowseTab[] = ["map", "conditions", "runs"];
 export type View = WaterView;
+/** The water's view a browse tab stands for: what a tap on that map, and (T2100) a water picked in its search, opens on. */
+export const tabView = (tab: BrowseTab): Exclude<View, "map"> => (tab === "runs" ? "info" : tab === "conditions" ? "conditions" : "regs");
 export type SpotId = string;
 /** Where on a reach a Conditions tap landed: the "you are here" end of its route map. */
 export interface LatLon { lat: number; lon: number }

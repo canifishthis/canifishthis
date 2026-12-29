@@ -93,7 +93,9 @@ interface WaterMapProps {
   map: WaterMapMapProps;
   /** "Flows into …": the receiving water, at the part the mouth meets. */
   onOpenWater: (item: ItemId, part: number | null) => void;
-  /** "Show regulations for this part": the Regulations view on it (another item for a split lake's closure area). */
+  /** (T2100, owner 2026-12-28 "A: Conditions") the view the big button opens: the tab the water was opened from (`tabView`) */
+  askView?: "regs" | "conditions" | "info";
+  /** The big button: that view on the part (another item for a split lake's closure area). */
   onShowRegs: (item: ItemId, partIx: number) => void;
   /** A tap on a section that is not this water's, and (T369) where on it: the opened frame's "you are here". */
   onOtherSection: (sid: SectionId, at: { lat: number; lon: number } | null) => void;
@@ -122,7 +124,7 @@ export function WaterMapView(p: WaterMapProps) {
   return <WaterMapBody key={ask.n} {...p} lost={lost} again={ask.again} onRead={setRead} />;
 }
 
-function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, onShowRegs, onOtherSection,
+function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, askView = "regs", onShowRegs, onOtherSection,
                                onCross, onPart, whole = false, onWhole, day = null, listOpen = false, lost, again, onRead }: WaterMapProps & {
   /** a read failed and none has answered since */ lost: boolean; again: () => void; onRead: (state: "loading" | "ready" | "failed") => void;
 }) {
@@ -162,6 +164,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     if (st.cross) onCross(st.cross.item as ItemId, st.cross.part); else act({ type: dir });
   };
   const regsRing = useCoachTarget("map:regs");
+  const askLabel = WATER_MAP_WORDS.show(askView, "part");
   // (T1483, owner 2026-12-10 "A: sheet") a step that LEAVES for another stream asks first: "Go to <water>?" (a step inside the water never asks)
   const [ask, setAsk] = useState<{ name: string; go: () => void } | null>(null);
   // (T1418) the reader's text size
@@ -352,7 +355,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, narrow || textScale >= LABEL_SCALE)}
-      <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
+      <RegsButton regs={v.regs} label={askLabel} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
       <Parts vm={v} palette={palette} act={d.act} split={false} whole />
       <View style={{ marginTop: 4 }}>{report}</View>
     </>
@@ -361,7 +364,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, true)}
-      <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
+      <RegsButton regs={v.regs} label={askLabel} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
       <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
@@ -392,7 +395,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             {!split && steps(dv)}
-            <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
+            <RegsButton regs={dv.regs} label={askLabel} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
             {split && <Parts vm={dv} palette={palette} act={d.act} split />}
           </>
         ) : dt ? (
@@ -401,7 +404,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             <Text style={{ ...NAME, color: palette.ink }}
                   testID="water-map-name" accessibilityLabel={dt.name}>{dt.name}</Text>
             <Text style={{ ...TYPE.body, color: palette.sub, marginTop: 6 }} testID="water-map-tidal-body">{dt.body}</Text>
-            <RegsButton regs={dt.regs} palette={palette} onShowRegs={onShowRegs} />
+            <RegsButton regs={dt.regs} label={WATER_MAP_WORDS.show(askView, "water")} palette={palette} onShowRegs={onShowRegs} />
           </>
         ) : (
           <View style={{ gap: 12, alignItems: "flex-start" }}>
@@ -553,20 +556,20 @@ function Step({ dir, palette, label, aria, disabled, onPress, stacked = false }:
   );
 }
 
-/** "Show regulations for this part" (a tidal water's: "for this water"): the bar's one filled button. `centred`: its words
+/** "Show regulations for this part" (a tidal water's: "for this water"; T2100: conditions, facts): the bar's one filled button. `centred`: its words
  *  centred when they wrap (the short card's, T1418 "C"). */
-function RegsButton({ regs, palette, ring, onShowRegs, centred = false }: {
-  regs: { item: string; partIx: number; label: string }; palette: Palette; ring?: ReturnType<typeof useCoachTarget>;
+function RegsButton({ regs, label, palette, ring, onShowRegs, centred = false }: {
+  regs: { item: string; partIx: number }; label: string; palette: Palette; ring?: ReturnType<typeof useCoachTarget>;
   onShowRegs: (item: ItemId, partIx: number) => void; centred?: boolean;
 }) {
   return (
     <Pressable ref={ring} onPress={() => onShowRegs(regs.item as ItemId, regs.partIx)} accessibilityRole="button"
-               accessibilityLabel={regs.label} testID="water-map-regs"
+               accessibilityLabel={label} testID="water-map-regs"
                style={{ minHeight: 52, marginTop: 8, alignItems: "center", justifyContent: "center",
                         backgroundColor: palette.accent }}>
       <Text style={{ ...TYPE.bodyStrong, fontFamily: TYPE.metaBold.fontFamily, color: palette.onAccent,
                      ...(centred ? { textAlign: "center" as const } : {}) }}>
-        {regs.label}
+        {label}
       </Text>
     </Pressable>
   );

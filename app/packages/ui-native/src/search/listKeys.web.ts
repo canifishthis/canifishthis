@@ -9,7 +9,7 @@ const RESULTS_ID = "search-results";
  * (T858, owner 2026-11-18: "keyboard navigation like in search bar using arrows to move highlight") THE KEYBOARD IN
  * SEARCH'S LIST, on the web. The focus never leaves the field: ↓ / ↑ move a highlight from it through the list's stops
  * (`keyStops`) and, from the first, back to it; Enter presses the highlighted stop — its own element's click, the very
- * path a mouse takes (a row selects and frames, a town shows its waters, the › opens the water); Escape stays the
+ * path a mouse takes (a row selects and frames, a town shows its waters, the selected row or its Open opens the water); Escape stays the
  * field's (it closes search). The field is a combobox and names the highlighted stop (`aria-activedescendant`), so a
  * screen reader says it as the highlight moves. Typing, a new list, or search closing forgets the highlight.
  *
@@ -38,8 +38,9 @@ export function useListKeys({ open, stops, query, field }: {
     if (key !== "Enter" || stop === null) return false;
     const el = document.getElementById(stopDomId(stop));
     if (!el) return false;
+    const leaves = leavesSearch(now.current.stops, stop);
     el.click();
-    if (!leavesSearch(stop)) field.current?.focus();
+    if (!leaves) field.current?.focus();
     return true;
   }, [open, field]);
   const a11y: FieldA11y = open

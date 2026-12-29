@@ -35,7 +35,7 @@ import { useFeedVersion } from "./feedVersion";
 import { useFrameView } from "./frameView";
 import { openWater } from "./openWater";
 import { salmonKeyOf, type SalmonLoader } from "./salmonKey";
-import type { RouteAction } from "./route";
+import type { RouteAction, View } from "./route";
 
 // ── the state and its step ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -188,8 +188,8 @@ export interface WaterMapVM {
   readonly selected: readonly number[];
   /** Feature-state `water`: the rest of the water's sids. */
   readonly water: readonly number[];
-  /** "Show regulations for this part". */
-  readonly regs: { readonly label: string; readonly item: string; readonly partIx: number };
+  /** What the big button ("Show regulations for this part") opens; its words are the view's (`WATER_MAP_WORDS.show`). */
+  readonly regs: { readonly item: string; readonly partIx: number };
   /**
    * (T150) THE PARTS OF THIS WATER, by name, under the map — the header's Parts sheet moved here (owner 2026-10-23):
    * tiny parts are hard to tap and a screen reader cannot tap a map. Every part in mouth-first order (a split lake's
@@ -310,7 +310,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     waterName: g.parts[at]!.itemName,
     fitKey: s.whole ? `${g.parts[0]!.item}:whole` : `${current.item}:${g.parts[at]!.pieces.join("+")}`,
     selected, water,
-    regs: { label: W.regs, item: current.item, partIx: current.partIx },
+    regs: { item: current.item, partIx: current.partIx },
     list: g.parts.length > 1
       ? { title: W.parts, toggle: s.list ? W.partsHide : W.partsShow(g.parts.length), open: s.list,
           // a row names its water only where the list holds more than one (a split lake's areas): one river's name
@@ -327,10 +327,11 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
 /**
  * "Show regulations for this part": the Regulations view of the water on screen at that part. A split lake's other
  * closure area is the SAME water (owner 2026-10-22 late: a move within a water is no layer), so the frame moves there
- * exactly as a step does (`partAction`) — back leaves the water, it does not return to this map.
+ * exactly as a step does (`partAction`) — back leaves the water, it does not return to this map. (T2100) `view`: the tab the
+ * water was opened from (`tabView`), Conditions and Facts too.
  */
-export function showRegsActions(onScreen: ItemId, item: ItemId, partIx: number): readonly RouteAction[] {
-  return [partAction(onScreen, item, partIx), { type: "view", view: "regs" }];
+export function showRegsActions(onScreen: ItemId, item: ItemId, partIx: number, view: View = "regs"): readonly RouteAction[] {
+  return [partAction(onScreen, item, partIx), { type: "view", view }];
 }
 
 /**
@@ -462,14 +463,14 @@ export interface WaterMapTidalVM {
   readonly bounds: Bbox | null;
   readonly fitKey: string;
   readonly sids: readonly number[];
-  readonly regs: { readonly label: string; readonly item: string; readonly partIx: number };
+  readonly regs: { readonly item: string; readonly partIx: number };
 }
 
 /** The tidal water's bar and frame (pure). */
 export function waterMapTidalView(t: TidalWater): WaterMapTidalVM {
   return { name: t.name, title: WATER_MAP_WORDS.tidal, body: TIDAL_SHEET_WORDS.body[0], bounds: t.bounds,
            fitKey: `${t.item}:tidal:${t.partIx}`, sids: t.sids,
-           regs: { label: WATER_MAP_WORDS.tidalRegs, item: t.item, partIx: t.partIx } };
+           regs: { item: t.item, partIx: t.partIx } };
 }
 
 /**

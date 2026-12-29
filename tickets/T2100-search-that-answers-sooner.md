@@ -1,10 +1,10 @@
 # T2100 — Search: the best match first, the answer in words, fewer steps
 
-Status: OPEN.
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2100 | Search: the best match first, the answer in words, fewer steps | OPEN | — | the change (app) |
+| T2100 | Search: the best match first, the answer in words, fewer steps | IN PROGRESS | — | its pull request; line 52 of the phone checks |
 
 Release: this release
 Affects: both apps
@@ -32,6 +32,14 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-find-6: A water with the exact name, then a town with the exact name, then the other waters.
 - ui-find-7: Each dot has its word beside it.
 - ui-find-8: A water with one part opens on Conditions; a longer river keeps its list, and the button says conditions.
+
+## Built (2026-12-29)
+- ui-find-2: `Hit` (the picked row and its button "Open" both open), the picked row at the list's top at every text size. A quick
+  double tap used to land on another water once the sheet moved: for 0.4 s after a pick any tap is that second tap (`SECOND_TAP_MS`).
+- One part or several is what the water's Map lists (`searchPartOf`): parts the screen joins are one, a split lake's areas several.
+- ui-find-6: `resultGroups`; "Show all 6 places" is a step of `searchStep`. No water found as typed: the first two places are listed.
+- ui-find-7: the key's words in the row, dots 10 px. ui-find-8: `tabView`, `WATER_MAP_WORDS.show`.
+- Tests: `T2100.search.shell`, `searchPart`, `search`, `Search.keys.shell`, core `search` and `waterNav`.
 
 ## Acceptance
 - A water with one part opens on the tab you came from; one with several parts opens on its Map with the list of parts.

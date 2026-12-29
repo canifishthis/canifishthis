@@ -7,7 +7,7 @@ import { useContext, useMemo, useState, type ComponentProps, type MutableRefObje
 import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
+import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, tabView, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
          waterFrame, type MapRail, mapError, type RegsStart, useOtherNames, useSameNameLine } from "@app/ui";
 import { OtherNamesContext } from "../otherNamesContext";
 import { WaterWhereContext } from "../waterWhere";
@@ -89,6 +89,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
   // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
   const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
+  // (T2100) the tab this water was opened from: what the Map's big button opens
+  const askView = tabView(nav.route.mode === "water" ? nav.route.from.tab : "map");
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
@@ -161,7 +163,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}
-                        onShowRegs={(id, p) => { for (const a of item === null ? [{ type: "view", view: "regs" } as const] : showRegsActions(item, id, p)) go(a); }}
+                        askView={askView}
+                        onShowRegs={(id, p) => { for (const a of item === null ? [{ type: "view", view: askView } as const] : showRegsActions(item, id, p, askView)) go(a); }}
                         // P15 follow-ups: a step is the frame's part (one water screen); ▲ / ▼ into the water this
                         // one goes on from or as opens it, Map in front (back returns here)
                         onPart={(id, p) => { if (item !== null) go(partAction(item, id, p)); }}

@@ -213,6 +213,8 @@ export interface SearchPick {
   selected: SearchTarget | null;
   /** The town whose "water near" list is open — a place row tapped (T48). */
   town: PlaceHit | null;
+  /** (T2100) "Show all 6 places" pressed: every place found is listed, until the text changes. */
+  allPlaces?: true;
 }
 
 export const NO_PICK: SearchPick = { selected: null, town: null };
@@ -237,14 +239,17 @@ export type SearchAction =
   | { t: "select"; target: SearchTarget }
   /** The go button, which only the selected row carries. */
   | { t: "go"; target: SearchTarget }
+  /** (T2100) The line "Show all 6 places". */
+  | { t: "places" }
   /** "All results" from a town's list. */
   | { t: "back" };
 
 /**
  * One step of the search screen: SELECT, THEN GO.
  *
- * The first tap on a water row selects it — the main map frames and lights it — and never navigates; tapping it again
- * keeps it selected; tapping another row moves the selection. Only the selected water row carries the open action, and
+ * The first tap on a water row selects it — the main map frames and lights it — and never navigates; tapping another row
+ * moves the selection. (T2100, owner 2026-12-28 "B: Tap twice") A second tap on the selected row opens it, as its button does
+ * (`Hit`). Only the selected water row carries the open action, and
  * only `go` on the SELECTED row acts: a go aimed at any other water (a stale press, a second pointer) selects it instead.
  * `leave` is the water to open, set only by going on a water. (T48) A PLACE needs no second step: selecting it (or
  * going on it) opens the town's list at once, with every water near it lit.
@@ -253,14 +258,17 @@ export function searchStep(s: SearchPick, a: SearchAction):
     { pick: SearchPick; leave: ItemId | null } {
   switch (a.t) {
     case "typed":
-    case "back":
       return { pick: NO_PICK, leave: null };
+    case "back":
+      return { pick: s.allPlaces ? { ...NO_PICK, allPlaces: true } : NO_PICK, leave: null };
+    case "places":
+      return { pick: { ...s, allPlaces: true }, leave: null };
     case "select":
       // (T1482) a point, like a town, needs no second step: the map shows it at once; there is nothing to open
-      if (a.target.kind === "place") return { pick: { selected: null, town: a.target.place }, leave: null };
+      if (a.target.kind === "place") return { pick: { ...s, selected: null, town: a.target.place }, leave: null };
       return { pick: { ...s, selected: a.target }, leave: null };
     case "go":
-      if (a.target.kind === "place") return { pick: { selected: null, town: a.target.place }, leave: null };
+      if (a.target.kind === "place") return { pick: { ...s, selected: null, town: a.target.place }, leave: null };
       if (a.target.kind === "point") return { pick: { ...s, selected: a.target }, leave: null };
       if (!isSelected(s, a.target)) return { pick: { ...s, selected: a.target }, leave: null };
       return { pick: s, leave: a.target.kind === "cut" ? a.target.cut.item : a.target.item };
@@ -287,7 +295,8 @@ export function subjectOf(pick: SearchPick):
 
 /** One group of results, in the order they are drawn. */
 export type ResultGroup =
-  | { kind: "places"; title: string; note: string; places: readonly PlaceHit[] }
+  /** (T2100) `places`: the ones listed (none: the line alone). `more`: the line that lists them all, null when they are. */
+  | { kind: "places"; title: string; note: string; places: readonly PlaceHit[]; more: string | null }
   /** Group names that only point, each with its line (`seeLine`) and the waters it opens. */
   | { kind: "see"; title: string; pointers: readonly { hit: PointerHit; line: string }[] }
   | { kind: "waters"; title: string;
@@ -295,46 +304,47 @@ export type ResultGroup =
   /** (T927) the book's boundary places: where a water's rules change */
   | { kind: "cuts"; title: string; cuts: readonly CutHit[] };
 
+/** (T2100) How many places are listed before "Show all 6 places". */
+const PLACES_FIRST = 2;
+
 /**
- * PLACES FIRST, AND APART. A town is not a water — it is a question about the ground
- * around it — so it never sits in the same list as the rivers, and when the results hold
- * one it comes before them: a reader who typed a town's name meant the town. Each water
- * carries whether its name is shared with another in the list, which is what earns it a
- * "near Fernie".
+ * THE BEST MATCH FIRST (T2100, owner 2026-12-28 "A: Best match"; until then every place stood above the waters): the waters
+ * whose very name (or other name) was typed, then the places of that name, then the other waters. A place of another name is
+ * behind "Show all 6 places" — unless no water was found as typed (none, or only by a close spelling): then the first two are
+ * listed. A town stays APART from the rivers: it is a question about the ground around it. Each water carries whether its name
+ * is shared with another in the list, which is what earns it a "near Fernie".
  */
 export function resultGroups(r: { waters: readonly NameHit[]; places: readonly PlaceHit[];
                                   pointers?: readonly PointerHit[]; area?: AreaAsk | null; fuzzy?: boolean;
-                                  cuts?: readonly CutHit[] }):
-    ResultGroup[] {
-  const groups = waterGroups(r);
-  // (T927) THE BOUNDARY PLACES come after the waters, always, even when the waters were found only by a close spelling
-  // (owner 2026-12-17: "In search where rules change should show up below the waterbodies")
-  if (!r.cuts?.length) return groups;
-  return [...groups, { kind: "cuts", title: SEARCH_FIND.cutsHead, cuts: r.cuts }];
-}
-
-function waterGroups(r: { waters: readonly NameHit[]; places: readonly PlaceHit[];
-                          pointers?: readonly PointerHit[]; area?: AreaAsk | null; fuzzy?: boolean }):
+                                  cuts?: readonly CutHit[]; query?: string }, allPlaces = false):
     ResultGroup[] {
   const out: ResultGroup[] = [];
-  if (r.places.length)
-    out.push({ kind: "places", title: r.places.length === 1 ? "Place" : "Places",
-               note: `water within ${NEAR_KM} km`, places: r.places });
+  const q = searchKey(r.query ?? ""), typed = (name: string | null) => name !== null && searchKey(name) === q;
+  const dups = duplicateNames(r.waters);
+  const waters = (title: string, of: readonly NameHit[]) => {
+    if (of.length) out.push({ kind: "waters", title, waters: of.map((hit) => ({ hit, dup: dups.has(searchKey(hit.name)) })) });
+  };
+  const n = r.waters.length;
+  // (T247) a unit or region asked for says so; a typo forgiven says so; else the count as before
+  const title = r.area ? (r.area.code.endsWith("-") ? SEARCH_FIND.inUnits(r.area.code, n) : SEARCH_FIND.inArea(r.area, n))
+    : r.fuzzy ? SEARCH_FIND.closeSpellings(n) : `${n} named ${n === 1 ? "water" : "waters"}`;
+  // with no place to stand between them the waters are one list
+  const best = r.places.length ? r.waters.filter((w) => typed(w.name) || typed(w.matchedAs)) : [];
+  waters(title, best);
+  if (r.places.length) {
+    const places = allPlaces ? r.places : (n && !r.fuzzy ? r.places.filter((p) => typed(p.name)) : r.places).slice(0, PLACES_FIRST);
+    out.push({ kind: "places", title: places.length === 1 ? "Place" : "Places", note: `water within ${NEAR_KM} km`, places,
+               more: places.length < r.places.length ? SEARCH_BAR.allPlaces(r.places.length) : null });
+  }
   // A GROUP NAME THAT ONLY POINTS (owner 2026-10-22) comes before the waters: "Tee Pee Lakes" typed is a question the
   // book answers with "see Friday, Saturday and Sunday Lakes", and the three Tepee polygons below it are those waters.
   if (r.pointers?.length)
     out.push({ kind: "see", title: SEARCH_BAR.seeHead,
                pointers: r.pointers.map((hit) => ({ hit, line: seeLine(hit) })) });
-  if (r.waters.length) {
-    const dups = duplicateNames(r.waters);
-    const n = r.waters.length;
-    // (T247) a unit or region asked for says so; a typo forgiven says so; else the count as before
-    const title = r.area ? (r.area.code.endsWith("-") ? SEARCH_FIND.inUnits(r.area.code, n) : SEARCH_FIND.inArea(r.area, n))
-      : r.fuzzy ? SEARCH_FIND.closeSpellings(n) : `${n} named ${n === 1 ? "water" : "waters"}`;
-    out.push({ kind: "waters",
-               title,
-               waters: r.waters.map((hit) => ({ hit, dup: dups.has(searchKey(hit.name)) })) });
-  }
+  waters(best.length ? SEARCH_BAR.otherWaters : title, r.waters.filter((w) => !best.includes(w)));
+  // (T927) THE BOUNDARY PLACES come after the waters, always, even when the waters were found only by a close spelling
+  // (owner 2026-12-17: "In search where rules change should show up below the waterbodies")
+  if (r.cuts?.length) out.push({ kind: "cuts", title: SEARCH_FIND.cutsHead, cuts: r.cuts });
   return out;
 }
 

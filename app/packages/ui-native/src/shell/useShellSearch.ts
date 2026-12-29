@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, useWindowDimensions, type TextInputInstance } from "react-native";
 import type { ItemId, StationId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
-import { boxOfSpot, NO_SEARCH, reportFailure, searchStep, useRecentSearches, useSearchSession, type SearchAction, type SearchMemory } from "@app/ui";
+import { boxOfSpot, NO_SEARCH, reportFailure, searchStep, tabView, useRecentSearches, useSearchSession, type SearchAction, type SearchMemory } from "@app/ui";
 import type { FromTown } from "@app/ui/searchPart";
 import { searchPanelWidth } from "../TopBar";
 import { CLOSE_KEEPS_FOCUS } from "../searchFocus";
@@ -107,7 +107,7 @@ export function useShellSearch({ source, nav, recentStore }: {
     // before, the browse screen drew one more screen between the results and the pane (the field
     // emptied, the recent searches, the water's outline gone), and only then was the opened pane held over it
     const q = searchMemory.q;
-    void opener.searched(id, at, from).then((opened) => { if (opened) { recents.push(q); setSearchMemory(NO_SEARCH); } }, reportFailure);
+    void opener.searched(id, at, from, tabView(browse.tab)).then((opened) => { if (opened) { recents.push(q); setSearchMemory(NO_SEARCH); } }, reportFailure);
   };
   /** A water picked from the results; `from` (T1810): the town whose "Water near" list it was picked from. */
   const openSearched = (id: ItemId, from: FromTown | null = null) => openPicked(id, null, from);

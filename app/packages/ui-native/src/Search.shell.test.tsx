@@ -321,7 +321,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
-    fireEvent.click(screen.getByRole("button", { name: /^Open Chilliwack River/ }));
+    fireEvent.click(screen.getByTestId("search-open"));
     await waitFor(() => expect(screen.queryByRole("tablist", { name: "Views of this water" })).not.toBeNull());
     const header = [screen.getByRole("button", { name: BACK }).textContent, screen.getByTestId("water-close")
       .getAttribute("aria-label")];
@@ -382,7 +382,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
       ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"], ["none"], `search closed · no sheet · "" · tab Rules`]);
   });
 
-  it("(owner 2026-10-22 late) (T203) searched over the CONDITIONS map: the water opens on its MAP view too (a result always lands on the Map); moving between " +
+  it("(owner 2026-10-22 late) (T203) searched over the CONDITIONS map: the water opens on its MAP view too (a result whose parts are not known lands on the Map; one part: T2100.search.shell); moving between " +
      "its views does not forget the framing; back lands on the Conditions map (the map searched over), framed on it",
      async () => {
     mount({ ...HOME, tab: "conditions" });
@@ -390,7 +390,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
-    fireEvent.click(screen.getByRole("button", { name: /^Open Chilliwack River/ }));
+    fireEvent.click(screen.getByTestId("search-open"));
     await waitFor(() => expect(screen.queryByRole("tablist", { name: "Views of this water" })).not.toBeNull());
     const viewOn = () => screen.getAllByRole("tab").find((t) => t.getAttribute("aria-selected") === "true")
       ?.getAttribute("aria-label") ?? screen.getAllByRole("tab").find((t) => t.getAttribute("aria-selected") === "true")
@@ -646,7 +646,7 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
       await typeIn("chilliwack river");
       const order = tabOrder();
       const typed = [where(), focused(), order.slice(0, 3), order.slice(3).every((n) => /^Show /.test(n ?? ""))];
-      // Tab down to the row and press Enter: the row is picked and keeps the focus; its open action is next in line
+      // Tab down to the row and press Enter: the row is picked and keeps the focus; (T2100) it now says it opens, as its button, next in line, does
       const row = screen.getByRole("button", { name: (n) => n.startsWith(ROW) });
       act(() => { row.focus(); });
       fireEvent.click(row);
@@ -666,7 +666,7 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
         [`search open · full · "" · tab Rules`, SEARCH_BAR.label, [SEARCH_BAR.label, SEARCH_BAR.close]],
         [`search open · full · "chilliwack river" · tab Rules`, SEARCH_BAR.label,
          [SEARCH_BAR.label, SEARCH_BAR.clear, SEARCH_BAR.close], true],
-        [`search open · half · "chilliwack river" · tab Rules`, ROW, SEARCH_BAR.open(NAMED)],
+        [`search open · half · "chilliwack river" · tab Rules`, SEARCH_BAR.open(NAMED), SEARCH_BAR.open(NAMED)],
         // (T730) closed, the query is forgotten; the focus still comes back to the field
         [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label, "accent"],
         [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label]]);

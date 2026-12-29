@@ -590,10 +590,11 @@ export const WATER_MAP_WORDS = {
   upInto: "Upstream into",
   lowest: "Lowest part",
   highest: "Highest part",
-  regs: "Show regulations for this part",
-  /** (T688) A wholly tidal water has no parts: its bar names it as tidal and opens its page (the tidal card). */
+  /** The big button, by the view it opens: (T2100, owner 2026-12-28 "A: Conditions") the tab the water was opened from.
+   *  (T688) A wholly tidal water has no parts: its bar names it as tidal and opens its page (the tidal card). */
+  show: (view: "regs" | "conditions" | "info", what: "part" | "water") =>
+    `Show ${view === "info" ? "facts" : view === "regs" ? "regulations" : view} for this ${what}`,
   tidal: "Tidal water",
-  tidalRegs: "Show regulations for this water",
   thisPart: "This part",
   /** The ⤢ button framing the whole water; the noun is `waterNoun`'s (T116): "Whole river", "Whole wetland". */
   whole: (noun: string) => `Whole ${noun}`,

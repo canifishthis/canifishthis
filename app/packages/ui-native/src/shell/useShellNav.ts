@@ -106,7 +106,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   // (T1810) a water of several parts picked in search: the main river's first part, or the part nearest the town it was picked from
   const searchPart = useMemo(() => {
     if (!loader) return undefined;
-    const ask = searchPartOf(() => loadRegsStore(loader));
+    const ask = searchPartOf(async () => { const s = await loadRegsStore(loader); return { ...placeReads(s, loader), partPlaces: (o) => s.partPlaces(o) }; });
     return (...a: Parameters<typeof ask>) => { setMissed(null); return ask(...a); };
   }, [loader]);
   // (T1683) a gauge opens its water at the section it stands on
