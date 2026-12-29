@@ -42,12 +42,14 @@ describe("(T1626) the rnmapbox patch's JSONObject.toGeometry", () => {
 });
 
 /**
- * (T2149) ON AN IPHONE A LAYER ELEMENT OVER THE STYLE'S OWN LAYER KEEPS A COPY OF THE WHOLE LAYER, and writes all of it back when one
- * property changes. A tab's look is written to that layer with `setStyleLayerProperty`, so a label hidden for a zoom would come back in
- * the colours of the tab before. The patch reads the layer from the style again first. The proof is an iPhone; this holds the patch.
+ * (T2149) ON AN IPHONE A LAYER ELEMENT OVER THE STYLE'S OWN LAYER KEEPS A COPY OF THE WHOLE LAYER, and writes all of it back when a
+ * property is handed. A tab's look is written to that layer with `setStyleLayerProperty`, so the flow arrows stood in the Rules colours
+ * on Conditions (seen on an iPhone simulator). Fabric hands EVERY property again with each change, so the options' path writes too, and
+ * first: the first try read the layer again only on the style's path, and read back what the options had just undone.
  */
-it("(T2149) the iPhone's layer element reads the style's own layer again before it writes it", () => {
-  const at = added.findIndex((l) => /if existingLayer, .*let live = try\? findLayer\(style: style, id: id\)/.test(l));
-  expect(at).toBeGreaterThan(-1);
-  expect(added[at + 1]).toMatch(/^\s*styleLayer = live$/);
+it("(T2149) the iPhone's layer element reads the style's own layer again before each of its two writes", () => {
+  const at = patch.findIndex((l) => l.startsWith("+") && l.includes("func readExistingLayerAgain()"));
+  expect(patch.slice(at, at + 4).join("\n")).toMatch(/if existingLayer, .*let live = try\? findLayer\(style: style, id: id\).*\n\+\s*styleLayer = live\n/);
+  const calls = patch.flatMap((l, i) => (/^\+\s*(self\.)?readExistingLayerAgain\(\)$/.test(l) ? [patch[i + 1]!.trim()] : []));
+  expect(calls).toEqual(["addStyles()", "self.setOptions(&self.styleLayer!)"]);
 });

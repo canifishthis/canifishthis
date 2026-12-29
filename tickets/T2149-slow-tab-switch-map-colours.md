@@ -22,8 +22,8 @@ Source: owner 2026-12-29, on 1.1.0 rc.3 (Android, Play internal): "One issue ove
   `native/mapbox/useStyleJson.ts`). Another theme, satellite or another map file still loads whole.
 - A tab's labels stay on the map while another tab is open (`Colouring.park`, `shell/parked.ts`), and are picked up again on return.
 
-- On an iPhone the binding wrote a label layer's old colours back when its visibility changed (found in review, read from its code): the
-  binding patch now reads the layer again first.
+- On an iPhone the binding keeps a copy of each label layer and writes all of it back when any property is handed. The Mac saw it on b134f19db: the
+  flow arrows stood in the Rules colours on Conditions. The binding patch now reads the layer again before both of its writes.
 - A new salmon, gear or closure file still loads the style whole: its values must never be drawn over the labels of the last file.
 
 Label calls per switch, counted with the real colouring code on staging's tiles (2026-12-29; no phone):
@@ -44,5 +44,5 @@ The Mac's speed test of rc.3: a map tap to Conditions on Norrish Creek took 837 
   release: at most 783 reads per opening before, 100 after, and the same answers (`routesOf`).
 
 ## Not verified
-- The binding patch for the iPhone has not been compiled: the cloud has no Xcode.
+- The second repair of the iPhone's binding patch has not been compiled or seen: the cloud has no Xcode. The Mac looks again.
 - No time on a phone, before or after. Mapbox's own 300 ms colour fade and a short grey moment on a switch have not been looked at.
