@@ -403,15 +403,16 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Back in the app, a tap on the words closes the box. Also with the largest text, and with TalkBack or VoiceOver: both parts can be reached.
 68. T2110, at the release pass, on a phone: Fraser River near Prince George (a part whose estimate uses gauge 08KA004), Conditions, open "Sources and notes".
     Over each reason stands a name, such as "Fraser River at Hansard", and no code. The title of the gauge's box is a name too.
-69. T2113, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: no atlas, no tiles; `reach`, then `deliver`.
+69. T2113, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
+       Bull River cuts change kind, which the reach run reads from the atlas), then `reach`, then `deliver`; the tiles should not change.
     a. The binding diff against the live reach run. Only these may move: `serpentine_river` gains Fleetwood Creek and two unnamed creeks (blue
        lines 356161149, 356287600, 356261871) and no ditch; `kootenay_lake_tributaries.r1` loses the East Branch (`gnis:39068`) and what
        drains into it; `liard_river_watershed.r1` to `r3` gain the border pieces of Petitot River (`gnis:20973`) and Sleigh Creek
        (`gnis:36937`); `bull_river.r1` loses Galbraith and Van creeks and what is above them and `bull_river.r2` gains the same;
        `burnt_bridge_creek` loses Sitkatapa Creek and what is above it and the Atnarko/Bella Coola rules on tributaries gain it. No licence
-       moves. Anything else: stop, tell the cloud.
+       moves, no DFO place, no steelhead water, and Mahood Creek stays as it was. Anything else: stop, tell the cloud.
     b. The answers diff: "Fish" as bait turns to not allowed on six stretches (two of the Fraser, the lowest Nechako, McMillan,
-       Chichouyenily and Mugaha creeks) and nowhere else.
+       Chichouyenily and Mugaha creeks) and nowhere else. (On a lake where a bait ban is lifted, insects could turn too: tell the cloud.)
     c. The list of changed stretches with their section numbers, as for PR 1498, for the owner's maps.
     d. Robertson Creek's side channel (blue line 354088911, `gnis:25870`): the node ids along the line and the two lakes at its ends, their
        flow edges with kinds, and what `may_enter` answers for each step up from the Stamp in `stamp_river.r2`'s walk.

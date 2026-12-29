@@ -310,6 +310,16 @@ def test_a_creek_with_its_own_row_or_a_licence_is_not_asked_at_a_carve_outs_star
         assert not [x for x in d if x.kind == B.CARVE_OUT_START]
 
 
+def test_a_dfo_place_is_not_asked_and_the_rules_own_end_still_keeps_the_creek_out(world):
+    g, reg = world
+    row = _downstream_row(g, reg)
+    _b, d = build_reach(row, {**CARVED, B.JOINING_WATER_STAYS_OUT_KEY: True}, reg, g, owned={})
+    assert not [x for x in d if x.kind == B.CARVE_OUT_START]
+    # a rule that itself ends at the creek ("downstream of X Creek") keeps it out (T28), carve-out or not
+    b, _ = build_reach(ENTRY, {**CARVED, "extents": [DOWN]}, reg, g, owned={})
+    assert set(b.sections) == {"M:0", "Y"}
+
+
 def test_the_creek_is_taken_only_where_the_walk_reached_the_river_below_the_cut(big):
     """The Atnarko's stretch rules carry the same EXCEPT and never reach Burnt Bridge Creek."""
     g, reg, row = big

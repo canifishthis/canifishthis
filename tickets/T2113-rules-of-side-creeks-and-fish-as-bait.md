@@ -1,10 +1,10 @@
 # T2113 — Side creeks that miss their river's rule, two creeks that only end a rule, fish as bait
 
-Status: IN PROGRESS — built; needs the reach and deliver runs on the Mac before it merges
+Status: IN PROGRESS — built; needs a new atlas and the reach and deliver runs on the Mac before it merges
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2113 | Fleetwood Creek and other side creeks get the right rules; fish as bait stays banned where only the bait ban is lifted | IN PROGRESS | — | the Mac's reach and deliver runs, Robertson Creek's side channel, then the PR |
+| T2113 | Fleetwood Creek and other side creeks get the right rules; fish as bait stays banned where only the bait ban is lifted | IN PROGRESS | — | the Mac's atlas, reach and deliver runs, Robertson Creek's side channel, then the PR |
 
 Release: next release
 Affects: both apps
