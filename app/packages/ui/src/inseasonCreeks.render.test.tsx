@@ -12,10 +12,12 @@ import { InSeasonContext, useCreekInSeasonPage, useInSeasonCovers, type InSeason
 afterEach(cleanup);
 
 // an invented river of sections 1-4 on stream 7; creeks 11 (into 1), 14 (into 4), 13 (into 1, in another region), 19 (into nothing named)
-const RIVER = "test:river", INTO: Record<number, number> = { 11: 1, 14: 4, 13: 1 };
-const source = { traceToGauge: async (s: number) => (INTO[s] ? [s, INTO[s]] : [s]),
-                 waterFor: async (s: number) => (s <= 4 ? { item: RIVER, name: "River", kind: "stream" } : null) } as never;
-const store = { itemOrd: async () => 5, sectionPlace: async (s: number) => (s === 13 ? 3 : 8), place: async (p: number) => ({ regions: [String(p)] }),
+// (T1782, second step) 15 and 16 run into a named lake (sections 31, 32) that drains to the river: into 1, and into 4
+const RIVER = "test:river", LAKE = "test:lake", INTO: Record<number, number[]> = { 11: [1], 14: [4], 13: [1], 15: [31, 32, 12, 1], 16: [32, 4] };
+const source = { traceToGauge: async (s: number) => [s, ...(INTO[s] ?? [])],
+                 waterFor: async (s: number) => (s <= 4 ? { item: RIVER, name: "River", kind: "stream" }
+                   : s === 31 || s === 32 ? { item: LAKE, name: "Lake", kind: "lake" } : null) } as never;
+const store = { itemOrd: async (i: string) => (i === RIVER ? 5 : 6), sectionPlace: async (s: number) => (s === 13 ? 3 : 8), place: async (p: number) => ({ regions: [String(p)] }),
                 navRows: async () => ({ sections: [1, 2, 3, 4].map((sid) => ({ sid, partIx: 0 })) }),
                 statics: async () => ({ ends: { a: ["A"], b: ["B"] } }) } as never;
 const lines = { hasLines: async () => true, sectionLine: async (sid: number) => ({ blk: 7, from: (sid - 1) * 100, to: sid * 100 }) };
@@ -60,12 +62,41 @@ it.each([[13, "stream", "another region"], [19, "stream", "no named water below"
     expect(ids(out)).toEqual([]);
   });
 
+it("a creek that runs through a named lake first has its river's notices, where the lake drains to it", async () => {
+  const through: Out = { pages: [] }, above: Out = { pages: [] };
+  render(<>{ui(15, "stream", through)}{ui(16, "stream", above)}</>);
+  await waitFor(() => expect([ids(through), ids(above)]).toEqual([["whole", "titled", "lower"], ["whole", "titled"]]));
+  expect(through.page!.item).toBe(LAKE);        // still the page of the first water below it
+  expect(through.notices!.every((n) => n.cover.failure === null)).toBe(true);
+});
+
+const only = (rows: object[], notices: object) => ({ matched: [], unmatched: [], ended: [], release: "r",
+  data: { feed: { ...data.feed, rows }, links: { format: INSEASON_LINKS_FORMAT, notices } } }) as never;
+it.each([[11, "River’s Tributaries", "8", ["t"]], [15, "River's tributaries", "8", ["t"]], [11, "Other River’s Tributaries", "8", []],
+         [11, "River’s Tributaries", "3", []], [11, "River", "8", []]] as const)(
+  "creek %i: a notice titled %s in Region %s that names only the river's named creeks", async (section, title, region, want) => {
+    const out: Out = { pages: [] };
+    render(<InSeasonContext.Provider value={only([{ ...row("t", "No fishing from noon.", title), region }], { t: { waters: { "test:named creek": { all: true } } } })}>
+      <Creek section={section} kind="stream" out={out} /></InSeasonContext.Provider>);
+    await waitFor(() => expect(out.page).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(ids(out)).toEqual(want);
+  });
+
+it("a notice on the lake's tributaries stays, beside the river's, and one on both is said once", async () => {
+  const out: Out = { pages: [] }, yes = "No fishing, including tributaries.";
+  render(<InSeasonContext.Provider value={only([row("lake", yes, "Lake"), row("both", yes), row("river", yes)],
+    { lake: { waters: { [LAKE]: { all: true } } }, river: all, both: { waters: { ...all.waters, [LAKE]: { all: true } } } })}>
+    <Creek section={15} kind="stream" out={out} /></InSeasonContext.Provider>);
+  await waitFor(() => expect(ids(out)).toEqual(["lake", "both", "river"]));
+});
+
 it("from one creek to the next, the first one's river is never read as the second's", async () => {
   const out: Out = { pages: [] };
   const { rerender } = render(ui(11, "stream", out));
-  await waitFor(() => expect(out.page?.creek?.into).toBe(1));
+  await waitFor(() => expect(out.page?.creek?.waters.at(-1)!.into).toBe(1));
   out.pages.length = 0;
   rerender(ui(14, "stream", out));
-  await waitFor(() => expect(out.page?.creek?.into).toBe(4));
-  expect(out.pages.filter((p) => p?.creek?.into === 1)).toEqual([]);
+  await waitFor(() => expect(out.page?.creek?.waters.at(-1)!.into).toBe(4));
+  expect(out.pages.filter((p) => p?.creek?.waters.at(-1)!.into === 1)).toEqual([]);
 });

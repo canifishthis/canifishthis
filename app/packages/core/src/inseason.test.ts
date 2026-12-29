@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, inSeasonGap, inSeasonOtherDay, inSeasonRiver, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
-  inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
+  inSeasonLineTone, inSeasonOnTributaries, inSeasonTributariesOf, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
 // imported, never read from disk: core has no platform (AGENTS rule 22, the boundaries gate)
@@ -189,6 +189,10 @@ describe("(T1782) a notice on tributaries too, in the Province's own words", () 
     ["Heber Creek", "Bait ban", false],
   ])("%s: %s", (water, text, yes) => expect(inSeasonOnTributaries({ water, text })).toBe(yes));
 });
+
+it.each([["Granby River’s Tributaries", "Granby River", true], ["Granby River's tributaries ", "granby river", true], ["Granby River", "Granby River", false],
+         ["Granby River’s Tributaries (upstream of Burrell Creek)", "Granby River", false], ["Granby River’s Tributaries", "Kettle River", false]] as const)(
+  "(T1782) inSeasonTributariesOf %s, %s: %s", (water, name, yes) => expect(inSeasonTributariesOf({ water }, name)).toBe(yes));
 
 describe("in-season: when a row is in effect", () => {
   it("(T1872) a notice the book holds is on no page and in no list; one not marked stays", () => {

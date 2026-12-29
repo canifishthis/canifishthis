@@ -521,7 +521,7 @@ describe("(T1049 review) the page's in-season notices may still come: `pending`,
       function Page() {
         const own = useInSeasonPage({ id: "gnis:1", ord: 5, name }, 0, null);
         // the creek's page is its river's, as useCreekInSeasonPage hands it over
-        const page = useMemo(() => (creek && own ? { ...own, creek: { into: 1, regions: ["8"] } } : own), [own]);
+        const page = useMemo(() => (creek && own ? { ...own, creek: { regions: ["8"], waters: [{ item: "gnis:1", name, ord: 5, into: 1 }] } } : own), [own]);
         out.v = useInSeasonBanners(store, lines, page, null);
         return null;
       }
