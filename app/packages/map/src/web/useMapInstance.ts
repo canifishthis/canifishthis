@@ -26,6 +26,7 @@ import { pageWorker } from "./workerAgain";
 import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 import { markStyledIn } from "./restyle";
+import { leaveWheelToPage } from "./pageWheel";
 
 type Made = Pick<MapProps, "at" | "theme" | "modes" | "gauges" | "initial" | "bare" | "zoomControls" | "onError"
                           | "onWhole" | "onImageryError" | "lockTo">;
@@ -121,6 +122,7 @@ export function useMapInstance(refs: WebMapRefs,
       return;
     }
     onUnavailable?.(null);
+    const unwheel = leaveWheelToPage(el);
     markStyledIn(m, theme);   // the theme this style is made in: a later switch restyles from it (`restyle.ts`, T1400)
     if (!touchRotation()) m.touchZoomRotate.disableRotation();
     if (!keyboardRotation()) m.keyboard.disableRotation();
@@ -267,7 +269,7 @@ export function useMapInstance(refs: WebMapRefs,
       (globalThis as { __map?: unknown }).__map = m;
     return () => {
       m.off("sourcedata", onTile); m.off("moveend", onMoveEnd);
-      again.stop(); unfollow(); unfollowRatio(); map.current = null; colouring.current = null; renderer.current = null;
+      again.stop(); unwheel(); unfollow(); unfollowRatio(); map.current = null; colouring.current = null; renderer.current = null;
       // REMOVED LAST: this hook is declared first, so its cleanup runs before the other hooks' (markers, spots) clear
       // their sources on the same map; removed now, their `getSource` found a map with no style and threw while a
       // water's page opened (owner 2026-11-03, web). The commit's cleanups all run in one pass, then this.
