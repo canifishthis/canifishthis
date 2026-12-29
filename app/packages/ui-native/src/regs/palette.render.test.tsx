@@ -193,7 +193,7 @@ describe("each rule fails its mutant", () => {
     cleanup();
     expect(borderFaults(tree(<View testID="keep-caveat" style={rule}><Text testID="kicker:times" style={{ color: P.sub }}>Some times</Text></View>), P)).toEqual([]);
     expect(ALLOW.map((a) => [a.testID, a.rule, a.side ?? null])).toEqual([["keep-caveat", "border", "left"], ["keep-banner", "border", "top"], ["note:paper", "tint", null],
-      ["kicker:badge", "filled", null], ["keep-tile", "picture", null], ["keep-tile-more", "picture", null]]);
+      ["kicker:badge", "filled", null], ["keep-tile", "picture", null]]);
   });
 
   it("3 status (rules): a key excuses its own element and side only — never what it holds (P11: a closed rule on a banner chain row)", () => {
