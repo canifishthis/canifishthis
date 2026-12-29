@@ -58,7 +58,7 @@ export const small0121a = {
             ctx.flow('tap-id', { ID: 'add-name' }); await d.sleep(1500);
             shot(scale, 'addspot-keyboard');
             throw new Error(`stop here (Next on screen: ${ctx.hasId('add-next')})`);
-          } }); } catch (e) { if (!/^stop here/.test(e.message)) throw e; return e.message; }   // the next cold start leaves the add page
+          } }); } catch (e) { if (!/^stop here/.test(e.message)) throw e; return e.message; }   // the next cold start leaves the add page (its `appUp` discards the spot the app kept, T2087)
           return 'ok';
         });
       }

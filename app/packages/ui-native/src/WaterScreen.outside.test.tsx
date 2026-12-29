@@ -9,6 +9,7 @@ import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsInputs } from "@app/core";
+import { InSeasonContext } from "@app/ui";
 import { WaterScreen } from "./WaterScreen";
 import { LIGHT } from "./theme";
 
@@ -43,6 +44,15 @@ describe("<WaterScreen> outside B.C. (T42)", () => {
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid"))).toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
     expect(within(screen.getByRole("tablist", { name: "Section" })).getAllByRole("tab").map((t) => t.textContent))
       .toEqual(["Keep"]);
+  });
+  it("(T2095) old in-season changes are not said here: they are B.C.'s", async () => {
+    const loader = { release: "r-x", manifest: {}, accessTags: async () => null } as unknown as ReleaseLoader;
+    const data = { feed: { fetchedAt: "2026-09-01T12:00:00Z", source: "u", rows: [], removed: [] }, links: null } as never;
+    render(<InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: null, data, pending: false }}>
+             <WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={loader} day={new Date(2026, 9, 10, 12)} />
+           </InSeasonContext.Provider>);
+    await waitFor(() => expect(screen.getByTestId("keep-outside")).toBeTruthy());
+    expect(screen.queryByTestId("inseason-old")).toBeNull();
   });
   // MUTATION: ask salmon on it -> "Salmon DFO Closed" above "B.C. rules do not apply here" (Moyie River)
   it("(T1671) asks no salmon: no card, no bar, no pending face", async () => {
