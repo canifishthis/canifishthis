@@ -20,11 +20,11 @@ import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
-import { kmFromMouth, reachTile, reachWords } from "./infoReach";
+import { kmFromMouth, reachTile, reachWords, runsDoubt } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
 import type { SheetKey } from "./regs/sheetKey";
 import type { SheetVM } from "./regs/model";
-import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type AccessRow, type LakeRow, type SpeciesRow,
+import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type AccessRow, type LakeRow, type ReachRow, type SpeciesRow,
          type StreamRow } from "./waterFacts.generated";
 
 const W = INFO_CARD_WORDS;
@@ -217,6 +217,9 @@ export const FISH_SEEN_NAMES: Readonly<Record<Code, string>> = {
   CRA: "Crayfish", CH: "Chinook salmon", CO: "Coho salmon", SK: "Sockeye salmon", PK: "Pink salmon", CM: "Chum salmon",
 };
 
+/** the fish the reach speaks of: never kokanee, which live in the lakes */
+const SEA_RUN: ReadonlySet<Code> = new Set<Code>(["CH", "CO", "SK", "PK", "CM", "ST"]);
+
 export interface FishSeenRow {
   /** the species code: the fish art's key (the regulations' `FISH` manifest) */
   readonly code: Code;
@@ -258,8 +261,9 @@ export function factsFishKey(sheet: (k: SheetKey) => SheetVM | null, code: strin
  * "FISH SEEN HERE": a row per species the observations hold, salmon included (owner 2026-11-30: "yes salmon should show
  * in fish seen here list"), IN THE CONTRACT'S SPECIES ORDER — the book's (p.80) then the five salmon, chinook first
  * (`schema.SPECIES`), the order the release sorts the table in and the looks page drew. Null: no fish listed (no section).
+ * (T2139, owner 2026-12-29) A fish that the reach says cannot swim up here: the caption starts with the runs' own "Not sure" (`runsDoubt`).
  */
-export function fishSeen(species: readonly SpeciesRow[] | null | undefined): FishSeen | null {
+export function fishSeen(species: readonly SpeciesRow[] | null | undefined, reach: ReachRow | null = null, noun = "stream"): FishSeen | null {
   if (!species || species.length === 0) return null;
   const order = WATER_FACTS_ENUMS.species as readonly string[];
   const rows = [...species].sort((a, b) => order.indexOf(a.sp) - order.indexOf(b.sp)).map((s): FishSeenRow => ({
@@ -267,8 +271,9 @@ export function fishSeen(species: readonly SpeciesRow[] | null | undefined): Fis
     label: W.fish.label(FISH_SEEN_NAMES[s.sp], s.last_year, s.spawn),
     open: null,
   }));
+  const doubt = runsDoubt(reach, species.filter((s) => SEA_RUN.has(s.sp)).map((s) => ({ code: s.sp })), noun);
   return { title: W.fish.title, head: W.fish.head, lastSeen: W.fish.lastSeen, spawningTag: W.fish.spawning, rows,
-           caption: W.fish.caption };
+           caption: doubt ? `${doubt.brief} ${W.fish.caption}` : W.fish.caption };
 }
 
 /** (T1557) the list with each row's `open` read from the page's sheets (`factsFishKey`); no sheets (not read yet): none opens */
