@@ -254,6 +254,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T1867, owner 2026-12-24) that figure's own rank where the feed has one: the box above says the level under Level, and so does this one
   const others = reading && reading.quantity !== shown ? reading.others[shown] ?? null : null;
   const at = others ?? reading;
+  /** the figure's place among past years, for its dot and a lake's own answer; null: not ranked */
+  const rank = at?.percentile != null && !noRecord ? at.percentile : null;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
   const undecided = reading && !known && !sc.recordLost && reading.figures[shown] == null;
@@ -287,9 +289,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
           )}
           {/* (T1845) in ice water the rank is left out: the ice line says why */}
           {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-            {at?.percentile != null && theme && !noRecord ? (
+            {rank !== null && theme ? (
               <View testID="reading-dot" style={{ width: 10, height: 10, borderRadius: round(10),
-                                                  backgroundColor: rampAt(flowRampStops(theme), at.percentile) }} />
+                                                  backgroundColor: rampAt(flowRampStops(theme), rank) }} />
             ) : null}
             <Text testID={noRecord ? "reading-no-record" : undefined} style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>
               {noRecord ?? others?.standing ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
@@ -389,9 +391,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   /* ONE READING ORDER, decided in `DonorPanel`: header → headline → detail → chart → map (T920) →
      donors → the day strip (`footer`, T506) → the fold, last (Sources and notes: the credits, the disclaimer). */
   // (T2103) a lake read at its own gauge answers in the top box, where the level is current and ranked by its own past years
-  const ownAnswer = vm.own && station === vm.own.station && horizon === 0 && shown === "level" && reading && !reading.notNow && !undecided && !otherOnly && !noRecord
-    && at?.percentile != null && (others !== null || reading.quantity === shown)
-    ? { percentile: at.percentile, rows: [{ label: OWN_LAKE_WORDS.level, value: `${figureIn(figure, shown)} ${UNIT[shown]}` }, { label: OWN_LAKE_WORDS.from, value: OWN_LAKE_WORDS.gauge }], note } : null;
+  const ownAnswer = vm.own && station === vm.own.station && horizon === 0 && shown === "level" && reading && !reading.notNow && !undecided && !otherOnly
+    && rank !== null && (others !== null || reading.quantity === shown)
+    ? { percentile: rank, rows: [{ label: OWN_LAKE_WORDS.level, value: `${figureIn(figure, shown)} ${UNIT[shown]}` }, { label: OWN_LAKE_WORDS.from, value: OWN_LAKE_WORDS.gauge }], note } : null;
   const body = (
     <>
       {lead && <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>}
