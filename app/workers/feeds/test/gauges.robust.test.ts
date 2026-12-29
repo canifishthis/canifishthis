@@ -443,8 +443,12 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
   });
 
   it("(T1845) ice that comes or goes while the CSV is the same is in the station's file one run later", async () => {
-    let warm = true;
-    const dir = seeded(), fetch = with304(risenBy(withLayers({ v: 1 }), 20), () => warm);
+    let warm = true, thaw = false;
+    const base = with304(risenBy(withLayers({ v: 1 }), 20), () => warm), dir = seeded();
+    const fetch: Fetch = async (url, init) => {
+      const r = await base(url, init);                                  // thaw: the same rows, each at 4 °C
+      return thaw && url.includes("wateroffice") ? new Response((await r.text()).split("\n").map((l, i) => (i && l ? l.split(",").map((c, k) => (k === 3 ? "4" : c)).join(",") : l)).join("\n")) : r;
+    };
     const at = async (minutes: number) => told((await runOn(dir, fetch, { now: later(minutes / 60) })).feed);
     const first = await at(0);
     await at(5);                                                        // the first run that reuses: from here on a CSV that is the same is a 304
@@ -457,13 +461,39 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const st of marked) expect([first[st]!.ice, iced[st]!.entry.percentile, iced[st]!.percentile, iced[st]!.ice], st).toEqual([undefined, null, null, true]);
     const ends = marked.flatMap((st) => [iced[st]!.change?.peak, iced[st]!.change?.trough]).filter(Boolean);
     expect(ends.filter((e) => "percentile" in e)).toEqual([]);
-    warm = true;                                                        // no temperature for a day and a half: the mark ends
+    // (T2085) with no temperature for longer than a day the mark stays, in the file too: nothing says that the ice is gone
+    warm = true;
     const index = JSON.parse(readFileSync(join(dir, "feed/index.json"), "utf-8"));
-    for (const st of marked) index.stations[st].iceAt = "2026-10-01T00:00:00Z";
+    for (const st of marked) if (index.stations[st].iceAt) index.stations[st].iceAt = "2026-10-01T00:00:00Z";
     writeFileSync(join(dir, "feed/index.json"), JSON.stringify(index));
+    const silent = await at(25);
+    for (const st of marked) expect([silent[st]!.entry.ice, silent[st]!.percentile], st).toEqual([true, null]);
+    [warm, thaw] = [false, true];                                       // measured warmer: the mark ends
     await at(30);
     const thawed = await at(40);
     for (const st of marked) expect([thawed[st]!.entry.ice, thawed[st]!.percentile, ranks(thawed[st]!)], st).toEqual([undefined, first[st]!.percentile, ranks(first[st]!)]);
+  });
+
+  // MUTATION: `nearOf` not handed to `iceGate` -> the Akie, which sends no water temperature, is "Far higher than normal" between two iced rivers
+  it("(T2085) a gauge that sends no water temperature is in ice with the gauges around it, in the index, its file and the alerts' rows", async () => {
+    const dir = seeded(), layers = risenBy(withLayers({ v: 1 }), 20), warmer: Fetch = async (url, init) => {
+      const r = await layers(url, init);
+      return url.includes("wateroffice") ? new Response((await r.text()).replace(/,5,-?[\d.]+,/g, ",5,4,")) : r;
+    };
+    const run = async (fetch: Fetch) => {
+      const { feed } = await runOn(dir, fetch), said = await told(feed), obs = JSON.parse((await feed.get(OBS_FILE))!);
+      const all = Object.keys(said).filter((st) => said[st]!.entry.ice).sort();
+      expect(obs.ice).toEqual(all.filter((st) => st in obs.stations));   // the alert check and the index say the same
+      return { said, all, alerts: obs.ice as string[] };
+    };
+    const cold = await run(layers), akie = cold.said["07EA007"]!;
+    expect([akie.entry.temperatureC, akie.entry.ice, akie.entry.percentile, akie.ice, "iceAt" in akie.entry]).toEqual([undefined, true, null, true, false]);
+    expect(cold.alerts).toContain("07EA007");
+    // no temperature of its own and no iced neighbours: a lake, a mild coast, a creek with nobody near
+    const silent = Object.keys(cold.said).filter((st) => cold.said[st]!.entry.temperatureC === undefined);
+    expect([silent.length > 5, silent.filter((st) => cold.said[st]!.entry.ice)]).toEqual([true, ["07EA007"]]);
+    const warm = await run(warmer);
+    expect([warm.said["07EA007"]!.entry.ice, warm.said["07EA007"]!.entry.percentile! > 0.75, warm.all]).toEqual([undefined, true, []]);
   });
 
   it("(T1850) the tide's average stays in obs.json, for the alerts, through a run whose CSVs are the same", async () => {
