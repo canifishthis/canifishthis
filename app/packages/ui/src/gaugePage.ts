@@ -63,7 +63,7 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
       : c.ice ? ICE_LINE : null,   // (T1845) the ice says why there is no rank
     percentile: ranked ? c.percentile! : null, ranked,
     // Flow by the ratio, Level by the change in the stage (a 2 cm deadband); tidal water none (the tide swings the stage metres); no line, no word
-    trend: measured ? (() => { const t = measuredTrend(rq.quantity, tidal, measured); return t ? GAUGE_PAGE_WORDS.trend[t] : null; })() : null,
+    trend: measured ? (() => { const t = measuredTrend(rq.quantity, tidal || c.tidal === true, measured); return t ? GAUGE_PAGE_WORDS.trend[t] : null; })() : null,
     age: readingAgeLine(freshness(c.fetchedAt, at), readingAt(c, rq.quantity), undefined, !!c.kept),
     noReading: null,
   };

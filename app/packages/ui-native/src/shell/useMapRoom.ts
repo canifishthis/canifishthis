@@ -43,23 +43,32 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
   const [overH, setOverH] = useState<number | null>(null);
   // (T2103) the foot without an open key: the days (or the runs card) over the bar; null until they are laid out
-  const [bodyH, setBodyH] = useState<number | null>(null);
+  const [body, setBody] = useState<{ readonly tab: TabKey; readonly h: number } | null>(null);
+  const tabNow = useRef(tab);
+  tabNow.current = tab;
+  const onBody = useCallback((h: number) => setBody((was) => (was?.tab === tabNow.current && was.h === h ? was : { tab: tabNow.current, h })), []);
   const [noticesH, setNoticesH] = useState(0);
   const { fontScale } = useWindowDimensions();
   const [railFoot, setRailFoot] = useState(0);
   const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot,
                                                           noticesH > 0 ? barBottom + NOTICES_BELOW_BAR + noticesH : 0));
-  const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH, onBody: setBodyH, ...(ceiling !== undefined ? { overBar: ceiling - lineH } : {}) }),
-                          [ceiling, footH, overH, lineH]);
+  const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH, onBody, ...(ceiling !== undefined ? { overBar: ceiling - lineH } : {}) }),
+                          [ceiling, footH, overH, lineH, onBody]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
     const lift = side ? 0 : creditsBottom(tabsRail, footH, lineH);
     creditsHeld.current = ceiling === undefined ? lift : Math.min(lift, ceiling);
   }
+  // (T2103) THE TALLEST the days have been, at this width and text size: Change's one sentence is shorter than Flow's row, and a long river name
+  // makes a line more. Were the cover to follow them, a tap on Change could name another river, and two rivers could take turns without end
+  const tallest = useRef({ of: "", h: 0 });
+  const of = `${tab}:${areaW}:${fontScale}`;
+  if (body?.tab === tab) tallest.current = { of, h: tallest.current.of === of ? Math.max(tallest.current.h, body.h) : body.h };
+  const days = body === null ? null : body.tab === tab ? tallest.current.h : body.h;
   return {
     footH, areaH, areaW, footInset, keyRoom,
     /** (T2103) what the foot covers of the map with no key open: which river the days are of is asked by this, so opening the Key never changes it */
-    footCover: bodyH === null ? footInset : Math.min(footInset, bodyH + lineH),
+    footCover: days === null || footInset === 0 ? footInset : days + lineH,
     /** what the map's camera, scale bar and gauge-only chip keep clear at its foot */
     insetBottom: mapBottomInset(tabsRail, footInset, lineH),
     creditsBottom: creditsHeld.current,

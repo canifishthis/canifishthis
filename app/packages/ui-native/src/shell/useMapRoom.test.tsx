@@ -48,6 +48,14 @@ it("(T2103) opening the Key does not change what the days are asked for: the cov
   expect(t.result.current.footCover).toBe(0);
 });
 
+it("(T2103) the cover keeps the days' tallest height: Change's shorter sentence, or a longer river name and back, never moves it", () => {
+  const t = setup(); measure(t, 194);
+  const days = (h: number) => { act(() => { t.result.current.keyRoom.onBody(h); t.result.current.onFoot({ width: 390, height: h + 44 }); }); return t.result.current.footCover; };
+  expect([days(150), days(60), days(150), days(192), days(150), days(60)]).toEqual([194, 194, 194, 236, 236, 236]);
+  act(() => t.result.current.onArea({ width: 800, height: 600 }));   // turned: measured anew
+  expect(days(100)).toBe(144);
+});
+
 describe("(T1532) the ceiling under the top controls", () => {
   const max = (t: ReturnType<typeof setup>) => { const { max: m, overBar } = t.result.current.keyRoom as { max?: number; overBar?: number }; return [m, overBar]; };
   it("the credits stop at it; an open key is capped to it, a shut one and an unmeasured map are not", () => {

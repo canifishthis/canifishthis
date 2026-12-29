@@ -103,7 +103,7 @@ describe("a sure week", () => {
 describe("pale days: few of the water's gauges forecast them", () => {
   it("a pale tile is its band's colour washed toward the card, with a dashed edge; the sentence does not read it and says so", () => {
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: high until the end of Sun");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: high until the end of Sun, forecast unsure");
     const sure = getComputedStyle(box(1)), pale = getComputedStyle(box(2));
     expect([sure.borderStyle, pale.borderStyle]).toEqual(["solid", "dashed"]);
     expect(pale.backgroundColor).not.toBe(sure.backgroundColor);
