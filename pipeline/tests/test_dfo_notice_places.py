@@ -216,3 +216,14 @@ def test_an_unnamed_line_gets_its_stream_sections_only_and_a_named_water_keeps_i
     streams = {n.node_id for n in g.nodes.values() if n.blk == blk and n.kind.value == "stream"}
     assert (set(got) - set(reg), set(got[f"blk:{blk}"].section_ids)) == ({f"blk:{blk}"}, streams)
     assert got["gnis:1"] is reg["gnis:1"]
+
+
+def test_the_days_a_notice_leaves_out_read_check_dfo_at_the_second_place(tmp_path):
+    """(T2142) They are the days after it runs out: "Opens Apr 1" on Kuthai Lake was the end of FN0780, no opening of DFO's."""
+    places = _places(tmp_path, PLACE)
+    bound = [{"location_id": p.location_id, "mapped": True} for p in places]
+    rules = lambda n: [x.notice_rules for x in NP.with_notices({"3": _ef(_place())}, places, [n], bound)["3"].locations[-2:]]
+    (shut,), (over,) = rules(NOTICE)
+    assert "check" not in shut
+    assert over == {**shut, "check": "this DFO fishery notice has ended and the app has no new one yet (it ended 2027-03-31)"}
+    assert rules({**NOTICE, "from": "2026-04-01"})[1] is None              # a whole year: no day reaches it

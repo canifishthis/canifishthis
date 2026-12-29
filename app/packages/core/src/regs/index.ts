@@ -47,6 +47,7 @@ export * from "./page";
 export * from "./level";
 export * from "./gear";
 export * from "./boats";
+export * from "./soon";
 export * from "./yesno";
 export * from "./bait";
 export * from "./methods";

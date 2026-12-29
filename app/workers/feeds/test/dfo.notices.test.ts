@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
 import { isSalmonIssues, salmonIssueBanners, salmonIssueItems, type SalmonIssues } from "../../../packages/core/src/salmonIssues";
 import { runDfo } from "../src/dfo";
-import { inForceOn, isNoticePlace, noticeIssues, noticePlaces, noticeTold, readNotices, type FisheryNotice } from "../src/dfo/notices";
+import { inForceOn, isNoticePlace, leavesDays, noticeIssues, noticePlaces, noticeTold, readNotices, type FisheryNotice } from "../src/dfo/notices";
 import { render, sectionFor } from "../src/email";
 import { needOf } from "../src/need";
 import { dfoEvents } from "../src/index";
@@ -147,7 +147,7 @@ describe("(T1645) approved fishery notices", () => {
     expect(at(ix, PLACE, CH, JUL)).toEqual({ s: "closed", t: "Chinook Salmon: 0 (zero) (DFO fishery notice FN0001, 2026) (May 15–Mar 31)" });
     expect([at(ix, PLACE, CH, APR), at(ix, PLACE, CO, JUL)]).toEqual([null, null]);
     expect(ix.locs[PLACE]).toMatchObject({ r: "6", pr: ["DFO fishery notice FN0001, 2026: Chinook Salmon: 0 (zero)"] });
-    expect(mine(ix)).toEqual([PLACE]);
+    expect(mine(ix)).toEqual([PLACE, OVER]);
     expect(at((await run(feed, priv, "2026-12-23T14:15:00Z", { regions: ["4"] })).ix, PLACE, CH, JUL).s).toBe("closed");
     expect(at((await run(feed, priv, "2026-12-27T14:15:00Z", { fail: true })).ix, PLACE, CH, JUL).s).toBe("closed");
     expect(at((await run(feed, priv, "2027-03-31T20:00:00Z")).ix, PLACE, CH, JUL).s).toBe("closed");             // its last day
@@ -164,10 +164,24 @@ describe("(T1645) approved fishery notices", () => {
     await priv.put("notices.json", file(C, { ...C, fn: "FN0002", from: "2027-05-15", to: "2028-03-31" }));
     expect(mine((await run(feed, priv, "2027-05-14T20:00:00Z")).ix)).toEqual([OVER]);
     const next = (await run(feed, priv, "2027-05-15T20:00:00Z")).ix;
-    expect(mine(next)).toEqual([PLACE]);
+    expect(mine(next)).toEqual([PLACE, OVER]);
     expect(at(next, PLACE, CH, JUL).t).toBe("Chinook Salmon: 0 (zero) (DFO fishery notice FN0002, 2027) (May 15–Mar 31)");
     await priv.put("notices.json", file());
     expect(mine((await run(feed, priv, "2027-05-17T20:00:00Z")).ix)).toEqual([]);
+  });
+
+  it("(T2142) in force, the days it leaves out read check DFO at the second id, never the page's opening; a whole year leaves none", async () => {
+    const priv = privStore();
+    await priv.put("notices.json", file(C));
+    const { ix } = await run(new MemStore(), priv, "2026-12-29T18:00:00Z");
+    expect(at(ix, PLACE, CH, APR)).toBeNull();
+    expect(at(ix, OVER, CH, APR)).toEqual({ s: "check", t: "This DFO fishery notice has ended and the app has no new one yet (it ended 2027-03-31): "
+      + "Chinook Salmon: 0 (zero) (DFO fishery notice FN0001, 2026) (May 15–Mar 31)" });
+    expect(at(ix, OVER, CO, APR)).toBeNull();
+    const year = { ...C, from: "2026-04-01" };
+    await priv.put("notices.json", file(year));
+    expect(mine((await run(new MemStore(), priv, "2026-12-29T18:00:00Z")).ix)).toEqual([PLACE]);
+    expect([leavesDays(C), leavesDays(year), leavesDays({ ...C, from: "2026-01-01", to: "2026-12-31" })]).toEqual([true, false, false]);
   });
 
   it("the file missing: the place keeps its answer and its banner, and the owner is told", async () => {
@@ -195,17 +209,17 @@ describe("(T1645) approved fishery notices", () => {
   });
 
   it("before the release holds the place only the banner speaks; then both do, for as long as the notice is shown", async () => {
-    const live = (day: string | null) => noticePlaces([{ ...C, closes: { ...C.closes!, live: day } }], "2026-12-22T20:00:00Z").length;
-    expect([live(null), live("2026-12-23"), live("2026-12-22")]).toEqual([0, 0, 1]);
+    const live = (day: string | null) => noticePlaces([{ ...C, closes: { ...C.closes!, live: day } }], "2026-12-22T20:00:00Z").length;   // the place and its second id
+    expect([live(null), live("2026-12-23"), live("2026-12-22")]).toEqual([0, 0, 2]);
     // an app too old for the release with the place reads "Open" there and has the banner only: months after the live day,
     // on the notice's last day, and for a renewal that began after it
     const feed = new MemStore(), priv = privStore();
     await priv.put("notices.json", file(C, { ...C, fn: "FN0002", from: "2027-05-15", to: "2028-03-31" }));
     const says = async (now: string) => { const { ix } = await run(feed, priv, now); return [mine(ix), Object.keys(ix.issues.waters).filter((k) => k.startsWith("notice:"))]; };
     expect(await says("2026-11-30T20:00:00Z")).toEqual([[], ["notice:FN0001-2026"]]);
-    expect(await says("2026-12-01T20:00:00Z")).toEqual([[PLACE], ["notice:FN0001-2026"]]);
-    expect(await says("2027-03-31T20:00:00Z")).toEqual([[PLACE], ["notice:FN0001-2026"]]);
-    expect(await says("2027-09-01T20:00:00Z")).toEqual([[PLACE], ["notice:FN0002-2027"]]);
+    expect(await says("2026-12-01T20:00:00Z")).toEqual([[PLACE, OVER], ["notice:FN0001-2026"]]);
+    expect(await says("2027-03-31T20:00:00Z")).toEqual([[PLACE, OVER], ["notice:FN0001-2026"]]);
+    expect(await says("2027-09-01T20:00:00Z")).toEqual([[PLACE, OVER], ["notice:FN0002-2027"]]);
   });
 
   it("the owner's reminder of a closing notice stops once a new one is approved", () => {

@@ -155,6 +155,9 @@ export const WORDS = Object.freeze({
   SIDE_TITLE: "⚠ On one side of the channel only",
   HALF_ONLY: (side: string) => side + " half only",
   TIMED_TITLE: "⚠ At certain times",
+  // (T2143, owner 2026-12-29: "B: one list at the top", as pictured)
+  SOON_TITLE: "Starts soon",
+  SOON_FROM: (dates: string, says: string) => `${dates}: ${says}`,
   /** (T1674, proposed words for the owner) the book's closed hours, said in the salmon part too (`salmonBookHours`) */
   SALMON_BOOK_HOURS: (hours: string) => `No fishing ${hours}, salmon too`,
   /** (T318) a closure of some hours of every day, said under the year bar: "Open in daylight only. Closed from 1 h after sunset to 1 h

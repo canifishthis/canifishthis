@@ -122,14 +122,17 @@ export function inForceOn(all: readonly FisheryNotice[], at: string): FisheryNot
 
 const label = (n: FisheryNotice) => `DFO fishery notice ${n.fn}, ${n.from.slice(0, 4)}`;
 const ENDED = "this DFO fishery notice has ended and the app has no new one yet";
-/** `notices.closing_rule`: the closure in the shape DFO's typed rows have; once the notice is over, "check DFO" for the
- *  fish it closed (`check`: the verdict every day), never the page's opening */
-export function closingRule(n: FisheryNotice, at: string): TypedRule {
+/** `notices.closing_rule`: the closure in the shape DFO's typed rows have; at the place's second id (`over`,
+ *  `notices.ended_rule`) "check DFO" for the fish it closed (`check`: the verdict every day), never the page's opening */
+export function closingRule(n: FisheryNotice, over: boolean): TypedRule {
   const c = n.closes!, part = (d: string, i: number) => Number(d.split("-")[i]);
   return { rule_id: `${c.place}#${n.fn}`, type: "retention_limit", take: 0, may_target: false, species: [...c.species],
            verbatim: `${c.rows.join("; ")} (${label(n)})`, when: { dates: [{ from_month: part(n.from, 1), from_day: part(n.from, 2), to_month: part(n.to, 1), to_day: part(n.to, 2) }] },
-           ...(n.to < bcDay(at) ? { check: `${ENDED} (it ended ${n.to})` } : {}) };
+           ...(over ? { check: `${ENDED} (it ended ${n.to})` } : {}) };
 }
+/** (T2142) the notice leaves days of the year out: from its last day to its first, a year on. `isCloses` keeps it under a year */
+export const leavesDays = (n: FisheryNotice): boolean =>
+  new Date(Date.parse(`${n.to}T00:00:00Z`) + 86_400_000).toISOString().slice(5, 10) !== n.from.slice(5);
 /** `notices.notice_rows`: the notice's lines behind the answer */
 export const noticeRows = (n: FisheryNotice): string[] => n.rows.map((r) => `${label(n)}: ${r}`);
 /** the place's second id (`notice_places.ENDED`), after the pages' named waters in every chain: an ended notice's "check
@@ -137,9 +140,15 @@ export const noticeRows = (n: FisheryNotice): string[] => n.rows.map((r) => `${l
 export const ENDED_ID = "-ended";
 /** a place id of a notice, in a feed's `locs` */
 export const isNoticePlace = (lid: string): boolean => PLACE_RE.test(lid.endsWith(ENDED_ID) ? lid.slice(0, -ENDED_ID.length) : lid);
-/** the ids the live feed speaks through: the notices whose place is in the live release, each in force or ended */
+/** the ids the live feed speaks through: the notices whose place is in the live release, each in force or ended. (T2142,
+ *  owner 2026-12-29, "“Opens Apr 1” where only a DFO notice runs out": "Yes, fix it") One in force that leaves days of the
+ *  year out speaks at its second id too: those days are the ones after it runs out, and read "check DFO" today as they will
+ *  then, never the page's opening */
 export const noticePlaces = (list: readonly FisheryNotice[], at: string): [string, FisheryNotice][] =>
-  list.filter((n) => n.closes?.live && n.closes.live <= bcDay(at)).map((n) => [n.closes!.place + (n.to < bcDay(at) ? ENDED_ID : ""), n]);
+  list.filter((n) => n.closes?.live && n.closes.live <= bcDay(at)).flatMap((n): [string, FisheryNotice][] => {
+    const place = n.closes!.place, ended: [string, FisheryNotice] = [place + ENDED_ID, n];
+    return n.to < bcDay(at) ? [ended] : leavesDays(n) ? [[place, n], ended] : [[place, n]];
+  });
 /** the notices as the feed's issues, one water each (its key is no water id of a page, so it replaces none). One that is its
  *  page's answer keeps its banner: a phone whose app is too old for the release with the place keeps the older release, reads
  *  "Open" there for as long as its owner does not update, and has no other warning. The feed can't tell the two apart */

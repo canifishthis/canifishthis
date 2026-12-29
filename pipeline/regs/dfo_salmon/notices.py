@@ -23,7 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from pipeline.common.curated import CURATED
@@ -115,6 +115,18 @@ def closing_rule(n: dict) -> dict:
     return {"rule_id": f"{n['closes']['place']}#{n['fn']}", "type": "retention_limit", "take": 0, "may_target": False,
             "species": list(n["closes"]["species"]), "verbatim": f"{'; '.join(n['closes']['rows'])} ({label(n)})",
             "when": {"dates": [{"from_month": m1, "from_day": d1, "to_month": m2, "to_day": d2}]}}
+
+
+def ended_rule(n: dict) -> dict:
+    """(T2142) "Check DFO" for the fish of a notice, at its place's second id: the days the notice does not cover are the
+    ones after it runs out, and no notice for them is approved (the worker's `closingRule(n, true)` the same)."""
+    return {**closing_rule(n), "check": f"this DFO fishery notice has ended and the app has no new one yet (it ended {n['to']})"}
+
+
+def leaves_days(n: dict) -> bool:
+    """The notice leaves days of the year out: from its last day to its first, a year on (`check_notice` keeps it under a
+    year). The worker's `leavesDays` the same."""
+    return (date.fromisoformat(n["to"]) + timedelta(days=1)).isoformat()[5:] != n["from"][5:]
 
 
 def label(n: dict) -> str:

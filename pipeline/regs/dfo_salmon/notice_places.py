@@ -10,8 +10,10 @@ A notice closes water no region page names (the B.C. part of the Yukon River dra
     order    `PRECEDENCE`: before every place of the pages, for the fish it names; the pages answer for the others
 
 A SECOND PLACE on the same water, `<id>-ended` (`ENDED_PRECEDENCE`: after the pages' named waters, before their area,
-section and region defaults), says nothing in the release. The live feed (the worker's `dfo/notices.ts`) speaks through one
-of the two: the first while the notice is in force; the second, "check DFO", once it is over and no new one was approved.
+section and region defaults), says "check DFO" for the notice's fish. While the notice is in force only the days it leaves
+out reach it (T2142: those after it runs out, never the page's opening); once it is over and no new one was approved, the
+live feed (the worker's `dfo/notices.ts`) speaks through it alone. A notice of a whole year leaves none, and its twin says
+nothing.
 So an ended notice never hides what a page says of a named water, a closure least of all.
 """
 from __future__ import annotations
@@ -25,7 +27,7 @@ from typing import Iterable, Mapping
 
 from pipeline.common.curated import CURATED
 from pipeline.regs.dfo_salmon.entries import Binding, EntryLocation
-from pipeline.regs.dfo_salmon.notices import PLACE_ID, NoticeError, closing_rule, notice_rows
+from pipeline.regs.dfo_salmon.notices import PLACE_ID, NoticeError, closing_rule, ended_rule, leaves_days, notice_rows
 from pipeline.regs.parsing.entry_models import Extent
 
 FORMAT = "dfo-notice-places/1"
@@ -39,7 +41,8 @@ ENDED_PRECEDENCE = 2.5
 @dataclass
 class NoticeLocation(EntryLocation):
     """A notice's place as a DFO location of the build. No fingerprint: no page names it."""
-    #: its closures and the notice's rows (`with_notices`); None in the reach run and on an `-ended` place
+    #: its closures and the notice's rows (`with_notices`), or the last notice's "check DFO" on an `-ended` place; None in the
+    #: reach run and on an `-ended` place that no day reaches
     notice_rules: list | None = None
     notice_rows: list = field(default_factory=list)
 
@@ -100,6 +103,9 @@ def with_notices(files: Mapping[str, object], places: Iterable[NoticeLocation], 
         if not p.location_id.endswith(ENDED):
             p = copy.copy(p)
             p.notice_rules, p.notice_rows = [closing_rule(n) for n in ns], [r for n in ns for r in notice_rows(n)]
+        elif leaves_days(ns[-1]):
+            p = copy.copy(p)
+            p.notice_rules, p.notice_rows = [ended_rule(ns[-1])], notice_rows(ns[-1])
         out[p.region] = copy.copy(out[p.region])
         out[p.region].locations = [*out[p.region].locations, p]
     return out
