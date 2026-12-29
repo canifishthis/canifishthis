@@ -33,7 +33,7 @@
 import path from 'node:path';
 import { addAtMine, openSpot, saveSpot } from './spots.mjs';
 import { coldStart, onSpotPage, openWater, toMap, closeWaters } from './common.mjs';
-import { all, chipProblem, find, labelProblem, look, screenSize, scrollTo, shown, tap, within } from '../lib/screen.mjs';
+import { all, chipProblem, find, inside, labelProblem, look, screenSize, scrollTo, shown, tap, within } from '../lib/screen.mjs';
 
 /** the Fraser at Hope, mid-river by the bridge (gauge 08MF005 just upstream) */
 const AT = process.env.SAVED_AT ? (([lon, lat]) => ({ lon, lat }))(process.env.SAVED_AT.split(',').map(Number)) : { lon: -121.4517, lat: 49.3862 };
@@ -285,12 +285,17 @@ export const savedSpots = {
       if (denied) throw new Error(`the save said: "${denied.text}"`);
       const said = find(ns, 'resource-id="alert-me-saved"');
       if (!said) throw new Error('no "Saved. Manage alerts in More → Notifications." after Save');
-      // where the reader is left: the confirmation should be on screen without a scroll
-      const onScreen = shown(said) && said.box.y0 >= PANE_BAND.top - 40;
-      // (T674 a) the finding of 2026-11-11 is now a failing check: the confirmation AND the count are on screen at rest
+      // (T674 a) where the reader is left: the confirmation AND the count whole on the screen, without a scroll. On the screen = inside
+      // the page's own scroll view, which ends at the water's header and at the screen's foot: read from the screen, not a fixed
+      // band (its 680 px failed a count standing whole at 668, 160 px clear of the header, 2026-12-29)
       const cnt0 = find(ns, 'resource-id="alert-me-count"');
-      const countOn = shown(cnt0) && cnt0.box.y0 >= PANE_BAND.top - 40 && cnt0.box.y1 <= PANE_BAND.bottom + 60;
-      if (!onScreen || !countOn) throw new Error(`T674 a: after Save the confirmation is ${onScreen ? 'on screen' : 'off screen'} and the count is ${countOn ? 'on screen' : 'off screen'} (saved y ${said.box.y0}, count ${cnt0 ? cnt0.box.y0 : 'not drawn'}, band ${PANE_BAND.top}-${PANE_BAND.bottom})`);
+      const pane = ns.filter((n) => n.cls === 'ScrollView' && inside(said, n)).at(-1);
+      const at = (n) => (n ? `${n.box.y0}-${n.box.y1}` : 'not drawn');
+      // the phone clips a box to its scroll view: a text cut by an edge ends ON that edge, so whole = clear of both
+      const whole = (n) => shown(n) && !!pane && inside(n, pane) && n.box.y0 > pane.box.y0 && n.box.y1 < pane.box.y1;
+      if (!whole(said) || !whole(cnt0))
+        throw new Error(`T674 a: after Save the confirmation (y ${at(said)}) and the count (y ${at(cnt0)}) are not both whole in the page's scroll view (y ${at(pane)})`);
+      console.log(`  T674 a: the page's scroll view y ${at(pane)}, count ${at(cnt0)}, confirmation ${at(said)}`);
       const count = await scrollTo(d, 'resource-id="alert-me-count"', PANE_BAND);
       ns = await look(d);
       fail([labelProblem(count, { screenW: W }), labelProblem(find(ns, 'resource-id="alert-me-saved"'), { screenW: W })]);
