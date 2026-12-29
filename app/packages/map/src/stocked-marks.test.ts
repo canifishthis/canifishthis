@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { STOCK_RECENCY, STOCKED_ALL_Z, STOCKED_NEAR_Z } from "@app/core";
 import type { StockedMapMark } from "./map-props";
-import { STOCKED_CLUSTER, STOCKED_LAYER_IDS, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, stockedHit, stockedImages, stockedLayers } from "./stocked-marks";
+import { CHART_LAYER_IDS, CHART_NAME } from "./chart-marks";
+import { markTaps, STOCKED_CLUSTER, STOCKED_LAYER_IDS, STOCKED_NAME, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, stockedHit, stockedImages, stockedLayers } from "./stocked-marks";
 import { STYLE_META } from "./style";
 
 const mark = (over: Partial<StockedMapMark> = {}): StockedMapMark => ({ lon: -120.5, lat: 50.5, sid: 11, band: "season", size: "big", likely: false, counted: false, bigBand: null, ...over });
@@ -44,6 +45,14 @@ describe("(T200) the stocked lakes' badges", () => {
     for (const cluster_id of [7, "7"]) expect(stockedHit([{ properties: { cluster_id, point_count: 3 }, geometry: at }], TAP)).toEqual({ clusterId: 7, lat: 50, lon: -120 });
     expect(stockedHit([{ properties: { sid: 11, lat: 50.5, lon: -120.5 } }, { properties: { sid: 20, lat: 1, lon: 1 } }], TAP)).toEqual({ sid: 11, lat: 50.5, lon: -120.5 });
     expect([stockedHit([], TAP), stockedHit([{ properties: null }], TAP)]).toEqual([null, null]);
+  });
+
+  it("(T2125) a tap asks the marks before the names: a name counts from its own mark, which may stand farther off than another lake's", () => {
+    for (const ids of [STOCKED_LAYER_IDS, CHART_LAYER_IDS]) {
+      const [marks, names] = markTaps(ids);
+      expect(names).toEqual(ids.filter((id) => id === STOCKED_NAME || id === CHART_NAME));
+      expect([names!.length, [...marks!, ...names!].sort()]).toEqual([1, [...ids].sort()]);
+    }
   });
 
   it("of two marks in reach the nearest to the finger, not the badge drawn on top; on one spot the top one", () => {

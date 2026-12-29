@@ -123,7 +123,7 @@ describe("the search map's words", () => {
 
 describe("(T48) the top bar's search field and its results sheet", () => {
   it("the words, whole: what the field is called aloud, its close, its clear, a row's open action, the sheet's lines", () => {
-    expect({ ...SEARCH_BAR, open: SEARCH_BAR.open("Chilliwack River"), allPlaces: [1, 6].map(SEARCH_BAR.allPlaces), placeholders: SEARCH_BAR.placeholders.length,
+    expect({ ...SEARCH_BAR, open: SEARCH_BAR.open("Chilliwack River"), allPlaces: [1, 6].map(SEARCH_BAR.allPlaces), found: [1, 6].map(SEARCH_BAR.found), shown: SEARCH_BAR.shown("Hope"), placeholders: SEARCH_BAR.placeholders.length,
              near: SEARCH_BAR.near("Hope"), placeSub: SEARCH_BAR.placeSub("Town"), show: SEARCH_BAR.show("Hope"),
              showPlace: SEARCH_BAR.showPlace("Hope", "5 km N of Hope") })
       .toEqual({
@@ -133,6 +133,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         open: "Open Chilliwack River",
         // (T2100, owner 2026-12-28)
         go: "Open",
+        found: ["1 water found", "6 waters found"], shown: "Hope, shown on the map",
         allPlaces: ["Show 1 place", "Show all 6 places"],
         otherWaters: "Other waters",
         seeHead: "In the regulations",

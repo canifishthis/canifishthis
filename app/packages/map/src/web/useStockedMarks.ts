@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
 import { CHART_CLUSTER, CHART_LAYER_IDS, CHART_SOURCE, chartData, chartImages, chartLayers } from "../chart-marks";
-import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, STOCKED_SOURCE, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, stockedHit,
+import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, STOCKED_SOURCE, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, markTaps, stockedHit,
          stockedImages, stockedLayers } from "../stocked-marks";
 import { tapBox } from "../sections";
 import { MARK_LABEL, MARK_RING, PIN_ICON } from "../point-marks";
@@ -78,7 +78,11 @@ export function hitStocked(m: maplibregl.Map, x: number, y: number) {
   const layers = [...STOCKED_LAYER_IDS, ...CHART_LAYER_IDS].filter((id) => m.getLayer(id));
   if (!layers.length) return null;
   const { lat, lng } = m.unproject([x, y]);
-  return stockedHit(m.queryRenderedFeatures(tapBox(x, y) as never, { layers }), { lat, lon: lng });
+  for (const ask of markTaps(layers)) {
+    const hit = ask.length ? stockedHit(m.queryRenderedFeatures(tapBox(x, y) as never, { layers: ask }), { lat, lon: lng }) : null;
+    if (hit) return hit;
+  }
+  return null;
 }
 
 /** A click on a group zooms in to where it parts (the source's own expansion zoom, as an Info cluster). */

@@ -70,6 +70,9 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - The walk's list and the release's web size gates (`contract.py`) are older than what a tap loads now: the walk still fails on those moments. New gates need
   the owner's numbers.
 - A count says how many waters the list holds: it stops at 40.
+- On another day than today a part closed from noon says "Open" in the list of parts, as before.
+- At 100 % text a very narrow phone (320 px) still cuts a long step at two lines; its full words are said. Above 100 % there is room for three, kept at every water.
+- Stocked map: the numbers also stand between zoom 8 and 13, where the Key explains the marks alone; and a big mark's colour is of its last fish of catchable size.
 - When only a town is found, its name is said, not a count (no words were asked for that).
 - Seen on the web version only, not on a phone; TalkBack and VoiceOver were not heard.
 

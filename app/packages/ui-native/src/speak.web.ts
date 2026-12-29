@@ -3,6 +3,9 @@ import { useEffect, type RefObject } from "react";
 /** A region must stand on the page before its words change, or a screen reader misses them. */
 const REGION_MS = 100;
 let waiting: string[] = [];
+/** The words go again once read: a reader that walks the page does not find an old line at its end. */
+const CLEAR_MS = 5000;
+let clear: ReturnType<typeof setTimeout> | undefined;
 
 /** The hidden region, in the dialog in front: beside an open one a screen reader does not hear the page's own. */
 function region(): HTMLElement {
@@ -22,7 +25,13 @@ export function say(text: string): void {
   waiting.push(text);
   if (waiting.length > 1) return;
   region().textContent = "";
-  setTimeout(() => { const all = waiting.join(". "); waiting = []; region().textContent = all; }, REGION_MS);
+  clearTimeout(clear);
+  setTimeout(() => {
+    const all = waiting.join(". "), at = region();
+    waiting = [];
+    at.textContent = all;
+    clear = setTimeout(() => { at.textContent = ""; }, CLEAR_MS);
+  }, REGION_MS);
 }
 
 let acted = false;
@@ -42,8 +51,9 @@ export function readFrom(view: unknown, onlyIfLost = false): void {
 }
 
 export function rememberFocus(): () => boolean {
+  if (typeof document === "undefined") return () => true;   // the website's pages are drawn once on a server: nothing holds the keyboard there
   const el = document.activeElement;
-  if (!(el instanceof HTMLElement) || el === document.body) return () => false;
+  if (!(el instanceof HTMLElement) || el === document.body) return () => !lost();
   const id = el.dataset.testid, label = el.getAttribute("aria-label");
   return () => {
     if (!lost()) return true;             // something on the page took it already

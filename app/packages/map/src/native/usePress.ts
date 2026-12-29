@@ -17,7 +17,7 @@ import { tapBox, tapRing } from "../sections";
 import { pressSpot, spotDrawnUnder } from "../spots";
 import type { Live } from "./live";
 import { CHART_LAYER_IDS, CHART_SOURCE } from "../chart-marks";
-import { STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, stockedGroupZoom, stockedHit } from "../stocked-marks";
+import { STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, markTaps, stockedGroupZoom, stockedHit } from "../stocked-marks";
 import { SPOT_FACE, SPOT_TEXT } from "./spot-marks";
 import type { ClusterSource, MapRefs, PressEvent } from "./mapbox/types";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
@@ -71,8 +71,12 @@ export function usePress(live: Live, p: {
   /** (T200) The stocked lake or the group whose mark the map drew under a press, or null (no marks: nothing is asked). */
   const pressStockedAt = useCallback(async (x: number, y: number, lon: number, lat: number) => {
     if (!stockedNow.current?.length && !chartsNow.current?.length) return null;
-    return stockedHit(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [...(stockedNow.current?.length ? STOCKED_LAYER_IDS : CHART_LAYER_IDS)] })
-      .catch((e: unknown) => { report(e); return []; }) ?? [], { lat, lon });
+    for (const layers of markTaps(stockedNow.current?.length ? STOCKED_LAYER_IDS : CHART_LAYER_IDS)) {
+      const hit = stockedHit(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers })
+        .catch((e: unknown) => { report(e); return []; }) ?? [], { lat, lon });
+      if (hit) return hit;
+    }
+    return null;
   }, [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);

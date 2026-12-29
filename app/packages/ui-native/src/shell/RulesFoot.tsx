@@ -44,7 +44,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const edgeOf = (colour: string) => (sat ? satelliteKeyEdge(palette, colour) : undefined);
   const phone = !tabsAsRail(useLayoutClass());
   const key = useMapKey(!phone);   // (T1189 PROPOSAL) a desktop's key is open by default, as main's is
-  // (T396) the regulations key's entries, laid in two rows below (`LegendRows`)
+  // (T396) the regulations key's entries, laid in rows below (`LegendRows`)
   const gearRows = col.gearMarked ? GEAR_LEGEND.map((m) => (
     <LegendCount key={m} palette={palette} colour={gearEdgeColour(theme)} edge={m === "fly" ? "solid" : "dashed"} tight
                  label={MAP_KEY.gear[m]} />
@@ -109,9 +109,10 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
                            rim={notFishingColours(theme).edge} label={MAP_KEY.notFishing} />;
   const salmon = col.regsLayer === "salmon";
   const region = regionEdgeStyle(theme);
-  // the opened key's rows are the bar's own (T396): the three classes, then the rest; Salmon's issue entry on a third
-  const rows = salmon ? [salmonRows.slice(0, 3), [...salmonRows.slice(3), statusRow("no_access", false), ...gearRows], issueRow]
-                      : [statusRows.filter((s) => s.key !== "no_access"), [...statusRows.filter((s) => s.key === "no_access"), ...gearRows, off]];
+  // the opened key's rows are the bar's own (T396): the three classes, then where nobody may go or fishing is not the question,
+  // then the gear marks and Salmon's issue entry: three rows in both, each no wider than a 390 px phone (T2125's longer words)
+  const rows = salmon ? [salmonRows.slice(0, 3), [...salmonRows.slice(3), statusRow("no_access", false)], [...gearRows, ...issueRow]]
+                      : [statusRows.filter((s) => s.key !== "no_access"), [...statusRows.filter((s) => s.key === "no_access"), off], gearRows];
   // then the map's other marks: the region boundary (both modes draw it) and the obstacles while on
   const lines = <>
     {/* (T2008) only where the release says which lakes: the map draws no stripes for another. Not in Salmon, whose map has none */}

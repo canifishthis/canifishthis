@@ -9,6 +9,7 @@ import { PageFrame } from "./spot/PageFrame";
 import { SpotMenu } from "./spot/SpotMenu";
 import { DayCalendar } from "./DayCalendar";
 import { LIGHT } from "./theme";
+import { say } from "./speak";
 import { PageShownContext, useGiveBack, usePageName, useSay } from "./useSay";
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -79,6 +80,21 @@ it("a page closed gives the keyboard back to the button drawn again, or to the p
   rerender(<Opens open={false} gone other={other} />);
   wait(100);
   expect([at(), other.mock.calls.length]).toEqual(["BODY", 1]);
+  // nothing held the keyboard when it opened, and something on the page has it by the time it closes: it is left there
+  (document.activeElement as HTMLElement).blur();
+  rerender(<Opens open gone={false} other={other} />);
+  rerender(<Opens open={false} gone={false} other={other} />);
+  screen.getByTestId("row").focus();
+  wait(100);
+  expect([at(), other.mock.calls.length]).toEqual(["row", 1]);
+});
+
+it("a line said is gone from the page some seconds later", () => {
+  say("Upper part");
+  wait(200);
+  expect(heard()).toBe("Upper part");
+  wait(6000);
+  expect(heard()).toBe("");
 });
 
 const frame = (o: { menu?: boolean; ask?: boolean }, onMore = () => {}) => (

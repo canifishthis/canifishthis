@@ -98,6 +98,11 @@ export const stockedLayers = () => [
 /** What a tap on the marks found: a lake and the point on it, or a group and where it stands. */
 export type StockedHit = { readonly sid: number; readonly lat: number; readonly lon: number } | { readonly clusterId: number; readonly lat: number; readonly lon: number };
 
+/** The layers a tap asks, in turn: the marks, then their names. A name stands off its mark, so among the marks it would count from there
+ *  and lose to another lake's. */
+const isName = (id: string) => id.endsWith("-name");
+export const markTaps = (ids: readonly string[]): readonly string[][] => [ids.filter((id) => !isName(id)), ids.filter(isName)];
+
 /** The lake or the group whose mark stands nearest to the tap, of those the map drew in its box; null: none. The map answers the top one
  *  first, and a badge is always over the small squares beside it: a tap on a square would open the badge's lake. */
 export function stockedHit(features: readonly { properties?: Record<string, unknown> | null; geometry?: unknown }[], tap: { readonly lat: number; readonly lon: number }): StockedHit | null {

@@ -89,7 +89,7 @@ const MEASURE = `(() => {
   const R = (e) => e ? e.getBoundingClientRect() : null;
   const step = R(document.querySelector('[data-testid=water-map-step-up]')?.closest('[role=button]'));
   const bar = R(document.querySelector('[data-testid=water-map-bar]'));
-  // (T1483) the lower step's own lines: its words ("Downstream into Vedder River", "Flows into Sumas River") wrap to two at most, cut there
+  // (T1483) the lower step's own lines: its words ("Downstream into Vedder River", "Flows into Sumas River") wrap to two at most at 1x, to three at a larger text (T2125), cut there
   const down = document.querySelector('[data-testid=water-map-step-down]');
   const tops = new Set();
   if (down) { const r = document.createRange(), foot = down.getBoundingClientRect().bottom; r.selectNodeContents(down);
@@ -223,8 +223,8 @@ function moved(m: Record<string, M>): string[] {
 describe("(T875) the ▼ / ▲ steps stay at one place on screen, part to part and water to water (T1483: no exit row, so a water with no exit stands no lower)", () => {
   it("at 390 (1× to 125 %, T1418 C from 1.3×) and 1024 (1× to 200 %) text: one part, five parts, no exit and a floored bar put the steps on one pixel", async () => {
     const m = await measure();
-    // the cases are what they say: the lower step's words are no more than two lines at any case, and the bar's steps do not move
-    expect(Object.values(m).filter((v) => v.lines > 2)).toEqual([]);
+    // the cases are what they say: the lower step's words are no more than two lines at 1x and three above it, and the bar's steps do not move
+    expect(Object.entries(m).filter(([k, v]) => v.lines > (/^\d+ /.test(k) ? 2 : 3)).map(([k, v]) => `${k}: ${v.lines} lines`)).toEqual([]);
     // ... and the count is read, not empty: at 1024 the Vedder's lower step is one line, the Chilliwack's longest part's is two
     expect([m["1024 vedder"]!.lines, m["1024 chilliwack-long"]!.lines]).toEqual([1, 2]);
     expect(moved(m)).toEqual([]);
