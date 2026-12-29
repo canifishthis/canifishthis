@@ -477,6 +477,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
        moves, no DFO place, no steelhead water, and Mahood Creek stays as it was. Anything else: stop, tell the cloud.
     b. The answers diff: "Fish" as bait turns to not allowed on six stretches (two of the Fraser, the lowest Nechako, McMillan,
        Chichouyenily and Mugaha creeks) and nowhere else. (On a lake where a bait ban is lifted, insects could turn too: tell the cloud.)
+       And two waters get new words: Nicola River (`gnis:39400`, bull trout: "then closed for bull trout") and Little River (`gnis:33426`,
+       "then closed for brown trout and cutthroat trout"). No other line may change from "closed to trout and char". Kuthai Lake's and Silver
+       Salmon River's salmon reads "check DFO" from April 1 to May 14 (T2142).
     c. The list of changed stretches with their section numbers, as for PR 1498, for the owner's maps.
     d. Robertson Creek's side channel (blue line 354088911, `gnis:25870`): the node ids along the line and the two lakes at its ends, their
        flow edges with kinds, and what `may_enter` answers for each step up from the Stamp in `stamp_river.r2`'s walk.

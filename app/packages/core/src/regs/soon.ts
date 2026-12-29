@@ -52,7 +52,9 @@ function kindOf(r: RuleView): Kind | null {
     if (gear.some((c) => c.slot === "hook_gap_mm")) return "hook";
     return e.type === "bait_restriction" ? "bait" : null;
   }
-  return r.kind === "size" || r.kind === "sizecap" || (r.kind === "pool" && e.parts?.size) ? "size" : null;
+  // never a pool's size ("2 per day, all species combined (none under 25 cm)", Bella Coola April 1): a pool stands with the same
+  // row's limits per fish (only 1 of them cutthroat or rainbow, none over 50 cm), and alone it would allow too much
+  return r.kind === "size" || r.kind === "sizecap" ? "size" : null;
 }
 
 const answer = (g: GearValue | null | undefined) => (g && !("tidal" in g) ? g : null);

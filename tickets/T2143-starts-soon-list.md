@@ -24,10 +24,12 @@ reads what the release already holds, so it needs no data build.
 
 ## What it leaves out, on purpose
 - A whole-day opening or closing: the year bar and its chip say it.
+- A shared limit that has a size in it (Bella Coola, April 1: "2 per day, none under 25 cm"). The same row also allows only 1 rainbow or
+  cutthroat, so the line alone would allow too much. The second review found it.
 - Closures to some anglers only, quota numbers without a size, and "fly fishing only" or "single barbless" for the whole water.
 
 ## Checked
-Every rule set of staging's release: 31 different lines, at most 4 on one page (Mahood Lake, June 30).
+Every rule set of staging's release: 30 different lines, at most 4 on one page (Mahood Lake, June 30).
 Pictures of the real web app: Campbell River, Morice River, Mahood Lake (dark, 320 px wide).
 
 ## Not verified

@@ -477,3 +477,17 @@ def test_mutation_column_rule_off(monkeypatch):
     monkeypatch.setattr(W, "COLUMN_MAX", 1000)
     with pytest.raises(AssertionError):
         test_a_column_date_over_30_characters_goes_under_the_name()
+
+
+def test_a_closure_that_leaves_some_trout_open_names_the_fish_it_closes():
+    """Owner 2026-12-29: "New words are okay yes". January 1 on the Nicola: the spring closure names every trout and char, the
+    river's own row keeps its trout open to release, so only bull trout closes; on the Little River only brown and cutthroat
+    trout do. A closure of them all says "trout and char" as before. MUTATION: `answer_of` without `shut` says it for each."""
+    nicola = year([1, D(3, 1), D(10, 1)], [fr(RB=REL, LT=REL, DV=CLOSED), fr(RB=CLOSED, LT=CLOSED, DV=CLOSED), fr(RB=keep(4), LT=REL, DV=REL)])
+    assert said(nicola, 2, "DV") == "until Dec 31, then closed for bull trout"
+    assert W.sheet_sentence(nicola.next_change(2, "DV")) == "From Jan 1 it is closed for bull trout."
+    assert said(nicola, 0, "RB") == "until Feb 28, then closed to trout and char"
+    little = year([1, D(7, 1)], [fr(RB=REL, CT=CLOSED, GB=CLOSED), fr(RB=REL, CT=keep(4), GB=keep(4))])
+    assert [said(little, 1, S) for S in ("CT", "GB", "RB")] == ["until Dec 31, then closed for brown trout and cutthroat trout"] * 2 + [None]
+    # one origin open is not closed
+    assert said(year([1, D(7, 1)], [fr(RB=(REL, CLOSED), DV=CLOSED), fr(RB=REL, DV=REL)]), 1, "DV") == "until Dec 31, then closed for bull trout"

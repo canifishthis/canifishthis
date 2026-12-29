@@ -33,7 +33,12 @@ Source: the rules hunt on 1.1.0 rc 2; findings page `hunt3-fish-bait` ("Yes, fix
 ## The wrong end date for keeping trout (findings page, `more-headline-date`: "Yes, fix it")
 The line under "Keep 1 trout and char today" took the date most fish share, released ones too. It is now the kept fish's date
 (Stellako until Oct 31, Little River until Dec 31), and is left out where kept fish end on several days (Kitimat and 23 creeks).
-A fish's row on the Nicola and Little rivers still says "then closed to trout and char" where only that fish closes: new words, not asked.
+
+## A closure that leaves some trout open names the fish it closes (Dawson, 2026-12-29: "New words are okay yes")
+On January 1 the Region 3 spring closure closes only bull trout on the Nicola River, and only brown and cutthroat trout on the Little River:
+each river's own row keeps the others open to release. Their line said "until Dec 31, then closed to trout and char". Now: "then closed for
+bull trout" and "then closed for brown trout and cutthroat trout", and on the fish's sheet "From Jan 1 it is closed for bull trout." Of the
+2,085 rule sets of staging's release only these two change; the Fraser's parts, where all of them close, keep their words.
 
 ## Not built
 Robertson Creek's side channel (177 m, line 354088911) stays open January to April while the creek is closed. Naming the creek in the

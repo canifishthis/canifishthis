@@ -182,6 +182,12 @@ def closure_scope(species: Iterable[str]) -> Scope:
     return fish
 
 
+def _shut(fa: Optional[dict]) -> bool:
+    """A fish of a rows frame that is closed that day, whichever its origin."""
+    got = [_STATE[d["status"]] for d in ((fa or {}).get("hatchery"), (fa or {}).get("wild")) if d]
+    return bool(got) and set(got) == {"closed"}
+
+
 def answer_of(frame: dict, row: str, *, water_closed: bool = False,
               scope_of: Optional[Callable[[int], Iterable[str]]] = None,
               possession: Optional[Mapping[str, float]] = None) -> Optional[Answer]:
@@ -216,6 +222,11 @@ def answer_of(frame: dict, row: str, *, water_closed: bool = False,
         if scope_of is None:
             raise TimelineError(f"answers: trout timeline: {row} is closed and no rule's fish were given")
         scope = closure_scope(scope_of(dec["win"]))
+        # (owner 2026-12-29, "New words are okay yes") the rule closes them all, but another rule holds some of them open that
+        # day (the Nicola's trout, January 1): the line names the fish that are closed
+        shut = tuple(sorted(f for f, x in frame["fish"].items() if f in TC and _shut(x)))
+        if scope == "trout_char" and any(f in TC and f not in shut for f, x in frame["fish"].items() if x):
+            scope = shut
     poss = (possession or {}).get(S) if state == "keep" else None
     return Answer(state, lead, laws, poss, scope)
 

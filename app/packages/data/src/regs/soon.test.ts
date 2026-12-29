@@ -58,15 +58,16 @@ describe("the rules that start soon", () => {
   });
 
   it("a size limit is said only for a fish that may be kept today", async () => {
-    const put = async (today: "keep" | "release") => {
+    const put = async (today: "keep" | "release", kind = "size") => {
       const inp = await withRule({ type: "retention_limit", parts: { what: "Kokanee", size: "none over 35 cm" } });
       const S = inp.frames!.rows.spp.find((x) => JSON.stringify(inp.frames!.rows.fish[x]).includes('"status":"keep"'))!;
-      Object.assign(inp.rules.get(9999), { kind: "size", species: [S] });
+      Object.assign(inp.rules.get(9999), { kind, species: [S] });
       const ladderBySeg = inp.year!.ladderBySeg.map((L) => L && { ...L, common: [[...L.common[0], 9999], ...L.common.slice(1)] });
       const rowsBySeg = inp.year!.rowsBySeg.map((x) => JSON.parse(JSON.stringify(x).replaceAll('"status":"keep"', `"status":"${today}"`)) as typeof x);
       return says({ ...inp, year: { ...inp.year!, ladderBySeg, rowsBySeg } } as unknown as RegsInputs).filter(([t]) => t !== NIGHT[0]);
     };
     expect(await put("keep")).toEqual([["Aug 1–Oct 31: Kokanee (none over 35 cm)", null]]);
     expect(await put("release")).toEqual([]);
+    expect(await put("keep", "pool")).toEqual([]); // a shared limit stands with others of its row: alone it allows too much
   });
 });
