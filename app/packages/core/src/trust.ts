@@ -144,6 +144,7 @@ export type NoEstimate =
   | "own-gauge"         // a gauged lake: its own station reads it, so nothing is estimated (T105 review)
   | "no-forecast"       // a day ahead that no forecast run for these gauges reaches
   | "flood-late"        // the expected change: a gauge here has a flood forecast, and it is late or missing (T1952)
+  | "change-unknown"    // the expected change: a forecast runs, and it can't tell the way the river goes (T2082)
   | "forecast-old"      // the expected change: the forecast is of an earlier day, and what it told is past (T2022)
   | "forecast-elsewhere" // a day ahead: only small waters that flow into this one have a forecast (T1866)
   | "flow-forecast-only" // a day ahead under Level: the runs here forecast FLOW that day, no stage (T143)

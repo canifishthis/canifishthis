@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { changeHeadline } from "../../../packages/core/src/change";
-import { dayHigh, dayPicks, gaugeScale, stationChange } from "../src/gauges/change";
+import { changeUnknown, dayHigh, dayPicks, gaugeScale, stationChange } from "../src/gauges/change";
 import { parseSeries } from "../src/gauges/forecast";
 import { recordedRun } from "../parity/gauges/recorded-run";
 import elk from "./fixtures/t1278-elk-08HD018.json";
@@ -65,12 +65,12 @@ describe("COFFEE while today's high water is still ahead (T2082)", () => {
     expect(gaugeScale("COFFEE", SAME_DAY as any, MORNING, 2.5)).toBeCloseTo(2.5 / 14.5, 6);
   });
   it("calm, at gauges where COFFEE stands far over the river every day: a flat or falling run is no rise, however wide the gap", () => {
-    // the forecast of 2026-12-24 at five gauges, with the reading of the evening of the 28th (four to seven times under it)
+    // the forecast of 2026-12-24 at five gauges, with the reading of the evening of the 28th, its last day (four to seven times under it)
     const REAL: [string, number[], number][] = [["08GA047", [15.8, 17.9, 14.1, 12.7, 12.3], 1.93], ["08MH166", [52.2, 56.3, 65.6, 39.1, 22.3], 3.1],
       ["08MH168", [32.7, 29.6, 41.8, 23.3, 9.7], 1.33], ["08HA068", [2.5, 2, 2.4, 1.8, 2.1], 0.419], ["08HA069", [23.3, 18.8, 22.2, 17, 19.8], 3.69]];
     for (const [gauge, mid, flow] of REAL) {
-      const s = told({ COFFEE: runOf("2026-12-24", mid) }, at("2026-12-29T04:05:09Z"), flow);
-      expect([gauge, s!.says]).toEqual([gauge, "Little change expected"]);
+      const run = { COFFEE: runOf("2026-12-24", mid) }, now = at("2026-12-29T04:05:09Z");
+      expect([gauge, told(run, now, flow), changeUnknown(run as any, now)]).toEqual([gauge, null, true]);
     }
     for (const gap of [2.8, 4.4, 12]) {
       const flat = { COFFEE: runOf("2026-10-29", [gap, gap, gap, gap]) };
@@ -80,9 +80,23 @@ describe("COFFEE while today's high water is still ahead (T2082)", () => {
   });
   it("a climb from a day that was past the gap already is no rise: the run never stood on this river", () => {
     // 08HA068, 2026-12-28: 1.8 yesterday and 2.1 today for a reading of 0.419, five times under it. 08HA072: 3.5 and 7.1 for 1.25
-    expect(told({ COFFEE: runOf("2026-10-29", [1.8, 2.1]) }, MORNING, 0.419)!.says).toBe("Little change expected");
-    expect(told({ COFFEE: runOf("2026-10-29", [3.5, 7.1]) }, MORNING, 1.25)!.says).toBe("Little change expected");
+    expect(told({ COFFEE: runOf("2026-10-29", [1.8, 2.1, 2.1]) }, MORNING, 0.419)!.says).toBe("Little change expected");
+    expect(told({ COFFEE: runOf("2026-10-29", [3.5, 7.1, 7.1]) }, MORNING, 1.25)!.says).toBe("Little change expected");
     expect(told({ COFFEE: runOf("2026-10-29", [2, 9]) }, MORNING, 1)).toMatchObject({ says: "A big rise expected", day: "2026-10-30" });
+  });
+  it("a run with no day after today is not compared with itself: no change, and the feed says that the forecast can't tell", () => {
+    // 08GA061 on the live feed of 2026-12-29, 3.2 for today and nothing after it; the same inside the gap, and with no reading
+    const last = { COFFEE: runOf("2026-10-29", [3.9, 3.2]) };
+    for (const flow of [0.459, 2.5, null]) expect([flow, all(last, MORNING, flow), changeUnknown(last as any, MORNING)]).toEqual([flow, [{}, null, null], true]);
+    // its today still tells a rise: the day before it was inside the gap
+    expect(told({ COFFEE: runOf("2026-10-29", [4, 14.5]) }, MORNING, 2.5)!.says).toBe("A big rise expected");
+    // a day after today, the same as today: that is a forecast
+    expect(told({ COFFEE: runOf("2026-10-29", [3.2, 3.2, 3.2]) }, MORNING, 2.5)!.says).toBe("Little change expected");
+  });
+  it("the feed says that a forecast can't tell only where one runs: none, a late one and a past one are not that", () => {
+    expect(changeUnknown({ COFFEE: STORM } as any, MORNING)).toBe(true);
+    expect([null, {}, { COFFEE: { model: "COFFEE", issuedAt: STORM.issuedAt } }, { COFFEE: { ...STORM, issuedAt: "2026-10-20T09:00:00-08:00" } }]
+      .map((r) => changeUnknown(r as any, MORNING))).toEqual([false, false, false, false]);
   });
   it("two peaks: today's, and a higher one after a deep fall. The fall between them is not told while today's is ahead", () => {
     expect(told({ COFFEE: runOf("2026-10-30", [10, 1, 21]) }, MORNING, 2)).toBeNull();

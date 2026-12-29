@@ -324,6 +324,10 @@ export function dayHigh(rows: readonly (readonly [string, number | null, number 
 const peakAhead = (today: number, observed: number | null, high: number | null): boolean =>
   pastGap(today, observed) && (high === null || PEAK_GAP * high < today);
 
+/** (T2082) Is all that is left of a run its number for today, the one it is compared with? That says nothing: "Little change" was not a forecast. */
+const onlyItself = ([base, days]: [number, Day[]], now: number): boolean =>
+  days.every(([d, lo, hi]) => d === dayOf(centreWall(now)) && lo === base && hi === base);
+
 /** (T2082) Would a change be told as a fall? Of a run whose peak of today may still come, that is not known: the river may rise first. */
 function tellsFall(c: Record<string, any>): boolean {
   const { ratio, dir } = summaryOf(c);
@@ -423,6 +427,11 @@ export function floodRunOf(run: Run | null | undefined, now: number): boolean {
 }
 /** (T1952) A flood model forecasts this gauge and none has a run to use: the newest is too old, or its file is missing. */
 export const floodLate = (runs: Runs | null | undefined, now: number): boolean => floodHere(runs, now) && !floodCurrent(runs, now);
+/**
+ * (T2082) A forecast runs here and tells of today or later, for a gauge with no change: the way the river goes can't be told from it. The page
+ * says so, never that there is no forecast. Asked only where there is no change; a late flood forecast (`floodLate`) is said first.
+ */
+export const changeUnknown = (runs: Runs | null | undefined, now: number): boolean => !floodLate(runs, now) && Object.values(runs || {}).some((r) => runDays(r, now) !== null);
 const floodCurrent = (runs: Runs | null | undefined, now: number): boolean => FLOOD_MODELS.some((m) => hasDays((runs || {})[m]) && !stale((runs || {})[m], now));
 const hasDays = (run: Run | null | undefined): boolean => !!run?.series && Object.keys(run.series).length > 0;
 
@@ -606,6 +615,7 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     const got: typeof kept = ahead ? [peakNow(kept[0], dayBefore(run, now), observed), kept[1]] : kept;
     const change = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
     if (ahead && tellsFall(change)) continue;   // (T2082) nothing is said, never the wrong way; the flood model beside it speaks alone
+    if (onlyItself(got, now)) continue;
     raw.set(model, got);
     per[model] = change;
   }

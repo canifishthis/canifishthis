@@ -43,6 +43,15 @@ describe("forecast horizons", () => {
     expect(answerFrom(PANEL, has, "discharge", "change").answer.ok).toBe(true);
   });
 
+  it("(T2082) says that the forecast can't tell where a gauge is marked so, under Change of the flow alone, and never over an answer", () => {
+    const at = (over: object) => ({ stations: { "08A": { ...idx(0.2).stations["08A"], changeUnknown: true, ...over } } }) as never;
+    const got = answerFrom(PANEL, at({}), "discharge", "change");
+    expect([got.answer, got.rows[0]!.aheadWhy]).toEqual([{ ok: false, why: "change-unknown" }, "change-unknown"]);
+    expect(answerFrom(PANEL, at({}), "level", "change").answer).toEqual({ ok: false, why: "no-forecast" });
+    expect(answerFrom(PANEL, at({}), "discharge", 3).answer).toEqual({ ok: false, why: "no-forecast" });
+    expect(answerFrom(PANEL, at({ change: { discharge: 0.8 } }), "discharge", "change").answer.ok).toBe(true);
+  });
+
   it("reads ten days ahead by its own key, not by position", () => {
     const { answer } = answerFrom(PANEL, idx(0.2, { "5": { discharge: 0.3 },
                                                     "10": { discharge: 0.9 } }), "discharge", 10);

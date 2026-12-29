@@ -119,6 +119,8 @@ interface IndexFile {
     changePast?: number;
     /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
     floodLate?: true;
+    /** (T2082) A forecast runs here and can't tell if the river will rise or fall, so there is no `change` (the publisher's `changeUnknown`). Absent otherwise. */
+    changeUnknown?: true;
     /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
     tidal?: true;
     /**
@@ -293,6 +295,8 @@ export interface StationFile {
   forecasts?: Record<string, RawForecast> | null;
   /** The station's expected change (T144): which models make it is the publisher's decision (`change_source`). */
   change?: SourceChange | null;
+  /** (T2082) no `change`, and a forecast runs: it can't tell the way. Absent on a feed from before it. */
+  changeUnknown?: true;
   /**
    * `[day, level, discharge]` daily means for the current year, grown by the feed. A missing
    * day is absent (the chart breaks its line there); one older than ECCC's 30-day archive stays missing.
@@ -337,6 +341,8 @@ export interface Observations {
   priorYears: Record<string, Record<string, (number | null)[]>>;
   /** The station's expected change as the feed wrote it (T144), or null. */
   change?: SourceChange | null;
+  /** (T2082) no `change`, and a forecast runs: it can't tell the way. Absent on a feed from before it. */
+  changeUnknown?: true;
   /** (T1956) When the forecasts and the change were written: a ratio in them compares with that day. Null: the file does not say. */
   forecastsAt?: number | null;
 }
@@ -868,7 +874,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         daily: f?.daily ?? [],
         forecasts: f?.forecasts ?? {},
         priorYears: f?.priorYears ?? {},
-        change: f?.change ?? null, forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
+        change: f?.change ?? null, ...(f?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
       };
     },
   });
