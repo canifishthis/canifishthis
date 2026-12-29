@@ -34,12 +34,15 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-find-8: A water with one part opens on Conditions; a longer river keeps its list, and the button says conditions.
 
 ## Built (2026-12-29)
-- ui-find-2: `Hit` (the picked row and its button "Open" both open), the picked row at the list's top at every text size. A quick
-  double tap used to land on another water once the sheet moved: for 0.4 s after a pick any tap is that second tap (`SECOND_TAP_MS`).
-- One part or several is what the water's Map lists (`searchPartOf`): parts the screen joins are one, a split lake's areas several.
-- ui-find-6: `resultGroups`; "Show all 6 places" is a step of `searchStep`. No water found as typed: the first two places are listed.
+- ui-find-2: `Hit` (the picked row and its button "Open" both open), the picked row at the list's top at every text size, where the list
+  gets shorter. A quick double tap used to land on another water once the sheet moved: for 0.4 s after a pick a tap on that same place opens the picked
+  water (`SECOND_TAP_MS`); every other place, and the panel's cross, works as always. Aloud, the picked row is the water's name and its button "Open …".
+- One part or several is what the water's Map lists (`searchPartOf`): parts the screen joins are one, a split lake's areas several. A boundary place
+  asks the same (`placePartOf`).
+- ui-find-6: `resultGroups`; "Show all 6 places" is a step of `searchStep`. What was typed exactly, and
+  whether a water was found by its letters, is `queryIndex`'s answer: "near hope" and "prince geor" have their town on top.
 - ui-find-7: the key's words in the row, dots 10 px. ui-find-8: `tabView`, `WATER_MAP_WORDS.show`.
-- Tests: `T2100.search.shell`, `searchPart`, `search`, `Search.keys.shell`, core `search` and `waterNav`.
+- Tests: `T2100.search.shell`, `searchPart`, `place`, `search`, `Search.keys.shell`, core `search` and `waterNav`.
 
 ## Acceptance
 - A water with one part opens on the tab you came from; one with several parts opens on its Map with the list of parts.

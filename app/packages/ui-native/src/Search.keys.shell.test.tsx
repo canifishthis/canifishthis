@@ -143,7 +143,7 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
     key("Enter");
     await waitFor(() => expect(screen.queryAllByRole("button", { name: BACK }).length).toBeGreaterThan(0));
     expect([onRow, picked, onGo.startsWith("Open Chilliwack River")]).toEqual([
-      RIVER, [false, "half", "fit item:gnis:8634", true, "Open Chilliwack River"], true]);
+      RIVER, [false, "half", "fit item:gnis:8634", true, "Chilliwack River"], true]);
   });
 
   // MUTATION: judge the stop by its name alone (`leavesSearch`) -> the focus is pulled back into a field that is gone
@@ -156,7 +156,7 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
     const framed = [sheet(), lit()], focus = vi.spyOn(field(), "focus");
     key("Enter");
     await waitFor(() => expect(screen.queryAllByRole("button", { name: BACK }).length).toBeGreaterThan(0));
-    expect([framed, focus.mock.calls.length]).toEqual([["half", "Open Chilliwack River"], 0]);
+    expect([framed, focus.mock.calls.length]).toEqual([["half", "Chilliwack River"], 0]);
   });
 
   it("a town: its waters are listed, the highlight starts again from the field, and ↓ reaches ← All results first",

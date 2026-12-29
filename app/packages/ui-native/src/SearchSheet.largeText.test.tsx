@@ -45,6 +45,13 @@ describe("(T1418) a picked water, (T2100) at every text size", () => {
       .toEqual([1, 1.3, 2].map(() => [{ index: 4, viewPosition: 0, animated: false }]));
   });
 
+  it("(T2100) a list that keeps its height is not moved under the reader", () => {
+    const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    render(<SearchSheet open top={0} palette={LIGHT} session={{ ...(SESSION as object), size: "full" } as never} pick={PICK} onAct={() => {}}
+                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
+    expect(to).not.toHaveBeenCalled();
+  });
+
   it("the scroll follows the picked ROW: another water at once, the same pick re-rendered never again", () => {
     vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
     const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});

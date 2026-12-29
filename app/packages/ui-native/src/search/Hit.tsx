@@ -1,6 +1,6 @@
 /** One result row of search's sheet: select, then go. */
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { View, type GestureResponderEvent } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { MAP_KEY, SEARCH_BAR, WATER_STATUS, hitAria, type SalmonDot, type SalmonMapStatus, type WaterStatus } from "@app/core";
@@ -17,21 +17,23 @@ import { stopProps } from "./listKeys";
  * carries at its end, after the row in the tab order (T48: the eye is gone — a place is shown by its tap). Two separate
  * controls side by side — never one inside the other, which on the web is a button inside
  * a button and reaches a screen reader as one control with two names. The row announces its state with `aria-pressed`
- * (AGENTS 34).
+ * (AGENTS 34); picked, it is called by the water's name and the button "Open …", so no two neighbours have one name (T2100).
  *
  * `tone` says what kind of thing the row is: the accent for a water, `palette.place` for a town, which also gets a bar
  * down its edge so the two groups cannot be mistaken for each other at a glance.
  */
-export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, selected, label, onPress,
+export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, strongSub, selected, label, onPress,
                goLabel, onGo, status = null, salmon = null, stop, highlight = null }: {
   palette: Palette; tone: string; bar?: boolean;
   /**
    * On the places band. The row takes the band's warm ground, and its secondary line is drawn in the place colour,
    * because the greys do not hold 4.5:1 on the tint.
    */
-  band?: boolean; name: string; alias?: string | null;
+  band?: boolean; name: string;
+  /** The name aloud, with its place where another water has it too. */
+  said?: string; alias?: string | null;
   sub: string; strongSub?: boolean; selected?: boolean; label: string;
-  onPress: () => void;
+  onPress: (e: GestureResponderEvent) => void;
   /** The selected row's open action (a water's). Absent: the row has none (a place). */
   goLabel?: string; onGo?: () => void;
   /**
@@ -71,7 +73,7 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
       {/* The edge bar: a town's colour always, a water's only while it is selected. */}
       <View style={{ width: 4, backgroundColor: bar ? tone : selected ? tone : "transparent" }} />
       <Pressable {...hitProps({ w: 200, h: 50 })} onPress={opens ? onGo : onPress} accessibilityRole="button"
-                 accessibilityLabel={hitAria(opens ? goLabel! : label, dots.map((d) => d.word).join(", "))}
+                 accessibilityLabel={hitAria(opens ? said : label, dots.map((d) => d.word).join(", "))}
                  aria-pressed={!!selected}
                  onPressIn={press}
                  onFocus={() => { if (!pressing.current) setFocus(true); }} onBlur={blur}

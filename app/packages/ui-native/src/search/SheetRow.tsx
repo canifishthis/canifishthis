@@ -1,6 +1,6 @@
 /** One row of search's sheet, drawn from its `Row` (search/rows.ts): a heading, a note, a pointer, a place or a water. */
 import type { ComponentProps } from "react";
-import { View } from "react-native";
+import { View, type GestureResponderEvent } from "react-native";
 import { Text } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Pressable } from "../Pressable";
@@ -20,7 +20,7 @@ import { stopProps } from "./listKeys";
 
 export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAddSpot, dots, onRecent, onClearRecents,
                           active = null }: {
-  r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction) => void;
+  r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction, press?: GestureResponderEvent) => void;
   /** (T1482) the point row's "Add a spot here": the add flow at that point (absent: no such button) */
   onAddSpot?: (at: LatLon) => void;
   /** (T1733, T1734) what a water's row reads its dots from */
@@ -162,7 +162,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            selected={isSelected(pick, t)}
            label={SEARCH_BAR.show(r.near.name)}
            goLabel={SEARCH_BAR.open(r.near.name)}
-           onPress={() => act({ t: "select", target: t })}
+           onPress={(e) => act({ t: "select", target: t }, e)}
            onGo={go}
            stop={r.key} highlight={highlightOf(r.key, active)} />
     );
@@ -180,7 +180,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            selected={isSelected(pick, t)}
            label={SEARCH_FIND.cutShow(c.words, c.water)}
            goLabel={SEARCH_FIND.cutOpen(c.words, c.water)}
-           onPress={() => act({ t: "select", target: t })}
+           onPress={(e) => act({ t: "select", target: t }, e)}
            onGo={go}
            stop={r.key} highlight={highlightOf(r.key, active)} />
     );
@@ -191,7 +191,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
   const named = words.spoken;
   const t: SearchTarget = { kind: "water", item: h.item, name: h.name };
   return (
-    <WaterHit palette={palette} tone={palette.accent} name={h.name}
+    <WaterHit palette={palette} tone={palette.accent} name={h.name} said={named}
          item={h.item} dots={dots}
          alias={searchNameLine(h)}
          sub={words.sub}
@@ -199,7 +199,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
          selected={isSelected(pick, t)}
          label={SEARCH_BAR.show(named)}
          goLabel={SEARCH_BAR.open(named)}
-         onPress={() => act({ t: "select", target: t })}
+         onPress={(e) => act({ t: "select", target: t }, e)}
          onGo={go}
          stop={r.key} highlight={highlightOf(r.key, active)} />
   );

@@ -5,7 +5,7 @@
  * ("A: Word per row"), the line for the places ("A: Best match"), all of it within the arrow keys' reach.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -15,6 +15,7 @@ import { makeFixtureSource } from "@app/data/fixture";
 import { HOME, NO_PICK, searchStep, type BrowseTab } from "@app/ui";
 import { LIGHT } from "./theme";
 import { SearchSheet, SECOND_TAP_MS } from "./SearchSheet";
+import { searchPanelWidth, TOP_BAR } from "./TopBar";
 import { Hit } from "./search/Hit";
 import { keyStops, leavesSearch } from "./search/keys";
 import type { Row } from "./search/rows";
@@ -59,7 +60,7 @@ async function open(tab: BrowseTab, name: string, how: () => void) {
   await waitFor(() => expect(view()).not.toBeNull(), { timeout: 20_000 });
   return view();
 }
-const second = (name: string) => () => { fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^Open ${name}`) })[0]!); };
+const second = (name: string) => () => { fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^${name}`) })[0]!); };
 const button = () => { fireEvent.click(screen.getByTestId("search-open")); };
 
 describe("(T2100) a water picked in search opens on the tab it was searched from", () => {
@@ -101,6 +102,12 @@ describe("(T2100) the row", () => {
     hit({ status: null });
     expect(dots()).toEqual([]);
   });
+  // MUTATION: name both "Open Test River" -> two neighbours a screen reader cannot tell apart
+  it("aloud: not picked, what a tap shows; picked, the water's name, and beside it the button that opens it", () => {
+    const names = (o: object) => { hit(o); const n = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")); cleanup(); return n; };
+    expect([names({ status: "closed" }), names({ status: "closed", selected: true }), names({ selected: true, said: "Test River, near Hope" })]).toEqual([
+      ["Show Test River on the map. Closed"], ["Test River. Closed", "Open Test River"], ["Test River, near Hope", "Open Test River"]]);
+  });
   it("a tap shows it while it is not picked, and opens it when it is", () => {
     const show = vi.fn(), go = vi.fn();
     for (const selected of [false, true]) {
@@ -112,27 +119,49 @@ describe("(T2100) the row", () => {
   });
 });
 
-// MUTATION: leave the quick second tap to what is under it -> the row now there is picked, or the map beside opens another water
+// MUTATION: lay the cover over the whole screen -> the panel's ✕, the bar or another row opens the picked water instead
 describe("(T2100) two quick taps", () => {
   const HITS = [1, 2].map((n) => ({ item: `gnis:${n}`, name: `Test Creek ${n}`, kind: "stream", matchedAs: null, pieces: 1, size: null, areaHa: null, near: null }));
   function Sheet({ opened }: { opened: (item: string) => void }) {
     const [pick, setPick] = useState(NO_PICK);
-    return <SearchSheet open top={0} palette={LIGHT} pick={pick} onAct={(a) => setPick((p) => searchStep(p, a).pick)} onOpenWater={opened} onClose={() => {}}
+    return <SearchSheet open top={60} palette={LIGHT} pick={pick} onAct={(a) => setPick((p) => searchStep(p, a).pick)} onOpenWater={opened} onClose={() => {}}
                         statusIndex={null} source={fixture} session={{ results: { waters: HITS, places: [], pointers: [], query: "test" }, typed: true, busy: false,
                           failed: false, none: false, focus: null, town: { state: "idle" }, size: pick.selected ? "half" : "full" } as never} />;
   }
-  it("a tap right after a pick, wherever it lands, opens the picked water; a moment later nothing lies over the list and the map", async () => {
+  const wide = (w: number) => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w }); window.dispatchEvent(new Event("resize")); };
+  afterEach(() => wide(390));
+  const cover = () => screen.queryByTestId("search-second-tap");
+  const box = () => { const s = cover()?.style; return s ? [s.left, s.top, s.width, s.height] : null; };
+  const tap = async (n: number, x: number, y: number) => {
+    const e = createEvent.click(screen.getByRole("button", { name: new RegExp(`^Show Test Creek ${n}`) }));
+    Object.defineProperties(e, { pageX: { value: x }, pageY: { value: y } });
+    fireEvent(screen.getByRole("button", { name: new RegExp(`^Show Test Creek ${n}`) }), e);
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  };
+  it("a second tap on the same place opens the picked water; everywhere else, and a moment later there too, a tap does what it says", async () => {
     const opened = vi.fn();
     render(<GestureHandlerRootView><Sheet opened={opened} /></GestureHandlerRootView>);
-    expect(screen.queryByTestId("search-second-tap")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Show Test Creek 2/ }));
-    const over = screen.getByTestId("search-second-tap");
-    expect([over.getAttribute("aria-hidden"), over.style.position, over.style.top, over.style.bottom]).toEqual(["true", "absolute", "0px", "0px"]);
-    fireEvent.click(over);
-    expect([opened.mock.calls.map((c) => c[0]), screen.queryByTestId("search-second-tap")]).toEqual([["gnis:2"], null]);
-    fireEvent.click(screen.getByRole("button", { name: /^Show Test Creek 1/ }));
-    await waitFor(() => expect(screen.queryByTestId("search-second-tap")).toBeNull(), { timeout: SECOND_TAP_MS + 1500 });
+    await tap(2, 200, 300);
+    expect([cover()?.getAttribute("aria-hidden"), box()]).toEqual(["true", ["156px", "256px", "88px", "88px"]]);
+    fireEvent.click(cover()!);
+    expect([opened.mock.calls.map((c) => c[0]), cover()]).toEqual([["gnis:2"], null]);
+    await tap(1, 200, 80);
+    expect(box()).toEqual(["156px", "68px", "88px", "56px"]);                    // never over the bar, whose bottom edge is at 60
+    await waitFor(() => expect(cover()).toBeNull(), { timeout: SECOND_TAP_MS + 1500 });
     expect(opened.mock.calls.length).toBe(1);
+  });
+  it("a wide screen's panel: never in the column of its ✕", async () => {
+    wide(1280);
+    render(<GestureHandlerRootView><Sheet opened={() => {}} /></GestureHandlerRootView>);
+    const edge = TOP_BAR.side + searchPanelWidth(1280)!;
+    await tap(1, edge - 70, 300);
+    const [left, , width] = box()!.map(parseFloat);
+    expect(left! + width!).toBeLessThanOrEqual(edge - 1.5 - 6 - 44);
+  });
+  it("the enter key (a click with no place) lays nothing over the list", async () => {
+    render(<GestureHandlerRootView><Sheet opened={() => {}} /></GestureHandlerRootView>);
+    await tap(1, 0, 0);
+    expect(cover()).toBeNull();
   });
 });
 

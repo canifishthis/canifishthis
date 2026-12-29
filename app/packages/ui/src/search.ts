@@ -310,16 +310,16 @@ const PLACES_FIRST = 2;
 /**
  * THE BEST MATCH FIRST (T2100, owner 2026-12-28 "A: Best match"; until then every place stood above the waters): the waters
  * whose very name (or other name) was typed, then the places of that name, then the other waters. A place of another name is
- * behind "Show all 6 places" — unless no water was found as typed (none, or only by a close spelling): then the first two are
- * listed. A town stays APART from the rivers: it is a question about the ground around it. Each water carries whether its name
- * is shared with another in the list, which is what earns it a "near Fernie".
+ * behind "Show all 6 places" — unless no water was found by the letters typed (none, a close spelling, or the waters near a town: "near
+ * hope", "prince geor"): then the first two are listed. What was typed exactly is the index's to say (`queryIndex`). A town stays APART from the
+ * rivers: it is a question about the ground around it. Each water carries whether its name is shared with another in the list, which is
+ * what earns it a "near Fernie".
  */
 export function resultGroups(r: { waters: readonly NameHit[]; places: readonly PlaceHit[];
                                   pointers?: readonly PointerHit[]; area?: AreaAsk | null; fuzzy?: boolean;
-                                  cuts?: readonly CutHit[]; query?: string }, allPlaces = false):
+                                  cuts?: readonly CutHit[]; exact?: ReadonlySet<string>; named?: boolean }, allPlaces = false):
     ResultGroup[] {
   const out: ResultGroup[] = [];
-  const q = searchKey(r.query ?? ""), typed = (name: string | null) => name !== null && searchKey(name) === q;
   const dups = duplicateNames(r.waters);
   const waters = (title: string, of: readonly NameHit[]) => {
     if (of.length) out.push({ kind: "waters", title, waters: of.map((hit) => ({ hit, dup: dups.has(searchKey(hit.name)) })) });
@@ -329,10 +329,10 @@ export function resultGroups(r: { waters: readonly NameHit[]; places: readonly P
   const title = r.area ? (r.area.code.endsWith("-") ? SEARCH_FIND.inUnits(r.area.code, n) : SEARCH_FIND.inArea(r.area, n))
     : r.fuzzy ? SEARCH_FIND.closeSpellings(n) : `${n} named ${n === 1 ? "water" : "waters"}`;
   // with no place to stand between them the waters are one list
-  const best = r.places.length ? r.waters.filter((w) => typed(w.name) || typed(w.matchedAs)) : [];
+  const best = r.places.length ? r.waters.filter((w) => r.exact?.has(w.item)) : [];
   waters(title, best);
   if (r.places.length) {
-    const places = allPlaces ? r.places : (n && !r.fuzzy ? r.places.filter((p) => typed(p.name)) : r.places).slice(0, PLACES_FIRST);
+    const places = allPlaces ? r.places : (r.named ? r.places.filter((p) => r.exact?.has(p.place)) : r.places).slice(0, PLACES_FIRST);
     out.push({ kind: "places", title: places.length === 1 ? "Place" : "Places", note: `water within ${NEAR_KM} km`, places,
                more: places.length < r.places.length ? SEARCH_BAR.allPlaces(r.places.length) : null });
   }

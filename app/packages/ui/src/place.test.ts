@@ -234,6 +234,12 @@ describe("(T927) a boundary place picked in search opens its water on the part i
     const one = placePartOf(async () => release([{ h: 1, from: 0, to: 10, part: 0 }], { 0: 1 }, []));
     expect(await one(RIVER, { blk: BLK + 1, m: 99_999 })).toEqual({ part: null, missed: false });
   });
+  // MUTATION: count the release's own parts alone -> the Vedder's "Cable car crossing" opens the Map of a river of one part
+  it("(T2100) parts the Map lists as one are one; an area of a split lake keeps its part", async () => {
+    const at = { blk: BLK, m: 3500 };
+    const ask = (more: object) => placePartOf(async () => ({ ...relA, entriesShown: async () => 1, ...more }))(RIVER, at);
+    expect([await ask({}), await ask({ siblingOrds: async () => [1, 2] })]).toEqual([{ part: null, missed: false }, { part: 2, missed: false }]);
+  });
   it("the part the place stands on; none (or not this release's water): missed, and the miss is REPORTED", async () => {
     const seen: unknown[] = [];
     const undo = setFailureSink((e) => seen.push(e));

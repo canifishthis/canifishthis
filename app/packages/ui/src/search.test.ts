@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { buildSearchIndex, queryIndex } from "@app/core";
 import type { ItemId, PlaceId, SectionId } from "@app/data";
-import type { NameHit, WaterSource } from "@app/data";
+import type { NameHit, PlaceHit, WaterSource } from "@app/data";
 import {
   NO_PICK, focusFor, isSelected, resultGroups, searchSheet, searchStep, subjectOf, targetKey,
   type Located, type SearchPick, type SearchTarget, type TownView,
@@ -195,26 +196,32 @@ describe("places are their own group", () => {
   /** each group as it reads: its heading, its names, and the line that lists every place */
   const read = (g: ReturnType<typeof resultGroups>) => g.map((x) =>
     x.kind === "places" ? [x.title, x.places.map((p) => p.name), x.more] : x.kind === "waters" ? [x.title, x.waters.map((w) => w.hit.name)] : [x.title]);
+  /** what the index answers (`queryIndex`), as the rows get it */
+  const found = (q: string, waters: NameHit[], places: PlaceHit[], aliases: { item: string; alias: string }[] = []) => {
+    const a = queryIndex(buildSearchIndex({ waters: waters.map((w) => ({ regions: [], mus: [], ...w })) as never, places, aliases }), q);
+    return { ...a, waters: a.waters as unknown as NameHit[], cuts: [] };
+  };
   const FRASER = ["Fraser", "Fraser Lake", "Fraser Mills", "Fraser River Debris Trap", "Fraser Heights", "Fraserview"];
 
   it("(T2100, owner 2026-12-28 \"A: Best match\") the water of the very name typed, then the town of it, then the other waters", () => {
     const waters = [hit("a", "Fraser River"), hit("b", "Fraser Lake"), hit("c", "Fraser Creek")];
-    const ask = (query: string, places: string[]) => read(resultGroups({ waters, places: towns(...places), query }));
+    const ask = (query: string, places: string[]) => read(resultGroups({ ...found(query, waters, towns(...places)), waters }));
     expect(ask("fraser", FRASER)).toEqual([["Place", ["Fraser"], "Show all 6 places"],
                                            ["3 named waters", ["Fraser River", "Fraser Lake", "Fraser Creek"]]]);
-    expect(ask("Fraser  lake", FRASER.slice(0, 2))).toEqual([["3 named waters", ["Fraser Lake"]], ["Place", ["Fraser Lake"], "Show all 2 places"],
+    expect(ask("Fraser  lake", FRASER.slice(0, 2))).toEqual([["3 named waters", ["Fraser Lake"]], ["Place", ["Fraser Lake"], null],
                                                       ["Other waters", ["Fraser River", "Fraser Creek"]]]);
     expect(ask("fraser river", ["Fraser River Debris Trap"])).toEqual([["3 named waters", ["Fraser River"]], ["Places", [], "Show 1 place"],
                                                                        ["Other waters", ["Fraser Lake", "Fraser Creek"]]]);
     // no place between them: one list, as before
     expect(ask("fraser river", [])).toEqual([["3 named waters", ["Fraser River", "Fraser Lake", "Fraser Creek"]]]);
     // the other name typed is its name too
-    expect(read(resultGroups({ waters: [hit("a", "Skagit River"), { ...hit("b", "Chilliwack River"), matchedAs: "Vedder River" }], places: towns("Vedder"),
-                               query: "vedder river" }))[0]).toEqual(["2 named waters", ["Chilliwack River"]]);
+    expect(read(resultGroups(found("vedder river", [hit("a", "Vedder River Slough"), hit("b", "Chilliwack River")], towns("Vedder River"),
+                                   [{ item: "b", alias: "Vedder River" }])))[0]).toEqual(["2 named waters", ["Chilliwack River"]]);
   });
 
   it("(T2100) two places at most, of one name too; the line's press lists every one", () => {
-    const r = { waters: [hit("a", "Fraser River")], places: towns("Fraser", "Fraser", "Fraser", "Fraser Mills"), query: "fraser" };
+    const places = towns("Fraser", "Fraser", "Fraser", "Fraser Mills");
+    const r = { waters: [hit("a", "Fraser River")], places, named: true, exact: new Set(places.slice(0, 3).map((p) => p.place)) };
     expect(read(resultGroups(r))[0]).toEqual(["Places", ["Fraser", "Fraser"], "Show all 4 places"]);
     expect(read(resultGroups(r, true))[0]).toEqual(["Places", ["Fraser", "Fraser", "Fraser", "Fraser Mills"], null]);
     const all = searchStep(NO_PICK, { t: "places" }).pick;
@@ -225,9 +232,34 @@ describe("places are their own group", () => {
   });
 
   it("(T2100) no water found as typed: the first two places are listed, whatever their name", () => {
-    expect(read(resultGroups({ waters: [], places: towns(...FRASER), query: "fras" }))).toEqual([["Places", ["Fraser", "Fraser Lake"], "Show all 6 places"]]);
-    expect(read(resultGroups({ waters: [hit("a", "Frazer Creek")], places: towns("Fraser Mills"), query: "fraser m", fuzzy: true })))
-      .toEqual([["Place", ["Fraser Mills"], null], ["1 named water, some with similar spelling", ["Frazer Creek"]]]);
+    expect(read(resultGroups(found("fras", [], towns(...FRASER))))).toEqual([["Places", ["Fraser", "Fraserview"], "Show all 6 places"]]);
+    expect(read(resultGroups(found("fraser m", [hit("a", "Frazer Mill Creek")], towns("Fraser Mills")))))
+      .toEqual([["Place", ["Fraser Mills"], null], ["1 named water, some with similar spelling", ["Frazer Mill Creek"]]]);
+  });
+
+  // MUTATION: count the waters near a town as found by name -> "near hope" and "prince geor" show no town, only "Show 1 place"
+  it("(T2100) a town asked for stands on top, whole or half typed, over the waters listed only for being near it", () => {
+    const by = (item: string, name: string, town: string) => ({ ...hit(item, name), near: { name: town, kind: "town", lat: 49.4, lon: -121.4, km: 3 } });
+    const near = [by("a", "Silver Lake", "Hope"), by("b", "Shane Lake", "Prince George"), by("c", "Lake of the Woods", "Hope")];
+    const top = (q: string) => read(resultGroups(found(q, near, towns("Hope", "Hope Mountain", "Hopetown", "Prince George"))))[0];
+    expect([top("near hope"), top("near Hop"), top("prince geor")]).toEqual([
+      ["Places", ["Hope", "Hopetown"], "Show all 3 places"], ["Places", ["Hope", "Hopetown"], "Show all 3 places"],
+      ["Place", ["Prince George"], null]]);
+  });
+
+  // MUTATION: compare the text by `searchKey` -> "Fort St. John", "Nelson" and "Cultus Lake" are not the name typed
+  it("(T2100) the very name is the index's to say: no full stop, \"bc\" after it, \"lk\" and \"r\" for lake and river", () => {
+    const waters = [hit("a", "Fort St. John Creek"), hit("b", "Nelson Creek"), hit("c", "Cultus Lake"), hit("d", "Fraser River")];
+    const ask = (q: string, place: string) => read(resultGroups(found(q, waters, towns(place))))[0];
+    expect([ask("fort st john", "Fort St. John"), ask("nelson bc", "Nelson"), ask("cultus lk", "Cultus Lake"), ask("fraser r", "Fraser River Debris Trap")])
+      .toEqual([["Place", ["Fort St. John"], null], ["Place", ["Nelson"], null], ["1 named water", ["Cultus Lake"]], ["1 named water", ["Fraser River"]]]);
+  });
+
+  // MUTATION: read `fuzzy` for "not found as typed" -> Bulkley House stands above the Bulkley River
+  it("(T2100) a close spelling beside a water found as typed: another name's place stays behind its line", () => {
+    const r = found("bulkley", [hit("a", "Bulkley River"), hit("b", "Buckley Creek")], towns("Bulkley House"));
+    expect([r.fuzzy, read(resultGroups(r)).map((g) => g.slice(0, 3))]).toEqual([true, [
+      ["Places", [], "Show 1 place"], ["2 named waters, some with similar spelling", ["Bulkley River", "Buckley Creek"]]]]);
   });
 
   it("no places, no places group — and one place is singular", () => {
@@ -241,7 +273,7 @@ describe("places are their own group", () => {
     const tee = { entry: "r8:tee_pee_lakes@8-6", name: "Tee Pee Lakes",
                   see: [{ name: "Friday Lake", item: "wbk:329520049" as ItemId },
                         { name: "Saturday Lake", item: "wbk:329520046" as ItemId }] };
-    const g = resultGroups({ waters: [hit("wbk:329520017", "Tepee Lakes")], places: [smithers.place], pointers: [tee] });
+    const g = resultGroups({ waters: [hit("wbk:329520017", "Tepee Lakes")], places: [smithers.place], pointers: [tee], named: true });
     expect(g.map((x) => [x.kind, x.title])).toEqual([["places", "Places"], ["see", "In the regulations"],
                                                      ["waters", "1 named water"]]);
     expect(g[1]!.kind === "see" && g[1]!.pointers).toEqual([
@@ -279,7 +311,7 @@ describe("(T927) the book's boundary places", () => {
     pieces: 1, size: null, areaHa: null, near: null } as NameHit);
 
   it("come after the waters, also when the waters were found only by a close spelling", () => {
-    const typed = resultGroups({ waters: [water("a", "Greendale Creek")], places: [smithers.place], cuts: [trestle] });
+    const typed = resultGroups({ waters: [water("a", "Greendale Creek")], places: [smithers.place], cuts: [trestle], named: true });
     expect(typed.map((g) => [g.kind, g.title])).toEqual(
       [["places", "Places"], ["waters", "1 named water"], ["cuts", "Where rules change"]]);
     const fuzzy = resultGroups({ waters: [water("a", "Greendale Creek")], places: [], cuts: [trestle], fuzzy: true });
