@@ -28,7 +28,7 @@ export interface ChangeVM {
   caveat: string | null;
   /** Where a combined change becomes one model's alone ("COFFEE runs to Mon; after that, CLEVER alone."); or null. */
   note: string | null;
-  /** "No forecast is running for this gauge now." — when no run can say; null otherwise. */
+  /** Why there is nothing to tell: no forecast, or one that can't tell the way (T2082); null otherwise. */
   none: string | null;
   /** The Province's attribution, verbatim, from the feed (null when the feed carries none). */
   attribution: string | null;
@@ -117,10 +117,11 @@ export { forecastDrawn, NO_MODEL_PICK, pickModel, realtimeOnly, type ModelPick }
  * as the line; then, where it combines CLEVER and COFFEE, each one's own line (no day line) so the reader sees what was
  * joined; ELF only when it is the source, and then with the low-water caveat. A feed from before T144 has no `source`:
  * every run is listed as it stands, as it was. `from` (T1956): the day the station's file was written, which every ratio in it compares with.
+ * `unknown` (T2082): the feed says that a forecast runs here and can't tell the way, so `none` never says there is none.
  */
 export function changeView(runs: readonly { model: string; change?: RunChange | null; series?: unknown }[],
                            today: Date, attribution: string | null, size = { width: 280, height: 44 },
-                           given: SourceChange | null = null, from?: string | null): ChangeVM {
+                           given: SourceChange | null = null, from?: string | null, unknown = false): ChangeVM {
   const day = isoDay(today);
   // (T1956) a forecast with nothing still to come is not told: `none` says there is none now
   const over = given !== null && changePast(given, day), source = over ? null : given;
@@ -139,7 +140,7 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
     runs: lines,
     caveat: [source ? forecastDoubt(source, comparedDay(from, day)) : null, source?.lowWater ? lowWaterCaveatOf(source) : null].filter((t) => t !== null).join(" ") || null,
     note: source ? changeReachNote(source, day) : null,
-    none: lines.length ? null : CONDITIONS_WORDS.changeNone,
+    none: lines.length ? null : unknown ? CONDITIONS_WORDS.changeUnknown : CONDITIONS_WORDS.changeNone,
     attribution: lines.length ? attribution : null,
     models: source ? changeModelsNote(said.map((r) => ({ model: r.model, change: r.change })), day) : null,
     chart: lead ? changeChart(lead, source ? parts : [], day, size.width, size.height, from) : null,

@@ -4,7 +4,7 @@
  * capture). Words and rows are core's (`dfoNoticeRows`); a list the feed could not read is a row of its own, counted.
  * Asked again when the feed moves (`version`: a feed the update service took).
  */
-import { dfoNoticeRows, salmonFeedOf, type DfoNoticeVM, type SalmonFacts } from "@app/core";
+import { dfoNoticeRows, feedReadAt, salmonFeedOf, type DfoNoticeVM, type SalmonFacts } from "@app/core";
 import type { SalmonFeedSource } from "@app/data";
 import { useAsync } from "./async";
 
@@ -16,8 +16,8 @@ export function useDfoNotice(source: SalmonFeedSource | null | undefined): DfoNo
 }
 
 /**
- * (T526, owner 2026-11-09) WHEN THE FEEDS WORKER LAST CHECKED DFO — the feed's `at`, for the More tab's Data line (stale
- * past a day, `STALE_AFTER.dfo`). Never DFO's content time. No feed read, or a stamp that is not a time, is a FAILURE
+ * (T526, owner 2026-11-09) WHEN DFO WAS LAST READ, for the More tab's Data line (stale past a day, `STALE_AFTER.dfo`): the feed's
+ * run, or (T2083) the oldest region's last good read, the time the map's bar and the water page go by (core `feedReadAt`). Never DFO's content time. No feed read, or a stamp that is not a time, is a FAILURE
  * (thrown, so `useAsync` reports it) and the line reads unknown — never the changed time, never the release's date.
  */
 export function useDfoCheckedAt(source: SalmonFeedSource | null | undefined,
@@ -31,7 +31,7 @@ export function useDfoCheckedAt(source: SalmonFeedSource | null | undefined,
     // (T808) NO REGIONS ASKED: the pick reads only the head (each region's `asof`; `pickSalmon`), so the head is all
     // this needs. `salmon()` with no argument read EVERY `salmon-<r>` shard, on every web visit once the feed answered.
     if (loader && !salmonFeedOf(await loader.salmon([]))) return null;
-    return f.at;
+    return feedReadAt(f);
   }, `dfo-checked:${source?.version?.() ?? 0}:${loader ? "picked" : "feed"}`, !!source);
   return a.state === "ready" ? a.value : null;
 }

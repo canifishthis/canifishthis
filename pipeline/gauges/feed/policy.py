@@ -60,7 +60,8 @@ HOLIDAY_YEARS = range(2025, 2036)
 #   reference). COFFEE: a daily unit-hydrograph model for 94 coastal, storm-driven watersheds, run when a rain event is
 #   on or forecast; its numbers are INSTANTANEOUS PEAKS (each day's flow times the station's historical
 #   instantaneous-to-daily peak ratio — Luo 2018, COFFEE technical reference §3.3), which is why its day 0 sits a median
-#   1.45x the gauge. Every ratio here is a model against its OWN today, so that factor cancels.
+#   1.45x the gauge. Every ratio here is a model against its OWN today, so that factor cancels. (T2082) Not while today's
+#   peak is still to come: see `PEAK_GAP`.
 #   Where both reach a day, that day is their WEIGHTED GEOMETRIC MEAN of ratios (logs averaged — ratios multiply, and the
 #   donor pathway's code is log2). EQUAL WEIGHTS: no head-to-head verification of the two is published. CLEVER's own
 #   (2015, 71 interior freshet stations) put 75% of stations' 10-day relative error at or under 30% but 75% of stations'
@@ -90,9 +91,14 @@ CODE_FLOOR = 0.005
 # station's historical instantaneous-to-daily peak ratio, Luo 2018 §3.3): on the 2026-10-23 feed its day 0 sat a median
 # 2.17x the gauge at the 29 stations COFFEE forecasts without CLEVER. Ranked as it stands against a record of daily
 # MEANS, that is a high-flow percentile nobody forecast. So before ranking, a peak model's value is put on the gauge's
-# scale by `observed / base` (base = the model's own today) — the move `run_change` makes for every run's percentile.
+# scale by `observed / base` (base = the model's own today, but see `PEAK_GAP`) — the move `run_change` makes for every run's percentile.
 # CLEVER (shifted onto the observed flow at issue) and ELF (1.06x) are ranked as published, as the horizons always were.
 PEAK_MODELS = ("COFFEE",)
+# (T2082) THE USUAL GAP between a peak model's number for today and the gauge's reading: the 2.17x above (the wider of the
+# two medians). Up to here the river stands at the model's today. It is a MEDIAN: past it, the gap alone says nothing (on
+# 2026-12-28, 49 of 142 gauges stood past it). Today's peak is a rise only where the run's yesterday was inside it (`peakNow`);
+# else no rise is told, and no fall either until today's readings have come near that peak.
+PEAK_GAP = 2.17
 
 # How many forecast days are ranked: the Change's window, the map's last horizon (+10).
 AHEAD_DAYS = CHANGE_DAYS

@@ -67,6 +67,7 @@ describe("the route map's words", () => {
       late: expect.any(Function),
       notRealtime: "no live readings",
       noForecast: "no forecast",
+      noEstimate: "no estimate",
       flowOnly: "flow forecast only",
       noRecord: "no past years to compare with",
       ownGauge: "this lake's own gauge",

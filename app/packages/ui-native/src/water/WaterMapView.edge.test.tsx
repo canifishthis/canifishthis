@@ -42,6 +42,7 @@ describe("(T2120) the edge strip over a water's map", () => {
 
   it("a map that does not begin at the window's left edge has none: a phone held sideways, a tablet's split, a pane", async () => {
     const tall = vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(400);
+    // fixed by the window sizes handed in, not by the release
     try { expect([await strip("ios", 800), await strip("ios", 1100), await strip("ios", 600, 1280)]).toEqual([null, null, null]); } finally { tall.mockRestore(); }
   });
 
