@@ -21,8 +21,9 @@ DFO closed these waters in 2025 and 2026, and sent both notices in July.
   answers "Check DFO" on the others. Before, the second place came only once the notice had run out.
 - The feeds worker (`dfo/notices.ts`) and the data build (`notices.py`, `notice_places.py`) do the same.
 - The list of notices in force (`live.ts`) does not count a notice twice.
-- "Check DFO" stands for every fish the notice closed, also sockeye, pink and chum, which the region's own page keeps closed there. That is how an
-  ended notice already read (T676: a place that can't answer is never answered by a wider one). It never says open.
+- A closure the region's own page states stays "Closed": sockeye, pink and chum read closed from April 1 to May 14, and only chinook and coho,
+  which that page would open, read "Check DFO". The ended place gives way to a closure of the next answering place (`live.speaker`,
+  `deliver.salmon.verdict_on`, core `speakerOf`). Before this, a notice that had already ended hid that closure too.
 - No new words. A season that DFO itself prints (Lina Creek coho, closed November 1 to December 31) still says "Opens Jan 1".
 
 ## Seen on the real app

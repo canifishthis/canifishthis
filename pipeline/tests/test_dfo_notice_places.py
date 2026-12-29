@@ -225,5 +225,35 @@ def test_the_days_a_notice_leaves_out_read_check_dfo_at_the_second_place(tmp_pat
     rules = lambda n: [x.notice_rules for x in NP.with_notices({"3": _ef(_place())}, places, [n], bound)["3"].locations[-2:]]
     (shut,), (over,) = rules(NOTICE)
     assert "check" not in shut
-    assert over == {**shut, "check": "this DFO fishery notice has ended and the app has no new one yet (it ended 2027-03-31)"}
+    assert over == {**shut, "ended": True, "check": "this DFO fishery notice has ended and the app has no new one yet (it ended 2027-03-31)"}
     assert rules({**NOTICE, "from": "2026-04-01"})[1] is None              # a whole year: no day reaches it
+
+
+def test_a_known_closure_stays_closed_behind_an_ended_notice(tmp_path):
+    """(T2147) On the days a notice leaves out, its fish read "check DFO" only where the page would open them: the region's own
+    closure of sockeye, pink and chum stays "closed" (Kuthai Lake, April 1 to May 14). The release's build (`verdict_on`), the
+    live feed (`live.compose`) and the answering place agree. MUTATION: `speaker` or `verdict_on` without the wider closure."""
+    from pipeline.deliver.salmon_who import answering_places
+    from pipeline.regs.dfo_salmon import live as L
+    places = _places(tmp_path, PLACE)
+    bound = [{"location_id": p.location_id, "mapped": True} for p in places]
+    n = {**NOTICE, "from": "2026-05-15", "to": "2027-03-31", "closes": {**NOTICE["closes"], "species": ["SA"]}}
+    main, over = NP.with_notices({"3": _ef(_place())}, places, [n], bound)["3"].locations[-2:]
+    row = lambda sp, **kw: {"rule_id": f"r{sp}", "type": "retention_limit", "species": sp, "verbatim": f"row {sp}", **kw}
+    region = [row(["CH", "CO"], take=4, may_target=True), row(["SK", "PK", "CM"], take=0, may_target=False)]
+    lids = ["3:x-drainage:notice", "3:x-drainage:notice-ended", "3:a:region"]
+    chain = [main.notice_rules, over.notice_rules, region]
+    day = S.DAYS.index(419)
+    want = {"CH": "check", "CO": "check", "SK": "closed", "PK": "closed", "CM": "closed"}
+    assert {sp: S.verdict_on(chain, sp, S.DAYS[day])["s"] for sp in S.SPECIES} == want
+    verdicts, gears = S._Interner(), S._Interner()
+    verdicts(S.NOT_LISTED)
+    locs = {lid: L.location_calendar(rules, verdicts, gears) for lid, rules in zip(lids, chain)}
+    got = L.compose(lids, locs, verdicts.items, gears=gears.items, gear_intern=gears)
+    assert {sp: verdicts.items[L._at(got["sp"][k], day)]["s"] for k, sp in enumerate(S.SPECIES)} == want
+    assert got["sp"] == S.chain_calendar(chain, verdicts, gears)["sp"]
+    who = answering_places(got["sp"], [locs[l]["sp"] for l in lids], None, lambda c, o: c == max(o, 0), ended=[L.is_ended(l) for l in lids])
+    assert {sp: lids[L._at(who[k], day)] for k, sp in enumerate(S.SPECIES)} == {
+        sp: lids[1] if s == "check" else lids[2] for sp, s in want.items()}
+    # nothing wider says anything: the notice's own "check DFO" stands
+    assert S.verdict_on(chain[:2], "SK", S.DAYS[day])["s"] == "check"

@@ -287,8 +287,9 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
     `{s, t, n?}` — s one of open / release / closed / check; None when no location says anything that day.
     (T676) A rule whose date cell did not read (`check`) makes the species "check" on EVERY day at its place (it may
     open or close any of them — never a silently missing limit), and an "until further notice" rule speaks on a day
-    only where no dated rule of its place does (`_held`). The live feed's `salmon.ts` `verdictOn` reads the same."""
-    for rules in chain:
+    only where no dated rule of its place does (`_held`). The live feed's `salmon.ts` `verdictOn` reads the same.
+    (T2147) An ended DFO notice (`notices.ended_rule`: `ended`) gives way to a closure the next answering place states."""
+    for i, rules in enumerate(chain):
         subs: Dict[str, List[dict]] = defaultdict(list)
         for r in rules:
             if r.get("within"):
@@ -302,6 +303,10 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
             n = _notice(checks)
             if n:
                 out["n"] = n
+            if all(r.get("ended") for r in checks):
+                wider = verdict_on(chain[i + 1:], sp, md)
+                if wider and wider["s"] == "closed":
+                    return wider
             return out
         limits = [r for r in rules if not r.get("within") and not _is_gear(r) and _covers(r, sp)
                   and ("take" in r or "may_target" in r)]
@@ -1352,7 +1357,8 @@ def build(entry_files: Mapping[str, object], feeds: Mapping[str, dict], placed: 
             # (T668 fix 4, owner 2026-11-11) `a`: per species the place that answers (an index into `l`), so the card
             # names its region and its level of DFO's cascade (`salmon_who`; the places are payload `p`)
             who = {"a": answering_places(cal["sp"], [own_sp(l) for l in key], groups or None,
-                                         lambda c, o: verdicts.items[c] == (who_v.items[o] if o >= 0 else NOT_LISTED))
+                                         lambda c, o: verdicts.items[c] == (who_v.items[o] if o >= 0 else NOT_LISTED),
+                                         ended=[_live.is_ended(l) for l in key])
                    } if key else {}
             chains.append({"r": rs, "w": _label(first) if key else first.water,
                            "l": list(key), **({"u": list(uk)} if uk else {}),

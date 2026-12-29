@@ -288,15 +288,32 @@ function gearOf(gs: readonly number[], t: SalmonFeedTables | undefined, G: reado
  * (T668 fix 4) `a`: per species, the place of `lids` whose answer shows (-1 none, -2 both regions together) — the
  * pipeline's `salmon_who.answering_places`, read off the composed answer, never re-decided.
  */
-function answeringPlaces(sp: readonly (readonly number[])[], places: readonly (SalmonFeedLocation | undefined)[],
-                         groups: readonly (readonly number[])[] | undefined,
+/** (T2147) a place id of an ended DFO notice (the feeds worker's `ENDED_ID`, Python's `notice_places.ENDED`) */
+const ENDED_PLACE = "-ended";
+/** The place of a group that answers for species `k` on `day`, and its verdict: the narrowest with an answer. (T2147) An ended
+ *  notice's "check DFO" gives way to a closure the next answering place states: a known closure stays "closed", and only what
+ *  would read open there says "check DFO" (the pipeline's `live.speaker`). */
+function speakerOf(group: readonly number[], lids: readonly string[], places: readonly (SalmonFeedLocation | undefined)[], k: number,
+                   day: number, V: readonly { readonly s: string }[]): readonly [number, number] | null {
+  let ended: readonly [number, number] | null = null;
+  for (const i of group) {
+    const p = places[i], v = p ? at(p.sp[k]!, day) : -1;
+    if (v < 0) continue;
+    if (ended) return V[v]!.s === "closed" ? [i, v] : ended;
+    if (!lids[i]!.endsWith(ENDED_PLACE)) return [i, v];
+    ended = [i, v];
+  }
+  return ended;
+}
+
+function answeringPlaces(sp: readonly (readonly number[])[], lids: readonly string[], places: readonly (SalmonFeedLocation | undefined)[],
+                         V: readonly { readonly s: string }[], groups: readonly (readonly number[])[] | undefined,
                          daysOf: (runs: Iterable<readonly number[]>) => number[]): number[][] {
   const gs = groups ?? [places.map((_, i) => i)];
   return sp.map((runs, k) => runsOf(byChangeDay(daysOf([runs, ...places.flatMap((p) => (p ? [p.sp[k]!] : []))]), (day) => {
     const want = at(runs, day);
     for (const g of gs) {
-      let own: [number, number] | null = null;
-      for (const i of g) { const p = places[i]; const v = p ? at(p.sp[k]!, day) : -1; if (v >= 0) { own = [i, v]; break; } }
+      const own = speakerOf(g, lids, places, k, day, V);
       if (!own) { if (groups && g.length && want === 0) return g[0]!; }
       else if (want === own[1]) return own[0];
     }
@@ -334,10 +351,10 @@ function composeChainOn(daysOf: (runs: Iterable<readonly number[]>) => number[],
                         groups?: readonly (readonly number[])[], tables?: SalmonFeedTables,
                         who = false): Pick<Chain, "sp" | "g" | "o" | "m" | "c" | "n" | "a"> {
   const V = tables?.verdicts ?? feed.verdicts, G = tables?.gears ?? feed.gears;
-  const subs = (groups ?? [lids.map((_, i) => i)]).map((g) => g.map((i) => feed.locs[lids[i]!]).filter((c): c is SalmonFeedLocation => !!c));
+  const gs0 = groups ?? [lids.map((_, i) => i)], places = lids.map((l) => feed.locs[l]);
+  const subs = gs0.map((g) => g.map((i) => feed.locs[lids[i]!]).filter((c): c is SalmonFeedLocation => !!c));
   // (T669 item 3, LF) each group's region, the key of the pair table's `named` answers (`live.compose` `labels`)
   const labels = groups ? groups.map((g) => regionLabel(g.map((i) => lids[i]!))) : [];
-  const first = (xs: Iterable<number>, none: number) => { for (const v of xs) if (v >= 0) return v; return none; };
   const sp: number[][] = [[], [], [], [], []].map(() => new Array<number>(DAYS)), g = new Array<number>(DAYS),
         o = new Array<number>(DAYS), m = new Array<number>(DAYS);
   // (T716) asked on the days the places' calendars can change on, held to the next: the same arrays as day by day
@@ -345,7 +362,7 @@ function composeChainOn(daysOf: (runs: Iterable<readonly number[]>) => number[],
   for (const [day, to] of spans(days)) {
     const ss: string[] = [];
     for (let k = 0; k < 5; k++) {
-      const ixs = subs.map((cals) => first(cals.map((c) => at(c.sp[k]!, day)), 0));
+      const ixs = gs0.map((group) => speakerOf(group, lids, places, k, day, V)?.[1] ?? 0);
       const ix = ixs.length === 1 ? ixs[0]! : strictestIx(ixs, tables, V, labels);
       sp[k]!.fill(ix, day, to);
       ss.push(V[ix]!.s);          // every feed index checked by parseSalmonFeed; a merged one is ours
@@ -365,7 +382,7 @@ function composeChainOn(daysOf: (runs: Iterable<readonly number[]>) => number[],
   // (T372, owner 2026-11-04: the trout way) an undrawn place never paints the map — it is the card's caveat; `n`: the
   // pipeline's `speaks_runs`, a day some species has DFO's own verdict
   const n = speaks ? runsOf(sp[0]!.map((_, day) => (sp.some((x) => !V[x[day]!]!.d) ? 1 : 0))) : null;
-  const a = who ? answeringPlaces(spr, lids.map((l) => feed.locs[l]), groups, daysOf) : null;
+  const a = who ? answeringPlaces(spr, lids, places, V, groups, daysOf) : null;
   return { sp: spr, g: runsOf(g), ...(o.some((x) => x >= 0) ? { o: runsOf(o) } : {}), m: runsOf(m),
            ...(c.length ? { c } : {}), ...(n ? { n } : {}), ...(a ? { a } : {}) };
 }

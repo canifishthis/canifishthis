@@ -359,3 +359,24 @@ describe("(T770) under a live feed a chain's gear lines are every place's, narro
   });
 });
 
+describe("(T2147) an ended DFO notice says \"check DFO\" only where the page would read open", () => {
+  // MUTATION: `speakerOf` returning the ended place's verdict at once says "check" for the region's own closure
+  const V = [...G.feed.verdicts, { s: "check", t: "this DFO fishery notice has ended" }] as { s: string }[], ix = (s: string) => V.findIndex((v, i) => i > 0 && v.s === s);
+  const [open, closed, check] = [ix("open"), ix("closed"), ix("check")], g = [0, -1];
+  const ended = [[0, check], [0, check], [0, check], [0, check], [0, check]];
+  const feed = parseSalmonFeed({ ...G.feed, verdicts: V, locs: {
+    "6:x:notice": { r: "1", sp: five([0, closed, 91, -1, 135, closed]), g }, "6:x:notice-ended": { r: "1", sp: ended, g },
+    "6:a:region": { r: "1", sp: [[0, open], [0, open], [0, closed], [0, closed], [0, closed]], g } } })!;
+  const statuses = (lids: string[], day: number, groups?: number[][]) => {
+    const got = composeChain(lids, feed, [], false, groups, feedTables(feed), true);
+    const at = (runs: readonly number[]) => { let v = -1; for (let k = 0; k < runs.length; k += 2) if (runs[k]! <= day) v = runs[k + 1]!; return v; };
+    return [got.sp.map((r) => V[at(r)]!.s), got.a!.map((r) => at(r))];
+  };
+  it("a closure the region's page states stays closed, and names the region", () => {
+    expect([open > 0, closed > 0, check > 0]).toEqual([true, true, true]);
+    const lids = ["6:x:notice", "6:x:notice-ended", "6:a:region"];
+    expect(statuses(lids, 109)).toEqual([["check", "check", "closed", "closed", "closed"], [1, 1, 2, 2, 2]]);
+    expect(statuses(lids, 200)).toEqual([five("closed"), five(0)]);           // the notice in force
+    expect(statuses(lids.slice(0, 2), 109)).toEqual([five("check"), five(1)]); // nothing wider speaks
+  });
+});

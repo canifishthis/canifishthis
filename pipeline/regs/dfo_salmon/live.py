@@ -79,7 +79,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from pipeline.common.curated import GENERATED, ROOTS
 from pipeline.common.feed_formats import DFO_STATE_KEYS, FEED_FORMATS, FEED_MIN_APP
@@ -176,6 +176,29 @@ def _at(runs: Sequence[int], day: int) -> int:
     return v
 
 
+def speaker(group: Iterable[int], ended: Callable[[int], bool], at: Callable[[int], int],
+            closed: Callable[[int], bool]) -> Optional[Tuple[int, int]]:
+    """The place of a group (narrowest first) that answers, and its verdict: the first with an answer (`at(place)` >= 0).
+    (T2147) An ended notice's place (`ended`) says "check DFO": it gives way to a closure the next answering place states, so
+    a known closure stays "closed". `deliver.salmon.verdict_on` and the app's `speakerOf` the same."""
+    held = None
+    for i in group:
+        v = at(i)
+        if v < 0:
+            continue
+        if held is not None:
+            return (i, v) if closed(v) else held
+        if not ended(i):
+            return i, v
+        held = (i, v)
+    return held
+
+
+def is_ended(lid: str) -> bool:
+    """A place id of an ended DFO notice (`notice_places.ENDED`)."""
+    return lid.endswith("-ended")
+
+
 def compose(lids: Sequence[str], locs: Mapping[str, dict], verdicts: Sequence[dict], undrawn: Sequence[str] = (),
             speaks: bool = False, groups: Optional[Sequence[Sequence[int]]] = None,
             intern: Optional[Callable[[dict], int]] = None, gears: Optional[Sequence[Sequence[str]]] = None,
@@ -198,7 +221,12 @@ def compose(lids: Sequence[str], locs: Mapping[str, dict], verdicts: Sequence[di
     gear: List[int] = []
     fish: List[int] = []
     mapc: List[int] = []
-    first = lambda xs, none=0: next((v for v in xs if v >= 0), none)            # noqa: E731
+    idx = [[i for i in g if lids[i] in locs] for g in (groups or [range(len(lids))])]
+
+    def spoken(g: List[int], k: int, day: int) -> int:
+        got = speaker(g, lambda i: is_ended(lids[i]), lambda i: _at(locs[lids[i]]["sp"][k], day),
+                      lambda v: verdicts[v]["s"] == "closed")
+        return got[1] if got else 0
 
     def one(ixs: List[int]) -> int:
         if len(ixs) == 1:
@@ -229,7 +257,7 @@ def compose(lids: Sequence[str], locs: Mapping[str, dict], verdicts: Sequence[di
     for day in range(len(S.DAYS)):
         vs = []
         for k in range(len(S.SPECIES)):
-            ix = one([first(_at(c["sp"][k], day) for c in cals) for cals in subs])
+            ix = one([spoken(g, k, day) for g in idx])
             per_sp[k].append(ix)
             vs.append(verdicts[ix])
         gear.append(gear_of([gear_of([_at(c["g"], day) for c in cals]) for cals in subs]))
