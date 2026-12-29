@@ -100,6 +100,23 @@ describe("the offer at the next start", () => {
     forgetDraft(store, DRAFT.id);
     expect(seen(open())).toEqual([null, null]);
   });
+  it("one that a visit's page took up and threw away is not offered after it; one it changed is offered as it is now (T2121)", () => {
+    const store = shelf(kept(DRAFT)), h = start(store);
+    h.rerender({ ...on, adding: true, held: true });
+    keepDraft(store, { ...DRAFT, notes: "Three coho" });
+    h.rerender(on);
+    expect(h.result.current.offered?.notes).toBe("Three coho");
+    h.rerender({ ...on, adding: true, held: true });
+    forgetDraft(store, DRAFT.id);
+    h.rerender(on);
+    expect(h.result.current.offered).toBeNull();
+  });
+  // MUTATION: a failed read let go like torn text -> one busy moment at the start erases every waiting spot and note
+  it("a store that cannot be read at the start offers nothing and is left as it is", async () => {
+    const wrote: string[] = [], busy = { read: (): string | null => { throw new Error("busy"); }, write: (t: string) => { wrote.push(t); } };
+    expect(await failures(() => { expect(start(busy as never).result.current.offered).toBeNull(); })).toEqual(["busy"]);
+    expect(wrote).toEqual([]);
+  });
   it("one that cannot be read is reported once and let go", async () => {
     const store = shelf("{\"v\":1,\"drafts\":[{}]}");
     expect(await failures(() => { expect(start(store).result.current.offered).toBeNull(); })).toEqual(["the kept spots cannot be read: id"]);

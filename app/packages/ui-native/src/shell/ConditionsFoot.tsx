@@ -29,7 +29,7 @@ import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 export const changeKeyOn = (horizon: Horizon, flowParam: string): boolean => horizon === "change" && flowParam === "discharge";
 
 /** the Conditions legend bar: for Flow and Level the forecast row, for Temp its bands */
-export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapColouring; palette: Palette; theme: string }) {
+export function ConditionsBar({ col, palette: drawnPalette, theme, keyOpen = false }: { col: MapColouring; palette: Palette; theme: string; keyOpen?: boolean }) {
   const { flowParam, mm, forecastRow } = col;
   // (T940) over satellite the key's swatches are the satellite set the map paints there
   const sat = mm.waterOnImagery;
@@ -43,7 +43,7 @@ export function ConditionsBar({ col, palette: drawnPalette, theme }: { col: MapC
     <LegendStrip palette={palette} full card={card}>
       {/* NO QUANTITY SWITCH HERE (owner 2026-10-22): the picker is the floating line above (T1189) */}
       {temperature
-        ? <TemperatureRow palette={palette} />
+        ? <TemperatureRow palette={palette} keyOpen={keyOpen} />
         : <ForecastRow state={forecastRow!} palette={palette} onPick={col.pickDay} gaugeNote={null} />}
     </LegendStrip>
   );
@@ -79,7 +79,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
     ? <MapKeyCard palette={palette} groups={<>
                   <ConditionsKeyGroups palette={palette} theme={theme} f={f} />
                   {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
-                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
+                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
                   <LandKeyGroup palette={palette} theme={theme} />
                   {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                   <CorridorKeyGroup palette={palette} corridors={col.corridors} />
@@ -88,7 +88,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   // (T1534 A) the day tiles stand over the docked bar, and the open key over them
   return (
     <>
-      <KeyOver card={card} besideWidth={LEGEND_CARD_WIDE}><ConditionsBar col={col} palette={drawnPalette} theme={theme} /></KeyOver>
+      <KeyOver card={card} besideWidth={LEGEND_CARD_WIDE}><ConditionsBar col={col} palette={drawnPalette} theme={theme} keyOpen={key.open} /></KeyOver>
       <FootLine onHeight={onLine} palette={palette}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
         {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={leadColours(palette, theme, f)} />}

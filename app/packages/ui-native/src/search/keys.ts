@@ -2,7 +2,7 @@
  * (T858) THE KEYBOARD'S STOPS IN SEARCH'S LIST, on the web: what ↓ / ↑ move the highlight through from the field, in
  * the order the eye reads them, and Enter presses (the stop's own click, `listKeys.web.ts`). Pure: the sheet's rows
  * (`sheetRows`) and the pick in, the stops out. Every control the list draws is a stop — "← All results", each result
- * row, the selected water's open action (›) after its row, a pointer's waters, a recent search — so a keyboard reaches
+ * row, the selected water's open action ("Open") after its row, "Show all 6 places", a pointer's waters, a recent search — so a keyboard reaches
  * everything a click does, by the same press. A heading, a note and the recents' Clear are not stops.
  */
 import { isSelected, type SearchPick } from "@app/ui";
@@ -24,7 +24,7 @@ function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: n
     // each stop once: a repeat would share its element id and trap ↓ (`stepStop` finds the first). A set, for the lists of thousands (T1981: "lake")
     const add = (stop: string) => { if (!had.has(stop)) { had.add(stop); stops.push({ stop, row }); } };
     if (r.t === "head") { if (r.back) add(r.key); }
-    else if (r.t === "place" || r.t === "point") add(r.key);
+    else if (r.t === "place" || r.t === "point" || r.t === "more") add(r.key);
     else if (r.t === "water" || r.t === "near") {
       add(r.key);
       const item = r.t === "water" ? r.hit.item : r.near.item;
@@ -42,17 +42,30 @@ function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: n
   return stops;
 }
 
-/** (T1418) The row holding the picked water's (or place's) open action, or -1: what the sheet scrolls into view at a large text size. */
+/** (T1418) The row holding the picked water's (or place's) open action, or -1: what the sheet scrolls to the list's top. */
 export function pickedRow(rows: readonly Row[], pick: SearchPick): number {
   return stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"))?.row ?? -1;
+}
+
+/**
+ * (T2105, owner 2026-12-28 "Yes, all") What Enter presses in a wide window with nothing highlighted: the picked water's open action; else the
+ * water whose very name was typed (`exact`), or the first result. Null: no result.
+ */
+export function enterStop(rows: readonly Row[], pick: SearchPick, exact?: ReadonlySet<string>): string | null {
+  const go = stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"));
+  if (go) return go.stop;
+  const named = pick.town ? undefined : rows.find((r) => r.t === "water" && exact?.has(r.hit.item));
+  return (named ?? rows.find((r) => r.t === "water" || r.t === "near" || r.t === "place" || r.t === "point" || r.t === "cut"))?.key ?? null;
 }
 
 export const goStop = (rowKey: string): string => `go:${rowKey}`;
 /** A pointer's water by its place in the pointer's list: two names in one pointer may lead to the same water. */
 export const seeStop = (rowKey: string, at: number): string => `see:${rowKey}:${at}`;
 export const recentStop = (q: string): string => `recent:${q}`;
-/** A stop that opens a water: the page moves on, so the focus is not handed back to the field after it. */
-export const leavesSearch = (stop: string): boolean => stop.startsWith("go:") || stop.startsWith("see:");
+/** A stop that opens a water: the page moves on, so the focus is not handed back to the field after it. (T2100) The selected
+ *  water's own row is one: it is the row with an open action after it. */
+export const leavesSearch = (stops: readonly string[], stop: string): boolean =>
+  stop.startsWith("go:") || stop.startsWith("see:") || stops.includes(goStop(stop));
 
 /** A stop's element id on the page (no spaces: `aria-activedescendant` is one id). */
 export const stopDomId = (stop: string): string => `search-stop-${encodeURIComponent(stop)}`;

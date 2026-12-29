@@ -2,7 +2,7 @@
  * (T1140, owner 2026-11-25: "there should be no partt x of n nameas anywhewre in the app. that is a fault") NO PART IS
  * NUMBERED: the map's bar says the water a part is of over its NAME, never "Part n of m", and a parts-list row says its
  * name; a part outside B.C. is "<water> outside B.C." ("\"<water> outside B.C.\" (Recommended)"). And the heads' line
- * "Other parts of this water have different rules" (`entryPlaces` `differs`) is said only where another entry has
+ * "Other parts have different rules" (`entryPlaces` `differs`) is said only where another entry has
  * another rule set, another water of the group, or another salmon reading — over the same `mergeNav(group, live salmon
  * key)` the map draws: two runs of one rule set are not "different".
  */

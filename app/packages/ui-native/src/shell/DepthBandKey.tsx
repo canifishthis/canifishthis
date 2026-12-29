@@ -9,12 +9,14 @@
  * first seven colours), drawn while one is on the map, under core's line that says on that lake the colours mean these depths
  * (`depthFineNote`); no "Not charted" row (the 13-step key above it has one).
  */
-import { DEPTH_FINE_STEPS_M, DEPTH_UNCHARTED, depthBandKeyAloud, depthBandTicks, depthFineKeyAloud, depthFineNote } from "@app/core";
+import { DEPTH_FINE_STEPS_M, DEPTH_UNCHARTED, depthBandKeyAloud, depthBandTicks, depthFineKeyAloud, depthFineNote, lakeDepthKey } from "@app/core";
 import { useDepthUnit } from "@app/ui";
+import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
 import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
-import type { Palette } from "../theme";
+import { useScaleUpTo } from "../textScale";
+import { SPACE, type Palette } from "../theme";
 
 /** (T1533) the room a step's number has: its own cell and the next, which is empty on its line (the numbers alternate two lines) */
 const TICK_ROOM = "200%";
@@ -64,6 +66,37 @@ export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine
           <Text testID="legend-depth-uncharted" style={small}>{DEPTH_UNCHARTED}</Text>
         </View>
       )}
+    </View>
+  );
+}
+
+/** (T2104) a step of a lake's own bar as wide as it wants to be, the bar's least width, and a number's own width (three figures), px at 1x */
+const LAKE_CELL = 32, LAKE_BAR = 130, LAKE_TICK = 27;
+
+/**
+ * (T2104, owner 2026-12-28 "A: This lake") A LAKE'S OWN DEPTH BAR, in the Key of its Facts map: only the steps this lake has, its numbers
+ * large (`lakeDepthKey`). A deep lake on a narrow phone has cells narrower than its numbers: they then stand on two lines, as the whole bar's.
+ */
+export function LakeDepthKey({ palette, deepestM }: { palette: Palette; deepestM: number }) {
+  const { title, ticks, said } = lakeDepthKey(deepestM, useDepthUnit());
+  const scale = useScaleUpTo(TICK_SCALE), [width, setWidth] = useState(0);
+  const rows = width > 0 && width / ticks.length < LAKE_TICK * scale ? 2 : 1, line = Math.ceil(18 * scale);
+  return (
+    <View testID="lake-depth-key" accessible accessibilityRole="image" accessibilityLabel={said} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          style={{ width: Math.max(LAKE_BAR, Math.round(LAKE_CELL * scale) * ticks.length), maxWidth: "100%", rowGap: SPACE.s1,
+                   paddingRight: rows === 2 ? SPACE.s3 : 0 }}>{/* the last mark, "200+", is wider than a narrow band */}
+      <Text style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{title}</Text>
+      <View style={{ flexDirection: "row" }}>
+        {ticks.map((t, i) => <View key={t} testID="lake-depth-swatch" style={{ flex: 1, height: 14, backgroundColor: palette.depthBands[i] }} />)}
+      </View>
+      <View testID="lake-depth-ticks" style={{ flexDirection: "row", height: rows * line }}>
+        {ticks.map((t, i) => (
+          <View key={t} style={{ flex: 1 }}>
+            <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 18, color: palette.ink,
+                                                               position: "absolute", left: 0, top: (i % rows) * line, width: Math.ceil(44 * scale) }}>{t}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

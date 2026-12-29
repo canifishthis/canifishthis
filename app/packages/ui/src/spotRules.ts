@@ -13,16 +13,27 @@
  * A part closed all year is asked only when it is the nearest to the spot (`nearestPart`, an estimate) or no other part is there: a side
  * channel nobody may fish on any day would else take the mark from the whole river for good.
  * A part with no rules in the book (tidal, outside B.C.) is never known to be closed: near one, no other part's closure is said of the spot.
+ *
+ * (T2098, owner 2026-12-28 "B: Rules + today") AND IS IT OPEN TODAY (`spotTodayAt`): the line under the spot's name, from the same page.
+ * It counts game fish and salmon together, and is said only when every part near the spot has the same answer:
+ *   "closed"  DFO closes the part to all fishing, or the book closes it and every salmon there is closed too;
+ *   "open"    the page says open to this angler, with nothing on it that says otherwise of the place: no closure on a part no map draws,
+ *             no closure of one side of the river, none at some hours of the day (noon to midnight: `closedAtDayHours`), no land nobody
+ *             may enter, no in-season notice, and DFO's closures read in time. One kind may still be closed.
+ *   null      anything else: open for one kind and not known for the other, tidal, out of date, a read that failed.
+ * A split lake's areas are waters of their own here, and the pin can stand by the edge of two: the other areas in reach are asked too.
  */
-import { barredOf, buildRegsPage, finfishOfSections, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart, oneBarred, partsBySpot, regsLapsedOn,
-         reportFailure, settle, SPOT_REACH_KM, type CaveatVM, type Who } from "@app/core";
+import { barredOf, buildRegsPage, closedAtDayHours, closedGate, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, inSeasonOldAt, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart,
+         oneBarred, partsBySpot, regsLapsedOn, reportFailure, salmonCard, settle, SPOT_REACH_KM, type CaveatVM, type InSeasonChange, type Who } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
-import { loadRegsInputs, type RegsStore } from "@app/data/regs";
+import { loadRegsInputs, outsideBc, type RegsStore } from "@app/data/regs";
+import type { LineReads } from "@app/data/regs/place";
 import type { Spot } from "@app/data/spots";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useAskAgain, useRetried } from "./askAgain";
 import { answerFor, askedFor, useAsync } from "./async";
 import { useFeedVersion } from "./feedVersion";
+import { InSeasonContext, noticeParts, useReleaseLines } from "./inseason";
 import { FINFISH_FEED_MS, idOf, loadRegsStore, onDevice, pageSalmon, regsDay, useAnglerProfile, type SalmonLoader } from "./regs";
 import { partShape } from "./searchPart";
 import { useBcToday } from "./today";
@@ -45,14 +56,56 @@ async function salmonOf(loader: SalmonLoader, store: RegsStore, page: Parameters
   return typeof got === "string" ? pageSalmon(onDevice(loader), store, page) : got;
 }
 
+/** The parts of its water the spot can be on, and which of them is the nearest; null: the release has no rules for the water. */
+async function partsAt(store: RegsStore, spot: SpotPlace) {
+  const ord = await store.itemOrd(spot.item);
+  if (ord === null) return null;
+  const parts = await store.parts(ord);
+  if (!parts.some((p) => p.akey !== null)) return null;
+  const nav = await store.navRows(ord), shapes = parts.map((p) => partShape(nav, spot.item, p.partIx));
+  return { ord, parts, shapes, reach: partsBySpot(spot, shapes.map((s) => s.box)), nearest: nearestPart(spot, SPOT_REACH_KM, shapes) };
+}
+
+/**
+ * (T2098) WHERE A SPOT'S RULES OPEN WHEN ONLY PARTS WITH NO RULES IN THE BOOK REACH IT, as a tap on the map there does: on the tidal part
+ * nearest to it, and beyond the border nowhere ("outside"). Null: a part with rules reaches it, and the nearest of those opens (`searchPartOf`).
+ */
+export async function spotOffBook(store: RegsStore, spot: SpotPlace): Promise<{ readonly part: number } | "outside" | null> {
+  const at = await partsAt(store, spot);
+  if (!at || at.reach.some((i) => at.parts[i]!.akey !== null)) return null;
+  if (at.reach.every((i) => outsideBc(at.parts[i]!))) return "outside";
+  const tidal = at.reach.filter((i) => at.parts[i]!.tidal), near = nearestPart(spot, SPOT_REACH_KM, tidal.map((i) => at.shapes[i]!));
+  return near === null ? null : { part: at.parts[tidal[near]!]!.partIx };
+}
+
+/** (T2098) Whether the spot stands on water outside B.C., where nothing opens: no Rules button. Not known yet, or a read that failed: no. */
+export function useSpotOutside(loader: ReleaseLoader | null, spot: Pick<Spot, "item" | "lat" | "lon">): boolean {
+  const key = `spotOutside:${loader ? idOf(loader) : ""}:${spot.item}:${spot.lat},${spot.lon}`;
+  const read = answerFor(useAsync(askedFor(key, async () => (await spotOffBook(await loadRegsStore(loader!), { item: spot.item!, lat: spot.lat, lon: spot.lon })) === "outside"),
+    key, !!loader && !!spot.item), key);
+  return read.state === "ready" && read.value;
+}
+
+/** (T2098) Every part the spot may stand on, for the line of today: its own water's, and those of the same lake's other areas (`siblingOrds`)
+ *  that reach it. The coming days (`closedDaysAt`) ask its own water alone. */
+async function placesAt(store: RegsStore, spot: SpotPlace) {
+  const own = await partsAt(store, spot);
+  if (!own) return [];
+  const all = own.parts.map((part, i) => ({ item: spot.item, ord: own.ord, part, of: own.parts.length, box: own.shapes[i]!.box }));
+  for (const ord of await store.siblingOrds(own.ord)) {
+    if (ord === own.ord) continue;
+    const { id: item } = await store.item(ord), parts = await store.parts(ord), nav = await store.navRows(ord);
+    all.push(...parts.map((part) => ({ item, ord, part, of: parts.length, box: partShape(nav, item, part.partIx).box })));
+  }
+  const near = partsBySpot(spot, all.map((p) => p.box));
+  return all.filter((_, i) => own.reach.includes(i) || near.includes(i));
+}
+
 export async function closedDaysAt(loader: SalmonLoader, store: RegsStore, spot: SpotPlace, dates: readonly string[], who: Who,
                                    /** the book's last day (`regulations.valid_until`); null: the release states none */ validUntil: string | null): Promise<SpotRules> {
-  const ord = await store.itemOrd(spot.item);
-  if (ord === null) return "none";
-  const parts = await store.parts(ord);
-  if (!parts.some((p) => p.akey !== null)) return "none";
-  const nav = await store.navRows(ord), shapes = parts.map((p) => partShape(nav, spot.item, p.partIx));
-  const reach = partsBySpot(spot, shapes.map((s) => s.box)), nearest = nearestPart(spot, SPOT_REACH_KM, shapes);
+  const at = await partsAt(store, spot);
+  if (!at) return "none";
+  const { ord, parts, reach, nearest } = at;
   const fished = reach.filter((i) => i === nearest || !parts[i]!.facts?.closed_all_year);
   const near = (fished.length ? fished : reach).map((i) => parts[i]!);
   const shut = await Promise.all(near.map(async (p) => {
@@ -87,4 +140,52 @@ export function useSpotRules(loader: ReleaseLoader | null, spot: Spot | null): S
     `${key}#${dfo}:${ask.n}`, asks, key), key);
   useRetried(ask, read.state, key);
   return useMemo(() => (!asks ? "none" : read.state === "ready" ? read.value : "unknown"), [asks, read]);
+}
+
+/** What the spot page's line says of today; null: nothing. */
+export type SpotToday = "open" | "closed" | null;
+type TodayLoader = SalmonLoader & Pick<ReleaseLoader, "accessTags">;
+
+export async function spotTodayAt(loader: TodayLoader, store: RegsStore, spot: SpotPlace, date: string, who: Who, validUntil: string | null,
+                                  /** today's in-season notices, and the release's lines they are placed on */
+                                  notices: readonly InSeasonChange[], lines: Pick<LineReads, "hasLines" | "sectionLine">): Promise<SpotToday> {
+  if (regsLapsedOn(validUntil, date)) return null;
+  const places = await placesAt(store, spot);
+  // a notice is the Province's words, never read as an answer: a part it covers has none (null: it covers them all)
+  const noticed = new Map(await Promise.all([...new Set(places.map((p) => p.item))].map(async (item) =>
+    [item, await Promise.all(notices.filter((c) => c.waters?.[item]).map((c) => noticeParts(store, lines, c, item)))] as const)));
+  const on = new Date(`${date}T12:00:00`), { day, weekday, calendarYear } = regsDay(on);
+  const said = await Promise.all(places.map(async ({ item, ord, of, part: { akey, partIx } }): Promise<SpotToday> => {
+    if (akey === null || noticed.get(item)!.some((n) => n === null || n.includes(partIx))) return null;
+    const dfo = await salmonOf(loader, store, { subject: { kind: "part", item, ord, partIx, parts: of }, akey });
+    const readAt = dfo && dfoReadAt(dfo.f, dfo.sids);   // undefined: a feed this app cannot use, so the release's own file stands in
+    if (!dfo || !readAt || dfoGap({ missing: false, readAt, now: clockNow() })) return null;
+    if (finfishOfSections(dfo.f, dfo.sids, on).finfish.length > 0) return "closed";
+    const inputs = await loadRegsInputs(store, { kind: "part", item, partIx }, day, weekday, calendarYear);
+    const page = buildRegsPage(inputs, { today: day, who }), settled = settle(inputs, makePlace(inputs));
+    if (page.status === "closed") {
+      const salmon = salmonCard(dfo.f, { sids: dfo.sids, item }, on, on);
+      return salmon.year.bars.every((b) => b.today === "closed") && !salmon.caveat && !salmon.side && !salmon.issues.length ? "closed" : null;
+    }
+    if (page.status !== "open" || barredOf(settled, who) || settled.side.some(closedGate) || closedAtDayHours(inputs) || page.keep.caveats.some((c) => c.kind === "partclosed" && c.hot)) return null;
+    return (await loader.accessTags())?.part(ord, [partIx]).tags.some((t) => t.tier === "no_access") ? null : "open";
+  }));
+  return said.length > 0 && said.every((x) => x === said[0]) ? said[0]! : null;
+}
+
+/** The open spot's line of today; `"reading"`: not known yet. Asked again as `useSpotRules` is, and when an in-season notice comes or goes. */
+export function useSpotToday(loader: ReleaseLoader | null, spot: Pick<Spot, "id" | "item" | "lat" | "lon">): SpotToday | "reading" {
+  const [who] = useAnglerProfile();
+  const today = useBcToday(), dfo = useFeedVersion("dfo"), ask = useAskAgain(), lines = useReleaseLines(loader);
+  const season = useContext(InSeasonContext), gap = inSeasonGap(season);
+  const notices = season.matched;
+  // (T2095) closures read too long ago: the Rules page warns, so no "Open today" here either
+  const asks = !!loader && !!spot.item && gap === null && !season.failure && inSeasonOldAt(season, clockNow()) === null;
+  const key = `spotToday:${loader ? idOf(loader) : ""}:${spot.id}:${spot.item}:${spot.lat},${spot.lon}:${who.age}:${who.residency}:${today.toDateString()}:${notices.map((c) => c.id).join()}`;
+  const read = answerFor(useAsync(askedFor(key, async () =>
+    spotTodayAt(loader!, await loadRegsStore(loader!), { item: spot.item!, lat: spot.lat, lon: spot.lon }, likeDays(clockNow())[0]!, who,
+      loader!.manifest?.regulations?.valid_until ?? null, notices, lines!)),
+    `${key}#${dfo}:${ask.n}`, asks, key), key);
+  useRetried(ask, read.state, key);
+  return !asks ? (gap === "loading" ? "reading" : null) : read.state === "ready" ? read.value : read.state === "loading" ? "reading" : null;
 }

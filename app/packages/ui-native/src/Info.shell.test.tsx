@@ -126,13 +126,16 @@ describe("(T261, T1189) the Info tab", () => {
     for (let e: HTMLElement | null = screen.getByTestId("run-species"); e; e = e.parentElement) expect(e.style.height).not.toBe("0px");
     const seen: string[] = [bar(), `top ${[!!screen.queryByTestId("top-bar"), !!screen.queryByTestId("inseason-bell")]}`,
                             screen.getByTestId("map-modes").textContent!, screen.getByTestId("run-day").textContent!];
-    // a second species: both painted, and kept
-    act(() => { fireEvent.click(screen.getByRole("checkbox", { name: RUN_WORDS.chipSaid("Coho", false) })); });
-    await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("6,2:58"));
+    // (T2120) a tap shows that fish alone, and is kept; a second tap on it changes nothing; "All" shows every fish
+    const chip = (n: string, on: boolean) => screen.getByRole("button", { name: RUN_WORDS.chipSaid(n, on) });
+    act(() => { fireEvent.click(chip("Coho", false)); });
+    await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:58"));
     seen.push(`kept ${kept.text}`, screen.getByTestId("runs-legend-title").textContent!);
-    // the last species cannot be cleared: steelhead off, then coho stays
-    act(() => { fireEvent.click(screen.getByRole("checkbox", { name: RUN_WORDS.chipSaid("Steelhead", true) })); });
-    act(() => { fireEvent.click(screen.getByRole("checkbox", { name: RUN_WORDS.chipSaid("Coho", true) })); });
+    act(() => { fireEvent.click(chip("Coho", true)); });
+    expect([chip("Coho", true).getAttribute("aria-pressed"), chip("Steelhead", false).getAttribute("aria-pressed")]).toEqual(["true", "false"]);
+    act(() => { fireEvent.click(screen.getByRole("button", { name: RUN_WORDS.allSpeciesSaid })); });
+    await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toMatch(/^\d(,\d)+:58$/));
+    act(() => { fireEvent.click(chip("Coho", true)); });
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:58"));
     // the slider: a key steps a pentad (painted after the throttle), Today returns
     act(() => { fireEvent.keyDown(screen.getByTestId("run-slider-track"), { key: "ArrowLeft" }); });
@@ -161,8 +164,8 @@ describe("(T261, T1189) the Info tab", () => {
       `top true,${topOnMap[1]}`,                                  // the bell is where it is on the Map tab
       "runs runs",
       "Runs: Oct 18–22 (today)",
-      'kept ["Steelhead","Coho"]',
-      "Steelhead and coho runs",
+      'kept ["Coho"]',
+      "Coho runs",
       "Runs: Oct 13–17",
       "Runs: Oct 18–22 (today)",
       "card on Facts",

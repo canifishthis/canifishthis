@@ -286,6 +286,7 @@ export const PHOTO_WORDS = {
   remove: "Remove photo",
   missing: "This photo is no longer on this device.",
   adding: "Adding the photo…",
+  addingMany: "Adding the photos…",
   /** (T284) the full-screen viewer */
   close: "Close photo", previous: "Previous photo", next: "Next photo",
 } as const;

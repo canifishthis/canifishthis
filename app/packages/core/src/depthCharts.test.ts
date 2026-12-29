@@ -56,13 +56,12 @@ it("the pictures stand in one row while they fit; only a wide map makes more row
   expect([at(5, 492, true), at(6, 492, true), at(6, 492, false)]).toEqual(["row", "grid", "row"]);
 });
 
-describe("the map's room while the menu or a chart is on", () => {
-  it("its own height at rest, the page's when the menu is open, the page's less a tile's edge under a chart; never less than its own", () => {
-    expect(chartMapHeight({ rest: 240, page: 600, open: false, on: false })).toBe(240);
-    expect(chartMapHeight({ rest: 240, page: 600, open: true, on: false })).toBe(600);
-    expect(chartMapHeight({ rest: 240, page: 600, open: false, on: true })).toBe(540);
-    expect(chartMapHeight({ rest: 320, page: 200, open: true, on: true })).toBe(320);
-    expect(chartMapHeight({ rest: 240, page: null, open: true, on: true })).toBe(240);
+describe("the map's room while the menu is open", () => {
+  it("its own height at rest, the page's when the menu is open; never less than its own", () => {
+    expect(chartMapHeight({ rest: 240, page: 600, open: false })).toBe(240);
+    expect(chartMapHeight({ rest: 240, page: 600, open: true })).toBe(600);
+    expect(chartMapHeight({ rest: 320, page: 200, open: true })).toBe(320);
+    expect(chartMapHeight({ rest: 240, page: null, open: true })).toBe(240);
   });
   it("a sheet is framed under the name and over the menu, in px", () => {
     const c = chartCover(600, 200);

@@ -961,6 +961,12 @@ function checkIsTbd(P: Payload, chain: number, day: number): boolean {
   return ks.length > 0 && ks.every((k) => tbdOn(P, chain, k, day));
 }
 
+/** (T882) the "check" of `chains` that day is all DFO's "To be determined" (`checkIsTbd`), and there is one: a part's page and its row in the list of parts */
+export function salmonTbd(f: SalmonFacts, chains: readonly number[], day: number): boolean {
+  const check = chains.filter((c) => salmonChainStatus(f, c, day) === "check");
+  return check.length > 0 && check.every((c) => checkIsTbd(f.payload, c, day));
+}
+
 function dateWords(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return y && m && d ? `${MONTHS[m - 1]} ${d}, ${y}` : iso;
@@ -1528,7 +1534,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
   const partKind = headlineStatus !== "closed" ? null
     : (["open", "release", "check"] as const).find((k) => undrawn.some((c) => salmonDayStatus(f, c, day) === k)) ?? null;
   // (T882) "check" there only by DFO's "To be determined": "to be determined in part"
-  const partTbd = partKind === "check" && undrawn.every((c) => salmonDayStatus(f, c, day) !== "check" || checkIsTbd(P, c, day));
+  const partTbd = partKind === "check" && salmonTbd(f, undrawn, day);
   const part = partKind === "open" ? { headline: SALMON_WORDS.closedOpenInPart, calm: SALMON_WORDS.openInPartCalm }
     : partKind === "release" ? { headline: SALMON_WORDS.closedReleaseInPart, calm: SALMON_WORDS.releaseInPartCalm }
       : partTbd ? { headline: SALMON_WORDS.tbd.closedInPart, calm: SALMON_WORDS.tbd.inPartCalm }
@@ -1886,7 +1892,7 @@ function salmonYear(f: SalmonFacts, chains: readonly number[], day: number, on: 
   };
   const st = own(day);
   // (T882) a "check" day said by DFO's "To be determined" on every chain of the part
-  const tbdOn = (i: number) => chains.every((c) => salmonDayStatus(f, c, i) !== "check" || checkIsTbd(f.payload, c, i));
+  const tbdOn = (i: number) => salmonTbd(f, chains, i);
   const todayTbd = st === "check" && tbdOn(day);
   let keyTbd = false;
   for (let i = 0; i < BOOK_YEAR_DAYS; i++) {

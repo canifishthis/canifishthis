@@ -2,13 +2,13 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { dayLabel, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, placedSpots, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
+         mapError, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState, tabView } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import { searchCover } from "../SearchSheet";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -101,7 +101,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setStockedFar,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -145,7 +145,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
     : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
   /** the view a tap on this map puts in front: the Info map's tap says Info, the Conditions map's Conditions, the Rules map's Rules */
-  const tapView = tab === "runs" ? "info" : tab === "conditions" ? "conditions" : "regs";
+  const tapView = tabView(tab);
   const where = (lat?: number, lon?: number) => (lat !== undefined && lon !== undefined ? { lat, lon } : null);
   // (T1211) any tap on the map closes the open Map key (`noteMapTap`), then does what a tap does
   const pointTap = mapPointTap(rail, wideSearch ? closeSearch : null);
@@ -246,7 +246,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
                       ? { value: syncState.updates.mobileData, set: syncState.setMobileData } : null}
                     onBack={back}
-                    contact={menuInfo?.contact ?? null} sync={sync} onSync={onSync}
+                    contact={menuInfo?.contact ?? null} sync={sync} onSync={onSync} settingsAsked={menu.state.settingsAsked}
                     theme={themeName} onTheme={onTheme}
                     onPick={(k) => (k === "report" ? menu.report(routeWhere(route, mapDay ? dayLabel(mapDay) : null), "more")
                                     : menu.show(k, "more"))} />
@@ -321,6 +321,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
                        setLandFar(at.zoom < PRIVATE_LAND_Z);
+                       setObstaclesFar(at.zoom < OBSTACLE_Z);
                        setStockedFar(at.zoom < STOCKED_NEAR_Z);
                      }}
                      view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}

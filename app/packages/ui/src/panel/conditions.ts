@@ -40,6 +40,8 @@ export interface ReadingVM {
   offRecord: readonly Parameter[];
   /** (T1845) core `ICE_LINE` where ice can make the reading too high; null otherwise. */
   ice: string | null;
+  /** (T2103) the tide moves its level, by the feed or by the release (the feed's index may lack the gauge); also while the release is not read yet: no word for a rise or a fall there */
+  tidal?: true;
   /** (T567) On a forecast day, whose this figure is: "Today's reading" (the day asked has its own line, `forecast`); else null. */
   scope: string | null;
   /** (T567) On a forecast day, the lead gauge's forecast for the day asked, finished; null on Now / Change or without a row. */
@@ -361,6 +363,7 @@ export function useConditionsView(
       reports: c.reports ?? null,
       offRecord: c.offRecord ?? [],
       ice: c.ice ? ICE_LINE : null,
+      ...(c.tidal || !routes || routes.some((r) => r.station === lead && r.tidal) ? { tidal: true as const } : {}),
       ...(noSignal || newer ? { notNow: true as const } : {}),
       scope: noSignal || newer ? null : dayName ? FORECAST_DAY_WORDS.today : null,
       forecast: dayName && cardRow

@@ -12,6 +12,9 @@ import { BAND_SHORT_ORDER, FORECAST_PALE_KEY, FORECAST_PALE_WORD, bandShort, ban
 import { DAY_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, horizonDay, type DayHorizon, type Horizon } from "./conditions";
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
+import { CHANGE_POLICY, changeHeadline, changeRatio } from "./change";
+import { changeStopsShort } from "./changeWords";
+import { wallIso } from "./day";
 import { TEMP_LEGEND, type TempLegendRow } from "./temperature";
 import type { Units } from "./units";
 
@@ -166,7 +169,8 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
  * and the SURE RUN (the sure days from day 1 up to the first day that is not sure; a pale or missing day ends the reading).
  * Now plus the run are cut into RUNS of one band (a day 1 in Now's band continues Now's run) and every run is named, so no
  * day is claimed wrongly and no extreme can hide.
- *   NO_NOW      no reading now and no sure day first            "Cowichan: no reading now"
+ *   NO_NOW      no reading now and no day with a forecast       "Cowichan: no reading now"
+ *   ONLY_PALE   (T2103) no sure day first, a pale day ahead, and Now has no reading or only a small part's: "Cowichan: forecast unsure"
  *   NO_SURE     no sure day first: pale or short-record days   "high now, forecast unsure", else "high now, no forecast"
  *   NO_START    (T1863) sure days, but Now has no reading or only one from gauges of a small part of the group (its cover is under
  *               `FORECAST_SURE_COVER`): the days alone, by the rules below, never set against that Now
@@ -180,6 +184,8 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
  *                                                               "high now, then goes up and down between low and very high"
  *   BOUND       a sure run that stops before day 7 closes the sentence: the last CHANGES clause "from Sun until the end of Tue" (or
  *               "on Tue" when its run is that one day), UP_AND_DOWN " until the end of Tue"; so a pale tail is never read as the week
+ *   PALE        (T2103) a pale day after the sure run: the sentence ends with ", forecast unsure"
+ *                                                               "normal until the end of Mon, forecast unsure"
  * Every day is the vote that colours the map's watersheds that day (`forecastGroup`). Pinned exhaustively in
  * `forecastSentence.exhaustive.test.ts`. A tile's ARROWS are its flow's move from the day before (`dayMove`), not its band.
  */
@@ -217,12 +223,17 @@ export function dayMove(ratio: number | null | undefined): Move | null {
   return "same";
 }
 
-/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it); "missing": no gauge has a forecast that counts. */
+/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it, or (T2103) the app is not sure of the forecast: `GroupForecastDay.doubt`); "missing": no gauge has a forecast that counts. */
 export type TileState = "now" | "sure" | "unsure" | "missing";
 
 export const FORECAST_ROW_WORDS = {
   noNow: (name: string) => `${name}: no reading now`,
   noNowTile: "no reading now",
+  /** (T2103, owner 2026-12-28 "A: One sentence") under Change: the change's headline, no row of days; `short`: the forecasts stop before the ten days */
+  changeSaid: (name: string, headline: string) => `${name}: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`,
+  /** a headline that names no time ("Rising") reads as now: the river page's own "Expected change" stands before it */
+  changeAhead: (name: string, headline: string) => FORECAST_ROW_WORDS.changeSaid(`${name}, expected change`, headline),
+  changeNote: (short: boolean) => `${short ? "" : `In the next ${CHANGE_POLICY.days} days. `}To see each day, tap Flow.`,
   /** the gauge feed itself is not here (offline): said apart from "no reading now" */
   offline: (name: string) => `${name}: no live gauge data`,
   noForecast: "no forecast",
@@ -301,6 +312,8 @@ export interface ForecastRowVM {
   /** the gauge feed is not here at all (nothing to say, said apart from "no reading now") */
   readonly offline: boolean;
   readonly sentence: string;
+  /** (T2103) under Change: the line under the sentence, and no tile is drawn (Change is one answer for all its days) */
+  readonly changeNote?: string;
   readonly tiles: readonly ForecastTile[];
   /** the key line, low to high, in words */
   readonly key: readonly { readonly standing: Standing; readonly word: string }[];
@@ -320,14 +333,33 @@ const bandIndex = (s: Standing): number => BAND_SHORT_ORDER.indexOf(s as (typeof
 const dayChip = (today: Date, d: number): string => (d === 0 ? "Now" : weekdayAbbr(horizonDay(today, d).getDay()));
 const lower = (s: Standing): string => bandShort(s)!.toLowerCase();
 
-/** The row's tiles and sentence for one group. `days` is `forecastGroup`'s (Now first), or null when the feed is not here. */
+/** (T2103) A group's expected change (`basinChange` in @app/data): the map's own value, null where the map has none. */
+export interface GroupChange {
+  readonly percentile: number | null;
+  /** the app is not sure of it, as of a pale day */
+  readonly unsure: boolean;
+  /** the last day a forecast of it reaches ("YYYY-MM-DD"); null: not said by the feed */
+  readonly ends: string | null;
+}
+
+const changeSentence = (name: string, headline: string, unsure: boolean): string =>
+  (/expected/.test(headline) ? FORECAST_ROW_WORDS.changeSaid : FORECAST_ROW_WORDS.changeAhead)(name, `${headline}${unsure ? `, ${FORECAST_PALE_WORD}` : ""}`);
+
+/** The row's tiles and sentence for one group. `days` is `forecastGroup`'s (Now first), or null when the feed is not here. `change`: shown under Change. */
 export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | null, on: Horizon,
-                              quantity: "discharge" | "level", today: Date): ForecastRowVM {
+                              quantity: "discharge" | "level", today: Date, change: GroupChange | null = null): ForecastRowVM {
   const W = FORECAST_ROW_WORDS;
   const key = BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! }));
   if (days === null)
     return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, moves: false, moveLine: false,
              change: null };
+  if (on === "change" && quantity === "discharge") {
+    const p = change?.percentile ?? null;
+    return { quantity, offline: false, tiles: [], key, note: null, paleKey: null, moves: false, moveLine: true,
+             sentence: p === null ? W.changeSaid(name, W.noForecast) : changeSentence(name, changeHeadline(changeRatio(p)), change!.unsure),
+             changeNote: W.changeNote(!!change?.ends && changeStopsShort(change.ends, wallIso(today))),
+             change: { chip: HORIZON_LABELS.change.chip, label: horizonChipLabel("change", true), on: true } };
+  }
   const num = (p: number | null | undefined): number | null => (typeof p === "number" && Number.isFinite(p) ? p : null);
   const tiles: ForecastTile[] = [];
   for (let d = 0; d <= FORECAST_ROW_DAYS; d++) {
@@ -338,7 +370,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
     let state: TileState = "now";
     if (d > 0) {
       if (p === null) state = "missing";
-      else state = g!.cover >= FORECAST_SURE_COVER ? "sure" : "unsure";
+      else state = g!.cover >= FORECAST_SURE_COVER && !g!.doubt ? "sure" : "unsure";
     }
     // (T1299) the arrows: the group's flow move from the day before, on a day that has a band (a missing day draws none)
     const move = d === 0 || band === null || quantity !== "discharge" ? null : dayMove(g?.move);
@@ -372,9 +404,12 @@ export function forecastSentence(name: string, tiles: readonly ForecastTile[], n
   const ahead = tiles.slice(1);
   const run: ForecastTile[] = [];
   for (const t of ahead) { if (t.state !== "sure") break; run.push(t); }
+  const pale = ahead.some((t) => t.state === "unsure");
   if (!run.length) {
-    if (read === null || read === "no-record") return W.noNow(name);
-    const other = ahead.some((t) => t.state === "unsure" || t.unweighed);
+    const other = pale || ahead.some((t) => t.unweighed), silent = read === null || read === "no-record";
+    // (T2103) a pale day is never hidden: not by a silent Now, nor by a small creek's Now that does not speak for the group
+    if (silent ? pale : other && !nowSure) return `${name}: ${FORECAST_PALE_WORD}`;
+    if (silent) return W.noNow(name);
     return `${name}: ${lower(read)} ${W.now}, ${other ? FORECAST_PALE_WORD : W.noForecast}`;
   }
   const now = !nowSure || read === "no-record" ? null : read;
@@ -388,8 +423,10 @@ export function forecastSentence(name: string, tiles: readonly ForecastTile[], n
     else if (!cur && t.standing === now) continue;
     else runs.push({ band: t.standing!, from: t, to: t });
   }
-  if (!runs.length) return `${name}: ${lower(now!)} ${bounded ? W.through(last.chip) : W.allWeek}`;
-  const line = (...said: readonly string[]) => `${name}: ${[...(now === null ? [] : [`${lower(now)} ${W.now}`]), ...said].join(", ")}`;
+  // (T2103) a pale day after the run may hold a flood: the sentence ends by saying that the app is not sure of what follows
+  const end = pale ? [FORECAST_PALE_WORD] : [];
+  if (!runs.length) return `${name}: ${[`${lower(now!)} ${bounded ? W.through(last.chip) : W.allWeek}`, ...end].join(", ")}`;
+  const line = (...said: readonly string[]) => `${name}: ${[...(now === null ? [] : [`${lower(now)} ${W.now}`]), ...said, ...end].join(", ")}`;
   // 4+ changes (5+ runs counting Now's own): no per-day claim, only the range
   if (runs.length >= 4) {
     const ix = run.map((t) => bandIndex(t.standing!));

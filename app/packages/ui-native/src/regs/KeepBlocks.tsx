@@ -3,9 +3,10 @@
  * block, "Where you can’t fish", the Possession row, the Other fish list, the outside-B.C. foot. tokens.md §5. No logic:
  * each draws its VM slice.
  */
-import { Fragment, useState, type ReactNode } from "react";
-import { Image, PixelRatio, View } from "react-native";
-import { NameValue, useNarrowWindow } from "../NameValue";
+import { Fragment, useContext, useState, type ReactNode } from "react";
+import { Image, PixelRatio, useWindowDimensions, View } from "react-native";
+import { LayoutWidthContext } from "@app/ui";
+import { nameAndValueFit, NameValue, useNarrowWindow } from "../NameValue";
 import { MIN_HIT } from "./hit";
 import { Text } from "../Text";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -380,14 +381,17 @@ const FOLD_STACK_AT = 1.5;
  * trout fold's `DateSet.fold`), then the expand / collapse arrow beside them. The whole row stays the one 44 px press,
  * open or folded by aria-expanded; its spoken name is its visible words (WCAG 2.5.3) and, (T1673) where the row wears
  * DFO's mark, what the mark means, in its place; the arrow is a picture.
- * At large text, or in a narrow window, the value goes under the name, so nothing scrolls sideways.
+ * At large text, in a narrow window, or (T2120, ui-g-map 6) where the two do not fit side by side, the value goes under the name.
  */
 function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
   f: GlanceFold; open: boolean; setOpen: (v: boolean) => void; ring: ReturnType<typeof useCoachTarget>; tone: string;
   palette: Palette; images?: FishImages }) {
   const narrow = useNarrowWindow();
   const room = useThumbRoom();
-  const stack = (PixelRatio.getFontScale() || 1) >= FOLD_STACK_AT || narrow;
+  const scale = PixelRatio.getFontScale() || 1, window = useWindowDimensions().width, width = useContext(LayoutWidthContext) ?? window;
+  const row = width - 2 * GUTTER, beside = row - room.width - END_W - 3 * room.gap - (f.row.issue ? MIN_HIT : 0);
+  const stack = scale >= FOLD_STACK_AT || narrow
+    || (width > 0 && !!f.row.value && !nameAndValueFit(f.row.name, f.row.value, TYPE.regsBody.fontSize, scale, beside, row));
   const value = (f.row.value || f.row.date) ? (
     <View testID="glance-value" style={stack ? { marginTop: 2 } : { flex: 1, minWidth: 0, alignItems: "flex-end" }}>
       {f.row.value && <Text testID={`st:${f.row.tone}`} style={[TYPE.regsBodyBold, { color: tone, ...(stack ? {} : { textAlign: "right" }) }]}>{f.row.value}</Text>}

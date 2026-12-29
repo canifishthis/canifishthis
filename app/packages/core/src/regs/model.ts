@@ -68,7 +68,7 @@ export interface HeaderVM {
   /** (T841) the classified-water badge ("Class II"), `classBadge.ts`; absent: none (not classified, or look A out of period) */
   readonly classed?: ClassBadgeVM;
   /** (T1140) on a part of a water the map lists as several, where another part has other rules (`header.ts`
-   *  `partsOthersOf`): "Other parts of this water have different rules", the line that opens the list of parts. Absent:
+   *  `partsOthersOf`): "Other parts have different rules", the line that opens the list of parts. Absent:
    *  a water of one part (its header is unchanged), or no other part with other rules. Never a part count. */
   readonly others?: string;
 }
@@ -434,7 +434,8 @@ export interface SourceLineVM {
   readonly open: SheetKey;                  // srcs:…
   readonly keys: readonly RuleKey[];        // feeds the srcs: sheet
   /** (T215) `box`: the cited rows on that PDF page (the rules' `book_box`), for the opened PDF's highlight */
-  readonly pages: readonly { printed: number; pdf: number; box?: readonly BookBox[] }[];
+  readonly pages: readonly { printed: number; pdf: number; box?: readonly BookBox[];
+    /** (T2123) the water's own rule-book page, marked "(this water)" as at the foot of the page */ own?: true }[];
 }
 export interface BaitVM { readonly label: string; readonly notes: readonly Line[];
   readonly list: YesNoVM; readonly src: SourceLineVM | null }

@@ -37,9 +37,12 @@ describe("(T180) words moved from components to core, composed whole", () => {
   it("the spot screens' composed lines", () => {
     expect([SPOT_CAPTURE_WORDS.tapPoint("Chilliwack River"), SPOT_CAPTURE_WORDS.tapPoint(null)])
       .toEqual(["Tap the point on Chilliwack River.", "Tap the point on this reach."]);
-    // (T819 item 2) a spot keeps no rules, so neither sentence says it does
-    expect(SPOT_CONFIRM_WORDS.delete.detail).toBe(
-      "The gauge reading and weather for this spot are saved only here. You cannot undo this.");
+    // (T2121) the question names the spot, and what goes with it
+    expect([SPOT_CONFIRM_WORDS.delete.title("Bridge pool"), ...[2, 1, 0].map(SPOT_CONFIRM_WORDS.delete.detail)]).toEqual([
+      "Delete Bridge pool?",
+      "Its 2 visits, with your notes and photos, are saved only on this phone. You cannot undo this.",
+      "Its 1 visit, with your notes and photos, is saved only on this phone. You cannot undo this.",
+      "It is saved only on this phone. You cannot undo this."]);
     expect([SPOT_CAPTURE_WORDS.whenDetail("Chilliwack River"), SPOT_CAPTURE_WORDS.whenDetail(null)]).toEqual([
       "The app saves the weather and flow for this time on Chilliwack River. Pick the right time.",
       "The app saves the weather and flow for this time. Pick the right time."]);

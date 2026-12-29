@@ -61,6 +61,7 @@ export interface Guide {
 
 export const GUIDE_STEPS = guideSteps(Platform.OS === "web" ? "web" : "app");
 const STEPS = GUIDE_STEPS;
+const GUIDE_ASKS_PLACE = Platform.select({ web: false, default: true });
 
 /**
  * The tour: open by itself until seen (stored), never while `blocked` (the first-run notice is up, or the Map tab is not
@@ -167,7 +168,7 @@ export function spotFollow(spot: GuideSpot | null): ReturnType<typeof Animated.s
  * the ring, rises and fades in for each step (fades only, under Reduce Motion), and shows once its ring is placed, so it
  * never appears in one place and jumps to another.
  */
-export function GuideCard({ guide, palette, registry, top, bottom, left = 0, colours = null }: {
+export function GuideCard({ guide, palette, registry, top, bottom, left = 0, colours = null, asksPlace = false }: {
   guide: Guide; palette: Palette; registry: CoachRegistry;
   /** where a card docked at the top sits (under the search field) */
   top: number;
@@ -175,6 +176,8 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
   bottom: number;
   /** (T2102) what the colours card shows of the map (`shell/GuideColours.tsx`) */
   colours?: GuideColours | null;
+  /** (T2120) the phone's location question comes when the tour ends: its last card says so (a phone's; a browser asks in its own words) */
+  asksPlace?: boolean;
   /** (T839) room kept at the left edge: the desktop's navigation rail, which the card and its ring start to the right of */
   left?: number;
 }) {
@@ -182,10 +185,10 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
   const step = STEPS[guide.at]!;
   const n = STEPS.length;
   const title = step.title;
-  const body = step.body;
-  const targets = step.targets;
   const key = step.key === "modes" ? colours : null;
   const last = guide.at >= n - 1;
+  const body = last && asksPlace && GUIDE_ASKS_PLACE ? `${step.body} ${W.asksPlace}` : step.body;
+  const targets = step.targets;
   const still = useReducedMotion();
 
   // THE HIGHLIGHTED CONTROL, measured in the layer's own frame

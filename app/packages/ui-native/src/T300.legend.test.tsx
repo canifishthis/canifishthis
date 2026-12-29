@@ -39,7 +39,10 @@ describe("the map key (T300)", () => {
     // (T1822) the land's own group stands under the waters' rows, each area in a few words too
     const land = screen.getByTestId("legend-land").textContent!;
     expect(land).toBe("LandParkIndigenous landNo entry or no fishingPermission needed");
-    expect(t.replace(land, "").length).toBeLessThan(90);
+    // (T2120) and the card's one button is no row of it
+    const all = screen.getByTestId("map-key-show-all").textContent!;
+    expect(all).toBe("Show all");
+    expect(t.replace(land, "").replace(all, "").length).toBeLessThan(90);
   });
   it("lists the fish obstacles' marks, one icon and a word each, only while that layer is on", () => {
     expect(legend(false).querySelector('[data-testid="legend-obstacles"]')).toBeNull();

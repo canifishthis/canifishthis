@@ -69,4 +69,7 @@ export const checkedDayOf = (at: string): string => { const b = bcFields(Date.pa
 export const dfoGapPage = (g: DfoGap): { readonly head: string; readonly note: string } =>
   ({ head: g.kind === "old" ? DFO_GAP_WORDS.page.old(checkedDayOf(g.at)) : DFO_GAP_WORDS.page.missing, note: DFO_GAP_WORDS.page.note });
 
-export const dfoGapMap = (g: DfoGap): string => (g.kind === "old" ? (g.regions ? DFO_GAP_WORDS.map.oldIn(g.regions.map((r) => r.toUpperCase()).join(", "), checkedDayOf(g.at)) : DFO_GAP_WORDS.map.old(checkedDayOf(g.at))) : DFO_GAP_WORDS.map.missing);
+/** (T2122, the owner's yes to ui-g-tidy 2026-12-28) the most regions the line names; more, it is said of all of B.C. */
+const NAMED_REGIONS = 3;
+
+export const dfoGapMap = (g: DfoGap): string => (g.kind === "old" ? (g.regions && g.regions.length <= NAMED_REGIONS ? DFO_GAP_WORDS.map.oldIn(g.regions.map((r) => r.toUpperCase()).join(", "), checkedDayOf(g.at)) : DFO_GAP_WORDS.map.old(checkedDayOf(g.at))) : DFO_GAP_WORDS.map.missing);

@@ -33,7 +33,7 @@ export interface Palette {
   page: string;
   card: string; wash: string; tint: string; line: string; line2: string;
   ink: string; sub: string; faint: string;
-  /** (T1342) the view strip's Conditions tab where no gauge fits: the lightest grey that holds 4.5:1 on the card (`color.ui.tab-none`) */
+  /** (T1342) the view strip's Conditions tab where no gauge fits: a grey between `sub` and the 4.5:1 floor (`color.ui.tab-none`) */
   tabNone: string;
   /** the Regulations page's size section: its side bar and head line (prototype --rule, round UR7) */
   rule: string;

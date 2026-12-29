@@ -14,16 +14,17 @@
  * (`onPart`) — so the Regulations and Conditions views agree with the map.
  */
 import { LoadingState } from "../LoadingState";
-import { useEffect, useMemo, useState, type ComponentProps } from "react";
-import { ScrollView, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, placeLine } from "@app/core";
+import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, partSays, placeLine, type PartAnswer } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
+import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonPlaced, useKeptWhilePending, usePartAnswers, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
+import { EdgeStrip } from "../EdgeStrip";
 import { useInPane, useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
 import { Button } from "../Button";
 import { Icon } from "../icons";
@@ -39,12 +40,14 @@ import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
+import { toneColour } from "../tone";
 import { useCoachTarget } from "../CoachMarks";
 import { BAR_AREA_MIN, LIST_MAX, partsRoom } from "./partsRoom";
 import { useLowWindow, usePageHeight } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
-import { arrowFocusProps } from "../arrowFocus";
+import { arrowFocusProps, focusList } from "../arrowFocus";
+import { useEscapeClosesFirst } from "../escapeCloses";
 import { LeaveSheet } from "./LeaveSheet";
 import { usePublishWaterPlace } from "./waterPlace";
 import { useNarrowWindow } from "../NameValue";
@@ -66,6 +69,9 @@ const GROWN_MAP = "34%";
 const LOW_MAP = "56%";
 /** (T2024) the map's share of a computer's map pane over an open list, and what its bar holds beside the list (px) */
 const PANE_MAP = 0.4, PANE_BAR = 240;
+
+/** (T2105) how long the list of parts stays lit once the card has asked for it, ms */
+const PARTS_LIT_MS = 1500;
 
 /** The part's (or a tidal water's) name under the map: one style for every bar */
 const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
@@ -93,7 +99,9 @@ interface WaterMapProps {
   map: WaterMapMapProps;
   /** "Flows into …": the receiving water, at the part the mouth meets. */
   onOpenWater: (item: ItemId, part: number | null) => void;
-  /** "Show regulations for this part": the Regulations view on it (another item for a split lake's closure area). */
+  /** (T2100, owner 2026-12-28 "A: Conditions") the view the big button opens: the tab the water was opened from (`tabView`) */
+  askView?: "regs" | "conditions" | "info";
+  /** The big button: that view on the part (another item for a split lake's closure area). */
   onShowRegs: (item: ItemId, partIx: number) => void;
   /** A tap on a section that is not this water's, and (T369) where on it: the opened frame's "you are here". */
   onOtherSection: (sid: SectionId, at: { lat: number; lon: number } | null) => void;
@@ -122,7 +130,7 @@ export function WaterMapView(p: WaterMapProps) {
   return <WaterMapBody key={ask.n} {...p} lost={lost} again={ask.again} onRead={setRead} />;
 }
 
-function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, onShowRegs, onOtherSection,
+function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, askView = "regs", onShowRegs, onOtherSection,
                                onCross, onPart, whole = false, onWhole, day = null, listOpen = false, lost, again, onRead }: WaterMapProps & {
   /** a read failed and none has answered since */ lost: boolean; again: () => void; onRead: (state: "loading" | "ready" | "failed") => void;
 }) {
@@ -140,16 +148,20 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const vm = useMemo(() => (wm.value?.vm ? imperialDeep(wm.value.vm, units) : null), [wm.value?.vm, units]);
   const act = wm.value?.act ?? (() => {});
   // (T518) the provincial in-season changes on this water today, outlined on exactly their sections (the banner's own
-  // coverage, `useInSeasonCovers`: one load path)
+  // coverage, `useInSeasonPlaced`: one load path)
   const lines = useReleaseLines(loader);
   // the answer names the water it is for: `useAsync` keeps the last key's answer while the next loads
   const ordQ = useAsync(async () => ({ item, ord: item === null ? null : await store.value!.itemOrd(item) }), `inseason-ord:${item}`,
                         !!store.value);
   const ord = ordQ.state === "ready" && ordQ.value.item === item ? ordQ.value.ord : null;
   // (T520) on THE day the Regulations view reads (the Shell's map day): the banner and the outline agree
-  const covers = useInSeasonCovers(store.value ?? null, lines, ord === null || item === null ? null : { item, ord, pieces: null }, day);
+  const { covers, pending } = useInSeasonPlaced(store.value ?? null, lines, ord === null || item === null ? null : { item, ord, pieces: null }, day);
   const inSeason = useMemo(() => (vm && covers.length ? inSeasonSections(covers, [...vm.selected, ...vm.water]) : NO_NEAR),
     [covers, vm?.selected, vm?.water]);
+  // (T2101) the sections a notice in force that day covers; null while that is not known
+  const noticed = useMemo(() => (vm && ord !== null && !pending
+    ? inSeasonSections(covers.filter((c) => c.change.phase !== "upcoming"), [...vm.selected, ...vm.water]) : null), [covers, pending, ord, vm?.selected, vm?.water]);
+  const answers = usePartAnswers(loader, store.value ?? null, vm, map.status ?? null, item, noticed);
   // (T459) the water this one flows into stays in colour (muted) while every other water is grey; the test bed's
   // `receiving` switch draws it grey too, for the owner's pick between the two (shots in app/tools/testbed/out/t459/)
   const receivingKept = useTestbedFlag("receiving", true);
@@ -162,6 +174,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     if (st.cross) onCross(st.cross.item as ItemId, st.cross.part); else act({ type: dir });
   };
   const regsRing = useCoachTarget("map:regs");
+  const askLabel = WATER_MAP_WORDS.show(askView, "part");
   // (T1483, owner 2026-12-10 "A: sheet") a step that LEAVES for another stream asks first: "Go to <water>?" (a step inside the water never asks)
   const [ask, setAsk] = useState<{ name: string; go: () => void } | null>(null);
   // (T1418) the reader's text size
@@ -215,7 +228,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
    * a first open (nothing drawn yet: the waiting state, held over the browse map as before), and never past
    * `PANE_HOLD_MS`: a slow read then says it is loading.
    */
-  const shown = useKeptWhilePending({ vm, tidal, status, act, near, inSeason }, status === WATER_MAP_WORDS.loading, PANE_HOLD_MS);
+  const shown = useKeptWhilePending({ vm, tidal, status, act, near, inSeason, answers }, status === WATER_MAP_WORDS.loading, PANE_HOLD_MS);
   const kept = shown.kept;
   const d = shown.value;
   const dv = d.vm, dt = d.tidal;
@@ -242,6 +255,8 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
+  // (T2120) the map begins at the window's left edge: not beside the words (T752, T1817), nor in a computer's pane
+  const beside = sideways && !save.panel, atEdge = !split && !beside && !inPane;
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
@@ -292,6 +307,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />}
+        {atEdge && <EdgeStrip />}
         {/* the map is read ahead under its cover while the place is on its way */}
         {noPlace && !unplaced && <FactsWindowCover palette={palette} testID="water-map-waiting" />}
         {unplaced && <View testID="water-map-no-place" style={{ flex: 1, backgroundColor: palette.tint }} />}
@@ -346,14 +362,39 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // An open list keeps More open after it closes again (its own toggle): the reader stays where they were.
   const listShown = !!dv?.list?.open;
   useEffect(() => { if (listShown) setMore(true); }, [listShown]);
+  // (T2105) "Other parts of this water have different rules" on the card beside this map: the list it opens is lit for a moment and takes the keyboard
+  const parts = useRef<ViewInstance>(null), answered = useRef(0);
+  const [lit, setLit] = useState(0);
+  const asked = inPane && typeof listOpen === "number" ? listOpen : 0;
+  useEffect(() => {
+    if (!asked || !listShown || answered.current === asked) return;
+    answered.current = asked;
+    setLit(asked);
+    focusList(parts.current);
+  }, [asked, listShown]);
+  useEffect(() => {
+    if (!lit) return;
+    const t = setTimeout(() => setLit(0), PARTS_LIT_MS);
+    return () => clearTimeout(t);
+  }, [lit]);
   const moreOpen = more || listShown;
+  // the frame stands outside the row's own box: nothing moves when it comes or goes, and the row keeps the bar's gutter
+  const partsRow = (v: WaterMapVM, max?: number) => {
+    const row = <Parts vm={v} answers={d.answers} palette={palette} act={d.act} split={false} max={max} />;
+    return !inPane ? row : (
+      <View ref={parts} testID={lit ? "parts-lit" : undefined}
+            style={{ flexShrink: 1, minHeight: 0, ...(lit ? { backgroundColor: palette.tint, outlineWidth: 2, outlineStyle: "solid" as const, outlineColor: palette.accent } : {}) }}>
+        {row}
+      </View>
+    );
+  };
   // (T2024) beside the map there is room for all of it: the parts' list is as long as it is, and the column scrolls
   const sideCard = (v: WaterMapVM) => (
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, narrow || textScale >= LABEL_SCALE)}
-      <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
-      <Parts vm={v} palette={palette} act={d.act} split={false} whole />
+      <RegsButton regs={v.regs} label={askLabel} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
+      <Parts vm={v} answers={d.answers} palette={palette} act={d.act} split={false} whole />
       <View style={{ marginTop: 4 }}>{report}</View>
     </>
   );
@@ -361,11 +402,11 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, true)}
-      <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
-      <MoreAbout open={moreOpen} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
+      <RegsButton regs={v.regs} label={askLabel} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
+      <MoreAbout open={moreOpen} list={listShown} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
-          <Parts vm={v} palette={palette} act={d.act} split={false} />
+          {partsRow(v)}
           <View style={{ marginTop: 4 }}>{report}</View>
         </View>
       )}
@@ -388,12 +429,12 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             {/* (T875) THE STEPS STAY PUT (`steps` above): on a desktop they head the text column, on a phone they sit
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
-            {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} max={listMax} />}
+            {!split && partsRow(dv, listMax)}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             {!split && steps(dv)}
-            <RegsButton regs={dv.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
-            {split && <Parts vm={dv} palette={palette} act={d.act} split />}
+            <RegsButton regs={dv.regs} label={askLabel} palette={palette} ring={regsRing} onShowRegs={onShowRegs} />
+            {split && <Parts vm={dv} answers={d.answers} palette={palette} act={d.act} split />}
           </>
         ) : dt ? (
           <>
@@ -401,7 +442,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             <Text style={{ ...NAME, color: palette.ink }}
                   testID="water-map-name" accessibilityLabel={dt.name}>{dt.name}</Text>
             <Text style={{ ...TYPE.body, color: palette.sub, marginTop: 6 }} testID="water-map-tidal-body">{dt.body}</Text>
-            <RegsButton regs={dt.regs} palette={palette} onShowRegs={onShowRegs} />
+            <RegsButton regs={dt.regs} label={WATER_MAP_WORDS.show(askView, "water")} palette={palette} onShowRegs={onShowRegs} />
           </>
         ) : (
           <View style={{ gap: 12, alignItems: "flex-start" }}>
@@ -422,7 +463,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     // (T1418 "C") from 1.3x the map keeps its share at the top and the card under it scrolls (a little) for what is below
     // the steps. One tree whatever the size or the satellite window: the map is never mounted again by a switch between them.
     // (T1687) and in a low window (a phone browser held sideways: the bar took all of it, the map 4 px)
-    const short = (grown || low || sideways || (room !== null && areaH < BAR_AREA_MIN)) && !save.panel, beside = sideways && !save.panel;
+    const short = (grown || low || sideways || (room !== null && areaH < BAR_AREA_MIN)) && !save.panel;
     return (
       <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: beside ? "row-reverse" : "column" }} testID="water-map"
             onLayout={(e) => setAreaH(Math.round(e.nativeEvent.layout.height))}>
@@ -460,11 +501,14 @@ function BarInset({ split, children }: { split: boolean; children: React.ReactNo
   return split ? <View style={{ flexShrink: 1, minHeight: 0 }}>{children}</View> : <WaterInset column>{children}</WaterInset>;
 }
 
+/** (T2101) each row's two answers, in the rows' order; null: none are known */
+type RowAnswers = readonly (readonly PartAnswer[])[] | null;
+
 /** The parts row: the list's toggle on a water of many parts, the quiet one-part line on a water of one (T875). Under the
  *  map on a phone; under "Show regulations" in the split (the steps head the text column there). */
-function Parts({ vm, palette, act, split, whole = false, max }: { vm: WaterMapVM; palette: Palette; act: (a: WaterMapAction) => void; split: boolean; whole?: boolean; max?: number }) {
+function Parts({ vm, answers, palette, act, split, whole = false, max }: { vm: WaterMapVM; answers: RowAnswers; palette: Palette; act: (a: WaterMapAction) => void; split: boolean; whole?: boolean; max?: number }) {
   const place = split || whole ? { marginTop: 8 } : { marginTop: -4, marginBottom: 6 };
-  return vm.list ? <PartsList list={vm.list} palette={palette} act={act} tall={split} whole={whole} max={max} place={place} />
+  return vm.list ? <PartsList list={vm.list} answers={answers} palette={palette} act={act} tall={split} whole={whole} max={max} place={place} />
     : vm.onePart ? <PartsOne label={vm.onePart} palette={palette} place={place} /> : null;
 }
 
@@ -481,15 +525,18 @@ function PartsOne({ label, palette, place }: { label: string; palette: Palette; 
 /**
  * (T150) THE PARTS OF THIS WATER, under the map: one 44 px toggle (the list glyph the header's Parts button had, its
  * words "Show all 15 parts"), and open, every part by name — a radio group, the part shown checked (✓). The header's
- * Parts sheet moved here (owner 2026-10-23); tapping a part on the map still works. Normal weight throughout (T151: no
- * bold competing with the map's colours); the list scrolls inside a bounded box so the bar stays on screen.
+ * Parts sheet moved here (owner 2026-10-23); tapping a part on the map still works. Names in normal weight (T151: no
+ * bold competing with the map's colours); (T2101) under each, the part's answers for the map's day, the answer's word bold as on its page. The
+ * list scrolls inside a bounded box so the bar stays on screen.
  */
-function PartsList({ list, palette, act, tall, whole, max = LIST_MAX, place }: {
-  list: NonNullable<WaterMapVM["list"]>; palette: Palette; act: (a: WaterMapAction) => void; tall: boolean; /** (T2024) as long as it is: what holds it scrolls */ whole: boolean; max?: number;
+function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, place }: {
+  list: NonNullable<WaterMapVM["list"]>; answers: RowAnswers; palette: Palette; act: (a: WaterMapAction) => void; tall: boolean; /** (T2024) as long as it is: what holds it scrolls */ whole: boolean; max?: number;
   place: { marginTop: number; marginBottom?: number };
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
-  useBackLayer(list.open, () => act({ type: "list" }));
+  useBackLayer(list.open, () => act({ type: "list" }), true);
+  const { scroll, onRow } = useRowInView(list.open ? list.rows.findIndex((r) => r.here) : -1);
+  useEscapeClosesFirst(list.open, () => act({ type: "list" }));   // (T2105) Escape too, as the list of gauges (T2001)
   return (
     <View style={{ ...place, flexShrink: 1, minHeight: 0 }} testID="water-map-parts">
       <Pressable onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
@@ -500,21 +547,30 @@ function PartsList({ list, palette, act, tall, whole, max = LIST_MAX, place }: {
         <Icon name={list.open ? "collapse" : "expand"} colour={palette.accent} size={20} />
       </Pressable>
       {list.open && (
-        <ScrollView style={{ maxHeight: whole ? undefined : tall ? 380 : max, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
+        <ScrollView {...scroll} style={{ maxHeight: whole ? undefined : tall ? 380 : max, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
                              borderBottomWidth: 1.5, borderBottomColor: palette.ink }}
                     // (T1418 "C") from 1.3x it scrolls inside the short card's scroll: Android hands it the drag
                     nestedScrollEnabled
                     accessibilityRole="radiogroup" accessibilityLabel={list.title} testID="water-map-parts-list"
                     {...arrowFocusProps()}>
-          {list.rows.map((r) => (
-            <Pressable key={r.ix} onPress={() => act({ type: "part", ix: r.ix })} accessibilityRole="radio"
-                       aria-checked={r.here} accessibilityLabel={r.aria} testID={`water-map-part-${r.ix}`}
+          {list.rows.map((r, i) => (
+            <Pressable key={r.ix} onLayout={(e) => onRow(i, e.nativeEvent.layout)} onPress={() => act({ type: "part", ix: r.ix })} accessibilityRole="radio"
+                       aria-checked={r.here} accessibilityLabel={partSays(r.aria, answers?.[r.ix] ?? [])} testID={`water-map-part-${r.ix}`}
                        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2,
                                 paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: palette.line }}>
               <Text style={{ ...TYPE.body, width: 16, color: palette.accent }}>{r.here ? WATER_MAP_WORDS.partsHere : ""}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ ...TYPE.body, color: palette.ink }}>{r.name}</Text>
                 {r.note ? <Text style={{ ...TYPE.small, color: palette.sub }}>{r.note}</Text> : null}
+                {answers?.[r.ix]?.length ? (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s3 }} testID={`water-map-part-answers-${r.ix}`}>
+                    {answers[r.ix]!.map((a) => (
+                      <Text key={a.fish} style={{ ...TYPE.small, color: palette.sub }}>
+                        {`${a.fish} `}<Text style={{ fontFamily: TYPE.metaBold.fontFamily, color: toneColour(palette, a.tone) }}>{a.word}</Text>
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             </Pressable>
           ))}
@@ -522,6 +578,42 @@ function PartsList({ list, palette, act, tall, whole, max = LIST_MAX, place }: {
       )}
     </View>
   );
+}
+
+/**
+ * (T2120, ui-g-map 4) THE SHOWN PART STAYS IN THE LIST'S VIEW: after a step, or a tap on the map, the list moves just enough to show row `here`
+ * (-1: shut), and again as the box or a row changes size (the bar settles, the answers come in), until the reader scrolls: that is never undone
+ * before `here` changes.
+ */
+function useRowInView(here: number) {
+  const ref = useRef<ScrollViewInstance>(null);
+  const at = useRef({ y: 0, h: 0 }), rows = useRef<{ y: number; height: number }[]>([]);
+  const due = useRef(-1), asked = useRef<number[]>([]);   // the row kept in view (-1: none, or the reader scrolled); every y the list itself moved to for it
+  const show = () => {
+    const r = rows.current[due.current], { y, h } = at.current;
+    if (!r || h <= 0) return;                       // not laid out yet: asked again as it is
+    const to = r.y < y ? r.y : r.y + r.height > y + h ? r.y + r.height - h : null;
+    if (to === null) return;
+    at.current.y = to; asked.current.push(to);
+    ref.current?.scrollTo({ y: to, animated: false });
+  };
+  useEffect(() => { if (here < 0) { at.current = { y: 0, h: 0 }; rows.current = []; } due.current = here; asked.current = [at.current.y]; show(); }, [here]);   // eslint-disable-line react-hooks/exhaustive-deps -- `show` reads refs only
+  return {
+    scroll: { ref, scrollEventThrottle: 50,
+              onScroll: ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
+                const y = at.current.y = e.contentOffset.y, end = e.contentSize.height - e.layoutMeasurement.height;
+                // the list's own move, or one cut short at the list's end; any other is the reader's
+                if (!asked.current.some((a) => Math.abs(a - y) <= 1 || (end > 0 && y >= end - 1 && a > y))) due.current = -1;
+              },
+              onLayout: (e: { nativeEvent: { layout: { height: number } } }) => { at.current.h = e.nativeEvent.layout.height; show(); } },
+    onRow: (i: number, l: { y: number; height: number }) => {
+      const all = rows.current;
+      all[i] = { y: l.y, height: l.height };
+      // the web reports a row that grew, not the rows it pushed down
+      for (let k = i + 1; all[k]; k++) all[k]!.y = all[k - 1]!.y + all[k - 1]!.height;
+      if (i <= due.current) show();
+    },
+  };
 }
 
 /** ▼ / ▲: a `stepHeight` (53 px at 1×) button; at an end it is disabled (a solid `line` frame, faded 0.45: never dashed) and says so ("Lowest part" / "Highest part"). Into another
@@ -553,29 +645,32 @@ function Step({ dir, palette, label, aria, disabled, onPress, stacked = false }:
   );
 }
 
-/** "Show regulations for this part" (a tidal water's: "for this water"): the bar's one filled button. `centred`: its words
+/** "Show rules for this part" (a tidal water's: "for this water"; T2100: conditions, facts): the bar's one filled button. `centred`: its words
  *  centred when they wrap (the short card's, T1418 "C"). */
-function RegsButton({ regs, palette, ring, onShowRegs, centred = false }: {
-  regs: { item: string; partIx: number; label: string }; palette: Palette; ring?: ReturnType<typeof useCoachTarget>;
+function RegsButton({ regs, label, palette, ring, onShowRegs, centred = false }: {
+  regs: { item: string; partIx: number }; label: string; palette: Palette; ring?: ReturnType<typeof useCoachTarget>;
   onShowRegs: (item: ItemId, partIx: number) => void; centred?: boolean;
 }) {
+  // (T2105, owner 2026-12-28 "A: Nothing") beside the water's card the rules follow the part by themselves: no button
+  if (useInPane()) return null;
   return (
     <Pressable ref={ring} onPress={() => onShowRegs(regs.item as ItemId, regs.partIx)} accessibilityRole="button"
-               accessibilityLabel={regs.label} testID="water-map-regs"
+               accessibilityLabel={label} testID="water-map-regs"
                style={{ minHeight: 52, marginTop: 8, alignItems: "center", justifyContent: "center",
                         backgroundColor: palette.accent }}>
       <Text style={{ ...TYPE.bodyStrong, fontFamily: TYPE.metaBold.fontFamily, color: palette.onAccent,
                      ...(centred ? { textAlign: "center" as const } : {}) }}>
-        {regs.label}
+        {label}
       </Text>
     </Pressable>
   );
 }
 
 /** (T1418 "C") The short card's "More about this water": a 44 px toggle, as the parts row's (icon, words, chevron). */
-function MoreAbout({ open, palette, onPress }: { open: boolean; palette: Palette; onPress: () => void }) {
+function MoreAbout({ open, list, palette, onPress }: { open: boolean; /** it holds the open list of parts */ list: boolean; palette: Palette; onPress: () => void }) {
   // back closes the open row before it leaves the water (app/BACK.md "Back, everywhere")
-  useBackLayer(open, onPress);
+  useBackLayer(open, onPress, list);
+  useEscapeClosesFirst(open, onPress);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={WATER_MAP_WORDS.more} aria-expanded={open}
                testID="water-map-more-toggle"

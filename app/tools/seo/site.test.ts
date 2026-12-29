@@ -52,6 +52,10 @@ const APP = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = join(APP, "dist/seo-test");
 const site = readConfig();
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+// (T2099) the pages are built as the website is (`runner.mjs` takes `.web` files first): the tests' own alias hands every module the PHONE's
+// `spotParts`, whose pin on a water's page no website has
+vi.mock("../../packages/ui-native/src/spotParts.native", () => import("../../packages/ui-native/src/spotParts.web"));
+
 let built: Built;
 beforeAll(async () => { built = await buildAll({ loader: openRegsFixture(), on: TODAY }); }, 180_000);
 const cssPath = () => built.build.cssHref.slice(1);
@@ -699,6 +703,7 @@ describe("T196 performance budget", () => {
   it("(T269) the water pages are measured as built (the prerendered pane, its critical CSS inlined, the app's script deferred)", () => {
     const water = waters().map((p) => p.size);
     const m = measure(water, [built.files.get(cssPath())!]);
+    expect(waters().filter((p) => p.html.includes("water-save-spot"))).toEqual([]);
     expect(m.p95GzipBytes).toBeLessThanOrEqual(BUDGET.p95HtmlGzipBytes);
     expect(m.criticalCssBytes).toBeLessThanOrEqual(BUDGET.criticalCssBytes);
     const paneCss = [...built.files.keys()].find((k) => /^assets\/pane\.[0-9a-f]+\.css$/.test(k))!;

@@ -90,6 +90,8 @@ export interface CaptureSpotApi {
   photos: PhotoEdit;
   /** Begin the draft: its id, so photos added before anything is read are filed under it. Once; a second call does nothing. */
   start(): void;
+  /** (T2121) Begin another draft on the same page, or go on with a kept one: its own id, day, hour and photos. */
+  begin(d: NonNullable<CaptureOptions["resume"]> | null): void;
   /** (T2039) the draft's id; null before `start`. */
   draftId(): string | null;
   /** Leave without saving: the photos the draft added are deleted. */
@@ -101,7 +103,7 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   const [opened] = useState(() => now());
   const [visitedAt, setVisitedAt] = useState(() => Math.min(opts.resume?.visitedAt ?? opened, opened));
   /** the day and hour nobody has touched: an unfinished spot's own first ones (T2039) */
-  const [started] = useState(() => (opts.resume && !opts.resume.moved ? visitedAt : opened));
+  const [started, setStarted] = useState(() => (opts.resume && !opts.resume.moved ? visitedAt : opened));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const steps = visitSteps(visitedAt, now());
@@ -118,12 +120,21 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
     finally { setBusy(false); }
   };
 
+  const newId = () => `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   return {
     visitedAt, moved: visitedAt !== started, steps, busy, error, photos,
     start: () => {
       if (begun.current) return;
-      begun.current = opts.resume?.id ?? `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      begun.current = opts.resume?.id ?? newId();
       photos.begin(begun.current, [], opts.resume?.photos);
+    },
+    begin: (d) => {
+      const t = now(), at = Math.min(d?.visitedAt ?? t, t);
+      begun.current = d?.id ?? newId();
+      setVisitedAt(at);
+      setStarted(d?.moved ? t : at);
+      setError(null);
+      photos.begin(begun.current, [], d?.photos);
     },
     draftId: () => begun.current,
     cancel: async () => { begun.current = null; await photos.discard(); },

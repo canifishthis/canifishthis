@@ -5,14 +5,15 @@
  *
  * (T1317, owner 2026-11-30: "A: spot + visit pages") TWO PAGES, ONE HOST: the SPOT's page (`SpotPage`) and, from a visit card, that
  * VISIT's page (`VisitPage`). The visit page is a back layer over the spot page, not a route: the system back and the iOS edge swipe
- * return to the spot page. "+ Add a visit" is the add flow's (`onAddVisit`, step 3 of it): this host no longer reads a visit itself.
+ * return to the spot page. "Add a visit" is the add flow's (`onAddVisit`, step 3 of it): this host no longer reads a visit itself.
  */
-import { now, shiftVisitDay, spotBack, spotReportWhere, type ReportWhere } from "@app/core";
+import { now, shiftVisitDay, spotBack, spotReportWhere, SPOT_REACH_KM, type ReportWhere } from "@app/core";
+import type { ReleaseLoader } from "@app/data/release";
 import type { MutableRefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { nextRating, parkingHere, rereadVisit, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
-         useSpotShare, useUnits, visitPageView, type RefreshNone, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
+         useSpotShare, useSpotOutside, useSpotToday, useUnits, visitPageView, type RefreshNone, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
 import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withRereadRecord, withVisit, withVisitOf, type FolderStore, type Spot } from "@app/data/spots";
 import type { AddVisitOptions } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
@@ -38,7 +39,7 @@ const same = (a?: Point | null, b?: Point | null) => (a?.lat ?? null) === (b?.la
 
 export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlow, photos, onSaveSpot, onPatchSpot, onDeleteSpot,
                            onRefreshSpots, refreshing, refreshNone = null, show, onAddVisit, tiles, theme, locate, names, folders: folderStore,
-                           onReport, sharePort, visitSources }: {
+                           onReport, sharePort, visitSources, loader = null }: {
   viewing: Spot; spotEdit: ReturnType<typeof useSpotEdit>; nav: ShellNav; palette: Palette;
   camera: MutableRefObject<Camera>;
   like: ReturnType<typeof useLikeVisit>; dayFlow: DayFlowBlock;
@@ -52,7 +53,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   /** THE ONE SHOW (the rail's): the Map tab, framed on the spot with its pin. */
   show: (s: Spot) => void;
   /**
-   * (T1317) "+ Add a visit": the add flow, entered at its step 3 for this spot (the Shell's route). Absent: no button.
+   * (T1317) "Add a visit": the add flow, entered at its step 3 for this spot (the Shell's route). Absent: no button.
    * `visitSources`: what a visit's day change reads the day with (`rereadVisit`); absent, a changed day keeps its old record, said as such.
    */
   onAddVisit?: (id: string) => void;
@@ -67,10 +68,12 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   onReport?: (where: ReportWhere) => void;
   /** Share (the phone's sheet, the web's share or clipboard): absent: no Share */
   sharePort?: SharePort | null;
+  /** (T2098) the open release: the Rules button and the line of today; null: neither */
+  loader?: ReleaseLoader | null;
 }) {
   const units = useUnits();   // (T1458) the visit's weather in the reader's units
   const { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, leaveGate, shownVisit,
-          setShownVisit } = spotEdit;
+          setShownVisit, visitSaved, setVisitSaved } = spotEdit;
   const { route, tab, back, toTab } = nav;
   const tabsRail = tabsAsRail(useLayoutClass());
   const [pickingParking, setPickingParking] = useState<Point | null | false>(false);
@@ -85,6 +88,12 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   // the folder picker: from ⋯ Move to folder (moves at once) or from the edit's folder row (sets the draft)
   const [pickingFolder, setPickingFolder] = useState<"move" | "edit" | null>(null);
   const share = useSpotShare(sharePort ?? null, viewing);
+  // (T2098) the water's rules, at the part nearest to the spot, and what they say of today
+  const spotToday = useSpotToday(loader, viewing), outside = useSpotOutside(loader, viewing), { item, lat, lon } = viewing;
+  const [openingRules, setOpeningRules] = useState(false);
+  /** an edit or a visit's page is opened: a water still being looked up opens nothing over it, or what is typed there would go unasked */
+  const rulesAsk = useRef(0);
+  const stopOpening = () => { rulesAsk.current++; setOpeningRules(false); nav.opener.cancel(); };
   // (T1572) a spot with visits asks "Include my visits (N)" before its link is made; one with none sends at once
   const [sharing, setSharing] = useState(false);
   const shareControl = share ? { press: () => (share.visits > 0 ? setSharing(true) : share.press(false)), said: share.said, busy: share.busy } : null;
@@ -184,8 +193,14 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               parking={viewing.parking ?? null}
               onDirections={() => { const q = viewing.parking; if (q) void openDirections(q); }}
               share={shareControl}
-              onOpenVisit={(id) => { if (!edit) setShownVisit(id); }}
-              onAddVisit={onAddVisit && onSaveSpot ? () => onAddVisit(viewing.id) : undefined}
+              onRules={loader && item !== null && !outside ? () => {
+                setOpeningRules(true);
+                const ask = ++rulesAsk.current;
+                void nav.opener.spotRules(item, { at: { lat, lon }, km: SPOT_REACH_KM }).finally(() => { if (rulesAsk.current === ask) setOpeningRules(false); });
+              } : undefined} openingRules={openingRules} today={spotToday} waterName={viewing.waterName}
+              visitSaved={visitSaved === viewing.id}
+              onOpenVisit={(id) => { if (!edit) { stopOpening(); setVisitSaved(null); setShownVisit(id); } }}
+              onAddVisit={onAddVisit && onSaveSpot ? () => { setVisitSaved(null); onAddVisit(viewing.id); } : undefined}
               onMove={onSaveSpot && folderStore && foldersError === null ? () => setPickingFolder("move") : undefined}
               onReport={report}
               onDelete={onDeleteSpot && (async () => {
@@ -195,6 +210,8 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               error={errorLine}
               edit={edit} folderName={edit ? folderOf({ folder: edit.folder }, folders)?.name ?? null : folderName} dirty={dirty}
               onEdit={onSaveSpot && (() => {
+                stopOpening();
+                setVisitSaved(null);
                 setEdit({ title: viewing.title, about: viewing.about, parking: viewing.parking ?? null, folder: viewing.folder });
                 setParkingNotice(null);
               })}
@@ -255,6 +272,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                onReread={onPatchSpot && visitSources ? () => readAgain(shown.visitId, shown.visitedAt) : undefined} rereading={rereading.has(shown.visitId)}
                edit={visitEdit} dirty={dirty} photoEdit={visitEdit ? photoEdit : undefined}
                onEdit={onPatchSpot && (() => {
+                 stopOpening();
                  setVisitEdit({ visitedAt: shown.visitedAt, rating: shown.rating, clarity: shown.clarity, notes: shown.notes });
                  // a visit's new photos are named after the visit (a converted first visit's id is the spot's)
                  photoEdit.begin(shown.visitId, shown.photos);

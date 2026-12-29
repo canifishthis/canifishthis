@@ -62,7 +62,7 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
 
   const scan = useMemo<MapScan | null>(() => (on?.corners && laid
     ? { key: on.sheet, image: laid.image, far: laid.far, corners: on.corners, paper } : null), [laid, on, paper]);
-  const height = chartMapHeight({ rest, page: fill ? null : page, open: active && open, on: !!on });
+  const height = chartMapHeight({ rest, page: fill ? null : page, open: active && open });
   const foot = open ? menu : on ? BAR : 0;
   // keyed by what is shown, never by the room round it: a reader who has zoomed into a bay keeps it when the menu opens or shuts (the map
   // frames its subject again by itself when its size changes and nobody has moved it, with the newest `cover`)

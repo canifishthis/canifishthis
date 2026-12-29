@@ -334,8 +334,8 @@ function ZoomButton({ palette, label, glyph, onPress }: {
 /**
  * THE PLOT'S GESTURES. A pinch zooms about its centre; a one-finger (or mouse) drag moves along a ZOOMED window and is
  * not claimed otherwise, so the page still scrolls and a sideways swipe still reaches whatever owns it; a tap reads
- * the value under it; a double-tap shows the whole chart; a mouse reads as it moves and its wheel zooms where it
- * points — only while there is zoom left to do, else the page scrolls (both `chartInput.web.ts`). `touchAction` leaves vertical scrolling to the browser.
+ * the value under it; a double-tap shows the whole chart; a mouse reads as it moves and its wheel with Ctrl
+ * held zooms where it points; the plain wheel scrolls the page (T2105; both `chartInput.web.ts`). `touchAction` leaves vertical scrolling to the browser.
  */
 /** (T985 #4) the handle on the date bar: its visible disc, and the 44-wide touch strip around it */
 const HANDLE = 18;
@@ -347,12 +347,9 @@ function Gestures({ view, plotX, box, palette, children }: {
   const ref = useRef<ViewInstance>(null);
   const live = useRef(view);
   live.current = view;
-  // A wheel the window cannot use (out at the whole chart, in at the narrowest) is NOT taken: the page scrolls on.
   const wheel = useMemo(() => (x: number, dy: number) => {
     const f = wheelFactor(dy);
-    if (!live.current.zooms(f)) return false;
-    live.current.zoomAt(x, f);
-    return true;
+    if (live.current.zooms(f)) live.current.zoomAt(x, f);
   }, []);
   useChartWheel(ref, wheel, true);
   // A MOUSE READS AS IT MOVES (the browser's own pointer events: RNGH's Hover never fired under a desktop mouse here).

@@ -2,6 +2,8 @@
  * T60 copy scan reads its words with the sheet's). */
 import { POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FIND, nearCount, watersNear, type PointResult } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit } from "@app/data";
+import type { StreamPlace } from "@app/data/regs/place";
+import type { FromTown } from "@app/ui/searchPart";
 import { resultGroups, type CutHit, type SearchPick, type SearchSession } from "@app/ui";
 
 export type Row =
@@ -19,6 +21,8 @@ export type Row =
   /** A group name that only points: its line (`seeLine`) and a way to open each water it names. */
   | { t: "see"; key: string; line: string; see: readonly { name: string; item: ItemId | null }[] }
   | { t: "note"; key: string; text: string }
+  /** (T2100) the line that lists every place found */
+  | { t: "more"; key: string; text: string }
   /** (T368) a read that failed: the one failure face (`ErrorState`), never a plain note */
   | { t: "failed"; key: string; text: string }
   /** (T247) the recent searches, (T730) as ONE compact block: its heading with Clear, then a small tag per search that
@@ -45,10 +49,11 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
       rows.push({ t: "head", key: "pth", label: POINT_WORDS.head });
       rows.push({ t: "point", key: "pt", point: s.point });
     }
-    for (const g of resultGroups(s.results)) {
+    for (const g of resultGroups(s.results, pick.allPlaces)) {
       if (g.kind === "places") {
-        rows.push({ t: "head", key: "ph", label: g.title, right: g.note, place: true, band: true });
+        if (g.places.length) rows.push({ t: "head", key: "ph", label: g.title, right: g.note, place: true, band: true });
         for (const p of g.places) rows.push({ t: "place", key: `p:${p.place}`, place: p });
+        if (g.more !== null) rows.push({ t: "more", key: "more", text: g.more });
       } else if (g.kind === "cuts") {
         rows.push({ t: "head", key: "ch", label: g.title });
         for (const c of g.cuts) rows.push({ t: "cut", key: `c:${c.item}:${c.at.blk}:${c.at.m}`, cut: c });
@@ -56,7 +61,7 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
         rows.push({ t: "head", key: "sh", label: g.title });
         for (const p of g.pointers) rows.push({ t: "see", key: `s:${p.hit.entry}`, line: p.line, see: p.hit.see });
       } else {
-        rows.push({ t: "head", key: "wh", label: g.title });
+        rows.push({ t: "head", key: `wh:${g.title}`, label: g.title });
         for (const w of g.waters) rows.push({ t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup,
                                                 same: s.sameNames?.get(w.hit.item) ?? null });
       }
@@ -70,4 +75,17 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
     rows.push({ t: "note", key: "start2", text: SEARCH_FIND.hint });
   }
   return rows;
+}
+
+/** The ways out of search into a water (`SearchSheet`'s props). `from` (T1810): the town whose list it is in. */
+export interface OpensWater {
+  onOpenWater: (item: ItemId, from?: FromTown) => void;
+  /** (T927) a boundary place's: its water, at the part holding the place (absent: the water as a name opens it) */
+  onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
+}
+/** What opening a water's row does: its second tap, its button (T2100). A row that opens nothing: nothing. */
+export function openRow(r: Row, pick: SearchPick, to: OpensWater): void {
+  if (r.t === "water") to.onOpenWater(r.hit.item);
+  else if (r.t === "near") to.onOpenWater(r.near.item, pick.town ? { at: { lat: pick.town.lat, lon: pick.town.lon }, km: r.near.km } : undefined);
+  else if (r.t === "cut") { if (to.onOpenPlace) to.onOpenPlace(r.cut.item, r.cut.at); else to.onOpenWater(r.cut.item); }
 }

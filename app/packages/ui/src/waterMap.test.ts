@@ -86,7 +86,7 @@ describe("the Chilliwack: ▼ / ▲ through its five parts, the ends disabled, t
   // where the map's index is not the part's (the Skeena: its tidal part 0 is no entry), the part's own part_ix
   it("Show regulations for this part, on a water whose tidal piece is no entry: the part's own part_ix", async () => {
     const sk = await loadWaterGroup(st, "gnis:2936");
-    expect(view(sk, waterMapStart(SK_EXCHAMSIKS_UP - 1)).regs).toEqual({ label: "Show regulations for this part", item: "gnis:2936", partIx: SK_EXCHAMSIKS_UP });
+    expect(view(sk, waterMapStart(SK_EXCHAMSIKS_UP - 1)).regs).toEqual({ item: "gnis:2936", partIx: SK_EXCHAMSIKS_UP });
   });
 });
 
@@ -308,7 +308,7 @@ describe("the Vedder and the Kootenay Lake West Arm", () => {
       `${lead(g, 2)} | Downstream | Highest part (off)`]);
     expect([view(g, waterMapStart(2)).marks.filter((m) => !m.mouth), view(g, waterMapStart(2)).whole.label]).toEqual([[], "⤢ Whole lake"]);
     // Show regulations for a closure area names THAT item
-    expect(view(g, waterMapStart(0)).regs).toEqual({ label: "Show regulations for this part", item: "wbk:-22", partIx: 0 });
+    expect(view(g, waterMapStart(0)).regs).toEqual({ item: "wbk:-22", partIx: 0 });
   });
 });
 
@@ -677,7 +677,7 @@ describe("(mini, T150) the parts of this water, listed under the map — the hea
     const g = await loadWaterGroup(mini, FIXTURE);
     const upper = await miniSec.part(FIXTURE, "lake_inlet:wbk:800000006", "source");
     expect(upper).not.toBe(1);                                       // the tidal piece is part 0 and is not listed
-    expect(view(g, waterMapStart(1)).regs).toEqual({ label: "Show regulations for this part", item: FIXTURE, partIx: upper });
+    expect(view(g, waterMapStart(1)).regs).toEqual({ item: FIXTURE, partIx: upper });
   });
 
   it("a water of one part has no list, and the toggle action is a no-op there", async () => {

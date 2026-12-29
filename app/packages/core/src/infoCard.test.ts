@@ -49,7 +49,7 @@ describe("info tiles (B+A)", () => {
   it("a surveyed lake with Rec Sites access: the six tiles in the owner's order, and whose access it is", () => {
     const t = infoTiles(BREWSTER)!;
     expect(words(BREWSTER)).toEqual([
-      ["Deepest", "56 m", "1960", false],
+      ["Deepest", "56 m", "measured 1960", false],
       ["Size", "500 ha", "1,236 acres", false],
       ["See down to", "9 m", "clear · 1978", false],
       ["Boat launch", "3 public", "gravel", false],
@@ -57,7 +57,7 @@ describe("info tiles (B+A)", () => {
       ["Camping", "40 sites", "rec site", false],
     ]);
     expect(t.caption).toBe("The app shows boat launches, road access and camping at public sites only. The sites come from BC Recreation Sites and Trails.");
-    expect(t.tiles[0]!.label).toBe("Deepest. 56 m. 1960.");
+    expect(t.tiles[0]!.label).toBe("Deepest. 56 m. Measured 1960.");
   });
 
   it("Rec Sites and OpenStreetMap launches add up, the best surface wins, and the OSM credit is said", () => {
@@ -67,7 +67,7 @@ describe("info tiles (B+A)", () => {
       access_osm: { launches: 2, launch_type: "concrete", marina: null, dock: true },
     }) })!;
     expect(t.tiles.map((x) => [x.question, x.answer, x.sub, x.osm])).toEqual([
-      ["Deepest", "62 m", "1984", false],
+      ["Deepest", "62 m", "measured 1984", false],
       ["Size", "604 ha", "1,493 acres", false],
       ["Boat launch", "3 public", "concrete · dock too · †", true],
       ["Camping", "11 sites", "rec site", false],
@@ -104,7 +104,7 @@ describe("info tiles (B+A)", () => {
   it("a stream: size and main-stem length, August water ESTIMATE, the sea-run reach (R3), and the reach's note", () => {
     const t = infoTiles(ENGLISHMAN)!;
     expect(words(ENGLISHMAN)).toEqual([
-      ["Size", "Small river", "40 km long", false],
+      ["Length", "40 km", "Small river", false],
       ["Water in August", "17 °C", "at the mouth", true],
       ["Steelhead go up", "Up to 33.6 km", "salmon up to 16.1 km", true],
     ]);
@@ -112,15 +112,15 @@ describe("info tiles (B+A)", () => {
     expect(t.tiles[1]!.label).toBe("Water in August. 17 °C. At the mouth. Estimate.");
   });
 
-  // MUTATION: drop `outsideKm` -> "198 km long" and a km counted from the border, beside a part that starts at km 199.4
+  // MUTATION: drop `outsideKm` -> "198 km" with no "in B.C." and a km counted from the border, beside a part that starts at km 199.4
   it("(T1869) a river whose mouth is outside B.C.: its length says in B.C., every km counts from the real mouth", () => {
     const f = { ...facts({ stream: streamRow({ size_word: "large river", length: 198.2 }), rapids: [{ km: 10.2, name: "Red Rapids" }],
       reach: { salmon: "lower", salmon_km: 3.1, salmon_dam_below: false, steelhead: "lower", steelhead_km: 5, steelhead_dam_below: false } }), outsideKm: 44.8 };
     expect(words({ kind: "stream", areaHa: null, facts: f })).toEqual([
-      ["Size", "Large river", "198 km long in B.C.", false],
+      ["Length", "198 km", "in B.C. · Large river", false],
       ["Steelhead go up", "Up to 49.8 km", "salmon up to 47.9 km", true],
     ]);
-    expect(infoTiles({ kind: "stream", areaHa: null, facts: f }, "imperial")!.tiles[0]!.sub).toBe("123 mi long in B.C.");
+    expect(infoTiles({ kind: "stream", areaHa: null, facts: f }, "imperial")!.tiles[0]!.sub).toBe("in B.C. · Large river");
     expect(moreAbout({ kind: "stream", areaHa: null, facts: f })!.rows.map((r) => [r.label, r.value, r.sub])).toEqual([["Rapids", "Red Rapids", "55 km from the mouth"]]);
   });
 
@@ -129,7 +129,7 @@ describe("info tiles (B+A)", () => {
     const f = { ...facts({ stream: streamRow({ size_word: "large river", length: 198.2, aug_temp_mouth: 18.6, aug_temp_warmest: 2.2,
                                                mouth_elev: 350, source_rise: 1500 }) }), outsideKm: 44.8 };
     expect(words({ kind: "stream", areaHa: null, facts: f })).toEqual([
-      ["Size", "Large river", "198 km long in B.C.", false], ["Water in August", "19 °C", "at the B.C. border · warmest 21 °C", true]]);
+      ["Length", "198 km", "in B.C. · Large river", false], ["Water in August", "19 °C", "at the B.C. border · warmest 21 °C", true]]);
     expect(moreAbout({ kind: "stream", areaHa: null, facts: f })!.rows.map((r) => [r.label, r.value, r.sub])).toEqual([
       ["Elevation", "350 m · 1,148 ft at the B.C. border", "1,850 m · 6,070 ft at the source"]]);
   });
@@ -141,7 +141,7 @@ describe("info tiles (B+A)", () => {
                steelhead_dam_below: true },
     }) })!;
     expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([
-      ["Creek", "7.3 km long"], ["15 °C", "at the mouth · warmest 17 °C"], ["Whole creek", "salmon and steelhead"]]);
+      ["7.3 km", "Creek"], ["15 °C", "at the mouth · warmest 17 °C"], ["Whole creek", "salmon and steelhead"]]);
     expect(t.caption).toBe("There is a dam on this creek. Fish may not get past the dam. The app's fish map does not include dams.");
   });
 
@@ -153,7 +153,7 @@ describe("info tiles (B+A)", () => {
     expect(words({ kind: "lake", areaHa: 12.4, facts: null })).toEqual([["Size", "12 ha", "31 acres", false]]);
     // a stream with a length but no size word: the length answers
     expect(words({ kind: "stream", areaHa: null, facts: facts({ stream: streamRow({ length: 125.4 }) }) }))
-      .toEqual([["Size", "125 km long", null, false]]);
+      .toEqual([["Length", "125 km", null, false]]);
   });
 });
 
@@ -185,8 +185,8 @@ describe("fish seen here", () => {
 describe("(T1397) depth in the reader's one unit, never both", () => {
   it("feet: the Deepest and See down to tiles and the average depth say feet alone; the year and band follow", () => {
     expect(infoTiles(BREWSTER, "imperial")!.tiles.slice(0, 3).map((t) => [t.question, t.answer, t.sub])).toEqual([
-      ["Deepest", "185 ft", "1960"], ["Size", "500 ha", "1,236 acres"], ["See down to", "30 ft", "clear · 1978"]]);
-    expect(infoTiles(BREWSTER, "imperial")!.tiles[0]!.label).toBe("Deepest. 185 ft. 1960.");
+      ["Deepest", "185 ft", "measured 1960"], ["Size", "500 ha", "1,236 acres"], ["See down to", "30 ft", "clear · 1978"]]);
+    expect(infoTiles(BREWSTER, "imperial")!.tiles[0]!.label).toBe("Deepest. 185 ft. Measured 1960.");
     const m = moreAbout(BREWSTER, "imperial")!;
     expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 614 ft · shoreline 10 mi · survey report");
     expect(m.rows[0]!.value).toBe("80 ft");
@@ -194,7 +194,7 @@ describe("(T1397) depth in the reader's one unit, never both", () => {
   it("(T1458) Imperial: a river's length in miles and its August water in °F", () => {
     const t = infoTiles({ kind: "stream", areaHa: null, facts: facts({
       stream: streamRow({ size_word: "creek", length: 7.3, aug_temp_mouth: 14.6, aug_temp_warmest: 2.2 }) }) }, "imperial")!;
-    expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([["Creek", "4.5 mi long"], ["59 °F", "at the mouth · warmest 63 °F"]]);
+    expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([["4.5 mi", "Creek"], ["59 °F", "at the mouth · warmest 63 °F"]]);
   });
   it("(T1687) Imperial: a river's drainage area in square miles, its heights in metres and feet as a lake's", () => {
     const river = { kind: "stream", areaHa: null, facts: facts({ stream: streamRow({ drainage: 1234, mouth_elev: 10, source_rise: 990 }) }) } as const;

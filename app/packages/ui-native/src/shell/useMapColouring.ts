@@ -2,7 +2,7 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as clockNow, chooseShow, groundOnly, IMAGERY, PRIVATE_LAND_Z, STOCKED_NEAR_Z, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
+import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as clockNow, chooseShow, groundOnly, IMAGERY, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_NEAR_Z, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
@@ -113,6 +113,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const [zoomedOut, setZoomedOut] = useState(startsAt.zoom < HANDOVER_Z);
   // (T1825) and whether it is further out than private land is drawn from: the key says to zoom in
   const [landFar, setLandFar] = useState(startsAt.zoom < PRIVATE_LAND_Z);
+  const [obstaclesFar, setObstaclesFar] = useState(startsAt.zoom < OBSTACLE_Z);   // (T2122)
   // (T200) and whether the stocked lakes are drawn as numbers there: the key explains what is on the map
   const [stockedFar, setStockedFar] = useState(startsAt.zoom < STOCKED_NEAR_Z);
   /*
@@ -368,7 +369,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   const closedPartsFeed = useClosedParts({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, landFar, setLandFar, stockedFar, setStockedFar, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks: infoStocked && mapTab === "runs" ? stocked.marks : null, chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, landFar, setLandFar, obstaclesFar, setObstaclesFar, stockedFar, setStockedFar, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks: infoStocked && mapTab === "runs" ? stocked.marks : null, chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, closedPartsFeed, gearMarked,
            // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing

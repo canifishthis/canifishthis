@@ -61,7 +61,7 @@ describe("(T303) my location", () => {
     const here = vi.fn<Locate["here"]>(async () => fix);
     const loc: Locate = { permission: async () => "granted", here, watch: vi.fn(() => () => {}) };
     const { result } = renderHook(() => useMyLocation(loc));
-    await act(async () => { result.current!.open(); });
+    await act(async () => { void result.current!.open(); });
     act(() => result.current!.press());   // on, not following: this press follows, no read
     const r2 = renderHook(() => useMyLocation(loc));
     await act(async () => { r2.result.current!.press(); });
@@ -225,7 +225,7 @@ describe("(T1957) a phone that is not sure where it is", () => {
     await a.run(() => a.me().press());
     expect([a.me().notice, a.map.at.zoom.toFixed(2)]).toEqual([LINE, "11.26"]);
     const b = phone({ ...ROUGH, accuracy: 400 });
-    await b.run(() => b.me().open());
+    await b.run(() => { void b.me().open(); });
     expect([b.me().notice, b.map.at.zoom]).toEqual(["Your phone placed you only to about 400 m.", OPEN_ZOOM]);   // the open's town zoom shows it already
   });
 
@@ -294,8 +294,9 @@ describe("(T2009) the open's first place comes late, and the map is the reader's
       }
       return me;
     }, { initialProps: { away: false } });
-    act(() => result.current!.open());
-    return { me: () => result.current!, map, away: (away: boolean) => rerender({ away }), answer: (f: Fix = FIRST) => act(async () => answer(f)),
+    let opened = Promise.resolve();
+    act(() => { opened = result.current!.open(); });
+    return { opened, me: () => result.current!, map, away: (away: boolean) => rerender({ away }), answer: (f: Fix = FIRST) => act(async () => answer(f)),
              hear: (f: Fix) => act(() => say(f)) };
   };
 
@@ -318,6 +319,18 @@ describe("(T2009) the open's first place comes late, and the map is the reader's
     await p.answer({ ...FIRST, accuracy: 3000 });
     p.hear(FIRST);
     expect([p.me().on, p.me().busy, p.me().fix, p.me().centre, p.me().notice, p.map.at]).toEqual([true, false, FIRST, 0, null, at]);
+  });
+
+  it("(T2120) the open is over when the phone answers, or when the reader goes on without answering", async () => {
+    let ended = 0;
+    const p = waiting(), q = waiting();
+    for (const x of [p, q]) void x.opened.then(() => { ended++; });
+    await act(async () => {});
+    expect(ended).toBe(0);
+    await p.answer();
+    expect(ended).toBe(1);
+    await act(async () => { q.away(true); });
+    expect(ended).toBe(2);
   });
 
   it("the button pressed while it waits: the press is answered, at a press's zoom", async () => {

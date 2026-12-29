@@ -170,8 +170,8 @@ describe("charting a quiet gauge (review 2026-10-21)", () => {
 
 /** The plot's own element, for the browser's wheel. */
 const plot = () => screen.getByLabelText(chartLabel("72h")).querySelector("svg")!;
-const wheel = (deltaY: number) => {
-  const e = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+const wheel = (deltaY: number, ctrlKey = false) => {
+  const e = new WheelEvent("wheel", { deltaY, ctrlKey, bubbles: true, cancelable: true });
   plot().dispatchEvent(e);
   return e.defaultPrevented;
 };
@@ -221,22 +221,13 @@ describe("the chart zooms and reads out", () => {
     expect(screen.getByTestId("chart-hint").textContent).toBe(CONDITIONS_WORDS.zoomHint.pointer);
   });
 
-  it("a wheel the chart cannot use scrolls the page: out at the whole chart, in at the narrowest", async () => {
+  it("(T2105) the plain wheel always scrolls the page; with Ctrl held (or a trackpad pinch) it zooms the chart, never the page", async () => {
     await ready();
-    expect(wheel(400), "zoom out at the whole chart: the page scrolls").toBe(false);
-    // a trackpad pinch (ctrl+wheel) over the chart never zooms the PAGE, even with nothing left to zoom
-    const pinch = new WheelEvent("wheel", { deltaY: 400, ctrlKey: true, bubbles: true, cancelable: true });
-    plot().dispatchEvent(pinch);
-    expect(pinch.defaultPrevented).toBe(true);
-    expect(screen.getByRole("button", { name: CONDITIONS_WORDS.zoom.out }).getAttribute("aria-disabled"))
-      .toBe("true");
-    expect(wheel(-100), "zoom in: the chart takes it").toBe(true);
-    await waitFor(() => expect(screen.getByRole("button", { name: CONDITIONS_WORDS.zoom.out })
-      .getAttribute("aria-disabled")).not.toBe("true"));
-    // in, and in, to the narrowest window; then one more notch in is the page's
-    for (let i = 0; i < 40; i++) act(() => { wheel(-400); });
-    expect(wheel(-400), "zoom in at the narrowest: the page scrolls").toBe(false);
-    expect(wheel(100), "zoom out from the narrowest: the chart takes it").toBe(true);
+    const out = () => screen.getByRole("button", { name: CONDITIONS_WORDS.zoom.out }).getAttribute("aria-disabled");
+    expect([wheel(400), wheel(-100), out()], "the page scrolls and the chart stays whole").toEqual([false, false, "true"]);
+    expect([wheel(400, true), out()], "even with nothing left to zoom").toEqual([true, "true"]);
+    expect(wheel(-100, true)).toBe(true);
+    await waitFor(() => expect(out()).not.toBe("true"));
   });
 
   it("(T985 #4) the date bar has a handle: a drag scrubs, the arrows step, a hold-then-drag scrubs the body; the axis strip pans", async () => {

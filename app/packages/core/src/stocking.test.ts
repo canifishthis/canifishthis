@@ -159,4 +159,6 @@ it("(T200) the words of the picture (proposals)", () => {
     band: { season: "Last 4 months", year: "4–12 months ago", recent: "1–3 years ago", decade: "3–10 years ago", old: "Over 10 years ago" },
     biggest: "The fish shows the biggest size stocked.", all: "Show dates and numbers",
   });
+  // (T2123, owner 2026-12-28)
+  expect([STOCKING_WORDS.hide, STOCKING_WORDS.showAll(54)]).toEqual(["Hide dates and numbers", "Show all 54"]);
 });

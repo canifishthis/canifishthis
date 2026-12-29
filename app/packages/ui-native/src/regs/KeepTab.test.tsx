@@ -447,6 +447,23 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     expect(within(press.lastElementChild as HTMLElement).getByTestId("glance-arrow")).toBeTruthy();   // … holding the arrow
   });
 
+  it("(T2120) a small phone's 320 px: the limit goes under \"Trout and char\"; from 360 it stays beside, as before", () => {
+    const at = (width: number) => {
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+      fireEvent(window, new Event("resize"));
+      tab(withTrout());
+      const value = within(screen.getByTestId("glance:trout")).getByTestId("glance-value"), under = value.style.marginTop === "2px";
+      cleanup();
+      return under;
+    };
+    try {
+      expect([320, 360, 390].map(at)).toEqual([true, false, false]);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+      fireEvent(window, new Event("resize"));
+    }
+  });
+
   it("(S, no dev switch) a page with no table: the salmon fold still ends in the arrow; the Other fish rows are drawn as before", () => {
     const v = keepOf(vedder1010);
     const plain: KeepVM = { ...v, trout: null, order: v.order.filter((b) => b !== "trout") };   // a page with no table (Q-D3)

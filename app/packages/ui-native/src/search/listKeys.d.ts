@@ -8,7 +8,9 @@ import type { ListKeys } from "./keys";
 export type { FieldA11y, ListKeys } from "./keys";
 
 export declare function useListKeys(o: {
-  open: boolean; stops: readonly string[]; query: string; field: RefObject<{ focus(): void } | null>;
+  open: boolean; stops: readonly string[]; query: string;
+  /** (T2105) what Enter presses with nothing highlighted (`enterStop`); null: nothing yet; undefined: Enter is the field's */
+  enter?: string | null; field: RefObject<{ focus(): void } | null>;
 }): ListKeys;
 /** A stop's element id (web), so the field can name it and Enter can press it; nothing on a phone. */
 export declare function stopProps(stop: string): { nativeID?: string };

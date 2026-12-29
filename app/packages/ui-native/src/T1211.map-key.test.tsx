@@ -13,7 +13,7 @@ import { salmonStatusColour } from "@app/map/colours";
 import { waterMapStatus } from "./shell/WaterModeHost";
 import { BackLayerContext, LayoutWidthContext, type BackLayers } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
-import { KEY_TARGET, noteMapTap } from "./shell/MapKey";
+import { KEY_TARGET, moreBelow, noteMapTap } from "./shell/MapKey";
 import { DARK, LIGHT } from "./theme";
 import { keyBarColours } from "./shell/MapKey";
 
@@ -216,10 +216,26 @@ describe("(T1211) the floating Map key", () => {
     expect(words().slice(0, 3)).toEqual([MAP_KEY.salmon.open, MAP_KEY.salmon.release, MAP_KEY.salmon.closed]);
   });
 
+  it("(T2120) the open key does not move: a class shown alone changes nothing beside the chip; its \"Show all\" is the card's own row, off until there is something to undo", () => {
+    render(<Isolating />);
+    const chip = () => screen.getByTestId("foot-line").textContent;
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    const card = screen.getByTestId("map-key-card"), before = [chip(), card.querySelectorAll("*").length];
+    const all = () => screen.getByTestId("map-key-show-all");
+    expect([card.contains(all()), all().textContent, all().getAttribute("aria-disabled")]).toEqual([true, MAP_KEY.chip.showAll, "true"]);
+    fireEvent.click(screen.getAllByTestId("legend-entry").find((e) => e.textContent === "Closed")!);
+    expect([chip(), card.querySelectorAll("*").length]).toEqual(before);
+    expect([screen.queryByTestId("map-key-word"), card.contains(all()), all().getAttribute("aria-disabled")]).toEqual([null, true, null]);
+    fireEvent.click(all());
+    expect(screen.getAllByTestId("legend-entry").filter((e) => e.getAttribute("aria-pressed") === "true")).toEqual([]);
+    expect(screen.getByTestId("map-key-card")).toBeTruthy();               // and the key stays open
+  });
+
   it("a class shown alone: its words are one line and grow with the text only to the cap (type.ts LABEL_PROPS)", () => {
     render(<Isolating />);
     fireEvent.click(screen.getByTestId("map-key-chip"));
     fireEvent.click(screen.getAllByTestId("legend-entry").find((e) => e.textContent === "Its own rules")!);
+    fireEvent.click(screen.getByTestId("map-key-chip"));                  // shut: the bar says it (T2120)
     const word = [...screen.getByTestId("map-key-chip").querySelectorAll("*")].find((e) => e.children.length === 0 && (e.textContent ?? "").startsWith("Showing")) as HTMLElement;
     expect(getComputedStyle(word).whiteSpace).toBe("nowrap");
   });
@@ -229,5 +245,14 @@ describe("(T1211) the two rule statuses' words, everywhere", () => {
   it("the key and the status's own label say \"Its own rules\" and \"Region rules only\" (owner 2026-11-26)", () => {
     expect([MAP_KEY.status.own, MAP_KEY.status.base]).toEqual(["Its own rules", "Region rules only"]);
     expect([WATER_STATUS.own.label, WATER_STATUS.base.label]).toEqual(["Its own rules", "Region rules only"]);
+  });
+
+  it("(T2122) zoomed out past the first obstacles the key has one line for them, no marks the map does not draw", () => {
+    render(<MapLegend col={col("standard", { obstaclesFar: true }, true)} conditions={false} palette={LIGHT} theme="light" mapDay={null} />);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect([screen.getByTestId("legend-obstacles").textContent, screen.getAllByTestId(/^obstacle-icon-/).length]).toEqual(["Fish obstacles: zoom in to see them", 1]);
+  });
+  it("(T2122) the last line fades while more stands below, not at the end and not when all is seen", () => {
+    expect([moreBelow(320, 278, 0), moreBelow(320, 278, 42), moreBelow(278, 278, 0), moreBelow(320, 0, 0)]).toEqual([true, false, false, false]);
   });
 });

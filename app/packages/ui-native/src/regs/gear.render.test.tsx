@@ -54,10 +54,10 @@ describe("<GearTab> vedder_1010 (open, Oct 10)", () => {
     expect(screen.getAllByTestId("regs-src")).toHaveLength(1);
     // (T1031 item 3) the one Source line, whole: its pages by the synopsis's name, then the section's sheet, named for Gear
     expect([screen.getByTestId("regs-src").textContent, v.pages.map((p) => p.printed)])
-      .toEqual(["SourceB.C. Synopsis p.8 ↗p.9 ↗p.21 ↗p.22 ↗Who says so ›", [8, 9, 21, 22]]);
+      .toEqual(["SourceB.C. Synopsis p.8 ↗p.9 ↗p.21 ↗p.22 (this water) ↗Who says so ›", [8, 9, 21, 22]]);
     const btn = src.getByRole("button", { name: "Who says so: the rules behind Gear" });
     expect([btn.textContent, v.open]).toEqual(["Who says so ›", "srcs:gear"]);
-    expect(src.getAllByRole("link").map((a) => a.textContent)).toEqual(v.pages.map((p, i) => `${i ? "" : "B.C. Synopsis "}p.${p.printed} ↗`));
+    expect(src.getAllByRole("link").map((a) => a.textContent)).toEqual(v.pages.map((p, i) => `${i ? "" : "B.C. Synopsis "}p.${p.printed}${p.own ? " (this water)" : ""} ↗`));
     // every row's pages are in it (nothing a row said is lost)
     for (const l of vm.lines) for (const p of l.src?.pages ?? []) expect(v.pages.map((x) => x.printed)).toContain(p.printed);
     fireEvent.click(btn);

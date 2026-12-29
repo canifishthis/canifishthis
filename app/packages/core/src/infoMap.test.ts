@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { boxWithMarks, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { boxWithMarks, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, infoMapLockAt, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -191,6 +191,16 @@ describe("(T1332, owner) an Info card's map is held to its water", () => {
     });
 });
 
+describe("(T2105) the lock of a map wider than any card", () => {
+  // MUTATION: `INFO_MAP_WIDEST` alone -> at 2560 x 1300 Francois Lake loses 10 km at each end, and no zoom out or pan reaches them
+  it("holds the whole view it was fitted for, as wide as the monitor", () => {
+    const box = [-126.45, 53.9, -125.05, 54.1] as const, cam = fitCamera(box, 15, 2040, 1300, 24), lock = infoMapLockAt(cam, 1300, 2040);
+    const half = (1020 / (512 * 2 ** cam.zoom)) * 360;
+    expect([lock.box[0] <= cam.lon - half, lock.box[2] >= cam.lon + half]).toEqual([true, true]);
+    expect(infoMapLock(box, { maxZoom: 15, width: 2040, height: 1300, pad: 24 })).toEqual(lock);
+  });
+});
+
 // ---- (T1362) the lake's Facts map: height and frame from the lake's shape --------------------------------------------------
 describe("boxWithMarks (T1829)", () => {
   const LAKE = [-120, 49, -119.9, 49.05] as const;
@@ -204,6 +214,12 @@ describe("boxWithMarks (T1829)", () => {
 });
 
 describe("factsMapFrame (T1362)", () => {
+  it("(T2123, owner 2026-12-28) the Key's room: a long water stays under the button, a tall one beside it", () => {
+    const o = { width: 390, edge: 16, maxZoom: 15 };
+    const long = factsMapFrame([-124.6, 49.2, -124.26, 49.25], { ...o, key: 52 }), tall = factsMapFrame([-122, 49, -121.9, 49.6], { ...o, key: 52 });
+    expect([long.room, tall.room]).toEqual([{ top: 112, right: 16, bottom: 60, left: 16 }, { top: 60, right: 16, bottom: 60, left: 68 }]);
+    expect(long.camera.zoom).toBe(factsMapFrame([-124.6, 49.2, -124.26, 49.25], o).camera.zoom);   // drawn no smaller: the map is taller
+  });
   // a box `dlon` wide and `dlat` tall at about 49 N: Mercator stretches it by 1 / cos(lat), so a square-looking lake is dlat = dlon * cos(49 N)
   const at = (dlon: number, dlat: number) => [-122, 49, -122 + dlon, 49 + dlat] as const;
   const SQUARE = Math.cos((49 * Math.PI) / 180);

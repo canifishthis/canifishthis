@@ -94,7 +94,7 @@ export const NO_WHERE: CrashWhere = Object.freeze({ route: "other", water: null,
 export function crashWhere(r: Route | null | undefined): CrashWhere {
   if (!r) return NO_WHERE;
   const f = waterFrame(r);
-  const sheet: CrashSheet | null = r.mode === "water" ? (r.spot ? "spot" : null)
+  const sheet: CrashSheet | null = r.mode === "water" ? (r.adding ? "adding" : r.spot ? "spot" : null)
     : r.mode === "gauge" ? null
     : r.adding ? "adding" : r.spot ? "spot" : r.search ? "search" : null;
   return {

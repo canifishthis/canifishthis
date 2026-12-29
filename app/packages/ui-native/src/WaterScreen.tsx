@@ -309,7 +309,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   dfoGap={closure.gap && { gap: closure.gap, salmonFailed: !salmonShown && salmonExpected && !salmonComing,
                                            onRetry: async () => { await checkFeedsNow(); closure.again(); salmonAsk.again(); } }}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
-                                   salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
+                                   salmonAt: salmon.value ? salmon.value.feedAt : undefined })}
                   salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} bookHours={inputs.value ? salmonBookHours(page, salmonShown, inputs.value) : []} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />
                     // (T254) the card is still coming (it waits behind the regulations on a slow line) or could not come:
                     // said in its place, never a silent gap

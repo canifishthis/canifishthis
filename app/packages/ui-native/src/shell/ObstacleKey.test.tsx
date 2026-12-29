@@ -14,4 +14,8 @@ describe("the obstacle key group", () => {
     expect(screen.getByTestId("legend-obstacles").textContent).toBe("FallsCascadeCanyonFast waterCulvertDamOther");
     expect(screen.getAllByTestId(/^obstacle-icon-/).length).toBe(7);
   });
+  it("(T2122) further out than the map draws any: one line that says to zoom in", () => {
+    render(<ObstacleKeyGroup palette={LIGHT} far />);
+    expect([screen.getByTestId("legend-obstacles").textContent, screen.getAllByTestId(/^obstacle-icon-/).length]).toEqual(["Fish obstacles: zoom in to see them", 1]);
+  });
 });

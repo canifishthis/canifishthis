@@ -11,7 +11,7 @@ import { surface } from "../surface";
 import { useLayoutClass } from "@app/ui";
 import { zoomButtonsShown } from "../MapRail";
 import { Text } from "../Text";
-import { HELP_MAP_KEY, HELP_WORDS, MORE_WHERE, showsOn, WALKTHROUGH_WORDS, helpFacts, helpRowAloud, helpVM, type HelpRow, type HelpSection,
+import { HELP_MAP_KEY, HELP_WORDS, MENU_WORDS, MORE_WHERE, showsOn, WALKTHROUGH_WORDS, helpFacts, helpRowAloud, helpVM, type HelpRow, type HelpSection,
          type HelpSwatch } from "@app/core";
 import { closedCueColour, gearEdgeColour, notFishingColours, runStateColour, salmonCasingColour, salmonStatusColour, tidalColours } from "@app/map/colours";
 import { Button } from "../Button";
@@ -91,12 +91,14 @@ function Section({ s, palette, theme }: { s: HelpSection; palette: Palette; them
   );
 }
 
-export function HelpPage({ palette, theme, onWalkthrough, onOffline }: {
+export function HelpPage({ palette, theme, onWalkthrough, onOffline, onSettings }: {
   palette: Palette; theme: string;
   /** re-open the walkthrough; absent: no button */
   onWalkthrough?: () => void;
   /** (T293) open Offline maps (the app's); absent: no button */
   onOffline?: () => void;
+  /** (T2123) open Settings, under the line about zoom buttons; absent: no button */
+  onSettings?: () => void;
 }) {
   // (T319) a store-shots web build shows the app's lines (`storeShots.ts`)
   const where = surface();
@@ -113,7 +115,12 @@ export function HelpPage({ palette, theme, onWalkthrough, onOffline }: {
       {/* (T873) offline and updates as one-line facts, then what they open */}
       <View testID="help-facts" style={{ gap: SPACE.s2 }}>
         <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{F.title}</Text>
-        {helpFacts(where, zoomStack).map((t, i) => <Text key={i} style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}
+        {helpFacts(where, zoomStack).map((t) => (
+          <View key={t} style={{ gap: SPACE.s2 }}>
+            <Text style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>
+            {t === F.zoom && onSettings && <Button palette={palette} kind="ghost" label={MENU_WORDS.settings.label} onPress={onSettings} testID="help-settings" />}
+          </View>
+        ))}
         {onOffline && showsOn(MORE_WHERE.help.offlineButton, where) && (
           <View testID="help-offline">
             <Button palette={palette} kind="ghost" label={F.offlineMaps} onPress={onOffline} />

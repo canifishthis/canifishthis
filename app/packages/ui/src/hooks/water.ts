@@ -95,6 +95,9 @@ export interface SearchResults {
   area?: AreaAsk | null;
   /** (T247) the waters were found through a typo-tolerant match: nothing matched as typed */
   fuzzy?: boolean;
+  /** (T2100) the waters and places whose very name was typed, and whether any water was found by the letters typed (`queryIndex`) */
+  exact?: ReadonlySet<string>;
+  named?: boolean;
   /** (T247) the (debounced, trimmed) query these answer, so a screen can tell "answered, nothing found" from "not answered yet" */
   query?: string;
 }
@@ -153,7 +156,7 @@ function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number,
       item: w.item as ItemId, name: w.name, kind: w.kind, matchedAs: w.matchedAs,
       pieces: w.pieces, size: w.size, areaHa: w.areaHa, near: w.near,
       regions: w.regions, mus: w.mus })),
-    places: a.places, area: a.area, fuzzy: a.fuzzy,
+    places: a.places, area: a.area, fuzzy: a.fuzzy, exact: a.exact, named: a.named,
     cuts: a.cuts.map((c): CutHit => ({
       item: c.item as ItemId, water: c.water.name, words: c.words, matchedAs: c.matchedAs, at: { blk: c.blk, m: c.m },
       point: c.lat !== null && c.lon !== null ? { lat: c.lat, lon: c.lon } : null })),

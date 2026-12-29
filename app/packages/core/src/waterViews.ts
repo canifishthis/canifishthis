@@ -57,20 +57,21 @@ export const WATER_VIEWS_LABEL = "Views of this water";
 
 /**
  * LEAVING A WATER (owner 2026-10-22 late, "back must leave a water"): the header's ‹ steps out ONE layer — to the water
- * this one was opened from inside ("Back"), or for the first water to the tab it was opened from (named) — and its ×
- * leaves every water at once for that tab. `fromTab` is the tab's own name as the bottom bar prints it.
+ * this one was opened from inside, or for the first water to the tab it was opened from — and its × leaves every water at
+ * once for that tab. (T2101, owner 2026-12-28, ui-find-12 "A: Back") the ‹ says "Back", never the tab's name: "Rules" stood right
+ * above the water's own open tab "Rules". `fromTab` is the tab's own name as the bottom bar prints it, said by the × alone.
  */
 export const WATER_BACK = "Back";
-/** (T405) The ‹'s name for a screen reader: "Back", or "Back to Map" when it shows where it goes (WCAG 2.5.3: the name holds the visible word). */
+/** (T405) The ‹'s name for a screen reader: "Back", or "Back to Search" when it shows where it goes (WCAG 2.5.3: the name holds the visible word). */
 export const waterBackName = (shown: string): string => (shown === WATER_BACK ? WATER_BACK : `${WATER_BACK} to ${shown}`);
 /**
  * Where the first water's ‹ and × go when search is still open under it (a map tap beside the results — a water
- * opened FROM a result consumed the search, so it names the tab).
+ * opened FROM a result consumed the search, so its ‹ says "Back").
  */
 export const WATER_BACK_TO_SEARCH = "Search";
 export function waterExit(depth: number, fromTab: string, overSearch = false): { back: string; close: string } {
   const to = overSearch ? WATER_BACK_TO_SEARCH : fromTab;
-  return { back: depth > 1 ? WATER_BACK : to, close: `Close, back to ${to}` };
+  return { back: depth === 1 && overSearch ? to : WATER_BACK, close: `Close, back to ${to}` };
 }
 
 /** (T180) The water screen's own lines: while it loads, and no release open. */

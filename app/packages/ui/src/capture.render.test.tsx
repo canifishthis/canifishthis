@@ -123,7 +123,7 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
       removed,
       photos: {
         sources: ["library"] as const,
-        pick: async () => ({ uri: "file:///cache/a.jpg", mimeType: "image/jpeg" }),
+        pick: async () => [{ uri: "file:///cache/a.jpg", mimeType: "image/jpeg" }],
         store: {
           add: async (id: string, _p: unknown, taken: readonly string[]) => `photos/${id}-${taken.length + 1}.jpg`,
           remove: async (ref: string) => { removed.push(ref); },

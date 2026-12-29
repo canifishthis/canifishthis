@@ -6,13 +6,13 @@
  *                      reading (core `readingCurrentNow`, T1205: by the clock; this file only calls it), the plain line saying when it last reported.
  *   `useGaugePage`     the release's facts for one station (`readGaugePage`): name, flags, the waters it serves.
  */
-import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, ICE_LINE, donorLastReport, noSignalSentence, gaugeLevelTrend, gaugeTrend, figureIn, freshness, now as clockNow, readingAgeLine,
+import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, ICE_LINE, donorLastReport, noSignalSentence, capFirst, measuredTrend, figureIn, freshness, now as clockNow, readingAgeLine,
          readingCurrentNow, readingRanked, readingStanding, type Standing } from "@app/core";
-import type { Parameter, Series } from "@app/data";
+import type { Parameter, Series, StationId, WaterSource } from "@app/data";
 import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
 import { useSyncExternalStore } from "react";
-import { readingAt, type Conditions } from "./hooks";
-import { readingQuantityOf } from "./panel/conditions";
+import { readingAt, useSeries, type Conditions } from "./hooks";
+import { currentFigure, readingQuantityOf, type ReadingVM } from "./panel/conditions";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 
@@ -63,11 +63,26 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
       : c.ice ? ICE_LINE : null,   // (T1845) the ice says why there is no rank
     percentile: ranked ? c.percentile! : null, ranked,
     // Flow by the ratio, Level by the change in the stage (a 2 cm deadband); tidal water none (the tide swings the stage metres); no line, no word
-    trend: measured && !(rq.quantity === "level" && tidal)
-      ? (() => { const t = (rq.quantity === "discharge" ? gaugeTrend : gaugeLevelTrend)(measured.at, measured.values); return t ? GAUGE_PAGE_WORDS.trend[t] : null; })() : null,
+    trend: measured ? (() => { const t = measuredTrend(rq.quantity, tidal || c.tidal === true, measured); return t ? GAUGE_PAGE_WORDS.trend[t] : null; })() : null,
     age: readingAgeLine(freshness(c.fetchedAt, at), readingAt(c, rq.quantity), undefined, !!c.kept),
     noReading: null,
   };
+}
+
+/**
+ * (T2103, owner 2026-12-28 "A: Own line") THE SAME WORD ON THE RIVER'S PAGE, of the figure the gauge card shows (`quantity`): what the line did over
+ * the last day. Null: no current figure, tidal water on Level, a line that has turned or stops short, or one not read yet.
+ */
+export function useReadingTrend(source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, quantity: Parameter,
+                                reading: Pick<ReadingVM, "figures" | "notNow" | "tidal"> | null, ice = false): { readonly key: keyof typeof GAUGE_PAGE_WORDS.trend; readonly word: string } | null {
+  const asks = station !== null && currentFigure(reading, quantity) !== null;
+  const got = useSeries(source, station, "72h", quantity, undefined, asks), line = asks && got.state === "ready" ? got.value : null;
+  if (!line || line.parameter !== quantity) return null;
+  const end = line.values.reduce<number>((l, v, i) => (v !== null && v !== undefined ? i : l), -1);
+  if (end < 0 || !readingCurrentNow(line.at[end]!, clockNow())) return null;
+  const key = measuredTrend(quantity, reading?.tidal === true, line);
+  // ice lifts a reading with no more water coming: no "Rising" over the line that says so
+  return key && !(ice && key === "rise") ? { key, word: capFirst(GAUGE_PAGE_WORDS.trend[key]) } : null;
 }
 
 /**

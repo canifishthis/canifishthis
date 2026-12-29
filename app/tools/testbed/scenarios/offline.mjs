@@ -54,7 +54,7 @@ export const offline = {
     });
     await ctx.step('a town offline: the waters near it (read from the installed set)', async () => {
       await toMap(ctx);
-      ctx.flow('search', { Q: 'Cultus' });
+      ctx.flow('search', { Q: 'Cultus Lake' });   // (T2100) a town is listed by its whole name
       ctx.device.logcatClear();
       ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
       await ctx.until(() => ctx.device.screenText().some((x) => /NAMED WATERS|named waters|Could not read what is near this town/i.test(x)), { ms: 20_000, what: 'the waters-near list', soft: true });
@@ -93,7 +93,7 @@ export const offline = {
     });
     await ctx.step('the same town online: the waters near it', async () => {
       await toMap(ctx);
-      ctx.flow('search', { Q: 'Cultus' });
+      ctx.flow('search', { Q: 'Cultus Lake' });
       ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
       await ctx.until(() => ctx.device.screenText().some((x) => /NAMED WATERS|named waters|Could not read what is near this town/i.test(x)), { ms: 20_000, what: 'the waters-near list', soft: true });
       const w = ctx.device.screenText();   // soft wait: the checks below say what is there

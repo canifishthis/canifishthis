@@ -138,6 +138,13 @@ export function leadGapLine(dayName: string): string {
 /** (T567) The water reports level only today, so its lead gauge was chosen on level. */
 export const LEVEL_ONLY_LEAD = "No gauge here reports flow today. The app picked this gauge by its water level.";
 
+/** (T2103, owner 2026-12-28 "A: Answer first") THE TOP BOX OF A LAKE READ AT ITS OWN GAUGE: the answer, as a river's page starts, never "No estimate". */
+export const OWN_LAKE_WORDS = {
+  heading: "READING FROM THIS LAKE",
+  level: "Water level now",
+  from: "From", gauge: "this lake\u2019s own gauge",
+} as const;
+
 /** (T817) The line at the top of a level-only water's Conditions view. */
 export const LEVEL_ONLY_WATER = "Water level only. No gauge here measures flow.";
 
@@ -310,7 +317,7 @@ export const CONDITIONS_WORDS = {
   /** (T1511) the hint sits on its own line under the chart (owner: "own line under chart"), whole at any text size */
   zoomHint: {
     touch: "Pinch to zoom. Tap or drag the bar to read values.",
-    pointer: "Scroll to zoom. Point to read a value.",
+    pointer: "Ctrl and scroll to zoom. Point to read a value.",
   },
   quantity: { discharge: "Flow", level: "Level" },
   /** (T1206, owner 2026-11-26: "3 time periods 72 hrs 1 week and 1 year") the chart's three spans */

@@ -16,7 +16,7 @@
  * momentTxt, answerTxt, daysTxt, hoursTxt, renderCard (order, open day only); prototype citeBooks (a Rule
  * book link after each rule button).
  */
-import type { Moment } from "../answers.generated";
+import type { ClockTime, Moment } from "../answers.generated";
 import { readingDay, WEEKDAYS } from "../calendar.generated";
 import { inPartVessels } from "./boats";
 import { mainRes, rowsAt, type HydRes } from "./card";
@@ -26,7 +26,7 @@ import { plain, text, type Line } from "./line";
 import type { CaveatItemVM, CaveatVM, Day, Who } from "./model";
 import { cap, clean, gameFish, spName, type SpeciesBook } from "./names";
 import { makePlace } from "./place";
-import { settleAt, type Settled } from "./settle";
+import { settle, settleAt, type Settled } from "./settle";
 import { AGE_DIM, daySegments, tapDay } from "./tap";
 import { BOOK_DAYS, dayPhrase } from "./strip";
 import { sideCreekLabel } from "./sideCreek";
@@ -211,6 +211,18 @@ export const anglerOf = (s: Settled): CaveatVM | null =>
 const anglerBlock = (rules: readonly RuleView[], line: (r: RuleView) => CaveatItemVM): CaveatVM | null => (rules.length
   ? { kind: "angler", hot: rules.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null, items: rules.map(line) } : null);
 
+/**
+ * (T2101) "Open" is not the whole answer for the page's part on its day: a closure to some anglers speaks (`anglerOf`, any of them), a closure holds
+ * on one side of the channel (`sideOf`), or one holds on a part no map draws ("Open, except some parts", `partClosedOf`). The row of the part in the list of parts then says no answer (`partAnswers`).
+ */
+export function openNotForAll(inp: RegsInputs): boolean {
+  const s = settle(inp, makePlace(inp));
+  return s.anglerclosed.length > 0 || s.side.some(closedGate) || s.inpart.some((x) => x.now && closedGate(x.rule));
+}
+/** such a rule, asked of a part's rules before its page is read */
+export const mayNotBeForAll = (r: Pick<RuleView, "export" | "facts">): boolean =>
+  r.facts?.kind === "anglerclosure" || closesUndrawnPart(r) || (!!(r.facts as { closure?: unknown } | null)?.closure && !!r.export.fields.side);
+
 /** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its
  *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */
 const closedToVisitors = (r: RuleView): boolean =>
@@ -382,6 +394,28 @@ export function daylightOfMoment(m: Moment | null | undefined): { after: number;
   const { start: s, end: e } = h;
   if (s.at || e.at || s.solar !== "sunset" || e.solar !== "sunrise" || !(s.offset_min > 0) || !(e.offset_min < 0)) return null;
   return { after: s.offset_min, before: -e.offset_min };
+}
+
+/** (T2098) The minutes from the sun's own time within which a window's end still counts as at sunset or at sunrise. */
+const NEAR_SUN_MIN = 60;
+const bySun = (t: ClockTime, sun: "sunset" | "sunrise"): boolean => !t.at && t.solar === sun && Math.abs(t.offset_min) <= NEAR_SUN_MIN;
+
+/**
+ * (T2098) CLOSED FOR SOME HOURS OF THE DAY SHOWN: the water is closed to game fish at certain hours that day ("No fishing for any game fish",
+ * noon to midnight: the Slocan, the Granby), so "Open" alone would mislead. A closure from sunset to sunrise, or near them, is not one. Read
+ * from the stored moments of the day (their frame's status, weekdays and hours window), never the words. In doubt true: no rules, a moment or
+ * a frame that is missing, a night told by the clock.
+ */
+export function closedAtDayHours(inp: RegsInputs): boolean {
+  if (!inp.year) return true;
+  const ss = daySegments(inp.year.segStarts, tapDay(inp.day, inp.calendarYear).day);
+  return ss.length > 1 && ss.some((j) => {
+    const m = inp.year!.moments?.[j], f = inp.year!.displayBySeg[j];
+    if (!m || !f) return true;
+    if (f.status !== "closed" || !m.hours || !m.weekdays.includes(inp.weekday)) return false;
+    const { start, end } = m.hours, [from, to] = m.hours.in ? [start, end] : [end, start];   // closed outside the window: from its end to its start
+    return !(bySun(from, "sunset") && bySun(to, "sunrise"));
+  });
 }
 
 /** (T898) A rule whose stored species are every game fish, none excepted (`species` expanded from `ALL_GAME_FISH`); false
