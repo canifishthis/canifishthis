@@ -2,7 +2,7 @@
  * (T1342) A QUIET READ NEVER STANDS ALONE. `useAsyncQuiet`, `useFrameViewQuiet` and `useRegsStoreQuiet` return a failure as a state
  * but do NOT report it (the view that reads the same thing is the one reporter: "one fault, one report"). A screen whose only
  * reader of something were quiet would fail without a report. They are therefore used only beside a loud read of the same thing
- * (the water screen's `ConditionsFitProvider`, and the water's map view: see ALLOWED), and in the files that define them; any
+ * (the water screen's `ConditionsFitProvider`, the water's map view and whether the app has the water: see ALLOWED), and in the files that define them; any
  * other use fails here. A new quiet read needs a reason and an entry in ALLOWED.
  */
 import { describe, expect, it } from "vitest";
@@ -19,6 +19,7 @@ const ALLOWED: Record<string, string> = {
   "packages/ui/src/frameView.ts": "defines useFrameViewQuiet",
   "packages/ui-native/src/shell/WaterModeHost.tsx": "the fit's read, beside the water views' own loud reads of the same store and frame",
   "packages/ui-native/src/water/WaterMapView.tsx": "(T1687) the part a tidal water's map frames, beside its own loud `useWaterMap` read of the same store and frame",
+  "packages/ui/src/hooks/water.ts": "(T2096) `useWaterGone`, beside every water view's own loud `useWater` of the same water (one shared read); WaterGone.shell.test.tsx sees the report from each view",
 };
 
 function walk(dir: string, out: string[] = []): string[] {
