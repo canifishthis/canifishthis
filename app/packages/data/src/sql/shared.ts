@@ -269,15 +269,17 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
     // Prior years land on the SAME day index, so 3 August is above 3 August whatever
     // year it was — which is the only comparison a seasonal chart is making.
     // Whole years: the chart cuts each to its frame (buildHydrograph); a lead-up reads last December out of it.
+    let fed: boolean[] | undefined;
     const priorRaw: Record<string, (number | null)[]> = { ...((obs?.priorYears ?? {})[param] ?? {}) };
     if (lastYear.length) {
       // HYDAT's own copy of a day wins; the feed's fills only what HYDAT does not have.
       const had = priorRaw[String(year - 1)] ?? [];
       priorRaw[String(year - 1)] = Array.from({ length: Math.max(had.length, lastYear.length) },
         (_, i) => had[i] ?? lastYear[i] ?? null);
+      fed = Array.from(lastYear, (v, i) => (v ?? null) !== null && (had[i] ?? null) === null);
     }
     const prior = Object.entries(priorRaw)
-      .map(([y, vals]) => ({ year: Number(y), values: vals }))
+      .map(([y, vals]) => ({ year: Number(y), values: vals, ...(fed && Number(y) === year - 1 ? { fed } : {}) }))
       .filter((p) => Number.isFinite(p.year))
       .sort((a, b) => b.year - a.year);
     return {

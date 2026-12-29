@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2111 | Last year's river days stay in the gauge feed after New Year | IN PROGRESS — built, in its pull request | — | the merge; the app's half; production |
+| T2111 | Last year's river days stay in the gauge feed after New Year | IN PROGRESS — built, in its pull request | — | the merge; the feeds worker on staging and production |
 
 Release: this release
 Affects: both apps
@@ -29,11 +29,9 @@ Source: bug hunt h8-3, 2026-12-29.
 - A level from before the gauge's zero moved is left out (T1827's open list, and the archive's own cut); its flow stays.
 - Nothing more is asked of ECCC: a gap of last year is never looked for.
 - Why a list of its own: apps from 1.0.0 on call any flow from last year's line "HYDAT daily mean" on a visit. Of these days that is
-  false: they are ECCC's provisional means. Those apps do not read the new list, so they say nothing false, and draw no line for 2026.
-
-## Left: the app has to read the list
-- Until it does, the days are safe but not on screen. A few lines in `packages/data`: join `lastYear` to `daily`, and say "ECCC's daily
-  mean, provisional" of such a day (words the app has). It can come at any time after New Year: the days wait in the feed.
+  false: they are ECCC's provisional means. App 1.0.0 does not read the new list, so it says nothing false, and draws no line for 2026.
+- App 1.1.0 reads the list: the Year chart draws 2026, and a visit's flow from it is "ECCC's daily mean, provisional" (words the app has).
+  This also ends the same false word for a December day read in January.
 
 ## What must be deployed, and when
 - The feeds worker, staging and then production, BEFORE the evening of December 31, 2026 (B.C. time). After that the days are gone.
@@ -44,10 +42,11 @@ Source: bug hunt h8-3, 2026-12-29.
 ## Acceptance
 - `app/workers/feeds/test/gauges.last-year.test.ts`: the real run over December 31, January 1, February 1, March 1, December 31, 2027 and
   January 1, 2028; a silent gauge; flow in the archive and level not; a part of a year; a leap year; a moved zero; no request more.
+- `app/packages/data/src/sql/lastYear.test.ts`: the join in the feed reader, last year's line, and the source said of a visit's day.
 - The saved run and the Python parity cases are unchanged.
 - Size, on the 421 real files of staging: at most 11.5 kB more for a gauge (about 4 kB sent), 4.3 MB for all, reached at the end of 2027 if
   the archive has brought nothing. In January a file is no bigger than now.
-- Not checked: a live worker's memory and time with the longer files; a deployed run over New Year.
+- Not checked: the line in the real app; a live worker's memory and time with the longer files; a deployed run over New Year.
 
 ## Not in this ticket
 - `pipeline/gauges/feed/climatology.py` keeps "this year - 1" and "this year - 2": the first archive build of 2027 drops 2024, and gauges
