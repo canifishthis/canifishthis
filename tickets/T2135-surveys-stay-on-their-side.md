@@ -12,10 +12,10 @@ Affects: data
 Source: the second bug hunt of 1.1.0 (h8-2). Owner 2026-12-29, on the findings page: yes.
 
 DFO's "Pitt River - Upper" was also shown on the tidal river below Pitt Lake ("Seen in this stream", with DFO's counts). A survey whose name
-says Upper, Lower, Above or Below is kept to the stretch between lakes on which its survey point lies (`bind.own_stretch`). If the point is
+says Upper, Lower, Above or Below keeps nothing past the lake on its other side: Upper and Above nothing downstream of it, Lower and Below nothing upstream (`bind.own_stretch`). If the point is
 more than 5 km from the river, nothing changes.
 
-Counted on the river base of 2026-12-28: 25 surveys lose sections, most the Kitsumkalum's lower one, which stood on the river above the lake (240
+Counted on the river base of 2026-12-28: 14 surveys lose sections, most the Kitsumkalum's lower one, which stood on the river above the lake (228
 sections). Where one leaves, the nearest other survey of that river takes its place ("Adams River" below Adams Lake).
 
 ## For the Mac
