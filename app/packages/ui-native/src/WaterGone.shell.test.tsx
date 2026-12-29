@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Platform, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { WATER_GONE_WORDS, WATER_VIEWS } from "@app/core";
+import { WATER_GONE_WORDS, WATER_VIEWS, setFailureSink } from "@app/core";
 import type { ItemId, UpdateService, WaterSource } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { HOME, LayoutWidthContext, openWater, reduce, type View } from "@app/ui";
@@ -90,6 +90,14 @@ describe("(T2096) a link to a water the app does not have", () => {
     await open({ source: { ...makeFixtureSource(), water: async () => { throw new Error("the file is broken"); } } });
     await waitFor(() => expect(screen.getByText("Try again")).toBeTruthy());
     expect([screen.queryByTestId("water-gone"), screen.queryByText(WATER_GONE_WORDS.title)]).toEqual([null, null]);
+  });
+
+  it.each(WATER_VIEWS)("the view %s itself reports the water it could not read (`useWaterGone` reads quietly beside it)", async (view) => {
+    const broken = new Error("the file is broken"), told: unknown[] = [];
+    setFailureSink((e) => { told.push(e); });
+    try { await open({ view, source: { ...makeFixtureSource(), water: async () => { throw broken; } } }); }
+    finally { setFailureSink(null); }
+    expect(told).toContain(broken);
   });
 
   it("a water the app has opens as before", async () => {
