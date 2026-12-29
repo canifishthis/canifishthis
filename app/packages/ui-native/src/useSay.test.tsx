@@ -95,6 +95,16 @@ it("a line said is gone from the page some seconds later", () => {
   expect(heard()).toBe("Upper part");
   wait(6000);
   expect(heard()).toBe("");
+  // one said on the page and one in a dialog soon after: both go
+  say("Upper part");
+  wait(200);
+  render(<div aria-modal="true" />);
+  say("Lower part");
+  wait(200);
+  const all = () => [...document.querySelectorAll("[data-said]")].map((e) => e.textContent).join();
+  expect(all()).toBe("Upper part,Lower part");
+  wait(6000);
+  expect(all()).toBe(",");
 });
 
 const frame = (o: { menu?: boolean; ask?: boolean }, onMore = () => {}) => (

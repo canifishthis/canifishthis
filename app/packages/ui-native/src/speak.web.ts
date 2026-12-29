@@ -30,7 +30,7 @@ export function say(text: string): void {
     const all = waiting.join(". "), at = region();
     waiting = [];
     at.textContent = all;
-    clear = setTimeout(() => { at.textContent = ""; }, CLEAR_MS);
+    clear = setTimeout(() => { for (const e of document.querySelectorAll("[data-said]")) e.textContent = ""; }, CLEAR_MS);   // a dialog has its own
   }, REGION_MS);
 }
 

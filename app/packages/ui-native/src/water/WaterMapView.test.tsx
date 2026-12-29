@@ -3,6 +3,7 @@
  * records what it is handed — the lit sections (`highlight` = `selected`, `water`), the camera's box, the marks — so
  * this pins what the map is TOLD; the controls are the real component.
  */
+import { PixelRatio } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -241,11 +242,25 @@ describe("<WaterMapView> (T150 / T151)", () => {
 });
 
 describe("<WaterMapView>", () => {
-  it("(T443, owner on 0.6.7) the bar's steps never run into each other: each wraps to three lines at most (T2125), cut with an ellipsis, its full words on its label", async () => {
+  it("(T2125) at a larger text size the steps may take three lines, and their height keeps the room for them at every water", async () => {
+    const scale = vi.spyOn(PixelRatio, "getFontScale"), high = async (at: number) => {
+      scale.mockReturnValue(at);
+      mount("gnis:8634", 0);
+      await ready();
+      const el = screen.getByTestId("water-map-step-up"), out = [el.style.getPropertyValue("-webkit-line-clamp"), parseFloat(getComputedStyle(el.closest("[role=button]")!).minHeight)];
+      cleanup();
+      return out;
+    };
+    const got = [await high(1), await high(1.2)];
+    scale.mockRestore();
+    expect(got).toEqual([["2", 53], ["3", expect.closeTo(3 * 21 * 1.2 + 11, 1)]]);
+  });
+
+  it("(T443, owner on 0.6.7) the bar's steps never run into each other: each wraps to two lines at most (three at a larger text, T2125), cut with an ellipsis, its full words on its label", async () => {
     mount("gnis:8634", 0);
     await ready();
     const down = screen.getByTestId("water-map-step-down"), up = screen.getByTestId("water-map-step-up");
-    for (const el of [down, up]) expect(el.style.getPropertyValue("-webkit-line-clamp"), el.textContent ?? "").toBe("3");
+    for (const el of [down, up]) expect(el.style.getPropertyValue("-webkit-line-clamp"), el.textContent ?? "").toBe("2");
     // each step's button holds its own words (a shrinkable column of half the bar), and names the whole way for a reader
     expect(down.closest("[role=button]")?.getAttribute("aria-label")).toBe("Downstream into Vedder River");
     // (T459) and the map is told to grey every other water, keeping the one it flows into (the Vedder's sections)
@@ -467,8 +482,8 @@ describe("<WaterMapView>", () => {
     const calls = mount("gnis:3062", await partOf("vedderUpper"));
     await ready();
     expect(bar()).toBe(`${await lead("gnis:3062", "top")} | Downstream | Upstream into Chilliwack River`);
-    // the words wrap (three lines at most, then cut with an ellipsis) inside the half-width button at 390 px
-    expect(stepText("up")).toEqual({ text: "Upstream into Chilliwack River", lines: 3, align: "center" });
+    // the words wrap (two lines at most, then cut with an ellipsis) inside the half-width button at 390 px
+    expect(stepText("up")).toEqual({ text: "Upstream into Chilliwack River", lines: 2, align: "center" });
     // (T1483) a step into another water asks first: nothing is handed on until Go
     fireEvent.click(screen.getByRole("button", { name: "Upstream into Chilliwack River" }));
     expect([screen.getByRole("dialog", { name: "Go to Chilliwack River?" }) !== null, calls]).toEqual([true, []]);

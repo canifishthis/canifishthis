@@ -1,7 +1,7 @@
 /**
  * (T2125, look-first-visit) A WEB VISITOR'S FIRST SCREEN DOES NOT ASK WHAT IT DOES NOT SHOW: which water a notice is on waits for a page or
  * the bell (also a bell that opened by itself), the salmon issue stripes for the Salmon map. A phone has the files and asks at once.
- * MUTATION: `inbox.open` not counted; `waterOpen` or `open` not counted; `onDemand` ignored; the issue stripes' `wanted` always true or false.
+ * MUTATION: an unread notice alone counted, while the welcome or the tour holds the bell back; `waterOpen` or `open` not counted; `onDemand` ignored; the issue stripes' `wanted` always true or false.
  */
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
@@ -37,8 +37,10 @@ it("the bell: on the web a notice's water is looked up once a page, the bell, or
   expect(asks()).toBe(false);
   act(() => hand.result.current.setOpen(true));
   expect(asks()).toBe(true);
-  h.inboxOpen = true;
-  bell(true);
+  h.inboxOpen = true;   // it waits to open by itself, behind the welcome or the tour: not yet
+  const self = bell(true);
+  expect(asks()).toBe(false);
+  act(() => self.result.current.onShown());
   expect(asks()).toBe(true);
   h.inboxOpen = false;
   bell(false);

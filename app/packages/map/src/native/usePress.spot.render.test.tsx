@@ -11,7 +11,7 @@ import { spotMarkers, type SpotPoint } from "@app/core";
 import { spotDrawnUnder } from "../spots";
 import type { Live } from "./live";
 import { SPOT_FACE, SPOT_TEXT } from "./spot-marks";
-import { STOCKED_GROUP } from "../stocked-marks";
+import { STOCKED_GROUP, STOCKED_NAME } from "../stocked-marks";
 import { usePress } from "./usePress";
 
 afterEach(cleanup);
@@ -94,9 +94,9 @@ describe("a tap on a spot's dot (phone map)", () => {
 });
 
 describe("(T200) a tap on the stocked lakes (phone map)", () => {
-  async function tapOn(feature: object, handle: object | null, stocked: readonly object[] = [{}]) {
+  async function tapOn(feature: object, handle: object | null, stocked: readonly object[] = [{}], named: readonly object[] = []) {
     const calls: unknown[] = [];
-    const map = { current: { queryRenderedFeatures: async (_b: unknown, o?: { layers?: string[] }) => (o?.layers?.includes(STOCKED_GROUP) ? [feature] : []) } };
+    const map = { current: { queryRenderedFeatures: async (_b: unknown, o?: { layers?: string[] }) => [...(o?.layers?.includes(STOCKED_GROUP) ? [feature] : []), ...(o?.layers?.includes(STOCKED_NAME) ? named : [])] } };
     const live = { cb: { current: { onPressFeature: (...a: unknown[]) => calls.push(["open", ...a]) } }, rendered: { current: true } } as unknown as Live;
     const { result } = renderHook(() => usePress(live, {
       map: map as never, report: (e) => calls.push(["report", String(e)]),
@@ -113,6 +113,10 @@ describe("(T200) a tap on the stocked lakes (phone map)", () => {
   it("a badge with a number zooms in to where it parts and opens no water; a lake alone opens", async () => {
     expect(await tapOn(GROUP, { getClusterExpansionZoom: async (id: number) => id + 2 })).toEqual([["ease", { lon: -121, lat: 51, zoom: 6.1 }]]);
     expect(await tapOn({ properties: { sid: 11, lat: 50.5, lon: -120.5 } }, null)).toEqual([["open", "lake", 11, 50.5, -120.5]]);
+  });
+  it("a tap between two lakes opens the one whose mark is there, not the one whose name is; on a name alone its own lake", async () => {
+    const mark = { properties: { sid: 2, lat: 50.002, lon: -120 } }, name = { properties: { sid: 1, lat: 50.001, lon: -120 } };
+    expect([await tapOn(mark, null, [{}], [name]), await tapOn({ properties: {} }, null, [{}], [name])]).toEqual([[["open", "lake", 2, 50.002, -120]], [["open", "lake", 1, 50.001, -120]]]);
   });
   it("with no stocked lakes on the map its layers are never asked for", async () => {
     expect(await tapOn(GROUP, null, [])).toEqual([["open", "stream", 7, 50, -120]]);

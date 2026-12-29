@@ -59,6 +59,17 @@ describe("(T200) the stocked lakes on the web map", () => {
     expect([m.layers, m.sources.size, m.listeners()]).toEqual([["land", MARK_RING], 0, 0]);
   });
 
+  it("a click between two lakes opens the one whose mark is there, not the one whose name is; on a name alone its own lake", () => {
+    const m = fakeMap([...STOCKED_LAYER_IDS]) as unknown as { queryRenderedFeatures: unknown; unproject: unknown };
+    m.unproject = () => ({ lat: 50, lng: -120 });
+    const at = (sid: number, lat: number) => ({ properties: { sid, lat, lon: -120 } });
+    const hit = (marks: object[]) => {
+      m.queryRenderedFeatures = (_b: unknown, o: { layers: string[] }) => [...(o.layers.includes(marksOf.STOCKED_NAME) ? [at(1, 50.001)] : []), ...(o.layers.includes(marksOf.STOCKED_BIG) ? marks : [])];
+      return (hitStocked(m as never, 1, 1) as { sid: number }).sid;
+    };
+    expect([hit([at(2, 50.002)]), hit([])]).toEqual([2, 1]);
+  });
+
   it("a click on a group zooms in to where it parts; with its source gone it says so", async () => {
     const m = fakeMap([...STOCKED_LAYER_IDS]);
     const hit = hitStocked(m as never, 1, 1);

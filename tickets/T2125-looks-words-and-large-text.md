@@ -66,7 +66,7 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - Very small bars of the chart are drawn taller than their true share, as the card said.
 - Dark map: the brown of a big fall and the high-flow blue on wide rivers are still under 3 to 1, and the test does not hold them.
 - There a tab with no name is about 38 px wide (24 at least), under our 44; the card said so.
-- The bell counts a notice for a water that this release does not hold only after a page or the bell was opened (website only).
+- The bell counts a notice for a water that this release does not hold only after a page or the bell was on screen (website only).
 - The walk's list and the release's web size gates (`contract.py`) are older than what a tap loads now: the walk still fails on those moments. New gates need
   the owner's numbers.
 - A count says how many waters the list holds: it stops at 40.

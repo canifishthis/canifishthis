@@ -399,6 +399,8 @@ export function Shell(p: ShellProps) {
     p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
     resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null, me, opensHere,
   });
+  const { onShown: bellShown } = bell;
+  useEffect(() => { if (bellUp) bellShown(); }, [bellUp, bellShown]);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search

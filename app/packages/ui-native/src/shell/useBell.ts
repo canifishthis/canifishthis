@@ -73,9 +73,10 @@ export function useBell({ loader, syncState, inSeason: source, inbox: inboxStore
   }, [searching, go, nav, menu]);
   const downloads = useCorridorDownloads();   // (T1549) the satellite downloads, in the bell
   const inbox = useInSeasonInbox(inSeason, inboxStore ?? null, seen ?? null, inboxOpensWater, track, inboxOpensUpdate);
-  if (!placed && (open || waterOpen || inbox.open)) setPlaced(true);   // `inbox.open`: the bell opened by itself
+  if (!placed && (open || waterOpen)) setPlaced(true);
+  const onShown = useCallback(() => setPlaced(true), []);   // a bell that opened by itself, which the Shell knows (`usePopups`)
   // (T521) the DFO feed's rules on a water no curated binding knows: the bell's DFO section, counted with the rest
   const dfoNotice = useDfoNotice(salmonFeed);
   const dfoCheckedAt = useDfoCheckedAt(salmonFeed, loader);   // (T526) when DFO was last CHECKED: the Data line's age
-  return { open, setOpen, releaseVM, onReleaseAction, inSeason, openNow, downloads, inbox, dfoNotice, dfoCheckedAt };
+  return { open, setOpen, onShown, releaseVM, onReleaseAction, inSeason, openNow, downloads, inbox, dfoNotice, dfoCheckedAt };
 }

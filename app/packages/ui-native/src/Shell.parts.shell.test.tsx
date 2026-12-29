@@ -11,7 +11,7 @@ import { HOME, LayoutWidthContext, openWater, reduce, type Route } from "@app/ui
 import { LIGHT } from "./theme";
 
 type Any = Record<string, any>;
-const h = vi.hoisted(() => ({ in: {} as Record<string, any>, out: {} as Record<string, any>, drawn: {} as Record<string, any>, back: [] as [boolean, unknown][] }));
+const h = vi.hoisted(() => ({ in: {} as Record<string, any>, out: {} as Record<string, any>, drawn: {} as Record<string, any>, back: [] as [boolean, unknown][], shown: 0 }));
 const watch = (name: string) => async (o: () => Promise<unknown>) => {
   const real = (await o()) as Record<string, (...a: unknown[]) => unknown>;
   return { ...real, [name]: (...a: unknown[]) => { h.in[name] = a[0]; return (h.out[name] = real[name]!(...a)); } };
@@ -20,7 +20,10 @@ const draw = (name: string) => (p: unknown) => { h.drawn[name] = p; return null;
 vi.mock("./useSay", async (o) => ({ ...(await o<object>()), useGiveBack: (open: boolean, other?: unknown) => { h.back.push([open, other]); } }));
 vi.mock("./shell/useReadAhead", (o) => watch("useReadAhead")(o));
 vi.mock("./shell/useMapRoom", (o) => watch("useMapRoom")(o));
-vi.mock("./shell/useBell", (o) => watch("useBell")(o));
+vi.mock("./shell/useBell", async (o) => {
+  const real = (await watch("useBell")(o)) as unknown as { useBell: (a: unknown) => { onShown: () => void } }, onShown = () => { h.shown++; };
+  return { ...real, useBell: (a: unknown) => ({ ...real.useBell(a), onShown }) };
+});
 vi.mock("./shell/usePopups", (o) => watch("usePopups")(o));
 vi.mock("./shell/useMapColouring", (o) => watch("useMapColouring")(o));
 vi.mock("./shell/BrowseHost", () => ({ BrowseHost: draw("map") }));
@@ -75,7 +78,9 @@ it("the bell: each feed and store in its own place, and its sheet draws what it 
   const bell = h.out.useBell;
   expect([h.drawn.bell.dfo, h.drawn.bell.inbox, h.drawn.bell.downloads]).toEqual([bell.dfoNotice, bell.inbox, bell.downloads]);
   expect(h.drawn.map.dfoCheckedAt).toBe(bell.dfoCheckedAt);
+  h.shown = 0;
   act(() => h.out.useBell.setOpen(true));
+  expect(h.shown).toBe(1);   // (T2125) told once it is on screen, however it opened
   expect([h.in.usePopups.bellOpen, h.drawn.bell.open]).toEqual([true, true]);
   act(() => h.drawn.bell.onClose());
   expect([h.in.usePopups.bellOpen, h.drawn.bell.open]).toEqual([false, false]);
