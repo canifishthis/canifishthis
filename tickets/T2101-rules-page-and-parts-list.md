@@ -44,7 +44,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - No words where the page has none (tidal water, water outside B.C.), on open land nobody may enter, and while DFO's closures are not
   known or are too old. "Differs": salmon has more than one answer along the part, or on its two banks.
 - No words either where "Open" is not the whole answer: a part open by the book but closed to some anglers that day (Coal, Paul and Baker Creek: 16
-  and over) or on one side of the channel (Kitimat River), and a part that an in-season notice in force covers. None in the whole list while the notices
+  and over), on one side of the channel (Kitimat River) or in some part of it on that day (Kootenay Lake's main body and Williston Lake's Davis Bay,
+  whose page says "Open, except some parts"), and a part that an in-season notice in force covers. None in the whole list while the notices
   are loading, did not come or are too old.
 - The Salmon row says "open to see" when the salmon do not all have one answer; it never names a fish.
 - Rules page: one row, 48 px or more. The Conditions page keeps its thin line, with the new words.

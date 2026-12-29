@@ -110,7 +110,7 @@ export interface PartAnswer { readonly fish: string; readonly word: string; read
  * Game fish: closed where the page is, by the book for the whole part or by DFO on any stretch of it (`closeForFinfish`); a part the book
  * closes for some hours alone is open, as its page says. Salmon: DFO's answer; "Differs" where the stretches, or the two banks of one, do not
  * have the same; "To be determined" where DFO has not set it (T882), "Check DFO" where its file gives none. [] is no answer, where the word alone would be wrong: tidal water, water outside B.C.,
- * open water nobody may enter, or that the book closes to some anglers or on one side of the channel (`notForAll`, `regs/caveats.ts`
+ * open water nobody may enter, or that the book closes to some anglers, on one side of the channel or in some part of it (`notForAll`, `regs/caveats.ts`
  * `openNotForAll`), and any stretch an in-season notice in force covers (`noticed`): the notice is the Province's words, never read as an answer.
  */
 export function partAnswers(index: StatusIndex, facts: SalmonFacts, sections: readonly number[], on: Date,

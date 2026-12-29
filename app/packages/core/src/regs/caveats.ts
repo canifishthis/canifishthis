@@ -213,16 +213,16 @@ export function anglerOf(s: Settled): CaveatVM | null {
 }
 
 /**
- * (T2101) "Open" is not the whole answer for the page's part on its day: a closure to some anglers speaks (`anglerOf`, any of them), or a closure
- * holds on one side of the channel (`sideOf`). The row of the part in the list of parts then says no answer (`partAnswers`).
+ * (T2101) "Open" is not the whole answer for the page's part on its day: a closure to some anglers speaks (`anglerOf`, any of them), a closure holds
+ * on one side of the channel (`sideOf`), or one holds on a part no map draws ("Open, except some parts", `partClosedOf`). The row of the part in the list of parts then says no answer (`partAnswers`).
  */
 export function openNotForAll(inp: RegsInputs): boolean {
   const s = settle(inp, makePlace(inp));
-  return s.anglerclosed.length > 0 || s.side.some(closedGate);
+  return s.anglerclosed.length > 0 || s.side.some(closedGate) || s.inpart.some((x) => x.now && closedGate(x.rule));
 }
 /** such a rule, asked of a part's rules before its page is read */
 export const mayNotBeForAll = (r: Pick<RuleView, "export" | "facts">): boolean =>
-  r.facts?.kind === "anglerclosure" || (!!(r.facts as { closure?: unknown } | null)?.closure && !!r.export.fields.side);
+  r.facts?.kind === "anglerclosure" || closesUndrawnPart(r) || (!!(r.facts as { closure?: unknown } | null)?.closure && !!r.export.fields.side);
 
 /** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its
  *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */

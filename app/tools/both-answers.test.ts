@@ -114,9 +114,9 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
 
         // (T2101) the part's row in the list of parts: the page's own word, and its Salmon card's. "Differs" is more than one answer, and no
         // word at all is a page that says neither, or open land nobody may enter
-        // Nor is "Open" said where the page adds that it is closed to some anglers or on one side of the channel, or has an in-season notice
-        const some = page.keep.caveats.some((c) => c.kind === "angler" || (c.kind === "side" && c.items.some((x) => x.what.some((w) => w.t === "text" && /no fishing/i.test(w.s)))));
-        differ("closed to some anglers or on one side", page.status === "open" && await partNotForAll(store, item, part.partIx, on), page.status === "open" && some);
+        // Nor is "Open" said where the page adds that it is closed to some anglers, on one side of the channel or in some part of it, or has an in-season notice
+        const some = page.keep.caveats.some((c) => c.kind === "angler" || (c.kind === "partclosed" && c.hot) || (c.kind === "side" && c.items.some((x) => x.what.some((w) => w.t === "text" && /no fishing/i.test(w.s)))));
+        differ("closed to some anglers, on one side or in part", page.status === "open" && await partNotForAll(store, item, part.partIx, on), page.status === "open" && some);
         if (page.status === "open" && some) t.notForAll++;
         const answersWith = (noticed: readonly number[]) => partAnswers(index, facts, sids, on, some, new Set(noticed));
         differ("the list of parts under an in-season notice", answersWith([sids[sids.length - 1]!]), []);
