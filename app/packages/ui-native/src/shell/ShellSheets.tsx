@@ -33,7 +33,7 @@ function reportMapOf(col: Pick<MapColouring, "flowParam" | "horizon" | "layers" 
 }
 
 export function ShellSheets({ nav, col, rail, menu, palette, loader, menuInfo, mapDay, theme, onWalkthrough, sync = null,
-                              camera = null, source = null, depthCharts = null, dropOverlay }: {
+                              camera = null, source = null, depthCharts = null, dropOverlay, onPickWater = null }: {
   /** (T1911) the Province's depth charts, for the rows a phone's reader saves by region */
   depthCharts?: DepthChartSource | null;
   /** (T466) the walkthrough's card, drawn in the drop sheet's window while it is up */
@@ -43,6 +43,8 @@ export function ShellSheets({ nav, col, rail, menu, palette, loader, menuInfo, m
   /** (T352) the camera of the map in front (the Shell's ref, read at its render) */
   camera?: Camera | null;
   theme?: string; onWalkthrough?: () => void;
+  /** (T2144) the Layers sheet's "Pick a water on the map", for the Offline maps page; null: none (the web) */
+  onPickWater?: (() => void) | null;
   /** (T238) the sync state: a phone's release download and its mobile-data setting, for the Offline maps page */
   sync?: SyncState | null;
   nav: ShellNav; col: MapColouring; rail: MapRail; menu: MenuControls; palette: Palette; loader: ReleaseLoader | null;
@@ -65,7 +67,7 @@ export function ShellSheets({ nav, col, rail, menu, palette, loader, menuInfo, m
       {/* the menu's pages: each open level a back layer (back closes a term, then the page) */}
       <MenuHost menu={menu} palette={palette} theme={theme} onWalkthrough={onWalkthrough} loader={loader} info={menuInfo} tiles={col.vintage.tiles ?? null}
                 route={route} day={mapDay} mode={col.regsLayer} map={reportMapOf(col, nav.mapTab, camera)} offline={offline}
-                source={source} />
+                source={source} onPickWater={onPickWater ? () => { menu.closeAll(); nav.toTab("map"); onPickWater(); } : null} />
     </>
   );
 }

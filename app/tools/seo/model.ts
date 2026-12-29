@@ -240,7 +240,7 @@ function yearOf(page: RegsPage): PartModel["year"] {
 /** One part's model on `day`: what its page says (the part's key and its regions come from the store, `waterModel`). */
 export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions" | "adultsClosed" | "someClosed" | "hoursClosed"> {
   const { sheet: _sheet, ...bare } = page;
-  const strip = page.keep.strip?.line.map((l) => l.text).join(" ") ?? "";
+  const strip = page.keep.strip?.line.filter((l) => l.kind !== "later").map((l) => l.text).join(" ") ?? "";
   const banner = page.keep.banner;
   const by = new Set((banner?.chain ?? []).map((c) => c.by ?? null));
   const opener = new Set((banner?.chain ?? []).map((c) => c.unless ?? null));

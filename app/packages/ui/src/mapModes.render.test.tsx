@@ -40,7 +40,7 @@ describe("useMapModes", () => {
     r.rerender({ ...base, flowParam: "temperature" });
     expect(r.result.current.modes).not.toBe(first);
     expect(r.result.current.modes).toEqual({
-      stream: "plain", lake: "plain", lake_flowing: "plain", wetland_flowing: "plain", gauges: "temperature",
+      stream: "plain", lake: "plain", under_lake: "plain", lake_flowing: "plain", wetland_flowing: "plain", gauges: "temperature",
       basin: "plain",
     });
   });

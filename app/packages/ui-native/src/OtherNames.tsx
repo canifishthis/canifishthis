@@ -56,6 +56,8 @@ interface NameRow {
   /** The width the row may take, where it is only as wide as its words (the chip on the Facts map); null: not
    *  measured yet; absent: the row's own. */
   width?: number | null;
+  /** (T2144) The name gives way (one line, cut): the arrow is always drawn, never "none". */
+  cuts?: boolean;
 }
 
 /**
@@ -71,13 +73,14 @@ export function WithOtherNames(p: NameRow) {
   return <Named key={[p.water, first.name, p.nameLine].join("|")} {...p} names={names} first={first} />;
 }
 
-function Named({ water, palette, room, nameLine, linesUnder, children, names, first, width }: NameRow & { names: readonly OtherName[]; first: OtherName }) {
+function Named({ water, palette, room, nameLine, linesUnder, children, names, first, width, cuts = false }: NameRow & { names: readonly OtherName[]; first: OtherName }) {
   const [open, setOpen] = useState(false);
   // the sizes as drawn WITH the words, for one width; which look fits is asked at every render, because the line under the
   // name may arrive after them
   const [drawn, setDrawn] = useState<{ width: number; nameWidth: number; nameHeight: number; alsoWidth: number; alsoHeight: number } | null>(null);
   const seen = useRef<{ row?: LayoutRectangle; name?: LayoutRectangle; also?: LayoutRectangle }>({});
-  const look = drawn === null ? "words" : alsoLook({ ...drawn, nameLine, room, linesUnder });
+  const fits = drawn === null ? "words" : alsoLook({ ...drawn, nameLine, room, linesUnder });
+  const look = cuts && fits === "none" ? "arrow" : fits;
   const words = look === "words";
   const measured = (part: "row" | "name" | "also") => (e: LayoutChangeEvent) => {
     seen.current[part] = e.nativeEvent.layout;

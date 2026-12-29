@@ -19,7 +19,7 @@ afterEach(cleanup);
 
 /** core `salmonStripOf` over a region-closed / unlisted card (pinned there): every day closed */
 const ALL_CLOSED: SalmonStripVM = {
-  title: "Salmon (DFO)", by: "dfo", status: "closed", mark: "✕", word: "Closed", when: "today", soon: null,
+  title: "Salmon (DFO)", by: "dfo", status: "closed", mark: "✕", word: "Closed", when: "today", soon: null, later: null,
   runs: [{ drawn: "closed", days: 365, gear: 0 }], generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "closed", label: "✕ Closed" }],
 };
 
@@ -32,6 +32,21 @@ function draw(strip: SalmonStripVM, palette: Palette) {
     </StripWidthHint.Provider>,
   );
 }
+
+describe("(T2144) the next closure under its bar", () => {
+  it("further off than 21 days: one quiet line under its own bar, no red box; nothing where there is none", () => {
+    // MUTATION: the salmon line or the game fish's not drawn; the red box taking the far date
+    const open = { ...ALL_CLOSED, status: "open", mark: "✓", word: "Open", later: "Closed from Nov 1", runs: [{ drawn: "open", days: 365, gear: 0 }] } as unknown as SalmonStripVM;
+    draw(open, LIGHT);
+    expect([screen.getByTestId("salmon-strip-later").textContent, screen.queryByTestId("salmon-strip-soon")]).toEqual(["Closed from Nov 1", null]);
+    cleanup();
+    render(<CalendarAxis months={["J"]} game={null} salmon={[]} later="Closed May 1–Jun 30" palette={LIGHT} />);
+    expect(screen.getByTestId("keep-strip-later").textContent).toBe("Closed May 1–Jun 30");
+    cleanup();
+    draw(ALL_CLOSED, LIGHT);
+    expect([screen.queryByTestId("salmon-strip-later"), screen.queryByTestId("keep-strip-later")]).toEqual([null, null]);
+  });
+});
 
 describe("(T820) <SalmonYearStrip> closed all year: the full closed bar", () => {
   for (const [name, palette] of [["light", LIGHT], ["dark", DARK]] as const) {

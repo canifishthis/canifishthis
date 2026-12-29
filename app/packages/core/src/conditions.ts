@@ -353,9 +353,11 @@ export const CONDITIONS_WORDS = {
   /** (T367) the gauge card: its title opens the list of gauges */
   card: { pick: (name: string) => `${name}. Choose another gauge`, list: "Gauges used for this estimate",
           // (T920) the picker's count, beside the charted gauge's name
-          count: (n: number) => `${n} gauges` },
+          count: (n: number) => (n === 1 ? "1 gauge" : `${n} gauges`) },
   /** (T180) the hydrograph's name aloud; (T367) its caption is gone, the legend says what each mark is */
   hydrograph: { label: "River flow compared with normal" },
+  /** (T2144) under a gauge's line that it reports only its level: opens Level */
+  seeLevel: "See the water level",
   /** The ONE place the app decides what a quantity is measured in. */
   unit: { discharge: "m³/s", level: "m" },
   /** The marked day under a model's line: its peak, or its lowest day when the run falls. */

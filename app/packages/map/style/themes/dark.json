@@ -43,6 +43,7 @@
     "color.status.base": "#4C70FC",
     "color.status.no_access": "#9C9A98",
     "color.water.route": "#3F5C6B",
+    "color.water.quiet": "#66727B",
     "color.lake.fill": "#205579",
     "color.lake.edge": "#6FA8C4",
     "color.wetland.fill": "#3F7759",

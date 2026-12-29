@@ -210,7 +210,7 @@ export interface MoreVM {
   /** (T703) the Settings row, first in the list: its label, hint and the headings of the screen it opens */
   readonly settings: { readonly label: string; readonly hint: string; readonly sections: { readonly data: string; readonly privacy: string; readonly display: string } };
   readonly display: { readonly title: string; readonly palette: string; readonly note: string;
-                      readonly options: readonly { readonly k: "light" | "dark" | "cvd"; readonly t: string }[] };
+                      readonly options: readonly { readonly k: "auto" | "light" | "dark" | "cvd"; readonly t: string }[] };
   readonly rows: readonly MenuItemVM[];
   readonly contact: { readonly title: string; readonly vm: ContactVM };
   /** (T1633) the Get the app block under Contact (`MORE_WHERE.blocks.getApp`: the website only) */

@@ -23,9 +23,9 @@ const LIST: DepthChart[] = [
 ];
 const ACCESS: AccessPoint[] = [{ kind: "launch", lon: -119.99, lat: 50.005, name: "Launch", source: "rec", camp_sites: null, possibly_private: null }];
 const LOCK = { box: [-120.1, 49.9, -119.9, 50.1], minZoom: 9 } as const;
-const lake = (list: readonly DepthChart[] | null = LIST) => (
+const lake = (list: readonly DepthChart[] | null = LIST, asked = 0) => (
   <DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -119.99, lat: 50, zoom: 12 }} sections={[1 as never]} lakes={null}
-                   label="map" name="Test Lake" height={240} page={600} access={ACCESS} box={[-120, 50, -119.98, 50.01]} lockTo={LOCK}
+                   label="map" name="Test Lake" chartsAsked={asked} height={240} page={600} access={ACCESS} box={[-120, 50, -119.98, 50.01]} lockTo={LOCK}
                    charts={list && { item: "wbk:11" as ItemId, list, url: (f) => `https://x/charts/${f}` }} />
 );
 const mount = (list?: readonly DepthChart[] | null) => render(lake(list));
@@ -54,6 +54,18 @@ describe("the depth charts' menu", () => {
     expect(screen.queryByTestId("info-depth-map-map-key")).toBeNull();
     await press("done");
     expect(map()).toMatchObject({ height: 240, lock: LOCK, fit: { bbox: null, camera: { zoom: 12 } } });
+  });
+
+  it("(T2144) the \"Depth charts\" link on the page opens the same menu, again after Done; nothing opens by itself", async () => {
+    // MUTATION: the first drawing counted as a press; a second press after Done ignored
+    const { rerender } = render(lake(LIST, 3));
+    expect(screen.queryByTestId("depth-charts-menu")).toBeNull();
+    await act(async () => { rerender(lake(LIST, 4)); });
+    expect(screen.getByTestId("depth-charts-menu")).toBeTruthy();
+    await press("done");
+    expect(screen.queryByTestId("depth-charts-menu")).toBeNull();
+    await act(async () => { rerender(lake(LIST, 5)); });
+    expect(screen.getByTestId("depth-charts-menu")).toBeTruthy();
   });
 
   it("a chart is laid on the map at its place, its white paper on; the paper off brings the launch marks back", async () => {

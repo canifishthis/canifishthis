@@ -4,7 +4,7 @@
  * shared style). Nothing here reads data: `WaterInfo` hands it words and numbers.
  */
 import { useNarrowWindow } from "./NameValue";
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -118,7 +118,7 @@ export const STREAM_CARD_MODES = STREAM_CARD_LOOK.modes;
 export const STREAM_CARD_GROUPS = STREAM_CARD_LOOK.activeGroups;
 
 export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false,
-                          height: rest = DEPTH_MAP_HEIGHT, name = null, onMap = null, box = null, charts = null, page = null }: {
+                          height: rest = DEPTH_MAP_HEIGHT, name = null, onMap = null, box = null, charts = null, chartsAsked = 0, page = null }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
   /**
@@ -148,10 +148,14 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   onMap?: { box: readonly [number, number, number, number]; room: { top: number; right: number; bottom: number; left: number }; maxZoom: number; key: string } | null;
   /** (T1910) the Province's scanned depth charts of this lake; null: it has none, and nothing of them is drawn */
   charts?: LakeCharts | null;
+  /** (T2144) how often the "Depth charts" link was pressed: each press opens the menu */
+  chartsAsked?: number;
   /** (T1910) the height the map may grow to while a chart is read (the page's own); null: not known yet */
   page?: number | null;
 }) {
   const chart = useChartOnMap({ charts, rest, page, fill, box, camera });
+  const asked = useRef(chartsAsked), showCharts = chart.show;
+  useEffect(() => { if (asked.current !== chartsAsked) { asked.current = chartsAsked; showCharts(); } }, [chartsAsked, showCharts]);
   // (T1401, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
   const zoomControls = zoomButtonsShown(useWindowClass());
   const marks = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),

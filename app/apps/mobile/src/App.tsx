@@ -26,7 +26,7 @@ import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManife
 import { AppTooOldError, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
+import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, type ThemePick, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
@@ -195,7 +195,7 @@ const FONT_WAIT_MS = 4000;
 export default function App() {
   const scheme = useColorScheme();
   const [theme, setTheme] = useState<ThemeName | null>(() => START?.theme ?? readTheme(themeStore));
-  const chooseTheme = useCallback((t: ThemeName) => { setTheme(t); keepTheme(themeStore, t); }, []);
+  const chooseTheme = useCallback((t: ThemePick) => { setTheme(t === "auto" ? null : t); keepTheme(themeStore, t); }, []);
 
   // The Layers sheet's choice (the Spots switch and the rest), kept beside the spots so a reload opens the maps as left
   const layerStore = useMemo(() => openLayerStore(), []);
@@ -469,7 +469,7 @@ export default function App() {
                // (T253) its background tier's steps go to the Updates log (development and staging builds)
                prefetchLog={updateLog ? updateLog.append : null}
                layerStore={layerStore} likeStore={likeStore}
-               theme={name} themeName={name}
+               theme={name} themeName={name} themePicked={theme ?? "auto"}
                onTheme={chooseTheme} tiles={data.tiles}
                status={data.status} pairing={data.pairing}
                spots={spotsApp.spots} spotsReady={spotsApp.spotsReady}

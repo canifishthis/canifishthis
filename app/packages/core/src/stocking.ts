@@ -133,6 +133,9 @@ export const STOCKING_WORDS = {
   mapLikely: "Most likely this lake, not confirmed",
   mapCount: "Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.",
   mapFar: "Zoom in to see all stocked lakes.",
+  /** (T2144) no stocked lake on the part of the map in view, and the button to the nearest */
+  mapNone: "No stocked lakes on this screen.",
+  mapNearest: "Show the nearest",
   /** (T2125) between: the big mark, and the small squares */
   mapBig: "Catchable size, last 12 months",
   mapOther: "Smaller or older fish",

@@ -172,6 +172,20 @@ describe("troutOf (trout 4): the sub, the nested bands and the row labels", () =
     expect([said({ value: "release", tone: "release" }), said({ value: "closed", tone: "closed" }), said({ value: "none to keep", tone: "none" })])
       .toEqual(["release the fish", "closed", "none to keep"]);
   });
+  it("(T2144) the list is named for steelhead too where they are known here and the table has them; never on one of the two alone", () => {
+    // MUTATION: either half of the condition dropped (a water that only may hold them would promise a rule)
+    const b = vedder().table.boxes[0]!, st = { ...vedder(), table: { ...vedder().table, boxes: [{ ...b, rows: [...b.rows.slice(0, 4), row("ST", "Steelhead")] }] } };
+    const named = (f: TroutValue, steelhead_line: string | null) =>
+      (troutOf({ ...(inputs(f) as object), frames: { rows: { rows: [{}], steelhead_line } } } as unknown as RegsInputs, day, day) as TroutVM).fold.name;
+    expect([named(st, "known_with_rules"), named(st, "known_no_rules"), named(st, null), named(vedder(), "known_with_rules")])
+      .toEqual(["Trout, char and steelhead", TROUT_NAV.ENTRY, TROUT_NAV.ENTRY, TROUT_NAV.ENTRY]);
+    // the closed list says one answer: steelhead are in its name only where it is theirs (the Fraser in July: 4 trout a day, steelhead closed)
+    const at = (kind: "keep" | "release" | "closed", fold: TroutValue["table"]["fold"]) => named({ ...vedder(), table: { ...vedder().table, fold,
+      boxes: [b, { ...b, kind, bands: kind === "keep" ? [{ from: 0, to: 0, text: "counts toward the 4", kind: "upto" as const }] : [], inner: [], rows: [row("ST", "Steelhead")] }] } }, "known_with_rules") === TROUT_NAV.ENTRY_STEELHEAD;
+    const keep = { value: "4 a day", tone: "keep" } as const, release = { value: "release", tone: "release" } as const, none = { value: "none to keep", tone: "none" } as const;
+    expect([at("keep", keep), at("release", keep), at("closed", keep), at("release", release), at("closed", release), at("release", none), at("closed", none)])
+      .toEqual([true, false, false, true, false, true, true]);
+  });
   it("a row's label reads its band's words, then its nested band's (nested after outer), once each", () => {
     const vm = troutOf(inputs(vedder({ dates: { ...DATES, band: { "0:0": "until Apr 30, then release" } } })), day, day) as TroutVM;
     const a11y = vm.boxes[0]!.rows.map((r) => r.a11y);

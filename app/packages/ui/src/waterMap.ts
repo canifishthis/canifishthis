@@ -443,7 +443,7 @@ export function usePartAnswers(loader: SalmonLoader | null, store: RegsStore | n
       || dfoGap({ missing: false, readAt: dfoReadAt(got.facts, sids.flat()), now: clockNow() })) return null;
     const on = new Date(day), isToday = iso === isoDayOf(bcToday()), there = season.data ? joinInSeason(season.data.feed, season.data.links, iso).matched.filter((c) => c.phase !== "upcoming") : [];
     const shut = new Set([...placed, ...sids.flatMap((s, i) => (list[i]!.item !== item && there.some((c) => c.waters?.[list[i]!.item]) ? s : []))]);
-    return sids.map((s, i) => partAnswers(index, got.facts, s, on, got.some[i]!, shut, isToday && got.noon[i]!));
+    return sids.map((s, i) => partAnswers(index, got.facts, s, on, got.some[i]!, shut, got.noon[i]! ? (isToday ? "today" : "that day") : null));
   }, [got, placed, sids, list, index, day, iso, item, season.data]);
 }
 

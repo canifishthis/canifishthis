@@ -15,7 +15,7 @@ import { FISH_CREDITS, LICENCE_ROWS, MENU_WORDS, regsReportWhere, waterReportWhe
 import type { RegsLoader } from "@app/data/regs";
 import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, UnitsRoot, type Back, type BackLayers,
          type MenuControls } from "@app/ui";
-import { LIGHT, type ThemeName } from "../theme";
+import { LIGHT, type ThemePick } from "../theme";
 import { drawPhoneScreensOnWeb } from "../storeShots";
 import { GlossaryPage } from "./GlossaryPage";
 import { setSynopsisNet, setSynopsisSource } from "../regs/synopsisSource";
@@ -62,7 +62,7 @@ const DATA: DataInput = {
 function App({ info = INFO, loader = null, out, data = DATA, theme = "light", onTheme = () => {}, width = null, metered = null }: {
   metered?: MobileDataControl | null;
   info?: MenuInfo; loader?: RegsLoader | null; out: { back?: Back; menu?: ReturnType<typeof useMenu> }; data?: DataInput;
-  theme?: ThemeName; onTheme?: (t: ThemeName) => void; width?: number | null;
+  theme?: ThemePick; onTheme?: (t: ThemePick) => void; width?: number | null;
 }) {
   const [route, go] = useRoute();
   const b = useBack(route, go, null);
@@ -365,9 +365,9 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
     // no phone-only / website-only / reporter control exists in this harness: Data and Privacy draw nothing, never an empty heading
     expect(Array.from(page.querySelectorAll("[role=heading]")).map((e) => e.textContent)).toEqual(["Settings", "Display"]);
     expect(text("display-palette")).toBe(
-      "LightDarkColour-blindThe colour-blind setting changes only the colours. The setting works only with a light background.");
+      "Same as phoneLightDarkColour-blindThe colour-blind setting changes only the colours. The setting works only with a light background.");
     expect(screen.getAllByRole("radio").map((r) => `${r.textContent}${r.getAttribute("aria-checked") === "true" ? " *" : ""}`))
-      .toEqual(["Light", "Dark *", "Colour-blind"]);
+      .toEqual(["Same as phone", "Light", "Dark *", "Colour-blind"]);
     expect(screen.getByRole("radiogroup").getAttribute("aria-label")).toBe("Colours");
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Colour-blind" })); });
     expect(picked).toEqual(["cvd"]);
@@ -651,7 +651,9 @@ describe("report a problem", () => {
     const errorLine = ERROR_LOG.recent()[0]!;
     render(<App out={{}} />);
     pick("menu-item-report");
-    // the diagnostics, each visible with its switch
+    // (T2144) folded under Send with their number; open, each is visible with its switch
+    expect(screen.queryAllByTestId(/^report-diag-/)).toEqual([]);
+    press("Details sent with your report (5)");
     expect(screen.getAllByTestId(/^report-diag-/).map((e) => e.getAttribute("data-testid"))).toEqual(
       ["report-diag-app", "report-diag-platform", "report-diag-tiles", "report-diag-where", "report-diag-errors"]);
     expect(screen.getByText("Tell me what is wrong. Nothing leaves this device until you send it. The report has only "
@@ -895,6 +897,7 @@ describe("the report link at the foot of the Regulations page", () => {
     }
     render(<WithReport />);
     press("Report a problem with this page");
+    act(() => { fireEvent.click(screen.getByText(/^Details sent with your report/)); });
     expect(text("report-diag-where")).toBe("Where you wereScreen: water · regulationsWater: Vedder River "
       + "(gnis:3062)Part: 1 (Vedder Crossing → Fraser River)Day: Today, Oct 21");
   });

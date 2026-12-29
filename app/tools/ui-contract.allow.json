@@ -739,7 +739,7 @@
     },
     "packages/ui-native/src/regs/KeepBox.tsx": {
       "U3": {
-        "count": 27,
+        "count": 21,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },

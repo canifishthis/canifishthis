@@ -8,7 +8,9 @@
 import { useNarrowWindow } from "../NameValue";
 import { PixelRatio, View } from "react-native";
 import { INFO_CARD_WORDS } from "@app/core";
+import { Pressable } from "../Pressable";
 import { Text } from "../Text";
+import { hitProps, MIN_HIT } from "../regs/hit";
 import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 import { tileColumns, TILE_WIDTH } from "./layout";
@@ -22,6 +24,8 @@ export interface TileCell {
   readonly modelled: boolean;
   /** the screen reader's line */
   readonly label: string;
+  /** (T2144) a link under the answer, in the tile */
+  readonly link?: { readonly words: string; readonly testID: string; readonly onPress: () => void } | null;
 }
 
 export function InfoTileGrid({ tiles, caption, palette, testID }: {
@@ -33,12 +37,21 @@ export function InfoTileGrid({ tiles, caption, palette, testID }: {
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: SPACE.s2 }}>
         {tiles.map((t) => (
-          <View key={t.key} testID={`info-tile-${t.key}`} accessible accessibilityLabel={t.label}
+          <View key={t.key} testID={`info-tile-${t.key}`} {...(t.link ? null : { accessible: true, accessibilityLabel: t.label })}
                 style={{ width, flexGrow: 0, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box,
                          backgroundColor: palette.card, paddingVertical: SPACE.s2, paddingHorizontal: SPACE.s2, gap: 0 }}>
-            <Text style={{ ...TYPE.small, color: palette.sub }}>{t.question}</Text>
-            <Text style={{ ...TYPE.figureBig, color: palette.ink }}>{t.answer}</Text>
-            {t.sub ? <Text style={{ ...TYPE.small, color: palette.sub }}>{t.sub}</Text> : null}
+            {/* with a link in it the tile is no longer one thing to a screen reader: its answer is, and the link is the next */}
+            <View {...(t.link ? { accessible: true, accessibilityLabel: t.label } : null)}>
+              <Text style={{ ...TYPE.small, color: palette.sub }}>{t.question}</Text>
+              <Text style={{ ...TYPE.figureBig, color: palette.ink }}>{t.answer}</Text>
+              {t.sub ? <Text style={{ ...TYPE.small, color: palette.sub }}>{t.sub}</Text> : null}
+            </View>
+            {t.link && (
+              <Pressable testID={t.link.testID} accessibilityRole="button" accessibilityLabel={t.link.words} onPress={t.link.onPress} {...hitProps({ w: 120, h: MIN_HIT })}
+                         style={{ minHeight: MIN_HIT, justifyContent: "center", alignSelf: "flex-start" }}>
+                <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{t.link.words}</Text>
+              </Pressable>
+            )}
             {t.modelled && (
               <View style={{ alignSelf: "flex-start", marginTop: SPACE.s1, paddingHorizontal: SPACE.s2, borderWidth: 1,
                              borderColor: palette.sub, borderRadius: palette.r.chip }}>

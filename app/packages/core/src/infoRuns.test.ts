@@ -153,7 +153,7 @@ describe("the runs table (F5)", () => {
       ["Coho salmon", "Run"],
       ["Sockeye salmon", "Early, Early summer, Summer, Late, Other"],
     ]);
-    expect(t.key.map((k) => k.words)).toEqual(["early", "spring", "early summer", "summer", "fall", "late", "winter", "no season given"]);
+    expect(t.key.map((k) => k.words)).toEqual(["early", "spring", "early summer", "summer", "fall", "late", "winter", "run"]);
     const sk = t.fish[3]!;
     expect(sk.months.slice(5, 9).map((c) => c.seasons)).toEqual([
       ["early", "other"], ["early", "early summer", "summer", "other"], ["early summer", "summer", "late", "other"],

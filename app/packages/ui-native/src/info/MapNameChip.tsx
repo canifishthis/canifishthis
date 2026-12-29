@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
+import { useNameInBar } from "../nameInBar";
 import { WithOtherNames } from "../OtherNames";
 import { Text } from "../Text";
 import { useCappedScale } from "../textScale";
@@ -26,10 +27,11 @@ export function MapNameChip({ name, palette, testID, onBox, room, children }: {
 }) {
   const scale = useCappedScale(), lines = Math.ceil(2 * scale);   // the name keeps its words at larger text, as the title row's (T40)
   const [width, setWidth] = useState<number | null>(null);
+  const inBar = useNameInBar();   // (T2144) the back row above says it: the key alone stands here
   return (
     <View pointerEvents="box-none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-      <View pointerEvents="box-none" style={{ width: "100%", paddingRight: room, alignItems: "flex-start" }}>
+      {!inBar && <View pointerEvents="box-none" style={{ width: "100%", paddingRight: room, alignItems: "flex-start" }}>
         <View testID={testID} onLayout={onBox} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
                                        borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
           <WithOtherNames water={name} palette={palette} room={0} nameLine={TYPE.headerName.lineHeight * scale} linesUnder
@@ -38,8 +40,9 @@ export function MapNameChip({ name, palette, testID, onBox, room, children }: {
                   style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
           </WithOtherNames>
         </View>
-      </View>
-      {children}
+      </View>}
+      {/* the key brings the space under a name with it */}
+      {inBar ? <View pointerEvents="box-none" style={{ marginTop: -SPACE.s2 }}>{children}</View> : children}
     </View>
   );
 }

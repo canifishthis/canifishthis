@@ -745,6 +745,10 @@
     {
      "kind": "when",
      "text": "today"
+    },
+    {
+     "kind": "later",
+     "text": "Closed Jun 1–30"
     }
    ],
    "months": [
@@ -1890,7 +1894,7 @@
    "elsewhereLink": "Fished elsewhere today? ›",
    "fold": {
     "date": null,
-    "name": "Trout and char",
+    "name": "Trout, char and steelhead",
     "tone": "keep",
     "value": "open to see"
    },
@@ -2043,6 +2047,10 @@
        "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71.",
        "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here."
       ],
+      "buy": {
+       "label": "Get a licence or see today’s prices ↗",
+       "url": "https://www.gov.bc.ca/fish-licence"
+      },
       "name": "Basic angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
       "terms": [],
@@ -2080,7 +2088,7 @@
      ],
      "label": "Also, only if…"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "paper",
