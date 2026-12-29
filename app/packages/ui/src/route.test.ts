@@ -87,6 +87,17 @@ describe("route (P13): one value, one back rule", () => {
     expect(reduce(spot, { type: "openWater", item: null })).toBe(spot);
   });
 
+  it("(T2098) a spot's Rules button: back and × are the spot's page again, from the list, from a map and from over a water", () => {
+    const rules: RouteAction = { type: "openWater", item: VEDDER, part: 2, fromSpot: true };
+    const list = run(HOME, { type: "tab", tab: "spots" }, { type: "openSpot", id: "s1" });
+    const over = run(HOME, { type: "openWater", item: VEDDER, view: "map" }, { type: "openSpot", id: "s1" });
+    for (const [r, spot] of [[list, list], [over, { ...HOME, spot: "s1" }]] as const) {
+      const there = reduce(r, rules);
+      expect([waterFrame(there)?.part, waterFrame(there)?.view]).toEqual([2, "regs"]);
+      expect([reduce(there, { type: "back" }), reduce(there, { type: "close" })]).toEqual([spot, spot]);
+    }
+  });
+
   it("(T1731) a gauge's own page opened by a link under a spot: the spot closes, back is the map", () => {
     const vedder = reduce(HOME, { type: "openWater", item: VEDDER }), open = { type: "openGauge", station: "08MH001" } as unknown as RouteAction;
     const there = reduce(reduce(vedder, { type: "openSpot", id: "s1" }), open);

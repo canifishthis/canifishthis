@@ -1,6 +1,6 @@
 /**
  * (T1317, owner 2026-11-30: "A: spot + visit pages") THE WORDS OF THE SPOT PAGE AND A VISIT'S PAGE, and the sentences they
- * compose. The spot page holds what does not change (name, folder, Map / Parking / Share, the next days, About, the visit
+ * compose. The spot page holds what does not change (name, folder, Rules / Map / Parking / Share, the next days, About, the visit
  * cards newest first); a visit's page holds that day (stars, clarity, the summary, notes, photos, the one table, the two
  * folds last). The older words of the spot screen stay in `spotWords.ts`; only what these two pages add is here.
  */
@@ -14,11 +14,14 @@ export const SPOT_PAGE_WORDS = {
   /** the header's ⋯ button, said aloud */
   more: "More about this spot",
   moreVisit: "More about this visit",
-  /** the three buttons under the name */
+  /** (T2098, owner 2026-12-28 "B: Rules + today") under the name: what the rules say of the spot's water today (`spotTodayAt`) */
+  today: { open: "Open today", closed: "Closed today" },
+  /** the buttons under the name; Rules opens the water's rules, Parking is there when a parking place is saved */
+  rules: "Rules",
+  rulesLabel: (water: string | null): string => (water ? `Rules, ${water}` : "Rules"),
   map: "Map", parking: "Parking", share: "Share",
   mapLabel: SPOT_WORDS.showOnMap,
   parkingLabel: "Directions to the parking, in your maps app",
-  noParkingLabel: "No parking was added to this spot",
   shareLabel: "Share this spot",
   /** under the buttons: what a press said (the share's own `SHARE_WORDS` lines) */
   /** the section over the coming days */
@@ -39,8 +42,10 @@ export const SPOT_PAGE_WORDS = {
   visits: (n: number): string => `Visits · ${n}`,
   /** (T1317 E) under "Visits · 0": a spot saved with no visit, or whose last visit was removed */
   visitsNone: "No visit is saved for this spot yet.",
-  addVisit: "+ Add a visit",
+  addVisit: "Add a visit",
   addVisitLabel: "Add a visit to this spot",
+  /** (T2098) over the cards, right after a visit was added */
+  visitSaved: "Visit saved",
   /** "Vedder River · Steelhead · 3 visits": the water, its folder when it is in one, the number of visits */
   subtitle: (water: string | null, folder: string | null, visits: number): string =>
     [water, folder, visits === 1 ? "1 visit" : `${visits} visits`].filter((x): x is string => !!x).join(" · "),

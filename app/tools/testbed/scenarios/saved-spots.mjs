@@ -102,9 +102,10 @@ export const savedSpots = {
       return sub.text;
     }, { stop: true });
 
-    await ctx.step('the visit card, + Add a visit and the day\'s stars', async () => {
+    await ctx.step('the visit card, Add a visit and the day\'s stars', async () => {
       const isCard = (n) => /^Open this visit: /.test(n.desc);
-      await scrollTo(d, 'resource-id="visit-card-"', { ...SPOT_BAND, prefix: true, pick: isCard });
+      // (T2098) Add a visit stays under the page: the card is scrolled clear of it
+      await scrollTo(d, 'resource-id="visit-card-"', { ...SPOT_BAND, bottom: 1900, prefix: true, pick: isCard });
       const ns = await look(d);
       const card = all(ns, 'resource-id="visit-card-"', { prefix: true }).find(isCard);
       if (!card) throw new Error('no visit card on the spot page');

@@ -4,15 +4,18 @@
  * MUTATION: `partsBySpot` -> every part (the Nitinat above its closed stretches is no longer open); the closed-all-year filter off
  * (nothing is ever sure on a river with one such side channel); a part with no rules left out (a tidal spot is closed by the rules upstream);
  * DFO's closure not asked; no answer from the device while the feed is slow; every -> some ("partly" said as closed);
- * (T2088) `barsWho` never asked, or said as closed; `regsLapsedOn` -> false, or the last day itself taken for ended.
+ * (T2088) `barsWho` never asked, or said as closed; `regsLapsedOn` -> false, or the last day itself taken for ended;
+ * (T2098) the line of today: `every` -> some; the salmon not asked on a closed page; any one of the open page's guards left out.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { likeDays, setFailureSink, type SalmonFacts, type Who } from "@app/core";
+import { likeDays, pickSalmon, setFailureSink, type InSeasonChange, type SalmonFacts, type Who } from "@app/core";
 import { openRegsFixture } from "@app/data/release/node";
+import { openLineReads } from "@app/data/regs/place";
 import type { Spot } from "@app/data/spots";
 import { FINFISH_FEED_MS, loadRegsStore } from "./regs";
-import { closedDaysAt, useSpotRules } from "./spotRules";
+import { InSeasonContext } from "./inseason";
+import { closedDaysAt, spotTodayAt, useSpotRules, useSpotToday } from "./spotRules";
 
 const ADULT = { age: "adult", residency: "resident" } as const;
 const VEDDER = "gnis:3062", NITINAT = "gnis:23318", WAHLEACH = "gnis:22472", COQUITLAM = "gnis:19986", PEACE = "gnis:14619", ZYMOETZ = "gnis:3137";
@@ -111,5 +114,88 @@ describe("useSpotRules", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect([result.current, seen.length > 0]).toEqual(["unknown", true]);
     undo();
+  });
+});
+
+/** DFO read `days` ago, every salmon with this map status (`SALMON_MAP_STATUSES` order: 0 open, 1 release, 2 closed, 3 check)
+ *  every day but Oct 10, which is a closure of all fishing. */
+const OPEN = 1, RELEASE = 2, CLOSED = 3;
+const dfoOf = (status: number, days = 0) => {
+  const iso = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const { payload: p, ...rest } = DFO, v = status === CLOSED ? 0 : 2;
+  return pickSalmon({ ...rest, payload: { ...p, regions: { "2": { asof: iso } }, verdicts: [...p.verdicts, { s: "open", t: "2 per day", n: 2 }],
+    chains: [{ r: [], w: "", l: [], sp: [0, 1, 2, 3, 4].map(() => [0, v, 283, 1, 284, v]), g: [0, -1], m: [0, status] }] } } as unknown as SalmonFacts,
+    { at: "2020-01-01T00:00:00Z" } as never);
+};
+const tags = (tier: string) => async () => ({ part: () => ({ tags: [{ tier, tag: "x", warn: true, areas: [] }], text: "" }) }) as never;
+
+describe("(T2098) spotTodayAt: the line under a spot's name", () => {
+  const BRIDGE = { lat: 49.0985, lon: -121.9585 };
+  const say = async (item: string, spot: { lat: number; lon: number }, day: string,
+                     o: { dfo?: SalmonFacts | null; who?: Who; until?: string; notices?: InSeasonChange[]; tier?: string } = {}) =>
+    spotTodayAt({ salmon: async () => (o.dfo === undefined ? dfoOf(CLOSED) : o.dfo), accessTags: o.tier ? tags(o.tier) : async () => null },
+                await loadRegsStore(loader), { item, ...spot }, day, o.who ?? ADULT, o.until ?? null, o.notices ?? [], openLineReads(loader));
+  it("open on a day the Rules page says open, whatever DFO says of salmon", async () => {
+    for (const s of [OPEN, RELEASE, CLOSED]) expect(await say(VEDDER, BRIDGE, "2026-12-29", { dfo: dfoOf(s) })).toBe("open");
+  });
+  it("closed only when nothing may be fished: the book's closure with every salmon closed, or DFO's closure of all fishing", async () => {
+    expect(await say(VEDDER, BRIDGE, "2027-06-15")).toBe("closed");
+    expect(await say(VEDDER, BRIDGE, "2026-10-10", { dfo: dfoOf(OPEN) })).toBe("closed");
+  });
+  it("closed for game fish while salmon is open, or for release, or DFO is to be asked: nothing is said", async () => {
+    for (const s of [OPEN, RELEASE, 4]) expect(await say(VEDDER, BRIDGE, "2027-06-15", { dfo: dfoOf(s) })).toBeNull();
+  });
+  it("only some of the parts near the spot are closed, or one is tidal or outside B.C.: nothing is said", async () => {
+    expect(await say(NITINAT, { lat: 48.8466, lon: -124.6494 }, "2027-07-01")).toBe("open");
+    expect(await say(NITINAT, { lat: 48.8466, lon: -124.6494 }, "2027-08-31")).toBeNull();
+    expect(await say(COQUITLAM, { lat: 49.2257, lon: -122.8054 }, "2027-07-15")).toBeNull();
+    expect(await say(PEACE, { lat: 56.146, lon: -120.0007 }, "2027-02-28")).toBeNull();
+  });
+  it("closed to this angler alone, or a book that has ended, or no rules for the water: nothing is said", async () => {
+    const low = { lat: 54.543239, lon: -128.481069 };
+    expect(await say(ZYMOETZ, low, "2027-01-01", { who: { age: "adult", residency: "non_resident_alien" } })).toBeNull();
+    expect(await say(ZYMOETZ, low, "2027-01-01")).toBe("open");
+    expect(await say(VEDDER, BRIDGE, "2027-04-01", { until: "2027-03-31" })).toBeNull();
+    expect(await say("gnis:404", BRIDGE, "2026-12-29")).toBeNull();
+  });
+  it("DFO's closures not read, read too long ago, or read into a feed the app cannot use: nothing is said, open or closed", async () => {
+    for (const dfo of [null, dfoOf(CLOSED, 60), pickSalmon(DFO, null), DFO])
+      for (const day of ["2026-12-29", "2027-06-15"]) expect(await say(VEDDER, BRIDGE, day, { dfo })).toBeNull();
+  });
+  it("land nobody may enter, or an in-season notice on the part: nothing is said; other land tags leave the answer", async () => {
+    expect(await say(VEDDER, BRIDGE, "2026-12-29", { tier: "no_access" })).toBeNull();
+    expect(await say(VEDDER, BRIDGE, "2026-12-29", { tier: "private" })).toBe("open");
+    const notice = { id: "n", waters: { [VEDDER]: { all: true } } } as unknown as InSeasonChange;
+    for (const day of ["2026-12-29", "2027-06-15"]) expect(await say(VEDDER, BRIDGE, day, { notices: [notice] })).toBeNull();
+  });
+});
+
+describe("(T2098) useSpotToday", () => {
+  const spot = { id: "s", item: VEDDER as string | null, lat: 49.0985, lon: -121.9585 } as Pick<Spot, "id" | "item" | "lat" | "lon">;
+  const during = (season: object) => renderHook(() => useSpotToday(loader as never, spot),
+    { wrapper: ({ children }) => <InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], data: null, release: null, ...season }}>{children}</InSeasonContext.Provider> });
+  it("not known, then the line, for a spot with no visit too; a spot with no water says nothing", async () => {
+    const day = likeDays(Date.now())[0]!, says = await spotTodayAt({ salmon: async () => dfoOf(CLOSED), accessTags: async () => null }, await loadRegsStore(loader),
+      { item: VEDDER, lat: spot.lat, lon: spot.lon }, day, ADULT, null, [], openLineReads(loader));
+    expect(says).toBe(day.slice(5, 7) === "06" ? "closed" : "open");
+    const l = { ...loader, manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: null } }, salmon: async () => dfoOf(CLOSED), accessTags: async () => null } as never;
+    const { result } = renderHook(() => useSpotToday(l, spot));
+    expect(result.current).toBe("reading");
+    await waitFor(() => expect(result.current).toBe(says), { timeout: 5000 });
+    expect(renderHook(() => useSpotToday(l, { ...spot, item: null })).result.current).toBeNull();
+    expect(renderHook(() => useSpotToday(null, spot)).result.current).toBeNull();
+  });
+  it("a read that fails says nothing and is reported", async () => {
+    const seen: unknown[] = [], undo = setFailureSink((e) => { seen.push(e); });
+    const l = { ...loader, release: "broken-today", db: () => Promise.reject(new Error("damaged")) } as never;
+    const { result } = renderHook(() => useSpotToday(l, spot));
+    await waitFor(() => expect(result.current).toBeNull());
+    expect(seen.length).toBeGreaterThan(0);
+    undo();
+  });
+  it("in-season changes that did not come, or could not be read: nothing is said; still on their way: not known", async () => {
+    expect(during({ pending: true }).result.current).toBe("reading");
+    expect(during({ pending: false }).result.current).toBeNull();
+    expect(during({ pending: false, failure: "x" }).result.current).toBeNull();
   });
 });

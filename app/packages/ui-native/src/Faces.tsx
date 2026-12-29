@@ -64,12 +64,13 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
           {back ? (
             // (T40) 44 × 44 to the touch: the row is 32 tall and "‹  Map" (the shortest place back goes) about 36 wide
             <Pressable ref={backRef} onPress={back} accessibilityRole="button" accessibilityLabel={waterBackName(label)} testID="water-back"
-                       {...hitProps({ w: 36, h: 32 })} style={{ minHeight: 32, justifyContent: "center" }}>
-              <IconText name="back" text={label} style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }} />
+                       {...hitProps({ w: 36, h: 32 })} style={{ minHeight: 32, justifyContent: "center", flexShrink: 1 }}>
+              {/* (T2098) a spot's name can be long: one line that gives way to the row's other end */}
+              <IconText name="back" text={label} oneLine style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }} />
             </Pressable>
           ) : <View />}
           {/* (T385) the right end: what Share said, Share, and × */}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: share?.said ? 1 : 0 }}>
             {share?.said && (
               // (T385) "Link copied", or why it could not be shared: in the row, beside the control it answers
               <Text testID="water-share-said" accessibilityLiveRegion="polite" numberOfLines={2}

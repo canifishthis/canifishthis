@@ -34,6 +34,8 @@ export interface WaterOpen {
   view?: View;
   /** Opened from a search result: the search is consumed (route `fromSearch`) — back lands on the map. */
   fromSearch?: boolean;
+  /** (T2098) Opened by a spot's Rules button (route `fromSpot`): back lands on the spot. */
+  fromSpot?: boolean;
   /** (T203) With view "map": the Map opens framed on the whole water. */
   whole?: boolean;
   /** (T1516) With view "conditions": the card opens on this gauge, when the water lists it (a link's `gauge=`). */
@@ -57,7 +59,7 @@ export function openWater(o: WaterOpen): RouteAction {
   const m = o.whole && a.view === "map" ? { ...a, whole: true }
     : o.gauge && a.view === "conditions" ? { ...a, gauge: o.gauge } : a;
   const w = o.parts && a.view === "map" ? { ...m, parts: true as const } : m;
-  return o.fromSearch ? { ...w, fromSearch: true } : w;
+  return o.fromSearch ? { ...w, fromSearch: true } : o.fromSpot ? { ...w, fromSpot: true } : w;
 }
 
 /**
@@ -161,6 +163,8 @@ export interface WaterOpener {
    * list it was picked from (`from`). Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
    */
   searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null): Promise<boolean>;
+  /** (T2098) A saved spot's Rules button: its water's Regulations on the part nearest to the spot (`from`); back returns to the spot. */
+  spotRules(item: ItemId, from: FromTown): Promise<boolean>;
   /** (T1922) Whether a tapped section (`item`: its water, null: unnamed) is outside B.C., where nothing opens; a failed read is reported: no. */
   outside(item: ItemId | null, sid: SectionId): Promise<boolean>;
   /** (T716) Drop any open still being looked up (a tap's lift whose click never came): it dispatches nothing. */
@@ -318,6 +322,11 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       o.warm?.(item);
       const h = await o.gaugeHome?.(station).catch(reported(null));
       return openWater(h?.item === item ? { item, tapSid: h.sid, at: h.at, part: h.part, view: "conditions" } : { item, view: "conditions" });
+    }),
+    spotRules: (item, from) => settle(async () => {
+      o.warm?.(item);
+      const p = await o.searchPart?.(item, from).catch(reported(null));
+      return openWater({ item, part: p?.part ?? null, fromSpot: true });
     }),
     outside: async (item, sid) => (o.outside ? o.outside(item, sid).catch(reported(false)) : false),
     cancel: () => { s.latest += 1; quiet(); },

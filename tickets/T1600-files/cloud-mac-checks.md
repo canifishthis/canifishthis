@@ -317,6 +317,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     The app asks "You did not finish a spot"; Keep adding opens it as it was, and Discard asks once more.
 - T2097, on both phones: open a saved spot, Add a visit, add a photo and a note, go back, press Discard. The spot's page comes back at once, and
     nothing is offered at the next start. The same for a new spot from the Spots list. The visit page names the spot at the top while the keyboard is up.
+- T2098, on both phones: open a saved spot on a river. The line says Open today or Closed today as the Rules tab does, or nothing. Rules, then back:
+    the spot again. Add a visit stays above the tabs while you scroll; save a visit with the phone online: "Visit saved" and the new visit are in view,
+    stay there when the forecast arrives, and the page scrolls freely after. With the largest text, and with a parking place saved, no button's word is cut.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

@@ -3,7 +3,7 @@
 //   5  the cold start: the bottom row (Game fish | Salmon | Key) filmed from launch, a frame every 300 ms; a tab tap
 //      (Rules → Conditions → Rules) filmed: do the buttons switch before the map repaints?
 //   1  a spot's "The next few days": a tapped day takes the ring (T1379)
-//   2  "+ Add a visit" → "Pick a day…" → Today / Yesterday / 2 days ago still answer (also after the earlier-day arrow and
+//   2  "Add a visit" → "Pick a day…" → Today / Yesterday / 2 days ago still answer (also after the earlier-day arrow and
 //      with the notes keyboard up)
 //   4  a visit's page: scrolled to its end before and after an edit through the keyboard bar's Save: no blank "abyss"
 // The spot is saved at Cultus Lake ("Testbed T1426 …"); only spots with that title prefix are deleted, each by its own title.
@@ -54,15 +54,11 @@ export const t1426Ios = {
       }
       return n;
     };
-    /** the spot page's "+ Add a visit", tapped clear of the tab bar: Maestro calls it visible while the bar covers it, and a tap
-     *  there opened More (run ios-2026-12-08T22-03-22) */
+    /** the spot page's "Add a visit": it stays under the page, above the tab bar (T2098), so nothing is scrolled */
     const addVisit = async () => {
       if (!d.hasId('spot-title')) await toSpot();
-      ctx.flow('scroll-to-id', { ID: 'visit-add' });
-      ctx.swipe([200, 600], [200, 400], 400);
-      await d.sleep(800);
       const b = node((n) => n.id === 'visit-add');
-      if (!b) throw new Error('no "+ Add a visit" (visit-add) on the spot page');
+      if (!b) throw new Error('no "Add a visit" (visit-add) on the spot page');
       tapNode(b);
       for (let i = 0; i < 10 && !d.hasId('add-pick-day'); i++) await d.sleep(1000);
       if (!d.hasId('add-pick-day')) throw new Error(`Add a visit did not open step 3 (saw: ${d.screenText().slice(0, 8).join(' | ').slice(0, 200)})`);
@@ -235,7 +231,7 @@ export const t1426Ios = {
         if (!ok) ctx.finding(`item 2 ${name}: after Pick a day, a tap on "${quick}" did not take (the day row stayed; ${path.basename(f)})`);
         return `${name}: "${quick}" ${ok ? 'took (the day row closed)' : 'DID NOT take'}`;
       };
-      await ctx.step('item 2: + Add a visit → Pick a day… → Today / Yesterday / 2 days ago', async () => {
+      await ctx.step('item 2: Add a visit → Pick a day… → Today / Yesterday / 2 days ago', async () => {
         need();
         await addVisit();
         shot('2-open');
@@ -287,7 +283,7 @@ export const t1426Ios = {
         return { f, swipes: n, words, blank: inked < 0.005, inked };
       };
       // the tester's way in: a visit added with its notes typed, saved from the keyboard's bar, then opened and scrolled
-      await ctx.step('item 4: + Add a visit → notes typed → Save on the keyboard bar → open the visit → scroll to the end', async () => {
+      await ctx.step('item 4: Add a visit → notes typed → Save on the keyboard bar → open the visit → scroll to the end', async () => {
         need();
         await addVisit();
         must('t1426-add-notes', '- scrollUntilVisible:\n    element: { id: "add-notes" }\n    timeout: 10000\n'

@@ -1,8 +1,10 @@
 /**
  * (T1317, owner 2026-11-30: "A: spot + visit pages") THE SPOT PAGE: what does not change about a spot, then its visits. Back
- * ("Spots"), Edit, ⋯; the name large over "<water> · <folder> · N visits"; the buttons Map / Parking / Share; THE NEXT FEW DAYS first,
+ * ("Spots"), Edit, ⋯; the name large over "<water> · <folder> · N visits"; (T2098) "Open today" or
+ * "Closed today" when that is sure; the buttons Rules / Map / Parking (when one is saved) / Share; THE NEXT FEW DAYS first,
  * drawn with the Conditions forecast row's own tiles (`ForecastRow`, T1189) and the likeness line; About this spot; then
- * VISITS · N with "+ Add a visit" and a card per visit, NEWEST FIRST (a press opens the visit's page). (T1317 E) A spot with no
+ * VISITS · N and a card per visit, NEWEST FIRST (a press opens the visit's page). (T2098, owner 2026-12-28 "A: At the bottom") "Add a
+ * visit" is a full button that stays under the page; after a visit is added the page opens at the visits, under "Visit saved". (T1317 E) A spot with no
  * visit: "VISITS · 0", the line that none is saved, and the next days say they need a rated visit (the row's "none" line).
  *
  * Editing the spot changes what is the spot's alone (its name, description, parking, folder); a visit's notes, photos, stars and
@@ -12,23 +14,25 @@ import { useEffect, useMemo, useState } from "react";
 import { TextInput, useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { FOLDER_WORDS, SPOT_PAGE_WORDS as W, SPOT_WORDS, labelled } from "@app/core";
-import { nextDaysState, useBackLayer, type LikeVisitView, type SpotPageVM } from "@app/ui";
+import { FOLDER_WORDS, headerDotTone, SPOT_PAGE_WORDS as W, SPOT_WORDS, labelled } from "@app/core";
+import { nextDaysState, useBackLayer, type LikeVisitView, type SpotPageVM, type SpotToday } from "@app/ui";
 import type { PhotoStore } from "@app/data/spots";
 import { ForecastRow } from "../shell/ForecastRow";
 import { Button } from "../Button";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
-import { Icon } from "../icons";
+import { Icon, type IconName } from "../icons";
 import { CAPPED_SCALE, labelMinWidth, TYPE } from "../type";
 import { SectionHead } from "../SectionHead";
 import { SPACE, type Palette } from "../theme";
+import { toneColour } from "../tone";
 import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
 import { ParkingBlock } from "./Parking";
 import { Block, Section } from "./parts";
 import { SpotDays } from "./SpotDays";
-import { PageFrame } from "./PageFrame";
+import { PAGE_END, PageFrame } from "./PageFrame";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
+import { useKeepInView } from "./useKeepInView";
 import { VisitCard } from "./VisitCard";
 
 /** the spot's edit: what is the spot's alone */
@@ -48,6 +52,14 @@ export interface SpotPageProps {
   photoStore?: Pick<PhotoStore, "uri">;
   /** the ‹: where it goes, in words, and the press */
   back: string; onBack: () => void;
+  /** (T2098) the water's rules at the part nearest to the spot; absent: no Rules button. `openingRules`: that part is being looked up */
+  onRules?: () => void; openingRules?: boolean;
+  /** the water by name, for the Rules button said aloud */
+  waterName?: string | null;
+  /** (T2098) the line under the name; null: nothing sure to say. "reading": its room is kept, so the page does not move when it comes */
+  today?: SpotToday | "reading";
+  /** (T2098) a visit was added a moment ago: said over the cards, and the page opens there */
+  visitSaved?: boolean;
   onMap?: () => void;
   parking: { lat: number; lon: number } | null;
   onDirections?: () => void;
@@ -75,11 +87,14 @@ export interface SpotPageProps {
 /** the gap between the buttons, a button's side padding, and what it holds beside its word: the icon (16), its gap (6), the padding and the
  *  border (1.5 a side). 0.54 of the size a letter: the button draws its word at 15, a little over `bodyStrong`. */
 const ACTION_GAP = 8, ACTION_PAD = SPACE.s1, ACTION_FRAME = 16 + 6 + 2 * ACTION_PAD + 3;
-/** (T1989) True when Show on map, Parking and Share do not fit side by side in `room` px at this text size; before the first layout, false. */
-export const actionsStack = (room: number, fontScale: number): boolean => {
+/** (T2098) How many of `n` buttons stand in one row: four stand two by two. */
+const perRow = (n: number): number => (n > 3 ? 2 : n);
+/** (T1989) True when the buttons of these words do not fit in their rows in `room` px at this text size; before the first layout, false. */
+export const actionsStack = (room: number, fontScale: number, words: readonly string[]): boolean => {
   const scale = Math.min(Math.max(fontScale || 1, 1), CAPPED_SCALE);
-  const widest = Math.max(...[W.map, W.parking, W.share].map((w) => labelMinWidth(w, TYPE.bodyStrong, scale, ACTION_FRAME, 0.54)));
-  return room > 0 && 3 * widest + 2 * ACTION_GAP > room;
+  const widest = Math.max(...words.map((w) => labelMinWidth(w, TYPE.bodyStrong, scale, ACTION_FRAME, 0.54)));
+  const across = perRow(words.length);
+  return room > 0 && across * widest + (across - 1) * ACTION_GAP > room;
 };
 
 export function SpotPage(p: SpotPageProps) {
@@ -90,7 +105,7 @@ export function SpotPage(p: SpotPageProps) {
   const [noShare, setNoShare] = useState(false);
   const [room, setRoom] = useState(0);
   const { fontScale } = useWindowDimensions();
-  const stacked = actionsStack(room, fontScale), cell = stacked ? undefined : { flex: 1 };
+  const visits = useKeepInView(!!p.visitSaved, PAGE_END);
   const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const coachDays = useCoachTarget("spot:days");
@@ -112,6 +127,15 @@ export function SpotPage(p: SpotPageProps) {
   ];
   const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
                        borderColor: palette.line, borderRadius: palette.r.box, padding: 12 };
+  const actions: { word: string; icon: IconName; testID: string; a11y: string; press?: () => void; busy?: boolean }[] = [
+    ...(p.onRules ? [{ word: W.rules, icon: "chart" as const, testID: "spot-rules", a11y: W.rulesLabel(p.waterName ?? null), press: p.onRules, busy: p.openingRules }] : []),
+    { word: W.map, icon: "map", testID: "spot-map", a11y: W.mapLabel, press: p.onMap },
+    ...(p.parking ? [{ word: W.parking, icon: "locate" as const, testID: "spot-parking-button", a11y: W.parkingLabel, press: p.onDirections }] : []),
+    { word: W.share, icon: "share", testID: "spot-share", a11y: W.shareLabel, press: p.share ? p.share.press : () => setNoShare(true), busy: p.share?.busy },
+  ];
+  const stacked = actionsStack(room, fontScale, actions.map((a) => a.word));
+  // two by two: each takes over a third of the row, so a third never fits beside them
+  const cell = stacked ? undefined : actions.length > 3 ? { flexGrow: 1, flexBasis: "40%" as const } : { flex: 1 };
   const pickedDay = openDay !== null && p.like?.days ? p.like.days[openDay] ?? null : null;
 
   return (
@@ -119,6 +143,8 @@ export function SpotPage(p: SpotPageProps) {
                onEdit={p.onEdit} editLabel={SPOT_WORDS.editSpot} onCancel={leaveEdit}
                onMore={rows.length ? () => setMenu(true) : undefined} moreLabel={W.more}
                error={p.error} onSave={p.onSave} saveLabel={SPOT_WORDS.saveChanges} bars={Object.values(BARS)}
+               scroll={visits?.scroll}
+               foot={p.onAddVisit && <Button palette={palette} icon="plus" label={W.addVisit} a11yLabel={W.addVisitLabel} onPress={p.onAddVisit} testID="visit-add" />}
                ask={shown && (
                  <Confirm palette={palette} kind={shown} onCancel={keep}
                           onConfirm={() => { setConfirm(null); if (shown === "delete") p.onDelete?.(); else p.onDiscard(); }}
@@ -153,6 +179,12 @@ export function SpotPage(p: SpotPageProps) {
           <View style={{ gap: 4 }}>
             <Text accessibilityRole="header" testID="spot-title" style={{ ...TYPE.title, color: palette.ink }}>{vm.title}</Text>
             <Text testID="spot-subtitle" style={{ ...TYPE.small, color: palette.sub }}>{vm.subtitle}</Text>
+            {p.today && (
+              <View testID="spot-today-room" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: 4 }}>
+                {p.today !== "reading" && <View style={{ width: 10, height: 10, backgroundColor: toneColour(palette, headerDotTone(p.today)) }} />}
+                <Text testID="spot-today" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{p.today === "reading" ? " " : W.today[p.today]}</Text>
+              </View>
+            )}
             {p.untitled && p.onEdit && (
               <Pressable {...hitProps({ w: 80, h: 44 })} onPress={p.onEdit} accessibilityRole="button" accessibilityLabel={SPOT_WORDS.addTitle}
                          style={{ minHeight: 44, justifyContent: "center" }}>
@@ -161,20 +193,15 @@ export function SpotPage(p: SpotPageProps) {
             )}
           </View>
 
-          {/* (T1989, owner 2026-12-25) with very big text the three buttons stand one under the other */}
+          {/* (T1989, owner 2026-12-25) with very big text the buttons stand one under the other */}
           <View testID="spot-actions" onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
-                style={{ flexDirection: stacked ? "column" : "row", gap: ACTION_GAP }}>
-            <CoachSpot k="spot:show" style={cell}>
-              <Button palette={palette} kind="ghost" style={{ paddingHorizontal: ACTION_PAD }} icon="map" label={W.map} a11yLabel={W.mapLabel} onPress={p.onMap} testID="spot-map" />
-            </CoachSpot>
-            <View style={cell}>
-              <Button palette={palette} kind="ghost" style={{ paddingHorizontal: ACTION_PAD }} icon="locate" label={W.parking} testID="spot-parking-button"
-                      a11yLabel={p.parking ? W.parkingLabel : W.noParkingLabel} onPress={p.parking ? p.onDirections : undefined} />
-            </View>
-            <View style={cell}>
-              <Button palette={palette} kind="ghost" style={{ paddingHorizontal: ACTION_PAD }} icon="share" label={W.share} a11yLabel={W.shareLabel} testID="spot-share"
-                      busy={p.share?.busy} onPress={p.share ? p.share.press : () => setNoShare(true)} />
-            </View>
+                style={{ flexDirection: stacked ? "column" : "row", flexWrap: stacked ? "nowrap" : "wrap", gap: ACTION_GAP }}>
+            {actions.map((a) => {
+              const button = <Button palette={palette} kind="ghost" style={{ paddingHorizontal: ACTION_PAD }} icon={a.icon} label={a.word} a11yLabel={a.a11y}
+                                     onPress={a.press} busy={a.busy} testID={a.testID} />;
+              return a.testID === "spot-map" ? <CoachSpot key={a.testID} k="spot:show" style={cell}>{button}</CoachSpot>
+                : <View key={a.testID} style={cell}>{button}</View>;
+            })}
           </View>
           {p.share?.said ? <Text testID="spot-share-said" accessibilityRole="alert" style={{ ...TYPE.small, color: palette.sub }}>{p.share.said}</Text> : null}
           {!p.share && noShare ? <Text testID="spot-share-said" accessibilityRole="alert" style={{ ...TYPE.small, color: palette.sub }}>{W.shareUnavailable}</Text> : null}
@@ -209,16 +236,14 @@ export function SpotPage(p: SpotPageProps) {
             )}
           </Block>
 
-          <View testID="spot-visits" style={{ gap: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <SectionHead palette={palette}>{vm.heading}</SectionHead>
-              {p.onAddVisit && (
-                <Pressable {...hitProps({ w: 120, h: 44 })} onPress={p.onAddVisit} accessibilityRole="button" accessibilityLabel={W.addVisitLabel}
-                           testID="visit-add" style={{ minHeight: 44, justifyContent: "center" }}>
-                  <Text style={{ ...TYPE.micro, fontSize: 13, color: palette.accent }}>{W.addVisit}</Text>
-                </Pressable>
-              )}
-            </View>
+          <View testID="spot-visits" onLayout={visits?.onBlockLayout} style={{ gap: 10 }}>
+            <SectionHead palette={palette}>{vm.heading}</SectionHead>
+            {p.visitSaved && (
+              <View testID="visit-saved" accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, padding: 12, backgroundColor: palette.tint }}>
+                <Icon name="check" colour={palette.accent} size={20} />
+                <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{W.visitSaved}</Text>
+              </View>
+            )}
             {vm.none ? <Text testID="spot-visits-none" style={{ ...TYPE.small, color: palette.faint }}>{vm.none}</Text> : null}
             {vm.cards.map((c) => (
               <VisitCard key={c.id} card={c} palette={palette} photoStore={p.photoStore} onOpen={() => p.onOpenVisit(c.id)} />

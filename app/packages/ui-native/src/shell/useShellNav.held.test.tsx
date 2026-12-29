@@ -8,6 +8,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, StationId } from "@app/data";
 import { HOME, openGauge, openWater, reduce, type Route } from "@app/ui";
+import { TABS } from "../TabBar";
 import { useShellNav } from "./useShellNav";
 
 afterEach(cleanup);
@@ -18,6 +19,20 @@ const nav = (gated: boolean, initialRoute: Route = WATER) => {
   const { result } = renderHook(() => useShellNav({ source, loader: null, initialRoute, leaveGate } as never) as { route: Route; go: (a: unknown) => void; afterClose: (f: () => void) => void });
   return { result, open: () => act(() => held.splice(0).forEach((f) => f())), held };
 };
+
+describe("(T2098) a water opened from a spot's page", () => {
+  const spots: Route = { ...HOME, tab: "spots", spot: "s1" };
+  const exits = (initialRoute: Route, spotName: (id: string) => string | null = (id) => (id === "s1" ? "Bridge pool" : null)) => {
+    const { result } = renderHook(() => useShellNav({ source: makeFixtureSource(), loader: null, initialRoute, spotName } as never) as { waterViews: { backLabel: string; closeLabel: string } });
+    return [result.current.waterViews.backLabel, result.current.waterViews.closeLabel];
+  };
+  it("its ‹ and × name the spot they go back to; with no spot under it, the tab", () => {
+    const open = openWater({ item: "gnis:1" as ItemId, fromSpot: true });
+    expect(exits(reduce(spots, open))).toEqual(["Bridge pool", "Close, back to Bridge pool"]);
+    expect(exits(reduce({ ...spots, spot: "gone" }, open))).toEqual(["Spots", "Close, back to Spots"]);
+    expect(exits(reduce(HOME, open))).toEqual(["Map", "Close, back to Map"].map((w) => w.replace("Map", TABS.find((t) => t.k === "map")!.t)));
+  });
+});
 
 describe("(T1682) a close held by the Facts map", () => {
   it.each([false, true])("ends where it ends with no hold (held: %s): Runs for Show on map, the gauge's page for its link", (gated) => {
