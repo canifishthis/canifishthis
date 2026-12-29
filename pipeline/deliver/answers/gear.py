@@ -290,10 +290,11 @@ def own_ban_covers(ban: Optional[dict], e: dict) -> bool:
     """Whether the ban in force on a bait element is the WATER'S OWN and `e`, a wider rule's allowance for another way to
     fish ("while set lining"), lifts only the province's fin fish ban: then the allowance does not hold here (RULINGS G11:
     Ogston Lake prints "bait ban" and no exception). An allowance the water's own row prints stays (Nilkitkwa Lake), and so
-    does the sturgeon one (RULINGS G1)."""
+    does the sturgeon one (RULINGS G1). The rows are read from the rules' own `entry`: `Rule.key` is whatever `ref` makes
+    of it, a rule number in the build, which names no row."""
     if not A_WATERS_OWN_BAN_COVERS_SET_LINES or ban is None or ban["s"] != "ban" or e["targeting_codes"]:
         return False
-    mine, theirs = (str(k["r"].key).split("::", 1)[0] for k in (ban["e"], e))
+    mine, theirs = (k["r"].x["entry"] for k in (ban["e"], e))
     return EID.is_water_row(mine) and mine != theirs and any(m in METHOD_TOKENS for m in e["circ"])
 
 
