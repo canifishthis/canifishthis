@@ -4,7 +4,7 @@ Status: IN PROGRESS, in its pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2107 | Small map and phone fixes: back swipe, start place, mobile data, Runs map | IN PROGRESS, in its pull request | — | the merge; the iPhone back swipe on a real iPhone before it (cloud-mac-checks) |
+| T2107 | Small map and phone fixes: back swipe, start place, mobile data, Runs map | IN PROGRESS, in its pull request | — | the merge; the iPhone back swipe has its own pull request, which waits for a real iPhone |
 
 Release: this release
 Affects: mobile app
