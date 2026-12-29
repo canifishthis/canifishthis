@@ -54,6 +54,8 @@ streams only (T759). 132 of the 290 waters are lakes. A mark for lakes is a new 
   the closed answer: the release needs app 1.1.0, and a phone still on 1.0.0 reads "Open" there and has no other warning (bug hunt
   r105-switch-1; it was to end after 30 days). An up-to-date app then says closed, and that the rule is "not placed on the map yet":
   safe, not tidy; ending it there is an app change for later. Phones on the older release also read "DFO lists 1 place in Region 6 that are not in this app yet" until they update.
+- `live` holds 2026-12-28 for both places: that day (B.C. time) the data with them, r-a3380d2263b8, went live on staging, behind a
+  worker that holds 5cfe4ceed. In production the same file waits: sync it only after the 1.1.0 feeds worker, then the data, are live there.
 - `live` stands beside the notices, one day a place, so a renewal never loses it; both checkers refuse a closing notice whose place
   it does not name. A place that names a water the atlas has not stops the reach run.
 - Known and left: the creek's cut is on no registry item, so no promote guard says when an atlas build moves it (382 m of creek).

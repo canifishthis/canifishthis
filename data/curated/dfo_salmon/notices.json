@@ -2,8 +2,8 @@
  "_about": "DFO's fishery notices whose rules its region pages leave out (T1645), each approved by the owner. AUTHORED by hand; shape and use: pipeline/regs/dfo_salmon/notices.py. The feeds worker shows each one, while in force, as a banner on its `items`; no water opens or closes by the banner; one with `closes` is the answer on its place (notice_places.json) from the day `live` holds for the place: null until the data release with the place is live.",
  "format": "dfo-notices/2",
  "live": {
-  "6:silver-salmon-river:notice": null,
-  "6:yukon-river-drainage:notice": null
+  "6:silver-salmon-river:notice": "2026-12-28",
+  "6:yukon-river-drainage:notice": "2026-12-28"
  },
  "notices": [
   {
