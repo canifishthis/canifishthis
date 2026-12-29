@@ -35,6 +35,7 @@ export * from "./infoReach";
 export * from "./infoAlong";
 export * from "./infoRuns";
 export * from "./infoAccess";
+export * from "./launchMarks";
 // (T1332 stage C, M2) the Info card's maps: the pinned lake map's rule, the stream map card, the access marks' map words
 export * from "./infoMap";
 export * from "./dayWords";

@@ -104,3 +104,14 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `T1119-build-plan.md` (la
 - [ ] 2026-11-25 — Look at the spike's pictures (Okanagan, Shuswap, one small lake, one coastal harbour): the look, from which zoom, with or without names.
 - [ ] 2026-11-25 — Picks (defaults first): icon from zoom 11 and name from zoom 14; unnamed launches: keep all; customer / permit marinas: keep; piers named like roads or trails: shown as named; unnamed-pier radius 100 m; release 0.11; search: not now.
 - [x] 2026-11-26 — Search → "yes add to search except only public searchable and private shouls show up different." (2026-11-26 00:50; replaces "search: not now": public launches are searchable, private and permit marinas are drawn differently)
+
+## Built 2026-12-29: the app side, look A
+
+The browse map draws the release's own `access_points` (launches, marinas, named piers) from zoom 11 and their names from zoom 14, on the web and the
+phone (`app/packages/map/src/launch-marks.ts`), with three key rows (`LAUNCH_MARK_WORDS`). The water facts are read once the map is near.
+
+## Left to do
+- The release holds only points matched to a water in the atlas: ocean launches and marinas (owner: "All of BC incl. the coast") need the pipeline
+  layer above. A file that covers them replaces the source of `launchMarks`; the layer and the key stay.
+- Pictures of the built map on a real release, web and phone, both map kinds, offline.
+- Search for public launches (owner 2026-11-26).

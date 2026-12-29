@@ -18,7 +18,7 @@ type Source = { setData?: (d: unknown) => void } | undefined;
 
 /** the first of the reader's own layers drawn now (the web has no spots): the badges go under it (none: on top) */
 const OVER = new Set<string>([ME_ACCURACY, PIN_ICON, MARK_RING, MARK_LABEL]);
-const under = (m: maplibregl.Map) => m.getLayersOrder().find((id) => OVER.has(id));
+export const under = (m: maplibregl.Map) => m.getLayersOrder().find((id) => OVER.has(id));
 
 export function useStockedMarks({ map }: WebMapRefs, marks: MapProps["stocked"], theme: string) {
   const on = !!marks?.length;

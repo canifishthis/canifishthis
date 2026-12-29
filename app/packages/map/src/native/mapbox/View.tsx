@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM, now } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
 import { mapboxMapGestures } from "../gestures";
+import { LAUNCH_SOURCE } from "../../launch-marks";
 import { STOCKED_GROUP_SOURCE, STOCKED_SOURCE } from "../../stocked-marks";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
 import { SPOT_SOURCE } from "../spot-marks";
@@ -101,7 +102,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
-                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked,
+                             copy: copyData, circles: { data: circleJson, layers: circleLook }, launches, stocked,
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
                              info, lockTo, stretch, lit }: MapboxViewProps) {
@@ -232,6 +233,10 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       {/* (T812) THE CLOSED-AREA CIRCLES, under the streams */}
       <ShapeSource id={SALMON_CIRCLE_SOURCE} existing={has(SALMON_CIRCLE_SOURCE)} shape={shape(SALMON_CIRCLE_SOURCE, circleJson)}>
         {circleLook.map((l) => <SpecLayer key={l.id} spec={spec(l)} below={SALMON_CIRCLE_BEFORE} />)}
+      </ShapeSource>
+      {/* (T1119) THE BOAT LAUNCHES, MARINAS AND PIERS, over the map's layers and under the stocked lakes' badges */}
+      <ShapeSource id={LAUNCH_SOURCE} existing={has(LAUNCH_SOURCE)} shape={shape(LAUNCH_SOURCE, launches.data)}>
+        {launches.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       {/* (T200) THE STOCKED LAKES' BADGES, over the map's layers and under the reader's own marks */}
       <ShapeSource id={STOCKED_SOURCE} existing={has(STOCKED_SOURCE)} shape={shape(STOCKED_SOURCE, stocked.data)}>

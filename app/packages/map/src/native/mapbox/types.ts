@@ -126,6 +126,8 @@ export interface MapboxViewProps {
   tracePins: unknown;
   copy: unknown;
   circles: { data: unknown; layers: Layers };
+  /** (T1119) the browse map's boat launches, marinas and piers */
+  launches: { data: unknown; layers: Layers };
   /** (T200) the stocked lakes' badges, and their groups far out in a clustered source with its handle */
   stocked: { data: unknown; layers: Layers; groups: { data: unknown; layers: Layers; cluster: { cluster: boolean; clusterRadius: number; clusterMaxZoom: number }; source: RefObject<ClusterSource | null> } };
   me: { data: ReturnType<typeof meData>; look: ReturnType<typeof mePaint> };

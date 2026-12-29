@@ -48,7 +48,7 @@ export const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
 
 type Data = NonNullable<MapProps["data"]>;
 type StyleProps = Pick<MapProps, "at" | "theme" | "view" | "modes" | "hide" | "show" | "groups" | "basemap" | "focus" | "veil" |
-  "gauges" | "trace" | "spots" | "info" | "scan" | "corridors" | "stocked" | "lookKey" | "onLookDrawn">;
+  "gauges" | "trace" | "spots" | "info" | "scan" | "corridors" | "stocked" | "launches" | "lookKey" | "onLookDrawn">;
 
 export function usePhoneStyle(p: StyleProps & {
   /** The colouring's style-borne values (`useNativeColouring`), and their content as text (`PhoneMap.tsx` `valuesKey`). */
@@ -60,7 +60,7 @@ export function usePhoneStyle(p: StyleProps & {
   furniture: MapChrome;
   report: (e: unknown) => void;
 }) {
-  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, lookKey,
+  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, launches, lookKey,
           onLookDrawn, values: cv, valuesKey, areaKey, traceLines, furniture, report } = p;
   const depthUnit = useMapDepthUnit();   // (T1403) the depth lines' numbers: a change is a style swap
   const gaugesNow = useRef(gauges);
@@ -100,7 +100,7 @@ export function usePhoneStyle(p: StyleProps & {
   const spotColours = spots?.colours;
   const spotColourKey = spotColours ? `${spotColours.mark}|${spotColours.ground}` : "";
   // (T1401) the access marks' icons go to the binding only on a map that has marks of that kind (`access-icons.ts`)
-  const hasAccess = !!info?.access?.length;
+  const hasAccess = !!info?.access?.length || !!launches?.length;
   // (T200) and the stocked lakes' badges, on a map that has them
   const hasStocked = !!stocked?.length;
   const images = useMemo(() => {
