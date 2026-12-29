@@ -30,8 +30,8 @@ export interface EstimateRankRow { readonly label: string; readonly value: strin
 export function gaugeApart(o: { estimate: number; gauge: number; name: string; counted: readonly string[]; station: string }): string | null {
   const band = standing(o.gauge), others = o.counted.filter((s) => s !== o.station).length;
   if (band === standing(o.estimate) || others === 0 || others === o.counted.length) return null;
-  const word = bandWord(band);
-  return ESTIMATE_RANK_WORDS.apart(/ at (.+)$/i.exec(o.name)?.[1] ?? null, word.charAt(0).toLowerCase() + word.slice(1), others);
+  const word = bandWord(band), at = o.name.toLowerCase().indexOf(" at ");
+  return ESTIMATE_RANK_WORDS.apart(at < 0 ? null : o.name.slice(at + 4), word.charAt(0).toLowerCase() + word.slice(1), others);
 }
 
 /** The estimate's three rows: Rank, Sure, From. `own` (T2144): this water's word ("river") where every gauge counted stands on it. `far` (T1841): the forecast starts far from today's reading, so the app is not sure of it. */
