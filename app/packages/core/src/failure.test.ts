@@ -14,6 +14,10 @@ describe("the environment is shown, never reported (T368, owner Q1)", () => {
     for (const m of ["Network request failed", "Failed to fetch", "Load failed"]) expect(isEnvironment(new TypeError(m))).toBe(true);
     expect(isEnvironment(new TypeError("x is not a function"))).toBe(false);
     expect(isEnvironment(new Error("Failed to fetch"))).toBe(false);          // only the platform's TypeError
+    // (T2129) the phone's own fetch: Expo's FetchError, a plain Error with these words
+    expect(isEnvironment(new Error("fetch failed: Unable to resolve host \"data.canifishthis.ca\""))).toBe(true);
+    expect(isEnvironment(new Error("fetch failed, then the chunk loaded"))).toBe(false);
+    expect(isEnvironment(new RangeError("fetch failed: x"))).toBe(false);
     expect(isEnvironment(Object.assign(new Error("HTTP 500"), { environment: false }))).toBe(false);
     // (T1093) the phone's Location setting off: expo-location's refusal, as it arrives (message and code)
     expect(isEnvironment(new Error("Location request failed due to unsatisfied device settings."))).toBe(true);

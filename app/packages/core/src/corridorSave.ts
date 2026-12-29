@@ -150,7 +150,9 @@ export function corridorSavedVM(corridors: readonly Corridor[], item: string, sc
   const c = [...corridors].reverse().find((x) => x.item === item && !x.unread && x.state !== "failed" && corridorIsHere(x, scope));
   if (!c) return null;
   const W = CORRIDOR_SAVE_WORDS.saved;
-  const st = c.stretch ?? null, what = savedWords(c);
+  // (T2129) found by its name, its section numbers may be an older release's: the rings open on it by the part's numbers of now (`scopeStart`)
+  const cut = c.stretch ?? null, what = savedWords(c);
+  const st = cut && scope?.part && cut.of?.startsWith("part:") ? { ...cut, of: scope.key } : cut;
   return { line: (c.state === "kept" ? W.kept : W.coming)(what), again: c.km === null ? null : W.again, id: c.id,
            detail: c.detail, start: st };
 }
@@ -191,20 +193,26 @@ export interface CorridorHere extends Pick<CorridorScope, "key" | "box" | "part"
 
 /**
  * (T1958, Dawson 2026-12-25, isbug-r72-saved-3) IS THIS CORRIDOR OF THE PART OPEN? One part of the Stamp saved, every other part of it showed the tick.
- * By the part it was saved from: its key, or its name (a release may number the sections anew). One saved before that was kept: the whole water, or
+ * By the part it was saved from: its name; without one (app 1.0.0) its key, and only where its outline lies in this part's box, since a release numbers the
+ * sections anew and the old numbers can be another part's (T2129: 30 of 1,804 parts, Stamp, Somass, Campbell). One saved before that was kept: the whole water, or
  * (T2009) where the part's box is the one the release makes of its outline (`releaseBox`). Room: a tenth of the part's box, 30 to 600 m. Over the 1,338 parts
  * of the staging release that tells 1,331 as their own and none as another's.
  */
 export function corridorIsHere(c: Corridor, here: CorridorHere | null): boolean {
   if (!here?.part) return true;
   const key = c.area?.key ?? c.stretch?.of;
-  if (key !== undefined && (key === here.key || (!!c.area?.name && c.area.name === here.name))) return true;
-  if (key !== undefined && key !== "whole") return false;
-  if (c.part === "whole") return true;
-  if (c.stretch) return false;
+  if (key !== undefined && key !== "whole" && c.area?.name && here.name) return c.area.name === here.name;
+  if (key !== undefined && key !== "whole" && key !== here.key) return false;
+  if (key === undefined || key === "whole") {
+    if (c.part === "whole") return true;
+    if (c.stretch) return false;
+  }
   const [w, s, e, n] = here.box, x = M_LON * Math.cos((s * Math.PI) / 180);
   const room = Math.max(30, Math.min(600, Math.hypot((e - w) * x, (n - s) * M_LAT) / 10));
-  return releaseBox(c.shape.flatMap((poly) => poly[0]!), CORRIDOR_HALF_WIDTH_M).every((v, i) => Math.abs(v - here.box[i]!) * (i % 2 ? M_LAT : x) <= room);
+  const over = releaseBox(c.shape.flatMap((poly) => poly[0]!), CORRIDOR_HALF_WIDTH_M).map((v, i) => (v - here.box[i]!) * (i % 2 ? M_LAT : x));
+  // the part's own number: a stretch of it lies anywhere inside its box; else the box must be the part's own
+  if (key === here.key) return over[0]! >= -room && over[1]! >= -room && over[2]! <= room && over[3]! <= room;
+  return over.every((m) => Math.abs(m) <= room);
 }
 
 /** Where the rings open in this scope: the saved stretch if it was cut in this scope, else the whole of it (null). */

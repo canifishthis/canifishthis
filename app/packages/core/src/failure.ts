@@ -28,6 +28,8 @@ export function setFailureSink(s: ((e: unknown) => void) | null, sent?: () => Pr
 
 /** Browser and React Native words for a fetch that never reached a server (no connection), by engine. */
 const NO_LINE = /^(?:Network request failed|Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
+/** (T2129) The phone's own fetch (Expo's `FetchError`, a plain Error): "fetch failed: Unable to resolve host …". Every one is a request without an answer. */
+const NO_LINE_PHONE = /^fetch failed: /;
 
 /** expo-location's codes (a CodedException's code is its class name: `LocationSettingsUnsatisfiedException` is `ERR_LOCATION_SETTINGS_UNSATISFIED`) for "the phone's Location is off". */
 const LOCATION_OFF_CODES: readonly string[] = [
@@ -60,7 +62,8 @@ export function isEnvironment(e: unknown): boolean {
   const x = e as { environment?: unknown; name?: unknown; message?: unknown };
   if (x.environment === true || isLocationSettingsOff(e)) return true;
   if (x.name === "AbortError") return true;
-  return typeof x.message === "string" && x.name === "TypeError" && NO_LINE.test(x.message);
+  if (typeof x.message !== "string") return false;
+  return (x.name === "TypeError" && NO_LINE.test(x.message)) || (x.name === "Error" && NO_LINE_PHONE.test(x.message));
 }
 
 /** Mark an error as the environment's (see `isEnvironment`): it is shown, never reported. Returns the same error. */

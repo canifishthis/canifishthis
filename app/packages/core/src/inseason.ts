@@ -52,6 +52,10 @@ export interface InSeasonRow {
   readonly status?: string;
   /** (T694) the feeds worker's link to the text this row amends: set with status "changed" (`buildFeed`) */
   readonly previous?: { readonly change: string; readonly effective: string };
+  /** (T2115) the linked notice this one stands for, while it has no link of its own (`joinInSeason`) */
+  readonly was?: string;
+  /** (T2115) its words are not that one's: absent where only the id moved */
+  readonly reworded?: true;
   /** when the worker first met the row, and when it last changed (ISO) */
   readonly firstSeen?: string;
   readonly changedAt?: string;
@@ -197,6 +201,8 @@ export interface InSeasonChange {
   /** (T1167) on the day joined: in force, or upcoming (`inSeasonOn`) */
   readonly phase: InSeasonPhase;
   readonly source: string;
+  /** (T2115) a reworded notice, on the waters of the one it stands for until it is matched itself: its page always says "Updated" */
+  readonly carried?: true;
   /** where it lands, per water (`InSeasonWater`); null = not matched yet */
   readonly waters: Readonly<Record<string, InSeasonWater>> | null;
 }
@@ -211,6 +217,9 @@ export interface InSeasonChange {
  * (T1872) `inBook`: the ids of the rows the book already holds (`links` say so). The page's answers have the change, so no
  * page and no inbox row says it again beside them.
  *
+ * (T2115, owner 2026-12-29) A row with no link of its own that stands for a linked one (`was`) is on that one's WATERS. A `reworded` one
+ * (`carried`) takes only them: dates set by hand, and "the book holds it", were said of the old words.
+ *
  * (T693, owner 2026-11-12 "Fix gap 1 only") `absent`: the water ids the links name that THIS device's release does not
  * hold (the one links file may be newer than the release, T673). A notice whose every water is absent has no page on this phone, so
  * it is NOT matched here: it falls into the bell as "not on the map yet", like an unmatched one (`waters` null). One with
@@ -224,16 +233,17 @@ export function joinInSeason(feed: InSeasonFeed | null, links: InSeasonLinks | n
   const gone = new Set(feed.removed.map((r) => r.id));
   for (const r of feed.rows) {
     if (gone.has(r.id)) continue;
-    const link = links?.notices[r.id];
+    const own = links?.notices[r.id], old = own || !r.was ? undefined : links?.notices[r.was];
+    const link = own ?? (r.reworded ? undefined : old);
     if (link?.book) { inBook.push(r.id); continue; }
     const span = inSeasonSpan(r, link);
     if (span.to && span.to < day) { ended.push(r.id); continue; }
     const phase = inSeasonOn(span, day);
     if (!phase) continue;
-    const here = link?.waters ?? null;
+    const here = (own ?? old)?.waters ?? null;
     const held = here !== null && !(absent && Object.keys(here).length > 0 && Object.keys(here).every((i) => absent.has(i)));
     const c: InSeasonChange = { id: r.id, region: r.region, water: r.water, text: r.change, ...span, phase,
-                                source: feed.source, waters: held ? here : null };
+                                source: feed.source, waters: held ? here : null, ...(held && old && r.reworded ? { carried: true as const } : {}) };
     (c.waters ? matched : unmatched).push(c);
   }
   return { matched, unmatched, ended, inBook };

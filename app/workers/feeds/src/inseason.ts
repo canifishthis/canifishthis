@@ -225,8 +225,9 @@ export function diff(before: Row[], after: Row[]): Diff {
   let added = after.filter((r) => !b.has(rowKey(r)));
   let removed = before.filter((r) => !a.has(rowKey(r)));
   const changed: Diff["changed"] = [];
-  for (const r of [...added]) {
-    const was = removed.find((x) => placeKey(x) === placeKey(r));
+  // (T2115) of one water, a closure is read against the closure before the page's order pairs what is left
+  for (const alike of [true, false]) for (const r of [...added]) {
+    const was = removed.find((x) => placeKey(x) === placeKey(r) && (!alike || kindOf(x.change) === kindOf(r.change)));
     if (was) {
       changed.push({ before: was, after: r });
       added = added.filter((x) => x !== r);
@@ -235,6 +236,11 @@ export function diff(before: Row[], after: Row[]): Diff {
   }
   return { added, removed, changed };
 }
+
+/** (T2115) what the owner is told of a reworded notice, whose match the new words lost */
+export const standInWords = (kept: boolean): string => (kept
+  ? "its words changed, so its match no longer holds. The app keeps it on the old notice's waters, marked \"Updated\", until you match it again"
+  : "a matched notice of this water was replaced, and the app cannot tell by which. This one is only in the app's bell: match it");
 
 export function diffText(d: Diff): string {
   const line = (r: Row) => `${r.water} — ${r.change}${r.effective ? ` (effective ${r.effective})` : ""}`;
@@ -260,12 +266,15 @@ export function diffText(d: Diff): string {
   return out.join("\n");
 }
 
+export interface StandIn { row: Row; kept: boolean }
 export interface InSeasonResult {
   /** the published feed's summary */
   feed: { rows: number; unmatched: number; new: number; changed: number; removed: number;
           /** (T1690) this run changed the published notices: their `status` stands until the page moves again, so the counts
            *  above say it on every later run too */
-          moved: boolean; linked: boolean } | null;
+          moved: boolean; linked: boolean;
+          /** (T2115) the rows without a link of their own that replaced a linked notice: on its waters (`kept`), or in the bell alone */
+          standIns: StandIn[] } | null;
   rows: number;
   sections: number;
   changed: boolean;
@@ -405,6 +414,8 @@ export async function runInSeason(deps: {
     return { feed, rows: rows.length, sections, changed: true, first: true, diff: null, events: dupEvents, ...held };
   }
   const d = diff(prev.rows, rows);
+  const news = new Set([...d.added, ...d.changed.map((c) => c.after)].map(rowKey));
+  const standIns = (feed?.standIns ?? []).filter((s) => news.has(rowKey(s.row)));
   const n = d.added.length + d.changed.length + d.removed.length;
   log(`in-season: ${d.added.length} added, ${d.changed.length} changed, ${d.removed.length} removed`);
   const events: FeedEvent[] = n
@@ -415,9 +426,9 @@ export async function runInSeason(deps: {
           key: `inseason:${contentHash(`${prev.sha}\u0000${prev.at}`)}>${sha}`,
           kind: "inseason",
           title: `${d.added.length} added, ${d.changed.length} changed, ${d.removed.length} removed on the provincial in-season page`,
-          text: `${diffText(d)}\n\nSource: ${SOURCE_URL}\n(Rows with no curated link are shown in the app's not-on-the-map-yet list: bind any that matter in curation.)`,
+          text: `${diffText(d)}${standIns.map((s) => `\n\n${s.row.section} · ${s.row.water}, "${s.row.change}": ${standInWords(s.kept)}.`).join("")}\n\nSource: ${SOURCE_URL}\n(Rows with no curated link are shown in the app's not-on-the-map-yet list: bind any that matter in curation.)`,
           at: now.toISOString(),
-          data: { added: d.added, changed: d.changed, removed: d.removed, source: SOURCE_URL },
+          data: { added: d.added, changed: d.changed, removed: d.removed, ...(standIns.length ? { standIns } : {}), source: SOURCE_URL },
         },
       ]
     : [];
@@ -451,14 +462,16 @@ async function publishFeed(
   // (T549 item 7) written by EVERY run that read the page, so `fetchedAt` is when the Province's page was last CHECKED
   // (it was skipped while unchanged, under a 20 h heartbeat: the app's age line sat on the daily write). One small put a run.
   await deps.feed!.put("index.json", JSON.stringify(doc), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
+  const standIns: StandIn[] = doc.rows.filter((r) => r.reworded || r.adrift)
+    .map((r) => ({ row: { section: r.section, water: r.water, change: r.change, effective: r.effective }, kept: !!r.was }));
   const n = (s: string) => doc.rows.filter((r) => r.status === s).length;
-  return { rows: doc.rows.length, unmatched: doc.matching.unmatched, new: n("new"), changed: n("changed"), removed: doc.removed.length, moved: moved && prev !== null, linked };
+  return { rows: doc.rows.length, unmatched: doc.matching.unmatched, new: n("new"), changed: n("changed"), removed: doc.removed.length, moved: moved && prev !== null, linked, standIns };
 }
 
 /** (T1690) what the curated links say of the notices on the page: the waters and the hand-set dates a phone reads. */
 function linksHash(text: string | null, rows: readonly FeedRow[]): string {
   const all = text === null ? {} : (JSON.parse(text) as { notices: Record<string, { waters?: object; from?: string; to?: string }> }).notices;
-  return contentHash(JSON.stringify(rows.map((r) => r.id).sort().map((id) => [id, all[id]?.waters, all[id]?.from, all[id]?.to])));
+  return contentHash(JSON.stringify(rows.flatMap((r) => (r.was ? [r.id, r.was] : [r.id])).sort().map((id) => [id, all[id]?.waters, all[id]?.from, all[id]?.to])));
 }
 
 // ── the published feed (owner 2026-10-28): feeds/inseason/index.json ───────────────────────────────────────────────
@@ -481,6 +494,10 @@ function linksHash(text: string | null, rows: readonly FeedRow[]): string {
 //                     range in the text, as {from_month, from_day, to_month, to_day}); absent when nothing does
 //       status        new | changed | unchanged — against the page version before the last change;  previous: the old
 //                     change/effective when changed (an amended text: the row of the same region + water it replaced)
+//       was           (T2115) the id of the linked notice this one stands for while it has no link of its own: the app keeps it
+//                     on that one's waters. `reworded`: its words changed too, so its page says "Updated" (else only the id moved).
+//                     `matched` stays false, so the owner still has it to match
+//       adrift        (T2115) true: a linked notice of its water was replaced and nobody can tell by which row (`pairs`)
 //       firstSeen, changedAt
 //     } ],
 //     removed: [ { id, region, water, change, effective, removedAt } ]   — rows gone from the page, kept 30 days
@@ -508,6 +525,9 @@ export interface FeedRow {
   parsed?: { kinds: string[]; species?: string[]; dailyQuota?: number; window?: unknown };
   status: "new" | "changed" | "unchanged";
   previous?: { change: string; effective: string };
+  was?: string;
+  reworded?: true;
+  adrift?: true;
   firstSeen: string;
   changedAt: string;
 }
@@ -702,6 +722,9 @@ const onePartsRange = (text: string): boolean => {
   return parts.some((p) => dated.test(p) && RULE_WORDS.test(p)) && parts.some((p) => !dated.test(p) && RULE_WORDS.test(p));
 };
 
+/** (T2115) what a notice does first (closure, release, limit …); "" when it does not read */
+const kindOf = (change: string): string => parseChange(change)?.kinds[0] ?? "";
+
 const SPECIES = ["steelhead", "rainbow trout", "bull trout", "lake trout", "cutthroat trout", "brook trout", "dolly varden", "kokanee", "whitefish", "burbot", "salmon", "trout", "char"];
 /** only what reads confidently; undefined when nothing does */
 export function parseChange(text: string): FeedRow["parsed"] | undefined {
@@ -818,16 +841,40 @@ export function buildFeed(rows: Row[], prev: InSeasonFeed | null, now: string, p
   const rekeyed = rows.map((r, i) => prevById.has(ids[i]!) ? undefined : gone.get(content(regionOf(r.section), r.water, r.change, r.effective))?.shift());
   const rekeyedIds = new Set(rekeyed.flatMap((p) => (p ? [p.id] : [])));
   const live = new Set(rows.map((r) => content(regionOf(r.section), r.water, r.change, r.effective)));
+  // (T2115) the linked notice whose waters a row without its own link keeps
+  const linked = (id: string | undefined) => (id !== undefined && matched?.get(id)?.length ? id : undefined);
+  const placeOf = (region: string, water: string) => `${region}\u0000${water.toLowerCase()}`;
+  const came = new Map<string, number[]>();
+  rows.forEach((r, i) => { const k = placeOf(regionOf(r.section), r.water); if (!prevById.has(ids[i]!) && !rekeyed[i]) came.set(k, [...(came.get(k) ?? []), i]); });
   // an amended notice: a new id where a row of the same region + water left the page in this reading
   const replaced = new Map<string, FeedRow[]>();
   for (const p of prev?.rows ?? [])
     if (!idSet.has(p.id) && !rekeyedIds.has(p.id)) replaced.set(`${p.region}\u0000${p.water.toLowerCase()}`, [...(replaced.get(`${p.region}\u0000${p.water.toLowerCase()}`) ?? []), p]);
+  // (T2115) WHICH NEW ROW STANDS FOR WHICH OLD ONE: the only one that left and the only one that came for a water, else the only one
+  // each of a kind (a closure and a closure, beside a new limit). Where that leaves a linked notice, the rows that may be it are `adrift`
+  const pairs = new Map<number, FeedRow>(), adrift = new Set<number>();
+  for (const [k, olds] of replaced) {
+    const news = came.get(k) ?? [];
+    if (olds.length === 1 && news.length === 1) pairs.set(news[0]!, olds[0]!);
+    else for (const p of olds) {
+      const kind = kindOf(p.change), like = news.filter((i) => kindOf(rows[i]!.change) === kind);
+      if (kind && like.length === 1 && olds.filter((o) => kindOf(o.change) === kind).length === 1) pairs.set(like[0]!, p);
+    }
+    const paired = new Set(pairs.values()), rest = olds.filter((p) => !paired.has(p));
+    replaced.set(k, rest);
+    if (rest.some((p) => p.adrift || (linked(p.id) ?? linked(p.was)))) for (const i of news) if (!pairs.has(i)) adrift.add(i);
+  }
+  for (const [i, p] of pairs) if (p.adrift) adrift.add(i);
   const out: FeedRow[] = rows.map((r, i) => {
     const region = regionOf(r.section);
     const id = ids[i]!;
     const was = prevById.get(id) ?? rekeyed[i];
     const same = was && was.change === r.change && was.effective === r.effective;
-    const amended = !was ? replaced.get(`${region}\u0000${r.water.toLowerCase()}`)?.shift() : undefined;
+    const amended = !was ? pairs.get(i) ?? replaced.get(placeOf(region, r.water))?.shift() : undefined;
+    const stands = linked(id) ? undefined : was ?? pairs.get(i);
+    const heir = stands && (linked(stands.id) ?? linked(stands.was));
+    const reworded = heir && (!was || (!linked(was.id) && was.reworded));
+    const lost = !linked(id) && !heir && (was ? was.adrift : adrift.has(i));
     const { from, to } = effectiveDates(r.effective);
     const parsed = parseChange(r.change);
     let status: FeedRow["status"];
@@ -851,7 +898,7 @@ export function buildFeed(rows: Row[], prev: InSeasonFeed | null, now: string, p
     }
     return {
       id, region, section: r.section, water: r.water, waters: [...(matched?.get(id) ?? [])], matched: !!matched?.get(id)?.length,
-      effective: r.effective, from, to, change: r.change, ...(parsed ? { parsed } : {}), status, ...(previous ? { previous } : {}),
+      effective: r.effective, from, to, change: r.change, ...(parsed ? { parsed } : {}), status, ...(previous ? { previous } : {}), ...(heir ? { was: heir } : {}), ...(reworded ? { reworded: true as const } : {}), ...(lost ? { adrift: true as const } : {}),
       firstSeen: was?.firstSeen ?? now, changedAt: was && same ? was.changedAt : now,
     };
   });
