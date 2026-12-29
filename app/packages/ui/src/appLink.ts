@@ -210,6 +210,8 @@ export function itemOfWaterPage(html: string): ItemId {
 
 /** (T1925) A link that asking again cannot open: an address the app does not read, or a page the site does not have. */
 export class AppLinkRefused extends Error {}
+/** (T2126) ... and the site says the water is gone: an old address answers with its region's page. */
+export class AppLinkGone extends AppLinkRefused {}
 /** (T1925) Whether asking again can open a link that failed with `e`: the site did not answer, or not with the water's page. */
 export const linkCanRetry = (e: unknown): boolean => !(e instanceof AppLinkRefused);
 
@@ -239,5 +241,6 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   const r = await fetcher(page);
   if (r.status === 404 || r.status === 410) throw new AppLinkRefused(`app link: ${page} answered ${r.status}`);
   if (!r.ok) throw new Error(`app link: ${page} answered ${r.status}`);
+  if (r.url && r.url.startsWith(`${page.slice(0, page.indexOf("/water/"))}/region/`)) throw new AppLinkGone(`app link: ${page} is a water that is gone (${r.url})`);
   return opens(itemOfWaterPage(await r.text()));
 }
