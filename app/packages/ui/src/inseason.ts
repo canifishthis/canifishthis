@@ -134,7 +134,7 @@ export interface InSeasonPage {
   readonly pieces: readonly number[] | null;
   /** (T1782) the page is an unnamed creek's, and `item` the first named water it runs into (`useCreekInSeasonPage`): the creek's
    *  own regions, and every named water below it down to its river (lakes, then the stream), each with the section the creek meets */
-  readonly creek?: { readonly regions: readonly string[]; readonly waters: readonly CreekWater[] };
+  readonly creek?: { readonly regions: readonly string[]; readonly into: readonly CreekWater[] };
 }
 
 /**
@@ -168,7 +168,7 @@ export function useCreekInSeasonPage(store: Pick<RegsStore, "itemOrd" | "section
     const [ords, place] = await Promise.all([Promise.all(down.map((w) => store!.itemOrd(w.item))), store!.place(at)]);
     const waters = down.flatMap((w, i) => (ords[i] == null ? [] : [{ item: w.item, name: w.name, ord: ords[i]!, into: w.section, pastLake: i > 0 }]));
     if (!waters.length) return { section: section!, page: null };
-    return { section: section!, page: { item: waters[0]!.item, ord: waters[0]!.ord, pieces: null, creek: { regions: place.regions.map(String), waters } } };
+    return { section: section!, page: { item: waters[0]!.item, ord: waters[0]!.ord, pieces: null, creek: { regions: place.regions.map(String), into: waters } } };
   }, `inseason-creek:${store ? idOf(store) : ""}:${asks ? section : ""}`, asks);
   // `useAsync` keeps the last key's answer while the next loads: another creek's river is never this one's
   return asks && read.state === "ready" && read.value.section === section ? read.value.page : null;
@@ -250,9 +250,9 @@ function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,
   const here = useMemo(() => (page ? matched.flatMap((c): { c: InSeasonChange; on: PageWater | null }[] => {
     if (!creek) return c.waters?.[page.item] ? [{ c, on: page }] : [];
     if (!inSeasonOnTributaries(c) || !creek.regions.some((r) => r.toLowerCase() === c.region.toLowerCase())) return [];
-    if (creek.waters.some((w) => inSeasonTributariesOf(c, w.name))) return [{ c, on: null }];
+    if (creek.into.some((w) => inSeasonTributariesOf(c, w.name))) return [{ c, on: null }];
     // past a lake only a notice on the whole river: where a stretch ends at that lake ("downstream of Y Dam"), its creeks are not on it
-    return creek.waters.filter((w) => c.waters?.[w.item] && (!w.pastLake || c.waters[w.item]!.all)).map((w) => ({ c, on: w }));
+    return creek.into.filter((w) => c.waters?.[w.item] && (!w.pastLake || c.waters[w.item]!.all)).map((w) => ({ c, on: w }));
   }) : []), [matched, page?.item, page?.ord, creek]);
   const ords = useMemo(() => [...new Set(here.flatMap(({ c, on }) => (on && !c.waters![on.item]!.all ? [on.ord] : [])))], [here]);
   const needs = ords.length > 0;

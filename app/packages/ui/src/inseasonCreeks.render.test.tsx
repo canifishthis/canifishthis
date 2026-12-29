@@ -94,9 +94,9 @@ it("a notice on the lake's tributaries stays, beside the river's, and one on bot
 it("from one creek to the next, the first one's river is never read as the second's", async () => {
   const out: Out = { pages: [] };
   const { rerender } = render(ui(11, "stream", out));
-  await waitFor(() => expect(out.page?.creek?.waters.at(-1)!.into).toBe(1));
+  await waitFor(() => expect(out.page?.creek?.into.at(-1)!.into).toBe(1));
   out.pages.length = 0;
   rerender(ui(14, "stream", out));
-  await waitFor(() => expect(out.page?.creek?.waters.at(-1)!.into).toBe(4));
-  expect(out.pages.filter((p) => p?.creek?.waters.at(-1)!.into === 1)).toEqual([]);
+  await waitFor(() => expect(out.page?.creek?.into.at(-1)!.into).toBe(4));
+  expect(out.pages.filter((p) => p?.creek?.into.at(-1)!.into === 1)).toEqual([]);
 });
