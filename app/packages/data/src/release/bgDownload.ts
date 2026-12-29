@@ -38,7 +38,7 @@
  */
 import { DOWNLOAD_NOTE_WORDS, INSTALL_WORDS, now as clockNow, reportFailure } from "@app/core";
 import { verifyAsync, VerifyError } from "../fetchVerified";
-import type { PartFill, PartFs } from "./install";
+import { storePath, type PartFill, type PartFs } from "./install";
 
 /** One of this app's downloads, as the platform's downloader reports it. `total` is -1 until the server said. */
 export interface BgJob {
@@ -116,6 +116,8 @@ export interface Background {
   fill: PartFill;
   /** (T912) A data file's verified bytes, from its system job (queued now when it was not); (T1310) never in the app. */
   fetch(url: string, expect: { bytes: number; sha256: string }): Promise<Uint8Array>;
+  /** (T2091) The same two for a start with no signal: a finished job's file, or an error; nothing is queued or waited on. */
+  finished: Pick<Background, "fill" | "fetch">;
 }
 
 /**
@@ -291,7 +293,29 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
     try { return await work(); } finally { active.delete(url); }
   };
 
+  /** (T2091) `url`'s finished job, its file claimed onto `to`. */
+  const claimDone = async (url: string, to: string) => {
+    const job = (await bg.jobs()).find((j) => j.url === url && j.status === "done" && !stale(j));
+    if (!job) throw new Error(`${url}: not finished on this device, and there is no signal`);
+    await bg.claim(job.id, fs.uri(to));
+  };
+
   return {
+    finished: {
+      fill: (url, part, _have, total, onBytes, onRewrite) => during(url, async () => {
+        onRewrite?.();
+        await claimDone(url, part);
+        onBytes?.(total);
+      }),
+      fetch: (url, expect) => during(url, async () => {
+        const at = `${storePath(expect.sha256)}.dl`;
+        await claimDone(url, at);
+        let body: Uint8Array;
+        try { body = await fs.read(at); } finally { await fs.remove(at); }
+        return verifyAsync(url, body, expect);
+      }),
+    },
+
     async queue(items, allowMetered) {
       const jobs = await bg.jobs();
       // (T1697) a download no file of this set asks for is of a release that was skipped (the app was closed while it came

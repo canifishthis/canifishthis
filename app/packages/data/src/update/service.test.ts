@@ -918,3 +918,85 @@ describe("(T555) what staging came to: only an installed set is ready", () => {
     expect(tries()).toBe(1);
   });
 });
+
+describe("(T2091) a newer release is still said after a restart with no signal", () => {
+  const held = { release: "r1", tiles: null, basemap: null, assets: null, synopsis: null, files: { core: "r1" } } as Held;
+  const next = (over = {}) => JSON.stringify({ format: MANIFEST_FORMAT, data_release: "r2", tiles: { compatible: [], current: null, assets: null, mask: null },
+    basemap: null, files: { core: { url: "r2/c", bytes: 30 * 1024 * 1024, sha256: "r2", format: "core/1" } }, regulations: { valid_until: null, versions: null }, ...over });
+  const app = (version: string) => resolveAppVersion({ version });
+  /** One start of the app: its state once it settled. */
+  const start = async (store: UpdateStore, o: { body: string | null; mobile?: boolean; version?: string; inUse?: Held; stage?: () => Promise<StageOutcome> }) => {
+    const line = origin(o.body === null ? {} : { [M]: o.body });
+    if (o.body === null) line.set("offline");
+    const s = createUpdateService({ feeds: [], store, fetch: line.fetch, appVersion: app(o.version ?? "1.0.0"),
+      network: { online: () => true, metered: () => !!o.mobile, expensive: () => !!o.mobile },
+      release: { manifestUrl: M, held: () => o.inUse ?? held, system: () => true, stage: o.stage ?? (() => new Promise<StageOutcome>(() => {})) } });
+    s.start();
+    await flush(); await flush();
+    return { s, line, r: s.snapshot().release! };
+  };
+
+  it("one waiting for Wi-Fi, or closed while it downloaded, waits for Wi-Fi", async () => {
+    for (const mobile of [true, false]) {
+      const store = memStore();
+      const day1 = await start(store, { body: next(), mobile });
+      expect(day1.r.phase).toBe(mobile ? "waiting-wifi" : "downloading");
+      day1.s.stop();
+      for (let again = 0; again < 2; again++) {
+        const river = await start(store, { body: null });
+        expect(river.r).toMatchObject({ phase: "waiting-wifi", target: "r2", newest: false, queued: true, offline: true, progress: { bytes: 0, of: 30 * 1024 * 1024 } });
+        river.s.stop();
+      }
+    }
+  });
+
+  it("one that asks for a newer app says so, until the app is updated", async () => {
+    const store = memStore();
+    (await start(store, { body: next({ minAppVersion: "2.0.0" }) })).s.stop();
+    const river = await start(store, { body: null });
+    expect(river.r).toMatchObject({ phase: "app-too-old", target: "r2", needsApp: "2.0.0", newest: false });
+    river.s.stop();
+    const updated = await start(store, { body: null, version: "2.0.0" });
+    expect(updated.r).toMatchObject({ phase: "current", newest: false });
+    updated.s.stop();
+  });
+
+  it("one whose download failed is still newer, and never said to wait for Wi-Fi", async () => {
+    const store = memStore(), quiet: unknown[] = [];
+    setFailureSink((e) => { quiet.push(e); });
+    try { (await start(store, { body: next(), stage: async () => { throw new Error("no room"); } })).s.stop(); } finally { setFailureSink(null); }
+    expect(quiet).toHaveLength(1);
+    const river = await start(store, { body: null });
+    expect(river.r).toMatchObject({ phase: "current", newest: false });
+    river.s.stop();
+  });
+
+  it("it is gone once that release is in use, or the server takes it back; a kept state of another shape is dropped", async () => {
+    const store = memStore();
+    (await start(store, { body: next(), mobile: true })).s.stop();
+    const kept = store.text!;
+    const river = await start(store, { body: null, inUse: { ...held, release: "r2", files: { core: "r2" } } });
+    expect([river.r.phase, river.r.newest, store.text!.includes("newer")]).toEqual(["current", undefined, false]);
+    river.s.stop();
+    store.text = kept;
+    const back = await start(store, { body: next({ data_release: "r1", files: { core: { url: "r1/c", bytes: 1, sha256: "r1", format: "core/1" } } }) });
+    expect([back.r.phase, back.r.newest, store.text!.includes("newer")]).toEqual(["current", true, false]);
+    back.s.stop();
+    store.text = JSON.stringify({ v: 1, seen: {}, at: {}, newer: { set: "r2", phase: "ready" } });
+    const odd = await start(store, { body: null });
+    expect([odd.r.phase, odd.r.newest]).toEqual(["current", undefined]);
+    odd.s.stop();
+  });
+
+  it("Download now on it reads the server's list first, then downloads", async () => {
+    const store = memStore();
+    (await start(store, { body: next(), mobile: true })).s.stop();
+    const river = await start(store, { body: null, mobile: true });
+    river.line.files.set(M, next());
+    river.line.set(null);
+    river.s.allowMetered(true);
+    await flush(); await flush();
+    expect(river.s.snapshot().release).toMatchObject({ phase: "downloading", target: "r2" });
+    river.s.stop();
+  });
+});
