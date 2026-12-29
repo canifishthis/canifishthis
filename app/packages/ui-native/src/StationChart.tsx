@@ -30,7 +30,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
   vm: StationChartVM; palette: Palette;
   /** the trace colour, so a sheet can tint the chart to its own outcome */
   colour: string;
-  /** (T367) under Change the Change chart above is the one chart: the toggles stay, the flow chart is not drawn */
+  /** (T367) under Change the Change chart above is the one chart: the flow chart is not drawn, nor its time cells (T2104) */
   hideChart?: boolean;
   /** (T1561, owner 2026-12-13: "one control driving it ... it should drive all") the card's own Flow | Level | Change strip drives this chart: its Flow | Level is not drawn a second time */
   oneControl?: boolean;
@@ -42,22 +42,24 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
   // (T1511) the chart draws the forecast days too, so the chip's spoken name says it. (T1206, proposal) the chips are the short
   // words alone: "72 h + forecast | 1 week + forecast | Year" ran off a 320 px phone at larger text (T1203 sweep)
   const said72 = drawsForecast ? W.span72Forecast.spoken : W.span["72h"];
+  // (T2104) the time cells only while their chart is on the page: under Change, or a quantity this gauge does not measure, they changed nothing
+  const spans = !hideChart && !vm.silent;
   const saidWeek = drawsForecast ? W.spanWeekForecast.spoken : W.span.week;
   return (
     <>
       {/* (T920, owner 2026-11-19: "level/flow selector is messy"; T1938) THE CHART'S TWO CONTROLS, together directly over the
-          chart they change: the quantity's tabs over the time's cells (Flow | Level only where both are offered). Drawn whether or not a
-          chart is: a gauge silent in the quantity asked keeps the other one tap away (T817) */}
-      <View testID="chart-toggles" style={{ gap: SPACE.s1 }}>
+          chart they change: the quantity's tabs over the time's cells (Flow | Level only where both are offered). The tabs are drawn whether or not
+          a chart is: a gauge silent in the quantity asked keeps the other one tap away (T817) */}
+      {(!oneControl || spans) && <View testID="chart-toggles" style={{ gap: SPACE.s1 }}>
         {!oneControl && <ChartControls<Parameter> look="tabs" palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
                                   label={W.controls.quantity} onPick={vm.pick}
                                   options={options.map((p) => [p, W.quantity[p]] as const)} />}
-        <ChartControls<ChartSpan> look="cells" palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
+        {spans && <ChartControls<ChartSpan> look="cells" palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
                                   options={[["72h", W.spanShort["72h"], said72],
                                             ["week", W.spanShort.week, saidWeek],
-                                            ["year", W.spanShort.year, W.span.year]] as const} />
-      </View>
+                                            ["year", W.spanShort.year, W.span.year]] as const} />}
+      </View>}
       {vm.recordLost && (
         <ErrorState palette={palette} size="small" message={NET_WORDS.part.failed(NET_WORDS.part.pastYears)} testID="chart-record-lost"
                     onRetry={vm.recordAgain} retryLabel={NET_WORDS.part.retry} retryTestID="chart-record-retry" />

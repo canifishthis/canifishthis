@@ -57,10 +57,10 @@ const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: 
 };
 
 describe("a lake with everything", () => {
-  it("tiles, fish seen (open), the runs table, then the shut fold, in that order", async () => {
+  it("(T2104) tiles, the runs table, fish seen (open), then the shut fold, in that order", async () => {
     mount("lake", 500, LAKE_FACTS, fraserHope());
     await screen.findByTestId("info-tiles");
-    const order = ["info-tiles", "info-fish", "info-runs", "info-more"].map((id) => screen.getByTestId(id));
+    const order = ["info-tiles", "info-runs", "info-fish", "info-more"].map((id) => screen.getByTestId(id));
     order.slice(1).forEach((el, i) => expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
     expect(screen.getByTestId("info-fish-toggle").getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Seen spawning.");

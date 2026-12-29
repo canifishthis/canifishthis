@@ -1,10 +1,10 @@
 # T2104 — The Stocked and Depth maps: lake names, chart marks and a depth bar
 
-Status: OPEN.
+Status: IN PROGRESS — the depth bar is built, in its pull request; the rest waits for the owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2104 | The Stocked and Depth maps: lake names, chart marks and a depth bar | OPEN | — | the change (app) |
+| T2104 | The Stocked and Depth maps: lake names, chart marks and a depth bar | IN PROGRESS | — | the names (ui-water-3) and the numbers of stocked lakes (ui-water-5) wait for the owner's pick of new pictures |
 
 Release: this release
 Affects: both apps
@@ -28,6 +28,17 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-water-3: The name by the mark, in the same blue letters as other lakes.
 - ui-water-7: A short bar with only the depths that this lake has, and larger numbers.
 - ui-water-5: A chart mark and the name on each lake that has only a chart.
+
+## Built (2026-12-29)
+- ui-water-7: `LakeDepthKey` heads the Key of a lake's Facts map: the steps up to the lake's deepest depth line (`lakeDepthKey`), in metres or
+  feet, on the shallow lakes' own steps where the map uses them. The Key is there with no boat launch too. A deep lake on a narrow phone
+  has its numbers on two lines. The bar does not explain the dotted "Not charted" water: those words were not on the card.
+- From "Small repairs: Conditions, Facts and Spots" (ui-g-water):
+  - 1: 72 h, 1 week and Year stand only while their chart is on the page.
+  - 2: Done brings the map back to its own height, the chart still on it; a tap on the chart's name makes it tall again.
+  - 3: the Runs slider ends 14 px sooner, so the middle of the handle stays about 28 px from the screen's edge.
+  - 4: "Fish runs here" stands above "Fish seen here".
+  - 5: a lake with no depth colours is the normal lake blue on its own page; the big Depth map keeps its grey.
 
 ## Acceptance
 - The web map and the phone map draw the same marks.
