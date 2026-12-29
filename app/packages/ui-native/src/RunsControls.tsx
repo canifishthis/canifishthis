@@ -16,6 +16,8 @@ import { Pressable } from "./Pressable";
 import { useCoachTarget } from "./CoachMarks";
 import { Icon } from "./icons";
 import { hitProps } from "./regs/hit";
+import { DESK_SPLIT_ON } from "./shell/deskSplitOn";
+import { SIDEWAYS_MIN, useAreaWidth, useSidePanel } from "./sidePanel";
 import type { FishImages } from "./regs/types";
 import { LEGEND_TEXT, TYPE } from "./type";
 import { GUTTER, round, type Palette } from "./theme";
@@ -54,7 +56,9 @@ export function RunSpeciesChips({ species, chosen, onToggle, onOnly, onAll, fish
   // (T902) a phone is narrower than six species: the row scrolls sideways. From the tablet class up the panel is wide,
   // so the row WRAPS inside it instead (to a second line only where it must; the desktop panel is widened to fit one): every chip shows, in
   // the same order and look, and the bar keeps its width, so the day controls under it do not move sideways.
-  const wide = useLayoutClass() !== "phone";
+  // (T2105) and on the website wherever there is height for a second line: an upright tablet, and the panel beside the map of a phone held sideways
+  const area = useAreaWidth(), side = useSidePanel();
+  const wide = useLayoutClass() !== "phone" || side || (DESK_SPLIT_ON && area >= SIDEWAYS_MIN);
   const row = (
     <View testID="run-species" accessibilityRole="toolbar" accessibilityLabel={RUN_WORDS.speciesLabel}
           style={wide ? { flexDirection: "row", flexWrap: "wrap", gap: 6, width: "100%" } : { flexDirection: "row", gap: 6, flexShrink: 0 }}>

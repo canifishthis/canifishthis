@@ -14,7 +14,7 @@
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting } from "@app/ui";
+import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting, useWindowClass } from "@app/ui";
 import { labelled, MORE_WHERE, showsOn, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
@@ -22,6 +22,7 @@ import { radioKeyProps } from "../radioKeys";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
+import { zoomButtonsShown } from "../MapRail";
 import { SwitchControl } from "../Switch";
 import { surface } from "../surface";
 import { UnitsChoice } from "../UnitsChoice";
@@ -59,6 +60,8 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
   // (T1306) each control is on the surfaces `MORE_WHERE.settings` names: the low-bandwidth mode is a website setting
   // (T298, owner 2026-10-30), the mobile-data setting a phone's (every regulation is on the device, and large downloads are its)
   const on = (k: keyof typeof MORE_WHERE.settings) => showsOn(MORE_WHERE.settings[k], surface());
+  // (T2105) a wide window's map always has its own + / −: a switch for them said Off beside buttons that were on
+  const zoomStack = surface() === "web" && zoomButtonsShown(useWindowClass());
   const mobile = on("mobileData") ? metered : null;
   const low = !!net && on("lowData");
   return (
@@ -78,7 +81,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
           )}
           <Section title={W.sections.display} palette={palette} testID="display-palette">
             {on("colours") && <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />}
-            {zoom && on("zoomButtons") && <ZoomRow palette={palette} zoom={zoom} />}
+            {zoom && on("zoomButtons") && !zoomStack && <ZoomRow palette={palette} zoom={zoom} />}
             {units && on("units") && <UnitsRow palette={palette} units={units} />}
           </Section>
         </View>

@@ -96,4 +96,10 @@ it("no big button beside the rules; the card's line lights the list of parts for
   expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
   await act(async () => { await new Promise((r) => setTimeout(r, 1600)); });
   expect([pane().queryByTestId("parts-lit"), pane().queryByTestId("water-map-parts-list") !== null]).toEqual([null, true]);
+  // the first Escape closes the list, and the water stays; the next one goes back
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  await settle();
+  expect([screen.queryByTestId("water-map-parts-list"), screen.queryByTestId("desk-card") !== null]).toEqual([null, true]);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByTestId("desk-card")).toBeNull());
 }, 60_000);

@@ -338,6 +338,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 52. The smaller gzip of the release files (`pipeline/deliver/release/gz.py`; PR #1489, for 1.1.0, rc 3). BEFORE MERGE, on the Mac:
     `.venv/bin/pip install -r requirements.txt -c constraints.txt` (one new package, `deflate`; a cached cloud environment needs it too), then
     `.venv/bin/python -m pytest pipeline/tests/test_release_gz.py`. The next data build then says `core` about 6 % smaller for the same content.
+53. T2105, the website on tablets, at the release pass. On an iPad and an Android tablet in the browser, held sideways, open the Chilliwack River:
+    rules left, map right. Scroll both sides with a finger; press Facts, then Rules: the map changes at once and loads nothing again. Turn the
+    tablet upright and back: the page keeps its tab. The apps do not change.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

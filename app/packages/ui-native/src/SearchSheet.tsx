@@ -132,6 +132,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const still = useReducedMotion();
   // a wide screen: the sheet is a panel under the bar, the map clear beside it
   const area = useAreaWidth(), panel = searchPanelWidth(area), tallWindow = useWindowDimensions().height;
+  const plain = DESK_SPLIT_ON && panel !== null;   // (T2105) the website's list beside the map: no handle to pull, no count of all waters over the list's own
   const half = session.size === "half", low = half && !searchStaysTall(area, tallWindow);
   // 0 = in place; 1 = gone (slid below, or faded out). `drop` = how far down the half sheet sits, in px.
   const gone = useRef(new Animated.Value(open ? 0 : 1)).current;
@@ -270,11 +271,11 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                                 still ? 0 : gone.interpolate({ inputRange: [0, 1], outputRange: [0, height || 900] }),
                                 lowered.interpolate({ inputRange: [0, 1], outputRange: [0, drop] })), pull) }] }}>
         {/* the grabber: says this is a sheet over the map, not a page — and (T730) on a phone it is what a swipe down pulls */}
-        <GestureDetector gesture={handlePull} touchAction="none">
+        {!plain && <GestureDetector gesture={handlePull} touchAction="none">
           <View testID="search-sheet-handle" style={{ alignItems: "center", paddingTop: 7, paddingBottom: 3 }}>
             <View style={{ width: 38, height: 4, backgroundColor: palette.line2 }} />
           </View>
-        </GestureDetector>
+        </GestureDetector>}
         {panel !== null ? (
           /*
            * A WIDE SCREEN'S PANEL CLOSES FROM ITS TOP-RIGHT (owner 2026-10-22 late): the ✕ sits by the results, where the
@@ -282,7 +283,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
            */
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6,
                          paddingLeft: 18, paddingRight: 6 }}>
-            {!pick.town && total !== undefined && (
+            {!plain && !pick.town && total !== undefined && (
               <Text style={{ ...TYPE.section, color: palette.faint }}>{count(total, SEARCH_BAR.namedWaters)}</Text>
             )}
             <Pressable {...hitProps({ w: 44, h: 44 })} testID="search-panel-close" onPress={onClose} accessibilityRole="button"

@@ -45,6 +45,7 @@ import { useLowWindow, usePageHeight } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import { arrowFocusProps, focusList } from "../arrowFocus";
+import { useEscapeClosesFirst } from "../escapeCloses";
 import { LeaveSheet } from "./LeaveSheet";
 import { usePublishWaterPlace } from "./waterPlace";
 import { useNarrowWindow } from "../NameValue";
@@ -409,7 +410,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             {!split && !inPane && <Parts vm={dv} palette={palette} act={d.act} split={false} max={listMax} />}
             {!split && inPane && (
               <View ref={parts} testID={lit ? "parts-lit" : undefined}
-                    style={{ flexShrink: 1, minHeight: 0, marginHorizontal: -SPACE.s2, paddingHorizontal: SPACE.s2 - 2, marginVertical: -2, borderWidth: 2,
+                    style={{ flexShrink: 1, minHeight: 0, marginHorizontal: -SPACE.s2, paddingHorizontal: SPACE.s2 - 2, borderWidth: 2,
                              borderColor: lit ? palette.accent : "transparent", backgroundColor: lit ? palette.tint : undefined }}>
                 <Parts vm={dv} palette={palette} act={d.act} split={false} max={listMax} />
               </View>
@@ -515,6 +516,7 @@ function PartsList({ list, palette, act, tall, whole, max = LIST_MAX, place }: {
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
   useBackLayer(list.open, () => act({ type: "list" }));
+  useEscapeClosesFirst(list.open, () => act({ type: "list" }));   // (T2105) Escape too, as the list of gauges (T2001)
   return (
     <View style={{ ...place, flexShrink: 1, minHeight: 0 }} testID="water-map-parts">
       <Pressable onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
