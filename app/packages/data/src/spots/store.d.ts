@@ -47,6 +47,8 @@ export declare function openUpdateLogStore(): { read(): string | null; write(tex
 export declare function openFirstRunStore(): { read(): string | null; write(text: string): void };
 /** (T248) The first-run walkthrough's seen version (`@app/core` `WALKTHROUGH_VERSION`), as whole text. */
 export declare function openWalkthroughStore(): { read(): string | null; write(text: string): void };
+/** (T1153) When "Not now" was pressed on the web map's "Get the phone app" card, as whole text. */
+export declare function openAppOfferStore(): { read(): string | null; write(text: string): void };
 /** (T384) Whether the first open has asked for the reader's location ("asked"), as whole text. */
 export declare function openLocationAskStore(): { read(): string | null; write(text: string): void };
 /** (T390) The once-a-day newer-app check (`@app/core` `AppUpdateSaved`), a small file of its own. */

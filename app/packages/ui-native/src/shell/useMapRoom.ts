@@ -59,6 +59,8 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
     /** what the map's camera, scale bar and gauge-only chip keep clear at its foot */
     insetBottom: mapBottomInset(tabsRail, footInset, lineH),
     creditsBottom: creditsHeld.current,
+    /** (T1153) the free height between the credits row and the top controls; 0 until measured */
+    overCredits: ceiling === undefined ? 0 : Math.max(0, ceiling - creditsHeld.current),
     /** what each part on screen tells of itself */
     onTop, onLine: setLineH, onNotices: setNoticesH,
     onArea: (at: Size) => { if (!pageOpen) { setAreaH(Math.round(at.height)); setAreaW(Math.round(at.width)); } },

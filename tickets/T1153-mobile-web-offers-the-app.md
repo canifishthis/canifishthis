@@ -32,6 +32,15 @@ The tests above fail without the change (mutation); on a real iPhone and a real 
 the right store page, and with the app installed opens the same water in the app. Severity: low–medium.
 Model: Sonnet. Size: S. Owner: the look, the dismiss time, and the word to switch each store on.
 
+## Built (2026-12-29, look A)
+Core `appOffer.ts` (who sees it, 30 days, words), ui-native `shell/AppOffer.*`, `openAppOfferStore`. Each store's switch is
+`storeLinks.ts`: `PLAY_PUBLIC` is true, so Android phones see the card once this ships; iPhones see nothing until
+`APP_STORE_PUBLIC` is true.
+
+## Left to do
+- Pictures of the real screen (320 / 360 / 390 px, light and dark) and a real Android phone: neither was done.
+- Not built from Work 1: Apple's Smart App Banner, and a link that opens the same water in an app already installed.
+
 ## Owner
 
 - [ ] 2026-11-25 — When the pictures are ready: pick the look and the dismiss time (default 30 days), and later give the word to switch it on for each store once that store's app is public.

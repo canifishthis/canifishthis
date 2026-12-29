@@ -58,6 +58,7 @@ import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { PairBanner } from "./shell/MapLegend";
+import { AppOffer } from "./shell/AppOffer";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
 import { KeyRoomContext, MapTopContext } from "./shell/FootLine";
@@ -769,6 +770,7 @@ export function Shell(p: ShellProps) {
       <View style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
                                 palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={topLeft} onHeight={room.onNotices} onNet={() => nav.toTab("more")} />}
+        {topBar && <AppOffer palette={palette} room={room} covered={sheetUp || firstRun.open || guide.open || guide.pending || bellUp || dataPopup.popup !== null} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),
