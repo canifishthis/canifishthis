@@ -72,9 +72,9 @@ _COMPASS = frozenset({"NE", "NW", "SE", "SW"})
 _LOW_COMPASS = re.compile(r"(?<![\w'’-])(Ne|Nw|Se|Sw)(?![\w'’-])")
 _LOUD_S = re.compile(r"(?<=[^\W\d_])(['’])S(?!\w)")
 _LOW_MC = re.compile(r"(?<!\w)Mc([a-z])(?=[a-z]{2})")
-#: the space lost before the type word ("HelenaLake", "FourteenMileLake"): the word is parted at each capital, never after Mc or Mac
+#: the space lost before the type word ("HelenaLake", "FourteenMileLake"): the word is parted at each capital, never after Mc, Mac or Bio ("BioPond")
 _GLUED = re.compile(r"(?<!\w)[A-Z][A-Za-z]*[a-z](?:Lakes?|Creek|River|Pond)(?!\w)")
-_SEAM = re.compile(r"(?<=[a-z])(?=[A-Z])(?<!\bMc)(?<!\bMac)")
+_SEAM = re.compile(r"(?<=[a-z])(?=[A-Z])(?<!\bMc)(?<!\bMac)(?<!\bBio)")
 #: Small words a title keeps in lower case after its first word.
 _SMALL = frozenset({"a", "an", "and", "at", "by", "de", "du", "for", "in", "la", "le", "of", "on",
                     "or", "the", "to"})
