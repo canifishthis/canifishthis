@@ -31,7 +31,7 @@ function bucket() {
       data.set(key, { text: body, etag: `"e${++n}"` });
       return {};
     },
-    async delete(key) { data.delete(key); },
+    async delete(key) { for (const k of [key].flat()) data.delete(k); },
   };
   return b;
 }

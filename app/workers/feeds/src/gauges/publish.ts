@@ -859,6 +859,11 @@ const JSON_CT = { contentType: "application/json" };
 export const CARRY_MAX_MS = 3 * DAY_MS;
 /** private (T225 follow-up; Python: in the published feed dir) */
 export const TEMP_HISTORY = "temp_history.json";
+/** (T2128) private: each station's newest water temperature with its time, `{station: [iso, c]}`. The history's samples have no date, so last
+ *  winter's warm water spoke for a thermometer that has died since, and New Year's first days had none */
+export const TEMP_LAST = "temp_last.json";
+/** (T2128) a silent thermometer's last word counts for this long */
+export const TEMP_LAST_MS = 5 * DAY_MS;
 
 /**
  * (T994 #5) STORED GAUGE STATE: `null` text (no file) is a first run; a body that does not parse, or is not an object,
@@ -1455,6 +1460,13 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     legacyPublic = t !== null;
   }
   const hist = accumulateTemperatures(t, temps, pent);
+  const lastT = await priv.get(TEMP_LAST);
+  const ownLast: Record<string, [string, number]> = storedObject(TEMP_LAST, lastT, "{station: [time, celsius]}")
+    // the first run: the history's newest of these days, as if of now
+    ?? Object.fromEntries(Object.entries(hist).flatMap(([st, b]) => { const v = (b[String(pent)] ?? b[String(pent - 1)])?.at(-1); return v === undefined ? [] : [[st, [new Date(now).toISOString(), v]]]; }));
+  for (const [st, [at, c]] of temps) ownLast[st] = [at, c];
+  for (const [st, [at]] of Object.entries(ownLast)) if (!(new Date(now).getTime() - Date.parse(at) <= TEMP_LAST_MS)) delete ownLast[st];
+  await priv.put(TEMP_LAST, JSON.stringify(ownLast), JSON_CT);
   await priv.put(TEMP_HISTORY, JSON.stringify(hist), JSON_CT);
   if (legacyPublic && (feed as DeletableStore).delete) await (feed as DeletableStore).delete!(TEMP_HISTORY);
   const tEnv = temperatureEnvelope(hist);
@@ -1463,7 +1475,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   // (T2085) for a gauge with no temperature now. One whose own water was warm in these days is not marked by the others: its thermometer is only silent
   const nearOf = (st: string): IceNear | undefined => {
     if (temps.has(st)) return undefined;
-    const near = iceNear(st, a.places, temps), own = (hist[st]?.[String(pent)] ?? hist[st]?.[String(pent - 1)])?.at(-1);
+    const near = iceNear(st, a.places, temps), own = ownLast[st]?.[1];
     return own !== undefined && own > ICE_OUT_C ? { ...near, speak: false } : near;
   };
 

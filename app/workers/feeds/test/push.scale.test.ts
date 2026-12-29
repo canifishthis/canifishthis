@@ -25,7 +25,7 @@ class CountingBucket implements R2BucketLike {
   async get(k: string) { this.calls++; this.asked.push(`get ${k}`); const v = this.m.get(k); return v === undefined ? null : { text: async () => v, etag: `"${v.length}"` }; }
   async head(k: string) { this.calls++; this.asked.push(`head ${k}`); return this.m.has(k) ? {} : null; }
   async put(k: string, b: string) { this.calls++; if (this.failPut.has(k)) throw new Error(`R2 PUT ${k} 500`); this.m.set(k, b); return {}; }
-  async delete(k: string) { this.calls++; this.m.delete(k); }
+  async delete(k: string | string[]) { this.calls++; for (const x of [k].flat()) this.m.delete(x); }
   async list(o: { prefix: string; cursor?: string; limit?: number }) {
     this.calls++;
     const all = [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).sort();

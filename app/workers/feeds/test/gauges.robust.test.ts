@@ -585,6 +585,22 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     expect([warm.said["07EA007"]!.entry.ice, warm.said["07EA007"]!.entry.percentile! > 0.75, warm.all]).toEqual([undefined, true, []]);
   });
 
+  // MUTATION: the history's undated samples asked -> last winter's 4 °C speaks for a thermometer that died since, and the ice reads as high water
+  it("(T2128) a silent thermometer's own warm water counts for five days, not for a year", async () => {
+    const iceWith = async (last: unknown, hist?: number) => {
+      const dir = seeded(), at = join(dir, "feed/temp_history.json");
+      if (last) writeFileSync(join(dir, "priv/temp_last.json"), JSON.stringify(last));
+      if (hist !== undefined) {
+        const h = JSON.parse(readFileSync(at, "utf-8")) as Record<string, Record<string, number[]>>;
+        h["07EA007"] = Object.fromEntries(Array.from({ length: 73 }, (_, i) => [String(i), [hist]]));
+        writeFileSync(at, JSON.stringify(h));
+      }
+      return (await told((await runOn(dir, risenBy(withLayers({ v: 1 }), 20))).feed))["07EA007"]!.entry.ice;
+    };
+    const ago = (days: number) => ({ "07EA007": [later(-24 * days).toISOString(), 4] });
+    expect([await iceWith(ago(1)), await iceWith(ago(9)), await iceWith(ago(9), 4), await iceWith(null, 4)]).toEqual([undefined, true, true, undefined]);
+  });
+
   it("(T1850) the tide's average stays in obs.json, for the alerts, through a run whose CSVs are the same", async () => {
     const dir = seeded(), clim = join(dir, "feed/clim.json");
     writeFileSync(clim, JSON.stringify({ ...JSON.parse(readFileSync(clim, "utf-8")), tidal: ["07EA004"] }));

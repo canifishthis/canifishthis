@@ -42,7 +42,7 @@ describe("the gauge run on the recording", () => {
     const wrong = Object.keys(files).map((f) => [f, firstDiff(golden.files[f], files[f])]).filter(([, d]) => d !== null);
     expect(wrong).toEqual([]);
     // the recording still exercises what it was cut for
-    expect(Object.keys(files).length).toBe(25);
+    expect(Object.keys(files).length).toBe(26);
     expect(run.summary.answered).toBe(21);
     expect(run.summary.notify.sent).toEqual(["hydat:20260717", "roster:07EA005"]);
     expect(run.notes).toContain("temp_history.json: private");

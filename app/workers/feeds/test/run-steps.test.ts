@@ -22,7 +22,7 @@ class MemBucket implements R2BucketLike {
     if (o?.onlyIf && (!this.m.has(k) || `e${this.ver.get(k)}` !== o.onlyIf.etagMatches)) return null;
     this.m.set(k, b); this.ver.set(k, (this.ver.get(k) ?? 0) + 1); return {};
   }
-  async delete(k: string) { this.m.delete(k); }
+  async delete(k: string | string[]) { for (const x of [k].flat()) this.m.delete(x); }
   async list(o: { prefix: string }) {
     return { objects: [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).sort().map((key) => ({ key })), truncated: false };
   }
