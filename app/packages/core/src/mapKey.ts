@@ -49,6 +49,8 @@ export const MAP_KEY = {
   land: { park: "Park", indigenous: "Indigenous land", closed: "No entry or no fishing", permit: "Permission needed" },
   /** (T1825) and further out than the map draws it (`PRIVATE_LAND_Z`) */
   privateLandFar: "Private land: zoom in to see it",
+  /** (T2122, the owner's yes to ui-g-tidy 2026-12-28) the obstacles, further out than the map draws any (`OBSTACLE_Z`) */
+  obstacleFar: "Fish obstacles: zoom in to see them",
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */

@@ -637,7 +637,7 @@ export function Shell(p: ShellProps) {
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
-                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me} photos={photos}
+                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && room.keyOpen ? { ...me, offered: false } : me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={bell.dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}

@@ -2,7 +2,7 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { dayLabel, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
@@ -101,7 +101,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setStockedFar,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -321,6 +321,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
                        setLandFar(at.zoom < PRIVATE_LAND_Z);
+                       setObstaclesFar(at.zoom < OBSTACLE_Z);
                        setStockedFar(at.zoom < STOCKED_NEAR_Z);
                      }}
                      view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}

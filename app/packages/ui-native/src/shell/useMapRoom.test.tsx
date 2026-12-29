@@ -46,6 +46,15 @@ describe("(T1532) the ceiling under the top controls", () => {
     act(() => t.result.current.keyRoom.onOver(500));
     expect(max(t)).toEqual([top - 90 - FOOT_ROW_GAP, top - 44]);
   });
+  it("(T2122) a phone's open key is told, so the location offer gives it its room; a desktop's, open from the start, is not", () => {
+    const said = [false, true].map((tabsRail) => {
+      const t = setup({ tabsRail }); measure(t);
+      const was = t.result.current.keyOpen;
+      act(() => t.result.current.keyRoom.onOver(200));
+      return [was, t.result.current.keyOpen];
+    });
+    expect(said).toEqual([[false, true], [false, false]]);
+  });
   it("the lowest of the corner, the rail and the notices sets it", () => {
     const t = setup(); measure(t, 590);
     act(() => t.result.current.onTop("rail", 300));

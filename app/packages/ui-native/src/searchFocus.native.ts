@@ -5,3 +5,8 @@ export const CLOSE_KEEPS_FOCUS: boolean = false;
 export function closedFieldClick(_open: () => void): object {
   return {};
 }
+
+/** A press beside the field never takes its focus on a phone. */
+export function clearKeepsFocus(): object {
+  return {};
+}

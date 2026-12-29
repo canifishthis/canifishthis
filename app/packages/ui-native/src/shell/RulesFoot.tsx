@@ -25,6 +25,7 @@ import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
 import { AgeClosedKeyRow, LandKeyGroup } from "./LandKey";
+import { ObstaclesFarRow } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 
@@ -70,7 +71,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
                  label={MAP_KEY.salmon[r.status]} {...tap(r.status)} />
   ));
   // (T300) FISH OBSTACLES ON: their marks join the key, one icon and a word each (the same drawings the map wears)
-  const obstacles = layers.effective.groups.obstacles === true ? (
+  const obstacles = layers.effective.groups.obstacles !== true ? null : col.obstaclesFar ? <ObstaclesFarRow key="obstacles" palette={palette} /> : (
     <View key="obstacles" testID="legend-obstacles" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
       {OBSTACLE_ICON_KINDS.map((k) => (
         <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
@@ -79,7 +80,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
         </View>
       ))}
     </View>
-  ) : null;
+  );
   // (T1289) DEPTHS ON: their colours join the key. (T1856) No line does: the map draws the colours and the numbers alone
   const depthLines = layers.effective.groups.depth === true ? (
     <View key="depth-lines" testID="legend-depth-lines" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>

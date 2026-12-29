@@ -3,7 +3,7 @@
  * Standard/Salmon should be instant — no re-fetch/re-tile").
  *
  *   paint      the `salmon` mode paints each chain label in its day's salmon colour; a section DFO does not list (the
- *              UNLISTED chain, `s0`) paints CLOSED, never `missing`; with no salmon installed the mode is the plain map
+ *              UNLISTED chain, `s0`) paints CLOSED, never `missing`; with no salmon installed the mode is the waiting grey
  *   speed      the salmon chains are labelled as the tiles arrive, in the SAME feature-state call as the status profile;
  *              a toggle Standard ⇄ Salmon is then only paint properties — zero feature-state calls, zero relabels — and
  *              is timed here against a tile set of thousands of sections
@@ -56,11 +56,11 @@ describe("the salmon mode's paint", () => {
     expect(expr.indexOf(`"sp"`)).toBeGreaterThan(-1);
   });
 
-  it("with no salmon installed the salmon mode is the plain map — not asked is never painted closed", () => {
-    expect(paintFor("stream", MODE, t, NO_VALUES)).toEqual(paintFor("stream", "plain", t));
+  it("with no salmon installed the salmon mode is the waiting grey (T2122): not asked is never painted closed, nor open", () => {
+    expect(paintFor("stream", MODE, t, NO_VALUES)).toEqual(paintFor("stream", "waiting", t));
     // and the status profile does not stand in for it, nor it for the status
     expect(paintFor("stream", MODE, t, { ...NO_VALUES, status: { closed: [], own: [], base: ["b"], no_access: [], none: [] } }))
-      .toEqual(paintFor("stream", "plain", t));
+      .toEqual(paintFor("stream", "waiting", t));
   });
 
 });
