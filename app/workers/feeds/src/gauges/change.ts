@@ -5,6 +5,7 @@ import { erf, pyRound, pySum } from "./py";
 import { addDays, centreWall, DAY_MS, dayMs, dayOf, HOUR, hours, instant } from "./time";
 import type { Run, Runs } from "./forecast";
 import { STEADY_RATIO } from "../../../../packages/core/src/change";
+import { standing } from "../../../../packages/core/src/flow";
 
 // (T557 item 2) The policy constants are pipeline/gauges/feed/policy.py's, generated (pipeline.tools.emit.gauge_policy), never typed here.
 import {
@@ -598,6 +599,19 @@ export function farModels(starts: Starts | undefined, now: number, observed: num
     const ratio = Math.max(v, FAR_FLOOR) / read;
     return ratio >= FAR_START_RATIO || ratio <= 1 / FAR_START_RATIO;
   });
+}
+
+/** (T2117) tomorrow's flow hardly moves from today's in the forecast itself; its rank is this far from the reading's */
+const HELD_RATIO = 1.15, OFF_STEP = 0.15;
+/**
+ * (T2117) THE MODELS OF TOMORROW'S FLOW THAT PUT A RIVER THAT STAYS AS IT IS IN ANOTHER BAND THAN THE READING: the Peace was "Normal" today and "Far higher than
+ * normal" tomorrow under "Little change expected", its forecast 1.2 times the reading (`FAR_START_RATIO` is 1.5). `tomorrow`: day 1 of the ranked days ahead.
+ */
+export function offStepModels(tomorrow: Record<string, any> | null | undefined, rankNow: number | null): string[] {
+  const p = tomorrow?.discharge, move = tomorrow?.move;
+  if (typeof p !== "number" || typeof move !== "number" || rankNow === null) return [];
+  const held = move <= HELD_RATIO && move >= 1 / HELD_RATIO;
+  return held && Math.abs(p - rankNow) >= OFF_STEP && standing(p) !== standing(rankNow) ? String(tomorrow!.model).split("+") : [];
 }
 
 /** (T1841) A station's change with the mark `far` on it, or off it: on where a model it is made of is one of `far`. */
