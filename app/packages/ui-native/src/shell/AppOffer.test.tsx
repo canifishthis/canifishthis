@@ -15,7 +15,10 @@ const card = (covered = false, overCredits = APP_OFFER_ROOM) =>
   render(<AppOffer palette={LIGHT} room={{ creditsBottom: 90, overCredits }} covered={covered} />);
 const shown = () => screen.queryByTestId("app-offer") !== null;
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {   // a store of the test's own: a newer Node's global `localStorage` has no methods
+  const kept = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } });
+});
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it("an Android phone's browser: the words, over the credits row; Get the app opens Google Play", () => {
