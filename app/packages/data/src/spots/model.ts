@@ -392,8 +392,9 @@ export type VisitSpot = SpotFacts & Omit<Visit, "id"> & { visitId: string };
  * the panel to read again (station ids and catchments only: a spot keeps no section, AGENTS 5); a refresh fills it.
  */
 export type PanelDay =
-  /** `unpublished` (T2116): no gauge had a flow that day and the archive may still publish one; when it was asked last (ms) */
-  | { state: "day"; date: string; unpublished?: number }
+  /** `unpublished` (T2116): no gauge had a flow that day and the archive may still publish one; when it was asked last (ms), and whom to ask:
+   *  the panel shown has no weights then, and so not which gauge leads */
+  | { state: "day"; date: string; unpublished?: { at: number; members: Panel } }
   | { state: "pending"; date: string; members: Panel };
 
 /** Where spots live. One file on a phone, browser storage on the web. */

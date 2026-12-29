@@ -288,7 +288,7 @@ export async function capturePanelOnDay(panel: Panel | undefined, date: string, 
   Promise<Pick<VisitSpot, "panel" | "panelDay">> {
   if (!panel) return { panel: null };
   const got = await panelOnDay(panel, date, ports);
-  return got.state === "day" ? { panel: got.answer, panelDay: { state: "day", date, ...(got.unpublished ? { unpublished: clockNow() } : {}) } }
+  return got.state === "day" ? { panel: got.answer, panelDay: { state: "day", date, ...(got.unpublished ? { unpublished: { at: clockNow(), members: panel } } : {}) } }
     : { panel: null, panelDay: { state: "pending", date, members: panel } };
 }
 
@@ -309,16 +309,17 @@ export function needsDayPanel(spot: VisitSpot): boolean {
 
 /** (T2116) A trip day's panel with no flow in it that the archive may have by now (`archiveDue`). */
 export const dayPanelDue = (spot: VisitSpot, now: number): boolean =>
-  spot.panelDay?.state === "day" && spot.panelDay.date === visitDay(spot) && !!spot.panel && !readingIsTheDays(spot) && archiveDue(spot.panelDay.unpublished, now);
+  spot.panelDay?.state === "day" && spot.panelDay.date === visitDay(spot) && !!spot.panel && !readingIsTheDays(spot) && archiveDue(spot.panelDay.unpublished?.at, now);
 
 /** Read the trip day's panel onto a spot that needs it (`needsDayPanel`); the same spot back when nothing is learned. */
 export async function fillDayPanel(spot: VisitSpot, ports: DayFlowPorts, now: number = clockNow()): Promise<VisitSpot> {
   const due = dayPanelDue(spot, now);
   if (!needsDayPanel(spot) && !due) return spot;
   const date = visitDay(spot);
-  const members = spot.panelDay?.state === "pending" ? spot.panelDay.members : panelOfAnswer(spot.panel!);
+  const members = spot.panelDay?.state === "pending" ? spot.panelDay.members
+    : (due && spot.panelDay?.state === "day" && spot.panelDay.unpublished?.members) || panelOfAnswer(spot.panel!);
   const got = await panelOnDay(members, date, ports);
-  if (got.state === "day") return { ...spot, panel: got.answer, panelDay: { state: "day", date, ...(got.unpublished ? { unpublished: now } : {}) }, updatedAt: now };
+  if (got.state === "day") return { ...spot, panel: got.answer, panelDay: { state: "day", date, ...(got.unpublished ? { unpublished: { at: now, members } } : {}) }, updatedAt: now };
   if (due) return spot;
   // still not readable: a spot saved before Q161 is marked pending (its save-day panel is never shown for the trip)
   return spot.panelDay?.state === "pending" ? spot : { ...spot, panelDay: { state: "pending", date, members }, updatedAt: now };

@@ -97,10 +97,10 @@ export function dayIn(s: Series | null, date: string): { v: number | null; band:
 
 /** How many years back a day can still be waiting for the archive (HYDAT publishes a year late, and in parts), and how often it is asked. */
 const ARCHIVE_LATE_YEARS = 2, ARCHIVE_ASK_MS = 14 * 86_400_000;
-/** (T2116) Can the archive still publish this day? A day of the last two years; one of this year is the feed's, an older one has none. */
+/** (T2116) Can the archive still publish this day? A day of the last two years; this year's too, which the feed can miss. */
 export function archiveMayCome(date: string, now: number): boolean {
   const ago = Number(localDate(now).slice(0, 4)) - Number(date.slice(0, 4));
-  return ago >= 1 && ago <= ARCHIVE_LATE_YEARS;
+  return ago >= 0 && ago <= ARCHIVE_LATE_YEARS;
 }
 /** (T2116) Is it time to ask the archive for it again? Nothing waits on the page for it, and no button offers it. */
 export const archiveDue = (askedAt: number | undefined, now: number): boolean => askedAt !== undefined && now - askedAt >= ARCHIVE_ASK_MS;

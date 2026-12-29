@@ -91,7 +91,7 @@ describe("the lead-up, captured", () => {
       { date: "2026-08-24", discharge: 40, level: null, dischargePlace: 0.5, levelPlace: null },
       { date: "2026-08-25", discharge: 30, level: null, dischargePlace: 0.375, levelPlace: null },
       // a day the feed had published past and holds nothing for: asked, and nothing there — settled
-      { date: "2026-08-26", discharge: null, level: null, dischargePlace: null, levelPlace: null, none: true },
+      expect.objectContaining({ date: "2026-08-26", discharge: null, level: null, dischargePlace: null, levelPlace: null, none: true }),
       { date: "2026-08-27", discharge: 9, level: null, dischargePlace: "below", levelPlace: null },
       { date: "2026-08-28", discharge: 120, level: null, dischargePlace: "above", levelPlace: null },
       { date: "2026-08-29", discharge: 20, level: 1.0, dischargePlace: 0.25, levelPlace: "below" },
@@ -284,11 +284,11 @@ describe("a visit in the first week of January", () => {
     expect(got![0]!.dischargePlace).toBe(placeInBand(3, HIGH));
     expect(got![5]!.dischargePlace).toBe(placeInBand(5, LOW));
   });
-  it("(T2116) a day of the last two years the archive does not hold is settled, with when it was asked; an older one and this year's are not", async () => {
+  it("(T2116) a day of the last two years the archive does not hold is settled, with when it was asked; an older one is final", async () => {
     const now = new Date(2027, 0, 9, 12).getTime();
     const src = source({ gaugeParameters: async () => ["discharge"], gaugeSeries: async () => ({ ...s, value: { ...s.value, priorYears: [] } }) });
     const got = (await weekGauge(src, "08MH001", ["2024-12-30", "2025-01-03", "2026-11-20", "2027-01-02"], undefined, now))!;
-    expect(got.map((d) => [d.none, d.unpublished])).toEqual([[true, undefined], [true, now], [true, now], [true, undefined]]);
+    expect(got.map((d) => [d.none, d.unpublished])).toEqual([[true, undefined], [true, now], [true, now], [true, now]]);
     expect(got.some(gaugeDayPending)).toBe(false);                     // the page says nothing is missing and offers no button
     expect([archiveDue(now, now + 13 * 86_400_000), archiveDue(now, now + 14 * 86_400_000), archiveDue(undefined, now)]).toEqual([false, true, false]);
   });

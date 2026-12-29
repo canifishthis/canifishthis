@@ -24,7 +24,8 @@ Source: bug hunt n2-1, n2-2 and n2-3, 2026-12-29.
 - A gauge that the feed marks with ice ranks no hour of that day. The flow is kept.
 - The refresh takes a reading by the same age rule as the save.
 - A day the archive has not published yet, at most two years back, is asked again every two weeks, with no line and no button on the page. That is
-  the estimate where no gauge of it had a flow, and a day of the week before. (`unpublished`: when it was asked last.)
+  the estimate where no gauge of it had a flow, and a day of the week before. (`unpublished`: when it was asked last. The estimate keeps
+  its gauges beside it, because an estimate without a flow no longer knows which gauge leads.)
 - Whether a gauge is in ice could not be read: no hour of it is ranked yet, and it is asked again.
 - Left: a visit already stored as "nothing" stays so. Visits of a PAST day in ice are still ranked (T1845: no file says which past days had ice).
 
