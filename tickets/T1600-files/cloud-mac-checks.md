@@ -247,6 +247,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Fitzsimmons Creek. Zoomed in, a tap right on a creek's line still opens the creek.
 25. T1152, on both phones at the release pass, fresh install at the largest text size: the "Before you fish" notice starts with what
     the app does, and "I understand" is reached by scrolling.
+- T2103 (Conditions): on both phones, on the Conditions map, open and shut the Key: the river in the row of days stays the same. Tap Change: one sentence,
+   no row of days. Open a river: Rising, Steady or Falling is under the number, whole at the largest text. Change, then Level: the box shows the level now.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on

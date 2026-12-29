@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { codedChange } from "@app/core";
 import { buildStandingClasses, type Basin, type BasinMember, type StationId, type WaterSource } from "@app/data";
 import { viewBasinAsk } from "./basinDays";
 import { useForecastRow, type ForecastRowState } from "./forecastRow";
@@ -37,6 +38,13 @@ describe("useForecastRow", () => {
     expect(vm.sentence).toBe("Chilliwack River: very low now, very high from Sun until the end of Mon");
     expect(vm.tiles).toHaveLength(8);
     expect(vm.tiles[0]!.on).toBe(true);
+  });
+
+  it("(T2103) under Change: the group's change in one sentence, from the same feed", async () => {
+    const h = renderHook(() => useForecastRow({ source, feed: feed(async () => ({ stations: { A: { ...IDX.stations.A, change: { discharge: codedChange(4) } } } })),
+                                                basin: viewBasinAsk(CHWK, null), quantity: "discharge", horizon: "change", enabled: true, now: SAT }));
+    await waitFor(() => expect(h.result.current.state).toBe("ready"));
+    expect(ready(h.result.current)).toMatchObject({ sentence: "Chilliwack River: a big rise expected", tiles: [] });
   });
 
   it("Level has no forecast in the feed: the row says so (a note), never an invented week", async () => {

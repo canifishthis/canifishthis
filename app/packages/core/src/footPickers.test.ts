@@ -36,6 +36,8 @@ describe("the foot pickers", () => {
     expect(conditionsOptionPress("change", { quantity: "level", horizon: 2 })).toEqual({ quantity: "discharge", horizon: "change" });
     expect(conditionsOptionPress("discharge", { quantity: "discharge", horizon: "change" })).toEqual({ quantity: "discharge", horizon: 0 });
     expect(conditionsOptionPress("discharge", { quantity: "level", horizon: 3 })).toEqual({ quantity: "discharge", horizon: 3 });
-    expect(conditionsOptionPress("level", { quantity: "discharge", horizon: "change" })).toEqual({ quantity: "level", horizon: "change" });
+    expect(conditionsOptionPress("level", { quantity: "discharge", horizon: "change" })).toEqual({ quantity: "level", horizon: 0 });   // (T2103) Level shows the level now
+    expect(conditionsOptionPress("temperature", { quantity: "discharge", horizon: "change" })).toEqual({ quantity: "temperature", horizon: 0 });
+    expect(conditionsOptionPress("level", { quantity: "discharge", horizon: 3 })).toEqual({ quantity: "level", horizon: 3 });
   });
 });

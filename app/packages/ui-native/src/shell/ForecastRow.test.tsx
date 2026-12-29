@@ -103,7 +103,7 @@ describe("a sure week", () => {
 describe("pale days: few of the water's gauges forecast them", () => {
   it("a pale tile is its band's colour washed toward the card, with a dashed edge; the sentence does not read it and says so", () => {
     show(ready(week([HI, HI, LO, LO, NO, NO, NO, NO], [2, 3, 4, 5, 6, 7])));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: high until the end of Sun");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: high until the end of Sun, forecast unsure");
     const sure = getComputedStyle(box(1)), pale = getComputedStyle(box(2));
     expect([sure.borderStyle, pale.borderStyle]).toEqual(["solid", "dashed"]);
     expect(pale.backgroundColor).not.toBe(sure.backgroundColor);
@@ -302,10 +302,11 @@ describe("the row keeps one size while the map moves (T1283)", () => {
 
 describe("Change is the picker's fourth segment, not the row's last cell (T1401, T1284)", () => {
   const WEEK = week([HI, HI, HI, HI, HI, HI, HI, HI]);
-  it("the row has no Change cell: eight day tiles, and a Change horizon lights none of them", () => {
+  it("(T2103) under Change there is one sentence and its line, and no row of days in Flow's colours", () => {
     show(ready(WEEK, "discharge", "change" as never));
     expect(screen.queryByTestId("forecast-row-change")).toBeNull();
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map((d) => screen.getByTestId(`forecast-row-day-${d}`).getAttribute("aria-pressed"))).toEqual(Array(8).fill("false"));
+    expect(screen.queryAllByTestId(/^forecast-row-day/)).toEqual([]);
+    expect(screen.getByTestId("forecast-row").textContent).toMatch(/: no forecastIn the next 10 days\. To see each day, tap Flow\.$/);
   });
 
   it("the foot never carries the change key: it is on the map, so the foot is the same with Change on or off", () => {

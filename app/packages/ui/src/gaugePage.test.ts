@@ -96,6 +96,8 @@ describe("(owner 2026-11-27) a Level reading has a trend word too: by the change
     expect(vm([531.24, 531.25, 531.25, 531.25]).trend).toBe("steady");
     expect(vm([531.23, 531.24, 531.245, 531.25]).figure).toBe("531.25 m");
   });
+  it("(T2103) the feed's own tidal flag is enough, whatever the release says", () =>
+    expect(vm([1, 1.1, 1.175, 1.25], { tidal: true }).trend).toBeNull());
   it("TIDAL: no word whatever the stage did (the tide swings it); the same line on a river that is not tidal has one", () => {
     expect(vm([530.0, 531.1, 531.175, 531.25], {}, true).trend).toBeNull();
     expect(vm([530.0, 531.1, 531.175, 531.25], {}, false).trend).toBe("rising");

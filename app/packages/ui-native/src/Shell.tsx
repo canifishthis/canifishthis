@@ -282,7 +282,7 @@ export function Shell(p: ShellProps) {
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
-                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: room.footInset, width: side ? room.areaW - SIDE_PANEL : room.areaW, height: room.areaH },
+                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: room.footCover, width: side ? room.areaW - SIDE_PANEL : room.areaW, height: room.areaH },
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)

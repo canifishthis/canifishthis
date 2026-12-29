@@ -215,6 +215,10 @@ export function gaugeLevelTrend(at: readonly string[], values: readonly (number 
   }, (a, b) => a - b > LEVEL_DEADBAND_M);
 }
 
+/** (T2103) The one trend of a measured line, for the gauge's page and the river's: Flow by the ratio, Level by the change in the stage; tidal water has none on Level. */
+export const measuredTrend = (quantity: "level" | "discharge", tidal: boolean, m: { readonly at: readonly string[]; readonly values: readonly (number | null)[] }): Trend =>
+  quantity === "discharge" ? gaugeTrend(m.at, m.values) : tidal ? null : gaugeLevelTrend(m.at, m.values);
+
 /** The flow bar's aloud description: its scale (title, ends, middle) then the gauge's mark: "Flow vs. past years, this date: colours from low to high; normal is the middle half of past years. This gauge: near normal". */
 export const flowBarDescribe = (quantity: "level" | "discharge", mid: string, at: number): string =>
   `${FLOW_LEGEND.scale(FLOW_LEGEND.title[quantity], FLOW_LEGEND.low, FLOW_LEGEND.high, mid)}. ${GAUGE_PAGE_WORDS.barMark(FLOW_LEGEND.near(at))}`;
