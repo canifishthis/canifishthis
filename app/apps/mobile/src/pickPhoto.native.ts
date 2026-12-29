@@ -29,6 +29,17 @@ export async function pickPhoto(from: PhotoSource): Promise<PickedPhoto | null> 
   // (T1330 review) the camera and the picker are the phone's own flows: their return is not a return from the background
   const got = await duringExternalFlow(() => (from === "camera"
     ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options)));
+  return photoOf(got);
+}
+
+/** (T2087) The photo Android still holds when it ended the app under the camera or the picker; null: none (always, on an iPhone). */
+export async function pendingPhoto(): Promise<PickedPhoto | null> {
+  const got = await ImagePicker.getPendingResultAsync();
+  if (got && "code" in got) throw new Error(got.message);
+  return got && photoOf(got);
+}
+
+function photoOf(got: ImagePicker.ImagePickerResult): PickedPhoto | null {
   const a = got.canceled ? undefined : got.assets[0];
   if (!a) return null;
   return { uri: a.uri, mimeType: a.mimeType ?? null, fileName: a.fileName ?? null };

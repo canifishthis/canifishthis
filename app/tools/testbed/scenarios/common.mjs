@@ -23,6 +23,11 @@ export async function appUp(ctx, { launch = true, ms = 120_000 } = {}) {
     // (T706) the notification inbox's sheet, which opens by itself once at a cold start for an unread in-season notice not
     // on the map (it replaced T360's "In-season changes" sheet): detected by its testID, closed as a reader would
     else if (w.includes('Done') && ctx.hasId('inseason-notice')) await closeInbox(ctx);
+    // (T2087) a walk that left the add page half-written with the app in the background: the app offers it at the next start. Thrown away, and said
+    else if (ctx.hasId('unfinished-spot')) {
+      ctx.finding('an unfinished spot of an earlier walk was offered (unfinished-spot): discarded');
+      for (let i = 0; i < 2; i++) { ctx.flow('tap-id', { ID: 'unfinished-spot-discard' }); await ctx.device.sleep(1500); }   // the second press is its question's
+    }
     else if (!ctx.device.pidOf()) ctx.device.launch();
     await ctx.device.sleep(3000);
   }

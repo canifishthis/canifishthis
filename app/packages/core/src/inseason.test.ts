@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, inSeasonGap, inSeasonOtherDay, inSeasonRiver, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
+  INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, inSeasonGap, inSeasonOldAt, inSeasonOldPage, inSeasonOtherDay, inSeasonRiver, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
   inSeasonLineTone, inSeasonOnTributaries, inSeasonTributariesOf, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
 // imported, never read from disk: core has no platform (AGENTS rule 22, the boundaries gate)
 import { inSeasonKeepOf } from "./inseasonKeep";
+import { STALE_AFTER } from "./staleness";
 import { INSEASON_UNDATED, inSeasonDating, inSeasonSpan } from "./inseasonWindow";
 import parity from "./inseason-cover.parity.json" with { type: "json" };
 const PARITY = parity as unknown as {
@@ -401,6 +402,25 @@ describe("inSeasonGap (T1960)", () => {
     ["it ended with a feed this app cannot read, the bell's to say", { data: null, pending: false, failure: "x" }, null],
     ["it ended well", { data: placed, pending: false }, null],
   ] as const)("%s", (_what, now, want) => expect(inSeasonGap(now)).toBe(want));
+});
+
+describe("the saved changes are old (T2095)", () => {
+  const NOW = Date.parse("2026-12-28T20:00:00Z"), LIMIT = 30 * 3_600_000, ago = (ms: number) => new Date(NOW - ms).toISOString();
+  const at = (fetchedAt: string, links: unknown = { format: INSEASON_LINKS_FORMAT, notices: {} }, pending = false) =>
+    ({ data: { feed: { fetchedAt, rows: [{ id: "r" }] } as unknown as InSeasonFeed, links: links as never }, pending });
+  it("past 30 hours, DFO's own limit: when they were read; up to it, with none saved, or with changes nobody can place: nothing", () => {
+    expect(STALE_AFTER.inseason.ms).toBe(STALE_AFTER.dfo.ms);
+    const old = ago(LIMIT + 60_000);
+    expect([at(old), at(old, undefined, true), at(ago(LIMIT)), at(ago(0)), { data: null, pending: false }, at(old, null)].map((d) => inSeasonOldAt(d, NOW)))
+      .toEqual([old, old, null, null, null, null]);
+  });
+  it("the words, whole, by B.C.'s day: alone, with DFO's closures of the same day, and of another day", () => {
+    const read = "2026-12-15T05:00:00Z", note = "This page may miss a change or a closure. The app will check again soon.";   // 9 PM on Dec 14 in B.C.
+    expect([inSeasonOldPage(read, null), inSeasonOldPage(read, "2026-12-14T20:00:00Z"), inSeasonOldPage(read, "2026-12-12T20:00:00Z")]).toEqual([
+      { head: "In-season changes last checked Dec 14", note },
+      { head: "In-season changes and DFO closures last checked Dec 14", note },
+      { head: "In-season changes last checked Dec 14. DFO closures last checked Dec 12.", note }]);
+  });
 });
 
 describe("inSeasonUnplaced (T1658)", () => {

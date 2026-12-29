@@ -25,7 +25,9 @@
  */
 import { MONTHS } from "./calendar.generated";
 import { MONTHS as MONTHS_WHOLE } from "./flow";
+import { DFO_GAP_WORDS, checkedDayOf } from "./dfoClosures";
 import { SOURCE_AUTHORITIES } from "./sourceNames";
+import { byCadence } from "./staleness";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { inSeasonOn, inSeasonSpan, type InSeasonPhase } from "./inseasonWindow";
 import { endWords, type EndsTable } from "./ends";
@@ -419,10 +421,31 @@ export function inSeasonGap(d: { readonly data: { readonly feed: InSeasonFeed; r
   return d.pending ? "loading" : d.data || !d.failure ? "missing" : null;
 }
 
+/**
+ * (T2095) When the changes a water page shows were last read, if that is longer ago than the one limit (`STALE_AFTER.inseason`, the same as
+ * DFO's closures have). Null: fresh, also offline, or the page has none (`inSeasonGap` says that).
+ */
+export function inSeasonOldAt(d: Parameters<typeof inSeasonGap>[0], now: number): string | null {
+  const at = inSeasonGap(d) === null ? d.data?.feed.fetchedAt : undefined;
+  return at && byCadence("inseason", now - Date.parse(at)) === "stale" ? at : null;
+}
+
+/** (T2095) The words of that box. `dfoAt`: DFO's closures are old too and were last read then: one box says both lists, one day for both or each its own. */
+export function inSeasonOldPage(at: string, dfoAt: string | null): { readonly head: string; readonly note: string } {
+  const w = INSEASON_WORDS.old, day = checkedDayOf(at), dfoDay = dfoAt && checkedDayOf(dfoAt);
+  return { head: !dfoDay ? w.head(day) : dfoDay === day ? w.both(day) : `${w.head(day)}. ${DFO_GAP_WORDS.page.old(dfoDay)}.`, note: w.note };
+}
+
 export const INSEASON_WORDS = {
   /** (T1658, owner 2026-12-22, q-words-4 A) a water page's box while `inSeasonUnplaced`: its head and its line */
   missing: "In-season changes did not load",
   missingNote: "This page may miss a change or a closure. The app will try again soon.",
+  /** (T2095, owner 2026-12-28, picture B "one box for both") a water page's box while the saved changes are old (`inSeasonOldPage`) */
+  old: {
+    head: (day: string) => `In-season changes last checked ${day}`,
+    both: (day: string) => `In-season changes and DFO closures last checked ${day}`,
+    note: "This page may miss a change or a closure. The app will check again soon.",
+  },
   /** (T1031 item 3) the notice's page, as its Source line names it (`tabSources.inSeasonSourcesOf`) */
   source: `${SOURCE_AUTHORITIES.inseason.name} ↗`,
   /** (T1513, owner 2026-12-10 "A: Hide/Show at right") the one notice box's open / close words, at its header's right */
