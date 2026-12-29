@@ -102,8 +102,8 @@ export function VisitPage(p: VisitPageProps) {
   const lead = leadUpView(record.leadUp, record.reading, p.names, useUnits());
   const traceLine = spotTraceLine(record.trace, p.names);
   const df = p.dayFlow?.view ?? null;
-  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
-                       borderColor: palette.line, borderRadius: palette.r.box, padding: 12 };
+  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1.5,
+                       borderColor: palette.ink, borderRadius: palette.r.box, padding: 12 };
   // the stars and drops as the edit has them while editing (the page's own are the saved ones)
   const stars = p.edit ? starsOf(p.edit.rating) : vm.stars;
   const clarity = p.edit ? clarityOf(p.edit.clarity) : vm.clarity;

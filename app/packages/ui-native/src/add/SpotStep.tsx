@@ -22,7 +22,7 @@ import type { Locate } from "@app/ui";
 export const ADD_NEXT_BAR = "add-next-bar";
 
 export const fieldStyle = (palette: Palette) => ({
-  ...TYPE.body, color: palette.ink, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
+  ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box,
   paddingHorizontal: 12, paddingVertical: 10, minHeight: 44,
 });
 

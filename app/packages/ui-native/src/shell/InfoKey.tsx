@@ -5,7 +5,7 @@
  * are core's (`runsKey`, `depthLegend`, `depthKeyWords`, `DEPTH_PAST_SHORE`); the colours the map's own
  * (`runStateColour`, the palette's depth tokens).
  */
-import { DEPTH_PAST_SHORE, FISH_SIZES, STOCK_RECENCY, STOCKING_WORDS, depthKeyWords, depthLegend, runsKey } from "@app/core";
+import { DEPTH_PAST_SHORE, MAP_KEY, FISH_SIZES, STOCK_RECENCY, STOCKING_WORDS, depthKeyWords, depthLegend, runsKey } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { View } from "react-native";
 import { StockBadge, StockGroupBadge } from "../info/StockedFish";
@@ -19,12 +19,13 @@ import type { MapColouring } from "./useMapColouring";
 import { DepthBandKey } from "./DepthBandKey";
 
 /** The Runs key: one line swatch per state in the colour the stream wears, and what it says. */
-export function RunsKeyGroups({ theme, palette, today }: { theme: string; palette: Palette; /** the slider is on today */ today: boolean }) {
-  const K = runsKey(today);
+export function RunsKeyGroups({ theme, palette, today, areas = false }: { theme: string; palette: Palette; /** the slider is on today */ today: boolean;
+                                                                /** (T2125) far out: whole areas wear the colours, no river is drawn */ areas?: boolean }) {
+  const K = runsKey(today), more = MAP_KEY.runsMore, stop = areas ? more.stop : more.stopTap;
   return (
-    <View testID="runs-key-card" accessibilityRole="image" accessibilityLabel={K.describe} style={{ rowGap: SPACE.s1 }}>
+    <View testID="runs-key-card" accessibilityRole="image" accessibilityLabel={[K.describe, areas && more.areas, stop].filter(Boolean).join(". ")} style={{ rowGap: SPACE.s1 }}>
       {K.rows.map((r) => (
-        <LegendRow key={r.state} testID="runs-key-row" palette={palette} swatch={r.state === "pass"
+        <LegendRow key={r.state} testID="runs-key-row" palette={palette} swatch={areas ? <Swatch kind="area" colour={runStateColour(theme, r.state)} /> : r.state === "pass"
           // (T1553) the map draws a stream with a run passing through DASHED (`stream-runs-pass`): the key row shows the dash
           // (T1688) and a lake it passes through whole in that colour: both stand in the row
           ? <View style={{ alignItems: "center", rowGap: SPACE.s1 }}>
@@ -35,7 +36,9 @@ export function RunsKeyGroups({ theme, palette, today }: { theme: string; palett
           {r.label}
         </LegendRow>
       ))}
+      {areas && <Text testID="runs-key-areas" style={{ ...typeAt("small", LEGEND_TEXT), color: palette.sub }}>{more.areas}</Text>}
       <Text testID="runs-key-note" style={{ ...typeAt("small", LEGEND_TEXT), color: palette.sub }}>{K.note}</Text>
+      <Text testID="runs-key-dams" style={{ ...typeAt("small", LEGEND_TEXT), color: palette.sub }}>{stop}</Text>
     </View>
   );
 }

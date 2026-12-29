@@ -57,8 +57,8 @@ describe("the Runs map's key (T300, T1401)", () => {
   it("is the four states in the key card, each a line swatch and its plain label, named aloud", () => {
     render(<RunsKeyGroups theme="light" palette={LIGHT} today />);
     const key = screen.getByTestId("runs-key-card");
-    expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join("") + "Far from the sea, fish get here later.");
-    expect(key.getAttribute("aria-label")).toBe(MAP_KEY.runs.describe);
+    expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join("") + "Far from the sea, fish get here later." + MAP_KEY.runsMore.stopTap);
+    expect(key.getAttribute("aria-label")).toBe(`${MAP_KEY.runs.describe}. ${MAP_KEY.runsMore.stopTap}`);
     expect(screen.getAllByTestId("runs-key-row")).toHaveLength(MAP_KEY.runs.rows.length);
   });
 
@@ -67,7 +67,19 @@ describe("the Runs map's key (T300, T1401)", () => {
     const key = screen.getByTestId("runs-key-card");
     expect(screen.getAllByTestId("runs-key-row").map((e) => e.textContent))
       .toEqual(["Coming in from the sea on this day, or counted here", "Passing through", "A run here, not coming in on this day", "None recorded"]);
-    expect(key.getAttribute("aria-label")).toBe("What the colours mean: coming in from the sea on this day or counted here, passing through, a run here but not coming in on this day, none recorded");
+    expect(key.getAttribute("aria-label")).toBe("What the colours mean: coming in from the sea on this day or counted here, passing through, a run here but not coming in on this day, none recorded. Falls and dams can stop the fish. Tap a water to see.");
+  });
+
+  it("(T2125) far out the rows are squares, and it says that one river can colour a whole area; close they are lines", () => {
+    const seen = [true, false].map((areas) => {
+      const { unmount } = render(<RunsKeyGroups theme="light" palette={LIGHT} today areas={areas} />);
+      const got = [screen.queryByTestId("runs-key-areas")?.textContent, screen.getByTestId("runs-key-dams").textContent,
+                   screen.getByTestId("runs-key-card").getAttribute("aria-label")!.includes(MAP_KEY.runsMore.areas),
+                   new Set(screen.getAllByTestId("runs-key-row").map((e) => (e.firstElementChild as HTMLElement).innerHTML.replace(/rgb\([^)]*\)|#[0-9a-f]{6}/gi, ""))).size === 1];
+      unmount();
+      return got;
+    });
+    expect(seen).toEqual([[MAP_KEY.runsMore.areas, MAP_KEY.runsMore.stop, true, true], [undefined, MAP_KEY.runsMore.stopTap, false, false]]);
   });
 
   it("(T1553) only 'Passing through' is the dashed line swatch, as the map draws that stream; the others stay solid", () => {

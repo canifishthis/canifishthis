@@ -70,7 +70,7 @@ export function BasinDays({ state, palette, theme, onRetry, testID = "basin-days
                  onPress={() => setOpenFor(open ? null : state.basin.id)} {...hitProps({ w: 200, h: MIN_HIT })}
                  style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT }}>
         <View style={{ gap: 1, flex: 1 }}>
-          <Text numberOfLines={1} style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 18, color: palette.ink }}>{vm.title}</Text>
+          <Text style={{ ...TYPE.bodyStrong, fontSize: 13, lineHeight: 18, color: palette.ink }}>{vm.title}</Text>
           <Text testID={`${testID}-${open ? "scale" : "summary"}`}
                 style={{ ...TYPE.caption, lineHeight: 15, color: open ? palette.sub : palette.ink }}>
             {open ? vm.scale : vm.summary}

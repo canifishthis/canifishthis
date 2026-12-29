@@ -53,6 +53,9 @@ export const MAP_KEY = {
   obstacleFar: "Fish obstacles: zoom in to see them",
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
+  /** (T2125, the owner's yes to look-runs-key 2026-12-29) under the Runs key: what its colours cannot say, far out and close */
+  runsMore: { areas: "One river can colour the whole area. Zoom in to see the rivers.",
+              stop: "Falls and dams can stop the fish.", stopTap: "Falls and dams can stop the fish. Tap a water to see." },
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
   runs: {
     title: "Fish runs",

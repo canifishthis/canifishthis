@@ -130,8 +130,8 @@ export function SpotPage(p: SpotPageProps) {
     ...(p.onDelete ? [{ key: "delete", label: W.menu.delete, detail: W.menu.deleteDetail(vm.cards.length), danger: true,
                        onPress: () => setConfirm("delete") }] : []),
   ];
-  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
-                       borderColor: palette.line, borderRadius: palette.r.box, padding: 12 };
+  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1.5,
+                       borderColor: palette.ink, borderRadius: palette.r.box, padding: 12 };
   const actions: { word: string; icon: IconName; testID: string; a11y: string; press?: () => void; busy?: boolean }[] = [
     ...(p.onRules ? [{ word: W.rules, icon: "chart" as const, testID: "spot-rules", a11y: W.rulesLabel(p.waterName ?? null), press: p.onRules, busy: p.openingRules }] : []),
     { word: W.map, icon: "map", testID: "spot-map", a11y: W.mapLabel, press: p.onMap },

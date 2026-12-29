@@ -432,7 +432,8 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
             </View>
           </ScrollView>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: SPACE.s4, marginTop: SPACE.s1 }}>
+        {/* (T2125) where the two do not fit side by side, Back stands under Start exploring */}
+        <View testID="guide-buttons" style={{ flexDirection: "row", flexWrap: "wrap-reverse", alignItems: "center", justifyContent: "flex-end", gap: SPACE.s4, marginTop: SPACE.s1 }}>
           {guide.at > 0 && (
             <Pressable testID="guide-back" onPress={guide.back} accessibilityRole="button" accessibilityLabel={W.back}
                        {...hitProps({ w: 44, h: 24 })}>

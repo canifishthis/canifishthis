@@ -523,6 +523,16 @@
       ]
     },
     {
+      "id": "lake_uncharted__backing",
+      "type": "line",
+      "source": "atlas",
+      "source-layer": "lake",
+      "minzoom": 8,
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    {
       "id": "lake_uncharted__edge",
       "type": "line",
       "source": "atlas",
