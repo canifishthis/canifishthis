@@ -13,7 +13,7 @@ import { salmonStatusColour } from "@app/map/colours";
 import { waterMapStatus } from "./shell/WaterModeHost";
 import { BackLayerContext, LayoutWidthContext, type BackLayers } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
-import { KEY_TARGET, noteMapTap } from "./shell/MapKey";
+import { KEY_TARGET, moreBelow, noteMapTap } from "./shell/MapKey";
 import { DARK, LIGHT } from "./theme";
 import { keyBarColours } from "./shell/MapKey";
 
@@ -229,5 +229,14 @@ describe("(T1211) the two rule statuses' words, everywhere", () => {
   it("the key and the status's own label say \"Its own rules\" and \"Region rules only\" (owner 2026-11-26)", () => {
     expect([MAP_KEY.status.own, MAP_KEY.status.base]).toEqual(["Its own rules", "Region rules only"]);
     expect([WATER_STATUS.own.label, WATER_STATUS.base.label]).toEqual(["Its own rules", "Region rules only"]);
+  });
+
+  it("(T2122) zoomed out past the first obstacles the key has one line for them, no marks the map does not draw", () => {
+    render(<MapLegend col={col("standard", { obstaclesFar: true }, true)} conditions={false} palette={LIGHT} theme="light" mapDay={null} />);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect([screen.getByTestId("legend-obstacles").textContent, screen.getAllByTestId(/^obstacle-icon-/).length]).toEqual(["Fish obstacles: zoom in to see them", 1]);
+  });
+  it("(T2122) the last line fades while more stands below, not at the end and not when all is seen", () => {
+    expect([moreBelow(320, 278, 0), moreBelow(320, 278, 42), moreBelow(278, 278, 0), moreBelow(320, 0, 0)]).toEqual([true, false, false, false]);
   });
 });

@@ -122,7 +122,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                                      : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} />
                                                                      : <RunsKeyGroups theme={theme} palette={palette} today={col.runs.pentad === col.runs.today} />}
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
-                                                 {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
+                                                 {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
                                                  <LandKeyGroup palette={palette} theme={theme} />
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                                                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />

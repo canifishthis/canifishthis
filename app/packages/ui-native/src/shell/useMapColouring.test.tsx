@@ -290,6 +290,6 @@ describe("(T1852) the map's first line is about the place the map opens on", () 
     const { result } = renderHook(() => useMapColouring({ source: src as never, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "conditions",
       mapDay: null, epoch: 0, startsAt: { lat: 49.4, lon: -123, zoom: 13 } }));
     await waitFor(() => expect(asked).toEqual([[-123, 49.4, -123, 49.4]]));
-    expect([result.current.zoomedOut, result.current.landFar]).toEqual([false, false]);
+    expect([result.current.zoomedOut, result.current.landFar, result.current.obstaclesFar]).toEqual([false, false, false]);
   });
 });

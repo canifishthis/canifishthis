@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
-import { MAP_KEY, PRIVATE_LAND_Z } from "@app/core";
+import { MAP_KEY, OBSTACLE_Z, PRIVATE_LAND_Z } from "@app/core";
 import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { NOBASELINE_LAYER, STREAM_HEAVY } from "../packages/map/src/paint";
 import { runtimeStyle } from "../packages/map/src/runtime-style";
@@ -54,6 +54,7 @@ describe("the no-usual-range dash", () => {
 describe("the key's words for private land", () => {
   it("say to zoom in exactly where the map does not draw it yet", () => {
     expect(MAP_STYLE.layers.find((l) => l.id === "parcel_private")!.minzoom).toBe(PRIVATE_LAND_Z);
+    expect(MAP_STYLE.layers.find((l) => l.id === "obstacle")!.minzoom).toBe(OBSTACLE_Z);   // (T2122)
     expect([MAP_KEY.privateLand, MAP_KEY.privateLandFar]).toEqual(["Private land", "Private land: zoom in to see it"]);
   });
 });

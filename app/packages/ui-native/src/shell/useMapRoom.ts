@@ -56,6 +56,8 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   }
   return {
     footH, areaH, areaW, footInset, keyRoom,
+    /** (T2122) a phone's or tablet's key is open over the map: the location offer gives it its room */
+    keyOpen: !tabsRail && overH !== null,
     /** what the map's camera, scale bar and gauge-only chip keep clear at its foot */
     insetBottom: mapBottomInset(tabsRail, footInset, lineH),
     creditsBottom: creditsHeld.current,

@@ -392,6 +392,8 @@ export function groundGroups(groups: Readonly<Record<string, boolean>>): Record<
 
 /** (T1825) The map draws private land from this zoom in (the style's `parcel_private` minzoom); further out the key says so. */
 export const PRIVATE_LAND_Z = 11;
+/** (T2122) and the first fish obstacles (the style's `obstacle` minzoom) */
+export const OBSTACLE_Z = 10;
 
 
 /** A tap on a tile or a switch: the new choice (an unavailable entry is never chosen). */

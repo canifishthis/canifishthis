@@ -123,9 +123,36 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   }
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, maxHeight: max }}>
-      <ScrollView testID="map-key-scroll" onContentSizeChange={onNeed ? (_w, h) => onNeed(Math.ceil(h) + 2 * frame.borderWidth) : undefined} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
+      <FadedScroll palette={palette} onContentSizeChange={onNeed ? (_w, h) => onNeed(Math.ceil(h) + 2 * frame.borderWidth) : undefined} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
         {body}
+      </FadedScroll>
+    </View>
+  );
+}
+
+/** (T2122) the fade's steps down to the card's edge: the card's own colour over the last line, thicker and thicker */
+const FADE = [0.25, 0.5, 0.75, 0.9] as const;
+
+/** (T2122) whether a line or more stands below what the card shows, `at` px down its rows */
+export const moreBelow = (rows: number, seen: number, at: number): boolean => seen > 0 && rows - seen - at > SPACE.s3;
+
+/** (T2122, the owner's yes to ui-g-tidy 2026-12-28) The card's rows, scrolling: while more stands below, the last line fades, which says so. */
+function FadedScroll({ palette, onContentSizeChange, contentContainerStyle, children }: {
+  palette: Palette; children: ReactNode; onContentSizeChange?: (w: number, h: number) => void; contentContainerStyle: object;
+}) {
+  const [all, setAll] = useState(0), [seen, setSeen] = useState(0), [at, setAt] = useState(0);
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <ScrollView testID="map-key-scroll" scrollEventThrottle={32} onScroll={(e) => setAt(e.nativeEvent.contentOffset.y)}
+                  onLayout={(e) => setSeen(e.nativeEvent.layout.height)} onContentSizeChange={(w, h) => { setAll(h); onContentSizeChange?.(w, h); }}
+                  style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={contentContainerStyle}>
+        {children}
       </ScrollView>
+      {moreBelow(all, seen, at) && (
+        <View testID="map-key-more" aria-hidden pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+          {FADE.map((opacity) => <View key={opacity} style={{ height: SPACE.s2, backgroundColor: palette.card, opacity }} />)}
+        </View>
+      )}
     </View>
   );
 }
