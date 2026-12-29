@@ -47,6 +47,17 @@ export function pickedRow(rows: readonly Row[], pick: SearchPick): number {
   return stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"))?.row ?? -1;
 }
 
+/**
+ * (T2105, owner 2026-12-28 "Yes, all") What Enter presses in a wide window with nothing highlighted: the picked water's open action; else the
+ * water whose very name was typed (`exact`), or the first result. Null: no result.
+ */
+export function enterStop(rows: readonly Row[], pick: SearchPick, exact?: ReadonlySet<string>): string | null {
+  const go = stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"));
+  if (go) return go.stop;
+  const named = pick.town ? undefined : rows.find((r) => r.t === "water" && exact?.has(r.hit.item));
+  return (named ?? rows.find((r) => r.t === "water" || r.t === "near" || r.t === "place" || r.t === "point" || r.t === "cut"))?.key ?? null;
+}
+
 export const goStop = (rowKey: string): string => `go:${rowKey}`;
 /** A pointer's water by its place in the pointer's list: two names in one pointer may lead to the same water. */
 export const seeStop = (rowKey: string, at: number): string => `see:${rowKey}:${at}`;

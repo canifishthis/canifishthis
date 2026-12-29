@@ -20,7 +20,7 @@ import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, NameHit, PlaceHit } from "@app/data";
 import { HOME, NO_SEARCH, type SystemBack } from "@app/ui";
 import { LIGHT } from "./theme";
-import { goStop, keyStops, recentStop, stepStop, stopDomId } from "./search/keys";
+import { enterStop, goStop, keyStops, recentStop, stepStop, stopDomId } from "./search/keys";
 import type { Row } from "./search/rows";
 
 const BACK = /^Back( to .+)?$/;
@@ -179,13 +179,36 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
       .toEqual([["half", "field", true], SEARCH_BAR.backToAll, true, "full", "chilliwack", null]);
   });
 
-  it("Enter with nothing highlighted is the field's, as before (nothing is pressed)", async () => {
+  // (T2105, owner 2026-12-28 "Yes, all") until then this Enter was the field's: it did nothing
+  it("Enter with nothing highlighted shows the water of that name, else the first row; a second Enter opens it", async () => {
+    const enterOn = async (q: string) => {
+      mount();
+      act(() => { field().focus(); });
+      await typeIn(q);
+      const free = key("Enter");
+      await settle();
+      return [free, sheet(), screen.getByTestId("map-state").textContent, inField()];
+    };
+    expect(await enterOn("chilliwack river")).toEqual([false, "half", "fit item:gnis:8634", true]);
+    key("Enter");
+    await waitFor(() => expect(screen.queryAllByRole("button", { name: BACK }).length).toBeGreaterThan(0));
+    cleanup();
+    const [free, half] = await enterOn("chilliwack");                 // the first row, the town
+    expect([free, half, screen.queryByLabelText(SEARCH_BAR.backToAll) !== null]).toEqual([false, "half", true]);
+  });
+
+  it("Enter before the answer is in waits for it, and shows one result only; with nothing typed, or on a phone, it is the field's", async () => {
     mount();
     act(() => { field().focus(); });
+    const empty = key("Enter");
+    fireEvent.change(field(), { target: { value: "chilliwack river" } });
+    const early = [key("Enter"), key("Enter"), sheet()];
+    await settle(); await settle(); await settle();
+    expect([empty, early, sheet(), screen.getByTestId("map-state").textContent, screen.queryAllByRole("button", { name: BACK }).length])
+      .toEqual([true, [false, false, "full"], "half", "fit item:gnis:8634", 0]);
+    act(() => { size(390); });
     await typeIn("chilliwack");
-    const free = key("Enter");
-    await settle();
-    expect([free, sheet(), lit()]).toEqual([true, "full", "field"]);
+    expect([key("Enter"), sheet()]).toEqual([true, "full"]);
   });
 });
 
@@ -252,6 +275,12 @@ describe("(T858) the stops", () => {
     expect([stepStop(s, null, "down"), stepStop(s, "a", "down"), stepStop(s, "b", "down"), stepStop(s, "b", "up"),
             stepStop(s, "a", "up"), stepStop(s, null, "up"), stepStop([], null, "down"), stepStop(s, "gone", "down")])
       .toEqual(["a", "b", "b", "a", null, null, null, "a"]);
+  });
+  it("(T2105) Enter alone: the picked water's Open, else the water named so, else the first result; never a heading or a recent search", () => {
+    const picked = { ...NO_SEARCH.pick, selected: { kind: "water" as const, item: "gnis:1" as ItemId, name: "A River" } };
+    const named = new Set(["gnis:2"]);
+    expect([enterStop(rows, picked, named), enterStop(rows, NO_SEARCH.pick, named), enterStop(rows, NO_SEARCH.pick), enterStop(rows.slice(5), NO_SEARCH.pick)])
+      .toEqual([goStop("w:gnis:1"), "w:gnis:2", "p:12", null]);
   });
   it("a stop's element id holds no space (an id reference is one word)", () => {
     expect(stopDomId(recentStop("cultus lake"))).toBe("search-stop-recent%3Acultus%20lake");

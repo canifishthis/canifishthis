@@ -3,7 +3,7 @@ import type { RefObject } from "react";
 import type { ListKeys } from "./keys";
 
 const NONE: ListKeys = { active: null, onKey: () => false, field: {} };
-export function useListKeys(_o: { open: boolean; stops: readonly string[]; query: string;
+export function useListKeys(_o: { open: boolean; stops: readonly string[]; query: string; enter?: string | null;
                                   field: RefObject<{ focus(): void } | null> }): ListKeys { return NONE; }
 export function stopProps(_stop: string): { nativeID?: string } { return {}; }
 export function resultsProps(): { nativeID?: string } { return {}; }
