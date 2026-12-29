@@ -574,7 +574,7 @@ export function Shell(p: ShellProps) {
       screen("newSpot", "add", <AddSpot contact={menuInfo?.contact ?? null} source={source} weather={weather} tiles={tiles} palette={palette} photos={photos}
                    // started at a point (a long press): step 2 with the pin down; a visit to a saved spot (its page's
                    // "Add a visit"): step 3, and back returns to that page (route `visitOf`)
-                   at={adding.at} visitOf={adding.visitOf} spots={spots} locate={locate} lastFix={me?.fix ?? null}
+                   at={adding.at} startWater={adding.water ?? null} visitOf={adding.visitOf} spots={spots} locate={locate} lastFix={me?.fix ?? null}
                    loadFolders={() => folderStore.load()} resume={unfinished.resume} draftStore={draftStore}
                    // So the spot freezes the ESTIMATE the reader was looking at,
                    // not just the matched station's own number.

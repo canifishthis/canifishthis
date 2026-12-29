@@ -17,6 +17,9 @@ export const ADD_SPOT_WORDS = {
   stepLabel: (n: number, name: string, now: boolean) => `${name}, step ${n} of 3${now ? ", current" : ""}`,
   cancel: "Cancel", back: "Back", next: "Next",
 
+  /** (T2099, owner 2026-12-28) the pin beside Share on a water's page, for a screen reader */
+  here: "Save a spot here",
+
   // 1 Where
   where: "Where is the new spot?",
   mine: "At my location",

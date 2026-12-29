@@ -619,6 +619,21 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     expect(backs(1)).toEqual(["adding: 3 This visit · no bar", "handled -> spot · tab Rules"]);
   });
 
+  it("(T2099) the pin on a water's page: its map with that water picked; back and Cancel are the water's page again, as it was", async () => {
+    await mount({ mode: "water", from: { ...HOME, tab: "conditions" }, stack: [{ item: CHILLIWACK, part: 0, tapSid: null, at: null, view: "map" }] },
+                nativeBack, openRegsFixture());
+    for (const leave of [() => { hardwareBack(); }, () => click("Cancel")]) {
+      await click("Save a spot here");
+      await until(() => screen.queryAllByText("Water picked: Chilliwack River").length > 0);
+      expect(screen.queryByText("Tap the exact place")).not.toBeNull();
+      await click("tap a point");
+      await leave();
+      await until(() => screen.queryByLabelText("Save a spot here") !== null);
+      expect(where()).toBe("water Chilliwack River on Map · no bar");
+    }
+    expect(backs(1)).toEqual(["water Chilliwack River on Map · no bar", "handled -> tab Conditions"]);
+  }, 60_000);
+
   /** the phone's photos: what is on it, by file */
   const phone = () => {
     const files = new Set<string>();

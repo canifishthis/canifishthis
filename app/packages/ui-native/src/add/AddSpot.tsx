@@ -11,7 +11,7 @@ import { PageScroll } from "../PageScroll";
 import { ADD_SPOT_WORDS as W, addBackIsCancel, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { spotLabel, type Spot, type HydatDaily, type WeatherSource, type Folder } from "@app/data/spots";
-import { useAddSpot, type DraftStore, type Fix, type SpotDraft, type Locate, type SpotPhotos } from "@app/ui";
+import { useAddSpot, type DraftStore, type Fix, type SpotDraft, type StartWater, type Locate, type SpotPhotos } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -45,6 +45,8 @@ export interface AddSpotProps {
   camera: Camera;
   /** The point the page was started at (a long press), or none. */
   at?: (LatLon & { accuracy?: number }) | null;
+  /** (T2099) a water whose own page asked: picked, the map on it */
+  startWater?: StartWater | null;
   /** A visit to this saved spot: opens at step 3. */
   visitOf?: string | null;
   spots: readonly Spot[];
@@ -75,7 +77,7 @@ export function AddSpot(props: AddSpotProps) {
   const resumed = useResumed();
   const add = useAddSpot({
     source, weather: props.weather, feed: props.feed, photos: props.photos, history: props.history,
-    at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed, lastFix: props.lastFix ?? null,
+    at: props.at ?? null, startWater: props.startWater ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed, lastFix: props.lastFix ?? null,
     ...(props.loadFolders ? { loadFolders: props.loadFolders } : {}),
     onSaved: props.onSaved, onVisitSaved: props.onVisitSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
     resume: props.resume ?? null, draftStore: props.draftStore ?? null,
@@ -92,7 +94,7 @@ export function AddSpot(props: AddSpotProps) {
 
   // the maps the page shows over its steps (each hands back to the steps)
   if (view.kind === "pick")
-    return <PickView palette={palette} add={add} only={view.only} source={source} tiles={tiles} theme={theme} camera={camera} />;
+    return <PickView palette={palette} add={add} only={view.only} source={source} tiles={tiles} theme={theme} camera={camera} page={props.startWater ?? null} />;
   if (view.kind === "parking")
     return <ParkingPick palette={palette} tiles={tiles} theme={theme}
                         camera={{ ...(add.parking ?? add.point ?? camera), zoom: 15 }} point={add.parking}

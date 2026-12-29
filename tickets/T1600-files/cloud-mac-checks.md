@@ -363,6 +363,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     page has its own words only. On the first spot's page, Add a visit: your note and photo are there.
     In a visit, Photos: choose five at once, on both phones: "Adding the photos…", then all five in the order chosen; Camera still adds one. On the
     smallest phone at the largest text, scroll step 2 of Add to its end and press Next: step 3 starts at "When were you there?".
+- T2099 (Release pass, both phones): open the Fraser on one of its parts, tap the pin beside Share: the map is on that part with the river lit and
+    "Water picked: Fraser River". Tap the bank beside the line: the pin stands there and the name stays. The phone's own back is the river's page, same
+    part and view. Again, tap the line, Next, and save. With the largest text the pin, Share and the cross are apart and whole.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:
