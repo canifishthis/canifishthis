@@ -757,6 +757,37 @@ export function mergeDaily(previous: unknown[][], fresh: Means, year: number, mo
   return [...have.keys()].sort().map((d) => have.get(d)!);
 }
 
+/**
+ * (T2111) LAST YEAR'S DAYS, UNTIL THE ARCHIVE HAS THEM. `daily` starts again each January, and HYDAT (`recentYears`) brings the year back
+ * months later. The rows of last year that `daily` no longer holds, each number until the archive reaches its day: HYDAT publishes a
+ * year in parts, and flow and level apart. A key of its own in the file, `lastYear`, never more rows in `daily`: app 1.0.0 calls any
+ * day of last year a "HYDAT daily mean". `zeroFrom`: the first day on the zero the gauge has now; an older level is of another zero.
+ */
+export function heldLastYear(previous: readonly unknown[][], daily: readonly unknown[][], year: number,
+                             archive: { level?: ArchiveYears; discharge?: ArchiveYears } | null | undefined, zeroFrom: string | null): Row[] {
+  const last = String(year - 1);
+  /** the archive's last day of that year (its number in the year; 0: the archive does not have the year) */
+  const reach = (q: "level" | "discharge") => (archive?.[q]?.[last] ?? []).reduce<number>((n, v, i) => (v === null ? n : i + 1), 0);
+  const upTo = [reach("level"), reach("discharge")] as const;
+  const shown = new Set(daily.map((r) => String(r[0])));
+  const out = new Map<string, Row>();
+  for (const [d, lv, q] of previous as readonly Row[]) {
+    if (!d.startsWith(`${last}-`) || shown.has(d)) continue;
+    const n = yday(dayMs(d)!);
+    const level = n > upTo[0] && !(zeroFrom !== null && d < zeroFrom) ? lv : null, flow = n > upTo[1] ? q : null;
+    if (level !== null || flow !== null) out.set(d, [d, level, flow]);
+  }
+  return [...out.keys()].sort().map((d) => out.get(d)!);
+}
+type ArchiveYears = Record<string, readonly Num[]>;
+
+/** (T2111) the first day on the zero a gauge has on `day`, where a move is known: one the owner has not settled, or the archive's cut */
+export function levelZeroFrom(clim: Record<string, any> | null, station: string, day: string): string | null {
+  const cut = clim?.levelSince?.[station];
+  const known = [levelUnsettled(clim, station, day) ? String(clim!.unsettledLevels[station]) : null, cut ? `${cut}-01-01` : null].filter((x) => x !== null);
+  return known.sort().at(-1) ?? null;
+}
+
 export interface GaugeDeps {
   fetch: Fetch;
   /** the published prefix (feeds/live/): index.json, shards/<hex>.json (the station files), clim.json, temp_history.json */
@@ -953,7 +984,8 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         return out;
       };
       const levelYears = Object.fromEntries(ids.map((st) => [st, (clim as Record<string, any>).stats?.[st]?.level?.years ?? 0]));
-      clim = { ...clim, levelYears, stations: slim(clim.stations), recentYears: slim(clim.recentYears), ratings: slim(clim.ratings) };
+      const levelSince = Object.fromEntries(ids.map((st) => [st, (clim as Record<string, any>).stats?.[st]?.level?.level_since ?? null])); // (T2111)
+      clim = { ...clim, levelYears, levelSince, stations: slim(clim.stations), recentYears: slim(clim.recentYears), ratings: slim(clim.ratings) };
       delete clim!.stats;
       delete clim!.levelShifts; // (T550) the owner's list, printed by the build: the feed reads only `ratings`
     }
@@ -1015,10 +1047,10 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         // station's year-to-date daily record was rewritten from today's two days
         const f = stationFileOf(st, t);
         if (f === null) return null;
-        if (reuse) return { ok: true, daily: f.daily, lastFlow: f.lastFlow, forecastsText: JSON.stringify(f.forecasts ?? {}), change: f.change };
+        if (reuse) return { ok: true, daily: f.daily, lastYear: f.lastYear, lastFlow: f.lastFlow, forecastsText: JSON.stringify(f.forecasts ?? {}), change: f.change };
         const keep: Runs = {};
         for (const [m, run] of Object.entries((f.forecasts || {}) as Runs)) if (truthy(run?.series)) keep[m] = run;
-        return { ok: true, daily: f.daily, lastFlow: f.lastFlow, keep };
+        return { ok: true, daily: f.daily, lastYear: f.lastYear, lastFlow: f.lastFlow, keep };
       });
       files.set(st, p);
     }
@@ -1261,6 +1293,8 @@ interface Prev {
   /** (T994 #5) always true: a file that does not read throws (`stationFileOf`) */
   ok: boolean;
   daily?: unknown;
+  /** (T2111) the days of last year that the archive does not have yet (`heldLastYear`) */
+  lastYear?: unknown;
   /** (T1903) `[day, flow]`, in the file of a gauge that sends no flow now */
   lastFlow?: unknown;
   keep?: Runs;
@@ -1371,7 +1405,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
 
   const priorList = await pool(fresh, WORKERS, async (r) => {
     const f = await a.stationFile(r.station);
-    return { daily: f && f.ok && truthy(f.daily) ? (f.daily as unknown[][]) : [],
+    // (T2111) one record, last year's held days first: `mergeDaily` takes this year's of it, `heldLastYear` last year's
+    return { daily: f && f.ok ? [...((f.lastYear || []) as unknown[][]), ...((f.daily || []) as unknown[][])] : [],
              lastFlow: f && f.ok && Array.isArray(f.lastFlow) ? f.lastFlow as unknown as readonly [string, number] : null };
   });
   const prior = new Map(fresh.map((r, i) => [r.station, priorList[i]!]));
@@ -1548,6 +1583,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const day = todayOf.get(st)!;
     const [y, m] = ym(day);
     const daily = mergeDaily(prior.get(st)!.daily, seen, y, m);
+    const lastYear = heldLastYear(prior.get(st)!.daily, daily, y, (clim || {}).recentYears?.[st], levelZeroFrom(clim, st, day));
     const old = dailyGaps(daily, day)[1];
     if (old.length) beyondWindow[st] = dayRuns(old);
 
@@ -1568,6 +1604,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       now: { discharge: r.discharge, level: r.level, at: r.at, ...stampsOf(r), percentile: index[st].percentile, parameter: index[st].parameter, ...(index[st].ice ? { ice: true } : {}) },
       recent: r.recent,
       daily,
+      ...(lastYear.length ? { lastYear } : {}),
       priorYears: ((clim || {}).recentYears ?? {})[st] ?? null,
       forecasts: reuseF ? FC : forecasts,
       ...(stChange ? { change: stChange } : {}),
