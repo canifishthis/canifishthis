@@ -20,6 +20,7 @@ import { CAPPED_SCALE, LABEL_PROPS, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { WaterTitle } from "../WaterFrame";
 import { GUTTER, SPACE, type Palette } from "../theme";
+import type { WaterViews } from "../ViewSwipe";
 import { RegsPress } from "./RegsPress";
 import { Icon } from "../icons";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
@@ -54,7 +55,7 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   piece?: "whole" | "top" | "tabs";
   /** (T1554) the pinned header's ground (T1554: `tint` on the Rules page); default the card */
   ground?: string;
-  /** (T1140) the line "Other parts of this water have different rules" pressed: the Map, its list of parts open (the
+  /** (T1140) the line "Other parts have different rules" pressed: the Map, its list of parts open (the
    *  water frame's `onParts`); absent, the line is said, not pressed */
   onParts?: () => void;
   /** (T841) the classified-water badge's press: opens its glossary term (`gl:<id>`); absent, the badge opens nothing */
@@ -87,19 +88,20 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
     </View>
   );
   // (T1494, owner 2026-12-10 "C: plain day line, underlined") THE PAGE TOP, in one order: the name, the part right under it in
-  // ink (the two read as one title), the class line, the day as one plain line (the picker) with the sun times at its right,
-  // the line to the other parts, then the four tabs on one line, the picked one underlined
+  // ink (the two read as one title; (T2101) with the way to the other parts one row), the class line, the day as one plain line (the picker) with the sun times at its right,
+  // then the four tabs on one line, the picked one underlined
   const line = { borderBottomWidth: 1.5, borderBottomColor: palette.ink } as const;
   const row = <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} ground={ground} />;
   if (piece === "tabs") return <View testID="regs-header-tabs" style={{ backgroundColor: ground ?? palette.card, ...line }}>{row}</View>;
   return (
     <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, ...(piece === "whole" ? line : {}) }}>
       <WaterTitle name={h.name} palette={palette} />
-      {!!h.place && <Place place={h.place} palette={palette} ink />}
+      {h.others && onParts ? <PartRow place={h.place} words={h.others} palette={palette} onParts={onParts} />
+        : !!h.place && <Place place={h.place} palette={palette} ink />}
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       <DayLine h={h} palette={palette} onDate={onDate} sun={sun} />
-      {/* (T1140) where other parts of the water have other rules, the line to the list of them */}
-      {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
+      {/* (T1140) other rules on other parts, with no map to open: said, not pressed */}
+      {h.others && !onParts && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
       {piece === "whole" && row}
     </View>
   );
@@ -231,16 +233,36 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
  * view too). At the reader's text size (T40: the slot and the fit's line height grow with the scale, so a label at 2× is not
  * cut to one line); the measuring twin lays out again at the new size and the fit re-runs on its new height.
  */
+/**
+ * (T2101, owner 2026-12-28, ui-read-11 "A: One row") THE PART'S NAME AND THE WAY TO THE OTHER PARTS, one large press under the water's name: it
+ * opens the Map with its list of parts open, as the 24 px line above the tabs did. A lake's area whose name is the title already
+ * has the words alone.
+ */
+function PartRow({ place, words, palette, onParts }: { place: HeaderVM["place"]; words: string; palette: Palette; onParts: NonNullable<WaterViews["onParts"]> }) {
+  return (
+    <RegsPress copies testID="regs-parts-row" onPress={onParts} accessibilityRole="button" accessibilityLabel={place ? `${place.aria ?? place.full}. ${words}` : words} box={{ w: 44, h: 48 }}
+               style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingHorizontal: GUTTER, paddingBottom: SPACE.s1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {!!place && <Place place={place} palette={palette} ink bare />}
+        <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{words}</Text>
+      </View>
+      <Icon name="next" colour={palette.accent} size={20} />
+    </RegsPress>
+  );
+}
+
 /** The part's place row; (T367) also the Conditions view's, under its name, so both views say where alike. */
-export function Place({ place, palette, coach: coachKey = "regs:place", ink = false }: { place: HeaderVM["place"]; palette: Palette;
+export function Place({ place, palette, coach: coachKey = "regs:place", ink = false, bare = false }: { place: HeaderVM["place"]; palette: Palette;
                                                                           /** the walkthrough's key (null: none) */
                                                                           coach?: string | null;
                                                                           /** (T1494) in ink, read with the name as one title (the Rules page top) */
-                                                                          ink?: boolean }) {
+                                                                          ink?: boolean;
+                                                                          /** (T2101) inside a row that has the paddings */
+                                                                          bare?: boolean }) {
   const [measured, setMeasured] = useState<number | null>(null);
   const [measuredLabel, setMeasuredLabel] = useState<number | null>(null);
   const scale = useCappedScale();
-  const lh = PLACE_LH * scale;
+  const lh = PLACE_LH * scale, left = bare ? 0 : GUTTER, right = bare ? 0 : 12;
   const shown = place ? pickPlace(place, measured, lh) : "";
   // (owner 2026-10-27) one line when the name fits, more only when it wraps. Before the measuring twin has laid out, a
   // guess from the text's length (no jump for the common short name); the measure then settles it. (T517) A part's
@@ -251,26 +273,26 @@ export function Place({ place, palette, coach: coachKey = "regs:place", ink = fa
     : Math.max(1, Math.ceil((shown.length * scale) / ONE_LINE_CHARS));
   const coach = useCoachTarget(coachKey ?? undefined);   // (T293) the walkthrough: which part of the water this is
   return (
-    <View ref={coach} collapsable={false} style={{ paddingLeft: GUTTER, paddingRight: 12, paddingBottom: 6, marginTop: -2 }}>
+    <View ref={coach} collapsable={false} style={bare ? undefined : { paddingLeft: GUTTER, paddingRight: right, paddingBottom: 6, marginTop: -2 }}>
       <Text testID="regs-place" numberOfLines={lines} accessibilityLabel={place?.aria ?? place?.full} maxFontSizeMultiplier={CAPPED_SCALE}
             style={[TYPE.metaSemi, { height: lh * lines, color: ink ? palette.ink : palette.sub }]}>{shown}</Text>
       {place && (
         // the measuring twin: the full label at the same width, invisible (react-native-web has no onTextLayout)
         <Text aria-hidden pointerEvents="none" onLayout={(e) => setMeasured(e.nativeEvent.layout.height)} maxFontSizeMultiplier={CAPPED_SCALE}
-              style={[TYPE.metaSemi, { position: "absolute", left: GUTTER, right: 12, top: 0, opacity: 0 }]}>{place.full}</Text>
+              style={[TYPE.metaSemi, { position: "absolute", left, right, top: 0, opacity: 0 }]}>{place.full}</Text>
       )}
       {place && shown !== place.full && (
         // and the label shown, when it is the short one: the lines the row takes
         <Text aria-hidden pointerEvents="none" onLayout={(e) => setMeasuredLabel(e.nativeEvent.layout.height)} maxFontSizeMultiplier={CAPPED_SCALE}
-              style={[TYPE.metaSemi, { position: "absolute", left: GUTTER, right: 12, top: 0, opacity: 0 }]}>{shown}</Text>
+              style={[TYPE.metaSemi, { position: "absolute", left, right, top: 0, opacity: 0 }]}>{shown}</Text>
       )}
     </View>
   );
 }
 
 /**
- * (T1140, a proposal for the owner: words "Other parts of this water have different rules") THE LINE TO THE OTHER PARTS,
- * under the part's name: a press opens the water's Map with its list of parts open (`onParts`, the water frame's) — the
+ * (T1140) THE LINE TO THE OTHER PARTS, on the Conditions head and a computer's Rules head (a phone's Rules head: `PartRow`), under
+ * the part's name: a press opens the water's Map with its list of parts open (`onParts`, the water frame's) — the
  * list the Map tab's "Show all N parts" opens. (Owner 2026-11-25: "Keep but need to make sure it doesn't take up too much
  * real state") ONE short line as the class line is (`PARTS_LINE_H`, 24 px, the WCAG 2.2 minimum target), full width,
  * no slop: the place text above and the tab row below leave none — a recorded exception to 44 (`SHORT_PRESS`). With no

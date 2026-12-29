@@ -1,5 +1,5 @@
 /**
- * (T1687) ON A COMPUTER, "Other parts of this water have different rules" opens the list of parts on the map beside the card: at every
+ * (T1687) ON A COMPUTER, "Other parts have different rules" opens the list of parts on the map beside the card: at every
  * press, with the card left on its tab. It opened once only, and moved the card from Conditions to Rules. The ask is spent when the
  * reader steps to another part: that part starts with its list shut. The real Shell on the fixture; the map's renderer is a stub.
  */
@@ -46,8 +46,8 @@ const press = async (e: HTMLElement) => { fireEvent.click(e); await settle(); };
 it("each press opens the list and leaves the card on its tab; a step to the next part starts with the list shut", async () => {
   mount(reduce(HOME, openWater({ item: CHILLIWACK, part: 1, view: "conditions" })));
   await waitFor(() => expect(map().queryByTestId("water-map-steps")).not.toBeNull(), { timeout: 20_000 });
-  await waitFor(() => expect(card().queryByText(/^Other parts of this water have/)).not.toBeNull(), { timeout: 20_000 });
-  const line = () => card().getByText(/^Other parts of this water have/);
+  await waitFor(() => expect(card().queryByText(/^Other parts have/)).not.toBeNull(), { timeout: 20_000 });
+  const line = () => card().getByText(/^Other parts have/);
   expect(state()).toEqual({ list: false, tab: "Conditions" });
   for (let k = 0; k < 2; k++) {
     await press(line());

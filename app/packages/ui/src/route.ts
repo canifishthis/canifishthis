@@ -77,8 +77,8 @@ export interface WaterFrame {
   /** (T203) The water Map opens on the WHOLE water (a search result's: the reader picks the section there). A step to another part drops it. */
   whole?: boolean;
   /**
-   * (T1140) The water Map opens with its list of parts OPEN: the Regulations or Conditions head's "Other parts of this water
-   * have different rules" (`{type: "view", view: "map", parts: true}`). Any other move drops it (a pick, a step, another
+   * (T1140) The water Map opens with its list of parts OPEN: the Regulations or Conditions head's "Other parts have
+   * different rules" (`{type: "view", view: "map", parts: true}`). Any other move drops it (a pick, a step, another
    * view); never in the address — a reload opens the map as a plain switch to it does.
    */
   parts?: true;

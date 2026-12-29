@@ -4,7 +4,7 @@
  * `tools/both-answers.test.ts`. Here: the rows are drawn from it, and nothing is said while an answer is not known.
  */
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import type { ItemId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { openMiniRelease } from "@app/data/release/node";

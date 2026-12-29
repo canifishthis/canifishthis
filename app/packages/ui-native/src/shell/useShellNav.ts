@@ -161,22 +161,24 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   /*
    * THE WATER'S HEADER (FaceBar): the views its frame offers (all three; an unnamed reach, Regulations and Conditions — T53), the one on
    * screen, and where back goes, in the reader's words — the views are lateral, so back always leaves the water: to
-   * the tab it was opened from (the Conditions map or the Map tab), or "Back" to the water flowed in from. The swipe
+   * the tab it was opened from (the Conditions map or the Map tab), or to the water flowed in from. The swipe
    * listens on the header and on the body: the header is the water frame's (T44 `WaterFrame`, above every view's body,
    * a sibling of it) and always listens; Regulations and Conditions listen on their bodies too (the panel's maps and
    * chart shielded); on Map the canvas is the body, header only.
    */
-  // ‹ and × name where they go: the tab, or search when it is still open under the water (a map tap beside it)
+  // × names where it goes: the tab, or search when it is still open under the water (a map tap beside it); ‹ names search alone
   const exit = route.mode === "water"
     ? waterExit(route.stack.length, route.via ? GAUGE_PAGE_WORDS.backName : TABS.find((t) => t.k === route.from.tab)!.t,
                 route.via ? false : route.from.search) : null;   // (T1194) opened off a gauge page: ‹ and × go back to it
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null
-    ? { views: frameViews(frame), on: frame.view, onView: (v) => go({ type: "view", view: v }), onBack: back,
+    ? { views: frameViews(frame), on: frame.view, onView: (v) => go({ type: "view", view: v }),
+        // (T2101, ui-find-12) one tap leaves the water, the list of parts open or not; the phone's own back closes the list first
+        onBack: () => go({ type: "back" }),
         backLabel: exit.back,
         // (owner 2026-10-22 late) the one-tap way out of every water, back to the tab the first was opened from
         close: () => go({ type: "close" }), closeLabel: exit.close,
         swipe: viewSwipe, bodySwipe: frame.view === "map" ? null : viewSwipe,
-        // (T1140) the heads' "Other parts of this water have different rules": onto the Map, its list of parts open
+        // (T1140) the heads' "Other parts have different rules": onto the Map, its list of parts open
         // (a named water's only: an unnamed reach has no Map)
         ...(frameViews(frame).includes("map") ? { onParts: () => go({ type: "view", view: "map", parts: true }) } : {}) }
     : null;

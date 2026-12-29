@@ -66,7 +66,7 @@ const PAGES = {
   vedder_615: (await import("../packages/ui-native/src/regs/fixtures/vedder_615.json")).default,
 } as unknown as Record<string, RegsPage>;
 // (T1140) the other-parts line under the name, at 2× too: one 24 px line that must grow, never clip or cross the tabs
-PAGES.vedder_1010_parts = { ...PAGES.vedder_1010!, header: { ...PAGES.vedder_1010!.header, others: "Other parts of this water have different rules" } } as RegsPage;
+PAGES.vedder_1010_parts = { ...PAGES.vedder_1010!, header: { ...PAGES.vedder_1010!.header, others: "Other parts have different rules" } } as RegsPage;
 const LIC = (await import("../packages/ui-native/src/regs/fixtures/licence_vedder_1010.json")).default as unknown as Record<string, LicenceVM>;
 
 /** (T37) the vedder_1010 page with its frozen sheets, and the sheets laid out */

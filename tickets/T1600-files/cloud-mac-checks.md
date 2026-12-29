@@ -315,6 +315,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 51. #1456 (T2039), on an iPhone: refuse the camera, start a new spot with a name, notes and a photo, press Open Settings, turn the camera on, come back.
     The app asks "You did not finish a spot"; Keep adding opens it as it was, and Discard asks once more.
+52. T2101, on a phone: open the Skeena, tap the row under its name. The list says game fish and salmon under each part. The phone's own back closes the
+    list first; "Back" at the top leaves the river in one tap. Again with the largest text: no word is cut.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

@@ -163,7 +163,7 @@ export function downstreamLabel(inp: RegsInputs, downstream: string | null | und
 
 /**
  * (T1140) THE LINE TO THE OTHER PARTS, said on the head of a part whose water the map lists as several where another
- * entry has other rules (`entryPlaces` `differs`): "Other parts of this water have different rules" — the part itself is
+ * entry has other rules (`entryPlaces` `differs`): "Other parts have different rules" — the part itself is
  * said by its NAME (the place row; owner 2026-11-25: no "Part x of n" anywhere). Null where there is nothing to say: no
  * named water, a group the map shows as one entry, no places yet (the group not read: the Regulations view waits for it,
  * `@app/ui` `useMapEntries`), or no other part with other rules; none either on a piece the map never lists (a TIDAL

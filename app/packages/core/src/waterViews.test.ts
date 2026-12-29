@@ -17,10 +17,10 @@ describe("the views and their words", () => {
 });
 
 describe("leaving a water (owner 2026-10-22 late): ‹ one layer, × all of them", () => {
-  it("the first water's ‹ names the tab it was opened from; a water opened inside another says Back; × always names the tab", () => {
+  it("(T2101) every ‹ says Back, the first water's too, never a tab's name over the water's own tabs; × always names the tab", () => {
     expect([WATER_BACK, waterExit(1, "Map"), waterExit(2, "Conditions"), waterExit(5, "Map")]).toEqual([
       "Back",
-      { back: "Map", close: "Close, back to Map" },
+      { back: "Back", close: "Close, back to Map" },
       { back: "Back", close: "Close, back to Conditions" },
       { back: "Back", close: "Close, back to Map" },
     ]);
@@ -28,15 +28,15 @@ describe("leaving a water (owner 2026-10-22 late): ‹ one layer, × all of them
 
   it("(T405) the ‹'s name holds the word it shows (WCAG 2.5.3): Back, or Back to the place it names", () => {
     expect([waterExit(1, "Map"), waterExit(2, "Map"), waterExit(1, "Map", true)].map((e) => waterBackName(e.back)))
-      .toEqual(["Back to Map", "Back", "Back to Search"]);
+      .toEqual(["Back", "Back", "Back to Search"]);
   });
 
   it("(owner 2026-10-22 late) a water over an OPEN SEARCH (a map tap beside it) names search, which is where back goes; " +
-     "a water opened from a result never is (the search was consumed: it names the map)", () => {
+     "a water opened from a result never is (the search was consumed: it says Back)", () => {
     expect([waterExit(1, "Map", true), waterExit(2, "Conditions", true), waterExit(1, "Map", false)]).toEqual([
       { back: "Search", close: "Close, back to Search" },
       { back: "Back", close: "Close, back to Search" },
-      { back: "Map", close: "Close, back to Map" },
+      { back: "Back", close: "Close, back to Map" },
     ]);
   });
 });
