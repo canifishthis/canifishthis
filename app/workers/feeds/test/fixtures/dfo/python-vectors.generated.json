@@ -167811,6 +167811,425 @@
     }
    ]
   },
+  "an All closure, and the fish's own opening and closure partly over each other (T2107)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1,
+      182,
+      0,
+      274,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      213,
+      1,
+      227,
+      3,
+      244,
+      0,
+      274,
+      5,
+      305,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      274,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      274,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      213,
+      2,
+      227,
+      4,
+      244,
+      0,
+      274,
+      6,
+      305,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "closed",
+      "t": "No fishing for salmon (Jul 1–Sep 30)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Aug 1–31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "release",
+      "t": "Open for salmon catch and release (Aug 1–31)"
+     },
+     {
+      "s": "check",
+      "t": "2 per day (Aug 1–31); No fishing for coho (Aug 15–Oct 31)"
+     },
+     {
+      "s": "check",
+      "t": "Open for salmon catch and release (Aug 1–31); No fishing for chum (Aug 15–Oct 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho (Aug 15–Oct 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chum (Aug 15–Oct 31)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "may_target": false,
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for salmon",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 7,
+        "to_day": 30,
+        "to_month": 9
+       }
+      ]
+     }
+    },
+    {
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 8,
+        "to_day": 31,
+        "to_month": 8
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r2",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for coho",
+     "when": {
+      "dates": [
+       {
+        "from_day": 15,
+        "from_month": 8,
+        "to_day": 31,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "may_target": true,
+     "rule_id": "rows.r3",
+     "species": [
+      "CM"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "Open for salmon catch and release",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 8,
+        "to_day": 31,
+        "to_month": 8
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r4",
+     "species": [
+      "CM"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for chum",
+     "when": {
+      "dates": [
+       {
+        "from_day": 15,
+        "from_month": 8,
+        "to_day": 31,
+        "to_month": 10
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "an All closure, and the fish's own opening inside both closures (T2107)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1,
+      182,
+      0,
+      274,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      213,
+      1,
+      244,
+      0,
+      274,
+      3,
+      305,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      274,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      274,
+      -1
+     ],
+     [
+      0,
+      -1,
+      182,
+      0,
+      227,
+      2,
+      233,
+      0,
+      274,
+      4,
+      289,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "closed",
+      "t": "No fishing for salmon (Jul 1–Sep 30)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Aug 1–31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chum (Aug 15–20)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho (Jul 15–Oct 31)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Aug 1–Oct 15)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CM"
+       ],
+       "tier": "count"
+      }
+     }
+    ]
+   },
+   "rules": [
+    {
+     "may_target": false,
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for salmon",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 7,
+        "to_day": 30,
+        "to_month": 9
+       }
+      ]
+     }
+    },
+    {
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 8,
+        "to_day": 31,
+        "to_month": 8
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r2",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for coho",
+     "when": {
+      "dates": [
+       {
+        "from_day": 15,
+        "from_month": 7,
+        "to_day": 31,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "rule_id": "rows.r3",
+     "species": [
+      "CM"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 8,
+        "to_day": 15,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r4",
+     "species": [
+      "CM"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for chum",
+     "when": {
+      "dates": [
+       {
+        "from_day": 15,
+        "from_month": 8,
+        "to_day": 20,
+        "to_month": 8
+       }
+      ]
+     }
+    }
+   ]
+  },
   "an opening and a closure where neither is inside the other (T2084)": {
    "calendar": {
     "g": [
