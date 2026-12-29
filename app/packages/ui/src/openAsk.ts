@@ -46,10 +46,10 @@ export type OpenWhat =
   | { readonly to: "water"; readonly water: WaterAsk; /** where its Regulations page starts */ readonly regs?: RegsStart | null; /** a lost place is not said: no link was tapped */ readonly quiet?: true }
   /** (T1194) a gauge's own page, over the Conditions map */
   | { readonly to: "gauge"; readonly station: StationId }
-  /** (T605) the map, framed on a box */
-  | { readonly to: "box"; readonly box: FitBox }
+  /** (T605) the map, framed on a box; (T2090) `tab`: the tab a link names, absent: the Map */
+  | { readonly to: "box"; readonly box: FitBox; readonly tab?: BrowseTab }
   /** (T1038) the map */
-  | { readonly to: "map" }
+  | { readonly to: "map"; readonly tab?: BrowseTab }
   /** (T1572) a shared spot, asked about over the screen the reader is on; null: the link could not be read */
   | { readonly to: "spot"; readonly spot: SharedSpot | null }
   /** (T234) the bell, on its App update */
@@ -63,8 +63,8 @@ export type NumberedAsk = OpenAsk & { readonly n: number };
 export function askOfLink(o: AppLinkOpen): OpenAsk {
   if ("spotLink" in o) return { to: "spot", spot: o.spotLink };
   const days = { day: o.day, horizon: o.horizon ?? 0 } as const;
-  if ("home" in o) return { to: "map", ...days };
-  if ("fit" in o) return { to: "box", box: o.fit, ...days };
+  if ("home" in o) return { to: "map", ...(o.tab ? { tab: o.tab } : {}), ...days };
+  if ("fit" in o) return { to: "box", box: o.fit, ...(o.tab ? { tab: o.tab } : {}), ...days };
   if ("gauge" in o) return { to: "gauge", station: o.gauge, ...days };
   return { to: "water", ...days, regs: o.regs, ...(o.resumed ? { quiet: true as const } : {}),
            water: { item: o.item, view: o.view, part: o.part, whole: o.whole, ...(o.place ? { place: o.place } : {}), ...(o.pick ? { gauge: o.pick } : {}),
@@ -155,7 +155,7 @@ export function openAsked(a: OpenAsk, d: AskDeps): void {
       return;
     }
     case "gauge": d.go({ type: "close" }); d.toTab("conditions"); d.go(openGauge(a.station)); return;
-    case "box": { d.go({ type: "close" }); d.toTab("map"); const box = a.box; d.afterClose(() => d.landOnBox(box)); return; }
-    case "map": d.go({ type: "close" }); d.toTab("map");
+    case "box": { d.go({ type: "close" }); d.toTab(a.tab ?? "map"); const box = a.box; d.afterClose(() => d.landOnBox(box)); return; }
+    case "map": d.go({ type: "close" }); d.toTab(a.tab ?? "map");
   }
 }
