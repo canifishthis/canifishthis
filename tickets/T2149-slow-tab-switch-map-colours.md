@@ -1,0 +1,43 @@
+# T2149 — Switching tabs on the phone's map is slow, because it recolours
+
+Status: IN PROGRESS — built, in its pull request; the Mac times it on a phone
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T2149 | Switching tabs on the phone's map is slow, because it recolours | IN PROGRESS | in its pull request | Mac: time the tab switch before and after on Android, and look for a flicker |
+
+Release: this release
+Affects: both apps
+
+Source: owner 2026-12-29, on 1.1.0 rc.3 (Android, Play internal): "One issue overall with app is slow tab switching with map colours".
+
+## Why it was slow (read from the code)
+- Every tab has its own colours, and the phone map was handed a whole new 166 kB style for each. Mapbox then drops its sources, tiles
+  and every section's label.
+- The tab left behind also gave up its labels. Each switch cleared and wrote a label for every river piece in every tile held, one call
+  to Mapbox per piece (it has no call for many at once).
+
+## What changed
+- Between tabs 1 to 63 values differ, in the same 189 layers. Only those are written to the loaded style (`native/stylePatch.ts`,
+  `native/mapbox/useStyleJson.ts`). Another theme, satellite or another map file still loads whole.
+- A tab's labels stay on the map while another tab is open (`Colouring.park`, `shell/parked.ts`), and are picked up again on return.
+
+Label calls per switch, counted with the real colouring code on staging's tiles (2026-12-29; no phone):
+
+| map | before | first visit to Conditions, after | every later switch, after |
+|---|---|---|---|
+| just opened (2 tiles) | 244 | 122 | 0 |
+| after 20 moves (71 tiles) | 2,378 | 1,189 | 0 |
+
+The count of 0 holds while the map has not moved and no new data came; tiles loaded meanwhile are labelled as they arrive.
+
+## Repeated reads, found on the way (owner 2026-12-29, on the question "Fix the slower opening of Conditions in rc 4 too?": "Fix both repeated reads")
+The Mac's speed test of rc.3: a map tap to Conditions on Norrish Creek took 837 and 790 ms (rc.1: 383 and 387), with 600 database reads (rc.1: 16).
+- The waters with a salmon notice (290 on 2026-12-29), two reads each, were read again on every water opened and every way back to the Rules
+  tab, and the map then labelled its tiles for them again. Now they are read once and kept (`useIssueColour`). Seen in a web build on staging data
+  with Salmon on; why rc.1 made only 16 reads is not known, since its code is the same.
+- The distance to a gauge (T1844, after rc.1) asks the name of every reach on the way, again for each gauge. On 1,086 stretches of 12 rivers on staging's
+  release: at most 783 reads per opening before, 100 after, and the same answers (`routesOf`).
+
+## Not verified
+- No time on a phone, before or after. Mapbox's own 300 ms colour fade and a short grey moment on a switch have not been looked at.

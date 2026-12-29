@@ -87,7 +87,7 @@ export interface MapboxViewProps {
   atlasAttached(r: AtlasHandle | null): void;
   style: MapProps["style"];
   onLayout(e: LayoutChangeEvent): void;
-  /** The style, handed whole: a change is a style swap. */
+  /** The style, handed whole: a change is written to the layers where it can be, else a style swap (`useStyleJson.ts`). */
   mapStyle: unknown;
   /** The most device pixels per dp drawn; 0 is the device's own. */
   pixelRatio: number;
@@ -107,6 +107,10 @@ export interface MapboxViewProps {
   /** A frame drawn with every tile in. */
   onFrameFull?: () => void;
   onStyleLoaded(): void;
+  /** (T2149) A new look was written to the layers on the map: no style was loaded, so no feature-state was dropped. */
+  onStylePatched(): void;
+  /** (T2149) The SDK refused one of those writes: the look is being loaded whole instead. */
+  onStyleRefused(e: unknown): void;
   /** The map drawn whole (Mapbox's idle): the first opens the query gate. */
   onRenderedFully(): void;
   onFail(): void;

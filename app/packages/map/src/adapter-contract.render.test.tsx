@@ -146,7 +146,7 @@ vi.mock("pmtiles", async (real) => ({ ...(await real<typeof import("pmtiles")>()
  * (the MVT id Mapbox reads), so a non-string or a non-number id fails the same assertions as on the web.
  */
 type Native = { props: Record<string, unknown> | null; camera: Record<string, unknown> | null;
-                geojson: Record<string, unknown>; holdRender: boolean; watched?: string[];
+                geojson: Record<string, unknown>; holdRender: boolean; watched?: string[]; writes?: [string, string, unknown][]; refuse?: boolean;
                 /** (T1154) every tile-server `watch`, in order: each asks the server to send every tile's ids again */
                 watches?: string[][];
                 /** (T1194) a gate every phone query waits on once it is logged: shows which queries a tap issues BEFORE any answers */
@@ -209,6 +209,16 @@ const mapboxSdk = () => {
           log.push(`remove ${mbAt(src, sl)} ${mbId(id)} ${key ?? "*"}`);
         },
         getFeatureState: async () => ({}),
+        // (T2149) a layer value written on the live style; the frame it makes ends in an idle
+        setStyleLayerProperty: async (layer: string, property: string, value: unknown) => {
+          if (native.refuse) throw new Error(`Layer ${layer} is not in style`);
+          (native.writes ??= []).push([layer, property, value]);
+          // the style the map wears now (`mapStyle`): the one loaded, with the value in it
+          const l = style.layers.find((x: { id: string }) => x.id === layer);
+          if (["minzoom", "maxzoom", "filter"].includes(property)) l[property] = value;
+          else { const part = property === "visibility" || (l.layout && property in l.layout) ? "layout" : "paint"; l[part] = { ...l[part], [property]: value }; }
+          setTimeout(() => act(() => p.onMapIdle!(cam.last)), 0);
+        },
         querySourceFeatures: async () => ({ type: "FeatureCollection", features: [] }),
       }));
       // a style finishes loading after the view mounts, and again after every style swap, then the map goes idle
@@ -274,7 +284,7 @@ afterEach(() => {
   web.map = null; web.opts = null; web.rotationOff = false; web.keyboardRotationOff = false; web.tilesIn = true;
   web.fitOpts = []; web.canvasH = 800; web.data = {}; webCam.lng = -122; webCam.lat = 49;
   native.hold = undefined; native.props = null; native.camera = null; native.geojson = {}; native.holdRender = false; native.layers = {}; native.fitOpts = []; native.easeOpts = [];
-  native.watches = [];
+  native.watches = []; native.writes = []; native.refuse = false;
   cam.last = mbState();
 });
 
@@ -1349,6 +1359,41 @@ it("no listener, no long press: the binding is handed no handler (its long press
     // nothing to remove: the swap took every state with it (`forget`), so the selection is simply set again
     await waitFor(() => expect(atlasLog()).toEqual([...status, ...selected(311274, true)]));
     expect(native.props!.mapStyle).not.toBe(style1);
+  });
+  it("(T2149) a look that differs only in layer values is written to the layers: no style load, no feature-state sent again", async () => {
+    const said = vi.fn();
+    const r = render(<NativeMap {...base({ modes: { stream: "waiting" }, lookKey: "a", onLookDrawn: said })} />);
+    await waitFor(() => expect(atlasLog().some((l) => l.includes('"selected"'))).toBe(true));
+    act(() => { (native.props!.onDidFinishLoadingStyle as () => void)(); idle(); });   // a phone's load comes after the look was handed
+    expect(said).toHaveBeenCalledWith("a");
+    const loaded = native.props!.styleJSON;
+    log.length = 0;
+    r.rerender(<NativeMap {...base({ modes: { stream: "plain" }, lookKey: "b", onLookDrawn: said })} />);
+    await waitFor(() => expect(said).toHaveBeenCalledWith("b"));
+    expect(native.writes!.some(([l, k]) => l === "stream" && k === "line-color")).toBe(true);
+    expect(native.props!.styleJSON).toBe(loaded);
+    expect(log.filter((l) => l.startsWith("set ") || l.startsWith("remove "))).toEqual([]);
+    // and back: the look it was loaded with, from writes again
+    const n = native.writes!.length;
+    r.rerender(<NativeMap {...base({ modes: { stream: "waiting" }, lookKey: "a2", onLookDrawn: said })} />);
+    await waitFor(() => expect(said).toHaveBeenCalledWith("a2"));
+    expect(native.writes!.length).toBe(2 * n);
+    expect(native.props!.styleJSON).toBe(loaded);
+  });
+  it("(T2149) a write the SDK refuses is reported and the look loaded whole, also when it is the look first loaded", async () => {
+    const onError = vi.fn();
+    const r = render(<NativeMap {...base({ modes: { stream: "waiting" }, onError })} />);
+    await waitFor(() => expect(atlasLog().some((l) => l.includes('"selected"'))).toBe(true));
+    const loaded = native.props!.styleJSON as string;
+    r.rerender(<NativeMap {...base({ modes: { stream: "plain" }, onError })} />);
+    await waitFor(() => expect(native.writes!.length).toBeGreaterThan(0));
+    native.refuse = true;
+    log.length = 0;
+    r.rerender(<NativeMap {...base({ modes: { stream: "waiting" }, onError })} />);
+    await waitFor(() => expect(native.props!.styleJSON).not.toBe(loaded));
+    expect(JSON.parse(native.props!.styleJSON as string)).toEqual(JSON.parse(loaded));
+    expect(onError.mock.calls.map(([e]) => (e as Error).message)).toEqual([expect.stringContaining("is not in style")]);
+    await waitFor(() => expect(atlasLog().some((l) => l.includes('"selected"'))).toBe(true));   // the load dropped the states: sent again
   });
   it("(T508) says it is drawn whole only after a full render that follows the lit sections written AND the fit's camera " +
      "at rest — never at its first draw (a held pane is shown on this word)", async () => {

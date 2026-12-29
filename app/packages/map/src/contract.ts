@@ -48,7 +48,7 @@ export interface MapHandle {
  *
  * Two things are NOT here, on purpose, because the binding makes them declarative on a phone:
  *   the style   the web restyles a live map (`applyLook` on a `MapHandle`); the phone map is handed a whole style
- *               (`nativeStyle`, the binding's `styleJSON`), so a look change is a style swap.
+ *               (`nativeStyle`) and writes what differs to the loaded one (`native/stylePatch.ts`, T2149).
  *   the points  the gauges are a GeoJSON source: `setData` on the web, the `<ShapeSource shape>` prop on a phone.
  * Both ends of each are tested where they live (`native/style.test.ts`, `adapter-contract.render.test.tsx`).
  */
