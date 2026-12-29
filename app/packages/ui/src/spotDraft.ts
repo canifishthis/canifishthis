@@ -2,6 +2,7 @@
  * (T2039) AN UNFINISHED SPOT, KEPT. An iPhone ends the app when its camera switch is changed in Settings, and "Open Settings"
  * under the camera sends the reader there from the middle of a spot. What the add page holds lives in memory alone, so it is
  * written to the phone when that button is pressed (`useAddSpot`'s `keep`), and the next start offers it (`useSpotDraft`).
+ * (T2087) Android can end the app while its camera or photo picker is open: it is written before either opens too.
  *
  * The page lets it go when it is saved or left for good. An app that was ended never did that, and a page that failed did not either.
  */
@@ -28,6 +29,8 @@ export interface SpotDraft {
   coords: string;
   /** the section numbering `water` is in (`WaterSource.handles`); null: not known */
   handles: string | null;
+  /** (T2087) written while the camera or the picker was open: the phone may still hold the photo. Absent: it was not */
+  picking?: true;
 }
 
 const isText = (x: unknown): x is string => typeof x === "string";
@@ -39,11 +42,12 @@ const isWater = (x: unknown): boolean => {
   return typeof x === "object" && x !== null && isNum(w.section) && (w.item === null || isText(w.item) || isNum(w.item))
     && (w.name === null || isText(w.name)) && Array.isArray(w.lit) && w.lit.every(isNum);
 };
-const SHAPE: { [K in keyof SpotDraft]: (x: unknown) => boolean } = {
+const SHAPE: { [K in keyof SpotDraft]-?: (x: unknown) => boolean } = {
   id: (x) => isText(x) && x !== "", step: (x) => x === 1 || x === 2 || x === 3, visitOf: orNull(isText), picked: (x) => typeof x === "boolean",
   point: orNull(isPoint), water: orNull(isWater), title: isText, about: isText, parking: orNull(isPoint), folder: orNull(isText),
   notes: isText, rating: orNull(isNum), clarity: orNull(isNum), visitedAt: isNum, photos: (x) => Array.isArray(x) && x.every(isText),
   moved: (x) => typeof x === "boolean", coords: isText, handles: orNull(isText),
+  picking: (x) => x === undefined || x === true,
 };
 
 const V = 1;
