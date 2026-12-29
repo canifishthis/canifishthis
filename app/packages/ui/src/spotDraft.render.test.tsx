@@ -85,6 +85,21 @@ describe("the offer at the next start", () => {
     h.rerender({ ...on, list: [{ id: "spot_a", visits: [] } as unknown as Spot] });
     expect([h.result.current.offered, store.text, removed]).toEqual([null, "", []]);
   });
+  it("the app made again with the add page open: the page opens with its own spot, never another's, and not one whose save is under way (T2087)", () => {
+    const store = shelf(kept(B));
+    const open = () => renderHook(({ adding }) => useSpotDraft(store, { handles: "map one" }, undefined, [], true, adding), { initialProps: { adding: true } });
+    const seen = (h: ReturnType<typeof open>) => [h.result.current.resume?.id ?? null, h.result.current.offered?.id ?? null];
+    expect(seen(open())).toEqual([null, null]);        // B was put off with "Not now": an empty page stays empty
+    keepDraft(store, DRAFT);
+    const h = open();
+    expect([h.result.current.resume, h.result.current.offered]).toEqual([DRAFT, null]);
+    h.rerender({ adding: false });
+    expect(seen(h)).toEqual([null, null]);
+    keepDraft(store, DRAFT, true);
+    expect(seen(open())).toEqual([null, null]);
+    forgetDraft(store, DRAFT.id);
+    expect(seen(open())).toEqual([null, null]);
+  });
   it("one that cannot be read is reported once and let go", async () => {
     const store = shelf("{\"v\":1,\"drafts\":[{}]}");
     expect(await failures(() => { expect(start(store).result.current.offered).toBeNull(); })).toEqual(["the kept spots cannot be read: id"]);

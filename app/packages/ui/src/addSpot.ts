@@ -148,6 +148,8 @@ export interface AddSpotApi {
   /** (T2039) The reader is sent to the phone's Settings, where the phone may end the app: what the page holds is written down.
    *  (T2087) The camera and the photo picker do it by themselves. */
   keep(): void;
+  /** (T2087) The app went to the background (true), where the phone may take this page away: written down too; or is in front again. */
+  away(gone: boolean): void;
 }
 
 /** (T2038, owner 2026-12-26: "No distance shows when the place is rough or old.") The phone is sure of this place: a distance from it is one. */
@@ -202,7 +204,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     setView({ kind: "steps" });
   };
   /** (T2087) the camera or the photo picker is open: Android may end the app, or take this page away, before it answers */
-  const picking = useRef(false), keepRef = useRef(() => {}), mounted = useRef(true);
+  const picking = useRef(false), hidden = useRef(false), keepRef = useRef(() => {}), mounted = useRef(true);
   const photosKept: SpotPhotos | undefined = o.photos && { ...o.photos, pick: async (from) => {
     picking.current = true;
     keepRef.current();
@@ -307,9 +309,9 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   };
   const onSaved = andTapped(o.onSaved), onVisitSaved = andTapped(o.onVisitSaved);
   const { leaveGate } = o, unsaved = held || cap.busy;
-  // (T2087) closed with nothing typed (the route's own back asks nothing then): left for good, unless the phone took the page away under the camera
+  // (T2087) closed with nothing typed (the route's own back asks nothing then): left for good, unless the phone took the page away
   const letGo = useRef(() => {});
-  letGo.current = () => { if (written.current && !unsaved && !picking.current) forget(); };
+  letGo.current = () => { if (written.current && !unsaved && !picking.current && !hidden.current) forget(); };
   useEffect(() => () => letGo.current(), []);
   const cancelPickRef = useRef(cancelPick);
   cancelPickRef.current = cancelPick;
@@ -352,7 +354,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     if (!draftStore || id === null || !(written.current || held || point !== null || picking.current)) return;
     keepDraft(draftStore, { id, step: nav.step, visitOf: nav.visitOf, picked: nav.picked, point, water, title, about, parking, folder, notes, rating,
                             clarity, visitedAt: cap.visitedAt, moved: cap.moved, photos: refs, coords: coordsText, handles: o.source.handles ?? null,
-                            ...(picking.current ? { picking: true } : {}) });
+                            ...(picking.current ? { picking: true } : {}) }, cap.busy);
     written.current = true;
   };
   const photosNow = refs.join("\n"), photosWere = useRef(r?.photos.join("\n") ?? "");
@@ -427,7 +429,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     clarity, setClarity: (n) => setClarity(n === null ? null : press(clarity, n)),
     cap, target, gone,
     next: () => setNav((n) => addNext(n)),
-    back, cancel: leave, keep,
+    back, cancel: leave, keep, away: (gone) => { hidden.current = gone; if (gone) keep(); },
     asking, keepAdding: stay, discard: () => { setAsking(false); cancel(); },
     canSkip: nav.visitOf === null,
     skipping,

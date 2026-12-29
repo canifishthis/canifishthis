@@ -1,10 +1,10 @@
 /** (T2039) "Open Settings" under the camera writes the unfinished spot down; the page opens with it again, and lets it go when it is left for good. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { Linking, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CAMERA_REFUSED, environmentError, UNFINISHED_SPOT_WORDS } from "@app/core";
-import { readDrafts, type Locate, type SpotDraft } from "@app/ui";
+import { readDrafts, useSpotDraft, type Locate, type SpotDraft } from "@app/ui";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { UnfinishedSpot } from "../spot/UnfinishedSpot";
@@ -21,12 +21,17 @@ const DRAFT: SpotDraft = {
   water: { section: 1 as never, item: null, name: "Long Creek", lit: [1] as never }, title: "Crossing", about: "", parking: null, folder: null,
   notes: "Two coho", rating: 4, clarity: null, visitedAt: 1000, photos: [], moved: false, coords: "", handles: null,
 };
-const page = (resume: SpotDraft | null, store: { text: string }, locate: Locate | null = null) => render(
+/** Another app is in front, or this one again (react-native-web's AppState reads the page's visibility). */
+const app = (state: "hidden" | "visible") => act(() => {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+  document.dispatchEvent(new Event("visibilitychange"));
+});
+const page = (resume: SpotDraft | null, store: { text: string }, locate: Locate | null = null, at: SpotDraft["point"] = null) => render(
   <GestureHandlerRootView>
     <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }} spots={[]}
              photos={{ store: { add: async () => "", remove: async () => {}, uri: async () => null }, sources: ["camera"],
                        pick: async () => { throw environmentError(new Error(CAMERA_REFUSED)); } }}
-             locate={locate} resume={resume} draftStore={{ read: () => store.text, write: (t) => { store.text = t; } }}
+             locate={locate} at={at} resume={resume} draftStore={{ read: () => store.text, write: (t) => { store.text = t; } }}
              onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} onVisitSaved={() => {}} />
   </GestureHandlerRootView>);
 
@@ -83,6 +88,45 @@ describe("the add page and an unfinished spot", () => {
     page({ ...DRAFT, water: null, step: 1 }, store);
     await settle();
     expect(screen.getByText("Tap the stream or lake your spot is on")).toBeTruthy();
+    expect(store.text).toBe("");
+  });
+});
+
+describe("another app comes in front of a half-written spot (T2087)", () => {
+  /** What the shell opens its add page with when Android makes the app again: the route stands on the page. */
+  const again = (store: { text: string }) => {
+    const h = renderHook(() => useSpotDraft({ read: () => store.text, write: (t) => { store.text = t; } }, {}, undefined, [], false, true));
+    return [h.result.current.resume, h.result.current.offered];
+  };
+  afterEach(() => app("visible"));
+  it("it is written down as it is, with no button pressed; the page that Android takes away opens with it again", async () => {
+    const store = { text: "" }, visit = { ...DRAFT, visitOf: "s1", point: null, water: null, title: "" };
+    const r = page(visit, store);
+    await settle();
+    app("hidden");
+    r.unmount();
+    expect(readDrafts(store.text)).toEqual([visit]);
+    expect(again(store)).toEqual([visit, null]);
+  });
+  it("a pin and its water alone are kept too while the app is away; back in front, a page left with nothing typed leaves nothing", async () => {
+    const store = { text: "" }, at = { lat: 49.1, lon: -121.9 };
+    const r = page(null, store, null, at);
+    await settle();
+    app("hidden");
+    r.unmount();
+    expect((readDrafts(store.text) as SpotDraft[]).map((d) => d.point)).toEqual([at]);
+    app("visible");
+    const q = page((readDrafts(store.text) as SpotDraft[])[0]!, store);
+    await settle();
+    app("hidden"); app("visible");
+    q.unmount();
+    expect(store.text).toBe("");
+  });
+  it("an empty page writes nothing down", async () => {
+    const store = { text: "" };
+    page(null, store);
+    await settle();
+    app("hidden");
     expect(store.text).toBe("");
   });
 });
