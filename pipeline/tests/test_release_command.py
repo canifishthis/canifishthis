@@ -751,6 +751,32 @@ def test_a_rerun_resumes_where_it_stopped(world, capsys):
     assert "already on staging" in capsys.readouterr().out
 
 
+def test_a_release_replaced_on_staging_is_sent_again(world, capsys, monkeypatch):
+    """(T2130) staging got another release since: "already on staging" was said, and the other one stayed there."""
+    assert _staging() == 0
+    led = json.loads(R.LEDGER.read_text())
+    led["releases"][NEW]["replaced_by"] = "r-other0000000"
+    R.LEDGER.write_text(json.dumps(led))
+    world["staging_serves"] = "r-other0000000"
+    world["fail"] = {"smoke"}
+    before = len(_names(world))
+    assert _staging() == 1
+    assert _names(world)[before:] == ["build", "upload", "smoke"]
+    assert "staging serves r-other0000000 now: it is sent again" in capsys.readouterr().out
+    rec = json.loads(R.LEDGER.read_text())["releases"][NEW]
+    assert "replaced_by" not in rec and "staged_at" not in rec           # back there, its smoke still to pass
+    world["staging_serves"], world["fail"] = NEW, set()
+    before = len(_names(world))
+    assert _staging() == 0
+    assert _names(world)[before:] == ["build", "smoke"]
+
+    def unreadable():
+        raise OSError("offline")
+    monkeypatch.setattr(R, "staging_release", unreadable)
+    assert _staging() == 1
+    assert "could not be read (offline)" in capsys.readouterr().err
+
+
 def test_a_rerun_after_the_promote_keeps_the_first_runs_min_app(world, capsys):
     """T484 (r-1b4f54fb6ed9, 2026-11-07): the upload failed after the promote; the rerun took the default min app from
     LATEST — by then the new, unstamped release — so the gate saw "any" and refused paint/5 + salmon/4."""
