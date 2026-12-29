@@ -123,7 +123,7 @@ describe("the search map's words", () => {
 
 describe("(T48) the top bar's search field and its results sheet", () => {
   it("the words, whole: what the field is called aloud, its close, its clear, a row's open action, the sheet's lines", () => {
-    expect({ ...SEARCH_BAR, open: SEARCH_BAR.open("Chilliwack River"), placeholders: SEARCH_BAR.placeholders.length,
+    expect({ ...SEARCH_BAR, open: SEARCH_BAR.open("Chilliwack River"), allPlaces: [1, 6].map(SEARCH_BAR.allPlaces), placeholders: SEARCH_BAR.placeholders.length,
              near: SEARCH_BAR.near("Hope"), placeSub: SEARCH_BAR.placeSub("Town"), show: SEARCH_BAR.show("Hope"),
              showPlace: SEARCH_BAR.showPlace("Hope", "5 km N of Hope") })
       .toEqual({
@@ -131,6 +131,10 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         close: "Close search",
         clear: "Clear search text",
         open: "Open Chilliwack River",
+        // (T2100, owner 2026-12-28)
+        go: "Open",
+        allPlaces: ["Show 1 place", "Show all 6 places"],
+        otherWaters: "Other waters",
         seeHead: "In the regulations",
         start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
         none: "Nothing found with that name.",

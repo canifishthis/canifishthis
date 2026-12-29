@@ -230,6 +230,9 @@ export function useInSeasonCovers(store: Pick<RegsStore, "navRows" | "statics"> 
   return useCoversState(store, lines, page, day).covers;
 }
 
+/** (T2101) The same, and whether they may still come: `useInSeasonCovers` for a reader that says something of the sections no notice covers. */
+export const useInSeasonPlaced = (...a: Parameters<typeof useInSeasonCovers>): { readonly covers: readonly InSeasonOnPage[]; readonly pending: boolean } => useCoversState(...a);
+
 /** `useInSeasonCovers` and (T1049 review) whether the page's notices may still come: the feed's first answer not in, or
  *  this page's lines / ends still being read for a change on it (until then the covers are []). */
 function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,

@@ -20,7 +20,7 @@ export const nearCold = {
         await ctx.device.net(mode);
         ctx.device.logcatClear();
         await coldStart(ctx, { ms: 90_000 });
-        ctx.flow('search', { Q: 'Cultus' });
+        ctx.flow('search', { Q: 'Cultus Lake' });   // (T2100) a town is listed by its whole name
         ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
         const end = Date.now() + 20_000;
         let w = [];

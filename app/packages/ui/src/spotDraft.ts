@@ -53,6 +53,15 @@ const SHAPE: { [K in keyof SpotDraft]-?: (x: unknown) => boolean } = {
   picking: (x) => x === undefined || x === true, bare: (x) => x === undefined || x === true,
 };
 
+/** (T2097) What a new spot holds that a visit to a saved one does not. A pin or the water's own name alone is nothing typed. */
+export const spotTyped = (d: Pick<SpotDraft, "coords" | "about" | "parking" | "folder" | "title" | "water">): boolean =>
+  d.coords.trim() !== "" || d.about.trim() !== "" || d.parking !== null || d.folder !== null || (d.title.trim() !== "" && d.title !== (d.water?.name ?? ""));
+
+/** (T2097) What Discard would delete, for the question to name: a visit alone ("the spot stays") only when no new spot was begun with it.
+ *  Notes with no pin can only be a visit's: Back to step 1 clears which spot it was for, and a new spot's visit is past its pin. */
+export const discards = (d: Parameters<typeof spotTyped>[0] & Pick<SpotDraft, "visitOf" | "point">): "draft" | "draftVisit" =>
+  spotTyped(d) || (d.visitOf === null && d.point !== null) ? "draft" : "draftVisit";
+
 const V = 1;
 
 /** The kept text as its drafts, the newest first; nothing kept: none. Text of another shape: the error that says why (text that

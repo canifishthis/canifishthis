@@ -4,9 +4,9 @@
  */
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { UNFINISHED_SPOT_WORDS as W } from "@app/core";
+import { ADD_SPOT_WORDS, UNFINISHED_SPOT_WORDS as W } from "@app/core";
 import { DRAFT_WORDS } from "@app/data/spots";
-import type { SpotDraft } from "@app/ui";
+import { discards, type SpotDraft } from "@app/ui";
 import { Button } from "../Button";
 import { Sheet } from "../Sheet";
 import { Text } from "../Text";
@@ -17,13 +17,13 @@ export function UnfinishedSpot({ draft, palette, onKeep, onLater, onDiscard }: {
   draft: SpotDraft; palette: Palette; onKeep: () => void; onLater: () => void; onDiscard: () => void;
 }): ReactNode {
   const [asking, setAsking] = useState(false);
-  const visit = draft.visitOf !== null;
+  const visit = discards(draft) === "draftVisit", ask = visit ? ADD_SPOT_WORDS.visitAsk : DRAFT_WORDS;
   return (
-    <Sheet open onClose={onLater} title={asking ? DRAFT_WORDS.title : visit ? W.visit : W.spot} sub={null} palette={palette} scroll dialog>
+    <Sheet open onClose={onLater} title={asking ? ask.title : visit ? W.visit : W.spot} sub={null} palette={palette} scroll dialog>
       <View testID="unfinished-spot" style={{ paddingTop: SPACE.s2, paddingBottom: SPACE.s2, gap: SPACE.s2 }}>
-        <Text style={{ ...TYPE.body, color: palette.sub }}>{asking ? DRAFT_WORDS.detail : W.line(draft.title || draft.water?.name || null)}</Text>
+        <Text style={{ ...TYPE.body, color: palette.sub }}>{asking ? ask.detail : W.line(draft.title || draft.water?.name || null)}</Text>
         <Button palette={palette} label={DRAFT_WORDS.keep} onPress={onKeep} testID="unfinished-spot-keep" />
-        <Button palette={palette} kind="ghost" label={DRAFT_WORDS.discard} onPress={asking ? onDiscard : () => setAsking(true)} testID="unfinished-spot-discard" />
+        <Button palette={palette} kind={asking ? "lose" : "ghost"} label={DRAFT_WORDS.discard} onPress={asking ? onDiscard : () => setAsking(true)} testID="unfinished-spot-discard" />
       </View>
     </Sheet>
   );

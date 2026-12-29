@@ -4,11 +4,11 @@
  * (the same `<Sheet>` as `DaySheet.native.tsx`). At the desktop layout class (`tabsAsRail`, >= 1280 px, the class T904's legend card and map foot
  * use) the calendar is a POPOVER: a card hung under the button that opened it (the map's day strip, the page's date
  * pill), square, the ink rule and the hard lift every floating card has, as wide as the month grid needs. No scrim: the
- * map it recolours stays in full view. Escape, a click outside it, Done and the browser's back close it (`useBackLayer`,
+ * map it recolours stays in full view. A day pressed (T2102), Escape, a click outside it, Done and the browser's back close it (`useBackLayer`,
  * as the sheet), and focus goes back to the button. On open the keyboard is on the chosen day, so the arrow keys move
  * it at once (`DayCalendar`'s grid). See `DaySheet.d.ts`; the phone's is `DaySheet.native.tsx`.
  */
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Modal, View, useWindowDimensions } from "react-native";
 import { SHEET_WORDS, WORDS, reportOnce } from "@app/core";
 import { tabsAsRail, useBackLayer, useWindowClass } from "@app/ui";
@@ -29,11 +29,34 @@ const POPOVER = { width: 344, gap: 6, edge: 16, pad: 12 } as const;
 /** the least window height the bottom sheet stands in whole: its title row and the calendar's six weeks (524 px as drawn), a little over */
 const SHEET_ROOM = 530;
 
+/**
+ * (T2102) how long the page takes no press after a day pressed closed the popover: it goes at once, so the second press of a double click
+ * landed on the map under it and opened a water. The bottom sheet needs none: it is over the page while it slides away.
+ */
+const SECOND_PRESS_MS = 400;
+
 type Box = { x: number; y: number; w: number; h: number };
 
 /** the opening button on the page: the one drawn (a page kept mounted off screen has a twin with no box) */
 function anchorEl(testID: string): HTMLElement | undefined {
   return [...document.querySelectorAll<HTMLElement>(`[data-testid="${testID}"]`)].find((e) => e.getBoundingClientRect().width > 0);
+}
+
+/**
+ * (T2102) FOCUS AFTER A DAY IS PRESSED: a water's page is drawn again for the new day, its date pill with it, so a focus given to the pill at
+ * the close was lost to the page. For two seconds a lost focus (on nothing) goes back to the button; a focus the reader has moved is left alone,
+ * and the reader's next press ends it (the second press of a double click, which the page does not take, does not). Returns what ends it early.
+ */
+function keepFocusOn(anchor: string): () => void {
+  let tries = 20;
+  const stop = () => { clearInterval(timer); document.removeEventListener("pointerdown", pressed, true); };
+  const pressed = (e: Event) => { if (!(e.target as Element).closest?.('[data-testid="day-second-press"]')) stop(); };
+  const timer = setInterval(() => {
+    if (document.activeElement === document.body) anchorEl(anchor)?.focus({ preventScroll: true });
+    if (--tries <= 0) stop();
+  }, 100);
+  document.addEventListener("pointerdown", pressed, true);
+  return stop;
 }
 
 export function DaySheet({ open, onClose, palette, day, onDay, range, now, anchor }: DaySheetProps) {
@@ -85,6 +108,19 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
     return () => cancelAnimationFrame(f);
   }, [pop]);
 
+  // the focus kept on the button ends when the calendar opens again or goes with its page
+  const endFocus = useRef(() => {});
+  useEffect(() => { if (open) endFocus.current(); }, [open]);
+  useEffect(() => () => endFocus.current(), []);
+  const picked = () => { onClose(); endFocus.current(); endFocus.current = keepFocusOn(anchor); };
+
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    if (!covered) return;
+    const t = setTimeout(() => setCovered(false), SECOND_PRESS_MS);
+    return () => clearTimeout(t);
+  }, [covered]);
+
   const w = Math.min(POPOVER.width, Math.max(0, width - 2 * POPOVER.edge));
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
   const left = at ? clamp(at.x, POPOVER.edge, width - w - POPOVER.edge) : Math.max(POPOVER.edge, (width - w) / 2);
@@ -98,11 +134,13 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
   if (!desktop) return (
     <Sheet open={open} onClose={onClose} title={WORDS.DAY_SHEET_TITLE} palette={palette} scroll={scrolls}>
       <View style={{ paddingHorizontal: scrolls ? 0 : GUTTER, paddingTop: 8 }}>
-        <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} />
+        <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} onPicked={picked} />
       </View>
     </Sheet>
   );
-  return (
+  return (<>
+    {covered && <View testID="day-second-press" aria-hidden onStartShouldSetResponder={() => true}
+                      style={{ position: "fixed" as "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 50 }} />}
     <Modal visible={open} transparent animationType="none" onRequestClose={requestClose} aria-labelledby={titleId}>
       <View style={{ flex: 1 }}>
         {/* a click outside the card closes it; no dim, so the map the day recolours stays as it is */}
@@ -122,10 +160,10 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
             </Pressable>
           </View>
           <View style={{ padding: POPOVER.pad, paddingTop: POPOVER.pad - 4 }}>
-            <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} />
+            <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} onPicked={() => { setCovered(true); picked(); }} />
           </View>
         </View>
       </View>
     </Modal>
-  );
+  </>);
 }

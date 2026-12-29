@@ -42,6 +42,7 @@ export const bigUpdate = {
     });
     await ctx.step('More → Data says it', async () => {
       ctx.flow('tab', { TAB: 'More' });
+      ctx.flow('scroll-to', { TEXT: '.*waiting for Wi-Fi.*' });   // (T2102) the data is under the menu
       return ctx.waitText(/waiting for Wi-Fi/, 10_000);
     });
     await ctx.step('Wi-Fi back → the download starts by itself, with progress', async () => {
@@ -79,6 +80,7 @@ export const bigUpdate = {
     await ctx.step('More says that new data needs a newer app', async () => {
       await toMap(ctx);
       ctx.flow('tab', { TAB: 'More' });
+      ctx.flow('scroll-to', { TEXT: '.*New data needs (the latest|a newer) app\\..*' });   // (T2102) the data is under the menu
       return ctx.waitText(/New data needs (the latest|a newer) app\./, 10_000);
     });
     await ctx.step('a corrupt release → sha-mismatch, the set in use kept', async () => {

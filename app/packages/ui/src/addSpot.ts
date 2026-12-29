@@ -26,7 +26,7 @@ import type { WaterSource } from "@app/data";
 import { spotLabel, spotVisits, type PickedPhoto, type Spot } from "@app/data/spots";
 import type { Folder } from "@app/data/spots";
 import { useDraft } from "./drafts";
-import { draftPageOpened, forgetDraft, keepDraft, type DraftStore, type SpotDraft } from "./spotDraft";
+import { discards, draftPageOpened, forgetDraft, keepDraft, spotTyped, type DraftStore, type SpotDraft } from "./spotDraft";
 import { useBackLayer } from "./gestures";
 import { pickedWater, useCaptureSpot, type CaptureOptions, type CaptureSpotApi, type PickedWater } from "./capture";
 import type { SpotPhotos } from "./photos";
@@ -141,6 +141,8 @@ export interface AddSpotApi {
   skipAnyway(): Promise<void>;
   /** the leave is waiting on the reader's answer */
   asking: boolean;
+  /** (T2097) what Discard would delete: a new spot, or only a visit */
+  losing: "draft" | "draftVisit";
   keepAdding(): void;
   discard(): void;
   /** Cancel / the leave */
@@ -277,12 +279,14 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
 
   /** what step 3 holds that a skip would not save: the visit's own, its day or hour moved from the default included */
   const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || cap.photos.busy || rating !== null || clarity !== null || cap.moved;
-  const held = coordsText.trim() !== "" || about.trim() !== "" || visitHeld
-    || parking !== null || folder !== null || (title.trim() !== "" && title !== (water?.name ?? ""));
+  const typed = { coords: coordsText, about, parking, folder, title, water };
+  const spotHeld = spotTyped(typed), held = spotHeld || visitHeld;
   useDraft(held || point !== null);            // (T1698) no restart onto an update while a spot or visit is being made
   // (T1731) what a tapped alert or link opens once this page is left: Discard goes to it, a save under way goes on to it, staying drops it
   const tapped = useRef<(() => void) | null>(null);
-  const stay = () => { tapped.current = null; setAsking(false); };
+  /** (T2097) the visit's page a question about the half-written new spot was asked from: Keep adding goes back to it */
+  const askedFrom = useRef<AddNav | null>(null);
+  const stay = () => { tapped.current = null; setAsking(false); if (askedFrom.current) setNav(askedFrom.current); askedFrom.current = null; };
   const { draftStore } = o, written = useRef(r !== null);
   /** (T2039) saved, or left for good: nothing of it is offered again */
   const forget = () => { const id = cap.draftId(); if (draftStore && id !== null) { written.current = false; forgetDraft(draftStore, id); } };
@@ -322,11 +326,13 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       tapped.current = go;
       if (view.kind !== "steps") cancelPickRef.current();      // the question is on the steps
       setSkipping(false);
+      // (T2097) a new spot is half written behind this visit: asked on ITS page, never under the saved spot's name
+      if (nav.visitOf !== null && spotHeld) { askedFrom.current = nav; setNav(addStart({ visitOf: null })); }
       setAsking(true);
       return true;
     } : null;
     return () => { leaveGate.current = null; };
-  }, [unsaved, leaveGate, view.kind]);
+  }, [unsaved, leaveGate, view.kind, nav, spotHeld]);
   const leave = () => (held ? setAsking(true) : cancel());
   const back = useCallback(() => {
     if (skipping) setSkipping(false);
@@ -433,7 +439,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     cap, target, gone,
     next: () => setNav((n) => addNext(n)),
     back, cancel: leave, keep: () => { asked.current = true; keep(); }, away: (gone) => { hidden.current = gone; if (gone) keep(); },
-    asking, keepAdding: stay, discard: () => { setAsking(false); cancel(); },
+    asking, losing: discards({ ...typed, visitOf: nav.visitOf, point }), keepAdding: stay, discard: () => { setAsking(false); cancel(); },
     canSkip: nav.visitOf === null,
     skipping,
     keepVisit: () => setSkipping(false),

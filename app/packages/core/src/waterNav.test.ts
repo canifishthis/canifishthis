@@ -231,6 +231,12 @@ describe("the group's parts, mouth first (the release's `part_ix`)", () => {
     expect(WATER_MAP_WORDS.more).toBe("More about this water");
   });
 
+  it("(T2100, owner 2026-12-28 \"A: Conditions\") the big button, whole, for each tab a water is opened from", () => {
+    expect((["part", "water"] as const).map((w) => (["regs", "conditions", "info"] as const).map((v) => WATER_MAP_WORDS.show(v, w)))).toEqual([
+      ["Show regulations for this part", "Show conditions for this part", "Show facts for this part"],
+      ["Show regulations for this water", "Show conditions for this water", "Show facts for this water"]]);
+  });
+
   it("Cowichan: four parts in a line, the marks as stored", () => {
     const g = waterGroup([COWICHAN], NO_ENDS);
     expect(order(g)).toEqual([
