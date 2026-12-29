@@ -183,7 +183,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   }
 
   return (
-    <WaterFrame palette={palette} face="conditions" title={<WaterTitle name={name} palette={palette} />}>
+    <WaterFrame palette={palette} face="conditions" name={name} title={<WaterTitle name={name} palette={palette} />}>
       {section === null ? (
         failed ? <WaterInset style={{ paddingTop: SPACE.s4 }}><LoadFailed error={failed} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} /></WaterInset>
         : waiting && (<>
@@ -557,7 +557,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   );
   if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
   return (
-    <WaterFrame palette={palette} face="info" title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
+    <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
     </WaterFrame>
   );
@@ -580,7 +580,7 @@ export function WaterMap({ source, item, tapSid = null, loader = null, palette, 
   const report = <WaterReportLink where={waterReportWhere({ view: "map", water: item, place: name })} palette={palette}
                                   testID="report-link-water-map" />;
   return (
-    <WaterFrame palette={palette} face="regulations" title={<WaterTitle name={name} palette={palette} />} bleed={!split}>
+    <WaterFrame palette={palette} face="regulations" name={name} title={<WaterTitle name={name} palette={palette} />} bleed={!split}>
       {/* (T342) the map and its chrome are never selectable text */}
       <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>

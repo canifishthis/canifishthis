@@ -820,6 +820,13 @@
           "token": "color.water.ungauged"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -1029,6 +1036,13 @@
           "token": "color.water.ungauged"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -1162,11 +1176,11 @@
             "token": "color.stock.old"
           },
           "never": {
-            "token": "color.lake.fill"
+            "token": "color.water.ungauged"
           }
         },
         "missing": {
-          "token": "color.lake.fill"
+          "token": "color.water.ungauged"
         },
         "data": {
           "provider": "stocking",
@@ -1289,6 +1303,13 @@
       },
       "waiting": {
         "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
         "scale": "static",
         "color": {
           "token": "color.water.ungauged"
@@ -1669,6 +1690,13 @@
         "color": {
           "token": "color.water.route"
         }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
+        }
       }
     },
     "region": {
@@ -1711,6 +1739,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.ungauged"
+        }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
         }
       },
       "standing": {
@@ -2170,6 +2205,14 @@
           "shade": "shade.lake.edge"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -2325,11 +2368,13 @@
             "shade": "shade.lake.edge"
           },
           "never": {
-            "token": "color.water.mapped"
+            "token": "color.water.ungauged",
+            "shade": "shade.lake.edge"
           }
         },
         "missing": {
-          "token": "color.water.mapped"
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
         },
         "data": {
           "provider": "stocking",
@@ -2643,6 +2688,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.ungauged"
+        }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
         }
       },
       "standing": {
@@ -3870,6 +3922,7 @@
       "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#A3AEB4",
+      "color.water.quiet": "#9AA1A6",
       "color.lake.fill": "#94C9E0",
       "color.lake.edge": "#4E88A6",
       "color.wetland.fill": "#75AE8C",
@@ -4161,6 +4214,7 @@
       "color.status.base": "#4C70FC",
       "color.status.no_access": "#9C9A98",
       "color.water.route": "#3F5C6B",
+      "color.water.quiet": "#66727B",
       "color.lake.fill": "#205579",
       "color.lake.edge": "#6FA8C4",
       "color.wetland.fill": "#3F7759",
@@ -4452,6 +4506,7 @@
       "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#2E62A8",
+      "color.water.quiet": "#9AA1A6",
       "color.lake.fill": "#64B5F6",
       "color.lake.edge": "#4E88A6",
       "color.wetland.fill": "#81C784",
@@ -4869,6 +4924,11 @@
       "type": "color",
       "themeable": true,
       "$comment": "the under-lake route a river takes through a lake — drawn, never fishable"
+    },
+    "color.water.quiet": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T2144, owner 2026-12-29, ui-late-grey A) A stream on the Stocked and Depth maps, which are about lakes: a grey that shows where the water runs and asks for nothing. Lakes with nothing to say there take color.water.ungauged."
     },
     "color.lake.fill": {
       "type": "color",

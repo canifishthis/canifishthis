@@ -142,11 +142,13 @@ describe("T44 the water frame: a view switch moves nothing the views share", () 
     const m = measure(await shoot());
     expect(disagreements(m)).toEqual([]);
     expect(strips).toEqual({ Regulations: 1, Conditions: 1, Info: 1, Map: 1 });
+    // (T2144) the name is beside back: the page is drawn once, at jsdom's 1024 wide, so 1440 here is that page in a wide window (a desktop's own
+    // name row: packages/ui-native/src/WaterFrame.header.test.tsx)
     // and where they are: the gutter on a phone and a tablet; centred in the 1280 measure on a desktop ((1440-1280)/2 + 16)
     expect(Object.fromEntries(Object.entries(m).map(([s, v]) => [s, v.Regulations]))).toEqual({
-      "390x844": { back: [16, 12], strip: [16, 48], title: [0, 94], left: 16 },
-      "768x1024": { back: [16, 12], strip: [16, 48], title: [0, 94], left: 16 },
-      "1440x900": { back: [96, 12], strip: [96, 48], title: [80, 94], left: 96 },
+      "390x844": { back: [16, 12], strip: [16, 48], title: [44, 12], left: 16 },
+      "768x1024": { back: [16, 12], strip: [16, 48], title: [44, 12], left: 16 },
+      "1440x900": { back: [96, 12], strip: [96, 48], title: [124, 12], left: 96 },
     });
   }, 120_000);
 

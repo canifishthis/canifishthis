@@ -1310,6 +1310,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -1532,6 +1533,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -1665,11 +1667,11 @@
               "token": "color.stock.old"
             },
             "never": {
-              "token": "color.lake.fill"
+              "token": "color.water.ungauged"
             }
           },
           "missing": {
-            "token": "color.lake.fill"
+            "token": "color.water.ungauged"
           },
           "data": {
             "provider": "stocking",
@@ -1935,6 +1937,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -2407,7 +2410,8 @@
           "color": {
             "token": "color.water.route"
           }
-        }
+        },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.quiet" } }
       },
       "$comment": "The route a river takes THROUGH a lake — connectivity, not water you can fish. A lake with several inflows has a route from each, so at full weight the layer reads as a spider web over every lake in the province. It has to be the thinnest, faintest thing on the map: a dotted hairline that says 'the river continues' and nothing more.\n\nIT HAS NO featureIdProperty, deliberately. It is decoration: a person tapping the dotted thread means the LAKE, so the route is out of the tap query, out of `highlightable`, and its tile carries no attributes at all (pipeline layers.py marks it `decorative`). Promoting an id it does not ship would leave every feature with id `undefined` and a tap resolving to nothing.",
       "dash": {
@@ -2807,6 +2811,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.quiet" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",

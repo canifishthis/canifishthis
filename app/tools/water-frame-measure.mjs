@@ -23,7 +23,9 @@ const { open } = await import("./regs-web/cdp.mjs");
 const MEASURE = `(() => {
   const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top]; };
   const title = document.querySelector('[data-testid=water-title]');
-  const below = title ? title.getBoundingClientRect().bottom : Infinity;
+  // (T2144) the name may stand above the view strip: the body starts under both
+  const under = [title, document.querySelector('[role=tablist][aria-label="Views of this water"]')].map((e) => e ? e.getBoundingClientRect().bottom : Infinity);
+  const below = Math.max(...under);
   let left = Infinity;
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
