@@ -9,6 +9,7 @@ import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from
 import { sendDueChecked } from "../notify";
 import { dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
+import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
 import { StationShards, stationsKnown } from "./shards";
@@ -203,26 +204,34 @@ function offReading<T extends Record<string, any>>(entry: T, onIt: (model: strin
 /** (T1845) water this cold can carry ice, and a flow (or, with no flow, a level) that high in its record is then not trusted */
 const ICE_MAX_C = 0.5;
 const ICE_MIN_RANK = 0.75;
-/** once marked, the mark stays until the water is measured warmer than this, or for this long without a measured temperature: one failed
- *  request, or 0.1 °C, must not turn the same ice into high water (and ring an alert) */
+/** once marked, the mark stays until the water is measured warmer than this: 0.1 °C must not turn the same ice into high water (and ring an
+ *  alert); nor one failed request, so for `ICE_KEPT_MS` after a cold measurement here no other gauge has a say */
 const ICE_OUT_C = 1;
 const ICE_KEPT_MS = 24 * HOUR;
+/** (T2085) the months (UTC, 0 = January) in which a gauge that sends no temperature can be marked: October to April. From May high water is
+ *  snowmelt, and a dead thermometer must not hide it */
+const iceSeason = (now: number): boolean => { const m = new Date(now).getUTCMonth(); return m <= 3 || m >= 9; };
 /**
  * (T1845) ICE LIFTS THE WATER AT A GAUGE, and the live flow is then worked out as if there were none: on 2026-12-23, 47 of 425 gauges stood
  * in water at the freezing point and read high. The source file does not mark ice. So where the water is that cold and the reading ranks
  * that high, nothing of it is ranked: `ice` says why, the numbers and their times stay. A forecast put on the reading (`PEAK_MODELS`)
  * carries the same error, so its days and its ranks go too. (T1903) So does one that BEGINS at the reading: CLEVER starts from the lifted flow, and the
  * Chilcotin had no answer today and "Far higher than normal" tomorrow. Only a model that starts far from the reading (`far`, `farModels`) stands on its own.
+ * (T2085) WITH NO TEMPERATURE OF ITS OWN, the nearest gauges that send one speak (`near`): all of them in water that cold mark it, one of them
+ * measured warmer than `ICE_OUT_C` ends a mark, and with none known a mark stays. More than a third of the gauges send none.
  * `before`: the gauge's entry in the last index.
  */
-export function iceGate<T extends Record<string, any>>(entry: T, before: Record<string, any> | null | undefined, now: number, far: readonly string[] = []): T {
+export function iceGate<T extends Record<string, any>>(entry: T, before: Record<string, any> | null | undefined, now: number, far: readonly string[] = [], near: IceNear = { temps: [], speak: false }): T {
   const rank = Math.max(entry.discharge ?? 0, entry.level ?? 0), c = entry.temperatureC;
-  const was = before?.ice === true && typeof before.iceAt === "string" ? before.iceAt as string : null;
-  const cold = typeof c === "number" ? c <= (was ? ICE_OUT_C : ICE_MAX_C) : was !== null && now - (instant(was)?.ms ?? -Infinity) <= ICE_KEPT_MS;
+  const marked = before?.ice === true, was = marked && typeof before?.iceAt === "string" ? before.iceAt as string : null;
+  const cold = typeof c === "number" ? c <= (marked ? ICE_OUT_C : ICE_MAX_C)
+    : was !== null && now - (instant(was)?.ms ?? -Infinity) <= ICE_KEPT_MS ? true
+    : iceSeason(now) && (marked ? !near.temps.some((t) => t > ICE_OUT_C) : near.speak && near.temps.every((t) => t <= ICE_MAX_C));
   if (!cold || rank < ICE_MIN_RANK) return entry;
   const { discharge: _d, level: _l, ...rest } = offReading(entry, (m) => !far.includes(m)) as Record<string, any>;
-  // `iceAt`: when the water was last measured this cold
-  return { ...rest, percentile: null, ice: true, iceAt: typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was } as unknown as T;
+  // `iceAt`: when the water was last measured this cold here; absent: it never was, the gauges around say so
+  const iceAt = typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was;
+  return { ...rest, percentile: null, ice: true, ...(iceAt !== null ? { iceAt } : {}) } as unknown as T;
 }
 
 /** (T1903) a gauge that has sent no flow for longer than this many days: its last flow says nothing of the days ahead */
@@ -871,7 +880,8 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
       roster = null;
     }
   }
-  const listed = listedStations(await get(fetch, STATION_LIST));
+  const listText = await get(fetch, STATION_LIST);
+  const listed = listedStations(listText);
   let [ids, source] = stationsToAsk(roster ?? [], listed);
   const drift = roster ? rosterDrift(roster, listed) : null;
   if (!roster) log("  ⚠️  no roster (priv roster.json): no drift check this run");
@@ -1055,7 +1065,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     }
   }
 
-  const summary = await publish({ partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, latestError, now, listed: listed_, drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
+  const summary = await publish({ partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, latestError, now, listed: listed_, places: stationPlaces(listText), drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
   // written AFTER the station files, so that what it says they lack is what they lack
   const made = new Set(summary.stationFiles);
   // (and not where the index was kept: the station cache was not written either, so the next run does this one's work again)
@@ -1142,6 +1152,8 @@ interface PublishArgs {
   latestError?: string | null;
   now: number;
   listed: Set<string> | null;
+  /** (T2085) where the gauges stand, from ECCC's list; empty: it did not answer, and no gauge is judged by its neighbours this run */
+  places: ReadonlyMap<string, GaugePlace>;
   drift: RosterDrift | null;
   roster: string;
   log: (s: string) => void;
@@ -1396,6 +1408,13 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   const tEnv = temperatureEnvelope(hist);
   log(`  water temperature: ${temps.size} of ${got.length} stations  (${Object.keys(tEnv).length} now have enough history for an envelope)`);
 
+  // (T2085) for a gauge with no temperature now. One whose own water was warm in these days is not marked by the others: its thermometer is only silent
+  const nearOf = (st: string): IceNear | undefined => {
+    if (temps.has(st)) return undefined;
+    const near = iceNear(st, a.places, temps), own = (hist[st]?.[String(pent)] ?? hist[st]?.[String(pent - 1)])?.at(-1);
+    return own !== undefined && own > ICE_OUT_C ? { ...near, speak: false } : near;
+  };
+
   const index: Record<string, any> = {};
   const made: string[] = []; // the stations whose file this run made (their shards are written once, below)
   const obs: Record<string, unknown[]> = {};
@@ -1411,7 +1430,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       tC0 === null ? [null, null, null, null] : [tC0, t0![0], temperatureBand(tC0), percentileOf(tC0, (tEnv[st] || {})[String(pent)])];
     if (unchanged.has(st)) {
       const c = cache!.st[st]!;
-      index[st] = iceGate(ageGate(composeEntry(c.base, ...tempParts()), now), prevStations[st], now, farModels(c.starts, now, c.flow ?? null));
+      index[st] = iceGate(ageGate(composeEntry(c.base, ...tempParts()), now), prevStations[st], now, farModels(c.starts, now, c.flow ?? null), nearOf(st));
       // (T1845) its file says ice as it did when it was made: where that is no longer so, the next run asks for the station whole and makes it again
       nextCache.st[st] = !!index[st].ice === !!c.iced ? c : { ...c, ctx: "" };
       if (c.beyond) beyondWindow[st] = c.beyond;
@@ -1508,7 +1527,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     };
     // (T1845) the cache keeps the entry without the ice mark: the next run asks again, with its own water temperature
     const plain = index[st] = ageGate(index[st], now);
-    index[st] = iceGate(plain, prevStations[st], now, far);
+    index[st] = iceGate(plain, prevStations[st], now, far, nearOf(st));
     const seen: Means = new Map(seenBy.get(st)!);
     for (const [k, v] of backfill.get(st) || []) seen.set(k, v);
     const day = todayOf.get(st)!;

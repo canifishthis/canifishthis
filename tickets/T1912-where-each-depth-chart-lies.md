@@ -16,7 +16,8 @@ Source: owner 2026-12-24 (T1910): "geolocate them too (matched the pdf onto the 
 measure were each looked at. A place that looked wrong was made again by a second program and looked at again; what was still wrong is null.
 The proof pictures and scripts: project files `depth-charts/`.
 
-In it: 2,662 charts on 2,348 lakes, 2,719 places on the map, 127 opened as a file only, 18 charts left out by name and reason (13 surveyed
+In it (T2094 left out six more, 2026-12-29): 2,656 charts on 2,344 lakes, 2,713 places on the map, 127 opened as a file only,
+24 charts left out by name and reason (19 surveyed
 before a dam changed the lake, one drawn while the reservoir was nearly empty, 4 whose lake is not sure).
 
 `chart_files` refuses a place whose proportions are not the page's, and a sheet where two lakes lie on one drawing.
