@@ -230,10 +230,10 @@ export function TimedLines({ caveat, palette, actions, hoursSaid = false, daylig
  */
 function StartsSoon({ soon, palette, actions }: { soon: CaveatVM; palette: Palette; actions: KeepActions }) {
   return (
-    <View testID="keep-soon" style={{ marginHorizontal: GUTTER, paddingTop: 10, rowGap: 2 }}>
+    <View testID="keep-soon" style={{ marginHorizontal: GUTTER, paddingTop: SPACE.s2, rowGap: SPACE.s1 }}>
       <Text testID="kicker:soon" accessibilityRole="header" style={[TYPE.sectionHead, { color: palette.ink }]}>{soon.title}</Text>
       {soon.items.map((x) => (
-        <View key={x.rule} testID="keep-soon-item" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 }}>
+        <View key={x.rule} testID="keep-soon-item" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s2 }}>
           <RegsPress copies accessibilityRole="button" onPress={() => actions.onSheet(OPEN.rule(x.rule!))} box={ROW} style={{ flexShrink: 1, minHeight: 32, justifyContent: "center" }}>
             <LineText line={x.what} style={TYPE.metaSemi} color={palette.ink} palette={palette} actions={actions} />
             {x.where && <Text style={[TYPE.meta, { color: palette.sub }]}>{x.where}</Text>}

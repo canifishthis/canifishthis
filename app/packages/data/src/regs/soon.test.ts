@@ -6,12 +6,16 @@
  */
 import { describe, expect, it } from "vitest";
 import { buildRegsPage, STARTS_SOON_DAYS, type CaveatVM, type RegsInputs, type RuleView } from "@app/core";
-import { openMiniRelease } from "../sql/drivers/releaseDir";
+import { openMiniRelease, sectionNames } from "../sql/drivers/releaseDir";
 import { loadRegsInputs } from "./inputs";
 import { openRegsStore } from "./store";
 
-const load = async (month: number, day: number) =>
-  loadRegsInputs(await openRegsStore(openMiniRelease()), { kind: "part", item: "gnis:990001", partIx: 1 }, { month, day }, "Friday", 2026);
+/** Fixture River from the shore to Twofold Lake, on a day of 2026 */
+const load = async (month: number, day: number) => {
+  const loader = openMiniRelease();
+  const partIx = await sectionNames(loader).part("gnis:990001", "shore:900000001:1000", "lake_outlet:wbk:800000006");
+  return loadRegsInputs(await openRegsStore(loader), { kind: "part", item: "gnis:990001", partIx }, { month, day }, "Friday", 2026);
+};
 const soon = (inp: RegsInputs): CaveatVM | undefined =>
   buildRegsPage(inp, { today: { ...inp.day, year: 2026 }, who: { age: "adult", residency: "resident" } }).keep.caveats.find((c) => c.kind === "soon");
 const says = (inp: RegsInputs) => soon(inp)?.items.map((x) => [x.what.map((w) => (w.t === "text" ? w.s : "")).join(""), x.where]) ?? [];
