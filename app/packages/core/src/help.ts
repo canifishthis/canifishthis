@@ -31,6 +31,7 @@ import { AGE_CLOSED_WORDS } from "./ageClosed";
 import { NOT_FISHING_WORDS } from "./notFishing";
 import { NO_ESTIMATE_KEY } from "./conditions";
 import { BAND_SHORT_ORDER, bandShort } from "./standing";
+import { MAP_KEY } from "./mapKey";
 
 /**
  * Stored on a device that has seen, or skipped, the walkthrough. Bump to show it again after a rewrite (T257: the tour;
@@ -73,7 +74,7 @@ export const withGuideAt = (stored: string | null | undefined, key: string | nul
  * What a step points at: the surface registers each control under its key (`useCoachTarget`); a control that is not on
  * screen leaves the step without a spotlight.
  */
-export type WalkthroughTarget = "search" | "map" | "days" | "modes";
+export type WalkthroughTarget = "search" | "map" | "days" | "modes" | "key";
 
 export interface WalkthroughCard {
   readonly key: string;
@@ -114,7 +115,7 @@ const step = (key: string, phase: GuidePhase, targets: readonly WalkthroughTarge
               body: string, more: Pick<GuideStepWords, "dock" | "names"> = {}): GuideStepWords =>
   ({ key, phase, targets, title, body, ...more });
 
-const V = WATER_VIEW_LABEL, RAIL = SALMON_WORDS.toggle.rail;
+const V = WATER_VIEW_LABEL;
 
 /** (T984) one short sentence a card; the first card says how the walk works */
 const GUIDE_STEPS: readonly GuideStepWords[] = [
@@ -125,9 +126,10 @@ const GUIDE_STEPS: readonly GuideStepWords[] = [
   // (T1212) the day is one chip now (the arrows went): a tap opens the calendar
   step("days", "rules", ["days"], "Pick the day you plan to go",
     "Tap the day to pick another day for the map and every page."),
-  step("modes", "rules", ["modes"], "Game fish or salmon",
-    `${RAIL.standard} / ${RAIL.salmon} here colours the map by game fish or salmon rules.`,
-    { names: [RAIL.standard, RAIL.salmon] }),
+  // (T2102, owner 2026-12-28 "Only the tour") the map's colours, drawn over these words by the surface (`WALKTHROUGH_WORDS.colours`)
+  step("modes", "rules", ["modes", "key"], "Read the colours",
+    `Tap ${MAP_KEY.chip.chipLabel} to see all the colours. Switch between game fish and salmon here.`,
+    { names: [MAP_KEY.chip.chipLabel] }),
   step("done", "end", [], "You're all set",
     `${V.conditions}, on a water's page, shows how much water is in the river. Spots keeps your places, and Help, under More, replays this tour.`),
 ];
@@ -149,6 +151,8 @@ export const WALKTHROUGH_WORDS = {
   /** each phase's name, over its steps */
   phases: { find: "Find a water", rules: "Read the map", conditions: "Conditions",
             end: "That's it" } satisfies Record<GuidePhase, string>,
+  /** (T2102) the colours card's lines, each beside its colour on the map: the two that are open say so */
+  colours: { closed: "Closed", own: "Open: its own rules", base: "Open: region rules only" },
   /** the Help page's button that starts the walkthrough again */
   again: "Replay the walkthrough",
 } as const;

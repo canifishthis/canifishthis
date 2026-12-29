@@ -91,6 +91,7 @@ import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
 import { GuideCard } from "./Walkthrough";
+import { guideColours } from "./shell/GuideColours";
 import { CoachContext, useCoachRegistry } from "./CoachMarks";
 import { part } from "./part";
 import { LoadingState } from "./LoadingState";
@@ -403,7 +404,7 @@ export function Shell(p: ShellProps) {
   const dropUp = route.mode === "browse" && rail.drop !== null;
   /** the walkthrough's card, over whatever is on screen (a spot and the capture included) */
   const guideCard = (
-    <GuideCard guide={guide} palette={palette} registry={coach}
+    <GuideCard guide={guide} palette={palette} registry={coach} colours={guide.open ? guideColours(col, palette, theme, winW) : null}
                top={(route.mode === "browse" && !adding && !openSpot ? topBarBottom() : 0) + 8}
                bottom={bottomBarShown(route) && !tabsRail ? TAB_BAR_ROOM : 0}
                left={tabsRail && bottomBarShown(route) ? NAV_RAIL.width : 0} />

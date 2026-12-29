@@ -318,6 +318,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 52. T2101, on a phone: open the Skeena, tap the row under its name. The list says game fish and salmon under each part. The phone's own back closes the
     list first; "Back" at the top leaves the river in one tap. Again with the largest text: no word is cut.
     Then open the window that saves the satellite picture: "Back" at the top closes that window first and keeps the river.
+53. T2102, on a phone: tap the day, then a day in the calendar: it closes and the map has that day; tap the same place twice quickly: no water opens. With the phone's largest text, More, Help, start the tour: on card 4 the words scroll and Next and Skip stay in view.
+    The same on a water's page. More > Help > Replay the walkthrough, card 4: three colours with words, also with a screen reader and at the largest text.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

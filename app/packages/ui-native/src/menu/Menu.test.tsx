@@ -98,7 +98,7 @@ const text = (id: string) => screen.getByTestId(id).textContent;
 const said = (id: string) => screen.getByTestId(id).getAttribute("aria-label");
 
 describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
-  it("top to bottom: Back, the title, Data, Settings and the pages as rows, Contact — the only list (the website's: no Offline " +
+  it("top to bottom: Back, the title, Settings and the pages as rows, Data, Contact — the only list (the website's: no Offline " +
      "maps, T1306)", () => {
     render(<App out={{}} />);
     expect({
@@ -257,7 +257,22 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
       .toEqual(["Newer data is available", "Newer data is available. Close the app and open it again to get the newer data."]);
   });
 
-  it("(T167) a phone: one column, the data first; a wide screen: the data in its own column beside the rest", () => {
+  it("(T2102, owner 2026-12-28 \"Menu first\") a phone: every page's row, then all the data; what is out of date is said in the head, which never scrolls", () => {
+    const { rerender } = render(<App out={{}} width={390} />);
+    const at = (id: string) => [...document.querySelectorAll("[data-testid]")].indexOf(screen.getByTestId(id));
+    expect(at("menu-item-settings")).toBeLessThan(at("menu-item-report"));
+    expect(at("menu-item-report")).toBeLessThan(at("more-data"));
+    expect(at("more-data")).toBeLessThan(at("more-contact"));
+    expect(text("more-stale")).toBe("1 likely out of date");
+    expect(screen.getByTestId("more-scroll").contains(screen.getByTestId("more-stale"))).toBe(false);
+    // nothing out of date: nothing is said; a wide screen has the data in view from the start
+    rerender(<App out={{}} width={390} data={{ ...DATA, feedFetchedAt: new Date(DATA.now).toISOString() }} />);
+    expect(screen.queryByTestId("more-stale")).toBeNull();
+    rerender(<App out={{}} width={1280} />);
+    expect([text("data-summary"), screen.queryByTestId("more-stale")]).toEqual(["1 likely out of date", null]);
+  });
+
+  it("(T167) a phone: one column; a wide screen: the data in its own column beside the rest", () => {
     const where = (id: string) => {
       const el = screen.getByTestId(id);
       return el.closest("[data-testid=more-column-data]") ? "data"

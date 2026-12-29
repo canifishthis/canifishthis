@@ -3,6 +3,7 @@
  * points: the Regulations page's date pill and the map's day strip's calendar segment (`MapDayStrip`) open this, holding
  * the one `DayCalendar`. ONE day state — the Shell's `mapDay`, null = today (D7) — so the page and the map's colours
  * never disagree: a day picked here from either colours the map and moves the page. Back closes it first (G1).
+ * (T2102, owner 2026-12-28) A day pressed in the grid closes it; Day before, Today, Day after and the arrow keys keep it open.
  *
  * (T915) Split by platform (AGENTS 34a). `.native.tsx`: the bottom sheet at every width. `.web.tsx`: the same sheet on a
  * phone or a narrow window; at the desktop layout class (`tabsAsRail`, >= 1280 px) a popover card hung from the button
