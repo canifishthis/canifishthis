@@ -33,7 +33,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
-import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
+import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
@@ -147,15 +147,15 @@ export function Shell(p: ShellProps) {
    * system back would go under.
    */
   const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
-  /** The day the map's status colours answer for; null is today. */
-  const [mapDay, setMapDay] = useState<Date | null>(p.initialDay ?? null);
+  /** The day the map's status colours answer for; null is today, and (T2092) a day picked ahead is null once it comes. */
+  const [mapDay, setMapDay] = useMapDay(p.initialDay ?? null);
   // (T1674) the one day never leaves the days the picker offers: a link's later day opens as today, and the app says so
   const validUntil = loader?.manifest?.regulations?.valid_until ?? null, onDayOutside = p.onDayOutside;
   useLayoutEffect(() => {
     if (!loader || !mapDay || !afterRange(dayRange(bcNow(), validUntil), mapDay)) return;
     setMapDay(null);
     onDayOutside?.();
-  }, [loader, mapDay, validUntil]);   // eslint-disable-line react-hooks/exhaustive-deps -- the callback only says it
+  }, [loader, mapDay, setMapDay, validUntil]);   // eslint-disable-line react-hooks/exhaustive-deps -- the callback only says it
   // (T286) the waters on screen, their regulations read while the map is still (the Map tab, zoomed in)
   const regsPrefetch = useRegsPrefetch(loader, source, mapDay);
   /** (T41) the start link's page start, until the page it opened has applied it (a later water never sees it) */

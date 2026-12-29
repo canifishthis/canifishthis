@@ -20,6 +20,9 @@
  *            to 0.5.0) is never opened: the manifest's set is installed over it before the map, like a first run, and
  *            with no manifest the start fails and says so. No set this app cannot read is installed, opened or rolled
  *            back to.
+ *            (T2091) NO SIGNAL, BUT A DOWNLOAD FINISHED with the app closed: its manifest was kept when the files were
+ *            handed over (`release/coming`), so when every file is on the phone the set is installed from them and opened,
+ *            as an update or a first install. A file that is missing or not its sha leaves the held set in force.
  *            (T1658) DAMAGE ON THE DEVICE never stops every launch. A pointer that will not read: the set this device
  *            opened last is used (`release/opened`), else the one an update replaced, else a first install, which keeps
  *            every file already in place. A held set with a verified defect and nothing to roll back to: the manifest's
@@ -34,9 +37,9 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldManifestPath, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, soundPart, sweepMaps, sweepStore,
-         synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
-import { rawFetch } from "./assets";
+import { allHere, bigFiles, dataFiles, dropComing, dropSpentPack, heldFrom, heldManifest, heldManifestPath, heldPath, install, installBytes, keepComing, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readComing, readHeld, REFUSED, roomBytes, sameSet, soundPart, sweepMaps, sweepStore,
+         synopsisPath, writeHeld, type Download, type DownloadTo, type LookBytes, type Progress, type ReleaseFs } from "./install";
+import { assetsDir, rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
 import type { BackgroundNative, BgItem, BgJob } from "./bgDownload";
 import { withLiveSalmon, type SalmonFeedSource } from "../feed/salmon";
@@ -62,6 +65,8 @@ export interface ReleasePlatform {
     dirUri(path: string): string;
     fileUri(path: string): string;
     background?: { queue(items: BgItem[], metered: boolean): Promise<void> };
+    /** (T2091) `download` and `toDisk` from what the system's downloader finished, and nothing else */
+    finished?: { download: Download; toDisk: DownloadTo };
     /** (T738) what the device holds of each big file now: the bar counts them from the first moment (`tally.ts`) */
     look?: LookBytes;
     space?: DeviceSpace;
@@ -482,6 +487,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
    * downloads stop when the app is minimized or closed.
    */
   const handOver = async (m: Manifest, from: Held | null, metered: boolean) => {
+    // (T2091) before the first file is asked for; not kept, only a start with no signal cannot use the download
+    if (dev.background) await keepComing(dev.fs, m).catch((e: unknown) => { reportFailure(e); });
     try { await dev.background?.queue(queueItems(m, from, o.releaseBase), metered); }
     catch (e) {
       console.warn(`[download] queue failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -514,7 +521,44 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     return install(m, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk, beforeSwap,
                    rawFetch(f), dev.look, dev.rebuild);
   };
-  const stale = held ? await heldReads(held) : null;
+  /**
+   * (T2091) THE DOWNLOAD THAT FINISHED WITH THE APP CLOSED, installed beside `old` from the phone alone; null: none, or it is
+   * not whole here (the next start with a signal goes on with it). Only for a start that could not read the manifest.
+   */
+  const finishComing = async (old: Held | null): Promise<Held | null> => {
+    const here = dev.finished, look = dev.look;
+    if (latest || !here || !look) return null;
+    try {
+      const m = await readComing(dev.fs);
+      if (!m || !gate(m).ok || !readsRelease(m, "phone").ok) return null;
+      const set = pointerFor(m), bad = await readHeld(dev.fs, REFUSED);
+      if ((old && sameSet(set, old)) || (bad && sameSet(set, bad)) || !await allHere(m, old, o.releaseBase, look)) return null;
+      await checkRoom(m, old, dev.space, await jobsOf(o.background));
+      console.info(`[boot] ${m.data_release}: every file is on this device; installing it with no signal`);
+      o.onStage?.(old ? "apply" : "install", m.data_release);
+      // the assets' list, when only the tiles moved: the held folder's own (the install holds it to the manifest's digest)
+      const mine = old ? (await heldManifest(dev.fs, old)).tiles.assets ?? null : null;
+      const raw = async (url: string) => {
+        if (mine && url.endsWith("/assets.json")) return dev.fs.read(`${assetsDir(mine)}assets.json`);
+        throw new Error(`${url}: not on this device, and there is no signal`);
+      };
+      return await install(m, dev.fs, here.download, o.releaseBase, old, (p) => { if (old) return; last = p; o.onProgress?.(p); },
+                           here.toDisk, old ? () => writeHeld(dev.fs, PREVIOUS, old) : undefined, raw, look, dev.rebuild);
+    } catch (e) {
+      if (!old && e instanceof SpaceError) throw e;   // a first start says it itself
+      reportFailure(e);
+      return null;
+    }
+  };
+  let stale = held ? await heldReads(held) : null;
+  if (!latest) {
+    // beside a set that has opened only: one not opened yet still has the set it replaced to go back to
+    const opened = held && stale?.ok ? await readHeld(dev.fs, OPENED).catch((e: unknown) => { reportFailure(e); return null; }) : null;
+    if (!held || !stale?.ok || (opened && sameSet(opened, held))) {
+      const done = await finishComing(held);
+      if (done) { held = done; stale = { ok: true }; }
+    }
+  }
   if (held && stale && !stale.ok) {
     // (T403) THE HELD SET IS AN OLDER APP'S: installed over before anything opens it (it is kept until the new one has
     // opened, then pruned, as an update's); without a manifest this app reads, the start fails and says why
@@ -559,9 +603,9 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     }, dev.toDisk, undefined, rawFetch(f), dev.look, dev.rebuild);
     console.info(`[setup] installed ${clockNow() - (downAt || t0)} ms after the last byte`);
     // (T272) THE SECOND STAGE goes on through opening the set: the manifest, paint, core (the steps below)
-    const p = last as Progress | null;    // set by the callback above
-    if (p) openStep = (done) => o.onProgress?.({ ...p, setup: { step: "open", done, of: 3 } });
   }
+  const p = last as Progress | null;      // set by a first install's callback above
+  if (p) openStep = (done) => o.onProgress?.({ ...p, setup: { step: "open", done, of: 3 } });
   /** Open a held set: its manifest, paint decoded against its handles, core opened and checked, its tiles paired. */
   const cache = await o.platform.releaseCache();
   // (T585 F12) the set this device opened last — read BEFORE opening, so (T746) a start that applies a set downloaded
@@ -663,6 +707,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   await sweepMaps(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
 
   const now = held;
+  // (T2091) the kept manifest goes once its set is in use, or the server names another; one that will not read goes too
+  const coming = await readComing(dev.fs).then((m) => m && pointerFor(m), (e: unknown) => { reportFailure(e); return "unreadable" as const; });
+  if (coming && (coming === "unreadable" || sameSet(coming, now) || (latest && !sameSet(coming, pointerFor(latest)))))
+    await dropComing(dev.fs).catch((e: unknown) => { reportFailure(e); });
   // (T919 c) a pack an install killed after its swap left behind: spent, removed (a failure is reported, the boot goes on)
   await dropSpentPack(dev.fs, now, set.m).catch((e: unknown) => { reportFailure(e); });
   // (T722 F6) at every boot, so a set an older app installed is covered too (a first install's is this call)

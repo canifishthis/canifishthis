@@ -18,7 +18,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import type { StatusIndex } from "@app/core";
 import { parseManifest, type ItemId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
-import { HOME, type PairingInput, type StatusSource, type SystemBack } from "@app/ui";
+import { appBecameActive, HOME, type PairingInput, type StatusSource, type SystemBack } from "@app/ui";
 import { LIGHT } from "./theme";
 
 const TAP = { sid: 0 };
@@ -163,6 +163,45 @@ describe("the one day, from the map's calendar and the page's pill", () => {
       "map Wed Oct 21 2026 | button Today | Closed | no sheet",
     ]);
   }, 40_000);
+});
+
+// MUTATION: a plain state for the day -> the map and the page stay on a day that is over, and draw closed waters open
+describe("(T2092) a day picked ahead that has come", () => {
+  afterEach(() => { vi.setSystemTime(new Date(2026, 9, 21, 9, 30)); });
+  it("the map, the page and the address follow today again, with the app open or opened again; a day gone by stays", async () => {
+    const st = await openRegsStore(openRegsFixture());
+    TAP.sid = (await st.navRows((await st.itemOrd("gnis:8634"))!)).sections[0]!.sid;
+    const fx = makeFixtureSource(), told: string[] = [];
+    const source = { ...fx, itemForSection: async (s: number) => (s === TAP.sid ? "gnis:8634" as ItemId : fx.itemForSection(s as never)) };
+    render(
+      <GestureHandlerRootView>
+        <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} systemBack={android}
+               onAddress={(a) => { told.push(a.day ? a.day.toDateString() : "today"); }}
+               status={STATUS} pairing={PAIRING} loader={openRegsFixture()} />
+      </GestureHandlerRootView>);
+    await waitFor(() => expect(screen.queryByTestId("map-key-chip")).toBeTruthy());
+    const morning = (d: number) => { vi.setSystemTime(new Date(`2026-10-${d}T08:00:00-07:00`)); act(() => { appBecameActive(); }); };
+    const pill = () => within(screen.getByTestId("regs-header")).getByRole("button", { name: /, change date$/ });
+    press("Map coloured for today. Choose a day");
+    press("Thursday, October 22");
+    back();
+    expect(look()).toBe("map Thu Oct 22 2026 | button Thu, Oct 22 | Closed Oct 22 | no sheet");
+    // the page is open on the picked day, and the phone sleeps past it
+    await act(async () => { fireEvent.click(screen.getByLabelText("tap the map")); });
+    await waitFor(() => expect(pill().textContent).toBe("Thu, Oct 22"), { timeout: 20_000 });
+    morning(23);
+    await waitFor(() => expect(pill().textContent).toBe("Today, Oct 23"), { timeout: 20_000 });
+    back();
+    await waitFor(() => expect(look()).toBe("map Fri Oct 23 2026 | button Today | Closed | no sheet"));
+    // the day before, picked on purpose, stays
+    press("Map coloured for today. Choose a day");
+    press("Thursday, October 22");
+    back();
+    morning(24);
+    expect(look()).toBe("map Thu Oct 22 2026 | button Thu, Oct 22 | Closed Oct 22 | no sheet");
+    expect(told).toEqual(["today", "Thu Oct 22 2026", "today", "Thu Oct 22 2026"]);
+  }, 60_000);
 });
 
 /**
