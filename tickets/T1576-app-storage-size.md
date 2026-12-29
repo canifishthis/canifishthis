@@ -6,7 +6,7 @@ Status: OPEN — owner 2026-12-14 (phone, Pixel, 0.12.0 rc.3): for a release AFT
 |---|---|---|---|---|
 | T1576 | App storage 714 MB (user data 610 MB): reduce it | OPEN | — | step 1 measured ([measure.md](T1576-files/measure.md)); step 3 (size in the release report) in review; step 2 picked (A + A, see "Picked by the owner"): build lanes next |
 
-Release: this release
+Release: next release
 Affects: mobile app
 
 Source: owner 2026-12-14, screenshot of Android Settings → Apps → Can I Fish? → Storage (0.12.0): App size 78.59 MB,
@@ -50,3 +50,7 @@ your satellite space used"). So about 420 MB of the 610 MB user data has no line
   tile codec (-28.7 EST) which is T1445.
 - T1445 measured the brotli half for real (-13.4 MB, 5.3 % of the tiles; see its Progress) and built both phone decoders;
   the owner's codec pick (brotli -13.4 or zstd + dictionary -28.7) is the next gate for the biggest remaining saving.
+
+## Owner
+- [x] 2026-12-29 — may this come after 1.1.0 (asked with a list of 15 leftovers)? "All of these seem good but we will want to go through
+  them before working on them to make sure after 1.1.0 is out". Not to be started before he has gone through it.

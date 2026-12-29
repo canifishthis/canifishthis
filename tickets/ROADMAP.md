@@ -87,7 +87,8 @@ his pick: "All fixes, stocking next"; on 2026-12-24 the stocked lakes came in af
   T2120 small map and phone fixes, T2121 five small repairs on the Spots pages.
 - Added 2026-12-29, the audit's cards of small fixes (owner: "Yes, all"): T2122 the map, search and two website problems.
   T2123 tiny fixes on the Rules page, in More, in Conditions and Facts.
-- Added 2026-12-29, for rc 4 (owner: "Rc4 is good"): T2143 nearby gauges for many more streams, if its test on the Mac is good enough.
+- Added 2026-12-29, for rc 4 (owner: "Rc4 is good"): T2143 nearby gauges for many more streams, if its test on the Mac is good enough;
+  T2144 the UI audit's approved small fixes and three looks (owner: "Want UI fixes in rc4").
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)
@@ -111,8 +112,11 @@ need to look to see." So no audit finding is built before he has gone through it
 - Rules and places: T880 a DFO exception without "and tributaries" (PR 1490), T1105 the sheet of a closure that a water's own rule replaces
   (PR 1496), T1782 creeks behind a lake (PR 1497; not covered by it: nameless creeks with no flow line in the data, and two creeks through
   Allenby Lake and Garrison Lakes), T1178 the Nation River, T1721 drinking-water areas cut at their line, T1645 DFO's notices read every day.
-- Map and app: T1796 named places on rivers, T2144 the UI audit's small fixes, T2145 its ideas that need pictures first,
+- Map and app: T1796 named places on rivers, T2145 the UI audit's ideas that need pictures first,
   T1838 the rest of the spots and help fixes (PR 1488), T1795 the last two jobs of the Shell split.
+- Leftovers of 1.1.0, none started before the owner has gone through them (2026-12-29): T1082 star-rating prompt, T1132 performance monitor,
+  T1169 signed data (its item 3 is in 1.1.0), T1525 major library updates, T1261 Android 15 warning, T1611 side channels, T1164 distance words, T1576 app size (measure
+  again), T1601 (its code is in use: close it?), T1479 Play's memory check (due 2027-02-15), T726 iPhone large text and VoiceOver, T1413 tiny ones.
 - Tools: T1714 and T1715 (PR 1209), T1493 website-only deploys (once 1.1.0 is live and one staging website deploy from GitHub has worked).
 - Web: T1152 the site says what the app is today (the owner reads the words first). Phone: T1543 small gaps in saved satellite
   areas (a proposal).
@@ -131,8 +135,7 @@ need to look to see." So no audit finding is built before he has gone through it
   dams and fish fences our map is missing.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
   T1318 best-day prediction, T1804 the evidence behind each split, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
-  sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data
-  (security; item 3 is in this release).
+  sharper offline satellite, T1180 lake zones, T1256 name candidates.
 - Kept, no date (owner 2026-12-15: "keep all"): T219 lake depth from scanned charts, T223 accounts, T389 reach links
   without `lines`, T447 artist icon, T635 fishways and hatcheries, T1129 give back to OpenStreetMap, T1143
   Contributors write-up, T1260 creek loops, T1452 "added streams" names, T1521 private rc copies, T1589 drop z12.
