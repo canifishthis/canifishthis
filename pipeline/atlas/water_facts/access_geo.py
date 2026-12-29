@@ -42,15 +42,17 @@ def nm(s) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (s if isinstance(s, str) else "").lower()).strip()
 
 
+#: a word before the name that makes it another lake's: "Upper Bear Lake" is not Bear Lake
+_OTHER = ("upper", "lower", "middle", "little", "big", "north", "south", "east", "west")
 _LAKE_WORD = re.compile(r"\b(?:lakes?|ponds?|reservoir)\b")
 
 
 def holds_name(point: str, names) -> bool:
     """(T2137) Whether the point's name holds one of a lake's names, as whole words. A name without a word for a lake ("GRAVEYARD") counts
-    with "lake" after it only: a site called "Bear Creek" is not at the lake BEAR."""
+    with "lake" after it only: a site called "Bear Creek" is not at the lake BEAR, nor is "Upper Bear Lake"."""
     said = f" {nm(point)} "
     keys = (nm(n) for n in names)
-    return any(k and f" {k if _LAKE_WORD.search(k) else k + ' lake'} " in said for k in keys)
+    return any(k and re.search(rf"(?<!{')(?<!'.join(f' {w}' for w in _OTHER)}) {re.escape(k if _LAKE_WORD.search(k) else k + ' lake')} ", said) for k in keys)
 
 
 def added_names(entries: Sequence[dict]) -> Dict[int, List[str]]:
@@ -127,9 +129,9 @@ def match_points(pts: Sequence[Pt], ix: AtlasIndex, src: Sources, added: Dict[in
                 d = g.distance(P[i])
                 w = r.get("WATERBODY_KEY")
                 gn = r.get("GNIS_NAME_1")
-                named = bool(isinstance(gn, str) and nm(gn) and nm(gn) in nm(pts[i].name)) or holds_name(
+                named = holds_name(
                     pts[i].name, [n for c in GNIS if isinstance(n := r.get(c), str)] + (added.get(int(w), []) if w is not None and w == w else []))
-                if not (d <= LAKE_M or (d <= LAKE_NAMED_M and named)):
+                if not (d <= LAKE_M or (d <= LAKE_NAMED_M and (named or isinstance(gn, str) and nm(gn) and nm(gn) in nm(pts[i].name)))):
                     continue
                 iid = owner.get(int(w)) if w is not None and w == w else None
                 if iid is None:
