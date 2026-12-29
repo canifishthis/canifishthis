@@ -224,6 +224,28 @@ SITE_BANNER = ('\n\t<div class="alert alert-warning">\n\t<p>Due to an increase i
                "\t</div>\n")
 
 
+#: (T2083) rewordings `entries.same_place` is asked about: DFO's own (2025), then swaps, added ends, other sides
+SAME_PLACE = [
+    ("Nechako River", "upstream from the boundary signs at the confluence with the Fraser River to the downstream edge of the Foothills "
+     "Boulevard Bridge", "from the downstream edge of the Foothills Boulevard Bridge to the boundary signs at the confluence with the "
+     "Fraser River"),
+    ("Quesnel Lake", "In the waters of Horsefly Bay located on Quesnel Lake inside a line", "that portion of Quesnel Lake known as "
+     "Horsefly Bay, inside a line"),
+    ("Quesnel River", "between the powerlines and Highway 97 Bridge near Quesnel, BC", "that portion of the Quesnel River between the "
+     "powerlines and Hwy 97 Bridge near Quesnel, British Columbia (BC)"),
+    ("Nechako River", "downstream of the Foothills Boulevard Bridge", "downstream of the Cottonwood Island Bridge"),
+    ("Shuswap River", "50 m upstream of the Trinity Valley Road Bridge", "50 m upstream of Trinity Creek"),
+    ("Kispiox River", "downstream of the Highway 16 Bridge", "downstream of the Highway 37 Bridge"),
+    ("Fraser River", "upstream of the bridge at Hope", "downstream of the bridge at Hope"),
+    ("Fraser River", "downstream of the bridge at Hope", "from the bridge at Hope downstream"),
+    ("Fraser River", "from 100 m upstream of Hope to Yale", "from 100 m downstream of Hope to Yale"),
+    ("Fraser River", "downstream of the bridge at Hope", "downstream of the bridge at Hope to Agassiz"),
+    ("Stamp River", "to the Great Central Lake Dam, including tributaries", "to the Great Central Lake Dam"),
+    ("Babine Lake", "Babine Lake", "Babine River"),
+    ("Docee River", "", "Entire river"),
+]
+
+
 def _unique_at(html: str, i: int) -> str:
     """the shortest text starting at `i` printed only once on the page (an insertion point as a replacement)"""
     n = 40
@@ -258,6 +280,10 @@ def _live_cases(pages: dict) -> list:
     unseen = ("<tr><td>Invented Creek</td><td>all waters</td><td>Coho</td><td>Sep 1 to Oct 31</td>"
               "<td>2 per day</td></tr>\n")
     at6 = _unique_at(r6, j)
+    r8 = pages["8"]
+    at8 = _unique_at(r8, r8.rindex("<tr", 0, r8.rindex("</table>")))
+    r5b = pages["5b"]
+    cut = r5b.rindex("<tr", 0, r5b.index("<td>Long Lake</td>"))
     return [
         # (T758) the page no longer prints its default sentence: the default place answers nothing, never dormant
         {"name": "no_default_sentence", "slug": "3", "edits": [[R3_SENTENCE, "<p></p>"]]},
@@ -315,6 +341,17 @@ def _live_cases(pages: dict) -> list:
         {"name": "new_water", "slug": "6", "edits": [[at6, unseen + at6]]},
         # gone (no issue): DFO drops the Cayeghle row — told once, the wider rule answers
         {"name": "gone", "slug": "1", "edits": [[r1[a:b], ""]]},
+        # (T2083) one new row, and the only row reworded, in regions of three places and one: read, never held
+        {"name": "small_region_new_row", "slug": "8", "edits": [[at8, unseen + at8]]},
+        {"name": "small_region_reworded", "slug": "7", "edits": [
+            [">from the downstream edge of the Foothills", ">that portion of the Nechako River from the downstream edge of the Foothills"]]},
+        # (T2083) held: the one place swapped for another that reads 0.9 alike
+        {"name": "small_region_place_swapped", "slug": "7", "edits": [["Foothills Boulevard Bridge", "Cottonwood Island Bridge"]]},
+        # (T2083) held: the last two rows gone (a page cut short, two closures with them); three rows reworded, close or not
+        {"name": "small_region_rows_lost", "slug": "5b", "edits": [[r5b[cut:r5b.rindex("</tr>") + len("</tr>")], ""]]},
+        {"name": "small_region_three_reworded", "slug": "8", "edits": [
+            ["<td>Northerly of a line drawn", "<td>Waters north of a line drawn"], ["(middle) between", "(middle) part between"],
+            ["(lower) upstream from", "(lower) part upstream from"]]},
         # unread: the region's page does not parse (held), its fetch fails (stale); (T1658) a region not asked keeps its issues
         {"name": "unread_held", "slug": "1", "edits": [], "page": "<html>nothing</html>"},
         {"name": "unread_stale", "slug": "1", "edits": [], "fail": True},
@@ -495,6 +532,7 @@ def build() -> dict:
                   "normalize": [LOC.normalize(w), LOC.normalize(a)], "landmarks": LOC.landmarks(f"{w} {a}")}
                  for s, w, a in TEXT_CASES],
         "names": [[n, names.key(n)] for n in names_in],
+        "same_place": [[w, a, b, ENT.same_place(w, a, b)] for w, a, b in SAME_PLACE],
         "rows": rows,
         "pages": pages,
         "joins": joins,

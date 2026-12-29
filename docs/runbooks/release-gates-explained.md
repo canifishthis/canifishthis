@@ -312,6 +312,8 @@ owner's (2026-11-22: "only me unless i say otherwise that time"); the rehearsals
   commit is that rc, before it, or it plus only versionCode commits (a data release shipped after a Play build). A
   shipped commit with code the rc does not hold cannot pass: its own ship tagged a newer rc, so the final belongs
   there. With no rc of the version (tagged before T1062): `v<version>` at the shipped commit or before it.
+- (T2093) Its rule book has started (`deliver/release/book_gate.py`): the first day on the cover of the PDF it ships is today in
+  B.C. or earlier. Refused: wait for that day. The upload asks again; a rehearsal bucket is told and goes on.
 - `CONFIRM_PROD=<r-id>`, an interactive terminal, the id typed again, no agent session.
 - The upload itself: staging's live manifest is byte-identical; the app gate; the **pieces gate against the production
   feeds worker** (deploy it first); the **site gate against canifishthis.ca** (deploy the site first;
