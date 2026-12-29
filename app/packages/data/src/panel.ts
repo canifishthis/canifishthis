@@ -209,6 +209,8 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           changePast?: number;
                                           /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
                                           floodLate?: true;
+                                          /** (T2082) A forecast runs here and can't tell if the river will rise or fall, so there is no `change` (the publisher's `changeUnknown`). Absent otherwise. */
+                                          changeUnknown?: true;
                                           /** The station's last observation (ISO), from the feed. */
                                           observedAt?: string | null;
                                           /** (T1855) The gauge's own water temperature and when it was read (ISO); a reading too old is taken out. */
@@ -449,7 +451,7 @@ export function throughLakeStations(routes: readonly PanelRoute[] | null): Reado
  *                        flow. Change is flow only (T52), so under Level it is no-forecast too.
  */
 export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon):
-    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" | "flood-late" | "forecast-old" {
+    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" | "flood-late" | "change-unknown" | "forecast-old" {
   if (!isAhead(horizon)) {
     // (T1950) the phone could not ask: nothing is said of the gauges
     if (horizon === 0 && panel.members.some((m) => index.stations[m.station]?.noSignal)) return "no-signal";
@@ -464,6 +466,7 @@ export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Qua
   // (T2022) the gauges had a change, and all of it is past: not "only in some months"
   if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.changePast !== undefined)) return "forecast-old";
   const why = new Set(panel.members.map((m) => aheadWhy(index.stations[m.station], quantity, horizon)));
+  if (why.has("change-unknown")) return "change-unknown";   // (T2082) not "only in some months": a forecast runs
   return why.has("flow-only") ? "flow-forecast-only" : why.has("no-record") ? "forecast-unranked" : "no-forecast";
 }
 
@@ -499,17 +502,19 @@ export function otherOnly(row: NonNullable<Index>["stations"][string] | null | u
  *
  *   flow-only   asked Level, and the feed ranks the day in flow (T143: CLEVER forecasts discharge only).
  *   no-record   the station has a fresh run (the feed's `forecast` and its expected `change`, which is a ratio to the
- *               run's own today and needs no record) and NO day ahead ranked at all: the publisher ranks a forecast
+ *               run's own today and needs no record, or `changeUnknown`, T2082) and NO day ahead ranked at all: the publisher ranks a forecast
  *               against the station's HYDAT envelope (`publish.forecast_percentiles`), and a station with none has
  *               none. On the 2026-10-23 feed: 07FC008 and 08FB012, new roster stations.
+ *   change-unknown  asked for the change, and a forecast that runs here can't tell the way (the publisher's `changeUnknown`, T2082).
  *   undefined   it reads that day, or no run reaches it (the shipped "no forecast"), or the question is not a day.
  */
 export function aheadWhy(row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity,
                          horizon: Horizon): AheadWhy | undefined {
+  if (horizon === "change") return quantity === "discharge" && row?.changeUnknown && !row.change ? "change-unknown" : undefined;
   if (!row || typeof horizon !== "number" || !isAhead(horizon) || reading(row, quantity, horizon) !== null)
     return undefined;
   if (quantity === "level" && reading(row, "discharge", horizon) !== null) return "flow-only";
-  return row.forecast && row.change && !row.ahead ? "no-record" : undefined;
+  return row.forecast && (row.change || row.changeUnknown) && !row.ahead ? "no-record" : undefined;
 }
 
 /** (T1841, T1866) Does the forecast this answer reads carry the feed's mark: `far`, it starts far from the gauge's reading; `apart`, the two

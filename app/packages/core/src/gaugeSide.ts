@@ -80,7 +80,7 @@ function countedWord(states: readonly DonorState["kind"][], horizon: Horizon): s
 export interface GaugeGroup<T> {
   side: GaugeSide;
   heading: string;
-  /** Reporting (`reads`), and any the caller keeps in sight (the switch's chosen gauge), in the given order. */
+  /** Reporting (`reads`), one whose forecast can't tell the way (T2082: its row says so; the fold would say "no forecast"), and any the caller keeps in sight (the switch's chosen gauge), in the given order. */
   shown: readonly T[];
   /** The rest, under the disclosure: closed by default. */
   folded: readonly T[];
@@ -99,7 +99,7 @@ export function groupGauges<T>(items: readonly T[], sideOf: (t: T) => GaugeSide,
   for (const side of ["own", "donor"] as const) {
     const mine = items.filter((t) => sideOf(t) === side);
     if (!mine.length) continue;
-    const folded = mine.filter((t) => stateOf(t) !== "reads" && !o.keep?.(t));
+    const folded = mine.filter((t) => stateOf(t) !== "reads" && stateOf(t) !== "change-unknown" && !o.keep?.(t));
     const shown = mine.filter((t) => !folded.includes(t));
     out.push({ side, heading: GAUGE_GROUP_WORDS[side], shown, folded,
                fold: folded.length ? foldWords(side, folded.map(stateOf), o.horizon ?? 0) : null });
@@ -149,7 +149,8 @@ export const stateAt = (r: DonorReading, ask: DonorAsk = {}): DonorState["kind"]
 export function gaugeCountLine(gs: readonly CountedGauge[], horizon: Horizon = 0,
                                o: { answered?: boolean; unused?: readonly DonorState[] } = {}): string | null {
   // (T1950) with no signal nobody knows which gauges report: no count of them is true
-  if (!gs.length || gs.some((g) => g.state === "no-signal")) return null;
+  // (T2082) nor of gauges "with a forecast now" where one has a forecast that can't tell the way
+  if (!gs.length || gs.some((g) => g.state === "no-signal" || g.state === "change-unknown")) return null;
   const reads = (side: GaugeSide) => gs.filter((g) => g.side === side && g.state === "reads").length;
   const ownAll = gs.filter((g) => g.side === "own").length;
   const own = reads("own"), donor = reads("donor");

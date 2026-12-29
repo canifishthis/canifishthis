@@ -19,6 +19,7 @@ export const LOW_WATER_MODEL = "ELF";
 export const CHANGE_SCALE = 2;
 export const CODE_FLOOR = 0.005;
 export const PEAK_MODELS: readonly string[] = ["COFFEE"];
+export const PEAK_GAP = 2.17;
 export const AHEAD_DAYS = 10;
 export const DAY_COVER = 0.75;
 

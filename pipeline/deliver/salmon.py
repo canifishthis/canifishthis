@@ -179,11 +179,18 @@ def _all_closure_wins(own: Sequence[dict], alls: Sequence[dict], releasing: Sequ
     that override `own` today ([] where the species rows still speak). On the saved pages only the Tatshenshini below
     the border and the Koksilah (undrawn) meet it (`pipeline/docs/GOTCHAS.md`).
     Returns the rows that speak: the species rows dated inside every All closure held today, else the closures.
+    (T2107) An All closure never takes the fish's OWN closure away from beside its opening: where an opening is dated
+    inside, the species' own closures stay with it, whatever their dates, for `_inner_rows` to weigh (L30).
     `releasing`: the rows the verdict reads as catch and release (`verdict_on` is the one reader of `may_target`)."""
     closures = [a for a in alls if not _opens(a) and not any(a is x for x in releasing)]
     if not own or not closures:
         return list(own)
+    def opening(r: dict) -> bool:
+        return _opens(r) or any(r is x for x in releasing)
+
     inside = [r for r in own if all(_days_of(r) <= _days_of(a) for a in closures)]
+    if any(opening(r) for r in inside):
+        return [r for r in own if not opening(r) or any(r is x for x in inside)]
     return inside or closures
 
 
