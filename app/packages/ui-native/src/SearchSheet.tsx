@@ -235,7 +235,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
    * quick pair landed on another water's row, or on the map, and opened that one. For a moment after a pick a finger's width round the tap
    * (`tapAt`, in this layer) opens the picked water; every other place, and the panel's ✕ always, does what it says.
    */
-  const layer = useRef<ViewInstance | null>(null);
+  const layer = useRef<ViewInstance | null>(null), origin = useRef({ x: 0, y: 0 });   // measured ahead: the second tap may come before an answer
   const [tapAt, setTapAt] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!tapAt) return;
@@ -250,7 +250,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const act = (a: SearchAction, press?: GestureResponderEvent) => {
     if (press) {
       const { pageX, pageY } = press.nativeEvent;
-      layer.current?.measure((_x, _y, _w, _h, left, up) => setTapAt({ x: pageX - left, y: pageY - up }));
+      setTapAt({ x: pageX - origin.current.x, y: pageY - origin.current.y });
     }
     onAct(a);
   };
@@ -262,6 +262,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
     <>
       {/* THE DIM, over the map and under the sheet: while choosing only; it lifts at half so the map is clear */}
       <Animated.View testID="search-dim" pointerEvents="none" ref={layer as never}
+                     onLayout={() => layer.current?.measure((_x, _y, _w, _h, x, y) => { origin.current = { x, y }; })}
                      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
                               backgroundColor: palette.scrim,
                               opacity: Animated.multiply(gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),

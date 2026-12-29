@@ -132,35 +132,35 @@ describe("(T2100) two quick taps", () => {
   afterEach(() => wide(390));
   const cover = () => screen.queryByTestId("search-second-tap");
   const box = () => { const s = cover()?.style; return s ? [s.left, s.top, s.width, s.height] : null; };
-  const tap = async (n: number, x: number, y: number) => {
+  // MUTATION: ask where the layer is only when tapped -> the cover comes a task later, and a busy page lets the second tap through
+  const tap = (n: number, x: number, y: number) => {
     const e = createEvent.click(screen.getByRole("button", { name: new RegExp(`^Show Test Creek ${n}`) }));
     Object.defineProperties(e, { pageX: { value: x }, pageY: { value: y } });
     fireEvent(screen.getByRole("button", { name: new RegExp(`^Show Test Creek ${n}`) }), e);
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
   };
   it("a second tap on the same place opens the picked water; everywhere else, and a moment later there too, a tap does what it says", async () => {
     const opened = vi.fn();
     render(<GestureHandlerRootView><Sheet opened={opened} /></GestureHandlerRootView>);
-    await tap(2, 200, 300);
+    tap(2, 200, 300);
     expect([cover()?.getAttribute("aria-hidden"), box()]).toEqual(["true", ["156px", "256px", "88px", "88px"]]);
     fireEvent.click(cover()!);
     expect([opened.mock.calls.map((c) => c[0]), cover()]).toEqual([["gnis:2"], null]);
-    await tap(1, 200, 80);
+    tap(1, 200, 80);
     expect(box()).toEqual(["156px", "68px", "88px", "56px"]);                    // never over the bar, whose bottom edge is at 60
     await waitFor(() => expect(cover()).toBeNull(), { timeout: SECOND_TAP_MS + 1500 });
     expect(opened.mock.calls.length).toBe(1);
   });
-  it("a wide screen's panel: never in the column of its ✕", async () => {
+  it("a wide screen's panel: never in the column of its ✕", () => {
     wide(1280);
     render(<GestureHandlerRootView><Sheet opened={() => {}} /></GestureHandlerRootView>);
     const edge = TOP_BAR.side + searchPanelWidth(1280)!;
-    await tap(1, edge - 70, 300);
+    tap(1, edge - 70, 300);
     const [left, , width] = box()!.map(parseFloat);
     expect(left! + width!).toBeLessThanOrEqual(edge - 1.5 - 6 - 44);
   });
-  it("the enter key (a click with no place) lays nothing over the list", async () => {
+  it("the enter key (a click with no place) lays nothing over the list", () => {
     render(<GestureHandlerRootView><Sheet opened={() => {}} /></GestureHandlerRootView>);
-    await tap(1, 0, 0);
+    tap(1, 0, 0);
     expect(cover()).toBeNull();
   });
 });
