@@ -141,6 +141,20 @@ function allClosureWins(own: R[], alls: R[]): R[] {
   return inside.length ? inside : closures;
 }
 
+const isOpening = (r: R): boolean => ((r.take as number | undefined) || 0) > 0 || releases(r);
+/** (T2084, salmon.py `_inner_rows`, owner 2026-12-28, RULINGS L30) A FISH'S OPENING AND CLOSURE ON ONE PLACE, both in force
+ * today: the row dated inside the other speaks, whichever it is. A row with an opposite row dated inside it falls out;
+ * where both kinds are left, neither is inside the other and the verdict is "check". On the SAME dates non-retention,
+ * which lets you fish, leaves the limit standing (T349); a closure of fishing does not. */
+function innerRows(own: R[]): R[] {
+  if (!own.some(isOpening) || own.every(isOpening)) return own;
+  const days = new Map(own.map((r) => [r, daysOf(r)] as const));
+  const same = (a: R, b: R) => within(days.get(a)!, days.get(b)!) && days.get(a)!.size === days.get(b)!.size;
+  const inside = (a: R, b: R) => within(days.get(a)!, days.get(b)!) && !same(a, b);
+  return own.filter((r) => !own.some((x) => isOpening(x) !== isOpening(r)
+    && (inside(x, r) || (!isOpening(r) && r.may_target === true && same(x, r)))));
+}
+
 export interface Verdict {
   s: string;
   t: string;
@@ -220,11 +234,12 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
       // the species' own row beats an all-salmon row — (T671 D1) unless an All closure that day is not one it is dated
       // inside
       const ownSp = held.filter((r) => speciesOf(r).includes(sp));
-      const own = ownSp.length ? allClosureWins(ownSp, held.filter((r) => !speciesOf(r).includes(sp))) : held;
+      const own = innerRows(ownSp.length ? allClosureWins(ownSp, held.filter((r) => !speciesOf(r).includes(sp))) : held);
       const opens = own.filter((r) => ((r.take as number | undefined) || 0) > 0);
       let s: string;
       let why: R[];
-      if (opens.length) [s, why] = ["open", opens];
+      if (own.some(isOpening) && !own.every(isOpening)) [s, why] = ["check", own]; // (T2084) neither dated inside the other
+      else if (opens.length) [s, why] = ["open", opens];
       else if (own.some(releases)) [s, why] = ["release", own.filter(releases)];
       else [s, why] = ["closed", own];
       const key = s + ":" + why.map((r) => loc.rules.indexOf(r)).join(",");
