@@ -166033,6 +166033,432 @@
     }
    ]
   },
+  "a closure inside catch and release, and inside an All opening (T2084)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1,
+      152,
+      0,
+      191,
+      1,
+      202,
+      0,
+      213,
+      -1
+     ],
+     [
+      0,
+      -1,
+      152,
+      0,
+      191,
+      1,
+      202,
+      0,
+      213,
+      -1,
+      244,
+      2,
+      283,
+      3,
+      294,
+      2
+     ],
+     [
+      0,
+      -1,
+      152,
+      0,
+      191,
+      1,
+      202,
+      0,
+      213,
+      -1
+     ],
+     [
+      0,
+      -1,
+      152,
+      0,
+      191,
+      1,
+      202,
+      0,
+      213,
+      -1
+     ],
+     [
+      0,
+      -1,
+      152,
+      0,
+      191,
+      1,
+      202,
+      0,
+      213,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "open",
+      "t": "2 per day (Jun 1–Jul 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day, all salmon combined here",
+       "species": [
+        "SA"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for salmon (Jul 10–20)"
+     },
+     {
+      "s": "release",
+      "t": "Open for salmon catch and release (Sep 1–Dec 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho (Oct 10–20)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "may_target": true,
+     "rule_id": "rows.r0",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "Open for salmon catch and release",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for coho",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 10,
+        "to_day": 20,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "rule_id": "rows.r2",
+     "species": [
+      "SA"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 6,
+        "to_day": 31,
+        "to_month": 7
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r3",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for salmon",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 7,
+        "to_day": 20,
+        "to_month": 7
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "a closure inside the fish's own opening (T2084)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1,
+      244,
+      0,
+      283,
+      1,
+      288,
+      2,
+      290,
+      1,
+      294,
+      0
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "open",
+      "t": "2 per day (Sep 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho (Oct 10–20)"
+     },
+     {
+      "s": "open",
+      "t": "1 per day (Oct 15–16)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     }
+    ]
+   },
+   "rules": [
+    {
+     "rule_id": "rows.r0",
+     "species": [
+      "CO"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for coho",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 10,
+        "to_day": 20,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "rule_id": "rows.r2",
+     "species": [
+      "CO"
+     ],
+     "take": 1,
+     "type": "retention_limit",
+     "verbatim": "1 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 15,
+        "from_month": 10,
+        "to_day": 16,
+        "to_month": 10
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "a closure until further notice inside the fish's own opening (T2084)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      0,
+      244,
+      1,
+      283,
+      0
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "closed",
+      "t": "No fishing for coho (from Oct 10 until further notice)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Sep 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     }
+    ]
+   },
+   "rules": [
+    {
+     "rule_id": "rows.r0",
+     "species": [
+      "CO"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for coho",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 10,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ],
+      "open_ended": true
+     }
+    }
+   ]
+  },
   "a limit and a closure of a named salmon (T1677)": {
    "calendar": {
     "g": [
@@ -166268,6 +166694,100 @@
      "when": {
       "unparsed": [
        "Oct 1 to Oct 31"
+      ]
+     }
+    }
+   ]
+  },
+  "a limit and non-retention on the same dates (T2084)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1,
+      244,
+      0,
+      305,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "open",
+      "t": "2 per day (Sep 1–Oct 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     }
+    ]
+   },
+   "rules": [
+    {
+     "rule_id": "rows.r0",
+     "species": [
+      "CO"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "may_target": true,
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "Non-retention",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 10
+       }
       ]
      }
     }
@@ -167291,6 +167811,159 @@
     }
    ]
   },
+  "an opening and a closure where neither is inside the other (T2084)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1,
+      244,
+      0,
+      283,
+      2,
+      305,
+      3,
+      335,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1,
+      244,
+      1,
+      305,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "open",
+      "t": "2 per day (Sep 1–Oct 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "check",
+      "t": "2 per day (Sep 1–Oct 31); No fishing for chum (Sep 1–Oct 31)"
+     },
+     {
+      "s": "check",
+      "t": "2 per day (Sep 1–Oct 31); No fishing for coho (Oct 10–Nov 30)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho (Oct 10–Nov 30)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "rule_id": "rows.r0",
+     "species": [
+      "CO"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for coho",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 10,
+        "to_day": 30,
+        "to_month": 11
+       }
+      ]
+     }
+    },
+    {
+     "rule_id": "rows.r2",
+     "species": [
+      "CM"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r3",
+     "species": [
+      "CM"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for chum",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 10
+       }
+      ]
+     }
+    }
+   ]
+  },
   "an opening dated inside an All closure (T671 D1)": {
    "calendar": {
     "g": [
@@ -167383,6 +168056,104 @@
         "from_month": 9,
         "to_day": 31,
         "to_month": 10
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "an opening inside the fish's own closure (T2084)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      0,
+      213,
+      1,
+      227,
+      0
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "closed",
+      "t": "No fishing for sockeye (Apr 1–Mar 31)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Aug 1–14)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "SK"
+       ],
+       "tier": "count"
+      }
+     }
+    ]
+   },
+   "rules": [
+    {
+     "may_target": false,
+     "rule_id": "rows.r0",
+     "species": [
+      "SK"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for sockeye",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 4,
+        "to_day": 31,
+        "to_month": 3
+       }
+      ]
+     }
+    },
+    {
+     "rule_id": "rows.r1",
+     "species": [
+      "SK"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 8,
+        "to_day": 14,
+        "to_month": 8
        }
       ]
      }
