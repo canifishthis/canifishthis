@@ -187,6 +187,21 @@ def _all_closure_wins(own: Sequence[dict], alls: Sequence[dict], releasing: Sequ
     return inside or closures
 
 
+def _inner_rows(own: Sequence[dict], releasing: Sequence[dict], fishable: Sequence[dict]) -> List[dict]:
+    """(T2084, owner 2026-12-28, RULINGS L30) A FISH'S OPENING AND CLOSURE ON ONE PLACE, both in force today: the row dated
+    inside the other speaks, whichever it is (`Coho | Oct 10 to Oct 20 | No fishing` inside `Sep 1 to Dec 31 | 2 per day`
+    closes; a sockeye opening inside an all-year closure opens). A row with an opposite row dated inside it falls out;
+    where both kinds are left, neither is inside the other and the verdict is "check". On the SAME dates non-retention,
+    which lets you fish, leaves the limit standing (T349); a closure of fishing does not. `releasing` (no
+    closure) and `fishable` (the rows that let you fish) come from `verdict_on`, the one reader of `may_target`."""
+    opening = [_opens(r) or any(r is x for x in releasing) for r in own]
+    if all(opening) or not any(opening):
+        return list(own)
+    rows = [(r, o, _days_of(r)) for r, o in zip(own, opening)]
+    return [r for r, o, d in rows if not any(
+        x != o and (xd < d or (xd == d and not o and any(r is f for f in fishable))) for _, x, xd in rows)]
+
+
 def _species_of(rule: dict) -> Sequence[str]:
     return rule.get("species") or rule.get("when_targeting") or ()
 
@@ -291,12 +306,16 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
         if held:
             # the species' own row beats an all-salmon row — (T671 D1) unless an All closure that day is not one it is
             # dated inside
-            releasing = [r for r in held if r.get("may_target") is True and says_catch_and_release(r)]
+            fishable = [r for r in held if r.get("may_target") is True]
+            releasing = [r for r in fishable if says_catch_and_release(r)]
             own = [r for r in held if sp in _species_of(r)]
             own = _all_closure_wins(own, [r for r in held if sp not in _species_of(r)], releasing) if own else held
+            own = _inner_rows(own, releasing, fishable)
             opens = [r for r in own if _opens(r)]
             release = [r for r in own if any(r is x for x in releasing)]
-            if opens:
+            if (opens or release) and any(not _opens(r) and not any(r is x for x in release) for r in own):
+                s, why = "check", own           # (T2084) an opening and a closure, neither dated inside the other
+            elif opens:
                 s, why = "open", opens
             elif release:
                 s, why = "release", release
