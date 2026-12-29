@@ -17,6 +17,9 @@ export const PHOTO_SOURCES: readonly PhotoSource[] = ["library", "camera"];
  */
 const PICKER_FOCUS_GRACE_MS = 1000;
 
+/** (T2087) A browser holds no photo back. */
+export const pendingPhoto = async (): Promise<PickedPhoto | null> => null;
+
 /** One photo, or null when the chooser was closed without a choice. Settles exactly once. */
 export function pickPhoto(from: PhotoSource): Promise<PickedPhoto | null> {
   return new Promise((resolve) => {

@@ -13,7 +13,7 @@ import { followSavedItems } from "@app/data";
 import { connectivity } from "@app/ui-native";
 import { reportFailure, usePressedRefresh, useRefreshOnReconnect, useSpots, type SpotPhotos } from "@app/ui";
 import { notifications } from "./notify";
-import { PHOTO_SOURCES, pickPhoto } from "./pickPhoto";
+import { PHOTO_SOURCES, pendingPhoto, pickPhoto } from "./pickPhoto";
 import type { SpotsAppDeps, SpotsApp } from "./spotsApp";
 
 /** (T732) The phone backup's photo set: Android's cloud backup only (25 MB quota; see `@app/data` `syncBackupSet`). */
@@ -31,7 +31,7 @@ export function useSpotsApp({ dataSource, weather, feed, hydat, online }: SpotsA
   const [backupLine, setBackupLine] = useState<string | null>(null);
   const photoStore = useMemo(() => openPhotos(), [photoEpoch]);   // eslint-disable-line react-hooks/exhaustive-deps
   const photos = useMemo<SpotPhotos>(
-    () => ({ store: photoStore, pick: pickPhoto, sources: PHOTO_SOURCES, backupLine }), [photoStore, backupLine]);
+    () => ({ store: photoStore, pick: pickPhoto, pending: pendingPhoto, sources: PHOTO_SOURCES, backupLine }), [photoStore, backupLine]);
   // P01: every write awaited and serialised; a failure reaches the screen that asked
   const spotsHook = useSpots(spotStore);
   const spots: Spot[] = spotsHook.spots.state === "ready" ? spotsHook.spots.value : [];
