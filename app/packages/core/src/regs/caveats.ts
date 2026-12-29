@@ -26,7 +26,7 @@ import { plain, text, type Line } from "./line";
 import type { CaveatItemVM, CaveatVM, Day, Who } from "./model";
 import { cap, clean, gameFish, spName, type SpeciesBook } from "./names";
 import { makePlace } from "./place";
-import { settleAt, type Settled } from "./settle";
+import { settle, settleAt, type Settled } from "./settle";
 import { AGE_DIM, daySegments, tapDay } from "./tap";
 import { BOOK_DAYS, dayPhrase } from "./strip";
 import { sideCreekLabel } from "./sideCreek";
@@ -210,6 +210,18 @@ export const anglerOf = (s: Settled): CaveatVM | null =>
   anglerBlock(s.anglerclosed, (r) => item([text(sideCreekLabel(r) + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r));
 const anglerBlock = (rules: readonly RuleView[], line: (r: RuleView) => CaveatItemVM): CaveatVM | null => (rules.length
   ? { kind: "angler", hot: rules.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null, items: rules.map(line) } : null);
+
+/**
+ * (T2101) "Open" is not the whole answer for the page's part on its day: a closure to some anglers speaks (`anglerOf`, any of them), or a closure
+ * holds on one side of the channel (`sideOf`). The row of the part in the list of parts then says no answer (`partAnswers`).
+ */
+export function openNotForAll(inp: RegsInputs): boolean {
+  const s = settle(inp, makePlace(inp));
+  return s.anglerclosed.length > 0 || s.side.some(closedGate);
+}
+/** such a rule, asked of a part's rules before its page is read */
+export const mayNotBeForAll = (r: Pick<RuleView, "export" | "facts">): boolean =>
+  r.facts?.kind === "anglerclosure" || (!!(r.facts as { closure?: unknown } | null)?.closure && !!r.export.fields.side);
 
 /** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its
  *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */

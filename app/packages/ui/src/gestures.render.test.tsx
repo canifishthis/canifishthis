@@ -256,3 +256,37 @@ describe("a layer that takes one step per back stays registered until it closes"
     ]);
   });
 });
+
+/** Two layers over a water's map: the open list of parts, which the header's ‹ goes past, and one it closes (a stretch being chosen to save). */
+function List({ out }: { out: { list: boolean } }) {
+  const [open, set] = useState(true);
+  out.list = open;
+  useBackLayer(open, () => set(false), true);
+  return null;
+}
+function WithList({ out, sheet }: { out: Out & { list: boolean }; sheet: "under" | "over" }) {
+  const [route, go] = useRoute();
+  out.go = go; out.r = route;
+  out.b = useBack(route, go);
+  return <BackLayerContext.Provider value={out.b.layers}>{sheet === "under" && <FakeSheet out={out} />}<List out={out} />{sheet === "over" && <FakeSheet out={out} />}</BackLayerContext.Provider>;
+}
+
+describe("(T2101) the water header's ‹", () => {
+  it.each(["under", "over"] as const)("goes past the open list of parts, and closes anything else first (%s the list)", (sheet) => {
+    const out: Out & { list: boolean } = { list: false };
+    render(<WithList out={out} sheet={sheet} />);
+    act(() => { out.go!({ type: "openWater", item: VEDDER }); out.setOpen!(true); });
+    const seen = [];
+    for (let i = 0; i < 2; i++) { act(() => { out.b!.leave(); }); seen.push([frames(out.r!).join(), out.open, out.list]); }
+    // the list goes with the page it is on (here it has none, so it stays)
+    expect(seen).toEqual([[`${VEDDER}/regs`, false, true], ["browse:map", false, true]]);
+  });
+
+  it("the phone's own back still closes the list first", () => {
+    const out: Out & { list: boolean } = { list: false };
+    render(<WithList out={out} sheet="over" />);
+    act(() => { out.go!({ type: "openWater", item: VEDDER }); });
+    act(() => { out.b!.back(); });
+    expect([frames(out.r!).join(), out.list]).toEqual([`${VEDDER}/regs`, false]);
+  });
+});

@@ -173,7 +173,6 @@ try {
   }
   const dayRe = new RegExp(`^\\w+, ${MONTHS[PICK.month - 1]} ${PICK.day}(,|$)`);
   const dayCell = mid(node(ns, (n) => dayRe.test(n.desc), `${MONTHS[PICK.month - 1]} ${PICK.day} in the sheet`));
-  const done = mid(node(ns, (n) => n.text === 'Done', 'the sheet\'s Done'));
   // back to today, the sheet closed: the same start the record then makes
   tapAt(mid(node(ns, (n) => n.text === 'Today' && n.box.y0 > ns.find((x) => x.id === 'day-grid').box.y1, 'the sheet\'s Today')));
   await ctx.timer(500, 'the sheet takes today');
@@ -186,8 +185,7 @@ try {
     mark('tap'); tapAt(pickBtn);
     await ctx.timer(900, 'a person reads the sheet');
     for (const b of route) { tapAt(b); await ctx.timer(420, 'a person tapping through months'); }
-    await ctx.timer(300, 'a person finds the day'); tapAt(dayCell);
-    await ctx.timer(550, 'a person reaches for Done'); tapAt(done); mark('last');
+    await ctx.timer(300, 'a person finds the day'); tapAt(dayCell); mark('last');   // (T2102) the tap on a day closes the sheet
     const after = await waitScreen((x) => mapProblems(x, { day: dayLabel }).length === 0 && !x.some((n) => n.id === 'day-grid'), `the map coloured for ${MONTHS[PICK.month - 1]} ${PICK.day}`);
     mark('checked');
     fail('day (after)', badWords(after));

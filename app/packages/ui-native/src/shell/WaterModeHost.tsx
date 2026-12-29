@@ -7,7 +7,7 @@ import { useContext, useMemo, useState, type ComponentProps, type MutableRefObje
 import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
+import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, tabView, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
          waterFrame, type MapRail, mapError, type RegsStart, useOtherNames, useSameNameLine } from "@app/ui";
 import { OtherNamesContext } from "../otherNamesContext";
 import { WaterWhereContext } from "../waterWhere";
@@ -89,6 +89,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
   // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
   const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
+  // (T2100) the tab this water was opened from: what the Map's big button opens
+  const askView = tabView(nav.route.mode === "water" ? nav.route.from.tab : "map");
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
@@ -137,7 +139,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
           <LostMarksBar notices={col.standing.map.filter((n) => n.id === "dfo")} onClose={col.standing.close} palette={palette} row />
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
           <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
-                        // (T1140) opened from a head's "Other parts of this water have different rules": the list open
+                        // (T1140) opened from a head's "Other parts have different rules": the list open
                         listOpen={partsAsked || frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
@@ -161,7 +163,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}
-                        onShowRegs={(id, p) => { for (const a of item === null ? [{ type: "view", view: "regs" } as const] : showRegsActions(item, id, p)) go(a); }}
+                        askView={askView}
+                        onShowRegs={(id, p) => { for (const a of item === null ? [{ type: "view", view: askView } as const] : showRegsActions(item, id, p, askView)) go(a); }}
                         // P15 follow-ups: a step is the frame's part (one water screen); ▲ / ▼ into the water this
                         // one goes on from or as opens it, Map in front (back returns here)
                         onPart={(id, p) => { if (item !== null) go(partAction(item, id, p)); }}
@@ -218,7 +221,7 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   // switched off, never absent: a view wraps its body in the swipe it is given, so an absent one would make the body again
   const noSwipe = useMemo(() => ctx.swipe && { ...ctx.swipe, enabled: false }, [ctx.swipe]);
   const noBodySwipe = useMemo(() => ctx.bodySwipe && { ...ctx.bodySwipe, enabled: false }, [ctx.bodySwipe]);
-  // (T1687) "Other parts of this water have different rules": the map is already beside the card, so a press opens its list
+  // (T1687) "Other parts have different rules": the map is already beside the card, so a press opens its list
   // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens. The ask is spent when
   // the frame moves on (a step, a picked row, another water): the next part starts with its list shut. It counts from 2, so it is
   // never the link's own ask (`parts`, which counts as 1)

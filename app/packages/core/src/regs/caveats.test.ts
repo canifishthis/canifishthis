@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, barredOf, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, oneBarred, partClosedOf, placeRulesOf, sideOf, timedOf,
+  anglerOf, answerTxt, barredOf, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, mayNotBeForAll, momentTxt, oneBarred, openNotForAll, partClosedOf,
+  placeRulesOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
 import type { CaveatVM } from "./model";
@@ -350,6 +351,18 @@ describe("(T1722) placeRulesOf: the rules of an area another authority runs, lis
     expect(placeRulesOf(both).map((c) => [c.title, plain(c.items[0]!.what), c.items[0]!.book, c.land ?? null])).toEqual([
       ["Rules in Widgeon Valley National Wildlife Area", "No angling (from shore)", [{ t: "web", s: "gazette.gc.ca", url: cited.url }], "park"],
       ["Rules in Swan Park", "No boats", [{ t: "web", s: "swan.ca", url: "https://swan.ca/x" }], null]]);
+  });
+});
+
+describe("(T2101) openNotForAll: open, but not to everyone or not on both sides", () => {
+  const alien = view(7, 3351, {}, { closed_to: { residency: ["non_resident_alien"] } }, { kind: "anglerclosure" });
+  const half = view(8, 3351, {}, { side: "West" }, { kind: "gate", closure: true } as never), slow = view(9, 3351, {}, { side: "West" }, { kind: "gate", closure: null } as never);
+  const says = (speaks: number[], beside: number[]) => { const v = [speaks, beside, [], [], [], []];
+    return openNotForAll({ key: {}, rules: indexOf([alien, half, slow]), ruleset: null, item: null, partIx: 0, s: 0, day: { month: 1, day: 1 }, statics: { ladderReasons: [], ladderReasonState: [] },
+      year: { segStarts: [1], moments: null, ladderBySeg: [{ common: v, rows: [["RB", v, v, v]] }], displayBySeg: [OPEN] } } as unknown as RegsInputs); };
+  it("a closure to any anglers that speaks, or a closure of one side; not another rule of one side", () => {
+    expect([says([7], []), says([], [8]), says([], [9]), says([], [])]).toEqual([true, true, false, false]);
+    expect([alien, half, slow].map(mayNotBeForAll)).toEqual([true, true, false]);
   });
 });
 

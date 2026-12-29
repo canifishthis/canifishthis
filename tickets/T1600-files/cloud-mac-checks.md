@@ -315,11 +315,19 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 51. #1456 (T2039), on an iPhone: refuse the camera, start a new spot with a name, notes and a photo, press Open Settings, turn the camera on, come back.
     The app asks "You did not finish a spot"; Keep adding opens it as it was, and Discard asks once more.
+52. T2100, on both phones: search "cultus lake" with the keyboard open. Tap a row low in the list: the keyboard goes, that row stands whole at the
+    list's top with Open; a second tap opens Rules. Tap a row twice fast: that same water opens, never another. Do it once at the largest text size. From
+    Conditions, "thompson river" opens the Map with its parts and "Show conditions for this part".
 - T2097, on both phones: open a saved spot, Add a visit, add a photo and a note, go back, press Discard. The spot's page comes back at once, and
     nothing is offered at the next start. The same for a new spot from the Spots list. The visit page names the spot at the top while the keyboard is up.
 - T2098, on both phones: open a saved spot on a river. The line says Open today or Closed today as the Rules tab does, or nothing. Rules, then back:
     the spot again. Add a visit stays above the tabs while you scroll; save a visit with the phone online: "Visit saved" and the new visit are in view,
     stay there when the forecast arrives, and the page scrolls freely after. With the largest text, and with a parking place saved, no button's word is cut.
+52. T2101, on a phone: open the Skeena, tap the row under its name. The list says game fish and salmon under each part. The phone's own back closes the
+    list first; "Back" at the top leaves the river in one tap. Again with the largest text: no word is cut.
+    Then open the window that saves the satellite picture: "Back" at the top closes that window first and keeps the river.
+53. T2102, on a phone: tap the day, then a day in the calendar: it closes and the map has that day; tap the same place twice quickly: no water opens. With the phone's largest text, More, Help, start the tour: on card 4 the words scroll and Next and Skip stay in view.
+    The same on a water's page. More > Help > Replay the walkthrough, card 4: three colours with words, also with a screen reader and at the largest text.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

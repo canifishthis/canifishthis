@@ -4,7 +4,7 @@
  *   a. ↓ / ↑ in the field move a highlight from the field into the results and back; the focus never leaves the field,
  *      the caret does not move (the key is taken), and the field names the highlight (`aria-activedescendant`);
  *   b. Enter presses the highlighted stop by its own click: a water row frames it (the sheet drops to half), the
- *      selected water's open action (›) is the next stop and Enter on it opens the water; a town shows its waters;
+ *      selected water's button "Open" is the next stop and Enter on it opens the water; a town shows its waters;
  *   c. typing forgets the highlight; Escape still closes search;
  *   d. a highlight whose row went away does not come back with it; a key with a modifier is the field's;
  *   e. the stops are pure (`keyStops`), each once. A phone has none of it: Search.keys.native.shell.test.tsx.
@@ -128,7 +128,7 @@ describe("(T858) ↓ / ↑ move a highlight through the results, from the field 
 });
 
 describe("(T858) Enter presses the highlighted stop, by the same path as a click", () => {
-  it("a water row: framed, the sheet at half, the focus kept in the field; its › is the next stop, and Enter opens " +
+  it("a water row: framed, the sheet at half, the focus kept in the field; its Open is the next stop, and Enter opens " +
      "the water", async () => {
     mount();
     act(() => { field().focus(); });
@@ -143,7 +143,20 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
     key("Enter");
     await waitFor(() => expect(screen.queryAllByRole("button", { name: BACK }).length).toBeGreaterThan(0));
     expect([onRow, picked, onGo.startsWith("Open Chilliwack River")]).toEqual([
-      RIVER, [false, "half", "fit item:gnis:8634", true, RIVER], true]);
+      RIVER, [false, "half", "fit item:gnis:8634", true, "Chilliwack River"], true]);
+  });
+
+  // MUTATION: judge the stop by its name alone (`leavesSearch`) -> the focus is pulled back into a field that is gone
+  it("(T2100) Enter twice on a water's row, as two taps: framed, then opened, its page keeping the focus", async () => {
+    mount();
+    act(() => { field().focus(); });
+    await typeIn("chilliwack river");
+    key("ArrowDown"); key("Enter");
+    await settle();
+    const framed = [sheet(), lit()], focus = vi.spyOn(field(), "focus");
+    key("Enter");
+    await waitFor(() => expect(screen.queryAllByRole("button", { name: BACK }).length).toBeGreaterThan(0));
+    expect([framed, focus.mock.calls.length]).toEqual([["half", "Chilliwack River"], 0]);
   });
 
   it("a town: its waters are listed, the highlight starts again from the field, and ↓ reaches ← All results first",
@@ -219,7 +232,7 @@ describe("(T858) the stops", () => {
     { t: "note", key: "none", text: "…" },
     { t: "recents", key: "recents", list: ["vedder", "cultus lake"] },
   ];
-  it("every control the list draws is a stop, in reading order; the selected water's › follows its row", () => {
+  it("every control the list draws is a stop, in reading order; the selected water's Open follows its row", () => {
     const picked = { ...NO_SEARCH.pick, selected: { kind: "water" as const, item: "gnis:2" as ItemId, name: "B Creek" } };
     expect([keyStops(rows, NO_SEARCH.pick), keyStops(rows, picked)]).toEqual([
       ["p:12", "w:gnis:1", "w:gnis:2", "see:s:9:0", "see:s:9:2", "recent:vedder", "recent:cultus lake"],

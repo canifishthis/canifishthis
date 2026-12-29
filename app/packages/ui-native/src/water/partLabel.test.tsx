@@ -6,7 +6,7 @@
  * (`WaterScreen`) by a plain link (no part: `targetFor`'s lead, the `/water/<slug>` way in) and on every part (a search
  * pick, a step, a tap and "Show regulations" all hand the frame its part), the Conditions view (`WaterConditions`) and
  * the Map tab's bar (`WaterMapView`). The head names the part (its place row) and, where other parts have other rules,
- * says "Other parts of this water have different rules", whose press opens the Map with its list of parts open. A water
+ * says "Other parts have different rules", whose press opens the Map with its list of parts open. A water
  * of ONE part is pinned byte for byte to what origin/main drew before T1140.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -83,6 +83,9 @@ async function mapSays(item: string, part: number | null): Promise<{ place: stri
   return out;
 }
 
+/** (T2101) the Rules head's row to the other parts, as it is said: this part's name where it has one, then the words */
+const ROW = new RegExp(`(\\S. |^)${WATER_MAP_WORDS.partsOthers}$`);
+
 /** What the Regulations view heads with once its page is drawn — and, on EVERY poll, that no page is drawn before the
  *  water's parts are read (the line to the other parts is then there: these waters' parts all differ) and `drawnOnlyIf`. */
 async function regsHead(item: string, part: number | null, via: typeof loader = loader,
@@ -93,11 +96,11 @@ async function regsHead(item: string, part: number | null, via: typeof loader = 
   render(<WaterViewsContext.Provider value={views(log)}>
            <WaterScreen source={source} loader={via} item={item as ItemId} part={part} day={DAY} palette={LIGHT} />
          </WaterViewsContext.Provider>);
-  await until(() => !!screen.queryByTestId("regs-view") && !!screen.queryByTestId("regs-parts-others"),
-              () => { if (screen.queryByTestId("regs-view") && (!screen.queryByTestId("regs-parts-others") || !drawnOnlyIf())) bare.push(item); });
+  await until(() => !!screen.queryByTestId("regs-view") && !!screen.queryByTestId("regs-parts-row"),
+              () => { if (screen.queryByTestId("regs-view") && (!screen.queryByTestId("regs-parts-row") || !drawnOnlyIf())) bare.push(item); });
   expect([item, part, bare.length]).toEqual([item, part, 0]);
   const page = screen.getByTestId("regs-view").textContent ?? "";
-  const line = screen.getByTestId("regs-parts-others");
+  const line = screen.getByTestId("regs-parts-row");
   fireEvent.click(line);
   const out = { page, others: line.getAttribute("aria-label"), pressed: log };
   cleanup();
@@ -121,7 +124,7 @@ describe("(T1140) no part is numbered; the head names it and points to the other
       expect({ item, part, placeCounted: COUNT.test(bar.place), counted: COUNT.test(head.page) }).toEqual({ item, part, placeCounted: false, counted: false });
       // these waters' parts all differ from another (a rule set, or another area of the lake): the line, and its press
       expect({ item, part, others: head.others, pressed: head.pressed })
-        .toEqual({ item, part, others: WATER_MAP_WORDS.partsOthers, pressed: ["parts"] });
+        .toEqual({ item, part, others: expect.stringMatching(ROW), pressed: ["parts"] });
     }
   }, 240_000);
 
@@ -133,7 +136,7 @@ describe("(T1140) no part is numbered; the head names it and points to the other
       all: (sql, ...ps) => (/part_of = \(SELECT COALESCE/.test(sql) ? late(d.all(sql, ...ps)) : d.all(sql, ...ps)),
       get: (sql, ...ps) => d.get(sql, ...ps) } });
     const head = await regsHead("gnis:8634", null, slow, () => came);
-    expect(head.others).toBe(WATER_MAP_WORDS.partsOthers);
+    expect(head.others).toMatch(ROW);
   }, 60_000);
 
   it("the page does NOT wait for the live salmon (T1049): drawn while it is coming, the line already there", async () => {
@@ -144,7 +147,7 @@ describe("(T1140) no part is numbered; the head names it and points to the other
       return typeof v === "function" ? v.bind(t) : v;
     } });
     const head = await regsHead("gnis:8634", null, slow);
-    expect([head.others, came]).toEqual([WATER_MAP_WORDS.partsOthers, false]);
+    expect([head.others, came]).toEqual([expect.stringMatching(ROW), false]);
   }, 60_000);
 
   it("the Conditions head says the same, and its line opens the parts too", async () => {

@@ -446,7 +446,7 @@ describe("(T925) EVERY named water offers its Map view — a water of one part t
   });
 });
 
-// (T1140) the Regulations / Conditions head's "Other parts of this water have different rules": the Map, its list open
+// (T1140) the Regulations / Conditions head's "Other parts have different rules": the Map, its list open
 describe("(T1140) view with parts: the Map opens with its list of parts open, and any other move drops it", () => {
   const CH = "gnis:8634" as ItemId;
   const water = reduce(HOME, { type: "openWater", item: CH, part: 1, view: "regs" });

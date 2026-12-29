@@ -6,6 +6,7 @@
  *
  *   Back        (T897) plain "‹ Back" to the tab More was opened from (the route's `prev`; the system back does the same);
  *               the head (Back, "More", its rule) is STICKY: outside the scroll, it stays while the page scrolls
+ *   rows        (T2102, owner 2026-12-28 "Menu first": a phone; a wide screen keeps its two columns)
  *   DATA        ALWAYS SHOWN, compact, under ONE summary badge: the refresh button (its state in words only when it asks
  *               something), what is NOT in the table below (a newer release, a release this app cannot use, a source that
  *               failed), the in-season changes' warning (not read by this app) with the Province's link, then ONE ROW PER
@@ -80,9 +81,9 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
   // (T703) the Settings screen: opened here (it holds no state the Shell needs); a back layer while open (MenuPage)
   const [settings, setSettings] = useState(false);
   const dataBlock = <DataBlock vm={vm.data} palette={palette} sync={sync} onSync={onSync} />;
+  const pages = <Pages vm={vm} palette={palette} onPick={onPick} onSettings={() => setSettings(true)} />;
   const rest = (
     <>
-      <Pages vm={vm} palette={palette} onPick={onPick} onSettings={() => setSettings(true)} />
       <ContactBlock vm={vm.contact} palette={palette} />
       {/* (T1633) the website's Get the app (Google Play's badge, the iPhone test): the block the Spots tab and the gauge pages draw */}
       {vm.getApp && (
@@ -107,10 +108,10 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
                     style={{ width: "100%", maxWidth: MORE_WIDE.maxWidth + 2 * GUTTER, alignSelf: "center",
                              paddingHorizontal: GUTTER, flexDirection: "row", alignItems: "flex-start", gap: MORE_WIDE.gap }}>
                 <View testID="more-column-data" style={{ flex: MORE_WIDE.data, minWidth: 0 }}>{dataBlock}</View>
-                <View testID="more-column-rest" style={{ flex: 1, minWidth: 0 }}>{rest}</View>
+                <View testID="more-column-rest" style={{ flex: 1, minWidth: 0 }}>{pages}{rest}</View>
               </View>
             )
-            : <>{dataBlock}{rest}</>}
+            : <>{pages}{dataBlock}{rest}</>}
         </ScrollView>
         <SettingsPage open={settings} onBack={() => setSettings(false)} palette={palette} theme={theme} onTheme={onTheme}
                       metered={metered} />
@@ -130,7 +131,11 @@ function Head({ vm, palette, onBack }: { vm: MoreVM; palette: Palette; onBack: (
           <Icon name="back" colour={palette.accent} size={16} />
           <Text style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }}>{vm.back.to}</Text>
         </Pressable>
-        <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink }}>{vm.title}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: SPACE.s3 }}>
+          <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink }}>{vm.title}</Text>
+          {/* (T2102) a phone's data is under the menu, past a small screen's foot: what is out of date is said here too, always in view */}
+          {!wide && vm.data.summary.kind === "stale" && <FreshBadge palette={palette} badge={vm.data.summary} testID="more-stale" />}
+        </View>
       </View>
     </View>
   );

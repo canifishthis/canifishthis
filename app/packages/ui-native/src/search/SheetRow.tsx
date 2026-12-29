@@ -1,30 +1,26 @@
 /** One row of search's sheet, drawn from its `Row` (search/rows.ts): a heading, a note, a pointer, a place or a water. */
 import type { ComponentProps } from "react";
-import { View } from "react-native";
+import { View, type GestureResponderEvent } from "react-native";
 import { Text } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
 import { capFirst, type LatLon, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords } from "@app/core";
 import type { ItemId } from "@app/data";
-import type { StreamPlace } from "@app/data/regs/place";
 import { isSelected, useRowDots, type DotReads, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
-import type { FromTown } from "@app/ui/searchPart";
 import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
-import type { Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { Hit } from "./Hit";
 import { PointRow } from "./PointRow";
-import type { Row } from "./rows";
+import { openRow, type OpensWater, type Row } from "./rows";
 import { hitProps } from "../regs/hit";
 import { goStop, recentStop, seeStop } from "./keys";
 import { stopProps } from "./listKeys";
 
 export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAddSpot, dots, onRecent, onClearRecents,
                           active = null }: {
-  r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction) => void; onOpenWater: (item: ItemId, from?: FromTown) => void;
-  /** (T927) a boundary place's open action: its water, at the place (absent: the water as a name opens it) */
-  onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
+  r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction, press?: GestureResponderEvent) => void;
   /** (T1482) the point row's "Add a spot here": the add flow at that point (absent: no such button) */
   onAddSpot?: (at: LatLon) => void;
   /** (T1733, T1734) what a water's row reads its dots from */
@@ -35,7 +31,8 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
   onClearRecents?: () => void;
   /** (T858) the stop the web's keyboard highlights (`keyStops`); null: none */
   active?: string | null;
-}) {
+} & OpensWater) {
+  const go = () => openRow(r, pick, { onOpenWater, onOpenPlace });
   if (r.t === "point")
     return (
       <PointRow point={r.point} palette={palette} selected={isSelected(pick, { kind: "point", point: r.point })} stop={r.key}
@@ -71,11 +68,23 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
         ) : null}
       </View>
     );
+  if (r.t === "more")
+    return (
+      <Pressable {...hitProps({ w: 200, h: 48 })} testID="search-all-places" onPress={() => act({ t: "places" })}
+                 accessibilityRole="button" accessibilityLabel={r.text} {...stopProps(r.key)}
+                 style={({ pressed }) => ({ minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACE.s1, paddingHorizontal: 18,
+                                            borderTopWidth: 1, borderTopColor: palette.line,
+                                            backgroundColor: pressed ? palette.tint : palette.placeBand,
+                                            ...(active === r.key ? ring(palette.place, -2) : null) })}>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.place }}>{r.text}</Text>
+        <Icon name="expand" colour={palette.place} size={20} />
+      </Pressable>
+    );
   if (r.t === "failed")
-    return <ErrorState palette={palette} message={r.text} style={{ paddingHorizontal: 18, paddingTop: 10 }} testID="search-failed" />;
+    return <ErrorState palette={palette} message={r.text} style={NOTE} testID="search-failed" />;
   if (r.t === "note")
     return (
-      <Text style={{ ...TYPE.small, color: palette.sub, paddingHorizontal: 18, paddingTop: 10 }}>
+      <Text style={{ ...TYPE.small, color: palette.sub, ...NOTE }}>
         {r.text}
       </Text>
     );
@@ -153,8 +162,8 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            selected={isSelected(pick, t)}
            label={SEARCH_BAR.show(r.near.name)}
            goLabel={SEARCH_BAR.open(r.near.name)}
-           onPress={() => act({ t: "select", target: t })}
-           onGo={() => onOpenWater(r.near.item, pick.town ? { at: { lat: pick.town.lat, lon: pick.town.lon }, km: r.near.km } : undefined)}
+           onPress={(e) => act({ t: "select", target: t }, e)}
+           onGo={go}
            stop={r.key} highlight={highlightOf(r.key, active)} />
     );
   }
@@ -171,8 +180,8 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            selected={isSelected(pick, t)}
            label={SEARCH_FIND.cutShow(c.words, c.water)}
            goLabel={SEARCH_FIND.cutOpen(c.words, c.water)}
-           onPress={() => act({ t: "select", target: t })}
-           onGo={() => (onOpenPlace ? onOpenPlace(c.item, c.at) : onOpenWater(c.item))}
+           onPress={(e) => act({ t: "select", target: t }, e)}
+           onGo={go}
            stop={r.key} highlight={highlightOf(r.key, active)} />
     );
   }
@@ -182,7 +191,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
   const named = words.spoken;
   const t: SearchTarget = { kind: "water", item: h.item, name: h.name };
   return (
-    <WaterHit palette={palette} tone={palette.accent} name={h.name}
+    <WaterHit palette={palette} tone={palette.accent} name={h.name} said={named}
          item={h.item} dots={dots}
          alias={searchNameLine(h)}
          sub={words.sub}
@@ -190,11 +199,14 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
          selected={isSelected(pick, t)}
          label={SEARCH_BAR.show(named)}
          goLabel={SEARCH_BAR.open(named)}
-         onPress={() => act({ t: "select", target: t })}
-         onGo={() => onOpenWater(h.item)}
+         onPress={(e) => act({ t: "select", target: t }, e)}
+         onGo={go}
          stop={r.key} highlight={highlightOf(r.key, active)} />
   );
 }
+
+/** Where a line of plain words stands in the list. */
+const NOTE = { paddingHorizontal: 18, paddingTop: 10 } as const;
 
 /** A water's row: `Hit` with the dots its water wears on the map's day, in the map's view. */
 function WaterHit({ item, dots, ...row }: { item: ItemId; dots: DotReads } & Omit<ComponentProps<typeof Hit>, "status" | "salmon">) {

@@ -287,6 +287,11 @@ export const SEARCH_BAR = {
   clear: "Clear search text",
   /** A selected water row's action: the water screen, through `openWater` (the one opener). */
   open: (name: string) => `Open ${name}`,
+  /** (T2100, owner 2026-12-28 "B: Tap twice") the word on that action's button */
+  go: "Open",
+  /** (T2100, owner 2026-12-28 "A: Best match") the line that lists every place found, and the waters under the places */
+  allPlaces: (n: number) => (n === 1 ? "Show 1 place" : `Show all ${n} places`),
+  otherWaters: "Other waters",
   /** The heading over the group names that only point (`seeLine`): names the regulations print, not waters. */
   seeHead: "In the regulations",
   /** The sheet before two letters are typed. */
