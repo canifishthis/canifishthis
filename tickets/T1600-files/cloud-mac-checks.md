@@ -341,8 +341,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 53. Three rule fixes for 1.1.0, rc 3 (T1675, RULINGS E98 and E99). BEFORE MERGE, on the Mac: no atlas, no tiles; `reach`, then `deliver`.
     a. The binding diff against the live reach run. Only these may move: `r5:chilko_lake` r1 to r5 and its new r7 on Big Lagoon
        (`wbk:329079713`), nothing on Chilko Lake itself; the new `kootenay_river_lower.r9` on the East Branch (`gnis:39068`) and what drains into it: Boulder, Duck, Cory,
-       Drywash, Glasier, Grady, Huggard, Jock, Littlejohn, Tito, Wilds and Wittlea creeks and their unnamed side creeks. Kootenay water
-       above the Idaho border, or the Moyie, in that list: stop, tell the cloud. A named creek missing: tell the cloud too.
+       Drywash, Glasier, Grady, Huggard, Jock, Littlejohn, Tito, Wilds and Wittlea creeks and their unnamed side creeks. Any piece
+       of the main Kootenay River, the Goat or the Moyie under r9: stop, tell the cloud. A named creek missing: tell the cloud too.
     b. The answers diff: "Dead fin fish may be used while set lining" is gone from 25 lakes (14 in Region 6, 11 in Region 7A, such as Ogston,
        Klahowya, Hobson and Wicheeda) and stays on Nilkitkwa, François, Prudhomme and Williston (Zone A).
     c. The pages of Big Lagoon (2 trout and char, no bait, no powered boats) and Chilko Lake (as before, the lagoon a note).
