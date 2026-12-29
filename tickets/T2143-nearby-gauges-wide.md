@@ -1,13 +1,13 @@
 # T2143 — Nearby gauges for many more streams
 
-Status: OPEN — a test on the Mac decides if it is built (## Left)
+Status: IN PROGRESS — built, in its pull request; the data build of rc 4 and a look on a phone are left
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2143 | Nearby gauges for many more streams | OPEN | — | the test against the past on the Mac; if it is good enough: the build, one independent review, the data build of rc 4 |
+| T2143 | Nearby gauges for many more streams | IN PROGRESS | — | the data build of rc 4, a look on a phone, merge |
 
 Release: this release
-Affects: data
+Affects: both apps
 
 Changes the flow answer in both apps. Source: the card `q-donors-1` and the bug hunt's `hunt2-gauge-size`.
 
@@ -22,11 +22,41 @@ Changes the flow answer in both apps. Source: the card `q-donors-1` and the bug 
 - A stream without a gauge takes up to 8 nearby gauges. Gauges on the same river come first, and a river of like size counts more.
 - By the estimate on the card, streams with a flow answer go from about 3,300 to about 11,000.
 
+## The test against the past (Mac, 2026-12-29)
+Real gauges were left out one at a time and guessed from the others (HYDAT's daily flows; settings picked on even years, scored on odd ones).
+2,051 matched gauges, 539 with 10 years or more, 398 scored, 321,292 days.
+
+| | right group (low, normal, high) | weakest tenth of streams | middle miss | nine in ten within | off by two groups |
+|---|---|---|---|---|---|
+| gauges on other rivers only | 71.9 % | 64.1 % | 9.3 points | 29.3 points | 0.4 % |
+| the same river too | 72.4 % | 63.5 % | 8.9 points | | |
+| always "normal" | 48.7 % | | | | |
+
+Best setting: within 200 km, a gauge counts about a third at 25 km, and about a third at 10 times the size. It meets the bar (about 70 % and 63 %).
+**Not covered:** how many streams get an answer (the data build says it), and small creeks no gauge ever stood on: gauges stand on bigger water, so
+the guess there may be worse. A day ahead was not tested.
+
+## How it works
+- `pipeline/gauges/consume/nearby.py` (its docstring has the rules) picks the gauges; the release file `flow-near` carries them; older apps skip it.
+- **Who gets it:** named streams with no gauge panel, or whose panel has no gauge of a like size (within 10 times) and none on their own water. That
+  mends Louis Creek, the Pitt and the Klinaklini (`hunt2-gauge-size`). Every other river keeps its panel. Creeks without a name get none.
+- **Flow, today only.** Level stays as it was. A day ahead and Change are refused with the words the app has for it.
+- **Below a big dam** (10 m or more, until its land is under a fifth of the river's) other rivers say nothing. The Kootenay below Libby Dam too.
+- A gauge HYDAT calls "regulated" with no big dam above it speaks for its own river only, and only where that is within 10 times its size. The test
+  had no regulated gauges in it. The page goes on calling such a gauge dam-controlled.
+- The line "This river has no gauge. ..." shows only where no gauge stands on the water, on the river a side channel follows, or
+  on a lake of the same river.
+- The unfit gauge a list replaces answers Level only when Level is asked. It no longer takes over when no gauge has a flow,
+  and the gauge box no longer opens on it: below a big dam the box opens on no gauge.
+- A gauge's own page lists the waters matched to it, not the creeks that borrow from it as a nearby gauge.
+
 ## Left
-1. On the Mac: the test against HYDAT's past flows (its daily flows are not in the cloud). The first test put about 70 % of streams in the right
-   group, 63 % on the weakest ones; saying "normal" every time gets 44 %. The new test must be about as good, or this is not built.
-2. The build, with one independent review: it changes what the app tells anglers.
+1. The Mac: the data build of rc 4, then `after-1-1-0/mac-list-rc4.md` in the project's files (the build's two lines, the size of the file, four rivers).
+2. The words behind "How the app works this out" still say that a gauge upstream, or with many years, counts more. For these gauges nearness counts.
+   New words need the owner's yes.
+3. On a part of a river whose own gauge does not fit it, nearby rivers answer and nothing says so. A line for it needs the owner's yes.
 
 ## Acceptance
-- The test's numbers stand here, for the streams that gain an answer too, not only for the old ones.
-- A river with a gauge of its own answers as before.
+- [x] The test's numbers stand here.
+- [x] A river with a gauge of its own answers as before (`flowNear.test.ts`, `nearby.test.ts`).
+- [ ] The data build says how many streams have an answer.

@@ -497,7 +497,7 @@ def test_t182_each_moment_fetches_only_the_files_holding_what_it_reads():
         == ("down", "climate", "geo", "conditions", "core")
     assert "conditions" not in C.WEB_BUDGET["first_tap_unnamed"]["files"]
     # (T823) + flow-small: the small-water flags, read with flow-area by the map's classes and the sheet's panel
-    assert C.WEB_BUDGET["conditions_open"]["files"] == ["flow-area", "flow-small", "conditions"]
+    assert C.WEB_BUDGET["conditions_open"]["files"] == ["flow-area", "flow-near", "flow-small", "conditions"]
     assert C.WEB_BUDGET["first_search"]["files"] == ["core"]
     assert set(B.FORMATS) == set(C.FILES)
 

@@ -3,7 +3,7 @@
  * its routes, the route map's colouring, the lead gauge's reading or its quiet head, and the gauge switcher.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { leads, speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
+import { leads, speaks, speakerFit, leadOver, usualShares, panelStations, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, gaugeElsewhereSentence, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence, noSignalSentence, noSignalSince,
@@ -186,14 +186,18 @@ export function useSpeakerMeasures(source: WaterSource, section: SectionId | nul
   const spoken = useSpeaker(source, section, retry);
   const speaker = spoken.state === "ready" ? spoken.value.speaker : null;
   const stations = speaker === null ? "" : speaker.kind === "lake" ? speaker.station
-    : speaker.panel.members.map((m) => m.station).join(",");
+    : panelStations(speaker.panel).join(",");
+  // (T2143) a gauge nearby speaks for flow alone, whatever else it measures
+  const flowOnly = speaker?.kind === "panel" && speaker.panel.near ? new Set(speaker.panel.near.members.map((m) => m.station)
+    .filter((s) => !speaker.panel.members.some((m) => m.station === s))) : null;
   const got = useAsync(
     () => Promise.all((stations ? stations.split(",") as StationId[] : []).map(async (st) => {
       const [banded, live] = await Promise.all([
         askOnce(source, `params:${st}`, () => source.gaugeParameters(st)),
         askOnce(source, `reading:${st}`, () => stationReading(source, st), READING_REUSE_MS),
       ]);
-      return cardParameters(banded, live?.reports);
+      const all = cardParameters(banded, live?.reports);
+      return flowOnly?.has(st) ? all.filter((p) => p === "discharge") : all;
     })),
     `measures:${section ?? ""}:${stations}`,
     spoken.state === "ready",
@@ -262,7 +266,9 @@ export function useConditionsView(
   const estRows = leadOver(speaker, rowsBy, null, want).ranked === "level" ? rowsBy.level : flowNow.value.rows;
   const primaryReports = primary !== null && estRows.some((r) => r.station === primary && leads(r));
   const fallback = speaker?.kind === "panel" && !primaryReports ? estRows.find(leads)?.station as StationId | undefined : undefined;
-  const picked = pick && pick.section === section ? pick.station : speaks(speaker, start) ? start : fallback ?? primary;
+  // (T2143) where gauges nearby answer the flow, the matched gauge is the box's own only if it is one of them, or Level is asked and it answers
+  const near = speaker?.kind === "panel" ? speaker.panel.near : undefined, unfit = !!near && !primaryReports && !near.members.some((m) => m.station === primary);
+  const picked = pick && pick.section === section ? pick.station : speaks(speaker, start) ? start : fallback ?? (unfit ? null : primary);
   const { lead, levelOnly, ranked } = leadOver(speaker, rowsBy, picked, want);
   // (T971, owner 2026-11-10 "Flow leads, Level auxiliary") THE ESTIMATE IS THE LEAD'S, NOT THE CARD'S: the panel (estimate
   // card, donor rows, route colours, horizon chips) is asked in Flow whatever the gauge card shows; the card's Flow / Level
@@ -313,7 +319,7 @@ export function useConditionsView(
   const newer = listRow && got.state === "ready" && !(c && readingQuantityOf(c) && readingCurrentNow(c.observedAt, now())) ? listRow : null;
   const ownReading = { percentile: (newer ?? c)?.percentile ?? null, observedAt: (newer ?? c)?.observedAt ?? null, ...(noSignal ? { noSignal } : {}) };
   // (T168) on this water or a donor: every station that speaks for the section — the panel's members, a lake's own
-  const stationKey = speaker?.kind === "panel" ? speaker.panel.members.map((m) => m.station).join(",")
+  const stationKey = speaker?.kind === "panel" ? panelStations(speaker.panel).join(",")
     : speaker?.kind === "lake" ? speaker.station : "";
   const stations = useMemo(() => (stationKey ? stationKey.split(",") as StationId[] : []), [stationKey]);
   const sides = useGaugeSides(source, section, stations);

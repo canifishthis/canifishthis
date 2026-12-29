@@ -150,6 +150,8 @@ export interface DonorRelationFacts {
   alongKm?: number | null;
   /** (T252) The water whose mouth the confluence is (`PanelRoute.joinWater`); null/absent when unnamed or not known. */
   joinWater?: string | null;
+  /** (T2143) `true`: a gauge nearby (`DonorRow.near`). Its number is not adjusted, and with no way along the water to it only the distance is said. */
+  near?: boolean;
   /** "45 times different in size" (`sizeApart`): how far the gauge's drainage is from this water's. */
   apart: string;
 }
@@ -166,13 +168,14 @@ export function donorRelation(r: DonorRelationFacts): string {
   const water = stationWater(r.name);
   const where = water ? `${r.station} is on ${water}` : r.station;
   const along = r.alongKm ?? null;
-  const scaled = `The app adjusts the gauge's number for river size (${r.apart}).`;
+  if (r.near && !r.reaches) return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}.`;
+  const scaled = r.near ? "" : ` The app adjusts the gauge's number for river size (${r.apart}).`;
   if (r.joined) {
     const at = r.joinWater ? `at the mouth of ${r.joinWater}` : "below here";
     const far = along !== null ? `, ${aboutKm(along)} along the river`
       : r.km === null ? "" : ` (the gauge is ${aboutKm(r.km)} away)`;
     // "The gauge's river", never "It" or "That river": `where` names no river when the station's name has none
-    return `${where}. The gauge's river joins this water ${at}${far}. ${scaled}`;
+    return `${where}. The gauge's river joins this water ${at}${far}.${scaled}`;
   }
   const way = r.role === "up" ? "upstream" : "downstream";
   // (T1343, owner 2026-12-04: "could it use distance instead?") never a count of reaches: the distance along the river,
@@ -180,15 +183,15 @@ export function donorRelation(r: DonorRelationFacts): string {
   const away = r.km === null ? "" : ` (the gauge is ${aboutKm(r.km)} away)`;
   if (r.reaches > 1)
     return along !== null
-      ? `${where}, ${aboutKm(along)} ${way} on this water's line. ${scaled}`
-      : `${where}, ${way} on this water's line${away}. ${scaled}`;
+      ? `${where}, ${aboutKm(along)} ${way} on this water's line.${scaled}`
+      : `${where}, ${way} on this water's line${away}.${scaled}`;
   if (r.reaches === 1) {
     const far = along !== null ? `, ${aboutKm(along)} ${way}` : r.km === null ? "" : `, ${aboutKm(r.km)} away`;
-    return `${where}. The gauge is on this water${far}. ${scaled}`;
+    return `${where}. The gauge is on this water${far}.${scaled}`;
   }
   // (T1851, owner 2026-12-24) no path is stored for most small creeks, or it is a loop: the build found the gauge along the river
   // all the same, so only what is known is said, never "no mapped river joins"
-  return `${where}, ${way} of here${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. ${scaled}`;
+  return `${where}, ${way} of here${r.km === null ? "" : `, ${aboutKm(r.km)} away`}.${scaled}`;
 }
 
 /**

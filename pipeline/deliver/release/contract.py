@@ -77,7 +77,9 @@ def region_tables(sections=()) -> dict:
 #: that reads it, since an older app would read a key as a handle.
 #: (T2008) `age-closed` too: the days a section is closed to anglers of an age (the Rules map's red stripes); an app before it
 #: passes over the unknown file, one after draws no stripes for a release cut before it, and its key says nothing of them.
-OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES, ACCESS_TAGS.FILE,
+#: (T2143) `flow-near` too: the gauges nearby for the streams no gauge of their own fits; an app before it passes over the unknown file and
+#: draws those streams as it always did, one after reads its absence (a release cut before it) as "none".
+OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "flow-near", "cw-through", *WF.FILES, ACCESS_TAGS.FILE,
                       TILE_KEYS.RELEASE_FILE, AGE.FILE})
 
 #: (T1191 + T1425) THE ADDITIVE TABLES a release cut before them lacks, {file: tables}: every release built from now
@@ -98,6 +100,9 @@ FILES = {
     # (T679 #8) per paint section, which of its panel's members stand on its own water (the ranking's rule): the gauge
     # list's "ON THIS WATER" heading reads it (paint.py `encode_own`; behind `packed.SHIP_OWN_GAUGE_FLAG`)
     "flow-own": {"format": PAINT.OWN_FORMAT, "kind": "bin", "tables": {}},
+    # (T2143, owner q-donors-1 "Wide") the gauges nearby and their shares, for each stream section no gauge of its own panel fits
+    # (pipeline/gauges/consume/nearby.py, paint.py `encode_near`). OPTIONAL
+    "flow-near": {"format": PAINT.NEAR_FORMAT, "kind": "bin", "tables": {}},
     # (T973, owner 2026-11-20 12:11) the Classified Waters units carried through a rowed no-unit water: per section one
     # note (the carried designation's unit name, class, period, and the rowed waters passed) and its licence year as if
     # the unit held; app 0.8.4's licence card draws an ordinary Classified Waters row with the why behind an expand
@@ -344,6 +349,8 @@ UNITS = {
     "flow-own": "flow-own/1: 'BCFO', u8 1, one LEB128 varint per paint section (sid order) = bitmask over its panel's "
                 "members by ord: bit i set where member i stands on the section's own water (along the water, across a "
                 "water_continue, a lake on the way ends it: the bundle's section_own)",
+    "flow-near": "flow-near/1: 'BCFN', u8 1, 8 bytes section_handles, then LEB128: gauges, lists, sections in sid order "
+                 "(pipeline/deliver/release/paint.py encode_near); km2 = 0.01 x 1.02^step, list 0 = no gauge may speak",
     "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",
     ACCESS_TAGS.FILE: f"{ACCESS_TAGS.FORMAT}: 'BCAT', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, then "
                       "LEB128 frames (count, then each its byte length + UTF-8 JSON {tags: [{tier, tag, warn, areas}], "
@@ -495,5 +502,6 @@ WEB_BUDGET = {
     # (T1136, 2026-12-07; shown to the owner) 1,150,000 → 1,250,000: r-cb33c6f1a341 measures 1,112,908 (3.2 % under; 0.9.0's
     # r-0aec88ed3edb 1,118,086, so nothing grew since 0.9.0: gauges' `conditions` 965,768 + flow-area 126,535 + flow-small
     # 20,605 is the whole page's data and has no slack to cut without dropping a gauge field). 1,250,000 = 11.0 % headroom.
-    "conditions_open": {"files": ["flow-area", "flow-small", "conditions"], "gate": 1_250_000},
+    # (T2143) + `flow-near`, about 170,000 by a trial on made-up streams and the real gauges; the gate is not raised for it
+    "conditions_open": {"files": ["flow-area", "flow-near", "flow-small", "conditions"], "gate": 1_250_000},
 }

@@ -20,7 +20,7 @@
  */
 
 import { standing } from "./flow";
-import { MIN_RECORD_YEARS, MIN_TOTAL_WEIGHT, THROUGH_LAKE_FACTOR, type RecordQuantity } from "./gauge-policy.generated";
+import { MIN_RECORD_YEARS, MIN_TOTAL_WEIGHT, NEAR_SPEAK, THROUGH_LAKE_FACTOR, type RecordQuantity } from "./gauge-policy.generated";
 
 export { MIN_RECORD_YEARS, type RecordQuantity } from "./gauge-policy.generated";
 
@@ -190,6 +190,8 @@ export interface Contribution {
    * (no route walked yet: the map's colour, a saved spot). See `lakeDamped`.
    */
   throughLake?: boolean;
+  /** (T2143) Its share in a list of gauges nearby (`PanelMember.near`): such a list is answered by `nearAnswering`. Absent: a panel's donor. */
+  near?: number;
 }
 
 /**
@@ -444,6 +446,7 @@ export function answering(targetAreaKm2: number | null, contributions: readonly 
   const stoodBack = new Set<number>();
   if (!contributions.length) return { answer: { ok: false, why: "no-station" }, stoodBack };
   if (!targetAreaKm2 || targetAreaKm2 <= 0) return { answer: { ok: false, why: "no-station" }, stoodBack };
+  if (contributions.some((c) => c.near !== undefined)) return nearAnswering(targetAreaKm2, contributions);
 
   const votes: Vote[] = [];
   contributions.forEach((c, at) => {
@@ -467,6 +470,29 @@ export function answering(targetAreaKm2: number | null, contributions: readonly 
     answer = combineVotes(votes);
   }
   return { answer, stoodBack };
+}
+
+/**
+ * (T2143, owner q-donors-1 "Wide") THE GAUGES NEARBY → one answer, exactly as the method was tested against the past (ticket T2143): of those
+ * reporting, only the ones on the same river where one is; the best `NEAR_SPEAK`; the plain mean of their percentiles by share. It never
+ * refuses for their spread, as the test did not: how far apart they are is in the interval (`interval`).
+ */
+function nearAnswering(target: number, contributions: readonly Contribution[]): ReturnType<typeof answering> {
+  const all = contributions.flatMap((c, at) => ((c.near ?? 0) > 0 && c.percentile >= 0 && c.percentile <= 1 && c.areaKm2 > 0 ? [{ c, at, w: c.near! }] : []));
+  const same = all.filter((v) => v.c.sameRiver);
+  const used = (same.length ? same : [...all]).sort((a, b) => b.w - a.w || a.at - b.at).slice(0, NEAR_SPEAK);
+  const speaks = new Set(used.map((v) => v.at));
+  const stoodBack = new Set(contributions.flatMap((_, at) => (speaks.has(at) ? [] : [at])));
+  const total = used.reduce((a, v) => a + v.w, 0);
+  if (!total) return { answer: { ok: false, why: "no-record" }, stoodBack };
+  const over = (f: (v: (typeof used)[number]) => number) => used.reduce((a, v) => a + f(v) * v.w, 0) / total;
+  const percentile = over((v) => v.c.percentile);
+  const plusMinus = over((v) => errorFor(Math.max(target, v.c.areaKm2) / Math.min(target, v.c.areaKm2)));
+  return { stoodBack, answer: { ok: true, value: {
+    percentile, plusMinus,
+    trust: ERROR_BY_RATIO.find(([, , e]) => plusMinus <= e)?.[1] ?? ERROR_BY_RATIO[ERROR_BY_RATIO.length - 1]![1],
+    spread: 200 * Math.sqrt(over((v) => (v.c.percentile - percentile) ** 2)),
+    donors: used.length } } };
 }
 
 function combineVotes(votes: readonly Vote[]): Answer {

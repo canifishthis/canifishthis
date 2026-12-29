@@ -411,7 +411,7 @@ export async function traceDown(down: DownOf, from: SectionId): Promise<SectionI
  * it would light up water the gauge has nothing to do with.
  */
 export async function routesOf(section: SectionId,
-                               members: readonly { station: StationId; role: "up" | "down" }[],
+                               members: readonly { station: StationId; role: "up" | "down"; near?: number; sameRiver?: boolean }[],
                                places: ReadonlyMap<string, { name: string; section: SectionId | null;
                                                              lon: number | null; lat: number | null;
                                                              tidal?: boolean; backwater?: boolean;
@@ -449,8 +449,9 @@ export async function routesOf(section: SectionId,
   const out: PanelRoute[] = [];
   for (const m of members) {
     const place = places.get(m.station);
-    const gaugeSection = place?.section ?? null;
-    let path: SectionId[] = [];
+    // (T2143) a gauge nearby on another river has no way along the water worth a walk; one on this river stands up or down of here
+    const gaugeSection = m.near !== undefined && !m.sameRiver ? null : place?.section ?? null;
+    let path: SectionId[] = [], role = m.role;
     if (gaugeSection === section) {
       path = [section];                // the gauge is ON this reach; the route is the spot
     } else if (gaugeSection) {
@@ -458,6 +459,10 @@ export async function routesOf(section: SectionId,
       const got = m.role === "up" ? (await walk(gaugeSection, section))?.slice().reverse()
                                   : await walk(section, gaugeSection);
       path = got ?? [];
+      if (!got && m.near !== undefined) {
+        path = (await walk(section, gaugeSection)) ?? [];
+        if (path.length) role = "down";
+      }
     }
     /*
      * A GAUGE ON ANOTHER WATER (owner 2026-10-28): neither end is downstream of the other, but the two waters meet. Walk
@@ -476,13 +481,13 @@ export async function routesOf(section: SectionId,
         join = i;
       }
     }
-    const metres = along.lenOf && path.length ? await alongMetres(path, m.role, join, along.lenOf, along.nameOf) : null;
+    const metres = along.lenOf && path.length ? await alongMetres(path, role, join, along.lenOf, along.nameOf) : null;
     const meet = join !== undefined && along.nameOf ? await joinWater(path, join, along.nameOf) : null;
     const lake = await lakeOnPath(path, along);
     out.push({
       station: m.station, name: place?.name ?? null,
       lon: place?.lon ?? null, lat: place?.lat ?? null,
-      role: m.role, path, ...(join !== undefined ? { join } : {}),
+      role, path, ...(join !== undefined ? { join } : {}),
       // (T252) metres along the river, and where the two waters meet: absent on a release cut before `section_down.len`
       ...(metres !== null ? { alongM: metres } : {}),
       ...(meet ? { joinSide: meet.side, ...(meet.water ? { joinWater: meet.water } : {}) } : {}),
@@ -490,7 +495,7 @@ export async function routesOf(section: SectionId,
       ...(lake ? { throughLake: true as const, ...(lake.name ? { lakeName: lake.name } : {}),
                    // the gauge stands below the lake where the lake is on the spot's own way down (before the
                    // confluence, or the whole path of a gauge downstream); above it on the gauge's water
-                   lakeSide: (join !== undefined ? lake.at <= join : m.role === "down") ? "below" as const
+                   lakeSide: (join !== undefined ? lake.at <= join : role === "down") ? "below" as const
                      : "above" as const } : {}),
       // `true` only (T78): a station the release flags tidal; absent otherwise, as an older release reads.
       ...(place?.tidal ? { tidal: true as const } : {}),

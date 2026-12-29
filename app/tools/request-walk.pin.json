@@ -64,6 +64,7 @@
  "conditions | open Conditions": [
   "conditions",
   "flow-area",
+  "flow-near",
   "flow-small"
  ],
  "spot | first paint": [

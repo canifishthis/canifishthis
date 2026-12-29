@@ -22,7 +22,7 @@
  */
 import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow, loadOnceBy } from "@app/core";
 import type { Panel, PanelMember, WaterSource, StationId } from "../index";
-import { answerFrom, type PanelAnswer } from "../panel";
+import { answerFrom, panelFor, type PanelAnswer } from "../panel";
 import { toKeep } from "./fastFail";
 import { archiveDue, archiveMayCome, dayIn } from "./leadup";
 import { stripRoutes } from "./migrate";
@@ -252,6 +252,7 @@ function dayIndex(members: readonly PanelMember[], answers: readonly DayFlowAnsw
  */
 export async function panelOnDay(panel: Panel, date: string, ports: DayFlowPorts):
   Promise<{ state: "day"; answer: PanelAnswer; unpublished?: true } | { state: "pending" }> {
+  panel = panelFor(panel, "discharge");
   const answers = await Promise.all(panel.members.map((m) => flowOnDay(m.station, date, ports)));
   if (answers.some((a) => a.kind === "offline" || a.kind === "pending")) return { state: "pending" };
   const later = answers.some((a) => a.kind === "not-published") && !answers.some((a) => a.kind === "flow") && archiveMayCome(date, clockNow());
@@ -278,7 +279,8 @@ export function panelOfAnswer(p: PanelAnswer): Panel {
                                             // record, and the day's panel is read in discharge only
                                             years: { discharge: r.years, level: 0 }, regulated: r.regulated,
                                             sameRiver: r.sameRiver, ...(kept ? (r.lead ? { lead: r.lead } : {}) : i === led ? { lead: 1 } : {}),
-                                            ...(r.throughLake ? { throughLake: true as const } : {}) })) };
+                                            ...(r.throughLake ? { throughLake: true as const } : {}),
+                                            ...(r.near !== undefined ? { near: r.near } : {}) })), ...(p.alone ? { alone: true as const } : {}) };
 }
 
 /**
@@ -298,6 +300,7 @@ function frozen(panel: Panel, got: PanelAnswer): PanelAnswer {
 export async function capturePanelOnDay(panel: Panel | undefined, date: string, ports: DayFlowPorts):
   Promise<Pick<VisitSpot, "panel" | "panelDay">> {
   if (!panel) return { panel: null };
+  panel = panelFor(panel, "discharge");         // (T2143) a visit is kept in flow: with the gauges that answer it
   const got = await panelOnDay(panel, date, ports);
   return got.state === "day" ? { panel: got.answer, panelDay: { state: "day", date, ...(got.unpublished ? { unpublished: { at: clockNow(), members: panel } } : {}) } }
     : { panel: null, panelDay: { state: "pending", date, members: panel } };
@@ -367,6 +370,7 @@ export interface LiveIndex { index(): Promise<Parameters<typeof answerFrom>[1] |
 
 /** A panel answered over the live index: only a real answer is frozen (a "no panel" is a fact about the app). */
 export function livePanel(members: Panel, idx: Parameters<typeof answerFrom>[1]): PanelAnswer | null {
+  members = panelFor(members, "discharge");
   const got = answerFrom(members, idx, "discharge");
   return got.answer.ok || got.rows.length ? frozen(members, got) : null;
 }
@@ -378,8 +382,10 @@ export function panelFilled(spot: VisitSpot, panel: PanelAnswer): VisitSpot {
 }
 
 /** The section's panel, its index unreadable (offline): its members kept to read again, never an empty answer. */
-export const pendingPanel = (members: Panel | undefined, date: string): Pick<VisitSpot, "panel" | "panelDay"> =>
-  members && members.members.length ? { panel: null, panelDay: { state: "pending", date, members } } : { panel: null };
+export const pendingPanel = (whole: Panel | undefined, date: string): Pick<VisitSpot, "panel" | "panelDay"> => {
+  const members = whole && panelFor(whole, "discharge");
+  return members && members.members.length ? { panel: null, panelDay: { state: "pending", date, members } } : { panel: null };
+};
 
 /** Saved on its own day, which is still today, with gauges still to read: a live read now is that day's. */
 export function liveFillable(spot: VisitSpot, now: number = clockNow()): boolean {

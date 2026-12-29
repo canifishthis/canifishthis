@@ -7,7 +7,7 @@
  */
 import { localDate, now as clockNow, percentileInBand, readingCurrentNow, reported, shownParameter } from "@app/core";
 import type { Panel, Parameter, Series, StationId, WaterSource } from "../index";
-import type { answerFrom, PanelAnswer } from "../panel";
+import { panelFor, type answerFrom, type PanelAnswer } from "../panel";
 import { livePanel, liveFillable, panelFilled, panelOfAnswer, readingIsTheDays, visitDay, type LiveIndex } from "./dayFlow";
 import { dayIn, declaredQuantity } from "./leadup";
 import type { SpotReading, VisitSpot } from "./model";
@@ -89,6 +89,7 @@ export async function readingAtHour(source: WaterSource, station: string, visite
  * `none`: all answered and not one has a reading near the hour.
  */
 export async function panelAtHour(panel: Panel, source: WaterSource, visitedAt: number): Promise<PanelAnswer | "unread" | "none"> {
+  panel = panelFor(panel, "discharge");
   const read = await Promise.all(panel.members.map((m) => gaugeAt(source, m.station, "discharge", visitedAt)));
   if (read.includes("unread")) return "unread";
   // the index ranks each quantity: `discharge` is the place of the flow, not the flow (as `dayIndex` has it)

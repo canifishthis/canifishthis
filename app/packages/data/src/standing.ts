@@ -28,7 +28,7 @@
  */
 import { FORECAST_SURE_COVER, basinStanding, changeKind, changeRatio, donorCounted, whoSpeaks, forecastGroup, recordFactor, recordYears, rises, type BasinVote, type ForecastGauge, type GroupChange, type GroupForecastDay,
          type Horizon } from "@app/core";
-import { answerFrom, dayMove, doubted, panelStanding, reading, turnedByPast, type Asked, type Quantity } from "./panel";
+import { answerFrom, dayMove, doubted, panelStanding, panelStations, reading, turnedByPast, type Asked, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
 
 /** The live feed's index, as `answerFrom` reads it. */
@@ -67,14 +67,14 @@ export function speakerFor(panel: Panel | undefined, lake: StationId | undefined
 export function speakerFit(speaker: Speaker | null): "fits" | "none" {
   if (!speaker) return "none";
   if (speaker.kind === "lake") return "fits";
-  return speaker.panel.members.length > 0 ? "fits" : "none";
+  return panelStations(speaker.panel).length > 0 ? "fits" : "none";
 }
 
 /** Whether `station` is one of the speaker's own: a member of its panel, or its lake's station. */
 export function speaks(speaker: Speaker | null, station: string | null | undefined): boolean {
   if (!speaker || station == null) return false;
   return speaker.kind === "lake" ? speaker.station === station
-    : speaker.panel.members.some((m) => m.station === station);
+    : panelStations(speaker.panel).includes(station as StationId);
 }
 
 type LeadRow = { readonly station: StationId; readonly percentile: number | null; readonly answered?: true };
@@ -94,7 +94,8 @@ export function sheetLead(speaker: Speaker | null,
   if (speaks(speaker, picked)) return picked;
   if (speaker.kind === "lake") return speaker.station;
   return rows.find(leads)?.station ?? rows[0]?.station
-    ?? speaker.panel.members[0]?.station ?? null;
+    // (T2143) where gauges nearby answer the flow, never the panel's own unfit one; below a big dam that is no gauge
+    ?? (speaker.panel.near ? speaker.panel.near.members[0]?.station : panelStations(speaker.panel)[0]) ?? null;
 }
 
 /**
@@ -116,8 +117,11 @@ export function leadOver(speaker: Speaker | null,
   // (T1561, owner 2026-12-13 "one control driving it ... it should drive all") `ranked` is the quantity the ESTIMATE is in: the card's
   // own pick (`want`) where the level answer exists, else flow; only where nothing answers in flow does level take over unasked.
   // The lead (the gauge the box opens on) is still chosen in flow.
-  const ranked = want === "level" && levelAnswers ? "level" : flowAnswers || !levelAnswers ? "discharge" : "level";
-  if (flowAnswers || !levelAnswers) return { lead: sheetLead(speaker, rows.discharge, picked), levelOnly: false, ranked };
+  // (T2143) never where the panel's flow is left to gauges nearby: the gauge that has the level there does not fit this water, and the map
+  // says nothing by it; it answers only when Level is asked
+  const steps = levelAnswers && (want === "level" || !(speaker.kind === "panel" && speaker.panel.near));
+  const ranked = want === "level" && levelAnswers ? "level" : flowAnswers || !steps ? "discharge" : "level";
+  if (flowAnswers || !steps) return { lead: sheetLead(speaker, rows.discharge, picked), levelOnly: false, ranked };
   return { lead: sheetLead(speaker, rows.level, picked), levelOnly: true, ranked };
 }
 
@@ -235,6 +239,8 @@ export interface PanelledSection {
   sid: number; panel: number; areaKm2: number | null;
   /** (T823) its flagged members (`Panel.small`), one object per (panel, flags) so it can key the class */
   small?: Panel["small"];
+  /** (T2143) its gauges nearby (`Panel.near`), one object per list so it can key the class; a section with no panel of its own has panel -1 */
+  near?: Panel["near"];
 }
 
 /**
@@ -252,12 +258,16 @@ export function buildStandingClasses(release: string, sections: Iterable<Panelle
   /** panel -> target area (none as NaN: a Map key compares NaN equal to itself) -> (T823) its `small` (one shared object
    *  per panel and flags, or undefined) -> class */
   const byPanel = new Map<number, Map<number, Map<Panel["small"], number>>>();
+  /** (T2143) list -> the panels, as above: the gauges nearby answer alike whatever the section's own size, so theirs is not in the key */
+  const byNear = new Map<Panel["near"], typeof byPanel>();
   let sids: number[] = [], cls: number[] = [];
   let sorted = true;
   for (const s of sections) {
-    const area = s.areaKm2 ?? NaN;
-    let byArea = byPanel.get(s.panel);
-    if (!byArea) byPanel.set(s.panel, (byArea = new Map()));
+    const area = s.near && s.panel < 0 ? 0 : s.areaKm2 ?? NaN;
+    let panels = s.near ? byNear.get(s.near) : byPanel;
+    if (!panels) byNear.set(s.near, (panels = new Map()));
+    let byArea = panels.get(s.panel);
+    if (!byArea) panels.set(s.panel, (byArea = new Map()));
     let bySmall = byArea.get(area);
     if (!bySmall) byArea.set(area, (bySmall = new Map()));
     let k = bySmall.get(s.small);
@@ -265,7 +275,7 @@ export function buildStandingClasses(release: string, sections: Iterable<Panelle
       k = classes.length;
       bySmall.set(s.small, k);
       classes.push(speakerFor({ areaKm2: s.areaKm2, members: members.get(s.panel) ?? [],
-                               ...(s.small ? { small: s.small } : {}) }, undefined)!);
+                               ...(s.small ? { small: s.small } : {}), ...(s.near ? { near: s.near } : {}) }, undefined)!);
     }
     if (sids.length && s.sid <= sids[sids.length - 1]!) sorted = false;
     sids.push(s.sid);

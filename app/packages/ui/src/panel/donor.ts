@@ -185,6 +185,8 @@ export type DonorVM =
       /** A gauge on a diversion canal (T696): one sentence, Flow and Level, where a reporting member's station stands on
        *  one; else null. */
       diversion: string | null;
+      /** (T2143, owner "A") No gauge stands on this water, and other rivers answer: the line that says so; else null. */
+      alone: string | null;
       /** (T296) Every counted gauge reaches this water through a lake: "Measured below Pitt Lake — …"; else null. */
       throughLake: string | null;
       disagree: string | null;
@@ -381,7 +383,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
       const base = { row: toneOf(r), station: r.station };
       // A GAUGE ON ANOTHER WATER: this water flows down to the confluence (solid), then the gauge's water comes down
       // to it (dashed) — two lines in the gauge's one tone, meeting where the waters do.
-      if (j === undefined) return [{ ...base, role: r.role, path, from, to }];
+      if (j === undefined) return [{ ...base, role: r.near !== undefined ? r.route!.role : r.role, path, from, to }];
       // (T252) the confluence: the tributary's last reach ends where it meets the confluence reach `path[j]`
       const at = r.route!.joinSide === "spot" ? path[j - 1] : path[j + 1];
       const mark = at === undefined ? undefined
@@ -389,7 +391,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
       return [{ ...base, role: "down", path: path.slice(0, j + 1), from, to: null },
               { ...base, role: "up", path: path.slice(j), from: null, to, ...(mark ? { mark } : {}) }];
     }),
-    legend: routeLegend(drawn.map((r) => r.role)),
+    legend: routeLegend(drawn.map((r) => (r.near !== undefined ? r.route!.role : r.role))),
     bbox: [Math.min(...pts.map((p) => p.lon)), Math.min(...pts.map((p) => p.lat)),
            Math.max(...pts.map((p) => p.lon)), Math.max(...pts.map((p) => p.lat))],
     liveRow: own?.live ? 0 : null,
@@ -425,13 +427,14 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
       reads, lastReport, facts,
       detail: donorDetailLine(reads, lastReport, facts),
       relation: !sides || !isDonorSide(sideOf(r)) ? null : donorRelation({
-        station: r.station, name: r.route?.name ?? null, role: r.role, reaches: r.route?.path.length ?? 0,
+        station: r.station, name: r.route?.name ?? null, role: r.near !== undefined && r.route ? r.route.role : r.role, reaches: r.route?.path.length ?? 0,
+        ...(r.near !== undefined ? { near: true } : {}),
         joined: r.route?.join !== undefined,
         km: here0 && r.route?.lat != null && r.route?.lon != null
           ? metresApart(here0, { lat: r.route.lat, lon: r.route.lon }) / 1000 : null,
         alongKm: alongKm(r), joinWater: r.route?.joinWater ?? null,
         apart: sizeApart(r.areaRatio) }),
-      because: donorCounted(r) ? donorBecause(r) : null,
+      because: donorCounted(r) && r.near === undefined ? donorBecause(r) : null,
       label: donorRowLabel(r, o.pickable, on, { ref, ...nowOf, horizon: o.horizon }),
     };
   }
@@ -484,6 +487,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     backwater: o.quantity ? backwaterNote(rows, o.quantity) : null,
     diversion: diversionNote(rows),
     throughLake: throughLakeNote(rows),
+    alone: value.alone ? CONDITIONS_WORDS.nearbyRivers : null,
     disagree: disagreeNote(e, o.horizon),
     far: doubt,
     lowWater: o.horizon === "change" ? lowWaterNote(shown, rise) : null,

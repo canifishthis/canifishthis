@@ -485,3 +485,22 @@ describe("(T991 round 3) the fold's head: the tab's Source row", () => {
       expect(screen.getByText("the verbatim credits")).toBeTruthy();
     });
 });
+
+describe("the gauges nearby (T2143)", () => {
+  const far = (over: Partial<PanelAnswer> = {}): PanelAnswer => ({ ...answer(), rows: [row("08MH001", { near: 1, sameRiver: false }), row("08MH024", { near: 0.5, sameRiver: false, weight: 0.4 })], ...over });
+  it("a river without a gauge says so under the bar; one with a gauge elsewhere on it does not", () => {
+    const r = draw({ value: far({ alone: true }), horizon: 0 });
+    expect(screen.getByTestId("nearby-rivers").textContent).toBe("This river has no gauge. The app uses nearby rivers.");
+    r.unmount();
+    draw({ value: far(), horizon: 0 });
+    expect(screen.queryByTestId("nearby-rivers")).toBeNull();
+  });
+  it("its gauges are not called upstream or downstream", () => {
+    draw({ value: far({ alone: true }), horizon: 0 });
+    openFold();
+    expect(text()).not.toMatch(/08MH001[^.]*\b(up|down)stream/);
+    const vm = donorView(far({ alone: true }), { day: DAY, horizon: 0, from: null, size: { width: 360, height: 210 }, selected: null, pickable: false });
+    if (!vm.ok) throw new Error("expected an estimate");
+    expect(JSON.stringify(vm.rows)).not.toMatch(/upstream|downstream/i);
+  });
+});

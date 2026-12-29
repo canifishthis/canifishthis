@@ -207,6 +207,8 @@ export interface PanelMember {
    * its walked routes (`withThroughLake`) and the map knows nothing of lakes. Core's `lakeDamped` applies it.
    */
   throughLake?: true;
+  /** (T2143) Its share in a list of gauges nearby (`Panel.near`), 0–1 of the best one's. Absent: a donor of the panel. */
+  near?: number;
 }
 
 
@@ -249,6 +251,14 @@ export interface Panel {
    * release ships no `flow-small`. Read it through `smallNextToGauge` / `smallWaterText` (standing.ts), never here.
    */
   small?: { readonly stations: readonly StationId[]; readonly text: string };
+  /**
+   * (T2143, owner q-donors-1 "Wide") THE GAUGES NEARBY, which answer FLOW here in place of `members` (no gauge of the panel fits this water, or
+   * it has none: `members` is empty then); Level stays with `members`. Read a panel for a quantity through `panelFor`, its stations
+   * through `panelStations`. No gauge in it: a river below a big dam, which has no flow answer.
+   */
+  near?: { readonly members: readonly PanelMember[]; readonly alone?: true };
+  /** (T2143) `true` only: no gauge stands on this water at all, and other rivers' gauges answer. */
+  alone?: true;
 }
 
 /**
