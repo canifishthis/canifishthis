@@ -100,6 +100,14 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
    `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
+- T2107, the back swipe on a water's Map tab (branch `feat/T2107-map-and-phone`, its first commit), BEFORE MERGE on a real iPhone, a new app build:
+   1. Map tab, open the Fraser River, Map. Put a thumb on the very left edge, half way up the map, and swipe right: the page follows the thumb,
+      then the browse map is back, whole and in its place. The river's map did not move. Do it five times: slow, and as a quick flick.
+   2. The same swipe, but let go after about 1 cm: the page springs back, nothing else moves.
+   3. Start a drag a thumb's width (2 cm) from the left edge: the map moves as before. Pinch and tap as before; the scale bar and "i" too.
+   4. Do 1 once with a swipe that goes up, then right: no jump. Then Rules, Conditions and Facts: the edge swipe goes back as before.
+   5. An Android phone: on the same map a drag from just inside the left edge moves the map as before, and the system's back swipe goes back.
+
 ## 2. At the next data or tile build (merged; check when the build runs)
 
 ### Shared

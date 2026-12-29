@@ -55,6 +55,7 @@ function EdgePan({ drag, children }: { drag: EdgeBackDrag; children: React.React
    * page's map were cancelled (each spring home made `x` native), a third went back, and the browse map and its day bar
    * stood ~75 % to the right, through pans (`docs/ios/shots/t938/`), as the T928 tester's phone did. So every
    * hard home also re-renders this view (`sync`): React reads `x` again (0) and commits it.
+   * (T2107) Those drags were cancelled because the map's own pan began first; `EdgeStrip` now keeps the map's edge out of its reach.
    */
   const [, sync] = useReducer((n: number) => n + 1, 0);
   const homeNow = () => {

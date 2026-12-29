@@ -24,6 +24,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
+import { EdgeStrip } from "../EdgeStrip";
 import { useInPane, useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
 import { Button } from "../Button";
 import { Icon } from "../icons";
@@ -292,6 +293,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />}
+        <EdgeStrip />
         {/* the map is read ahead under its cover while the place is on its way */}
         {noPlace && !unplaced && <FactsWindowCover palette={palette} testID="water-map-waiting" />}
         {unplaced && <View testID="water-map-no-place" style={{ flex: 1, backgroundColor: palette.tint }} />}
