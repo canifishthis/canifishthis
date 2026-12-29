@@ -13,7 +13,7 @@ import type { MutableRefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { nextRating, parkingHere, rereadVisit, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
-         useSpotShare, useSpotToday, useUnits, visitPageView, type RefreshNone, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
+         useSpotShare, useSpotOutside, useSpotToday, useUnits, visitPageView, type RefreshNone, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
 import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withRereadRecord, withVisit, withVisitOf, type FolderStore, type Spot } from "@app/data/spots";
 import type { AddVisitOptions } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
@@ -89,7 +89,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   const [pickingFolder, setPickingFolder] = useState<"move" | "edit" | null>(null);
   const share = useSpotShare(sharePort ?? null, viewing);
   // (T2098) the water's rules, at the part nearest to the spot, and what they say of today
-  const spotToday = useSpotToday(loader, viewing), { item, lat, lon } = viewing;
+  const spotToday = useSpotToday(loader, viewing), outside = useSpotOutside(loader, viewing), { item, lat, lon } = viewing;
   const [openingRules, setOpeningRules] = useState(false);
   /** an edit or a visit's page is opened: a water still being looked up opens nothing over it, or what is typed there would go unasked */
   const rulesAsk = useRef(0);
@@ -193,7 +193,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               parking={viewing.parking ?? null}
               onDirections={() => { const q = viewing.parking; if (q) void openDirections(q); }}
               share={shareControl}
-              onRules={loader && item !== null ? () => {
+              onRules={loader && item !== null && !outside ? () => {
                 setOpeningRules(true);
                 const ask = ++rulesAsk.current;
                 void nav.opener.spotRules(item, { at: { lat, lon }, km: SPOT_REACH_KM }).finally(() => { if (rulesAsk.current === ask) setOpeningRules(false); });

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, spotOffBook, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseRoute, type BrowseTab, type Opening, type Route, type WaterAsk } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { landWater, placePartOf, placeReads } from "@app/ui/place";
@@ -111,6 +111,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     const ask = searchPartOf(async () => { const s = await loadRegsStore(loader); return { ...placeReads(s, loader), partPlaces: (o) => s.partPlaces(o) }; });
     return (...a: Parameters<typeof ask>) => { setMissed(null); return ask(...a); };
   }, [loader]);
+  // (T2098) a saved spot's Rules button on tidal water, or beyond the border
+  const spotOff = useMemo(() => (loader ? async (item: ItemId, at: { lat: number; lon: number }) => spotOffBook(await loadRegsStore(loader), { item, ...at })
+                                        : undefined), [loader]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
   // (T1794) where a link, an alert or a notice lands on its water, in the open release: the web's start link's own rule
@@ -124,7 +127,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   useEffect(() => { tellNote.current?.(placeNote); }, [placeNote]);
   // (T1929) a tapped water still being looked up after half a second: its page with the fish (`WaterOpening`), and the way out of it
   const [opening, setOpening] = useState<Opening | null>(null);
-  const opener = useOpenWater(source, go, { opening: setOpening, now, group: groupOf, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome });
+  const opener = useOpenWater(source, go, { opening: setOpening, now, group: groupOf, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water

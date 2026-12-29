@@ -235,6 +235,17 @@ describe("(T2098) a spot's Rules button", () => {
   });
 });
 
+describe("(T2098) a spot's Rules button where no part with rules reaches the spot", () => {
+  it("opens the tidal part, and beyond the border nothing; a read that failed is reported and the nearest part opens", async () => {
+    const sent: RouteAction[] = [], seen: unknown[] = [], undo = setFailureSink((e) => { seen.push(e); });
+    const press = (spotOff: () => Promise<{ part: number } | "outside" | null>) =>
+      waterOpener(source, (a) => sent.push(a), { spotOff, searchPart: async () => ({ part: 3, parts: true }) }).spotRules(VEDDER, { at: AT, km: 0.5 });
+    const opened = [await press(async () => ({ part: 0 })), await press(async () => "outside"), await press(async () => null), await press(async () => { throw new Error("damaged"); })];
+    undo();
+    expect([opened, sent.map((a) => (a as { part?: number }).part), seen.map(String)]).toEqual([[true, false, true, true], [0, 3, 3], ["Error: damaged"]]);
+  });
+});
+
 describe("(T925) every named water opens with its Map view, however it is opened — one of one part too", () => {
   it("a search result opens on its Map at once (nothing asked first); a map tap and an open by id offer the Map view", async () => {
     const sent: RouteAction[] = [];

@@ -16,7 +16,7 @@ import { openLineReads } from "@app/data/regs/place";
 import type { Spot } from "@app/data/spots";
 import { FINFISH_FEED_MS, loadRegsStore } from "./regs";
 import { InSeasonContext } from "./inseason";
-import { closedDaysAt, spotTodayAt, useSpotRules, useSpotToday, type ClosedDays } from "./spotRules";
+import { closedDaysAt, spotOffBook, spotTodayAt, useSpotRules, useSpotToday, type ClosedDays } from "./spotRules";
 
 const ADULT = { age: "adult", residency: "resident" } as const;
 const VEDDER = "gnis:3062", NITINAT = "gnis:23318", WAHLEACH = "gnis:22472", COQUITLAM = "gnis:19986", KITIMAT = "gnis:3225", UPPER_ARM = "wbk:-21", LOWER_ARM = "wbk:-22", PEACE = "gnis:14619", ZYMOETZ = "gnis:3137";
@@ -192,6 +192,16 @@ describe("(T2098) spotTodayAt: the line under a spot's name", () => {
     expect(await say(VEDDER, BRIDGE, "2026-12-29", { tier: "private" })).toBe("open");
     const notice = { id: "n", waters: { [VEDDER]: { all: true } } } as unknown as InSeasonChange;
     for (const day of ["2026-12-29", "2027-06-15"]) expect(await say(VEDDER, BRIDGE, day, { notices: [notice] })).toBeNull();
+  });
+});
+
+describe("(T2098) spotOffBook: what a spot's Rules open where no part with rules reaches it", () => {
+  const off = async (item: string, lat: number, lon: number) => spotOffBook(await loadRegsStore(loader), { item, lat, lon });
+  it("tidal water opens its tidal part (the Fraser at New Westminster), beyond the border nothing (the Kootenay in Montana)", async () => {
+    expect([await off("gnis:39325", 49.1996, -122.6858), await off("gnis:14097", 48.4, -115.5)]).toEqual([{ part: 0 }, "outside"]);
+  });
+  it("where a part with rules reaches the spot too, or alone, it is not asked: the nearest part with rules opens", async () => {
+    expect([await off("gnis:39325", 49.664084, -121.407936), await off(COQUITLAM, 49.2257, -122.8054), await off("gnis:404", 49, -122)]).toEqual([null, null, null]);
   });
 });
 

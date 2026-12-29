@@ -163,7 +163,8 @@ export interface WaterOpener {
    * part should go straight to regs") Of ONE part: on `view`, the tab it was searched from. Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
    */
   searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null, view?: View): Promise<boolean>;
-  /** (T2098) A saved spot's Rules button: its water's Regulations on the part nearest to the spot (`from`); back returns to the spot. */
+  /** (T2098) A saved spot's Rules button: its water's Regulations on the part nearest to the spot (`from`), a tidal one where
+   *  only that reaches it; beyond the border nothing opens; back returns to the spot. */
   spotRules(item: ItemId, from: FromTown): Promise<boolean>;
   /** (T1922) Whether a tapped section (`item`: its water, null: unnamed) is outside B.C., where nothing opens; a failed read is reported: no. */
   outside(item: ItemId | null, sid: SectionId): Promise<boolean>;
@@ -224,6 +225,8 @@ export interface OpenerOptions {
    * `searchPartOf`). Absent: no release is open, and it opens on its own first part.
    */
   searchPart?: (item: ItemId, from: FromTown | null) => Promise<SearchPart>;
+  /** (T2098) What a saved spot's Rules button opens where no part with rules reaches the spot (`spotRules.ts` `spotOffBook`). */
+  spotOff?: (item: ItemId, at: LatLon) => Promise<{ readonly part: number } | "outside" | null>;
   /**
    * (T925, from T737) A water opened by its id (a search result, a spot, a link) is known at once: what its page reads
    * beside its rules (`regs.ts` `warmWaterPage`: geo) is asked now — a hint, it decides nothing. T221's solo question did
@@ -325,7 +328,9 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
     }),
     spotRules: (item, from) => settle(async () => {
       o.warm?.(item);
-      const p = await o.searchPart?.(item, from).catch(reported(null));
+      const off = await o.spotOff?.(item, from.at).catch(reported(null));
+      if (off === "outside") return null;
+      const p = off ?? await o.searchPart?.(item, from).catch(reported(null));
       return openWater({ item, part: p?.part ?? null, fromSpot: true });
     }),
     outside: async (item, sid) => (o.outside ? o.outside(item, sid).catch(reported(false)) : false),
@@ -370,9 +375,9 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
 /** The Shell's handle on `openWater` / `openTap`, dispatching to the route. */
 export function useOpenWater(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                              o: OpenerOptions = {}): WaterOpener {
-  const { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome } = o;
+  const { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome } = o;
   // (T1929) one count for every opener this hook makes: × and a later tap also end a look-up that an earlier one started
   const [s] = useState(lookUps);
-  return useMemo(() => waterOpener(source, go, { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome }, s),
-                 [s, source, go, opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome]);
+  return useMemo(() => waterOpener(source, go, { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome }, s),
+                 [s, source, go, opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, spotOff, gaugeHome]);
 }

@@ -26,7 +26,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-spots-5: The button stays above the tabs while you scroll.
 
 ## What it does now
-- **Rules** opens the water's Rules at the part nearest to the spot (`WaterOpener.spotRules`); back and × return to the spot, and × says its
+- **Rules** opens the water's Rules at the part nearest to the spot (`WaterOpener.spotRules`); where only tidal water
+  reaches the spot (the Fraser at New Westminster), at its tidal part, as a tap on the map there; beyond the border there is no button (`spotOffBook`). Back and × return to the spot, and × says its
   name. An edit or a visit's page opened while the part is still looked up ends that look-up: no water opens over typed words. Parking is there only when a parking place is saved; four buttons stand two by two.
 - **Open today / Closed today** (`spotTodayAt`, beside the coming days' closures and from the same page). It is said only when every part near
   the spot has the same answer. Closed: nothing may be fished, salmon included. Open: the Rules page says open; one kind may still be closed.

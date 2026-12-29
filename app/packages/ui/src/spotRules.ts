@@ -26,7 +26,7 @@
 import { barredOf, buildRegsPage, closedAtDayHours, closedGate, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart,
          oneBarred, partsBySpot, regsLapsedOn, reportFailure, salmonCard, settle, SPOT_REACH_KM, type CaveatVM, type InSeasonChange, type Who } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
-import { loadRegsInputs, type RegsStore } from "@app/data/regs";
+import { loadRegsInputs, outsideBc, type RegsStore } from "@app/data/regs";
 import type { LineReads } from "@app/data/regs/place";
 import type { Spot } from "@app/data/spots";
 import { useContext, useMemo } from "react";
@@ -64,6 +64,26 @@ async function partsAt(store: RegsStore, spot: SpotPlace) {
   if (!parts.some((p) => p.akey !== null)) return null;
   const nav = await store.navRows(ord), shapes = parts.map((p) => partShape(nav, spot.item, p.partIx));
   return { ord, parts, shapes, reach: partsBySpot(spot, shapes.map((s) => s.box)), nearest: nearestPart(spot, SPOT_REACH_KM, shapes) };
+}
+
+/**
+ * (T2098) WHERE A SPOT'S RULES OPEN WHEN ONLY PARTS WITH NO RULES IN THE BOOK REACH IT, as a tap on the map there does: on the tidal part
+ * nearest to it, and beyond the border nowhere ("outside"). Null: a part with rules reaches it, and the nearest of those opens (`searchPartOf`).
+ */
+export async function spotOffBook(store: RegsStore, spot: SpotPlace): Promise<{ readonly part: number } | "outside" | null> {
+  const at = await partsAt(store, spot);
+  if (!at || at.reach.some((i) => at.parts[i]!.akey !== null)) return null;
+  if (at.reach.every((i) => outsideBc(at.parts[i]!))) return "outside";
+  const tidal = at.reach.filter((i) => at.parts[i]!.tidal), near = nearestPart(spot, SPOT_REACH_KM, tidal.map((i) => at.shapes[i]!));
+  return near === null ? null : { part: at.parts[tidal[near]!]!.partIx };
+}
+
+/** (T2098) Whether the spot stands on water outside B.C., where nothing opens: no Rules button. Not known yet, or a read that failed: no. */
+export function useSpotOutside(loader: ReleaseLoader | null, spot: Pick<Spot, "item" | "lat" | "lon">): boolean {
+  const key = `spotOutside:${loader ? idOf(loader) : ""}:${spot.item}:${spot.lat},${spot.lon}`;
+  const read = answerFor(useAsync(askedFor(key, async () => (await spotOffBook(await loadRegsStore(loader!), { item: spot.item!, lat: spot.lat, lon: spot.lon })) === "outside"),
+    key, !!loader && !!spot.item), key);
+  return read.state === "ready" && read.value;
 }
 
 /** (T2098) Every part the spot may stand on, for the line of today: its own water's, and those of the same lake's other areas (`siblingOrds`)

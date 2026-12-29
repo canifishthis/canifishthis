@@ -6,9 +6,10 @@
  *   - "Use my location" on the parking refused: the line, and the way to Settings (T723 G6).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BackLayerContext, type BackLayers } from "@app/ui";
 import { useState } from "react";
+import { openRegsFixture } from "@app/data/release/node";
 import type { Folder, FolderStore, Spot, Visit } from "@app/data/spots";
 import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, SPOT_REACH_KM, SPOT_WORDS, type ReportWhere } from "@app/core";
 import { LIGHT } from "../theme";
@@ -140,6 +141,13 @@ describe("<SpotHost> the spot's page and a visit's page", () => {
     cleanup();
     mount({ nav, viewing: { ...SPOT, item: "gnis:3062" as never } });
     expect(screen.queryByTestId("spot-rules")).toBeNull();
+  });
+
+  it("(T2098) no Rules button for a spot on water beyond the border: nothing opens there (the Kootenay in Montana)", async () => {
+    mount({ loader: openRegsFixture() as never, viewing: { ...SPOT, item: "gnis:14097" as never, lat: 48.4, lon: -115.5 } });
+    expect(screen.getByTestId("spot-rules")).toBeTruthy();   // not known yet
+    // 5000: how long the test waits, in ms
+    await waitFor(() => expect(screen.queryByTestId("spot-rules")).toBeNull(), { timeout: 5000 });
   });
 
   it("Add a visit enters the add flow with the spot's id; there is no inline add", () => {
