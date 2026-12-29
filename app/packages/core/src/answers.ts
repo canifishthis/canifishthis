@@ -14,7 +14,7 @@
  * place under all of them (`finfishWords`, salmon.ts). The same test asks every one of them about the same water and day.
  */
 import { noPublicAccess } from "./access";
-import { finfishDayLabels, SALMON_MAP_STATUSES, salmonBankLabels, salmonChainStatus, salmonDayIndex, salmonLabel, SALMON_WORDS, type SalmonFacts, type SalmonMapStatus } from "./salmon";
+import { finfishDayLabels, SALMON_MAP_STATUSES, salmonBankLabels, salmonChainStatus, salmonDayIndex, salmonLabel, salmonTbd, SALMON_WORDS, type SalmonFacts, type SalmonMapStatus } from "./salmon";
 import { statuslessProfiles, statusOn, waterStatusOn, type WaterStatus } from "./status";
 import type { StatusIndex } from "./statusIndex";
 import { wallIso } from "./day";
@@ -109,7 +109,7 @@ export interface PartAnswer { readonly fish: string; readonly word: string; read
  *
  * Game fish: closed where the page is, by the book for the whole part or by DFO on any stretch of it (`closeForFinfish`); a part the book
  * closes for some hours alone is open, as its page says. Salmon: DFO's answer; "Differs" where the stretches, or the two banks of one, do not
- * have the same; "Check DFO" where DFO's file gives none. [] is no answer, where the word alone would be wrong: tidal water, water outside B.C.,
+ * have the same; "To be determined" where DFO has not set it (T882), "Check DFO" where its file gives none. [] is no answer, where the word alone would be wrong: tidal water, water outside B.C.,
  * open water nobody may enter, or that the book closes to some anglers or on one side of the channel (`notForAll`, `regs/caveats.ts`
  * `openNotForAll`), and any stretch an in-season notice in force covers (`noticed`): the notice is the Province's words, never read as an answer.
  */
@@ -120,9 +120,11 @@ export function partAnswers(index: StatusIndex, facts: SalmonFacts, sections: re
   if (!closed && (notForAll || all.some((a) => a.book === null) || all.every((a) => a.gameFish === "no_access"))) return [];
   const dots = new Set(all.flatMap((a) => a.salmon).filter((s) => s !== "no_access"));
   const salmon = closed ? "closed" : dots.size > 1 ? "varies" : [...dots][0] ?? "check";
+  const word = salmon === "varies" ? PART_WORDS.differs
+    : salmon === "check" && salmonTbd(facts, sections.map((s) => facts.chainOf(s)), salmonDayIndex(on)) ? SALMON_WORDS.tbd.status : SALMON_WORDS.status[salmon];
   return [
     { fish: SOURCE_WORDS.game, word: closed ? WORDS.STRIP_CLOSED : WORDS.STRIP_OPEN, tone: stripTone(closed ? "closed" : "open") },
-    { fish: SOURCE_WORDS.salmon, word: salmon === "varies" ? PART_WORDS.differs : SALMON_WORDS.status[salmon], tone: salmonTone(salmon) },
+    { fish: SOURCE_WORDS.salmon, word, tone: salmonTone(salmon) },
   ];
 }
 

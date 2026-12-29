@@ -95,6 +95,16 @@ describe("(T2101) a part's two answers, in the list of parts", () => {
       .toEqual(["Tete Jaune Cache, Game fish Open, Salmon Differs", "Tete Jaune Cache, Game fish Open, Salmon Differs", "A, Game fish Open, Salmon Check DFO"]);
   });
 
+  // MUTATION: `every` -> `some` in `salmonTbd`: a place nobody could read beside one DFO has not set says "To be determined"
+  it("salmon DFO has not set yet has its page's word (T882), one DFO's file is silent on keeps \"Check DFO\"", () => {
+    const check = (v: number) => ({ l: [0], sp: Array.from({ length: 5 }, () => [0, v]), m: [0, 4] }), chain = { TBD: 0, UNREAD: 1, SHUT: 2 };
+    const unset = { ...facts, payload: { ...facts.payload, p: {}, unmapped: [], verdicts: [{ s: "check", t: "To be determined" }, { s: "check", t: "See the notice" }, { s: "closed", t: "" }],
+      chains: [check(0), check(1), { ...check(2), m: [0, 3] }] } } as unknown as SalmonFacts;
+    const salmon = (...chains: number[]) => partAnswers(book("own"), unset, chains.map((c) => at(OWN, c)), JUL, false, NONE)[1]!.word;
+    expect([salmon(chain.TBD), salmon(chain.TBD, chain.TBD), salmon(chain.UNREAD), salmon(chain.TBD, chain.UNREAD), salmon(chain.TBD, chain.SHUT)])
+      .toEqual(["To be determined", "To be determined", "Check DFO", "Check DFO", "Differs"]);
+  });
+
   it("tidal water has no answer, nor open land nobody may enter; closed there is still closed", () => {
     expect([row([at(TIDAL, 0)]), row([at(OWN, OPEN, NO_ACCESS)]), row([at(CLOSED, 0, NO_ACCESS)]), row([at(OWN, OPEN, NO_ACCESS), at(OWN, 0)])]).toEqual([
       "Tete Jaune Cache", "Tete Jaune Cache", "Tete Jaune Cache, Game fish Closed, Salmon Closed", "Tete Jaune Cache, Game fish Open, Salmon Closed"]);

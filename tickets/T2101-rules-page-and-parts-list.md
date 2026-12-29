@@ -39,6 +39,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 ## Built
 - The list and the page ask one core function (`partAnswers`); `tools/both-answers.test.ts` holds every part's row to its own page, and
   a run over all 1,900 parts of the staging release on 12 days of a year found no difference.
+- Where DFO has not set the salmon rules yet, the row says "To be determined", as the page does (the owner's T882), not "Check DFO". The run above
+  did not see this: it compared the page's status, not its printed word.
 - No words where the page has none (tidal water, water outside B.C.), on open land nobody may enter, and while DFO's closures are not
   known or are too old. "Differs": salmon has more than one answer along the part, or on its two banks.
 - No words either where "Open" is not the whole answer: a part open by the book but closed to some anglers that day (Coal, Paul and Baker Creek: 16
