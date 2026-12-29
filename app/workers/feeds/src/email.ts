@@ -6,6 +6,7 @@
 import { dispatchSteps, unfinished } from "./dispatch";
 import { BUTTON as RUNTIMING_BUTTON } from "./runtiming";
 import type { FeedEvent } from "./events";
+import { type StandIn, standInWords } from "./inseason";
 import type { RowChange } from "./dfo/rows";
 import type { Need } from "./need";
 import { QUEUE_ACTION } from "./dfo/live";
@@ -188,20 +189,26 @@ export function inSeasonSection(events: FeedEvent[], source: string): Section {
     removed.push(...(e.data?.removed ?? []));
     changed.push(...(e.data?.changed ?? []));
   }
+  // (T2115) a reworded notice whose match no longer holds: said on its own row
+  const standIns: StandIn[] = events.flatMap((e) => e.data?.standIns ?? []);
+  const again = (r: InRow) => {
+    const s = standIns.find((x) => x.row.section === r.section && x.row.water === r.water && x.row.change === r.change && x.row.effective === r.effective);
+    return s ? standInWords(s.kept) : "";
+  };
   const region = (s: string) => (/^Region\s+(\d[AB]?)/i.exec(s)?.[1] ?? s);
   const regions = sortRegions([...added, ...removed, ...changed.map((c) => c.after)].map((r) => region(r.section)));
   const eff = (r: InRow) => (r.effective ? `effective ${r.effective}` : "");
   const blocks: Block[] = regions.map((rg) => ({
     title: regionLabel(rg),
     items: [
-      ...added.filter((r) => region(r.section) === rg).map((r) => ({ name: r.water, text: r.change, note: ["added", eff(r)].filter(Boolean).join(" · ") })),
+      ...added.filter((r) => region(r.section) === rg).map((r) => ({ name: r.water, text: r.change, note: ["added", eff(r), again(r)].filter(Boolean).join(" · ") })),
       ...changed
         .filter((c) => region(c.after.section) === rg)
         .map((c) => ({
           name: c.after.water,
           text: c.after.change,
           was: c.before.change !== c.after.change ? c.before.change : undefined,
-          note: ["changed", c.before.effective !== c.after.effective ? `effective ${c.before.effective || "—"} → ${c.after.effective || "—"}` : eff(c.after)].filter(Boolean).join(" · "),
+          note: ["changed", c.before.effective !== c.after.effective ? `effective ${c.before.effective || "—"} → ${c.after.effective || "—"}` : eff(c.after), again(c.after)].filter(Boolean).join(" · "),
         })),
       ...removed.filter((r) => region(r.section) === rg).map((r) => ({ name: r.water, text: r.change, note: ["removed from the page", eff(r)].filter(Boolean).join(" · ") })),
     ],

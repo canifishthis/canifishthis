@@ -301,7 +301,7 @@ export function useReleaseLines(loader: Pick<ReleaseLoader, "manifest" | "db"> |
  *
  * (T694) An unread notice carries its "New" / "Updated" mark (the inbox's, `InSeasonInboxContext`). Shown on the page,
  * it is SEEN: read in the inbox at once, while this page keeps the mark it was opened with (taken once per notice per
- * water), so the reader is not shown a mark that vanishes under them.
+ * water), so the reader is not shown a mark that vanishes under them. (T2115) A `carried` notice says "Updated" until it is matched.
  */
 export function useInSeasonBanners(store: Pick<RegsStore, "navRows" | "statics"> | null,
                                    lines: Pick<LineReads, "hasLines" | "sectionLine"> | null,
@@ -313,9 +313,9 @@ export function useInSeasonBanners(store: Pick<RegsStore, "navRows" | "statics">
     if (marks.current.item !== (page?.item ?? null)) marks.current = { item: page?.item ?? null, of: new Map() };
     const of = marks.current.of;
     for (const p of covers) if (!of.has(p.change.id)) of.set(p.change.id, inbox?.markOf(p.change.id) ?? null);
-    return covers.map((p) => inSeasonBanner(p.change, p.cover, of.get(p.change.id) ?? null, page?.creek ? null : page?.name));
+    return covers.map((p) => inSeasonBanner(p.change, p.cover, of.get(p.change.id) ?? (p.change.carried ? "updated" : null), page?.creek ? null : page?.name));
   }, [covers, inbox, page?.item, page?.name, page?.creek]);
-  const marked = banners.filter((b) => b.mark).map((b) => b.id).join(",");
+  const marked = banners.filter((b) => marks.current.of.get(b.id)).map((b) => b.id).join(",");   // unread ones: a carried notice keeps its mark
   useEffect(() => { if (marked && inbox) inbox.read(marked.split(",")); }, [marked, inbox]);
   return { banners, pending };
 }

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type React from "react";
 /**
  * (T230, T700) The in-season hooks, mounted (jsdom): the inbox (the device's history, the bell's count, opening by itself
@@ -532,6 +532,26 @@ describe("(T1049 review) the page's in-season notices may still come: `pending`,
     };
     expect([await riverOn("Ivor Creek", false), await riverOn("Salmon River", true), await riverOn("Salmon River", false)])
       .toEqual(["Salmon River and its tributaries", "Salmon River and its tributaries", null]);
+  });
+  it("(T2115) useInSeasonBanners: a reworded notice on the old one's waters says Updated, also once it is read, and is marked read once", async () => {
+    const store = { navRows: async () => ({ sections: [{ sid: 1, partIx: 0 }] }), statics: async () => ({ ends: {} }) } as never;
+    const row = (id: string, was?: string) => ({ id, was, region: "8", water: "Okanagan River", effective: "", from: null, to: null, change: "No fishing" });
+    const feed = { format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [], rows: [row("is-new", "is-old"), row("is-own")] };
+    const all = { waters: { "gnis:1": { all: true as const } } };
+    const data = { feed, links: { format: INSEASON_LINKS_FORMAT, notices: { "is-old": all, "is-own": all } } };
+    const lines = { hasLines: async () => false, sectionLine: async () => null } as never;
+    const out: { v?: ReturnType<typeof useInSeasonBanners> } = {}, read: string[][] = [];
+    function Page() {
+      const [, again] = useState(0);
+      const inbox = { markOf: () => null, read: (ids: readonly string[]) => { read.push([...ids]); again((n) => n + 1); }, takeFocus: () => false };
+      const page = useInSeasonPage({ id: "gnis:1", ord: 5, name: "Okanagan River" }, 0, null);
+      return <InSeasonInboxContext.Provider value={inbox as never}><In page={page} /></InSeasonInboxContext.Provider>;
+    }
+    function In({ page }: { page: ReturnType<typeof useInSeasonPage> }) { out.v = useInSeasonBanners(store, lines, page, null); return null; }
+    render(<InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: "r-1", data }}><Page /></InSeasonContext.Provider>);
+    await waitFor(() => expect(out.v!.banners).toHaveLength(2));
+    expect(out.v!.banners.map((b) => [b.id, b.mark])).toEqual([["is-new", "Updated"], ["is-own", null]]);
+    expect(read).toEqual([]);
   });
   it("useInSeasonBanners: pending while the feed has not answered, and while this page's lines are read for a change on it", async () => {
     const nav = { sections: [{ sid: 1, partIx: 0 }, { sid: 2, partIx: 0 }] };
