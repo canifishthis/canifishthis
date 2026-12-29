@@ -1,10 +1,10 @@
 # T1280 — "No document listed" where no licence is needed; the Swift River's main line lacks its licence record
 
-Status: OPEN — traced 2026-12-29 (## Trace): the Swift River has its record; the "no licence needed" half waits for the owner's yes
+Status: PARTIAL (left (Claude): rc 4's data build and its answers diff, under ## Built) — built (688e8b826); the Swift River has its record already
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1280 | "No document listed" where no licence is needed; the Swift River's main line lacks its licence record | OPEN | — | the owner's yes to the fix under ## Trace, then build it with a second review |
+| T1280 | "No document listed" where no licence is needed; the Swift River's main line lacks its licence record | PARTIAL | 688e8b826 | left (Claude): rc 4's data build and its answers diff |
 
 Release: this release
 Affects: data, both apps
@@ -54,4 +54,16 @@ Depends: none. Size: S. Owner: the yes under ## Owner.
 - The fix: a licence is needed only where no way is already met. Existing words, a data build, a second review.
 
 ## Owner
-- [ ] 2026-12-29 — Fix it for rc 4: an angler who needs no licence reads "No licence needed to fish here" on the seven border waters too? Default: yes.
+- [x] 2026-12-29 — Fix it for rc 4: an angler who needs no licence reads "No licence needed to fish here" on the seven border waters too? → "Fix it for rc 4" (2026-12-29)
+
+## Built (2026-12-29, 688e8b826)
+- `documents()`: a requirement whose first way holds only documents an exemption frees is met, whatever another way asks for. A way that also asks
+  for an adult beside the angler, or for a licence as an adult, is still a need.
+- Measured on staging's data (r-afcbbb3fdac8), from the ways each stored answer lists: the old rule gives all 623 stored answers back; the new one changes
+  6 of the 60 profiles, all status First Nations and 16 or older, on 27 named waters: the seven border waters and their side creeks
+  (Swift, Logjam, Screw, Smart and others). None of them has a document to buy.
+- No angler sees it yet: the app asks age and where one lives, never status (`tap.ts`, `profileIndex`), so none of the six profiles is ever drawn.
+  Only the stored answers are right now. The card the owner answered said people would see the line; that was wrong, and they were told on 2026-12-29.
+  A choice of status in the app is new UI, theirs to ask for.
+- Second review 2026-12-29: safe to merge; nobody is newly told "no licence" wrongly. The exemption is the book's (p.6, non-tidal waters).
+- On the Mac: the answers diff of rc 4's build shows only these licence lines from this ticket. Nothing to look at in the app.
