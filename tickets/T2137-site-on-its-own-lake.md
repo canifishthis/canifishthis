@@ -14,6 +14,7 @@ Source: the second bug hunt of 1.1.0 (y4-2). Owner 2026-12-29, on the findings p
 Skimikin Lake's launch and 57 camp sites stood on Tappen Creek, and Graveyard Lake West's on Cluculz Creek. Within 500 m, a lake whose name
 stands in the site's name wins over a nearer water now. All its names count: the Freshwater Atlas's three, and those of `name_variants.json`
 (Eulatazella Lake is Graveyard in the stocking records). A name without a word for a lake counts only with "Lake" after it.
+A site named for several lakes ("Cecil / Roberts Lake") is on the nearest of them.
 
 ## For the Mac
 1. List every site whose water changes between the old and the new facts, and look at each.

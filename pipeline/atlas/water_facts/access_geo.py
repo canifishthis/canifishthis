@@ -45,12 +45,22 @@ def nm(s) -> str:
 #: a word before the name that makes it another lake's: "Upper Bear Lake" is not Bear Lake
 _OTHER = ("upper", "lower", "middle", "little", "big", "north", "south", "east", "west")
 _LAKE_WORD = re.compile(r"\b(?:lakes?|ponds?|reservoir)\b")
+_SEVERAL = re.compile(r"[/&,+]|\band\b")
+
+
+def _said(point: str) -> str:
+    """The point's name to look in. A site named for several lakes says the word once, "Cecil / Roberts Lake" or "Cecil and Roberts Lakes":
+    each of them is a lake then, and the nearest one wins."""
+    parts = [p for p in map(nm, _SEVERAL.split((point or "").lower())) if p]
+    if len(parts) < 2 or not re.search(r" lakes?$", parts[-1]):
+        return nm(point)
+    return " , ".join([nm(point), *(p if _LAKE_WORD.search(p) else p + " lake" for p in parts[:-1]), re.sub(r"lakes$", "lake", parts[-1])])
 
 
 def holds_name(point: str, names) -> bool:
     """(T2137) Whether the point's name holds one of a lake's names, as whole words. A name without a word for a lake ("GRAVEYARD") counts
     with "lake" after it only: a site called "Bear Creek" is not at the lake BEAR, nor is "Upper Bear Lake"."""
-    said = f" {nm(point)} "
+    said = f" {_said(point)} "
     keys = (nm(n) for n in names)
     return any(k and re.search(rf"(?<!{')(?<!'.join(f' {w}' for w in _OTHER)}) {re.escape(k if _LAKE_WORD.search(k) else k + ' lake')} ", said) for k in keys)
 
