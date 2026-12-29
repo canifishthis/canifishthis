@@ -429,7 +429,9 @@ export function Shell(p: ShellProps) {
                        onClose={closeSpot} stay={!!(adding || spotEdit.edit || spotEdit.visitEdit)}
                        onAdd={async () => {
                          if (!linkedSpot.spot || !onSaveSpot) return;
-                         const saved = spotFromSharedLink(linkedSpot.spot);
+                         // (T2118) the release's own sentence; not read: the save fails and says so, never a spot without its warning
+                         const small = linkedSpot.spot.smallWater ? await source?.smallWaterSentence?.() ?? null : null;
+                         const saved = spotFromSharedLink(linkedSpot.spot, undefined, undefined, small);
                          await onSaveSpot(saved);
                          // (T1572 review, P01) the reader's own work is open (a new spot, an edit): it stays; the sheet says "Spot added"
                          if (adding || spotEdit.edit || spotEdit.visitEdit) return;

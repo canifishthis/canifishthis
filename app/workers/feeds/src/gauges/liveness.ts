@@ -26,9 +26,10 @@ export function listedStations(text: string | null): Set<string> | null {
   return out.size ? out : null;
 }
 
-export function stationsToAsk(roster: RosterRow[], listed: Set<string> | null): [string[], "eccc" | "roster"] {
+/** `believed` (T2113): the last list of ECCC's that was believed. Without a list now its gauges are asked too: the roster's snapshot is older. */
+export function stationsToAsk(roster: RosterRow[], listed: Set<string> | null, believed: readonly string[] = []): [string[], "eccc" | "roster"] {
   if (listed !== null) return [[...listed].sort(), "eccc"];
-  return [roster.filter((s) => speaksNow(s)).map((s) => s.station).sort(), "roster"];
+  return [[...new Set([...roster.filter((s) => speaksNow(s)).map((s) => s.station), ...believed])].sort(), "roster"];
 }
 
 /** liveness.roster_drift. `unknown` (T847): listed now, and no roster row at all — the only owner task; a known

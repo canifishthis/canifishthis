@@ -85,6 +85,16 @@ describe("likeVisitView", () => {
     ]);
   });
 
+  it("(T2117) a day whose forecast starts far from the reading says so under the flow, and with no more words for the others", () => {
+    const f: LikeFetched = { ...FETCHED, flow: { "2026-10-22": 0.42, "2026-10-23": 0.05, "2026-10-24": 0.05, "2026-10-25": 0.42, "2026-10-26": 0.17 },
+      flowModels: { "2026-10-23": { model: "CLEVER", far: true }, "2026-10-26": { model: "ELF", lowWater: true, far: true } } };
+    const UNSURE = "The app is not sure of this forecast. It starts far from today's reading.", days = likeVisitView(spot, f, false, NOW).days!;
+    expect(days.map((d) => d.reasons.indexOf(UNSURE))).toEqual([-1, 1, -1, -1, 1]);
+    expect(days[1]!.reasons[0]).toMatch(/^Flow: /);
+    expect(days[4]!.why.slice(-2)).toEqual([UNSURE, expect.stringMatching(/^ELF cannot predict a rise/)]);
+    expect(days.map((d) => d.basis)).toEqual([null, null, null, null, "low-water model"]);
+  });
+
   it("today's flow is called NOW only when it is the gauge's reading for today, not yesterday's forecast for it", () => {
     // fetched yesterday: yesterday's reading and its +1 forecast, which is today's value
     const stale: LikeFetched = { ...FETCHED, flow: { "2026-10-21": 0.42, "2026-10-22": 0.42 }, flowNow: "2026-10-21" };

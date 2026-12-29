@@ -7,7 +7,7 @@
 import { bcFields, pad2, spotDay, spotIsoDay } from "./day";
 import { monthAbbr } from "./flow";
 import { SPOT_WORDS } from "./spotWords";
-import { CLARITY, RATING } from "./spotVisits";
+import { CLARITY, clarityText, RATING } from "./spotVisits";
 import { PART_WORDS } from "./answers";
 import { dotted } from "./format";
 
@@ -73,7 +73,7 @@ export const SPOT_PAGE_WORDS = {
     label: (day: string, stars: number | null, clarity: number | null, flow: string | null): string =>
       [`${day}`,
        stars === null ? "day not rated" : `day ${stars} of ${RATING.max} stars`,
-       clarity === null ? "clarity not said" : `water ${clarity} of ${CLARITY.max} (${CLARITY.words[clarity - 1]})`,
+       clarity === null ? "clarity not said" : clarityText(clarity),
        flow].filter((x): x is string => !!x).join(", ") + ".",
   },
   /** a visit's page */

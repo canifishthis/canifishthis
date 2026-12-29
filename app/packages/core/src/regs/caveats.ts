@@ -291,6 +291,18 @@ export function closedToAgeYear(inp: RegsInputs): { closed: boolean; days: numbe
   return out.some((r) => r.closed) ? out : null;
 }
 
+/** (T2118) On some day of the year, is every game fish closed at some hours and not at others? Read from the stored days, as `timedOf` (a) does. */
+export function closedSomeHoursInYear(inp: RegsInputs): boolean {
+  const y = inp.year, M = y?.moments;
+  if (!y || !M) return false;
+  const shut = (s: number) => y.displayBySeg[s]?.status === "closed";
+  return M.some((m, s) => m.hours !== null && shut(s) && y.segStarts.some((d, j) => d === y.segStarts[s] && M[j]!.hours !== null && !shut(j)
+    && M[j]!.weekdays.some((w) => m.weekdays.includes(w))));
+}
+/** (T2118) such a rule, asked before a page is made: a closure with hours */
+export const closesByTheHour = (r: Pick<RuleView, "export" | "facts">): boolean =>
+  !!(r.export.fields.when as { hours?: unknown } | null | undefined)?.hours && !!(r.facts as { closure?: unknown } | null)?.closure;
+
 const describeShort = (r: RuleView, inp: RegsInputs) => cap(describe(r, sp(inp)).replace(/ \(.*\)$/, ""));
 
 /**
