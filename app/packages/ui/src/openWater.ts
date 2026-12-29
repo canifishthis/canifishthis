@@ -160,7 +160,7 @@ export interface WaterOpener {
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
    * opens on its Map (T203), framed on its part (T747). (T1810) Of several parts: the list of parts open, on the main river's
    * first part, or the part nearest the town whose list it was picked from (`from`). (T2100, owner 2026-12-28: "any with one
-   * part should go straight to regs") Of ONE part: on `view`, the tab it was searched from. Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
+   * part should go straight to regs") Of ONE part: on `view`, the tab it was searched from; with a tidal stretch beside it, its Map. Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
    */
   searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null, view?: View): Promise<boolean>;
   /** (T2098) A saved spot's Rules button: its water's Regulations on the part nearest to the spot (`from`), a tidal one where
@@ -364,7 +364,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         // (T1810) a failed read is reported, and the water opens on its own first part
         return settle(async () => {
           const p = await own(item, from).catch(reported(null));
-          return openWater({ item, view: p?.parts === false ? view : "map", fromSearch: true, part: p?.part ?? null, parts: p?.parts ?? false });
+          return openWater({ item, view: p?.parts === false && !p.map ? view : "map", fromSearch: true, part: p?.part ?? null, parts: p?.parts ?? false });
         }, undefined, view);
       }
       s.latest += 1; quiet(); o.warm?.(item); go(openWater({ item, view: "map", fromSearch: true })); return Promise.resolve(true);

@@ -45,7 +45,7 @@ describe("(T1810) a water of several parts picked in search", () => {
   it("one part, a tidal piece beside one part, or a water not in the release: as before, no list", async () => {
     const as = { part: null, parts: false };
     expect(await searchPartOf(reads(SQUAMISH.slice(2, 3)))(RIVER, null)).toEqual(as);
-    expect(await searchPartOf(reads([{ ...SQUAMISH[0]!, tidal: true }, SQUAMISH[2]!]))(RIVER, town(-124, 0))).toEqual(as);
+    expect(await searchPartOf(reads([{ ...SQUAMISH[0]!, tidal: true }, SQUAMISH[2]!]))(RIVER, town(-124, 0))).toEqual({ ...as, map: true });
     expect(await searchPartOf(reads(SQUAMISH))("gnis:404" as ItemId, null)).toEqual(as);
   });
   it("(T2100) what counts is what the water's Map lists: parts the screen joins are one part, a split lake's areas are several", async () => {
@@ -61,6 +61,8 @@ describe("(T1810) a water of several parts picked in search", () => {
         .searched(RIVER, at, null, ...view);
       return sent;
     };
+    // MUTATION: `map` not looked at -> Tlell River, tidal for its lowest 5.8 km, opens on "Open" with no word of the tide
+    expect(await open([{ ...SQUAMISH[0]!, tidal: true }, SQUAMISH[2]!], null)).toEqual([openWater({ item: RIVER, view: "map", fromSearch: true, part: null, parts: false })]);
     const one = SQUAMISH.slice(2, 3), place = { blk: 360000001, m: 10 };
     expect([await open(one, null), await open(one, null, "conditions"), await open(one, null, "info"), await open(SQUAMISH, null, "conditions"),
             await open(one, place, "conditions"), await open(SQUAMISH, place, "conditions")]).toEqual([

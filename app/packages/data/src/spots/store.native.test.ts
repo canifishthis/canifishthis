@@ -29,7 +29,7 @@ vi.mock("expo-file-system", () => {
   return { Directory, File, Paths: { document: "doc" } };
 });
 
-import { openFirstStartStore, openSpots } from "./store.native";
+import { openFirstStartStore, openSpotDraftStore, openSpots } from "./store.native";
 
 describe("spots on a phone (T446): a save is on disk when it returns", () => {
   it("a spot put is read back by a fresh store", async () => {
@@ -86,6 +86,18 @@ describe("a small store on a phone (T554 item 2)", () => {
       disk.set("doc/spots/notify.json.part", "{\"v\":3,");
       expect(openNotifyStore().read()).toBeNull();
     } finally { undo(); }
+  });
+});
+
+describe("(T2121) the unfinished spots on a phone", () => {
+  it("are read from .part when the app ended between the two steps, and THROW when they cannot be read", () => {
+    disk.clear();
+    disk.set("doc/spots/spot-draft.json.part", "{\"v\":1,\"drafts\":[]}");
+    expect(openSpotDraftStore().read()).toBe("{\"v\":1,\"drafts\":[]}");
+    disk.set("doc/spots/spot-draft.json", undefined as unknown as string);
+    expect(() => openSpotDraftStore().read()).toThrow("spot-draft.json");
+    disk.clear();
+    expect(openSpotDraftStore().read()).toBeNull();
   });
 });
 

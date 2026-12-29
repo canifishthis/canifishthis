@@ -371,6 +371,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       const b = addBack(nav);
       if (!b) leave();
       else if (b.visitOf === nav.visitOf || turnTo(b.visitOf)) setNav(b);
+      else if (!cap.photos.busy) leave();          // the phone would not write it down: the question, never a page that Back cannot leave
     }
   };
   const backRef = useRef(back);
@@ -390,17 +391,17 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const { refs } = cap.photos;
   /** (T2087) "Open Settings" kept it: offered again even as a pin alone */
   const asked = useRef(r !== null && !r.bare);
-  const keep = (): Error | null => {
+  const keep = (visitAlone = false): Error | null => {
     const id = cap.draftId();
     if (id === null || !(written.current || held || point !== null || picking.current)) return null;
-    const refused = keepDraft(draftStore, { id, step: nav.step, visitOf: nav.visitOf, picked: nav.picked, ...spotPart, notes, rating, clarity,
+    const refused = keepDraft(draftStore, { id, step: nav.step, visitOf: nav.visitOf, picked: nav.picked, ...(visitAlone ? NO_SPOT : spotPart), notes, rating, clarity,
                              visitedAt: cap.visitedAt, moved: cap.moved, photos: refs, handles: o.source.handles ?? null,
                             ...(picking.current ? { picking: true } : {}), ...(unsaved || picking.current || asked.current ? {} : { bare: true }) }, cap.busy);
     written.current = true;
     return refused;
   };
   const photosNow = refs.join("\n"), photosWere = useRef(r?.photos.join("\n") ?? "");
-  keepRef.current = keep;
+  keepRef.current = () => { keep(); };
   useEffect(() => {
     if (cap.draftId() === null || photosWere.current === photosNow) return;
     photosWere.current = photosNow;
@@ -414,12 +415,15 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
    */
   const turnTo = (to: string | null): boolean => {
     if (cap.photos.busy) return false;
-    const refused = held ? keep() : null;
+    const refused = held ? keep(nav.visitOf !== null) : null;    // a new spot held with a visit (an older version's draft) stays on the page
     setNotKept(refused && spotSaveFailed(refused));
     if (refused) return false;
     if (!held) forget();
     if (nav.visitOf === null) spotAside.current = held ? cap.draftId() : null;
     const d = to !== null ? waitingVisit(draftStore, to, o.spots) : spotAside.current === null ? null : keptDraft(draftStore, spotAside.current);
+    // (T2121) an older version's draft of a visit AND a new spot: the new spot is written down as its own, else the visit's next writing drops it
+    if (to !== null && d && spotTyped(d) && !keepDraft(draftStore, { ...d, id: `${d.id}n`, step: 1, visitOf: null, picked: false, notes: "", rating: null, clarity: null, moved: false, photos: [] }))
+      keepDraft(draftStore, { ...d, ...NO_SPOT });
     if (to === null) spotAside.current = null;
     draftPageOpened(d?.id ?? null);
     written.current = d !== null;
@@ -483,7 +487,11 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     pickPoint: (p) => {
       // (T2099) beside the page's river, on no line: the readings are the nearest part's. A tap on a line says its own (`pickWater`)
       const now = page && water && water.item === page.water?.item ? nearPart(page.near, p) : null;
-      if (now !== null && now !== nearPart(page!.near, point)) setWater({ ...water!, section: page!.near[now]!.sid });
+      if (now !== null) {
+        const was = page!.near.findIndex((n) => n.sid === water!.section);
+        // in the part the page showed: the very section it was opened at
+        if (now !== (was < 0 ? page!.on : was)) setWater({ ...water!, section: now === page!.on ? page!.water!.section : page!.near[now]!.sid });
+      }
       setPoint(p); setFix(null);
     },
     pickDone: () => { if (point && water) { setView({ kind: "steps" }); setNav((n) => addNext(n)); } },

@@ -165,7 +165,9 @@ export function openLastPlaceStore(): { read(): string | null; write(text: strin
 
 /** (T2039) The unfinished spot kept when the app sends the reader to the phone's Settings (`@app/ui` `spotDraft`), one of its own. */
 export function openSpotDraftStore(): { read(): string | null; write(text: string): void } {
-  return fileStore("spot-draft.json");
+  // (T2121) a failed read THROWS (`keepDraft` then writes nothing over the other notes), and one cut between its two steps is read from `.part`
+  const name = "spot-draft.json", dir = new Directory(Paths.document, "spots");
+  return { read: () => readOwn(dir, name), write: fileStore(name).write };
 }
 
 /** (T1584) Which one-time clear of Mapbox's map cache ran on this phone (`@app/map/map-cache`), a small file of its own. */

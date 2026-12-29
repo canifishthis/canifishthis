@@ -52,7 +52,7 @@ describe("(T2099) from a water's own page", () => {
   const picked = (section: number, item = "gnis:1") => ({ section, item, name: "Long River", lit: [1, 2] }) as unknown as PickedWater;
   const shape = (w: number, e: number) => ({ box: [w, 49, e, 49] as const, line: [{ lat: 49, lon: w }, { lat: 49, lon: e }] });
   const startWater = { water: picked(9), box: [-124, 49, -122, 49], at: null,
-                       near: [{ sid: 1, shape: shape(-124, -123) }, { sid: 2, shape: shape(-123, -122) }] } as unknown as StartWater;
+                       near: [{ sid: 1, shape: shape(-124, -123) }, { sid: 2, shape: shape(-123, -122) }], on: 0 } as unknown as StartWater;
   const source = { waterFor: async (s: number) => (s === 77 ? { item: "gnis:2", name: "Other Creek", kind: "stream" } : { item: "gnis:1", name: "Long River", kind: "stream" }),
                    water: async () => ({ sections: [1, 2] }) } as unknown as WaterSource;
 
@@ -72,15 +72,17 @@ describe("(T2099) from a water's own page", () => {
   });
   it("a place beside the river takes the nearest part's readings; a tap on a line says its own, and one on another water changes the water", async () => {
     const out = mountHook({ startWater, source });
-    act(() => out.api!.pickPoint({ lat: 49.01, lon: -122.2 }));
+    act(() => out.api!.pickPoint({ lat: 49.002, lon: -123.6 }));
+    expect(out.api!.water).toEqual(picked(9));                     // the part the page showed: the section it was opened at
+    act(() => out.api!.pickPoint({ lat: 49.002, lon: -122.2 }));
     expect(out.api!.water).toEqual(picked(2));
-    act(() => out.api!.pickPoint({ lat: 49.01, lon: -123.7 }));
-    expect(out.api!.water).toEqual(picked(1));
+    act(() => out.api!.pickPoint({ lat: 49.002, lon: -123.7 }));
+    expect(out.api!.water).toEqual(picked(9));
     await act(async () => { await out.api!.pickWater(source, 5 as SectionId); });
-    act(() => out.api!.pickPoint({ lat: 49.01, lon: -123.6 }));
+    act(() => out.api!.pickPoint({ lat: 49.002, lon: -123.6 }));
     expect(out.api!.water).toEqual(picked(5));                     // the same part: the line that was tapped stays
     await act(async () => { await out.api!.pickWater(source, 77 as SectionId); });
-    act(() => out.api!.pickPoint({ lat: 49.01, lon: -122.2 }));
+    act(() => out.api!.pickPoint({ lat: 49.002, lon: -122.2 }));
     expect([out.api!.water?.name, out.api!.water?.section]).toEqual(["Other Creek", 77]);
   });
 });

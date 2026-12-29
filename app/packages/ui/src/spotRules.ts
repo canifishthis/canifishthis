@@ -23,7 +23,7 @@
  *   null      anything else: open for one kind and not known for the other, tidal, out of date, a read that failed.
  * A split lake's areas are waters of their own here, and the pin can stand by the edge of two: the other areas in reach are asked too.
  */
-import { barredOf, buildRegsPage, closedAtDayHours, closedGate, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart,
+import { barredOf, buildRegsPage, closedAtDayHours, closedGate, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, inSeasonOldAt, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart,
          oneBarred, partsBySpot, regsLapsedOn, reportFailure, salmonCard, settle, SPOT_REACH_KM, type CaveatVM, type InSeasonChange, type Who } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import { loadRegsInputs, outsideBc, type RegsStore } from "@app/data/regs";
@@ -179,7 +179,8 @@ export function useSpotToday(loader: ReleaseLoader | null, spot: Pick<Spot, "id"
   const today = useBcToday(), dfo = useFeedVersion("dfo"), ask = useAskAgain(), lines = useReleaseLines(loader);
   const season = useContext(InSeasonContext), gap = inSeasonGap(season);
   const notices = season.matched;
-  const asks = !!loader && !!spot.item && gap === null && !season.failure;
+  // (T2095) closures read too long ago: the Rules page warns, so no "Open today" here either
+  const asks = !!loader && !!spot.item && gap === null && !season.failure && inSeasonOldAt(season, clockNow()) === null;
   const key = `spotToday:${loader ? idOf(loader) : ""}:${spot.id}:${spot.item}:${spot.lat},${spot.lon}:${who.age}:${who.residency}:${today.toDateString()}:${notices.map((c) => c.id).join()}`;
   const read = answerFor(useAsync(askedFor(key, async () =>
     spotTodayAt(loader!, await loadRegsStore(loader!), { item: spot.item!, lat: spot.lat, lon: spot.lon }, likeDays(clockNow())[0]!, who,

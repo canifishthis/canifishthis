@@ -181,7 +181,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // time when clicked"), so the gauge switch draws from what is already here.
   usePrefetchGauges(source, vm.gauges.map((g) => g.station as StationId), span, picked, sc.pickState.model ?? undefined);
   // (T2103) under Change the page's own headline is what is to come, in the same words: what the water did is not said beside it
-  const trend = useReadingTrend(source, station, shown, horizon === "change" ? null : vm.reading);
+  const trend = useReadingTrend(source, station, shown, horizon === "change" ? null : vm.reading, !!vm.reading?.ice);
   const tint = colour ?? palette.live;
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
   // The Centre's disclaimer, verbatim, while its forecast is drawn (the same condition the chart draws it under).

@@ -183,7 +183,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const saveSpot = useCallback(() => {
     const r = routeNow.current, f = waterFrame(r);
     if (!f || !loader) return;
-    void loadRegsStore(loader).then((store) => startWaterOf(store, source, f)).catch(reported({ water: null, box: null, at: f.at, near: [] }))
+    void loadRegsStore(loader).then((store) => startWaterOf(store, source, f)).catch(reported({ water: null, box: null, at: f.at, near: [], on: -1 }))
       .then((water) => { if (routeNow.current === r) go({ type: "addSpot", water }); });
   }, [loader, source, go]);
   const waterViews: WaterViews | null = route.mode === "water" && frame !== null && exit !== null

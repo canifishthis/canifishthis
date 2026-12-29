@@ -511,7 +511,7 @@ describe("a visit to a saved spot", () => {
 
   it("(T2099) from a water's own page: that water is picked, so only its place is asked for, and Cancel leaves for the page", async () => {
     const source = makeFixtureSource(), item = (await source.itemForSection(FIXTURE_SECTIONS.lowerChilliwack))!, w = (await source.water(item))!;
-    const { calls } = mount({ source, startWater: { water: { section: FIXTURE_SECTIONS.lowerChilliwack, item, name: w.name, lit: w.sections }, box: null, at: null, near: [] } });
+    const { calls } = mount({ source, startWater: { water: { section: FIXTURE_SECTIONS.lowerChilliwack, item, name: w.name, lit: w.sections }, box: null, at: null, near: [], on: -1 } });
     await settle();
     expect([screen.getByText("Tap the exact place") !== null, id("add-pick-chose").textContent, id("map-lit").textContent, screen.queryByTestId("add-pick-need"),
             id("add-pick-use").getAttribute("aria-disabled")]).toEqual([true, `Water picked: ${w.name}`, `lit [${w.sections.join(",")}]`, null, "true"]);

@@ -60,6 +60,13 @@ describe("gaugeTrend (a measured line)", () => {
 describe("gaugeLevelTrend (a measured LEVEL line): the change in the stage, not a ratio", () => {
   const lvl = (before: number, now: number) => line([30, 24, 12, 6, 0], [before, before, (before + now) / 2, (before + 3 * now) / 4, now]);
   const word = (before: number, now: number) => { const { at, values } = lvl(before, now); return gaugeLevelTrend(at, values); };
+  // MUTATION: one reading against one other -> Kalamalka Lake (2026-12-28), 3 cm up and down each half hour, says Rising and Falling in turn
+  it("(T2103) a still lake whose reading shakes is steady at every half hour; one that rises and shakes is rising", () => {
+    const at = Array.from({ length: 80 }, (_, i) => new Date(T0 - (79 - i) * HOUR / 2).toISOString()), shake = (i: number) => (i % 2 ? 0.03 : 0);
+    const words = (level: (i: number) => number) => new Set(Array.from({ length: 20 }, (_, k) => gaugeLevelTrend(at.slice(0, 61 + k), at.slice(0, 61 + k).map((_x, i) => level(i)))));
+    expect([...words((i) => 4.57 + shake(i))].filter((w) => w === "rise" || w === "fall")).toEqual([]);
+    expect([...words((i) => 4 + i * 0.02 + shake(i))]).toEqual(["rise"]);
+  });
   it("rising, falling and steady by the change over the day", () => {
     expect(word(1.0, 1.1)).toBe("rise");
     expect(word(1.1, 1.0)).toBe("fall");

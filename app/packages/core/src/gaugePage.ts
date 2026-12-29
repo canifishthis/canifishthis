@@ -187,8 +187,9 @@ type Trend = keyof typeof GAUGE_PAGE_WORDS.trend | null;
  * the day's word; "steady" over a day that ends in a rise or a fall is no word, as is "rising" on water that now drops: from six hours ago, or
  * from the top it had since (`turned`: is the second value off the first?).
  */
-function trendOf(at: readonly string[], values: readonly (number | null)[], word: (before: number, now: number) => Trend, turned: (a: number, b: number) => boolean): Trend {
-  const [day, late] = [TREND_WINDOW_MS, TREND_NOW_MS].map((ms) => { const e = lookBack(at, values, ms); return e ? word(e.before, e.now) : null; });
+function trendOf(at: readonly string[], values: readonly (number | null)[], word: (before: number, now: number) => Trend, turned: (a: number, b: number) => boolean,
+                 ends: readonly (number | null)[] = values): Trend {
+  const [day, late] = [TREND_WINDOW_MS, TREND_NOW_MS].map((ms) => { const e = lookBack(at, ends, ms); return e ? word(e.before, e.now) : null; });
   if (!day || !late || (late !== "steady" && late !== day)) return null;
   const end = values.reduce<number>((l, v, i) => (v !== null && v !== undefined ? i : l), -1), t = Date.parse(at[end]!), now = values[end]!;
   const since = values.filter((v, i): v is number => typeof v === "number" && i <= end && t - Date.parse(at[i]!) <= TREND_NOW_MS);
@@ -208,11 +209,25 @@ export function gaugeTrend(at: readonly string[], values: readonly (number | nul
  * 2 cm in the day says which way. Never across a gap. Tidal water has no trend word (`gaugeReadingVM`): its level swings metres with the tide.
  */
 export const LEVEL_DEADBAND_M = 0.02;
+/** (T2103) The hours before a reading that say, with it, where the level stands: their middle value (`calm`). */
+export const CALM_MS = 3 * 3600_000;
+/** EACH LEVEL AS THE MIDDLE OF ITS LAST THREE HOURS: Kalamalka Lake's reading shakes by 3 cm from one half hour to the next, and one reading
+ *  against one other said "Rising" and "Falling" in turn on a still lake. */
+function calm(at: readonly string[], values: readonly (number | null)[]): (number | null)[] {
+  const t = at.map((x) => Date.parse(x));
+  return values.map((v, i) => {
+    if (v === null || v === undefined) return null;
+    const near: number[] = [];
+    for (let j = i; j >= 0 && !(t[i]! - t[j]! > CALM_MS); j--) if (typeof values[j] === "number") near.push(values[j]!);
+    near.sort((a, b) => a - b);
+    return (near[(near.length - 1) >> 1]! + near[near.length >> 1]!) / 2;
+  });
+}
 export function gaugeLevelTrend(at: readonly string[], values: readonly (number | null)[]): keyof typeof GAUGE_PAGE_WORDS.trend | null {
   return trendOf(at, values, (before, now) => {
     const d = now - before;
     return d > LEVEL_DEADBAND_M ? "rise" : d < -LEVEL_DEADBAND_M ? "fall" : "steady";
-  }, (a, b) => a - b > LEVEL_DEADBAND_M);
+  }, (a, b) => a - b > LEVEL_DEADBAND_M, calm(at, values));
 }
 
 /** (T2103) The one trend of a measured line, for the gauge's page and the river's: Flow by the ratio, Level by the change in the stage; tidal water has none on Level. */

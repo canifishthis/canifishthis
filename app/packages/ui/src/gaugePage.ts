@@ -74,14 +74,15 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
  * the last day. Null: no current figure, tidal water on Level, a line that has turned or stops short, or one not read yet.
  */
 export function useReadingTrend(source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, quantity: Parameter,
-                                reading: Pick<ReadingVM, "figures" | "notNow" | "tidal"> | null): { readonly key: keyof typeof GAUGE_PAGE_WORDS.trend; readonly word: string } | null {
+                                reading: Pick<ReadingVM, "figures" | "notNow" | "tidal"> | null, ice = false): { readonly key: keyof typeof GAUGE_PAGE_WORDS.trend; readonly word: string } | null {
   const asks = station !== null && currentFigure(reading, quantity) !== null;
   const got = useSeries(source, station, "72h", quantity, undefined, asks), line = asks && got.state === "ready" ? got.value : null;
   if (!line || line.parameter !== quantity) return null;
   const end = line.values.reduce<number>((l, v, i) => (v !== null && v !== undefined ? i : l), -1);
   if (end < 0 || !readingCurrentNow(line.at[end]!, clockNow())) return null;
   const key = measuredTrend(quantity, reading?.tidal === true, line);
-  return key ? { key, word: capFirst(GAUGE_PAGE_WORDS.trend[key]) } : null;
+  // ice lifts a reading with no more water coming: no "Rising" over the line that says so
+  return key && !(ice && key === "rise") ? { key, word: capFirst(GAUGE_PAGE_WORDS.trend[key]) } : null;
 }
 
 /**

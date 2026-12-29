@@ -222,5 +222,30 @@ describe("a note stays with its own spot (T2121)", () => {
     undo();
     expect([p.api().nav.step, p.api().notes, p.api().noPoint, seen]).toEqual(
       [3, "Two coho", "This spot was not saved (disk full). It is still on screen; try again.", ["disk full"]]);
+    // MUTATION: only stay -> Back never leaves a page that a full phone cannot write down
+    expect([p.api().asking, p.api().losing]).toEqual([true, "draftVisit"]);
+    act(() => p.api().discard());
+    expect(p.calls).toEqual(["cancel"]);
+  });
+  it("a store that cannot be read now is not written over: the other notes stay", () => {
+    const undo = setFailureSink(() => {}), wrote: string[] = [];
+    const p = open({ ...two, draftStore: { read: () => { throw new Error("busy"); }, write: (t) => { wrote.push(t); } } });
+    act(() => p.api().visitTo("s"));
+    act(() => p.api().setNotes("Two coho"));
+    act(() => { p.api().keep(); });
+    undo();
+    expect(wrote).toEqual([]);
+  });
+  it("an older version's draft of a visit and a new spot: opened from another new spot, both are kept, each as its own", () => {
+    const was = open();
+    was.write();
+    const both = { ...(act(() => was.api().keep()), was.kept()[0]!), id: "old", visitOf: "s", photos: ["photos/old-1.jpg"] };
+    was.close();
+    const p = open(two, { text: JSON.stringify({ v: 1, drafts: [both] }), files: new Set(both.photos) });
+    act(() => p.api().visitTo("s"));
+    expect(form(p)).toEqual(["Two coho", null, null, 1]);
+    act(() => p.api().setNotes("Three coho"));
+    act(() => { p.api().keep(); });
+    expect(p.kept().map((d) => [d.visitOf, d.title, d.notes, d.photos.length])).toEqual([["s", "", "Three coho", 1], [null, "Crossing", "", 0]]);
   });
 });

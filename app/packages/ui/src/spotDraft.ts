@@ -92,10 +92,11 @@ let last: { id: string; saving: boolean } | null = null;
 /** An add page has opened, with draft `id` or none: a page made again after this is that one's, never an earlier page's. */
 export const draftPageOpened = (id: string | null): void => { if (last?.id !== id) last = null; };
 
-/** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported and handed back: the page goes on. */
+/** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported and handed back: the page goes on.
+ *  (T2121) So is a store that cannot be read now: a write over it would lose the others. */
 export function keepDraft(store: DraftStore, d: SpotDraft, saving = false): Error | null {
   last = { id: d.id, saving };
-  try { writeDrafts(store, [d, ...keptNow(store).filter((x) => x.id !== d.id)]); return null; } catch (e) { reportFailure(e); return e as Error; }
+  try { store.read(); writeDrafts(store, [d, ...keptNow(store).filter((x) => x.id !== d.id)]); return null; } catch (e) { reportFailure(e); return e as Error; }
 }
 /** (T2121) What is kept as draft `id`; null: none. */
 export const keptDraft = (store: DraftStore, id: string): SpotDraft | null => keptNow(store).find((x) => x.id === id) ?? null;
