@@ -242,10 +242,11 @@ type Rule = Pick<GaugeAlertRule, "direction" | "threshold" | "quantity">;
  * already past its line does not ring at once: that is not a crossing). Then: on its side → past is due; past stays past
  * (quiet) until back across by the margin; between the line and the margin keeps the state. The same reading read again
  * (the feed has not moved) changes nothing. (T1996) A crossing in the quiet hours after a ring is not due, but kept as `untold`: a big rise
- * then, or later before the water is back, is.
+ * then, or later before the water is back, is. (T2089) `between`: the readings the feed holds. One since the last check that was back over the line
+ * by the margin counts as a check made then, so water that is past the line again now has crossed it; a peak that is over is not told.
  */
 export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading: AlertReading | null,
-                              nowMs: number, offRecord = false): AlertEvaluation {
+                              nowMs: number, offRecord = false, between: readonly AlertReading[] = []): AlertEvaluation {
   // (T1850) one moment of the tide says nothing of the average's side: a state kept from one (the editor's, or a feed from before) starts
   // again on the first average, so that change of measure is never told as a crossing
   const { at: _at, value: _value, mean: _mean, rang: _rang, untold: _untold, ...anew } = state ?? { past: null };
@@ -280,7 +281,12 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
   if (prev.past === null) return { state: { ...prev, ...seen, past: isPast(rule, m, line) }, due: false, line, skipped: null };
   const { untold, ...rest } = prev;
   const big = isBigRise(rule, prev, m, line);
-  if (!prev.past) {
+  // not after readings that could not be judged (ice, another zero), nor against a tidal day's average: one reading says nothing there
+  const wentBack = !reading.mean && !(held.skipped && reports(held.skipped)) && !!prev.at && between.some((b) => {
+    const at = Date.parse(b.at), then = thresholdAt(rule.threshold, b.at);
+    return at > Date.parse(prev.at!) && at < t && then !== null && isBack(rule.direction, rule.quantity, b.value, then);
+  });
+  if (!prev.past || wentBack) {
     const past = isPast(rule, m, line);
     const due = past && (big || !inQuiet(prev, nowMs));
     return { state: { ...rest, ...seen, past, ...(past && !due ? { untold: true as const } : {}) }, due, line, skipped: null };
@@ -312,11 +318,13 @@ export interface AlertsResult {
 }
 
 /** EVERY ALERT, ONE CHECK: each switched-on alert against its gauge's newest reading. An alert switched off is skipped.
- *  (T1990) `otherOf`: the newest reading of the gauge's other quantity, asked only where the alert's own is silent. */
+ *  (T1990) `otherOf`: the newest reading of the gauge's other quantity, asked only where the alert's own is silent.
+ *  (T2089) `betweenOf`: every reading the feed holds of the alert's quantity (`heldReadings`). */
 export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonly<Record<string, AlertRuleState>>,
                                readingOf: (r: GaugeAlertRule) => AlertReading | null, nowMs: number,
                                offRecord: (r: GaugeAlertRule) => boolean = () => false,
-                               otherOf: (r: GaugeAlertRule) => AlertReading | null = () => null): AlertsResult {
+                               otherOf: (r: GaugeAlertRule) => AlertReading | null = () => null,
+                               betweenOf: (r: GaugeAlertRule) => readonly AlertReading[] = () => []): AlertsResult {
   const out: Record<string, AlertRuleState> = {};
   const fire: AlertFire[] = [];
   const skipped: AlertSkip[] = [];
@@ -325,7 +333,7 @@ export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonl
     if (!r.on) continue;
     const reading = readingOf(r);
     const { other: _was, ...held } = states[r.id] ?? { past: null };
-    const e0 = evaluateAlert(r, states[r.id] ? held : null, reading, nowMs, offRecord(r));
+    const e0 = evaluateAlert(r, states[r.id] ? held : null, reading, nowMs, offRecord(r), betweenOf(r));
     const other = silentGauge(e0.state) ? otherOf(r) : null;
     const e = other && nowMs - Date.parse(other.at) <= ALERT_STALE_MS ? { ...e0, state: { ...e0.state, other: true as const } } : e0;
     if (e.skipped) skipped.push(e.skipped);
@@ -344,6 +352,10 @@ export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonl
 
 type Row = readonly [string, number | null, number | null];
 const valueOf = (r: Row, q: AlertQuantity) => (q === "level" ? r[1] : r[2]);
+
+/** (T2089) Every reading of a quantity in the feed's rows (about the last 6 hours), as they stand there. */
+export const heldReadings = (rows: readonly Row[] | undefined, quantity: AlertQuantity): readonly AlertReading[] =>
+  (rows ?? []).flatMap((r) => { const v = valueOf(r, quantity); return v !== null && Number.isFinite(v) ? [{ at: r[0], value: v }] : []; });
 
 /** The newest reading of a quantity in the feed's rows (`[time, level, discharge]`), or null. */
 export function newestReading(rows: readonly Row[] | undefined, quantity: AlertQuantity): AlertReading | null {
