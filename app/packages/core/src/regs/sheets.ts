@@ -48,13 +48,20 @@ function replacedByOwnRow(inp: RegsInputs, r: RuleView): boolean {
   return said.length > 0 && said.every((v) => v.reason === "own_row" && v.by !== undefined && !shutsAllYear(inp.rules.get(v.by)));
 }
 
+/** (T1105) The release words a rule's row as "This water’s own row in the <book>: <water>."; on a page that only inherits the
+ *  rule the row is the other water's. Any other sentence stays as it is. */
+export function theirRow(applies: string): string {
+  const m = /^This water’s own row in the ([^:]+): (.+?)(?<!\bSt)\.(?= |$)/.exec(applies);
+  return m ? WORDS.SHEET_THEIR_ROW(m[2]!, m[1]!) + applies.slice(m[0].length) : applies;
+}
+
 /** (T1105: first, where it holds, that this water's own rule replaces it.) sheetHtml rule branch over openRule: applies paragraphs, the exact words, the plain sentence, notes, the technical fold,
  *  the book pages. */
 function ruleSheet(key: SheetKey, r: RuleView, ctx: SheetCtx): SheetVM {
   const f = r.facts;
   const blocks: SheetBlock[] = [
     ...(replacedByOwnRow(ctx.inp, r) ? [para(WORDS.SHEET_REPLACED(ctx.page.header.name))] : []),
-    ...[f?.applies, f?.applies_trib].filter((a): a is string => !!a).map((a) => para(a)),
+    ...[f?.applies, f?.applies_trib].filter((a): a is string => !!a).map((a) => para(r.via === "trib" ? theirRow(a) : a)),
     { k: "head", text: WORDS.SHEET_EXACT },
     { k: "quote", text: clean(r.export.verbatim) },
     ...(f?.plain ? [para(f.plain, "small")] : []),

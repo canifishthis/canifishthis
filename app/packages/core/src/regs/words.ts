@@ -269,6 +269,8 @@ export const WORDS = Object.freeze({
   LEVEL_TAG_WATER: "This water’s rule",
   // ── T36 sheets (sheets.ts: prototype sheetHtml / glossBody / head; page v36 openRule, adiposeHtml, openSheet titles) ──
   // (T1105, owner 2026-12-03, "Top line, plain")
+  /** (T1105, owner 2026-12-29, look A) the row an inherited rule is printed in, named as the other water's */
+  SHEET_THEIR_ROW: (water: string, book: string) => `${poss(water)} row in the ${book}.`,
   SHEET_REPLACED: (water: string) => `This rule does not apply here. ${poss(water)} own rule replaces it.`,
   SHEET_RULE: "Rule", SHEET_EXACT: "The exact words", SHEET_TECH: "Technical detail", SHEET_NOTE: "⚑ ",
   SHEET_BOOK_WORDS: "In the book’s words", SHEET_RULE_BOOK_WORDS: `In the ${RULE_BOOK}’s words`, SHEET_FOR_EXAMPLE: "For example:",

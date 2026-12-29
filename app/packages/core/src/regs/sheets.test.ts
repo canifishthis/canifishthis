@@ -9,7 +9,7 @@ import type { ExportRule, GlossaryTerm, RegsInputs, RuleFacts } from "./inputs";
 import type { GroupVM, PossessionVM, SheetBlock, SheetCtx, SheetVM, SourceLineVM } from "./model";
 import { ruleIndex } from "./rules";
 import { levelTag } from "./level";
-import { sheetLines, sheetOf } from "./sheets";
+import { sheetLines, sheetOf, theirRow } from "./sheets";
 import { SRCS_SHEET } from "./words";
 import { dedupe } from "./sheets/other";
 import { RULE_ROWS } from "./testing/ruleRows";
@@ -123,6 +123,21 @@ describe("rule: (page v36 openRule in the prototype's sheet)", () => {
     expect(sheetOf(ctx(), "rule:z9:nope::nope.r1")).toBeNull();
     const r = ruleIndex(stored, new Map([[529, "trib" as const]]), BOOK).get(529);
     expect(levelTag(r)).toBe("Downstream rule");
+  });
+});
+
+describe("(T1105) the row of an inherited rule is the other water's (owner 2026-12-29, look A)", () => {
+  const BOOK_NAME = "2025–2027 BC Freshwater Fishing Regulations Synopsis";
+  it.each([
+    [`This water’s own row in the ${BOOK_NAME}: Sweltzer River.`, `Sweltzer River’s row in the ${BOOK_NAME}.`],
+    [`This water’s own row in the ${BOOK_NAME}: St. Mary River. More words.`, `St. Mary River’s row in the ${BOOK_NAME}. More words.`],
+    ["Inherited from Sweltzer River: its row covers its tributaries.", "Inherited from Sweltzer River: its row covers its tributaries."],
+  ])("%s", (said, shown) => expect(theirRow(said)).toBe(shown));
+  it("on a page that inherits the rule, and not on the water's own", () => {
+    const key = "rule:r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r8";
+    const first = (via: "reach" | "trib") => { const c = ctx();
+      return lines(sheetOf({ ...c, inp: { ...c.inp, rules: ruleIndex(stored, new Map([[529, via]]), BOOK) } }, key)).lines.find((l) => l.includes("row in the")); };
+    expect([first("trib"), first("reach")]).toEqual([`Chilliwack River’s row in the ${BOOK_NAME}.`, `This water’s own row in the ${BOOK_NAME}: Chilliwack River.`]);
   });
 });
 
