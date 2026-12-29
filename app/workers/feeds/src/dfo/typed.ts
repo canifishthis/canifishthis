@@ -719,7 +719,7 @@ export function typedRules(rec: ScrapedRule & { hidden?: boolean }, ruleBase: st
 }
 
 /** (T2114, typed.py `says_closed`) words that say something is closed, or that nothing may be kept */
-const RE_CLOSES = pyRe("\\bno\\s+(?:\\w+\\s+)?(?:fishing|angling|retention)\\b|\\bnon[-\\s]?retention\\b|\\bclos(?:ed|ure|es|ing)\\b|\\bsuspend|\\b(?:0|zero|nil)\\s+(?:per\\s+day|daily|retention)\\b", "i");
+const RE_CLOSES = pyRe("\\bno\\s+(?:\\w+\\s+)?(?:fishing|angling|retention)\\b|\\bnon[-\\s]?retention\\b|\\bclos(?:ed|ure|es|ing)\\b|\\bsuspend|\\b(?:fishing|angling|retention)\\s+(?:is\\s+)?prohibited|\\b(?:0|zero|nil)\\s+(?:per\\s+day|daily|retention)\\b", "i");
 export const saysClosed = (text: string | null | undefined): boolean => !!search(RE_CLOSES, text || "");
 /**
  * (T2114, owner 2026-12-29: "Yes, fix it" to "On such a row's days, show “Check DFO” for its fish in place of “Open”") A ROW THAT DID NOT TYPE

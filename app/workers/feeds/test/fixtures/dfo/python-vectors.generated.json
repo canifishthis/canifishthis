@@ -172551,7 +172551,7 @@
      },
      {
       "s": "check",
-      "t": "Closed to salmon fishing (Nov 1–5)"
+      "t": "Salmon fishing prohibited (Nov 1–5)"
      },
      {
       "s": "check",
@@ -172619,7 +172619,7 @@
        "slot": "points_per_hook"
       }
      ],
-     "review_reason": "new wording: 'Closed to salmon fishing'",
+     "review_reason": "new wording: 'Salmon fishing prohibited'",
      "rule_id": "rows.r2_hook",
      "type": "tackle_restriction",
      "verbatim": "single barbless hook",

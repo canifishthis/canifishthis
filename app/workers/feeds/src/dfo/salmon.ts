@@ -404,9 +404,12 @@ export class Interner<T> {
 /**
  * (T2114) A PLACE HELD AT ITS LAST ANSWERS (`live.carry`) WHILE A NEW ROW ON IT, WHICH DID NOT TYPE, SAYS THAT SOMETHING IS CLOSED: on that row's
  * days its salmon read `v` ("check DFO") and not the old opening, nor a wider place's. A fish that the last answers close stays closed.
- * One "until further notice" is every day but those from `today` (MMDD) to a start still ahead.
+ * One "until further notice" is every day but those from `today` (MMDD) to a start
+ * still ahead: by three months at most, since a later one is last year's.
  */
 export function maybeClosed(sp: readonly (readonly number[])[], may: readonly Pick<R, "species" | "when">[], v: number, verdicts: Interner<unknown>, today: number): number[][] {
+  const now = DAYS.indexOf(today);
+  const ahead = (r: R, md: number) => r.when!.dates!.every((x) => { const start = DAYS.indexOf(x.from_month * 100 + x.from_day); return start - now <= 92 && today <= md && DAYS.indexOf(md) < start; });
   return sp.map((runs, k) => {
     const mine = may.map((r) => r as R).filter((r) => !speciesOf(r).length || covers(r, SPECIES[k]!));
     if (!mine.length) return [...runs];
@@ -414,7 +417,7 @@ export function maybeClosed(sp: readonly (readonly number[])[], may: readonly Pi
     return runsOf(DAYS.map((md, d) => {
       while (at + 2 < runs.length && runs[at + 2]! <= d) at += 2;
       const was = runs[at + 1] ?? -1;
-      const shut = mine.some((r) => { const h = holdsKind(r, md); return h === "dated" || (h === "open" && !(today <= md && r.when!.dates!.every((x) => md < x.from_month * 100 + x.from_day))); });
+      const shut = mine.some((r) => { const h = holdsKind(r, md); return h === "dated" || (h === "open" && !ahead(r, md)); });
       return shut && (was < 0 || (verdicts.items[was] as Verdict).s !== "closed") ? v : was;
     }));
   });

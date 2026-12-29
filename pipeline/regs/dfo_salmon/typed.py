@@ -144,7 +144,7 @@ MIXED_BAN = "DFO's row for this place could not be read — check DFO"
 
 #: (T2114) words that say something is closed, or that nothing may be kept (the worker's `saysClosed`)
 _RE_CLOSES = re.compile(r"\bno\s+(?:\w+\s+)?(?:fishing|angling|retention)\b|\bnon[-\s]?retention\b|\bclos(?:ed|ure|es|ing)\b"
-                        r"|\bsuspend|\b(?:0|zero|nil)\s+(?:per\s+day|daily|retention)\b", re.I)
+                        r"|\bsuspend|\b(?:fishing|angling|retention)\s+(?:is\s+)?prohibited|\b(?:0|zero|nil)\s+(?:per\s+day|daily|retention)\b", re.I)
 
 
 def says_closed(text: Optional[str]) -> bool:

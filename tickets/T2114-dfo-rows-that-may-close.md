@@ -32,3 +32,5 @@ Source: bug hunt h2-1 and h2-3, 2026-12-29.
 - [x] `dfo.t2114.test.ts` on the real Region 2 page; two shared rows in `dfo-rows.json`, read by both languages.
 - [x] No answer of the saved pages changed (`python-vectors.generated.json` only gained the new rows).
 - Not done: a catch and release row of a fish inside that same fish's daily limit (h2-2) still shows the limit. L30 does not decide it.
+- Not done: new words beside a limit in one cell ("1 per day. Closed to salmon fishing above the bridge") keep T321's answer: open, no number,
+  DFO's words in the box.

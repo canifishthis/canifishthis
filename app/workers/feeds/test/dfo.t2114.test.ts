@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runDfo } from "../src/dfo";
-import { DAYS, SPECIES } from "../src/dfo/salmon";
+import { DAYS, Interner, maybeClosed, SPECIES } from "../src/dfo/salmon";
 import { MemStore, privStore } from "./dfo.scenario";
 
 const FIX = join(__dirname, "fixtures/dfo");
@@ -63,6 +63,12 @@ describe("(T2114) a new DFO row that may be a closure", () => {
   it("whose dates cannot be read either: every day", async () => {
     const r = await river(add("All", "the second week of October", "No fishing for all species"));
     expect([r.on("CO", 901), r.on("CO", 1015), r.on("CO", 1115)]).toEqual(["check", "check", "check"]);
+  });
+  it("until further notice, first read in January: the start printed is last year's, so it holds now", () => {
+    const verdicts = new Interner<unknown>(), open = verdicts.add({ s: "open", t: "1 per day" }), check = verdicts.add({ s: "check", t: "check DFO" });
+    const row = { when: { dates: [{ from_month: 10, from_day: 15, to_month: 12, to_day: 31 }], open_ended: true } } as any;
+    expect(maybeClosed([[0, open]], [row], check, verdicts, 105)[0]).toEqual([0, check]);
+    expect(maybeClosed([[0, open]], [row], check, verdicts, 1005)[0]).toEqual([0, check, DAYS.indexOf(1005), open, DAYS.indexOf(1015), check]);
   });
   it("that sets the limit to zero", async () => {
     const r = await river(add("All", "Oct 10 to Oct 20", "0 per day for all species, fishing from 25:00 to 06:00"));
