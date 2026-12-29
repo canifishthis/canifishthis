@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Literal, Optional, Tuple, Union
 from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 from pipeline.deliver import types as T
-from pipeline.deliver.answers.model.base import Cm, Count, FishLit, LicIx, Model, Positive, RuleIx, _enum
+from pipeline.deliver.answers.model.base import BookBox, Cm, Count, FishLit, LicIx, Model, Positive, RuleIx, _enum
 from pipeline.deliver.answers.model.rows import Stamp
 from pipeline.regs.parsing.catalogue import ClosedPlace
 
@@ -112,14 +112,6 @@ class SubsetSay(Model):
     fish: Tuple[FishLit, ...] = Field(min_length=1)
     for_: StrictStr = Field(alias="for")
     plain: Optional[StrictStr] = None
-
-
-class BookBox(Model):
-    """T215: where a rule's entry sits on its synopsis PDF page: `pdf` the 1-based PDF page, `box` [x0, top, x1, bottom]
-    and `size` [width, height] in points, origin top-left (the extractor's, `row_boxes.json`)."""
-    pdf: Positive
-    box: Tuple[StrictFloat, StrictFloat, StrictFloat, StrictFloat]
-    size: Tuple[StrictFloat, StrictFloat]
 
 
 class Cited(Model):

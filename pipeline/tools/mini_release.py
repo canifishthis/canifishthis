@@ -346,7 +346,7 @@ FOOTER = "2025-2027 BC Freshwater Fishing Regulations Synopsis"
 def tiny_pdf(pages: list[tuple[list[str], str]]) -> bytes:
     """A PDF of `pages`, each (lines from the top, a footer line at the foot; Helvetica): the synopsis the bundle reads its period off
     (`synopsis_pages.synopsis_period`) and the export its printed-page map (`printed_to_pdf`). Written byte for byte
-    here, so it is the same on every machine."""
+    here, so it is the same on every machine. A page of more lines than fit at 10 pt is set smaller, in the same space."""
     def esc(t: str) -> str:
         return t.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
     n = len(pages)
@@ -354,7 +354,8 @@ def tiny_pdf(pages: list[tuple[list[str], str]]) -> bytes:
     objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
             ("<< /Type /Pages /Kids [" + " ".join(f"{3 + 2 * i} 0 R" for i in range(n)) + f"] /Count {n} >>").encode()]
     for i, (lines, foot) in enumerate(pages):
-        body = " ".join([*(f"BT /F1 10 Tf 40 {700 - 14 * k} Td ({esc(t)}) Tj ET" for k, t in enumerate(lines)),
+        size, lead = (10, 14) if len(lines) <= 45 else (5, 7)
+        body = " ".join([*(f"BT /F1 {size} Tf 40 {700 - lead * k} Td ({esc(t)}) Tj ET" for k, t in enumerate(lines)),
                          *([f"BT /F1 8 Tf 40 14 Td ({esc(foot)}) Tj ET"] if foot else [])])
         stream = body.encode("latin-1")
         objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {4 + 2 * i} 0 R "
@@ -375,9 +376,18 @@ def tiny_pdf(pages: list[tuple[list[str], str]]) -> bytes:
 
 def synopsis_pages(world: dict) -> list[tuple[list[str], str]]:
     """The mini synopsis: every page from 1 to the last one the corpus cites, each printing its own number in the
-    book's running footer (so printed = PDF page), the cover (page 1) stating the period."""
+    book's running footer (so printed = PDF page), the cover (page 1) stating the period. Pages 4 and 80 also print the
+    legend and the definitions the bundle's `glossary_source` copies: a glossary term's page link marks them (T1380)."""
+    import textwrap
+
+    from pipeline.deliver.bundle.glossary_source import rows_from_book
+
     syn = world["synopsis"]
-    return [([syn["cover"]] if n == 1 else [f"Invented page {n} of the mini synopsis."], f"{n} {FOOTER}")
+    book: dict[int, list[str]] = {4: [], 80: []}
+    for kind, term, text in rows_from_book():
+        if kind in ("legend", "definition"):
+            book[4 if kind == "legend" else 80] += textwrap.wrap(f"{term}: {text}", 95 if kind == "legend" else 190)
+    return [([syn["cover"]] if n == 1 else [f"Invented page {n} of the mini synopsis.", *book.get(n, [])], f"{n} {FOOTER}")
             for n in range(1, max(syn["printed_pages"]) + 1)]
 
 
