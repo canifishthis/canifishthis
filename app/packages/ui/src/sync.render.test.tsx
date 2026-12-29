@@ -80,6 +80,22 @@ describe("useSync: (T68) the newest forecast run's issue time rides the same rea
   });
 });
 
+describe("useSync: (T2106) the forecasts are as old as the oldest model in use", () => {
+  it("the index's oldest model wins over the newest run; without it, or with a wrong type, the newest run as before", async () => {
+    const got: (string | null | undefined)[] = [];
+    const newest = "2026-12-28T07:00:00-08:00", oldest = "2026-12-24T09:02:00-07:00";
+    for (const more of [{ forecastOldestAt: oldest }, {}, { forecastOldestAt: 5 }]) {
+      const idx = { fetchedAt: "2026-12-29T01:00:00Z", stations: {}, forecastIssuedAt: newest, ...more };
+      const out: { s?: SyncState } = {};
+      render(<Probe feed={feedOf(() => idx)} out={out} />);
+      await settle();
+      got.push(out.s!.forecastIssuedAt);
+      cleanup();
+    }
+    expect(got).toEqual([oldest, newest, newest]);
+  });
+});
+
 describe("useSync: (T129) the web's boot read answers the first release check", () => {
   const noIndex = feedOf(() => null);              // one feed: its identity is an effect dependency
   function Named({ named, check, out }: { named: string | null; check: () => Promise<string | null>;
