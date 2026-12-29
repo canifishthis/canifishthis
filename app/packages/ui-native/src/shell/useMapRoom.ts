@@ -42,12 +42,14 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
   const [overH, setOverH] = useState<number | null>(null);
+  // (T2103) the foot without an open key: the days (or the runs card) over the bar; null until they are laid out
+  const [bodyH, setBodyH] = useState<number | null>(null);
   const [noticesH, setNoticesH] = useState(0);
   const { fontScale } = useWindowDimensions();
   const [railFoot, setRailFoot] = useState(0);
   const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot,
                                                           noticesH > 0 ? barBottom + NOTICES_BELOW_BAR + noticesH : 0));
-  const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH, ...(ceiling !== undefined ? { overBar: ceiling - lineH } : {}) }),
+  const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH, onBody: setBodyH, ...(ceiling !== undefined ? { overBar: ceiling - lineH } : {}) }),
                           [ceiling, footH, overH, lineH]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
@@ -56,6 +58,8 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   }
   return {
     footH, areaH, areaW, footInset, keyRoom,
+    /** (T2103) what the foot covers of the map with no key open: which river the days are of is asked by this, so opening the Key never changes it */
+    footCover: bodyH === null ? footInset : Math.min(footInset, bodyH + lineH),
     /** what the map's camera, scale bar and gauge-only chip keep clear at its foot */
     insetBottom: mapBottomInset(tabsRail, footInset, lineH),
     creditsBottom: creditsHeld.current,

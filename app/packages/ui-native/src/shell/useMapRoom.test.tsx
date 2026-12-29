@@ -35,6 +35,19 @@ describe("where the foot of the map ends", () => {
   });
 });
 
+it("(T2103) opening the Key does not change what the days are asked for: the cover is the days and the bar, never the open key", () => {
+  const t = setup(); measure(t, 164);
+  expect(t.result.current.footCover).toBe(164);   // the days not laid out yet: the whole foot
+  act(() => t.result.current.keyRoom.onBody(120));
+  expect(t.result.current.footCover).toBe(164);
+  act(() => { t.result.current.onFoot({ width: 390, height: 464 }); t.result.current.keyRoom.onOver(300); });   // the Key opens
+  expect([t.result.current.footInset, t.result.current.footCover]).toEqual([464, 164]);
+  act(() => t.result.current.keyRoom.onOver(null));   // shut: its height goes a frame before the foot's
+  expect(t.result.current.footCover).toBe(164);
+  t.rerender({ tabsRail: true });
+  expect(t.result.current.footCover).toBe(0);
+});
+
 describe("(T1532) the ceiling under the top controls", () => {
   const max = (t: ReturnType<typeof setup>) => { const { max: m, overBar } = t.result.current.keyRoom as { max?: number; overBar?: number }; return [m, overBar]; };
   it("the credits stop at it; an open key is capped to it, a shut one and an unmeasured map are not", () => {
