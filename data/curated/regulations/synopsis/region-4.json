@@ -7467,6 +7467,16 @@
        "op": "whole",
        "item_id": "gnis:39068"
       }
+     ],
+     "tributary_excludes": [
+      {
+       "op": "between",
+       "item_id": "gnis:14097",
+       "splits": [
+        "kootenay_river__kootenay_lake_main_body",
+        "kootenay_river__kootenay_idaho_border"
+       ]
+      }
      ]
     }
    ]
