@@ -52,7 +52,26 @@ Size: M.
   under Change, whose headline has the same words.
 - ui-water-12: the box, only for a current level that is ranked. Any other day, an unranked level or a flow gauge in a lake stays as it was.
 
+## After review (2026-12-29)
+- A pale day after the sure days is always said: the sentence ends ", forecast unsure".
+- With no reading now, or one only from a small creek, and pale days ahead: "Chilliwack River: forecast unsure".
+- Rising or Falling is not on a tidal level when the feed or the release says so, nor before the release is read.
+- The days keep the river they name: the cover is their tallest height at one width and text size.
+- "In the next 10 days" is by the gauges that vote.
+
+## Wordings that no card holds
+Built from existing words. Each needs the owner's look.
+- "Harrison River: normal until the end of Mon, forecast unsure" (also "normal now, high on Sun, forecast unsure").
+- "Harrison River: forecast unsure" (nothing about now).
+- "Harrison River, expected change: rising" and the same with "falling". Without it "rising" reads as now. The other headlines say "expected"
+  themselves and stay "Harrison River: a big rise expected".
+- "Harrison River: no forecast", under Change.
+- "Harrison River: a big rise expected, forecast unsure", and the same with each headline.
+- "To see each day, tap Flow." alone, where the forecasts stop before ten days.
+
 ## Not in it
+- At text size 1.3 or more, or on a narrow phone, ", forecast unsure" can put the sentence on a third line. No picture of this yet.
+- A link that opens on Change starts with the short height: the first tap on Flow can still change the river, once.
 - Under Change, a big rise that comes before a big fall is "a big rise expected" in the sentence; the river's page adds "then a fall".
 - The folded list of watershed days on a river's page still names days in full where the map's row is now pale: it needs the owner's pick.
 - Not counted: how many watersheds turn pale. Not checked: a lake with two gauges of its own, and any of it on a phone.

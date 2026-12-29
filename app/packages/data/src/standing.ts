@@ -26,7 +26,7 @@
  * @app/ui) all ask it. `section_gauge` (`gaugeForSection`) is NOT a speaker: it stays the reach-to-station match record
  * (the trace), and the sheet once quoted its station for 54,386 sections the map left uncoloured.
  */
-import { FORECAST_SURE_COVER, basinStanding, changeKind, changeRatio, donorCounted, whoSpeaks, forecastGroup, recordYears, rises, type BasinVote, type ForecastGauge, type GroupChange, type GroupForecastDay,
+import { FORECAST_SURE_COVER, basinStanding, changeKind, changeRatio, donorCounted, whoSpeaks, forecastGroup, recordFactor, recordYears, rises, type BasinVote, type ForecastGauge, type GroupChange, type GroupForecastDay,
          type Horizon } from "@app/core";
 import { answerFrom, dayMove, doubted, panelStanding, reading, turnedByPast, type Asked, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
@@ -347,11 +347,16 @@ const lowWaterRise = (row: NonNullable<FeedIndex>["stations"][string] | undefine
 export function basinChange(members: readonly BasinMember[], idx: FeedIndex): GroupChange | null {
   if (!idx) return null;
   const rows = members.map((m) => ({ m, row: idx.stations[m.station as string] }));
-  const change = forecastGroup(rows.map(({ m, row }): ForecastGauge => ({
+  const gauges = rows.map(({ m, row }): ForecastGauge => ({
     areaKm2: m.areaKm2, years: recordYears(m.years, "discharge"), regulated: m.regulated, insideKm2: m.insideKm2,
     readings: [reading(row, "discharge", 0), reading(row, "discharge", "change")], doubts: [false, doubted(row, "discharge", "change") || lowWaterRise(row)],
-  })), 1, (p) => changeKind(changeRatio(p)))[1]!;
-  const ends = rows.filter(({ row }) => reading(row, "discharge", "change") !== null).map(({ row }) => row?.change?.ends);
+  }));
+  const change = forecastGroup(gauges, 1, (p) => changeKind(changeRatio(p)))[1]!;
+  // the days are said of the gauges that vote the value: not one that does not speak here, has too short a record, or no catchment beside one that has
+  const speak = new Set(whoSpeaks(gauges.filter((g) => g.readings[0] !== null)));
+  const told = gauges.map((g, i) => ({ g, row: rows[i]!.row })).filter(({ g }) => g.readings[1] !== null && (g.readings[0] === null || speak.has(g)) && recordFactor(g.years) > 0);
+  const sized = told.some(({ g }) => (g.areaKm2 ?? 0) > 0);
+  const ends = told.filter(({ g }) => !sized || (g.areaKm2 ?? 0) > 0).map(({ row }) => row?.change?.ends);
   return { percentile: basinStandings(new Map([["", members]]), idx, "discharge", "change").get("") ?? null,
            unsure: change.doubt === true || change.cover < FORECAST_SURE_COVER,
            ends: ends.length && ends.every((d) => d !== undefined) ? ends.sort().at(-1)! : null };

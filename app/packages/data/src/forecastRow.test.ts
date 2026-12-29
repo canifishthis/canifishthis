@@ -111,4 +111,12 @@ describe("(T2103) the feed's marks reach the row", () => {
     expect(basinChange(members, feed({}, { discharge: codedChange(0.7), lowWater: true }))).toMatchObject({ unsure: false });
     expect(basinChange(members, feed({}, {}))).toMatchObject({ percentile: null });
   });
+  it("the last day is that of the gauges that vote: none with too short a record, or no catchment beside one that has", () => {
+    const row = (ends?: string) => ({ percentile: 0.5, discharge: 0.5, parameter: "discharge", change: { discharge: codedChange(1.5), ...(ends ? { ends } : {}) } });
+    const f = { stations: { A: row("2026-12-03"), B: row("2026-12-08") } } as unknown as typeof idx;
+    const beside = (o: object) => basinChange([...members, { ...members[0]!, station: "B", ...o }] as unknown as BasinMember[], f)!.ends;
+    expect(beside({})).toBe("2026-12-08");
+    expect(beside({ years: { discharge: 1, level: 1 } })).toBe("2026-12-03");
+    expect(beside({ areaKm2: null })).toBe("2026-12-03");
+  });
 });
