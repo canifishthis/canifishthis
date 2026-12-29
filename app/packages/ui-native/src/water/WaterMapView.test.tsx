@@ -130,6 +130,31 @@ describe("<WaterMapView> (T150 / T151)", () => {
     expect(document.activeElement).toBe(radios[1]);
   });
 
+  it("(T2120) a step with the list open moves the list just enough to show the new row, and not at all while the row is in view", async () => {
+    const n = (await groupOf("gnis:8634")).parts.length;
+    const view = (part: number) => <WaterMapView loader={loader} item={CHW_ITEM as ItemId} part={part} tapSid={null} palette={LIGHT} map={MAP} onOtherSection={() => {}} onCross={() => {}} onOpenWater={() => {}} onShowRegs={() => {}} onPart={() => {}} />;
+    const r = render(view(0));
+    await ready();
+    fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
+    const list = screen.getByTestId("water-map-parts-list"), rows = within(list).getAllByRole("radio");
+    const laidOut = (e: Element, y: number, height: number) => act(() => (e as unknown as { __reactLayoutHandler: (x: object) => void }).__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y, width: 300, height } } }));
+    rows.forEach((e, i) => laidOut(e, i * 44, 44));
+    laidOut(list, 0, 176);                                   // four rows at a time
+    const at = () => rows.findIndex((e) => e.getAttribute("aria-checked") === "true");
+    let y = list.scrollTop, moves = 0;
+    expect(at() * 44 >= y && at() * 44 + 44 <= y + 176).toBe(true);
+    act(() => { fireEvent.scroll(list); });
+    for (let part = 1; part < Math.min(n, 9); part++) {
+      r.rerender(view(part));
+      await waitFor(() => expect(at()).toBe(part));
+      const top = at() * 44, want = top < y ? top : top + 44 > y + 176 ? top + 44 - 176 : y;   // just enough, or not at all
+      expect(list.scrollTop).toBe(want);
+      if (want !== y) moves++;
+      y = want; act(() => { fireEvent.scroll(list); });
+    }
+    expect(moves).toBeGreaterThan(0);
+  });
+
   it("T150: the parts list — the toggle, the radio rows (normal weight), a pick handed to the frame, the list still open on it (T1833)", async () => {
     const calls = mount("gnis:8634", 0);
     await ready();

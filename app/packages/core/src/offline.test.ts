@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { offlineVM, OFFLINE_WORDS, type OfflineInput, type ChartSave } from "./offline";
 
 const PHONE: OfflineInput = { platform: "phone", regions: ["2", "7a"], regs: { bytes: 41_000_000, held: null },
-                              map: { tiles: 185_300_000, basemap: 274_500_000 }, wifiOnly: true, update: null };
+                              map: { tiles: 185_300_000, basemap: 274_500_000 }, update: null };
 const WEB: OfflineInput = { platform: "web", regions: ["2", "7a"], regs: { bytes: 41_000_000, held: 12_500_000 },
                             map: { tiles: 185_300_000, basemap: 274_500_000 } };
 
@@ -20,8 +20,6 @@ describe("the phone", () => {
       ["Region 2 · Lower Mainland: Part of the province map · on this phone.",
        "Region 7A · Omineca: Part of the province map · on this phone."],
       "500.8 MB"]);
-    expect(v.wifi).toEqual({ label: "Download large updates on Wi-Fi only",
-                             hint: "Map and regulation updates can be hundreds of megabytes", on: true, value: "On" });
   });
   it("a release download: progress; waiting for Wi-Fi: Resume now; ready: said", () => {
     expect(offlineVM({ ...PHONE, update: { phase: "downloading", bytes: 50, of: 200 } }).update)
@@ -34,11 +32,11 @@ describe("the phone", () => {
 });
 
 describe("the web", () => {
-  it("the regulations' share kept so far; the map read online; no Wi-Fi setting; storage = what the browser holds", () => {
+  it("the regulations' share kept so far; the map read online; storage = what the browser holds", () => {
     const v = offlineVM(WEB);
-    expect([v.regs.state, v.regs.kept, v.map.state, v.regions[0]!.state, v.total!.value, v.wifi]).toEqual([
+    expect([v.regs.state, v.regs.kept, v.map.state, v.regions[0]!.state, v.total!.value]).toEqual([
       "Always available offline · 12.5 MB of 41.0 MB kept in this browser so far", false,
-      "Read online as you move the map", "Part of the province map", "12.5 MB", null]);
+      "Read online as you move the map", "Part of the province map", "12.5 MB"]);
     expect(offlineVM({ ...WEB, regs: { bytes: 41_000_000, held: 41_000_000 } }).regs.state)
       .toBe("Always available offline · All kept in this browser");
     expect(offlineVM({ ...WEB, regs: { bytes: 41_000_000, held: null } }).total).toBeNull();

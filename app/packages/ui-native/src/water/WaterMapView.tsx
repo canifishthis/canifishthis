@@ -14,8 +14,8 @@
  * (`onPart`) — so the Regulations and Conditions views agree with the map.
  */
 import { LoadingState } from "../LoadingState";
-import { useEffect, useMemo, useState, type ComponentProps } from "react";
-import { ScrollView, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, partSays, placeLine, type PartAnswer } from "@app/core";
@@ -502,6 +502,7 @@ function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, p
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
   useBackLayer(list.open, () => act({ type: "list" }), true);
+  const { scroll, onRow } = useRowInView(list.open ? list.rows.findIndex((r) => r.here) : -1);
   return (
     <View style={{ ...place, flexShrink: 1, minHeight: 0 }} testID="water-map-parts">
       <Pressable onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
@@ -512,14 +513,14 @@ function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, p
         <Icon name={list.open ? "collapse" : "expand"} colour={palette.accent} size={20} />
       </Pressable>
       {list.open && (
-        <ScrollView style={{ maxHeight: whole ? undefined : tall ? 380 : max, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
+        <ScrollView {...scroll} style={{ maxHeight: whole ? undefined : tall ? 380 : max, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
                              borderBottomWidth: 1.5, borderBottomColor: palette.ink }}
                     // (T1418 "C") from 1.3x it scrolls inside the short card's scroll: Android hands it the drag
                     nestedScrollEnabled
                     accessibilityRole="radiogroup" accessibilityLabel={list.title} testID="water-map-parts-list"
                     {...arrowFocusProps()}>
-          {list.rows.map((r) => (
-            <Pressable key={r.ix} onPress={() => act({ type: "part", ix: r.ix })} accessibilityRole="radio"
+          {list.rows.map((r, i) => (
+            <Pressable key={r.ix} onLayout={(e) => onRow(i, e.nativeEvent.layout)} onPress={() => act({ type: "part", ix: r.ix })} accessibilityRole="radio"
                        aria-checked={r.here} accessibilityLabel={partSays(r.aria, answers?.[r.ix] ?? [])} testID={`water-map-part-${r.ix}`}
                        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2,
                                 paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: palette.line }}>
@@ -543,6 +544,30 @@ function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, p
       )}
     </View>
   );
+}
+
+/**
+ * (T2120, ui-g-map 4) THE SHOWN PART STAYS IN THE LIST'S VIEW: after a step, or a tap on the map, the list moves just enough to show row `here`
+ * (-1: shut). A row the reader tapped is in view already, and the reader's own scroll is never undone: only a change of `here` moves it.
+ */
+function useRowInView(here: number) {
+  const ref = useRef<ScrollViewInstance>(null);
+  const at = useRef({ y: 0, h: 0 }), rows = useRef<{ y: number; height: number }[]>([]);
+  const due = useRef(-1);
+  const show = () => {
+    const r = rows.current[due.current], { y, h } = at.current;
+    if (!r || h <= 0) return;                       // not laid out yet: asked again as it is
+    due.current = -1;
+    const to = r.y < y ? r.y : r.y + r.height > y + h ? r.y + r.height - h : null;
+    if (to !== null) ref.current?.scrollTo({ y: to, animated: false });
+  };
+  useEffect(() => { if (here < 0) { at.current = { y: 0, h: 0 }; rows.current = []; } due.current = here; show(); }, [here]);   // eslint-disable-line react-hooks/exhaustive-deps -- `show` reads refs only
+  return {
+    scroll: { ref, scrollEventThrottle: 50,
+              onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => { at.current.y = e.nativeEvent.contentOffset.y; },
+              onLayout: (e: { nativeEvent: { layout: { height: number } } }) => { at.current.h = e.nativeEvent.layout.height; show(); } },
+    onRow: (i: number, l: { y: number; height: number }) => { rows.current[i] = { y: l.y, height: l.height }; if (i === due.current) show(); },
+  };
 }
 
 /** ▼ / ▲: a `stepHeight` (53 px at 1×) button; at an end it is disabled (a solid `line` frame, faded 0.45: never dashed) and says so ("Lowest part" / "Highest part"). Into another

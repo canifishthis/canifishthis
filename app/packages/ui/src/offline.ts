@@ -3,12 +3,12 @@
  * (`@app/core` `offlineVM`) over the release's sizes — the regulations for all of B.C., the province-wide map, the
  * regions as parts of it — and, on the web, how much of the regulations the release cache holds (asked when the page
  * opens); on a phone the update service's release download (progress; Resume = allow mobile data, asked first) and T231's
- * large-updates-on-mobile-data setting, shown as "Wi-Fi only". No action can drop the regulations.
+ * mobile-data setting, (T2120) the three choices Settings has, the one stored value. No action can drop the regulations.
  * (T1154, T1411) And the satellite kept by area: a phone's saved corridors (ui-native `useCorridorOffline`), each with
  * its one action (Stop, Remove); the web keeps none.
  */
 import { useEffect, useMemo, useState } from "react";
-import { reportFailure, offlineVM, type ChartAction, type ImageryAction, type KeptCharts, type KeptImagery, type OfflineVM, type PhoneStorage } from "@app/core";
+import { reportFailure, offlineVM, type ChartAction, type ImageryAction, type KeptCharts, type KeptImagery, type MobileDataSetting, type OfflineVM, type PhoneStorage } from "@app/core";
 import { offlineSizes, regsKept, type ReleaseLoader } from "@app/data/release";
 import type { UpdateSnapshot } from "@app/data";
 import { readPhoneStorage } from "@app/data/release/storage";
@@ -17,8 +17,8 @@ export interface OfflineControls {
   readonly vm: OfflineVM;
   /** phone: fetch a release held for Wi-Fi now, over mobile data (the page asks first): what the bell's "Download now" does */
   resume(): void;
-  /** phone: large downloads on Wi-Fi only (the inverse of T231's mobile-data setting) */
-  setWifiOnly(on: boolean): void;
+  /** phone: the mobile-data setting as Settings shows it (T298, T2120); null: none here (the web, no update service) */
+  readonly mobileData: { readonly value: MobileDataSetting; set(s: MobileDataSetting): void } | null;
   /** (T1411) an area of satellite's one action (its row's `act`) */
   imagery(id: string, action: ImageryAction): void;
   /** (T1911) a region's depth charts' one action */
@@ -37,6 +37,7 @@ export function useOfflineMaps(o: {
   /** phone: the update service's state and its mobile-data setting (null: no service) */
   updates?: UpdateSnapshot | null;
   allowMetered?: ((on: boolean) => void) | null;
+  setMobileData?: ((s: MobileDataSetting) => void) | null;
 }): OfflineControls | null {
   const { loader, platform } = o;
   const web = platform === "web";
@@ -72,13 +73,12 @@ export function useOfflineMaps(o: {
     ...(web || !readPhoneStorage ? {} : { storage: stored }),
     ...(web ? {} : {
       update: u?.release ? { phase: u.release.phase, bytes: u.release.progress?.bytes ?? 0, of: u.release.progress?.of ?? 0 } : null,
-      wifiOnly: u && o.allowMetered ? !u.allowMetered : null,
     }),
   });
   return {
     vm,
     resume: () => { o.allowMetered?.(true); },
-    setWifiOnly: (on) => { o.allowMetered?.(!on); },
+    mobileData: !web && u && o.setMobileData ? { value: u.mobileData, set: o.setMobileData } : null,
     imagery: (id, action) => { o.imagery?.act(id, action); },
     charts: (region, action) => { o.charts?.act(region, action); },
   };

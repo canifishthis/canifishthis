@@ -65,11 +65,11 @@ export function RunsLegend({ col, palette, theme, fishImages }: { col: MapColour
                       : { borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: palette.card,
                           paddingHorizontal: 14, paddingTop: 8, paddingBottom: 8, gap: 6 }}>
       <View style={{ width: "100%", maxWidth: RUNS_PANEL_MAX[layout], alignSelf: "center", gap: 6 }}>
-        {/* (T367, owner 2026-11-04) THE SPECIES, in the bar with the rest of run timing (they sat over the map): tap to
-            show or hide, long-press for one alone, All for every one; each chip's colour is its band in the histogram */}
+        {/* (T367, owner 2026-11-04) THE SPECIES, in the bar with the rest of run timing (they sat over the map): a tap
+            shows one alone (T2120), All every one; each chip's colour is its band in the histogram */}
         {r.species.length > 0 && (
           <View ref={speciesTarget} collapsable={false}>
-            <RunSpeciesChips species={r.species} chosen={r.chosen} onToggle={r.toggle} onOnly={r.only} onAll={r.all}
+            <RunSpeciesChips species={r.species} chosen={r.chosen} onOnly={r.only} onAll={r.all}
                              fishImages={fishImages} palette={palette} />
           </View>
         )}

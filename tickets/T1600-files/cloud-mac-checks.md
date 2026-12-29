@@ -100,6 +100,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
    `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
+- T2120, the rest of it, at the release pass, on a phone:
+   1. Move the map to Merritt, wait 2 seconds, close the app fully, turn location off for the app, open it: the map is at Merritt. With location on it
+      opens where you are.
+   2. A new install: "I understand" is the only button of the first notice and "Continue" of the units. The tour comes with no question over it; its last
+      card says "Next, your phone asks for your location, to show the waters near you."; the question comes after the last card, and after Skip.
+   3. More, Offline maps: Mobile data has Always, Ask and Wi-Fi only, the same one as Settings. Change it on one page, look at the other.
+   4. Facts, Runs: tap Coho, then Steelhead: only Steelhead is on. "All" shows every fish.
+   5. Open the Key, tap two colours: nothing moves. "Show all" is in the Key. Shut the Key: its row at the bottom is there.
+   6. A river's Map, open the list of parts, tap Upstream eight times: the chosen row stays in view.
+   7. More, About, scroll down, Data sources, Back (the button and the phone's swipe): About, at the same place, with no blank page between.
+
 ## 2. At the next data or tile build (merged; check when the build runs)
 
 ### Shared

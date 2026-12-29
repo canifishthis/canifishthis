@@ -99,7 +99,7 @@ const ROWS: Row[] = [
     draw: (open, close) => <MenuPage open={open} title="Menu title" onBack={close} palette={P}><></></MenuPage> },
   { name: "bell", press: DONE_AND_SCRIM,
     draw: (open, close) => <InSeasonNotice open={open} palette={P} onClose={close} /> },
-  { name: "first-run notice", press: DONE_AND_SCRIM,
+  { name: "first-run notice", press: [SHEET_WORDS.close],   // (T2120) no "Done": "I understand" is its only button
     draw: (open, close) => <FirstRunNotice state={{ open, accept: close, close }} palette={P} /> },
 ];
 
@@ -188,23 +188,24 @@ describe("T990 the Regulations page's foot Sources button and its Done", () => {
   }
 });
 
-describe("T988 the first-run notice's Sources page and its Done", () => {
+describe("T988 the first-run notice's Sources page and its button", () => {
   for (const system of ["layers", "browser history"] as const) {
-    it(`${system}: Sources opens the page, Back returns to the notice, Done closes it, nothing is left`, async () => {
+    it(`${system}: Sources opens the page, Back returns to the notice, I understand closes it, nothing is left`, async () => {
       web = system === "browser history" ? browser() : null;
       render(<Layers><NoticeAndPage /></Layers>);
       const gone = (label: string) => waitFor(() => { settle(); web?.flush(); expect(screen.queryAllByLabelText(label)).toHaveLength(0); }, { timeout: 3000 });
       act(() => { fireEvent.click(screen.getByTestId("first-run-sources")); });
       web?.flush();
-      await gone(SHEET_WORDS.done);                                    // the notice stepped aside
+      await gone(SHEET_WORDS.close);                                   // the notice stepped aside
       expect(screen.getByRole("heading", { name: "Sources and licences" })).toBeTruthy();
       act(() => { fireEvent.click(screen.getAllByLabelText("Back")[0]!); });
       web?.flush();
       await gone("Back");                                              // the page is gone
-      await waitFor(() => expect(screen.getAllByLabelText(SHEET_WORDS.done)).toHaveLength(1));   // the notice is back
-      act(() => { fireEvent.click(screen.getAllByLabelText(SHEET_WORDS.done)[0]!); });
+      await waitFor(() => expect(screen.getByTestId("first-run-accept")).toBeTruthy());   // the notice is back
+      expect(screen.queryAllByLabelText(SHEET_WORDS.done)).toHaveLength(0);   // (T2120) one button, not two
+      act(() => { fireEvent.click(screen.getByTestId("first-run-accept")); });
       web?.flush();
-      await gone(SHEET_WORDS.done);
+      await gone(SHEET_WORDS.close);
       if (web) expect(web.at()).toBe(0);
     });
   }

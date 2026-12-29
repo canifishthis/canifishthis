@@ -40,9 +40,7 @@ export interface RunTimingVM {
   readonly species: readonly RunSpecies[];
   /** the species chosen, in the row's order; never empty once the feed is in */
   readonly chosen: readonly RunSpecies[];
-  /** add or remove a species (the last one stays: a map of no species answers nothing) */
-  readonly toggle: (name: string) => void;
-  /** (T367) that species alone; every species again */
+  /** (T2120) that species alone; every species again (T367) */
   readonly only: (name: string) => void;
   readonly all: () => void;
   /** the pentad the slider holds (0..72), today's, and the year it is read in (pink's brood line) */
@@ -115,13 +113,7 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   const chosenNames = useMemo(() => restoreRunSpecies(names ? saveRunSpecies(names) : kept, species),
                               [names, kept, species]);
   const chosen = useMemo(() => species.filter((s) => chosenNames.includes(s.name)), [species, chosenNames]);
-  const toggle = useCallback((name: string) => {
-    const now = chosenNames.includes(name) ? chosenNames.filter((n) => n !== name) : [...chosenNames, name];
-    if (now.length === 0) return;
-    setNames(now);
-    try { i.store?.write(saveRunSpecies(now)); } catch { /* a preference: losing it costs a tap */ }
-  }, [chosenNames, i.store]);
-  // (T367, owner 2026-11-04: "select multiple and be able to reduce quickly") one species alone, or every one again
+  // (T2120, owner 2026-12-28 "Yes, fix it": ui-water-4) one species alone, or every one again; two or three at once are given up
   const choose = useCallback((now: readonly string[]) => {
     if (now.length === 0) return;
     setNames([...now]);
@@ -163,7 +155,7 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
     : facts && i.paired && handles !== null && handles !== facts.handles ? "stale" : null;
   // the source answers null, never rejects, when it could not be read. (T2005) asked again by itself; `lost` stands while it is
   const lost = useRetried(ask, problem === "failed" ? "failed" : got.state === "ready" ? "ready" : "loading", i.tiles ?? "");
-  return { feed, facts, loading, problem: lost ? "failed" : problem, again: ask.again, captured: data?.from === "capture", species, chosen, toggle, only, all,
+  return { feed, facts, loading, problem: lost ? "failed" : problem, again: ask.again, captured: data?.from === "capture", species, chosen, only, all,
            pentad, today, year, setPentad, playing, setPlaying };
 }
 

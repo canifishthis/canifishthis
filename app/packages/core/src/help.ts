@@ -147,6 +147,8 @@ export const WALKTHROUGH_WORDS = {
   /** Skip, said aloud: what it skips */
   skipLabel: "Skip the walkthrough",
   done: "Start exploring",
+  /** (T2120, the owner's card ui-g-map) on a phone's last card, while the phone's question is still to come */
+  asksPlace: "Next, your phone asks for your location, to show the waters near you.",
   step: (i: number, n: number) => `${i} of ${n}`,
   /** each phase's name, over its steps */
   phases: { find: "Find a water", rules: "Read the map", conditions: "Conditions",

@@ -1,17 +1,17 @@
-# The first-run notice ("Before you fish": its pages, then I understand, then "Choose your units": Done) and the tour (Skip), when they are up.
+# The first-run notice ("Before you fish": its pages, then I understand, then "Choose your units": Continue) and the tour (Skip), when they are up.
 appId: ca.canifishthis.app
 ---
 - repeat:
     times: 6
     commands:
       - tapOn: { text: "I understand", optional: true }
-      # (T1458, T1479) the notice's step 2, "Choose your units" (metric already chosen): closed with Done
+      # (T1458, T1479) the notice's step 2, "Choose your units" (metric already chosen): closed with its button (T2120: the only one)
       - runFlow:
           when:
             visible: "Choose your units"
           commands:
-            - tapOn: { text: "Done", optional: true }
-      # (T384, T1957) with the notice closed, a new Android install asks for the location, over the tour: allowed
+            - tapOn: { id: "first-run-units-done", optional: true }
+      # (T384, T1957) (T2120) with the tour closed, a new Android install asks for the location: allowed
       - runFlow:
           when:
             platform: Android

@@ -151,6 +151,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   const [devOpen, setDevOpen] = useState(false);
   // (T1464) the corner's measured height (one day chip, two rows, or nothing on Conditions and Runs): the map's scale stands under it
   const [cornerHeight, setCornerHeight] = useState<number | undefined>(undefined);
+  const [rail, setRail] = useState<MapProps["rail"]>(null);   // (T2120) the buttons' box, for the marks' labels
   // (T1532) the browse map says it to the shell too: the credits' ceiling is under it
   const tellTop = useContext(MapTopContext);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
@@ -162,7 +163,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
       {held ? <PausedMap palette={palette} step={held} compact={compact} /> : <Map at={at} theme={theme} me={me ? { on: me.on, fix: me.fix, following: me.following, centre: me.centre, centred: me.centred, zoom: me.zoom, onRelease: me.release } : null} view={view} modes={modes} groups={groups} hide={hide} show={show}
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
-           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
+           highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} rail={rail} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} stocked={stocked} salmon={salmon} method={method} issue={issue} halves={halves} closedParts={closedParts} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
@@ -198,7 +199,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
       {/* (T1537) a held map has no Layers or locate to press */}
-      {!held && !creditsWindow && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} below={railBelow} />}
+      {!held && !creditsWindow && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} below={railBelow} onBox={setRail} />}
     </View>
   );
 }

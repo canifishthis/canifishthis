@@ -6,7 +6,7 @@
  * NOT ROUTE FRAMES. A menu page is not a place on the map (it belongs in no deep link, no saved route) — like a sheet,
  * each open level registers as a BACK LAYER (`useBackLayer`, gestures.ts), so Android's back, the browser's back and a
  * phone browser's swipe-back close the top one first: the term, then the page. Back from a page is the More tab (or the
- * regulations page a report was asked from).
+ * regulations page a report was asked from), or (T2120, ui-g-map 5) the page that opened it (About, Help), at the place it was left.
  */
 import { useCallback, useMemo, useReducer } from "react";
 import { type GlossaryTerm, type MenuPageKey, type ReportWhere, type Statics } from "@app/core";
@@ -24,20 +24,22 @@ export interface MenuState {
   readonly report: ReportWhere | null;
   /** (T897) the tab the page was opened from when that is the More tab (its Back returns there and says "More"); null: anywhere else, plain "Back" */
   readonly from: "more" | null;
+  /** (T2120) the page that opened this one and stands behind it: Back returns there */
+  readonly under: MenuPageKey | null;
 }
 
 export type MenuAction =
-  | { type: "page"; page: MenuPageKey; report?: ReportWhere | null; from?: "more" | null }
-  | { type: "closePage" }
+  | { type: "page"; page: MenuPageKey; report?: ReportWhere | null; from?: "more" | null; under?: MenuPageKey | null }
+  | { type: "closePage"; all?: boolean }
   | { type: "term"; id: string } | { type: "closeTerm" };
 
-export const MENU_CLOSED: MenuState = { page: null, term: null, report: null, from: null };
+export const MENU_CLOSED: MenuState = { page: null, term: null, report: null, from: null, under: null };
 
 export function menuReduce(s: MenuState, a: MenuAction): MenuState {
   switch (a.type) {
     // a report keeps where it was asked from, any other page forgets it
-    case "page": return { page: a.page, term: null, report: a.page === "report" ? a.report ?? null : null, from: a.from ?? null };
-    case "closePage": return s.page === null ? s : { ...s, page: null, term: null, report: null, from: null };
+    case "page": return { page: a.page, term: null, report: a.page === "report" ? a.report ?? null : null, from: a.from ?? null, under: a.under ?? null };
+    case "closePage": return s.page === null ? s : !a.all && s.under ? { ...MENU_CLOSED, page: s.under, from: s.from } : MENU_CLOSED;
     case "term": return s.page === "glossary" ? { ...s, term: a.id } : s;
     case "closeTerm": return s.term === null ? s : { ...s, term: null };
   }
@@ -46,24 +48,28 @@ export function menuReduce(s: MenuState, a: MenuAction): MenuState {
 export interface MenuControls {
   readonly state: MenuState;
   /** `from: "more"`: opened from the More tab or a page opened from it (the ‹ then reads "More") */
-  show(page: MenuPageKey, from?: "more" | null): void;
+  show(page: MenuPageKey, from?: "more" | null, under?: MenuPageKey): void;
   /** Report a problem, from wherever the reader is (a regulations tab passes the page's own words). */
-  report(where?: ReportWhere | null, from?: "more" | null): void;
+  report(where?: ReportWhere | null, from?: "more" | null, under?: MenuPageKey): void;
+  /** one step back: the page, or (T2120) from a page opened off another, that one */
   closePage(): void;
+  /** every page at once (the desktop card's ✕ and scrim, the tour) */
+  closeAll(): void;
   openTerm(id: string): void;
   closeTerm(): void;
 }
 
 export function useMenu(): MenuControls {
   const [state, go] = useReducer(menuReduce, MENU_CLOSED);
-  const show = useCallback((page: MenuPageKey, from?: "more" | null) => go({ type: "page", page, from: from ?? null }), []);
-  const report = useCallback((where?: ReportWhere | null, from?: "more" | null) =>
-    go({ type: "page", page: "report", report: where ?? null, from: from ?? null }), []);
+  const show = useCallback((page: MenuPageKey, from?: "more" | null, under?: MenuPageKey) => go({ type: "page", page, from: from ?? null, under: under ?? null }), []);
+  const report = useCallback((where?: ReportWhere | null, from?: "more" | null, under?: MenuPageKey) =>
+    go({ type: "page", page: "report", report: where ?? null, from: from ?? null, under: under ?? null }), []);
   const closePage = useCallback(() => go({ type: "closePage" }), []);
+  const closeAll = useCallback(() => go({ type: "closePage", all: true }), []);
   const openTerm = useCallback((id: string) => go({ type: "term", id }), []);
   const closeTerm = useCallback(() => go({ type: "closeTerm" }), []);
-  return useMemo(() => ({ state, show, report, closePage, openTerm, closeTerm }),
-    [state, show, report, closePage, openTerm, closeTerm]);
+  return useMemo(() => ({ state, show, report, closePage, closeAll, openTerm, closeTerm }),
+    [state, show, report, closePage, closeAll, openTerm, closeTerm]);
 }
 
 /**

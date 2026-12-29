@@ -451,10 +451,10 @@ export const RUN_WORDS = {
   top: "Tap a fish to see its runs.",
   fold: `Where this comes from`,   // (a template: the boundary check reads `from"` in a double-quoted string as an import)
   speciesLabel: "Species",
-  /** (T367) the species row in the Runs bar: every species again; a chip's spoken name (a long press shows it alone) */
+  /** (T367) the species row in the Runs bar: every species again; a chip's spoken name (T2120: a tap shows it alone) */
   allSpecies: "All",
   allSpeciesSaid: "Show every species",
-  chipSaid: (name: string, on: boolean) => `${name}, ${on ? "shown" : "hidden"}. Press and hold to show only ${name}`,
+  chipSaid: (name: string, on: boolean) => `${name}, ${on ? "shown" : "hidden"}`,
   loading: "Loading run timing…",
   legend: { spawn: "Coming in from the sea, or counted here", pass: "Passing through", off: "A run here, but not on this day",
             none: "No run recorded" } satisfies Record<RunState | "none", string>,

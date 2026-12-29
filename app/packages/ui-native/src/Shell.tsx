@@ -194,7 +194,9 @@ export function Shell(p: ShellProps) {
    * every pan would otherwise re-render the whole shell, and nothing on screen depends on
    * the camera except the map itself.
    */
-  const ownCamera = useRef<Camera>(HOME);
+  /** (T2120) where the map starts: where the reader left it, else Chilliwack */
+  const [startsAt] = useState<Camera>(() => p.lastCamera ?? HOME);
+  const ownCamera = useRef<Camera>(startsAt);
   /** The water's map view keeps its own camera (P15), across waters, so the browse map's is left where it was. */
   const ownWaterCamera = useRef<Camera | null>(null);
   /** (T1957) was a camera held from before THIS mount: read before the line below puts this mount's own there, or every open says yes */
@@ -227,12 +229,12 @@ export function Shell(p: ShellProps) {
   useEffect(() => {
     if (p.arriveAt) search.landOn(p.arriveAt);
     else if (p.fitAt) search.landOnBox(p.fitAt);
-    else if (p.initialRoute?.mode === "water" && camera.current === HOME) {
+    else if (p.initialRoute?.mode === "water" && camera.current === startsAt) {
       // (T1981) a page started on a creek with no name (a link, a reload): the map behind it at the point in its link
       const f = p.initialRoute.stack.at(-1);
       if (f?.item === null && f.at) search.landOnBox(creekBox(f.at));
     }
-    else if (p.initialRoute?.mode === "gauge" && camera.current === HOME) search.landOnGauge(p.initialRoute.station);
+    else if (p.initialRoute?.mode === "gauge" && camera.current === startsAt) search.landOnGauge(p.initialRoute.station);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
   /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
@@ -359,7 +361,6 @@ export function Shell(p: ShellProps) {
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
   const firstRun = useFirstRun(p.firstRun ?? null);
   // (T384) ...once the first-run notice is answered: the platform's prompt never comes up over it
-  useOpenAtMe(me, locate, p.locationAsk ?? null, opensHere, !firstRun.open);
   /*
    * (T293) THE GUIDED WALKTHROUGH comes SECOND: held while the notice is up, and the in-season notice waits for it. It
    * starts on the Map tab (where its steps' controls are). (T984) It only points and describes: it reads nothing of the
@@ -396,6 +397,8 @@ export function Shell(p: ShellProps) {
     p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
     resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null,
   });
+  // (T2120, ui-g-map 3) the phone's location question waits for the tour's end or its Skip: it stood over the first card, the map unseen
+  const asksPlace = useOpenAtMe(me, locate, p.locationAsk ?? null, opensHere, !firstRun.open && !guide.open && !guide.pending);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -404,7 +407,7 @@ export function Shell(p: ShellProps) {
   const dropUp = route.mode === "browse" && rail.drop !== null;
   /** the walkthrough's card, over whatever is on screen (a spot and the capture included) */
   const guideCard = (
-    <GuideCard guide={guide} palette={palette} registry={coach} colours={guide.open ? guideColours(col, palette, theme, winW) : null}
+    <GuideCard guide={guide} palette={palette} registry={coach} asksPlace={asksPlace} colours={guide.open ? guideColours(col, palette, theme, winW) : null}
                top={(route.mode === "browse" && !adding && !openSpot ? topBarBottom() : 0) + 8}
                bottom={bottomBarShown(route) && !tabsRail ? TAB_BAR_ROOM : 0}
                left={tabsRail && bottomBarShown(route) ? NAV_RAIL.width : 0} />
@@ -531,7 +534,7 @@ export function Shell(p: ShellProps) {
    *  So they are before a tapped alert, link or notice opens */
   const closeSheets = () => {
     setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined);
-    setSyncErrorOpen(false); setBellOpen(false); menu.closePage(); rail.cancelDrop();
+    setSyncErrorOpen(false); setBellOpen(false); menu.closeAll(); rail.cancelDrop();
     if (bellUp) inbox.close();   // one that waits to open by itself (the first run, the walkthrough) still does
   };
   useEffect(() => { browseShown.current = browseNow; });
@@ -553,7 +556,7 @@ export function Shell(p: ShellProps) {
                  dropOverlay={dropUp && guide.open ? guideCard : undefined}
                  // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
                  // own map while it is in front, else the browse map's
-                 camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
+                 camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current, startsAt)} />
   ), closeSheets, "bottom");
   if (viewing && !adding)
     return layered(withGuide(<>

@@ -88,7 +88,7 @@ export function usePins({ map }: WebMapRefs, marker: MapProps["marker"], pins: M
  * the camera SETTLES (`moveend`), never per frame.
  */
 export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressMark: MapProps["onPressMark"],
-                         furniture: Furniture, scale: { insetTop: number; cornerHeight: number | undefined } = { insetTop: 0, cornerHeight: undefined }) {
+                         furniture: Furniture, scale: { insetTop: number; cornerHeight: number | undefined; rail?: MapProps["rail"] } = { insetTop: 0, cornerHeight: undefined }) {
   const pressMark = useRef(onPressMark);
   pressMark.current = onPressMark;
   // (T1484) the scale's place is read when the tags are placed; the corner is measured after the marks are set, so a move of
@@ -96,7 +96,7 @@ export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressM
   const scaleNow = useRef(scale);
   scaleNow.current = scale;
   const placeNow = useRef<(() => void) | null>(null);
-  useEffect(() => { placeNow.current?.(); }, [scale.insetTop, scale.cornerHeight]);
+  useEffect(() => { placeNow.current?.(); }, [scale.insetTop, scale.cornerHeight, JSON.stringify(scale.rail ?? null)]);
   const key = JSON.stringify(marks ?? []);
   useEffect(() => {
     const m = map.current;
@@ -109,7 +109,7 @@ export function useMarks({ map }: WebMapRefs, marks: MapProps["marks"], onPressM
       // (T1484) each tag kept inside the map and clear of the scale bar (`labelRoom`)
       void labelAnchors(ms, m.getContainer().clientWidth,
                         (lon, lat) => { const p = m.project({ lng: lon, lat }); return [p.x, p.y]; },
-                        labelRoom(m.getContainer().clientHeight, scaleNow.current.insetTop, scaleNow.current.cornerHeight))
+                        labelRoom(m.getContainer().clientHeight, scaleNow.current.insetTop, scaleNow.current.cornerHeight, 1, 0, scaleNow.current.rail))
         .then((at) => {
           const data = marksData(ms, at);
           const sig = JSON.stringify(at);
