@@ -33,7 +33,7 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
   No line: closed for game fish while salmon is open or not known, a part that is tidal or outside B.C., closed to this angler alone, a
   closure on a part no map draws, land nobody may enter, an in-season notice, DFO's closures not read in time, a book that has ended.
 - **Add a visit** is a full button under the page. After a save the page opens at the visits, under "Visit saved" (`useKeepInView`).
-- Built on T2088 (its days, `barsWho`, `regsLapsedOn`) and T2097; guards: the tests named "(T2098)", `useKeepInView.test.tsx`,
+- Built on T2088 (its days, `barredOf`, `regsLapsedOn`) and T2097; guards: the tests named "(T2098)", `useKeepInView.test.tsx`,
   `Shell.visitSaved.test.tsx`.
 
 ## Acceptance
