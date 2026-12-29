@@ -44,6 +44,7 @@ Source: the bug hunt on v1.1.0-rc.2 (2026-12-28), hunt-storm on the All findings
   It said "There is no forecast for this gauge now" or "The River Forecast Centre makes forecasts only in some months".
   Said on: the water's Change with no estimate, the gauge's row, and the chart's Change block. Its map label is "no estimate", as in the key.
   The line "3 with no forecast now" is left out beside such a gauge, for it would be false. The old words stay where no forecast runs.
+- A marked gauge with no past years says so on the days ahead ("a forecast, but no past years to compare with"), not "no forecast".
 - An old app ignores the mark and says the old words. A new app on an old feed does too. The website's gauge pages never had these words.
 
 ### Counted on the live staging feed (2026-12-29 04:05Z, COFFEE's run of Dec 24, its last day Dec 28)

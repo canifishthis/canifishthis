@@ -502,7 +502,7 @@ export function otherOnly(row: NonNullable<Index>["stations"][string] | null | u
  *
  *   flow-only   asked Level, and the feed ranks the day in flow (T143: CLEVER forecasts discharge only).
  *   no-record   the station has a fresh run (the feed's `forecast` and its expected `change`, which is a ratio to the
- *               run's own today and needs no record) and NO day ahead ranked at all: the publisher ranks a forecast
+ *               run's own today and needs no record, or `changeUnknown`, T2082) and NO day ahead ranked at all: the publisher ranks a forecast
  *               against the station's HYDAT envelope (`publish.forecast_percentiles`), and a station with none has
  *               none. On the 2026-10-23 feed: 07FC008 and 08FB012, new roster stations.
  *   change-unknown  asked for the change, and a forecast that runs here can't tell the way (the publisher's `changeUnknown`, T2082).
@@ -514,7 +514,7 @@ export function aheadWhy(row: NonNullable<Index>["stations"][string] | null | un
   if (!row || typeof horizon !== "number" || !isAhead(horizon) || reading(row, quantity, horizon) !== null)
     return undefined;
   if (quantity === "level" && reading(row, "discharge", horizon) !== null) return "flow-only";
-  return row.forecast && row.change && !row.ahead ? "no-record" : undefined;
+  return row.forecast && (row.change || row.changeUnknown) && !row.ahead ? "no-record" : undefined;
 }
 
 /** (T1841, T1866) Does the forecast this answer reads carry the feed's mark: `far`, it starts far from the gauge's reading; `apart`, the two

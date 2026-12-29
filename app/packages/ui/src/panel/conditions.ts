@@ -315,8 +315,8 @@ export function useConditionsView(
   const stations = useMemo(() => (stationKey ? stationKey.split(",") as StationId[] : []), [stationKey]);
   const sides = useGaugeSides(source, section, stations);
   const ask = { ref, now: now(), horizon };
-  // (T1950) one with no signal is counted too: the line then says nothing, as nobody knows the count
-  const listed = (r: DonorRow) => donorSilent(r, ask) || stateAt(r, ask) === "no-signal" || (donorState(r, ask).kind === "reads" && r.weight > 0);
+  // (T1950) one with no signal is counted too: the line then says nothing, as nobody knows the count; (T2082) nor with a forecast that can't tell the way
+  const listed = (r: DonorRow) => donorSilent(r, ask) || ["no-signal", "change-unknown"].includes(stateAt(r, ask)) || (donorState(r, ask).kind === "reads" && r.weight > 0);
   const count = !sides ? null
     : speaker?.kind === "lake"
       ? (got.state === "ready" ? gaugeCountLine([{ side: sides.get(speaker.station) ?? "donor",

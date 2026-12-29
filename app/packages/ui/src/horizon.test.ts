@@ -52,6 +52,12 @@ describe("forecast horizons", () => {
     expect(answerFrom(PANEL, at({ change: { discharge: 0.8 } }), "discharge", "change").answer.ok).toBe(true);
   });
 
+  it("(T2082) a marked gauge with no past years has a forecast for the day, and nothing to compare it with", () => {
+    // 08FF006, 08MH098: a run, no record, so no `ahead` at all
+    const got = answerFrom(PANEL, { stations: { "08A": { ...idx(0.2).stations["08A"], ahead: undefined, forecast: true, changeUnknown: true } } } as never, "discharge", 1);
+    expect([got.answer, got.rows[0]!.aheadWhy]).toEqual([{ ok: false, why: "forecast-unranked" }, "no-record"]);
+  });
+
   it("reads ten days ahead by its own key, not by position", () => {
     const { answer } = answerFrom(PANEL, idx(0.2, { "5": { discharge: 0.3 },
                                                     "10": { discharge: 0.9 } }), "discharge", 10);
