@@ -32,6 +32,8 @@ export interface SpotDraft {
   handles: string | null;
   /** (T2087) written while the camera or the picker was open: the phone may still hold the photo. Absent: it was not */
   picking?: true;
+  /** (T2087) a pin and at most its water, nothing typed, written because the app went away: for the page made again alone, never offered */
+  bare?: true;
 }
 
 const isText = (x: unknown): x is string => typeof x === "string";
@@ -48,7 +50,7 @@ const SHAPE: { [K in keyof SpotDraft]-?: (x: unknown) => boolean } = {
   point: orNull(isPoint), water: orNull(isWater), title: isText, about: isText, parking: orNull(isPoint), folder: orNull(isText),
   notes: isText, rating: orNull(isNum), clarity: orNull(isNum), visitedAt: isNum, photos: (x) => Array.isArray(x) && x.every(isText),
   moved: (x) => typeof x === "boolean", coords: isText, handles: orNull(isText),
-  picking: (x) => x === undefined || x === true,
+  picking: (x) => x === undefined || x === true, bare: (x) => x === undefined || x === true,
 };
 
 const V = 1;
@@ -78,6 +80,8 @@ const keptNow = (store: DraftStore): SpotDraft[] => {
 /** (T2087) The spot the add page wrote down last, held outside React: when Android takes the page away the JS runtime lives on, and the
  *  page made again (the route still stands on it) is that one's. `saving`: its save was under way, and ends without the page. */
 let last: { id: string; saving: boolean } | null = null;
+/** An add page has opened, with draft `id` or none: a page made again after this is that one's, never an earlier page's. */
+export const draftPageOpened = (id: string | null): void => { if (last?.id !== id) last = null; };
 
 /** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported: the page goes on. */
 export function keepDraft(store: DraftStore, d: SpotDraft, saving = false): void {
@@ -123,10 +127,11 @@ export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource,
     try {
       const got = readDrafts(store.read());
       if (!(got instanceof Error)) {
-        const d = got[0] ?? null;
+        const d = got[0];
         // (T2087) the app was made again with the add page open: its own spot, and only that, is taken up with nothing asked
-        if (d === null || !adding || last?.id !== d.id) return { found: d, resume: null };
-        return last.saving ? none : { found: null, resume: draftHere(source, d) };
+        if (d && adding && last?.id === d.id) return last.saving ? none : { found: null, resume: draftHere(source, d) };
+        for (const x of got) if (x.bare) forgetDraft(store, x.id);
+        return { found: got.find((x) => !x.bare) ?? null, resume: null };
       }
       reportFailure(got);
     } catch (e) { reportFailure(e); }

@@ -34,7 +34,7 @@ Source: the bug hunt on v1.1.0-rc.2 (2026-12-28), hunt-photo, hunt-all-spots on 
   opens, and again when that closes. It is taken away when the spot is saved or thrown away, or when the page is closed with
   nothing typed.
 - Android took only the page away: it opens again as it was left, with nothing asked. The phone ended the app: the next start
-  offers the spot as today.
+  offers the spot as today. A pin with nothing typed is not offered then. An earlier page's draft never fills another add page.
 - After the camera, the page also asks Android for a photo that it still holds, and adds it. A photo that cannot be read is said on the page.
 - "All saved spots" asks the same question as Cancel when something was typed or added. "Discard" goes to the list and deletes the photo's file.
 - The phone test bed (`app/tools/testbed`) throws away an unfinished spot that an earlier walk left, and says so in its report.

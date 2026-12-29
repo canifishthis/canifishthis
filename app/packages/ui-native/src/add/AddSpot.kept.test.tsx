@@ -122,6 +122,33 @@ describe("another app comes in front of a half-written spot (T2087)", () => {
     q.unmount();
     expect(store.text).toBe("");
   });
+  it("a draft left behind never fills the next add page: that one opens empty when Android makes it again", async () => {
+    const store = { text: "" };
+    const r = page(null, store, null, { lat: 49.1, lon: -121.9 });
+    await settle();
+    app("hidden");
+    r.unmount();                                  // a tapped alert led away before the app said it is in front
+    app("visible");
+    const q = page(null, store);                  // later: another add page, nothing typed
+    await settle();
+    app("hidden");
+    q.unmount();
+    expect(again(store)).toEqual([null, null]);
+  });
+  it("a pin alone opens on the page made again, and is not offered at the next start; one with a word typed is", async () => {
+    const store = { text: "" }, at = { lat: 49.1, lon: -121.9 };
+    const start = () => renderHook(() => useSpotDraft({ read: () => store.text, write: (t) => { store.text = t; } }, { handles: null }, undefined, [], false, false)).result.current.offered;
+    page(null, store, null, at);
+    await settle();
+    app("hidden");
+    expect((again(store)[0] as SpotDraft).point).toEqual(at);
+    expect([start(), store.text]).toEqual([null, ""]);
+    cleanup(); app("visible"); store.text = "";
+    page(DRAFT, store);
+    await settle();
+    app("hidden");
+    expect(start()?.id).toBe("spot_a");
+  });
   it("an empty page writes nothing down", async () => {
     const store = { text: "" };
     page(null, store);

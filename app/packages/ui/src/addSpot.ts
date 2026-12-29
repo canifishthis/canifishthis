@@ -26,7 +26,7 @@ import type { WaterSource } from "@app/data";
 import { spotLabel, spotVisits, type PickedPhoto, type Spot } from "@app/data/spots";
 import type { Folder } from "@app/data/spots";
 import { useDraft } from "./drafts";
-import { forgetDraft, keepDraft, type DraftStore, type SpotDraft } from "./spotDraft";
+import { draftPageOpened, forgetDraft, keepDraft, type DraftStore, type SpotDraft } from "./spotDraft";
 import { useBackLayer } from "./gestures";
 import { pickedWater, useCaptureSpot, type CaptureOptions, type CaptureSpotApi, type PickedWater } from "./capture";
 import type { SpotPhotos } from "./photos";
@@ -219,6 +219,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const cap = useCaptureSpot({ ...o, ...(photosKept ? { photos: photosKept } : {}) });
   const { start } = cap;
   useEffect(() => { start(); }, [start]);
+  useEffect(() => draftPageOpened(r?.id ?? null), [r]);
   // (T2087) the app was ended under the camera: the photo it took is added, and the draft no longer waits for one
   useEffect(() => {
     if (r?.picking) void cap.photos.addPending().then(() => { if (mounted.current && written.current) keepRef.current(); });
@@ -349,12 +350,14 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
 
   /** (T2039) written down once, it follows the photos: one taken away later is a file that is gone */
   const { refs } = cap.photos;
+  /** (T2087) "Open Settings" kept it: offered again even as a pin alone */
+  const asked = useRef(r !== null && !r.bare);
   const keep = () => {
     const id = cap.draftId();
     if (!draftStore || id === null || !(written.current || held || point !== null || picking.current)) return;
     keepDraft(draftStore, { id, step: nav.step, visitOf: nav.visitOf, picked: nav.picked, point, water, title, about, parking, folder, notes, rating,
                             clarity, visitedAt: cap.visitedAt, moved: cap.moved, photos: refs, coords: coordsText, handles: o.source.handles ?? null,
-                            ...(picking.current ? { picking: true } : {}) }, cap.busy);
+                            ...(picking.current ? { picking: true } : {}), ...(unsaved || picking.current || asked.current ? {} : { bare: true }) }, cap.busy);
     written.current = true;
   };
   const photosNow = refs.join("\n"), photosWere = useRef(r?.photos.join("\n") ?? "");
@@ -429,7 +432,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     clarity, setClarity: (n) => setClarity(n === null ? null : press(clarity, n)),
     cap, target, gone,
     next: () => setNav((n) => addNext(n)),
-    back, cancel: leave, keep, away: (gone) => { hidden.current = gone; if (gone) keep(); },
+    back, cancel: leave, keep: () => { asked.current = true; keep(); }, away: (gone) => { hidden.current = gone; if (gone) keep(); },
     asking, keepAdding: stay, discard: () => { setAsking(false); cancel(); },
     canSkip: nav.visitOf === null,
     skipping,

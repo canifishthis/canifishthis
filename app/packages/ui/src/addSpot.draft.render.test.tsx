@@ -77,6 +77,14 @@ describe("the camera and a half-written spot (T2087)", () => {
     q.close();
     expect(q.kept().map((d) => d.notes)).toEqual(["Two coho"]);
   });
+  it("a pin alone is marked as nothing to offer when the app goes away, not when Open Settings kept it", () => {
+    const p = open();
+    act(() => p.api().away(true));
+    expect(p.kept().map((d) => d.bare)).toEqual([true]);
+    act(() => { p.api().away(false); p.api().keep(); });
+    act(() => p.api().away(true));
+    expect(p.kept().map((d) => d.bare)).toEqual([undefined]);
+  });
   it("a spot saved after the camera is not offered again", async () => {
     const p = open({ source: { water: async () => null, waterFor: async () => null } as never });
     p.write();
