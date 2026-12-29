@@ -30,7 +30,7 @@
  * remembers it. (T200) Not a stocking: it is kept before it is told, so with no room even then it waits for a later check.
  */
 import {
-  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading, heldReadings, newestReading,
+  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, feedStoodSince, isEnvironment, isFeedTooNew, alertReading, heldReadings, newestReading,
   NOTIFY_WORDS, releaseAllowed, reportFailure, stockNotice, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE, type AppVersion, type StockAlert, type StockingFeed,
 } from "@app/core";
 import type { Manifest } from "../manifest";
@@ -146,7 +146,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
       const e = evaluateAlerts(wanted, stateNow, (r) => alertReading(obs, r.station, r.quantity), d.now(),
                                (r) => r.quantity === "level" && !!obs.offRecord?.includes(r.station),
                                (r) => newestReading(obs.stations[r.station], r.quantity === "level" ? "discharge" : "level"),
-                               (r) => heldReadings(obs.stations[r.station], r.quantity));
+                               (r) => heldReadings(obs.stations[r.station], r.quantity), feedStoodSince(obs.stations, d.now()));
       const states = { ...e.states };
       for (const f of e.fire) {
         if (!may("gauges")) {
