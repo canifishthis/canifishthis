@@ -41,7 +41,9 @@ export const MAP_KEY = {
   stockedNone: "Not stocked",
   /** (T1269) the Depth colouring's states in few words: lines drawn, a chart with no lines, neither (never "Not surveyed":
    *  a plain lake may have a paper chart nobody has placed) */
-  depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" },
+  depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines",
+           /** (T2125, ui-water-5v2) the map's marks: a lake with both, and far out the numbers */
+           both: "Depth lines and chart", far: "The numbers say how many lakes. Tap to zoom in." },
   /** (T1401) the key row for private land, while the Layers sheet's "Private land" switch has it drawn */
   privateLand: "Private land",
   /** (T1822) the land areas the map always draws, in the key's own small group: one word or two for each */

@@ -1,11 +1,11 @@
 /** (T200) The stocked lakes' badges: one per lake in the newest-first order, every image they name is made, the "?" only on a likely lake. */
 import { describe, expect, it } from "vitest";
-import { STOCK_RECENCY, STOCKED_NEAR_Z } from "@app/core";
+import { STOCK_RECENCY, STOCKED_ALL_Z, STOCKED_NEAR_Z } from "@app/core";
 import type { StockedMapMark } from "./map-props";
 import { STOCKED_CLUSTER, STOCKED_LAYER_IDS, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, stockedHit, stockedImages, stockedLayers } from "./stocked-marks";
 import { STYLE_META } from "./style";
 
-const mark = (over: Partial<StockedMapMark> = {}): StockedMapMark => ({ lon: -120.5, lat: 50.5, sid: 11, band: "season", size: "big", likely: false, counted: true, ...over });
+const mark = (over: Partial<StockedMapMark> = {}): StockedMapMark => ({ lon: -120.5, lat: 50.5, sid: 11, band: "season", size: "big", likely: false, counted: false, bigBand: null, ...over });
 type F = { geometry: { coordinates: number[] }; properties: Record<string, unknown> };
 const features = (ms: StockedMapMark[], theme = "light") => stockedData(ms, theme).features as F[];
 const image = (id: string, theme = "light") => stockedImages(theme).find((i) => i.id === id)!;
@@ -22,8 +22,10 @@ describe("(T200) the stocked lakes' badges", () => {
     for (const theme of Object.keys(STYLE_META.themes)) {
       const made = new Set(stockedImages(theme).map((i) => i.id));
       const all = STOCK_RECENCY.flatMap(({ band }) => (["big", "small", "tiny"] as const).flatMap((size) => [true, false].map((likely) => mark({ band, size, likely }))));
-      expect(features(all, theme).flatMap((f) => [f.properties.dot, f.properties.badge]).filter((id) => !made.has(id as string))).toEqual([]);
-      expect(made.has(stockedGroupLayers(theme)[0]!.layout["icon-image"])).toBe(true);
+      expect(features(all, theme).flatMap((f) => [f.properties.dot, f.properties.badge, f.properties.quiet]).filter((id) => !made.has(id as string))).toEqual([]);
+      const big = stockedGroupData(STOCK_RECENCY.map(({ band }) => mark({ counted: true, bigBand: band })), theme).features as F[];
+      expect(big.filter((f) => !made.has(f.properties.badge as string))).toEqual([]);
+      for (const l of stockedGroupLayers(theme).filter((l) => l.id.includes("group"))) expect(made.has((l.layout as Record<string, unknown>)["icon-image"] as string)).toBe(true);
     }
   });
 
@@ -52,11 +54,14 @@ describe("(T200) the stocked lakes' badges", () => {
     expect(sid([north, square], 50, -120)).toBe(2);
   });
 
-  it("far out the groups alone, close up the lakes alone: they change over at one zoom, by which every group has parted", () => {
-    expect(stockedLayers().map((l) => [l.id, l.minzoom])).toEqual([
-      ["t200-stocked-dot", STOCKED_NEAR_Z], ["t200-stocked-badge", STOCKED_NEAR_Z], ["t200-stocked-likely", STOCKED_NEAR_Z]]);
-    expect(stockedGroupLayers("light").map((l) => [l.id, l.maxzoom])).toEqual([["t200-stocked-group", STOCKED_NEAR_Z]]);
-    expect([STOCKED_CLUSTER.clusterMaxZoom, stockedGroupZoom(STOCKED_CLUSTER.clusterMaxZoom + 1) > STOCKED_NEAR_Z]).toEqual([STOCKED_NEAR_Z - 1, true]);
+  it("(T2125) far out the numbers alone; then the counted lakes big or a number, the others a small square; close up every lake its badge", () => {
+    expect(stockedLayers().map((l) => [l.id, l.minzoom, (l as { maxzoom?: number }).maxzoom])).toEqual([
+      ["t2125-stocked-quiet", STOCKED_NEAR_Z, STOCKED_ALL_Z], ["t2125-stocked-quiet-likely", STOCKED_NEAR_Z, STOCKED_ALL_Z],
+      ["t200-stocked-dot", STOCKED_ALL_Z, undefined], ["t200-stocked-badge", STOCKED_ALL_Z, undefined], ["t200-stocked-likely", STOCKED_ALL_Z, undefined]]);
+    expect((stockedGroupLayers("light") as { id: string; minzoom?: number; maxzoom?: number }[]).map((l) => [l.id, l.minzoom, l.maxzoom])).toEqual([
+      ["t2125-stocked-name", STOCKED_NEAR_Z, undefined], ["t2125-stocked-big", STOCKED_NEAR_Z, undefined],
+      ["t2125-stocked-group-near", STOCKED_NEAR_Z, undefined], ["t200-stocked-group", undefined, STOCKED_NEAR_Z]]);
+    expect([STOCKED_CLUSTER.clusterMaxZoom > STOCKED_ALL_Z, stockedGroupZoom(9) > 9]).toEqual([true, true]);
     expect([...STOCKED_LAYER_IDS].sort()).toEqual([...stockedLayers(), ...stockedGroupLayers("light")].map((l) => l.id).sort());
   });
 
@@ -69,9 +74,11 @@ describe("(T200) the stocked lakes' badges", () => {
     expect([of["t200-stocked-dot"]!.layout["symbol-sort-key"], of["t200-stocked-badge"]!.layout["symbol-sort-key"]]).toEqual([["-", 0, ["get", "order"]], ["get", "order"]]);
   });
 
-  it("only the lakes that count are in the numbers", () => {
-    const got = stockedGroupData([mark(), mark({ sid: 20, counted: false }), mark({ sid: 30 })]).features as F[];
-    expect(got.map((f) => f.properties.sid)).toEqual([11, 30]);
-    expect([stockedGroupData(null).features, stockedGroupData([mark({ counted: false })]).features]).toEqual([[], []]);
+  it("a lake is in the one source or the other, never both: the counted ones in the numbers, with the big mark in the colour of its catchable fish, and their name", () => {
+    const all = [mark({ counted: true, band: "season", size: "tiny", bigBand: "year", name: "Allison Lake" }), mark({ sid: 20 }), mark({ sid: 30, counted: true, bigBand: "season" })];
+    const got = stockedGroupData(all, "light").features as F[];
+    expect(got.map((f) => [f.properties.sid, f.properties.badge, f.properties.name])).toEqual([[11, "t200-stk-light-year-big", "Allison Lake"], [30, "t200-stk-light-season-big", undefined]]);
+    expect(features(all).map((f) => f.properties.sid)).toEqual([20]);
+    expect([stockedGroupData(null, "light").features, stockedGroupData([mark()], "light").features]).toEqual([[], []]);
   });
 });

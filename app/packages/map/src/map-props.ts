@@ -32,8 +32,17 @@ export interface StockedMapMark {
   readonly band: StockRecency; readonly size: FishSize;
   /** most likely this lake, not confirmed: the badge says "?" */
   readonly likely: boolean;
-  /** in the numbers far out */
+  /** in the numbers far out, and the big mark closer (T2125) */
   readonly counted: boolean;
+  /** a counted lake's colour (core `StockedLake.bigBand`) */
+  readonly bigBand: StockRecency | null;
+  readonly name?: string;
+}
+/** (T2125, ui-water-5v2) One lake with a scanned depth chart (`MapProps.charts`): `lines`, the map has its depth lines too. */
+export interface ChartMapMark {
+  readonly lon: number; readonly lat: number; readonly sid: number;
+  readonly lines: boolean;
+  readonly name?: string;
 }
 
 /** (T131) The reader's saved spots on a map (`MapProps.spots`). */
@@ -270,6 +279,8 @@ export interface MapProps {
   lakes?: LakeFeed | null;
   /** (T200) The stocked lakes' badges, on the Facts map's Stocked segment (`stocked-marks.ts`); a tap on one is a tap on its lake. Absent or null: none. */
   stocked?: readonly StockedMapMark[] | null;
+  /** (T2125) The lakes with a scanned depth chart, on the Facts map's Depth segment (`chart-marks.ts`), never beside `stocked`; a tap on one is a tap on its lake. */
+  charts?: readonly ChartMapMark[] | null;
   /**
    * (T211) THE SALMON COLOURING, for every layer in the `salmon` mode — the same engine again (`colouring.ts`, the
    * `salmon` channel): each section's DFO chain label as its tile arrives, the day in the style. Handed over on the Map

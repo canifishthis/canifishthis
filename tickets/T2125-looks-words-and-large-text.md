@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2125 | The looks, large text and salmon map picks | IN PROGRESS — built, in its pull request | — | the merge; `look-speak-change`, `look-first-visit`, `ui-water-5v2`, `ui-water-6v2` |
+| T2125 | The looks, large text and salmon map picks | IN PROGRESS — built, in its pull request | — | the merge; `look-speak-change`, `look-first-visit` |
 
 Release: this release
 Affects: mobile app
@@ -24,6 +24,8 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
   the B.C. clock's own (`useRunTiming` `year`), so it moves by itself on January 1. Nothing to build.
 - [x] 2026-12-29 — look-speak-words: Should we do these? → "Yes, do it"
 - [x] 2026-12-29 — ui-words-3: Are these seven wordings okay? → yes to all
+- [x] 2026-12-29 — ui-water-6v2: How should the Stocked map show lakes with catchable fish? → "A: Small and big"
+- [x] 2026-12-29 — ui-water-5v2: Which combined mark, when you are zoomed out? → "A: Two numbers"
 - [x] 2026-12-29 — ui-small-3: Should we fix both? → yes to both
 
 ## What it does now
@@ -46,6 +48,10 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - Words: "No public access" and "Fly fishing only" in the Key, Help and search dots; the map's Help card says both taps; "Open today until noon" on a spot and in the list
   of parts, where every closure of the day begins at noon; "1 photo could not be added. The others were added."
 - A gauge's page never says "rising" with ice. A watershed's list of days says "Normal, forecast unsure" and draws it pale, by the map tiles' own rule.
+- Stocked map: from zoom 8 the lakes with catchable fish in the last 12 months have the big mark (in the colour of that stocking) and their name, or a number where two
+  marks would touch; every other lake is a small square, one not confirmed a small "?". From zoom 11 every lake has its own badge, and the Key is as before.
+- Depth map: every lake with a scanned chart has a mark with its name, blue with depth lines, white without. Before zoom 10 near lakes are one mark with a number for
+  each. A tap opens the lake, or zooms in to where the numbers part. The Key names the marks.
 
 ## Known limits
 - Very small bars of the chart are drawn taller than their true share, as the card said.

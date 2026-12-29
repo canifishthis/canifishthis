@@ -74,7 +74,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                       onError, onWhole, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
                       gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, scan, onImageryError, lockTo,
-                      rail, zoomControls, zoomButtons = true, status, standing, lakes, stocked, salmon, method, issue, halves, closedParts, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      rail, zoomControls, zoomButtons = true, status, standing, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   const refs = useWebMapRefs(onError);
@@ -136,7 +136,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useChannels(refs, lit, { at, theme, data, status, standing, lakes, salmon, method, issue, halves, runs });
   // (T812) the closed-area circles, Salmon view only
   useSalmonCircles(refs, { salmon, parts: closedParts, status }, modes, theme);
-  useStockedMarks(refs, stocked, theme);
+  useStockedMarks(refs, stocked, charts, theme);
   useInsetLeft(refs, insetLeft, at);
   const traceBox = useFit(refs, fit, highlight);
   useGauges(refs, gauges);

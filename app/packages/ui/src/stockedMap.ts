@@ -10,7 +10,7 @@ import type { LakeFeedVM } from "./lakeColour";
 import { useAsync } from "./async";
 
 /** one lake's mark (`MapProps.stocked`) */
-export interface StockedMark extends StockedLake { readonly lon: number; readonly lat: number; readonly sid: SectionId }
+export interface StockedMark extends StockedLake { readonly lon: number; readonly lat: number; readonly sid: SectionId; readonly name?: string }
 export interface StockedMapVM {
   readonly marks: readonly StockedMark[] | null;
   /** the lake feed the map is handed (`MapProps.lakes`): the release's own, with these stockings as its lakes' colour */
@@ -28,7 +28,7 @@ export function useStockedMap(i: { source: WaterSource; feed: StockingFeed | nul
   const key = useMemo(() => lakes.map((l) => l.item).sort().join(" "), [lakes]);
   const places = useAsync(() => i.source.waterPlaces(lakes.map((l) => l.item)), `waterplaces:${sourceKey(i.source)}:${key}`, asked && i.paired && i.feed !== null, "waterplaces");
   const at = places.state === "ready" ? places.value : null;
-  const marks = useMemo(() => (at ? lakes.flatMap((l): StockedMark[] => { const p = at.get(l.item)?.at; return p ? [{ ...l, ...p }] : []; }) : null), [at, lakes]);
+  const marks = useMemo(() => (at ? lakes.flatMap((l): StockedMark[] => { const p = at.get(l.item); return p?.at ? [{ ...l, ...p.at, ...(p.name ? { name: p.name } : {}) }] : []; }) : null), [at, lakes]);
   const withStocked = useMemo((): LakeFeedVM | null => {
     if (!at) return i.lakes;
     // a lake that is only likely keeps its own colour: its badge says "?", a colour cannot

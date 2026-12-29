@@ -34,7 +34,7 @@ function rig(drawn: (layers: readonly string[]) => object[], settled: number) {
     spotsNow: { current: { points: [SPOT], selected: null, colours: { mark: "a", ground: "b" },
                            onOpen: (id: string) => calls.push(["open", id]), onList: () => calls.push(["list"]) } },
     infoMarked: { current: false }, numberSource: { current: null }, accessSource: { current: null },
-    marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined }, stockedNow: { current: null }, stockedSource: { current: null },
+    marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined }, stockedNow: { current: null }, stockedSource: { current: null }, chartsNow: { current: null }, chartsSource: { current: null },
     setCallout: () => {},
   }));
   const tap = async (lon: number, lat: number) => {
@@ -67,7 +67,7 @@ describe("a tap on a spot's dot (phone map)", () => {
         spotsAt: { current: { marks: spotMarkers([SPOT], 18, null), zoom: 18 } },
         spotsNow: { current: { points: [SPOT], selected: null, colours: { mark: "a", ground: "b" }, onOpen: () => {}, onList: () => {} } },
         infoMarked: { current: false }, numberSource: { current: null }, accessSource: { current: null },
-        marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined }, stockedNow: { current: null }, stockedSource: { current: null },
+        marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined }, stockedNow: { current: null }, stockedSource: { current: null }, chartsNow: { current: null }, chartsSource: { current: null },
         setCallout: () => {},
       }));
       await act(async () => { result.current.onTapUp({ nativeEvent: { point: [200, 300], lngLat: [NEAR.lon, NEAR.lat] } } as never); });
@@ -104,7 +104,7 @@ describe("(T200) a tap on the stocked lakes (phone map)", () => {
       spotsAt: { current: { marks: [], zoom: 5 } }, spotsNow: { current: undefined },
       infoMarked: { current: false }, numberSource: { current: null }, accessSource: { current: null },
       marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined },
-      stockedNow: { current: stocked as never }, stockedSource: { current: handle as never }, setCallout: () => {},
+      stockedNow: { current: stocked as never }, stockedSource: { current: handle as never }, chartsNow: { current: null }, chartsSource: { current: null }, setCallout: () => {},
     }));
     await act(async () => { await result.current.onPress({ nativeEvent: { point: [200, 300], lngLat: [-120, 50] } }); });
     return calls;

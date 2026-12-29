@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM, now } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
 import { mapboxMapGestures } from "../gestures";
+import { CHART_SOURCE } from "../../chart-marks";
 import { STOCKED_GROUP_SOURCE, STOCKED_SOURCE } from "../../stocked-marks";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
 import { SPOT_SOURCE } from "../spot-marks";
@@ -101,7 +102,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
-                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked,
+                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked, charts,
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
                              info, lockTo, stretch, lit }: MapboxViewProps) {
@@ -241,6 +242,12 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                    shape={shape(STOCKED_GROUP_SOURCE, stocked.groups.data)} cluster={stocked.groups.cluster.cluster}
                    clusterRadius={stocked.groups.cluster.clusterRadius} clusterMaxZoomLevel={stocked.groups.cluster.clusterMaxZoom}>
         {stocked.groups.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
+      </ShapeSource>
+      {/* (T2125) and the lakes with a depth chart, on the Depth segment */}
+      <ShapeSource ref={clustered(charts.source)} id={CHART_SOURCE} existing={has(CHART_SOURCE)} shape={shape(CHART_SOURCE, charts.data)}
+                   cluster={charts.cluster.cluster} clusterRadius={charts.cluster.clusterRadius} clusterMaxZoomLevel={charts.cluster.clusterMaxZoom}
+                   clusterProperties={charts.cluster.clusterProperties as never}>
+        {charts.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       {/* (T303) your location: the accuracy circle, then the dot over it, above every map layer */}
       <ShapeSource id={ME_SOURCE} existing={has(ME_SOURCE)} shape={shape(ME_SOURCE, meJson)}>

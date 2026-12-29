@@ -2,7 +2,7 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { CHARTS_NEAR_Z, dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_ALL_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useNarrowWindow } from "../NameValue";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
@@ -286,7 +286,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
                        : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
                      standing={cond.standing}
-                     lakes={lakeFeed} stocked={col.stockedMarks}
+                     lakes={lakeFeed} stocked={col.stockedMarks} charts={col.chartMarks}
                      salmon={salmonFeed}
                      method={methodFeed}
                      issue={issueFeed}
@@ -325,6 +325,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        setLandFar(at.zoom < PRIVATE_LAND_Z);
                        setObstaclesFar(at.zoom < OBSTACLE_Z);
                        setStockedFar(at.zoom < STOCKED_NEAR_Z);
+                       col.setStockedAll(at.zoom >= STOCKED_ALL_Z);
+                       col.setChartsFar(at.zoom < CHARTS_NEAR_Z);
                      }}
                      view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}
                      /*

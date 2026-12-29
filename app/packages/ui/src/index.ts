@@ -74,6 +74,7 @@ export * from "./stocking";
 export type { KeptFeedSource } from "./keptFeed";
 export * from "./depthCharts";
 export * from "./stockedMap";
+export * from "./chartMap";
 export * from "./release";
 export * from "./boot";
 export * from "./regs";
