@@ -172051,6 +172051,302 @@
      }
     }
    ]
+  },
+  "words DFO never used, on days that its known row opens (T2114)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1,
+      283,
+      2,
+      294,
+      -1
+     ],
+     [
+      0,
+      -1,
+      244,
+      0,
+      283,
+      2,
+      294,
+      0,
+      314,
+      3,
+      317,
+      0
+     ],
+     [
+      0,
+      -1,
+      283,
+      2,
+      294,
+      -1
+     ],
+     [
+      0,
+      -1,
+      283,
+      2,
+      294,
+      -1
+     ],
+     [
+      0,
+      -1,
+      244,
+      1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "open",
+      "t": "2 per day (Sep 1–Dec 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chum (Sep 1–Dec 31)"
+     },
+     {
+      "s": "check",
+      "t": "Closed to salmon fishing (Oct 10–20)"
+     },
+     {
+      "s": "check",
+      "t": "Salmon fishing closed (Nov 10–12)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "rule_id": "rows.r0",
+     "species": [
+      "CO"
+     ],
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r1",
+     "species": [
+      "CM"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for chum",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ]
+     }
+    },
+    {
+     "review_reason": "new wording: 'Closed to salmon fishing'",
+     "rule_id": "rows.r2",
+     "species": [
+      "SA"
+     ],
+     "type": "advisory",
+     "verbatim": "Closed to salmon fishing",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 10,
+        "to_day": 20,
+        "to_month": 10
+       }
+      ]
+     }
+    },
+    {
+     "review_reason": "new wording: 'Salmon fishing closed'",
+     "rule_id": "rows.r3",
+     "species": [
+      "CO"
+     ],
+     "type": "advisory",
+     "verbatim": "Salmon fishing closed",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 11,
+        "to_day": 12,
+        "to_month": 11
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "words DFO never used, until further notice, inside catch and release (T2114)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      0,
+      196,
+      1,
+      244,
+      0,
+      283,
+      1
+     ],
+     [
+      0,
+      0,
+      196,
+      1,
+      244,
+      0,
+      283,
+      1
+     ],
+     [
+      0,
+      0,
+      196,
+      1,
+      244,
+      0,
+      283,
+      1
+     ],
+     [
+      0,
+      0,
+      196,
+      1,
+      244,
+      0,
+      283,
+      1
+     ],
+     [
+      0,
+      0,
+      196,
+      1,
+      244,
+      0,
+      283,
+      1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "release",
+      "t": "Open for salmon catch and release (Sep 1–Jul 14)"
+     },
+     {
+      "s": "check",
+      "t": "Salmon fishery suspended (from Oct 10 until further notice)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "may_target": true,
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "Open for salmon catch and release",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 14,
+        "to_month": 7
+       }
+      ]
+     }
+    },
+    {
+     "review_reason": "new wording: 'Salmon fishery suspended'",
+     "rule_id": "rows.r1",
+     "species": [
+      "SA"
+     ],
+     "type": "advisory",
+     "verbatim": "Salmon fishery suspended",
+     "when": {
+      "dates": [
+       {
+        "from_day": 10,
+        "from_month": 10,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ],
+      "open_ended": true
+     }
+    },
+    {
+     "review_reason": "DFO has not set this row yet ('to be determined')",
+     "rule_id": "rows.r2",
+     "species": [
+      "CO"
+     ],
+     "type": "advisory",
+     "verbatim": "To be determined",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 9,
+        "to_day": 31,
+        "to_month": 12
+       }
+      ]
+     }
+    }
+   ]
   }
  },
  "same_place": [

@@ -2209,6 +2209,31 @@
      "No fishing for salmon (Jul 1\u2013Sep 30)"
     ]
    ]
+  },
+  {
+   "name": "words DFO never used, on days that its known row opens (T2114)",
+   "about": "nobody can tell if the new words close the fish, so it reads check on their days, never the known limit; a fish they do not name, a closure and the other days stay",
+   "rows": [
+    ["Coho", "Sep 1 to Dec 31", "2 per day"],
+    ["Chum", "Sep 1 to Dec 31", "No fishing for chum"],
+    ["All", "Oct 10 to Oct 20", "Closed to salmon fishing"],
+    ["Coho", "Nov 10 to Nov 12", "Salmon fishing closed"]
+   ],
+   "own": [
+    ["CO", 1009, "open"], ["CO", 1010, "check"], ["CO", 1020, "check"], ["CO", 1021, "open"], ["CO", 1111, "check"],
+    ["CM", 1015, "closed"], ["CM", 1111, "closed"], ["CH", 1015, "check"], ["CH", 1111, null]
+   ],
+   "says": [["CO", 1015, "Closed to salmon fishing (Oct 10\u201320)"]]
+  },
+  {
+   "name": "words DFO never used, until further notice, inside catch and release (T2114)",
+   "about": "as above, for a release; and a row that only says to be determined still changes no known answer",
+   "rows": [
+    ["All", "Sep 1 to Jul 14", "Open for salmon catch and release"],
+    ["All", "Oct 10 until further notice", "Salmon fishery suspended"],
+    ["Coho", "Sep 1 to Dec 31", "To be determined"]
+   ],
+   "own": [["SK", 1009, "release"], ["CO", 1009, "release"], ["SK", 1015, "check"]]
   }
  ]
 }

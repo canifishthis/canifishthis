@@ -4,6 +4,7 @@ import { dumps } from "./pyjson";
 import { speciesTree, type QuotaTier } from "./quota";
 import type { TypedRule } from "./typed";
 import { GEAR_PERMISSION, MONTHS, monthDay, OTHER_FISH, YEAR } from "./typed";
+import { NEW_WORDING } from "./wording";
 
 export const SPECIES = ["CH", "CO", "SK", "PK", "CM"] as const;
 const ALL_SALMON = "SA";
@@ -67,6 +68,9 @@ const fishClosure = (r: R): boolean => otherFish(r) && RE_FISH_CLOSED.test(r.ver
  * permission. Never dropped: on the days it holds it reads "check DFO" for the species its cell names. */
 const unreadRow = (r: R): boolean =>
   r.type === "advisory" && !r.within && !otherFish(r) && !String(r.review_reason ?? "").startsWith(GEAR_PERMISSION);
+
+/** (T2114, salmon.py `_new_words`) such a row in words the registry does not hold (`wording.ts`); its card shows them already */
+const newWords = (r: R): boolean => unreadRow(r) && String(r.review_reason ?? "").startsWith(NEW_WORDING);
 
 const fmtMd = (md: number) => `${MONTHS[Math.floor(md / 100) - 1]} ${md % 100}`;
 function rangeTxt(a: number, b: number): string {
@@ -234,6 +238,8 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
       return out;
     }
     const held = heldOn(loc.limits[k]!, md);
+    // (T671 D2) a season that does not parse (any row), or a row nobody could type on a day it holds
+    const unread = loc.unreadable.filter((r) => (!speciesOf(r).length || covers(r, sp)) && (holdsOn(r, md) === null || (unreadRow(r) && !!holdsKind(r, md))));
     if (held.length) {
       // the species' own row beats an all-salmon row — (T671 D1) unless an All closure that day is not one it is dated
       // inside
@@ -246,6 +252,9 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
       else if (opens.length) [s, why] = ["open", opens];
       else if (own.some(releases)) [s, why] = ["release", own.filter(releases)];
       else [s, why] = ["closed", own];
+      // (T2114, salmon.verdict_on) words DFO never used before may close it: "check DFO" on that row's days, never the known opening
+      const strange = s === "open" || s === "release" ? unread.filter((r) => newWords(r) && holdsKind(r, md) === "dated") : [];
+      if (strange.length) [s, why] = ["check", strange];
       const key = s + ":" + why.map((r) => loc.rules.indexOf(r)).join(",");
       let out = loc.verdicts.get(key);
       if (!out) {
@@ -266,8 +275,6 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
       }
       return out;
     }
-    // (T671 D2) a season that does not parse (any row), or a row nobody could type on a day it holds
-    const unread = loc.unreadable.filter((r) => (!speciesOf(r).length || covers(r, sp)) && (holdsOn(r, md) === null || (unreadRow(r) && !!holdsKind(r, md))));
     if (unread.length) {
       const key = "check:" + unread.map((r) => loc.rules.indexOf(r)).join(",");
       let out = loc.verdicts.get(key);
@@ -382,6 +389,24 @@ export class Interner<T> {
     }
     return i;
   }
+}
+
+/**
+ * (T2114) A PLACE HELD AT ITS LAST ANSWERS (`live.carry`) WHILE A NEW ROW ON IT, WHICH DID NOT TYPE, SAYS THAT SOMETHING IS CLOSED: on that row's
+ * days its salmon read `v` ("check DFO") and not the old opening, nor a wider place's. A fish that the last answers close stays closed.
+ */
+export function maybeClosed(sp: readonly (readonly number[])[], may: readonly Pick<R, "species" | "when">[], v: number, verdicts: Interner<unknown>): number[][] {
+  return sp.map((runs, k) => {
+    const mine = may.map((r) => r as R).filter((r) => !speciesOf(r).length || covers(r, SPECIES[k]!));
+    if (!mine.length) return [...runs];
+    let at = 0;
+    return runsOf(DAYS.map((md, d) => {
+      while (at + 2 < runs.length && runs[at + 2]! <= d) at += 2;
+      const was = runs[at + 1] ?? -1;
+      // a row "until further notice" says nothing before its start where another speaks (`heldOn`)
+      return mine.some((r) => { const h = holdsKind(r, md); return h === "dated" || (h === "open" && was < 0); }) && (was < 0 || (verdicts.items[was] as Verdict).s !== "closed") ? v : was;
+    }));
+  });
 }
 
 /** live.location_calendar: one location's year. (T787) Only the rows in force: a row from a table DFO commented out
