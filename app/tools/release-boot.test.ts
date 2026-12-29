@@ -35,7 +35,7 @@ import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
 import { partDownload, type PartFs } from "../packages/data/src/release/install";
 import { PACK_FILES } from "../packages/data/src/pack.generated";
-import { releaseMoved } from "../packages/data/src/update/service";
+import { createUpdateService, releaseMoved } from "../packages/data/src/update/service";
 import { releaseCache } from "../packages/data/src/release/drivers/cache.web";
 import { releaseSource } from "../packages/data/src/release/drivers/source.web";
 import { releaseStatus, statusOf } from "../packages/ui/src/release";
@@ -438,7 +438,7 @@ function phoneBg(fs: ReturnType<typeof memFs>, bg: BackgroundNative): ReleasePla
       return {
         fs, download: (url, e) => sys.fetch(url, e),
         toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, sys.fill),
-        background: { queue: sys.queue },
+        background: { queue: sys.queue, forget: sys.forget },
         finished: { download: (url, e) => sys.finished.fetch(url, e),
                     toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, (...a) => sys.finished.fill(...a)) },
         look: async (files) => { const jobs = await bg.jobs(); return Promise.all(files.map(async (f) => ({
@@ -636,6 +636,46 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       await u.boot(releaseFetch(BASE, u.at1, []));
       expect(u.fs.files.has(COMING)).toBe(false);
       expect((await u.boot(offline)).manifest.data_release).toBe(u.id1);
+    });
+
+    // MUTATION: `takenBack` not asked -> the withdrawn release opens in the last line
+    it("(T2119) taken back and learned only after the start: its manifest and downloads go, and no later start uses it", async () => {
+      const u = await closedUpdate();
+      u.reopen();                                                    // files still coming; the start gets no answer in time
+      const b = await u.boot(offline);
+      const s = createUpdateService({ feeds: [], fetch: releaseFetch(BASE, u.at1, []), store: { read: () => null, write: () => {} },
+        release: { manifestUrl: `${BASE}manifest.json`, held: () => b.held, stage: async () => { throw new Error("nothing to stage"); }, takenBack: b.takenBack! } });
+      await s.check({ manual: true });
+      expect([s.snapshot().release!.newest, s.snapshot().release!.error, u.fs.files.has(COMING), u.dm.jobs.size]).toEqual([true, null, false, 0]);
+      await u.dm.run();
+      expect((await u.boot(offline)).manifest.data_release).toBe(u.id1);
+      await b.takenBack!();                                          // nothing on its way: nothing is touched
+    });
+
+    // MUTATION: `forget` only where a manifest was kept -> the boot dropped it, and 4 downloads go on for nobody
+    it("(T2119) taken back and learned by the start itself: its downloads go with the first check", async () => {
+      const u = await closedUpdate();
+      u.reopen();
+      const at1 = releaseFetch(BASE, u.at1, []);
+      const b = await u.boot(at1);
+      expect([u.fs.files.has(COMING), u.dm.jobs.size > 0]).toEqual([false, true]);
+      await b.takenBack!();
+      expect(u.dm.jobs.size).toBe(0);
+    });
+
+    // the Mac saw it once: Android ended the app while it put new rules in place, and one small file was gone
+    it("(T2119) the app ended between a file's claim and its place: the next start with no signal still puts the new rules in use", async () => {
+      const u = await closedUpdate();
+      await u.dm.run();
+      u.reopen();
+      const write = u.fs.write.bind(u.fs);
+      u.fs.write = async (p, bytes) => { if (/^release\/data\/[0-9a-f]{64}\.part$/.test(p)) throw new Error("the app was ended"); await write(p, bytes); };
+      setFailureSink(() => {});
+      try { expect((await u.boot(offline)).manifest.data_release).toBe(u.id1); } finally { setFailureSink(null); }
+      expect([...u.fs.files.keys()].filter((p) => p.endsWith(".dl"))).toHaveLength(1);
+      u.fs.write = write;
+      expect((await u.boot(offline)).manifest.data_release).toBe(u.id2);
+      expect([...u.fs.files.keys()].filter((p) => p.endsWith(".dl"))).toEqual([]);
     });
 
     it("a FIRST INSTALL is set up and opens; with a file missing it still says it needs a connection", async () => {

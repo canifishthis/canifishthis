@@ -211,6 +211,21 @@ describe("(T1590) the shared store and its prune", () => {
     expect(fs.files.get(`${at}.claim.src`)).toEqual(enc("12 4096"));
   });
 
+  it("(T2119) a file taken from the system and not yet installed survives the sweep while its set is wanted, and goes once installed", async () => {
+    const fs = memFs();
+    await install(manifest("r-a", { core: "core A" }), fs, serve({ core: "core A" }), "https://r2/");
+    const at = `${storePath(sha("core B"))}.dl`;
+    fs.files.set(at, enc("core B"));
+    await sweepStore(fs, manifest("r-b", { core: "core B" }));
+    expect(fs.files.has(at)).toBe(true);
+    fs.files.set(storePath(sha("core B")), enc("core B"));
+    await sweepStore(fs, manifest("r-b", { core: "core B" }));
+    expect([fs.files.has(at), fs.files.has(storePath(sha("core B")))]).toEqual([false, true]);
+    fs.files.set(at, enc("core B"));
+    await sweepStore(fs, manifest("r-n", { core: "core N" }));
+    expect(fs.files.has(at)).toBe(false);
+  });
+
   it("the sweep with a record that cannot be read: reported, and nothing deleted", async () => {
     const fs = memFs();
     await install(manifest("r-a", { core: "core A" }), fs, serve({ core: "core A" }), "https://r2/");
