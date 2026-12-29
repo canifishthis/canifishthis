@@ -175,6 +175,25 @@ describe("(T1699) a list that stays short", () => {
   });
 });
 
+describe("(T2113) a run without ECCC's list, or with one that is too short", () => {
+  it("still asks every gauge of the last good list: one that began to report since the roster was made stays in the app", async () => {
+    const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-last-list-"));
+    cpSync(join(FIX, "seed"), dir, { recursive: true });
+    const feed = dirStore(join(dir, "feed")), priv = dirStore(join(dir, "priv"));
+    const all = JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), base = fixtureFetch(rec).fetch, t0 = new Date(rec.now).getTime();
+    // 08MH002 reports and is on ECCC's list; our roster still calls it silent, as it did 08KE018, the Fraser at Prince George
+    const roster = all.map((r: any) => (r.station === "08MH002" ? { ...r, realtime: false } : r));
+    const run = async (h: number, list: Response | null) => {
+      const s = await runGauges({ fetch: async (u, i) => (u === STATION_LIST && list ? list.clone() : base(u, i)), feed, priv, now: new Date(t0 + h * 3_600_000), sleep: async () => {}, roster, noForecast: true });
+      return [s.listSource, Object.keys(JSON.parse((await feed.get("index.json"))!).stations).sort()] as const;
+    };
+    const [, whole] = await run(0, null);
+    expect(whole).toContain("08MH002");
+    expect(await run(1, new Response("no", { status: 503 }))).toEqual(["roster", whole]);
+    expect(await run(2, new Response("ID,Name,Lat,Lon,Prov/Terr,Timezone\n07EA004,A,1,1,BC,x\n"))).toEqual(["roster", whole]);
+  });
+});
+
 // T557 items 3-4: every gauge feed file the worker writes names its format first (core GAUGE_FEED_FORMAT), and each
 // passes the app's own check (`gaugeFeedRefusal`).
 describe("the gauge feed's format", () => {
