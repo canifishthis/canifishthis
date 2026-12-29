@@ -24,36 +24,51 @@ Source: the bug hunt on v1.1.0-rc.2 (2026-12-28), hunt-storm on the All findings
 - Compare this forecast with the river as it stands now. Until that is built, leave out the change when today’s number is far above the reading.
 
 ## What it does now
-- COFFEE's number for today is a day's highest water. A gauge that reads normally sits up to about 2.17 times under it (`PEAK_GAP` in
-  `pipeline/gauges/feed/policy.py`, the wider of the two medians the policy names). Up to there nothing changes.
-- Past that gap today's high water is taken to be ahead. The river is put 2.17 times over its reading on COFFEE's scale, and the rest of
-  today's number is a rise today. The Oyster at 2.5 with 14.5 for today: "A big rise expected". Tomorrow's 4.6 counts as 2.1, not 0.8.
-- Where that rise is under two times and the days after it fall, nobody can tell if the high water has been. Then COFFEE says no change;
-  CLEVER speaks alone where the gauge has it. The coming days keep their colours.
-- Where today's highest reading is within the usual gap of today's number, that high water may have been: today is left out and the days
-  after it are told, also as a fall.
-- The index, the station file and the kept runs for the monthly score all use the same scale.
+- COFFEE's number for today is the day's highest water. Up to 2.17 times the reading (`PEAK_GAP` in `pipeline/gauges/feed/policy.py`, the
+  wider of the two medians the policy names) nothing changes.
+- Past that gap no fall is told until today's readings have come near that number (within the same gap). COFFEE then says no change;
+  CLEVER speaks alone where the gauge has it.
+- 2.17 is a median, so the gap alone is no rise. A rise today is told only where the run's own number for yesterday was inside the gap and
+  today's is past it. The river then stands 2.17 times over its reading on COFFEE's scale, and the rest of today's number is the rise.
+  The Oyster at 2.5, with 4 for yesterday and 14.5 for today: "A big rise expected". Tomorrow's 4.6 counts as 2.1, not 0.8.
+- The coming days keep their colours, except where such a rise is told: there they go up with the river's place on COFFEE's scale.
+- A run issued today has no yesterday. On that day a storm is told as nothing, neither a rise nor a fall (days after today that go
+  higher still are, as before). COFFEE issues every working day, so this is the usual case after about 9 in the morning.
 
-### How many gauges answer otherwise
-- The recorded run (2026-10-28, 5 gauges with COFFEE, all with CLEVER too): 1 of 5, 08MH002, in its numbers (days 1 to 4), not its words.
-- Every real COFFEE run in the test files, asked as if COFFEE were alone and without today's highest reading: 4 of 15 (day, reading):
-  - 08CD001 (Oct 23, 23.5): "Falling" is now no change told. 61.5 forecast for today.
-  - 08CE001 (Oct 23, 299): "A big fall expected" is now no change told. 693.5 for today.
-  - 08MH002 (Oct 28, 9.66): "A big fall expected" is now no change told. 24.1 for today.
-  - 08DB013 (Oct 23, 0.691): "Falling" is now "Rising" (1.8 times, that day). 2.7 for today.
-  - The same as before: 08FB011, 08HD011, 08MH002 (Oct 23); 08CD001, 08CE001, 08FB011, 08HD011 (Oct 28); 08HD018 (Nov 28);
-    08HA010, 08GF007, 08HA003 (Dec 24).
+### Counted on the live staging feed (2026-12-29 04:05Z, COFFEE's run of Dec 24, its last day Dec 28)
+- 148 gauges have a COFFEE run, 142 a reading and a number for today. Past the gap (in brackets: not risen by a quarter in 24 hours):
+
+  | today's number over the reading | median | past 2.17 | past 4.34 | past 10 |
+  |---|---|---|---|---|
+  | COFFEE alone (24) | 2.75 | 13 (9) | 8 (5) | 0 |
+  | with CLEVER (118) | 1.47 | 36 (27) | 19 (16) | 3 (3) |
+
+- The words of this snapshot against the old code: 2 of 148 differ. 08DB013 (1.1 for 0.369) and 08HC006 (10 for 2.33) go from "Little
+  change expected" to "Rising". The first version of this fix changed 18, 7 of them to "A big rise expected" at gauges with COFFEE alone.
+- The same run asked again on Dec 24 to 28, COFFEE alone, one morning a day, 705 answers. "Wrong" is against the water that came after:
+
+  | | old code | first version | now |
+  |---|---|---|---|
+  | falls told, wrong (the river rose by a quarter or more) | 56 | 4 | 4 |
+  | falls told, not wrong | 67 | 22 | 22 |
+  | rises told, wrong (it did not) | 100 | 182 | 107 |
+  | rises told, right | 90 | 153 | 94 |
+
+- What this can't prove: it is one run, one storm and one holiday weekend. A run this old is rare, CLEVER's older runs are not in the
+  files, and for Dec 24 to 26 only daily means are (yesterday's stood in for the morning's reading).
 
 ### Limits
-- A gauge where COFFEE always stands more than 4.3 times over the reading would say "A big rise expected" on a calm day. None in the test files.
 - With no reading, or one that is too old, COFFEE is still compared with its own number for today, as before.
 - Today's number may be up to 2.17 times the reading with the high water still ahead: that can't be told from a normal day, and a fall is told.
+- Beside CLEVER, a fall that CLEVER tells is still told.
+- Not mended, not agreed: a run with no day after today is compared with itself and says "Little change expected". 25 gauges on this snapshot,
+  13 of them past the gap. 23 still say it (08GA061: 3.2 for 0.459), the two above say "Rising".
 
 ## Acceptance
-- `app/workers/feeds/test/gauges.peak-ahead.test.ts` (calm, before, during, after, with CLEVER, the whole run):
-  6 tests failed on the old code, pass now.
-- `gauges.golden` and `gauges.saved`: the changed answers above are edited in, nothing else moved.
+- `app/workers/feeds/test/gauges.peak-ahead.test.ts` (calm, before, during, after, a run issued today, with CLEVER, the whole run):
+  9 of 15 fail on the old code, 7 on the first version of this fix; all pass now.
+- `gauges.saved`: one old answer is edited (08DB013 on Oct 23, "Falling", is now no change told). `gauges.golden` is as it was.
 - Not checked: the live feed during a storm.
-- A test that fails today and pins this: Until today’s high water has come, the app says that a rise is expected today.
+- Not met on the day a run is issued (nothing is told then): Until today’s high water has come, the app says that a rise is expected today.
 
 Size: S.

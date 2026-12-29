@@ -293,16 +293,24 @@ export function gaugeScale(model: string, run: Run, now: number, observed: numbe
   const key = quantity === "level" ? "level_mid" : "mid";
   const base = baseOf(run.series || {}, centreWall(now), key);
   if (!observed || observed <= 0 || base === null || base <= 0) return null;
-  return observed / peakNow(base, observed);
+  return observed / peakNow(base, dayBefore(run, now, key), observed);
 }
+
+/** (T2082) A run's own number for yesterday, null: the run starts today. */
+const dayBefore = (run: Run, now: number, key = "mid"): number | null => baseOf(run.series || {}, centreWall(now) - DAY_MS, key);
+
+/** (T2082) Is a peak model's number for today more than the usual gap (`PEAK_GAP`) over the reading? */
+const pastGap = (today: number, observed: number | null | undefined): observed is number =>
+  !!observed && observed > 0 && today > PEAK_GAP * Math.max(observed, FAR_FLOOR);
 
 /**
  * (T2082) WHERE THE RIVER STANDS ON A PEAK MODEL'S OWN SCALE. `today` is its number for today: the day's highest water, often still to come.
- * Inside `PEAK_GAP` of the reading that is the usual gap between the two, and the river stands at `today`. Past it the river stands the usual
- * gap over its reading, and the rest of `today` is a rise. With no reading there is only `today`.
+ * Inside `PEAK_GAP` of the reading the river stands there. Past it, a gap alone is no rise: at a third of the gauges the number stands that far
+ * over the river day after day. Only where the run climbs out of the usual gap from yesterday (`before`, its number for that day) to today does
+ * the river stand the usual gap over its reading, and the rest of `today` is a rise.
  */
-function peakNow(today: number, observed: number | null | undefined): number {
-  return observed && observed > 0 ? Math.min(today, PEAK_GAP * Math.max(observed, FAR_FLOOR)) : today;
+function peakNow(today: number, before: number | null, observed: number | null | undefined): number {
+  return before !== null && pastGap(today, observed) && !pastGap(before, observed) ? PEAK_GAP * Math.max(observed, FAR_FLOOR) : today;
 }
 
 /** (T2082) The highest flow a gauge read on this Centre day (`rows`: `[time, level, flow]`), null: none. */
@@ -312,22 +320,14 @@ export function dayHigh(rows: readonly (readonly [string, number | null, number 
   return flows.length ? maxOf(flows) : null;
 }
 
-/**
- * (T2082) A peak model's days against the river as it stands (`peakNow`). Where today's number is past the usual gap, `high` (today's highest
- * reading) tells whether that peak has been: then today is no rise any more and is left out.
- */
-function peakDays([today, days]: [number, Day[]], now: number, observed: number | null, high: number | null): { got: [number, Day[]]; ahead: boolean } {
-  const base = peakNow(today, observed);
-  if (base === today) return { got: [today, days], ahead: false };
-  if (high === null || PEAK_GAP * high < today) return { got: [base, days], ahead: true };
-  const day = dayOf(centreWall(now));
-  return { got: [base, days.filter(([d]) => d !== day)], ahead: false };
-}
+/** (T2082) Is a peak model's high water of today still to come? Its number is past the usual gap, and so far today no reading (`high`) came near it. */
+const peakAhead = (today: number, observed: number | null, high: number | null): boolean =>
+  pastGap(today, observed) && (high === null || PEAK_GAP * high < today);
 
-/** (T2082) Is a change told by a fall, with no big rise in it? Of a run whose peak of today may still come, that is not known: the river may rise first. */
-function onlyFalls(c: Record<string, any>): boolean {
-  const e = extreme(c);
-  return e.ratio < 1 && c.peak.ratio < RISE_RATIO && (c.dir !== "steady" || e.ratio <= 1 / STEADY_RATIO);
+/** (T2082) Would a change be told as a fall? Of a run whose peak of today may still come, that is not known: the river may rise first. */
+function tellsFall(c: Record<string, any>): boolean {
+  const { ratio, dir } = summaryOf(c);
+  return ratio < 1 && (dir !== "steady" || ratio <= 1 / STEADY_RATIO);
 }
 
 /** The flood model whose file can hold a flow of exactly 0 for a river that runs (T1864). */
@@ -602,10 +602,10 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     const zero = zeroDays(model, run, now, observed);
     const kept: typeof all = all && [all[0], all[1].filter(([d]) => !zero.has(d))];
     if (kept === null || !kept[1].length) continue;
-    const { got, ahead } = PEAK_MODELS.includes(model) ? peakDays(kept, now, observed, high) : { got: kept, ahead: false };
-    if (!got[1].length) continue;
+    const ahead = PEAK_MODELS.includes(model) && peakAhead(kept[0], observed, high);
+    const got: typeof kept = ahead ? [peakNow(kept[0], dayBefore(run, now), observed), kept[1]] : kept;
     const change = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
-    if (ahead && onlyFalls(change)) continue;   // (T2082) nothing is said, never the wrong way; the flood model beside it speaks alone
+    if (ahead && tellsFall(change)) continue;   // (T2082) nothing is said, never the wrong way; the flood model beside it speaks alone
     raw.set(model, got);
     per[model] = change;
   }
