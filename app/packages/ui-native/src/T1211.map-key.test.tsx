@@ -68,7 +68,7 @@ describe("(T1211) the floating Map key", () => {
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-expanded")).toBe("true");
     // (T1408) open is aria-expanded alone (the label stays "Key"), and a 3 px accent frame in the pictures
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key");
-    expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No access", "Fly only", "Bait ban", "Not fishable"]);
+    expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No public access", "Fly fishing only", "Bait ban", "Not fishable"]);
     expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
     expect(screen.getByTestId("map-key-lines").textContent).toBe("Region boundaryLandParkIndigenous landNo entry or no fishingPermission needed");
     // (T1208) the boundary's swatch is the map's dash-dot: a dash, a gap, a dot, a gap
@@ -100,7 +100,7 @@ describe("(T1211) the floating Map key", () => {
   const DAY = new Date(2026, 9, 10, 12);
   for (const [mode, day, label] of [
     ["standard", null, "Closed"], ["standard", null, "Its own rules"], ["standard", null, "Region rules only"],
-    ["standard", null, "No access"], ["standard", DAY, closedKey(DAY)],
+    ["standard", null, "No public access"], ["standard", DAY, closedKey(DAY)],
     ["salmon", null, MAP_KEY.salmon.open], ["salmon", null, MAP_KEY.salmon.release], ["salmon", null, MAP_KEY.salmon.closed],
     ["salmon", null, MAP_KEY.salmon.check],
   ] as const) {

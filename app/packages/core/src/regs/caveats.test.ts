@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, barredOf, caveatsOf, closedAtDayHours, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, mayNotBeForAll, momentTxt, oneBarred, openNotForAll, partClosedOf,
+  anglerOf, answerTxt, barredOf, caveatsOf, closedAtDayHours, closesAtNoon, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, mayNotBeForAll, momentTxt, oneBarred, openNotForAll, partClosedOf,
   placeRulesOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
@@ -320,6 +320,14 @@ describe("(T2098) closedAtDayHours: no fishing at some hours of the day, not onl
             displayBySeg: o.frames ?? (o.shut === "out" ? [SHUT, OPEN] : [OPEN, SHUT]) } } as unknown as RegsInputs);
   it("noon to midnight, or any window by the clock, closes hours of the day", () => {
     expect([day(clock("12:00"), clock("00:00")), day(clock("22:00"), clock("06:00")), day(clock("12:00"), sun("sunrise"))]).toEqual([true, true, true]);
+  });
+  it("(T2125) closesAtNoon: every closure of the day is from noon to midnight; another hour, a second closure, no closure or a doubt is not", () => {
+    const at = (start: object, end: object, frames: unknown[] = [OPEN, SHUT], inside = true) => closesAtNoon({ day: { month: 10, day: 10 }, weekday: "Saturday", calendarYear: 2026,
+      year: { segStarts: [1, 1], moments: [!inside, inside].map((i) => ({ weekdays: ALL7, hours: { start, end, in: i } })), displayBySeg: frames } } as unknown as RegsInputs);
+    const NOON = clock("12:00"), MIDNIGHT = clock("00:00");
+    expect([at(NOON, MIDNIGHT), at(MIDNIGHT, NOON, [OPEN, SHUT], false)]).toEqual([true, true]);
+    expect([at(clock("11:00"), MIDNIGHT), at(NOON, clock("18:00")), at(NOON, sun("sunrise")), at(MIDNIGHT, NOON), at(NOON, MIDNIGHT, [SHUT, SHUT]), at(NOON, MIDNIGHT, [OPEN, OPEN]), at(NOON, MIDNIGHT, [OPEN, null]),
+      closesAtNoon({ year: null } as unknown as RegsInputs)]).toEqual(Array(8).fill(false));
   });
   it("sunset to sunrise, or up to an hour from them, is the night alone; from sunrise, or hours before sunset, is not", () => {
     expect([day(sun("sunset"), sun("sunrise")), day(sun("sunset", 60), sun("sunrise", -60)), day(sun("sunset", -30), sun("sunrise", 30))]).toEqual([false, false, false]);

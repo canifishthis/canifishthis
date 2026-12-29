@@ -215,21 +215,9 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
         </div>
       </div>
     ) : null}
-    {/* (T317) the boundary marks are map layers now; their buttons stay, for the keyboard and a screen reader only —
-        out of sight and never moved with the map (a tap on the map is the layer's: `useMarks`) */}
-    {marks?.length ? (
-      <div data-marks-a11y="" style={SR_ONLY}>
-        {marks.map((k, i) => (
-          <button key={i} type="button" aria-label={k.a11y} data-mark={k.on ? "on" : ""}
-                  onClick={() => onPressMark?.(i)}>{k.label ?? ""}</button>))}
-      </div>) : null}
     {/* (T424, T1431) THE CREDITS: our own chip and card, the phone's component, first in the row over the foot (Esri's "Powered
         by Esri" after the scale while its imagery is drawn); the renderer's own attribution control is off */}
     {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} mapWidth={mapWidth} words={printedCreditWeb()} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                          onLongPress={LAB_ON ? onOpenLab : undefined} />}
   </>;
 }
-
-/** Out of sight, still read and focused (the usual visually-hidden recipe). */
-const SR_ONLY = { position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden",
-                  clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 } as const;

@@ -17,7 +17,7 @@ import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { PartPending } from "./regs/NetWaiting";
-import { SPACE, ungaugedColour, type Palette, type StandingBand } from "./theme";
+import { FORECAST_PALE_ALPHA, laid, SPACE, ungaugedColour, type Palette, type StandingBand } from "./theme";
 import { TYPE } from "./type";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { Icon } from "./icons";
@@ -54,7 +54,9 @@ export function BasinDays({ state, palette, theme, onRetry, testID = "basin-days
           style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingVertical: SPACE.s1,
                    paddingHorizontal: SPACE.s2, backgroundColor: d.on ? palette.tint : "transparent" }}>
       <Text style={{ ...TYPE.small, width: 56, color: d.on ? palette.ink : palette.sub }}>{d.chip}</Text>
-      <View style={{ width: 22, height: 12, backgroundColor: fill(d.standing),
+      {/* (T2125) an unsure day is pale with a dashed edge, as its tile on the map */}
+      <View style={{ width: 22, height: 12, backgroundColor: d.unsure ? laid(fill(d.standing), palette.card, FORECAST_PALE_ALPHA) : fill(d.standing),
+                     ...(d.unsure ? { borderWidth: 1, borderStyle: "dashed", borderColor: fill(d.standing) } : null),
                      alignItems: "center", justifyContent: "center" }}>
         {/* (T1403) no forecast: a drawn dash, a mark and not a glyph, so no text size can clip it in the 12 px swatch */}
         {d.standing === null && <View testID={`${testID}-day-${d.day}-dash`} aria-hidden

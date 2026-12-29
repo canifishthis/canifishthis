@@ -23,7 +23,7 @@
  *   null      anything else: open for one kind and not known for the other, tidal, out of date, a read that failed.
  * A split lake's areas are waters of their own here, and the pin can stand by the edge of two: the other areas in reach are asked too.
  */
-import { barredOf, buildRegsPage, closedAtDayHours, closedGate, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, inSeasonOldAt, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart,
+import { barredOf, buildRegsPage, closedAtDayHours, closedGate, closesAtNoon, dfoGap, dfoReadAt, finfishOfSections, inSeasonGap, inSeasonOldAt, isEnvironment, likeDays, makePlace, now as clockNow, nearestPart,
          oneBarred, partsBySpot, regsLapsedOn, reportFailure, salmonCard, settle, SPOT_REACH_KM, type CaveatVM, type InSeasonChange, type Who } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import { loadRegsInputs, outsideBc, type RegsStore } from "@app/data/regs";
@@ -143,7 +143,7 @@ export function useSpotRules(loader: ReleaseLoader | null, spot: Spot | null): S
 }
 
 /** What the spot page's line says of today; null: nothing. */
-export type SpotToday = "open" | "closed" | null;
+export type SpotToday = "open" | "noon" | "closed" | null;
 type TodayLoader = SalmonLoader & Pick<ReleaseLoader, "accessTags">;
 
 export async function spotTodayAt(loader: TodayLoader, store: RegsStore, spot: SpotPlace, date: string, who: Who, validUntil: string | null,
@@ -167,8 +167,10 @@ export async function spotTodayAt(loader: TodayLoader, store: RegsStore, spot: S
       const salmon = salmonCard(dfo.f, { sids: dfo.sids, item }, on, on);
       return salmon.year.bars.every((b) => b.today === "closed") && !salmon.caveat && !salmon.side && !salmon.issues.length ? "closed" : null;
     }
-    if (page.status !== "open" || barredOf(settled, who) || settled.side.some(closedGate) || closedAtDayHours(inputs) || page.keep.caveats.some((c) => c.kind === "partclosed" && c.hot)) return null;
-    return (await loader.accessTags())?.part(ord, [partIx]).tags.some((t) => t.tier === "no_access") ? null : "open";
+    if (page.status !== "open" || barredOf(settled, who) || settled.side.some(closedGate) || page.keep.caveats.some((c) => c.kind === "partclosed" && c.hot)) return null;
+    const noon = closesAtNoon(inputs);
+    if (!noon && closedAtDayHours(inputs)) return null;
+    return (await loader.accessTags())?.part(ord, [partIx]).tags.some((t) => t.tier === "no_access") ? null : noon ? "noon" : "open";
   }));
   return said.length > 0 && said.every((x) => x === said[0]) ? said[0]! : null;
 }

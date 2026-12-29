@@ -166,9 +166,9 @@ describe("(T2098) spotTodayAt: the line under a spot's name", () => {
     expect(await say(VEDDER, BRIDGE, "2027-04-01", { until: "2027-03-31" })).toBeNull();
     expect(await say("gnis:404", BRIDGE, "2026-12-29")).toBeNull();
   });
-  it("hours of the day with no fishing (the Little Slocan, noon to midnight from July 16): nothing is said, before that it is open; a closure at night alone leaves the answer (the Fraser)", async () => {
+  it("(T2125) no fishing from noon (the Little Slocan, noon to midnight from July 16): open until noon; before that it is open; a closure at night alone leaves the answer (the Fraser)", async () => {
     const slocan = { lat: 49.58043, lon: -117.735223 };
-    expect([await say("gnis:10895", slocan, "2027-07-14"), await say("gnis:10895", slocan, "2027-08-07")]).toEqual(["open", null]);
+    expect([await say("gnis:10895", slocan, "2027-07-14"), await say("gnis:10895", slocan, "2027-08-07")]).toEqual(["open", "noon"]);
     expect(await say("gnis:39325", { lat: 49.664084, lon: -121.407936 }, "2027-08-07")).toBe("open");
   });
   it("a bank closed to all fishing (the west half by the Kitimat hatchery's outfall): the spot may be on it, so nothing is said; up the river it is open", async () => {

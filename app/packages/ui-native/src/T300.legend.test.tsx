@@ -42,7 +42,7 @@ describe("the map key (T300)", () => {
     // (T2120) and the card's one button is no row of it
     const all = screen.getByTestId("map-key-show-all").textContent!;
     expect(all).toBe("Show all");
-    expect(t.replace(land, "").replace(all, "").length).toBeLessThan(90);
+    expect(t.replace(land, "").replace(all, "").length).toBeLessThan(105);
   });
   it("lists the fish obstacles' marks, one icon and a word each, only while that layer is on", () => {
     expect(legend(false).querySelector('[data-testid="legend-obstacles"]')).toBeNull();

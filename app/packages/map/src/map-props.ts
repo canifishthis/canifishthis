@@ -16,7 +16,8 @@ import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { StretchDraw } from "@app/core/corridor-save";
 
-/** A boundary mark on a water (`MapProps.marks`). `a11y`: what a screen reader says for it. */
+/** A boundary mark on a water (`MapProps.marks`). `a11y`: what it is, in words. (T2125) No button says it: the list of parts under
+ *  the map has the same places, and 24 unseen buttons stood in the way of the keyboard and the screen reader. */
 export interface MapMark {
   lon: number;
   lat: number;

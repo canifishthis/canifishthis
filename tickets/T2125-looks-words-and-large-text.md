@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2125 | The looks, large text and salmon map picks | IN PROGRESS — built, in its pull request | — | the merge; the other `look-` cards |
+| T2125 | The looks, large text and salmon map picks | IN PROGRESS — built, in its pull request | — | the merge; `look-speak-change`, `look-first-visit`, `ui-water-5v2`, `ui-water-6v2` |
 
 Release: this release
 Affects: mobile app
@@ -22,6 +22,9 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
 - [x] 2026-12-29 — look-zoom: How should the bar at the bottom fit? → "Chosen name only"
 - [x] 2026-12-29 — look-runs-year: Which year should the slider mean? → "Keep as now", with "Make this automatic current year". The slider's year is
   the B.C. clock's own (`useRunTiming` `year`), so it moves by itself on January 1. Nothing to build.
+- [x] 2026-12-29 — look-speak-words: Should we do these? → "Yes, do it"
+- [x] 2026-12-29 — ui-words-3: Are these seven wordings okay? → yes to all
+- [x] 2026-12-29 — ui-small-3: Should we fix both? → yes to both
 
 ## What it does now
 - Dark map: a river that rises is a brighter blue, the dotted shore line has a dark line under it, water names are a lighter blue.
@@ -37,6 +40,12 @@ Source: the looks check of 1.1.0 (2026-12-29), the cards `look-…` on the All f
   With more room nothing changes.
 - A phone's browser at 200 % zoom (a window under 280 px): only the chosen tab shows its name, all are said; the open search box takes the whole row; the
   rows of choices wrap, the gauge's field and Facts' boxes fit, and the depth charts' icon stands beside the Key.
+
+- Screen reader: a day chip says its date ("Friday, January 1, forecast 4 days ahead"), a year bar says its closed days, a boundary mark is no second button,
+  only the chosen star or drop is "selected".
+- Words: "No public access" and "Fly fishing only" in the Key, Help and search dots; the map's Help card says both taps; "Open today until noon" on a spot and in the list
+  of parts, where every closure of the day begins at noon; "1 photo could not be added. The others were added."
+- A gauge's page never says "rising" with ice. A watershed's list of days says "Normal, forecast unsure" and draws it pale, by the map tiles' own rule.
 
 ## Known limits
 - Very small bars of the chart are drawn taller than their true share, as the card said.

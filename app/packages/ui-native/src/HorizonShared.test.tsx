@@ -67,7 +67,7 @@ describe("the foot's day tiles and the panel's header share one state", () => {
     render(<Wired />);
     fireEvent.click(screen.getByTestId("forecast-row-day-5"));
     expect(lit()).toEqual(["forecast-row-day-5"]);
-    expect(panel().getByLabelText("Forecast 5 days ahead, showing")).toBeTruthy();
+    expect(panel().getByLabelText(/, forecast 5 days ahead, showing$/)).toBeTruthy();
     expect(screen.getByText("painted at +5")).toBeTruthy();
     expect(panel().getByText("FORECAST · 5 DAYS AHEAD")).toBeTruthy();
   });
@@ -75,7 +75,7 @@ describe("the foot's day tiles and the panel's header share one state", () => {
   it("choosing Now in the panel lights the Now tile again", () => {
     render(<Wired />);
     fireEvent.click(screen.getByTestId("forecast-row-day-3"));
-    expect(panel().getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();
+    expect(panel().getByLabelText(/, forecast 3 days ahead, showing$/)).toBeTruthy();
     fireEvent.click(panel().getByLabelText("Conditions now"));
     expect(lit()).toEqual(["forecast-row-day-0"]);
     expect(map().getByTestId("forecast-row-day-0").getAttribute("aria-pressed")).toBe("true");

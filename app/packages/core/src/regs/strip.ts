@@ -17,6 +17,7 @@ import { closedGate } from "./describe";
 import type { DisplayFrame, RegsInputs } from "./inputs";
 import type { Day, StripVM } from "./model";
 import type { Settled } from "./settle";
+import { rangeTxt } from "./time";
 import { MONTH1, WD3, WORDS } from "./words";
 
 /** The 365 days of the book's year (no Feb 29), as page v36 DAYS: book day i → {month, day}. */
@@ -171,4 +172,20 @@ export function stripOf(inp: RegsInputs, settled: Settled, today: Day): StripVM 
   return {
     status: openNow ? "open" : "closed", line, runs, todayAt: i / BOOK_YEAR, months: MONTH1, legend: legendOf(inp, runs),
   };
+}
+
+const mdOf = (i: number): number => BOOK_DAYS[i]!.month * 100 + BOOK_DAYS[i]!.day;
+/** (T2125) What a year bar's picture shows, for a screen reader: "Closed Jun 1–30, Nov 1–Dec 31". The runs are the bar's own, from January 1, over
+ *  the book's 365 days. null: no closed day, or the whole year is closed (the answer beside the bar says it). */
+export function yearClosed(runs: readonly { readonly days: number; readonly closed: boolean }[]): string | null {
+  const wins: [number, number][] = [];
+  let at = 0;
+  for (const r of runs) {
+    const last = wins.at(-1);
+    if (r.closed && last && last[1] === at - 1) last[1] = at + r.days - 1;
+    else if (r.closed && r.days > 0) wins.push([at, at + r.days - 1]);
+    at += r.days;
+  }
+  if (at !== BOOK_YEAR || !wins.length || wins[0]![1] - wins[0]![0] === BOOK_YEAR - 1) return null;   // another length is no year of the book: no date is guessed
+  return `Closed ${wins.map(([a, b]) => rangeTxt(mdOf(a), mdOf(b))).join(", ")}`;
 }
