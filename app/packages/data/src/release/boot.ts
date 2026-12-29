@@ -202,7 +202,7 @@ export interface Booted {
   remeter?(metered: boolean): Promise<void>;
   /**
    * (T2119) The server names the release in use: a newer one whose files were on their way was taken back. Its kept manifest and its downloads
-   * go, or the next start with no signal would put it in use. Nothing while a stage is on.
+   * go, or the next start with no signal would put it in use. Called at each check with that answer; nothing while a stage is on.
    */
   takenBack?(): Promise<void>;
   /** (T231) The manifest this launch read from the server (the web's is `manifest`), or null (offline): the update
@@ -778,8 +778,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   };
   const takenBack = async () => {
     if (staging) return;
-    const m = await readComing(dev.fs);
-    if (!m || sameSet(pointerFor(m), now)) return;
+    // one that will not read goes too; the downloads go whether or not a manifest is there (the boot drops it by itself once the server
+    // answered it, and a removal that failed is tried again here)
     await dropComing(dev.fs);
     await dev.background?.forget?.();
   };

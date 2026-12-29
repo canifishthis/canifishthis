@@ -652,6 +652,17 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       await b.takenBack!();                                          // nothing on its way: nothing is touched
     });
 
+    // MUTATION: `forget` only where a manifest was kept -> the boot dropped it, and 4 downloads go on for nobody
+    it("(T2119) taken back and learned by the start itself: its downloads go with the first check", async () => {
+      const u = await closedUpdate();
+      u.reopen();
+      const at1 = releaseFetch(BASE, u.at1, []);
+      const b = await u.boot(at1);
+      expect([u.fs.files.has(COMING), u.dm.jobs.size > 0]).toEqual([false, true]);
+      await b.takenBack!();
+      expect(u.dm.jobs.size).toBe(0);
+    });
+
     // the Mac saw it once: Android ended the app while it put new rules in place, and one small file was gone
     it("(T2119) the app ended between a file's claim and its place: the next start with no signal still puts the new rules in use", async () => {
       const u = await closedUpdate();
