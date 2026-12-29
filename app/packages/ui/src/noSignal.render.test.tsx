@@ -250,3 +250,21 @@ describe("where it is not the signal", () => {
     expect((await feed.index())!.stations.LIVE!.noSignal).toBeUndefined();
   });
 });
+
+// here for its feed and water: the other state that no count of gauges is true of
+describe("(T2082) a forecast that can't tell a rise from a fall", () => {
+  it.each([["its own gauge alone, beside one with no forecast", {}], ["another water's gauge answers", { change: { discharge: 0.6 } }]])(
+    "no count says that this water's gauge has no forecast: %s", async (_name, other) => {
+      const row = { percentile: 0.6, discharge: 0.6, parameter: "discharge", reports: ["discharge"], observedAt: READ, forecast: true };
+      const see = async (mark: object) => {
+        clearPanelCache(); clearAnswers();
+        const listed = { index: async () => ({ stations: { LIVE: { ...row, ...mark }, QUIET: { ...row, ...other } } }) };
+        const water = waterOf(listed as never, { gaugeWaters: async () => ({ waters: ["w"], gauges: new Map(), own: new Set(["LIVE"]) }), gaugeNow: async () => null });
+        const { result } = renderHook(() => useConditionsView(water, SEC, null, "change", { feed: listed as never, quantity: "discharge" }));
+        await waitFor(() => expect(result.current.settled && result.current.sides).toBeTruthy());
+        return result.current.count;
+      };
+      expect(await see({ changeUnknown: true })).toBeNull();
+      expect(await see({})).toMatch(/^No gauge on this water with a forecast now · /);   // unmarked, the old words stay
+    });
+});

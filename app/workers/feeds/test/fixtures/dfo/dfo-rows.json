@@ -2044,6 +2044,171 @@
      "open"
     ]
    ]
+  },
+  {
+   "name": "an All closure, and the fish's own opening and closure partly over each other (T2107)",
+   "about": "coho's own closure, dated past the All row, still speaks beside the opening inside it: check DFO in both rows' words (L30), never open",
+   "rows": [
+    [
+     "All",
+     "Jul 1 to Sep 30",
+     "No fishing for salmon"
+    ],
+    [
+     "Coho",
+     "Aug 1 to Aug 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Aug 15 to Oct 31",
+     "No fishing for coho"
+    ],
+    [
+     "Chum",
+     "Aug 1 to Aug 31",
+     "Open for salmon catch and release"
+    ],
+    [
+     "Chum",
+     "Aug 15 to Oct 31",
+     "No fishing for chum"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     731,
+     "closed"
+    ],
+    [
+     "CO",
+     814,
+     "open"
+    ],
+    [
+     "CO",
+     815,
+     "check"
+    ],
+    [
+     "CO",
+     820,
+     "check"
+    ],
+    [
+     "CO",
+     831,
+     "check"
+    ],
+    [
+     "CO",
+     901,
+     "closed"
+    ],
+    [
+     "CO",
+     1015,
+     "closed"
+    ],
+    [
+     "CM",
+     814,
+     "release"
+    ],
+    [
+     "CM",
+     820,
+     "check"
+    ],
+    [
+     "CM",
+     901,
+     "closed"
+    ],
+    [
+     "CH",
+     820,
+     "closed"
+    ]
+   ],
+   "says": [
+    [
+     "CO",
+     820,
+     "2 per day (Aug 1\u201331); No fishing for coho (Aug 15\u2013Oct 31)"
+    ]
+   ]
+  },
+  {
+   "name": "an All closure, and the fish's own opening inside both closures (T2107)",
+   "about": "unchanged: the opening is dated inside the All closure (L24) and inside coho's own closure (L30), so it speaks; a chum opening dated past the All row does not (L24)",
+   "rows": [
+    [
+     "All",
+     "Jul 1 to Sep 30",
+     "No fishing for salmon"
+    ],
+    [
+     "Coho",
+     "Aug 1 to Aug 31",
+     "2 per day"
+    ],
+    [
+     "Coho",
+     "Jul 15 to Oct 31",
+     "No fishing for coho"
+    ],
+    [
+     "Chum",
+     "Aug 1 to Oct 15",
+     "2 per day"
+    ],
+    [
+     "Chum",
+     "Aug 15 to Aug 20",
+     "No fishing for chum"
+    ]
+   ],
+   "own": [
+    [
+     "CO",
+     731,
+     "closed"
+    ],
+    [
+     "CO",
+     820,
+     "open"
+    ],
+    [
+     "CO",
+     901,
+     "closed"
+    ],
+    [
+     "CM",
+     810,
+     "closed"
+    ],
+    [
+     "CM",
+     817,
+     "closed"
+    ],
+    [
+     "CM",
+     1001,
+     "open"
+    ]
+   ],
+   "says": [
+    [
+     "CO",
+     731,
+     "No fishing for salmon (Jul 1\u2013Sep 30)"
+    ]
+   ]
   }
  ]
 }
