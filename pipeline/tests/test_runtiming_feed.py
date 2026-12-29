@@ -407,3 +407,24 @@ def test_t404_the_production_bucket_needs_confirm_prod(tmp_path, monkeypatch):
         P.main(["--dir", str(d), "--via", "wrangler", "--bucket", P.PROD_BUCKET])
     monkeypatch.setenv("CONFIRM_PROD", "canifishthis.ca")
     assert P.main(["--dir", str(d), "--via", "wrangler", "--bucket", P.PROD_BUCKET]) == 0
+
+
+def test_a_survey_of_the_upper_river_stays_above_the_lake():
+    """(T2135) DFO's "Pitt River - Upper" stood on the tidal river below Pitt Lake too: "Seen in this stream", with its counts.
+    MUTATION: drop `own_stretch` -> sections 1 and 2 hold it; let `stretches` run through the lake -> the same."""
+    from pipeline.runtiming.feed import bind as B
+    from pipeline.runtiming.timing import TimedRun
+    sids = [1, 2, 3, 4, 5]                                          # 1, 2 below the lake (3); 4, 5 above it
+    a = B.Atlas(sids=sids, lake={3}, order={}, length_m={s: 10_000.0 for s in sids}, wsc={s: "100-025956" for s in sids}, blk={}, m0={}, m1={},
+                wbk={}, names={s: frozenset({"pitt river"}) for s in sids}, down={2: [1], 3: [2], 4: [3], 5: [4]}, item={},
+                point={s: (-122.7, 49.0 + s / 10) for s in sids}, handles="h", tile_version=None)
+    by = {"100-025956": [1, 2, 4, 5]}
+
+    def on(name, lat):
+        r = TimedRun(key="dfo:13:Sockeye:-", source="dfo", species="Sockeye", slot="Sockeye", name=name, label=None, curve=(), peak=None,
+                     window=None, wsc="100-025956", lon=-122.7, lat=lat)
+        return sorted(B.observed([(0, r)], by, a))
+    assert on("Pitt River - Upper", 49.41) == [4, 5]
+    assert on("Pitt River - Lower", 49.1) == [1, 2]
+    assert on("Pitt River", 49.41) == [1, 2, 4, 5]                    # no word for a part: the whole river, as before
+    assert on("Pitt River - Upper", 50.2) == [1, 2, 4, 5]             # its point is on no part of the river: nothing to tell by
