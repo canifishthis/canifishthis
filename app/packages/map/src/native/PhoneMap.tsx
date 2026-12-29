@@ -320,6 +320,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
           ? () => { live.lastFull.current = true; if (PAN_PROBE) panProbe.frame(true); if (PAN_PROBE || wantWhole) live.whole.current();
                     if (looks.waiting()) { tabProbe.ev("full frame"); sayLook(looks.fullFrame()); } } : undefined}
         onStyleLoaded={onStyle}
+        labelling={colouring.labelling}
         onStylePatched={onStylePatched}
         onStyleRefused={report}
         onRenderedFully={onRendered}

@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request; the Mac times it on a phone
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2149 | Switching tabs on the phone's map is slow, because it recolours | IN PROGRESS | in its pull request | Mac: time the tab switch before and after on Android, and look for a flicker |
+| T2149 | Switching tabs on the phone's map is slow, because it recolours | IN PROGRESS | in its pull request | Mac: time the tab switch before and after on Android, look for a flicker, and build and look on an iPhone |
 
 Release: this release
 Affects: both apps
@@ -21,6 +21,10 @@ Source: owner 2026-12-29, on 1.1.0 rc.3 (Android, Play internal): "One issue ove
 - Between tabs 1 to 63 values differ, in the same 189 layers. Only those are written to the loaded style (`native/stylePatch.ts`,
   `native/mapbox/useStyleJson.ts`). Another theme, satellite or another map file still loads whole.
 - A tab's labels stay on the map while another tab is open (`Colouring.park`, `shell/parked.ts`), and are picked up again on return.
+
+- On an iPhone the binding wrote a label layer's old colours back when its visibility changed (found in review, read from its code): the
+  binding patch now reads the layer again first.
+- A new salmon, gear or closure file still loads the style whole: its values must never be drawn over the labels of the last file.
 
 Label calls per switch, counted with the real colouring code on staging's tiles (2026-12-29; no phone):
 
@@ -40,4 +44,5 @@ The Mac's speed test of rc.3: a map tap to Conditions on Norrish Creek took 837 
   release: at most 783 reads per opening before, 100 after, and the same answers (`routesOf`).
 
 ## Not verified
+- The binding patch for the iPhone has not been compiled: the cloud has no Xcode.
 - No time on a phone, before or after. Mapbox's own 300 ms colour fade and a short grey moment on a switch have not been looked at.

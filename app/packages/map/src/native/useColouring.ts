@@ -94,6 +94,8 @@ export class StateQueue {
 export interface NativeColouring {
   /** The channels' style-borne values, for `nativeStyle`. */
   values: ChannelValues;
+  /** (T2149) Another number when the labels the style's values speak of are of another feed or index. */
+  labelling: number;
   /** The atlas source attached (or re-attached): ask it for its tiles. */
   attached(): void;
   /** A style finished loading: every feature-state is gone. */
@@ -359,7 +361,16 @@ export function useNativeColouring(o: {
     runs: (runsIn?.values() ?? null) as ChannelValues["runs"],
   }), [statusIn, standingIn, surveyIn, stockedIn, salmonIn, methodIn, runsIn]);
 
+  // (T2149) THE LABELS THE STYLE'S VALUES SPEAK OF (a profile, a chain: an index into one file). The labels come a moment after the
+  // style: written over labels of the last file, new values would colour an open river closed. A tab that hands none changes nothing.
+  const labelsOf = useRef<{ n: number; of: Map<Channel, object> }>({ n: 0, of: new Map() }).current;
+  for (const [ch, input] of [["status", statusIn], ["salmon", salmonIn], ["method", methodIn]] as const) {
+    if (!input || labelsOf.of.get(ch) === input.labels.of) continue;
+    if (labelsOf.of.has(ch)) labelsOf.n += 1;
+    labelsOf.of.set(ch, input.labels.of);
+  }
+
   const coloured = useCallback((id: number) =>
     (id >> 3) < acked.current.length && (acked.current[id >> 3]! & (1 << (id & 7))) !== 0, []);
-  return { values, attached, swapped, water, coloured };
+  return { values, labelling: labelsOf.n, attached, swapped, water, coloured };
 }

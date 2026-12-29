@@ -132,3 +132,20 @@ index 1253ba14303a7d8929c846cead88929a1d3ab123..86a92691be9eae36cf9cb17a1bf71fe2
      guard geometries.count == 2 else {
        return bounds
      }
+diff --git a/ios/RNMBX/RNMBXLayer.swift b/ios/RNMBX/RNMBXLayer.swift
+index 1967a5e..849e2c5 100644
+--- a/ios/RNMBX/RNMBXLayer.swift
++++ b/ios/RNMBX/RNMBXLayer.swift
+@@ -136,6 +136,12 @@ public class RNMBXLayer : UIView, RNMBXMapComponent, RNMBXSourceConsumer {
+       return
+     }
+ 
++    // canifishthis T2149: `apply` writes the whole layer back, not only what was given. The style's own layer (`existing`) is
++    // also written with setStyleLayerProperty, so it is read again first, or a changed visibility puts its old colours back.
++    if existingLayer, let style = style, let id = id, let live = try? findLayer(style: style, id: id) {
++      styleLayer = live
++    }
++
+     addStyles()
+     if let style = style,
+       let map = map {

@@ -40,3 +40,14 @@ describe("(T1626) the rnmapbox patch's JSONObject.toGeometry", () => {
     expect(patch.filter((l) => l.startsWith("diff --git a/android/src/main/java/com/rnmapbox/rnmbx/utils/extensions/JSONObject.kt")).length).toBe(1);
   });
 });
+
+/**
+ * (T2149) ON AN IPHONE A LAYER ELEMENT OVER THE STYLE'S OWN LAYER KEEPS A COPY OF THE WHOLE LAYER, and writes all of it back when one
+ * property changes. A tab's look is written to that layer with `setStyleLayerProperty`, so a label hidden for a zoom would come back in
+ * the colours of the tab before. The patch reads the layer from the style again first. The proof is an iPhone; this holds the patch.
+ */
+it("(T2149) the iPhone's layer element reads the style's own layer again before it writes it", () => {
+  const at = added.findIndex((l) => /if existingLayer, .*let live = try\? findLayer\(style: style, id: id\)/.test(l));
+  expect(at).toBeGreaterThan(-1);
+  expect(added[at + 1]).toMatch(/^\s*styleLayer = live$/);
+});

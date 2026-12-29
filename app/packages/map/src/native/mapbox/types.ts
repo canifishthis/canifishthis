@@ -107,6 +107,8 @@ export interface MapboxViewProps {
   /** A frame drawn with every tile in. */
   onFrameFull?: () => void;
   onStyleLoaded(): void;
+  /** (T2149) Another number when the sections are labelled anew (`NativeColouring.labelling`): the next look is loaded whole. */
+  labelling: number;
   /** (T2149) A new look was written to the layers on the map: no style was loaded, so no feature-state was dropped. */
   onStylePatched(): void;
   /** (T2149) The SDK refused one of those writes: the look is being loaded whole instead. */

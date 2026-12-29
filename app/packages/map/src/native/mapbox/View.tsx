@@ -102,7 +102,7 @@ function useFirstSteps(): (ev: string) => void {
 
 export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
-                             onFrame, onFrameFull, onStyleLoaded, onStylePatched, onStyleRefused, onRenderedFully, onFail, logoAt, attributionAt,
+                             onFrame, onFrameFull, onStyleLoaded, labelling, onStylePatched, onStyleRefused, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
                              copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked, charts,
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
@@ -112,7 +112,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
   const step = useFirstSteps();
   useEffect(() => { step("map mounted"); }, [step]);
   const heldIds = useMemo(() => Object.values(adopted).flat(), [adopted]);
-  const { json: styleJSON, loaded } = useStyleJson({ view: binding.view, style: mapStyle as object, held: heldIds,
+  const { json: styleJSON, loaded } = useStyleJson({ view: binding.view, style: mapStyle as object, held: heldIds, labelling,
                                                      onPatched: onStylePatched, report: onStyleRefused });
   const declared = useMemo(() => new Set(Object.keys((mapStyle as { sources?: object } | null)?.sources ?? {})), [mapStyle]);
   /** the style's atlas source url now: the archive whose tag the atlas handle answers (`handle.ts`) */
