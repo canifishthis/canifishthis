@@ -522,4 +522,4 @@ def test_a_site_is_on_the_lake_it_is_named_for(tmp_path):
 def test_a_lakes_name_is_held_as_whole_words():
     from pipeline.atlas.water_facts.access_geo import holds_name
     assert holds_name("Graveyard Lake West", ["GRAVEYARD"]) and holds_name("SKIMIKIN LAKE", ["Skimikin Lake"])
-    assert not holds_name("Bear Creek", ["BEAR"]) and not holds_name("Big Bear Lakeside", ["BEAR"]) and not holds_name("", ["BEAR", ""])
+    assert not holds_name("Bear Creek", ["BEAR"]) and not holds_name("Big Bear Lakeside", ["BEAR"]) and not holds_name("", ["BEAR", ""]) and not holds_name("Upper Bear Lake", ["Bear Lake"])
