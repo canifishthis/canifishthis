@@ -10,10 +10,11 @@
  * readers `parseStartLink` uses (`linkDay`, `linkPage`, `linkWhole`), so a link lands on the phone where it lands on the web. A bare `/` just opens
  * the app. (T605, T1010) `/?fit=w,s,e,n` — a region page's "Open the map" — opens the map framed on that box (the intent
  * filter takes `/`, so the phone gets it; it was refused as unread and reported before), read by the web's own `fitOf`. (T1837) So does
- * `/?lat=&lon=&z=`, the map's place that the website keeps in its address bar (`mapSpot.ts`), framed as the box around it. (T1698) A place, `blk`+`m` (what the
+ * `/?lat=&lon=&z=`, the map's place that the website keeps in its address bar (`mapSpot.ts`), framed as the box around it,
+ * (T2090) and its `browse`, the tab it was copied on. (T1698) A place, `blk`+`m` (what the
  * app's own Share writes for a part of a river, and an unnamed reach's whole address), opens the part that holds it in the
  * release the phone has (`openWater.ts` `place`, the web start link's lookup). One of the site's own keys the phone does not
- * read (`show`, a browse tab…) throws, naming it, and the caller reports it — it never opens some other page silently. A key
+ * read (`show`, `spot`…) throws, naming it, and the caller reports it — it never opens some other page silently. A key
  * that is not the site's (`fbclid`, `utm_source`: added by the app the link was shared in) says nothing about the page and is
  * passed over, as the web does.
  */
@@ -21,8 +22,8 @@ import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, parseSpotLink, reportFailure, type 
 import { isItemId, timedFetch, type ItemId, type StationId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { boxOfSpot, parseMapSpot, SPOT_KEYS } from "./mapSpot";
-import type { View } from "./route";
-import { LINK_ASK_MS, fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, NOT_PLAIN_KEYS, ROUTE_KEYS, type FitBox, type LinkBad, type RegsStart } from "./startLink";
+import type { BrowseTab, View } from "./route";
+import { LINK_ASK_MS, fitOf, linkDay, linkGauge, linkPage, linkTab, linkWhole, pageStartOn, NOT_PLAIN_KEYS, ROUTE_KEYS, type FitBox, type LinkBad, type RegsStart } from "./startLink";
 
 const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
@@ -33,7 +34,7 @@ const PAGE_KEYS = ["tab", "sheet", "scroll", "age", "res", "whole"] as const;
 const WATER_KEYS = ["view", "part", "theme"] as const;
 /** the keys the phone opens from a link; (T1698) `here` / `tap`: the point the sender had tapped on that water, which opens
  *  nothing of its own (the water and its part are named beside it) */
-const READ_KEYS = new Set<string>(["regs", "view", "part", "theme", "fit", "gauge", "blk", "m", "here", "tap", ...DAY_KEYS, ...PAGE_KEYS, ...SPOT_KEYS]);
+const READ_KEYS = new Set<string>(["regs", "view", "part", "theme", "fit", "gauge", "blk", "m", "here", "tap", "browse", ...DAY_KEYS, ...PAGE_KEYS, ...SPOT_KEYS]);
 /** (T1698) the keys our own addresses carry: every other one is somebody else's */
 const SITE_KEYS = new Set<string>([...ROUTE_KEYS, ...READ_KEYS]);
 
@@ -51,6 +52,8 @@ export interface AppLink {
   readonly place?: StreamPlace;
   /** (T605) `?fit=w,s,e,n`: the map framed on this box, no water. Absent: none. */
   readonly fit?: FitBox;
+  /** (T2090) `?browse=<tab>`: the tab the map opens on, no water. Absent: the Map tab. */
+  readonly tab?: BrowseTab;
   /** (T1194) `?gauge=<station>`: that gauge's own page over the Conditions map, no water. Absent: none. */
   readonly gauge?: StationId;
   /** (T1516) `view=conditions&gauge=<station>` on a water's link: the gauge the card's picker opens on (`linkGauge`). Absent: none. */
@@ -91,11 +94,11 @@ export type AppLinkOpen = ({ readonly item: ItemId | null; readonly place?: Stre
                              /** (T1140) a plain link: a water of several parts opens on its Map, the list of parts open */
                              readonly plain?: true }
                            & LinkDays & LinkPage)
-  | ({ readonly fit: FitBox } & LinkDays)
+  | ({ readonly fit: FitBox; readonly tab?: BrowseTab } & LinkDays)
   /** (T1194) a gauge's page (`/?gauge=<station>`, the web's address): the Conditions map with that gauge's page over it */
   | ({ readonly gauge: StationId } & LinkDays)
-  /** (T1038) a link naming a day or horizon and no water or box (`/?date=`): the map on that day, as the web opens it */
-  | ({ readonly home: true } & LinkDays)
+  /** (T1038) a link naming a day, a horizon or (T2090) a tab and no water or box (`/?date=`): the map on that day and tab, as the web opens it */
+  | ({ readonly home: true; readonly tab?: BrowseTab } & LinkDays)
   /** (T1572) a shared spot's link: the spot to ask about (`spot`), or null when the link could not be read (a plain error) */
   | ({ readonly spotLink: SharedSpot | null } & LinkDays);
 
@@ -173,11 +176,15 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
   const onView = pageStartOn(view, start, (k) => q.has(k), "app link");
   if (water) problems.push(...onView.dropped);
   const page: LinkPage = { regs: onView.regs, who, whole };
+  // (T2090) the tab of the map's address, by the web's own reader; a water opens on its page, so there it is said
+  if (water) idle(["browse"], "names a water");
+  const tab = water ? null : linkTab(sp, bad), onTab = tab ? { tab } : {};
   // (T1194) a gauge's link, as the web's start link reads it: a station id; beside a box it is refused by name. (T1516) Beside a
   // water it is the gauge that water's Conditions card opens on (`linkGauge`, the web's reader); on any other view, refused
   const gaugeS = q.get("gauge");
   if (gaugeS !== undefined && !/^[0-9A-Za-z]{3,12}$/.test(gaugeS)) throw new Error(`app link: gauge=${gaugeS} is not a station id`);
   if (gaugeS !== undefined && fitS !== undefined) throw new Error(`app link: ${url} names a gauge beside a water or a box (a link opens one place)`);
+  if (gaugeS !== undefined && tab) bad("browse", "a tab beside a gauge (a link opens one place)");
   if (gaugeS !== undefined && water) {
     // (T1794) beside a water's place it is the address the app itself writes (`routeSearch`): the phone refused it, and it opened nothing
     const pick = linkGauge(sp, view, slug === null && regs === null, bad)!;
@@ -186,12 +193,12 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
   if (gaugeS !== undefined) return { slug, item: null, view, part, theme, days, page, problems, gauge: gaugeS as StationId };
   // (T1140) the web's reading of a plain link (its `NOT_PLAIN_KEYS`, which since T1609 holds `part` too)
   const plain = water && !place && !NOT_PLAIN_KEYS.some((k) => q.has(k));
-  if (at) return { slug, item: null, view, part, theme, days, page, problems, fit: boxOfSpot(at) };
-  if (fitS === undefined) return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, ...(place ? { place } : {}), ...(plain ? { plain: true as const } : {}) };
+  if (at) return { slug, item: null, view, part, theme, days, page, problems, fit: boxOfSpot(at), ...onTab };
+  if (fitS === undefined) return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, ...(place ? { place } : {}), ...(plain ? { plain: true as const } : {}), ...onTab };
   const fit = fitOf(fitS);
   if (typeof fit === "string") throw new Error(`app link: fit=${fitS} is not ${fit}`);
   if (water) throw new Error(`app link: ${url} names a box beside a water (a link frames one or the other)`);
-  return { slug, item: null, view, part, theme, days, page, problems, fit };
+  return { slug, item: null, view, part, theme, days, page, problems, fit, ...onTab };
 }
 
 /** The item a water page names (`<meta name="cift:item">`). Throws when it names none: a stale or broken page. */
@@ -219,14 +226,15 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   if (!link) return null;
   for (const p of link.problems) reportFailure(new Error(p));
   if (link.spot || link.spotBad) return { spotLink: link.spot ?? null, ...link.days };
-  if (link.fit) return { fit: link.fit, ...link.days };
+  const onTab = link.tab ? { tab: link.tab } : {};
+  if (link.fit) return { fit: link.fit, ...onTab, ...link.days };
   if (link.gauge) return { gauge: link.gauge, ...link.days };
   const opens = (item: ItemId | null): AppLinkOpen => ({ item, ...(link.place ? { place: link.place } : {}), view: link.view, part: link.part, theme: link.theme, ...(link.pick ? { pick: link.pick } : {}),
                                                   ...(link.plain ? { plain: true as const } : {}), ...link.days, ...link.page });
   if (link.item) return opens(link.item);
   if (link.place && !link.slug) return opens(null);          // (T1698) an unnamed reach: its place is its whole address
-  // (T1038) no water and no box: the map on the link's day or horizon (the web's browse start); naming neither, nothing
-  if (!link.slug) return link.days.day !== null || link.days.past || link.days.horizon !== null ? { home: true, ...link.days } : null;
+  // (T1038) no water and no box: the map on the link's day or horizon, and (T2090) its tab (the web's browse start); naming none, nothing
+  if (!link.slug) return link.tab || link.days.day !== null || link.days.past || link.days.horizon !== null ? { home: true, ...onTab, ...link.days } : null;
   const page = `${/^https:\/\/[^/?#]+/i.exec(url)![0]}/water/${link.slug}`;
   const r = await fetcher(page);
   if (r.status === 404 || r.status === 410) throw new AppLinkRefused(`app link: ${page} answered ${r.status}`);

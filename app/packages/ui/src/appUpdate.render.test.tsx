@@ -11,6 +11,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { APP_UPDATE_WORDS, duringExternalFlow, EXTERNAL_FLOW_GRACE_MS, environmentError, setFailureSink, wallIso } from "@app/core";
 import { RESTART_LOOK_MS, useAppUpdate, type AppUpdateControl, type AppUpdateNews, type AppUpdatePort } from "./appUpdate";
 import { useDraft } from "./drafts";
+import { holdLink } from "./linkHold";
 
 afterEach(cleanup);
 const mem = (t: string | null = null) => ({ read: () => t, write: (x: string) => { t = x; } });
@@ -448,6 +449,18 @@ describe("(T1765) what Play tells after the button", () => {
     f.tell("downloaded");
     expect(f.n.finished).toBe(1);
     await pass(10 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(1);
+  });
+
+  it("(T2090) downloaded while a tapped link is being read: waits until it has opened", async () => {
+    const f = followed(), opened = holdLink();
+    render(<Probe p={f.p} store={mem()} out={{}} />);
+    await pass(0);
+    f.tell("downloaded");
+    await pass(5 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(0);
+    opened();
+    await pass(3 * RESTART_LOOK_MS);
     expect(f.n.finished).toBe(1);
   });
 
