@@ -41,8 +41,10 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
   asks the same (`placePartOf`).
 - ui-find-6: `resultGroups`; "Show all 6 places" is a step of `searchStep`. What was typed exactly, and
   whether a water was found by its letters, is `queryIndex`'s answer: "near hope" and "prince geor" have their town on top.
-- ui-find-7: the key's words in the row, dots 10 px. ui-find-8: `tabView`, `WATER_MAP_WORDS.show`.
-- Tests: `T2100.search.shell`, `searchPart`, `place`, `search`, `Search.keys.shell`, core `search` and `waterNav`.
+- ui-find-7: the key's words in the row, dots 10 px. With another day picked, closed names it as the key does ("Closed Jan 5"), and the open
+  answers are their dot alone, on screen and aloud (`dotWord`; bug hunt u1-6): search shows no day on a phone, nor on Conditions.
+- ui-find-8: `tabView`, `WATER_MAP_WORDS.show`.
+- Tests: `T2100.search.shell`, `SearchSheet.day`, `searchPart`, `place`, `search`, `Search.keys.shell`, core `search` and `waterNav`.
 
 ## Acceptance
 - A water with one part opens on the tab you came from; one with several parts opens on its Map with the list of parts.
