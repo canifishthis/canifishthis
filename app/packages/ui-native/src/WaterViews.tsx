@@ -233,13 +233,21 @@ const splitPane = (win: { width: number; height: number }) => ({
   height: Math.max(SPLIT_MAP_MIN_HEIGHT, win.height - WATER_FRAME.headerHeight - WATER_FRAME.titleHeight - 16),
 });
 
+/**
+ * (T2105, owner 2026-12-28 "A: One Facts map") FACTS ON A COMPUTER, drawn as two: the `facts` in the card, with no map of their own, and
+ * their `map` alone in the pane beside them. `onMap`: whether this water's Facts have a map at all (until then, or never, the rules map stays).
+ * `onAgain`: Try again pressed on the card, so the map asks again too.
+ */
+export type DeskFacts = { side: "facts"; onAgain: () => void } | { side: "map"; onMap: (has: boolean) => void };
+
 export function WaterInfo(p: Omit<Parameters<typeof WaterInfoBody>[0], "onRetry">) {
   return <Again>{(again) => <WaterInfoBody {...p} onRetry={again} />}</Again>;
 }
 
 function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, stocking, depthCharts, fishImages, lakes,
-                            tiles, basemap, lakeFeed, onView, onShowOnMap, onRetry }: {
+                            tiles, basemap, lakeFeed, onView, onShowOnMap, onRetry, desk }: {
   onRetry: () => void;
+  desk?: DeskFacts;
   source: WaterSource; item: ItemId | null; tapSid: SectionId | null; part?: number | null;
   from?: { lat: number; lon: number } | null;
   palette: Palette; theme?: string; loader?: ReleaseLoader | null;
@@ -263,13 +271,14 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   /** (T1332 U-map) a stream map card's "Open on the Info map": the main Info map on this water with its runs; given its box */
 }) {
   // (T1366) from the tablet breakpoint up a pinned map makes the Info view the Map tab's split (`WaterSplit`: facts left, map right)
-  const sides = useTwoSides(), wide = sides === "wide";
+  const twoSides = useTwoSides(), sides = desk ? null : twoSides, wide = sides === "wide", mapOnly = desk?.side === "map";
+  const layoutWidth = useContext(LayoutWidthContext);
   const win = useWindowDimensions(), lowWindow = useLowWindow();
   // (T1687) the width it is laid out in: a desktop's card is a 520 px column, and a frame for the window cut a long lake's ends off
-  const phoneWidth = Math.min(useContext(LayoutWidthContext) ?? win.width, WATER_FRAME.maxWidth);
+  const phoneWidth = Math.min(layoutWidth ?? win.width, WATER_FRAME.maxWidth);
   // (T1817, owner 2026-12-25: "Sideways could create 2 column? ") a phone held sideways: the same two sides, half the window each
   const sideways = sides === "sideways";
-  const split = wide || sideways;
+  const split = wide || sideways || mapOnly;
   const place = useKeptPlace();   // (T2026) one column and two are two trees
   const store = useRegsStore(loader);
   const fv = useFrameView(store.value ?? null, { item, part, tapSid, at: from });
@@ -316,7 +325,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
   // (T1817) a low window (a phone at 200% zoom: too narrow for two sides): the map is the least height and scrolls away with the facts
   const low = lowWindow && !split;
-  const pane = sideways ? { width: phoneWidth / 2, height: Math.max(1, win.height - WATER_FRAME.headerHeight) } : splitPane(win);
+  const pane = mapOnly ? { width: layoutWidth ?? win.width, height: win.height } : sideways ? { width: phoneWidth / 2, height: Math.max(1, win.height - WATER_FRAME.headerHeight) } : splitPane(win);
   const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom, low }) : null), [box, split, phoneWidth, low]);
   const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCamera(box, PIN_FIT.maxZoom, pane.width, pane.height, PIN_FIT.pad) : null), [box, frame, pane.width, pane.height]);
   // (owner 2026-11-30) the pinned map is held to the lake, framed as above: a pan or a zoom out stops around it
@@ -398,7 +407,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const streamPinned = waterKind === "stream" && streamMap.state === "ready" && !!streamMap.value?.view.map && !!tiles && section !== null;
   const splitMap = (pinned || streamPinned) && split;
   // (T1362) on a phone the name is a chip on the map and the title row above it is gone (the wide split keeps its title row; a phone held sideways has no height for one)
-  const chipped = (!!pinned && (sideways || frame !== null)) || (streamPinned && !wide);
+  const chipped = !desk && (!!pinned && (sideways || frame !== null)) || (!desk && streamPinned && !wide);
   const depthMap = pinned && (
     <DepthMap key={item} testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
               label={chart ? W.map : !charts ? lakeAccessMapLabel(access) : access?.length ? DEPTH_CHART_WORDS.mapToo(lakeAccessMapLabel(access)) : DEPTH_CHART_WORDS.map} charts={charts} page={pageHeight}
@@ -415,12 +424,14 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // its map's room, then the map came in above the tiles and pushed the page down.
   // (T1506, T1535) a charted lake's map keeps its place from the first frame: only while the lake's box is being read (the pane hold waits for it first, so this is the late case; a read that ends null or fails falls back to the page without a map, never a spinner) a plain box of the map's height stands
   // where it will be, with its loading words, so nothing below it moves when it arrives
-  const mapSpace = !pinned && !streamPinned && !wide && lakeMap && boxRead.state === "loading" && sheet.state === "ready" && section !== null && (
+  const mapSpace = !desk && !pinned && !streamPinned && !wide && lakeMap && boxRead.state === "loading" && sheet.state === "ready" && section !== null && (
     <View testID="info-depth-map-space" style={{ ...(sideways ? { flex: 1 } : { height: frame?.height ?? DEPTH_MAP_HEIGHT }), backgroundColor: palette.tint, borderBottomWidth: 1, borderBottomColor: palette.line2, justifyContent: "center" }}>
       <LoadingState palette={palette} size={64} label={WATER_SCREEN_WORDS.loading} style={{ alignItems: "center" }} />
     </View>
   );
-  const pinMap = depthMap || streamPinMap || mapSpace;
+  const pinMap = desk?.side === "facts" ? null : depthMap || streamPinMap || mapSpace;
+  const onMap = desk?.side === "map" ? desk.onMap : null, hasMap = !!pinMap;
+  useEffect(() => { onMap?.(hasMap); }, [onMap, hasMap]);
   // (T1629, device run 7) a STREAM's map is not known until its facts and its card are read: `streamMap` is "ready, no card" until it is asked, then "loading".
   // The page drew its tiles first, then the pinned map came in at the top and pushed it down (Fraser River, +34 ms to +116 ms). So, as for a lake's room, nothing
   // is drawn under the map's place until it is known whether the stream gets a map; a read that fails or ends with no map shows the page without one (never a spinner)
@@ -471,7 +482,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           {!held && <>
           {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
           {section !== null && factsRead.state === "failed" && (
-            <ErrorState palette={palette} size="small" testID="info-facts-failed" onRetry={askFacts.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-facts-retry"
+            <ErrorState palette={palette} size="small" testID="info-facts-failed" onRetry={() => { askFacts.again(); if (desk?.side === "facts") desk.onAgain(); }} retryLabel={NET_WORDS.part.retry} retryTestID="info-facts-retry"
                         // (T1682) a lost connection is no error in the app
                         message={isEnvironment(factsRead.error) ? NET_WORDS.part.failed(NET_WORDS.part.facts) : INFO_CARD_WORDS.factsFailed} />
           )}
@@ -482,7 +493,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           )}
           {section !== null && streamMap.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed"
-                        onRetry={askStream.again} retryLabel={NET_WORDS.part.retry} retryTestID="stream-map-retry" />
+                        onRetry={() => { askStream.again(); if (desk?.side === "facts") desk.onAgain(); }} retryLabel={NET_WORDS.part.retry} retryTestID="stream-map-retry" />
           )}
           {/* (T1658) a part of a split lake: the facts below are the whole lake's */}
           {section !== null && wholeLake && line(wholeLake, "info-whole-lake")}
@@ -541,6 +552,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
       {round && bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{factsPane}</ViewSwipe> : factsPane}
     </View>
   );
+  if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
   return (
     <WaterFrame palette={palette} face="info" title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}

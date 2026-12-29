@@ -15,7 +15,7 @@
  */
 import { LoadingState } from "../LoadingState";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { ScrollView, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, partSays, placeLine, type PartAnswer } from "@app/core";
@@ -46,7 +46,8 @@ import { BAR_AREA_MIN, LIST_MAX, partsRoom } from "./partsRoom";
 import { useLowWindow, usePageHeight } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
-import { arrowFocusProps } from "../arrowFocus";
+import { arrowFocusProps, focusList } from "../arrowFocus";
+import { useEscapeClosesFirst } from "../escapeCloses";
 import { LeaveSheet } from "./LeaveSheet";
 import { usePublishWaterPlace } from "./waterPlace";
 import { useNarrowWindow } from "../NameValue";
@@ -68,6 +69,9 @@ const GROWN_MAP = "34%";
 const LOW_MAP = "56%";
 /** (T2024) the map's share of a computer's map pane over an open list, and what its bar holds beside the list (px) */
 const PANE_MAP = 0.4, PANE_BAR = 240;
+
+/** (T2105) how long the list of parts stays lit once the card has asked for it, ms */
+const PARTS_LIT_MS = 1500;
 
 /** The part's (or a tidal water's) name under the map: one style for every bar */
 const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
@@ -358,7 +362,32 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // An open list keeps More open after it closes again (its own toggle): the reader stays where they were.
   const listShown = !!dv?.list?.open;
   useEffect(() => { if (listShown) setMore(true); }, [listShown]);
+  // (T2105) "Other parts of this water have different rules" on the card beside this map: the list it opens is lit for a moment and takes the keyboard
+  const parts = useRef<ViewInstance>(null), answered = useRef(0);
+  const [lit, setLit] = useState(0);
+  const asked = inPane && typeof listOpen === "number" ? listOpen : 0;
+  useEffect(() => {
+    if (!asked || !listShown || answered.current === asked) return;
+    answered.current = asked;
+    setLit(asked);
+    focusList(parts.current);
+  }, [asked, listShown]);
+  useEffect(() => {
+    if (!lit) return;
+    const t = setTimeout(() => setLit(0), PARTS_LIT_MS);
+    return () => clearTimeout(t);
+  }, [lit]);
   const moreOpen = more || listShown;
+  // the frame stands outside the row's own box: nothing moves when it comes or goes, and the row keeps the bar's gutter
+  const partsRow = (v: WaterMapVM, max?: number) => {
+    const row = <Parts vm={v} answers={d.answers} palette={palette} act={d.act} split={false} max={max} />;
+    return !inPane ? row : (
+      <View ref={parts} testID={lit ? "parts-lit" : undefined}
+            style={{ flexShrink: 1, minHeight: 0, ...(lit ? { backgroundColor: palette.tint, outlineWidth: 2, outlineStyle: "solid" as const, outlineColor: palette.accent } : {}) }}>
+        {row}
+      </View>
+    );
+  };
   // (T2024) beside the map there is room for all of it: the parts' list is as long as it is, and the column scrolls
   const sideCard = (v: WaterMapVM) => (
     <>
@@ -377,7 +406,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
       <MoreAbout open={moreOpen} list={listShown} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
-          <Parts vm={v} answers={d.answers} palette={palette} act={d.act} split={false} />
+          {partsRow(v)}
           <View style={{ marginTop: 4 }}>{report}</View>
         </View>
       )}
@@ -400,7 +429,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             {/* (T875) THE STEPS STAY PUT (`steps` above): on a desktop they head the text column, on a phone they sit
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
-            {!split && <Parts vm={dv} answers={d.answers} palette={palette} act={d.act} split={false} max={listMax} />}
+            {!split && partsRow(dv, listMax)}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             {!split && steps(dv)}
@@ -507,6 +536,7 @@ function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, p
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
   useBackLayer(list.open, () => act({ type: "list" }), true);
   const { scroll, onRow } = useRowInView(list.open ? list.rows.findIndex((r) => r.here) : -1);
+  useEscapeClosesFirst(list.open, () => act({ type: "list" }));   // (T2105) Escape too, as the list of gauges (T2001)
   return (
     <View style={{ ...place, flexShrink: 1, minHeight: 0 }} testID="water-map-parts">
       <Pressable onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
@@ -609,6 +639,8 @@ function RegsButton({ regs, label, palette, ring, onShowRegs, centred = false }:
   regs: { item: string; partIx: number }; label: string; palette: Palette; ring?: ReturnType<typeof useCoachTarget>;
   onShowRegs: (item: ItemId, partIx: number) => void; centred?: boolean;
 }) {
+  // (T2105, owner 2026-12-28 "A: Nothing") beside the water's card the rules follow the part by themselves: no button
+  if (useInPane()) return null;
   return (
     <Pressable ref={ring} onPress={() => onShowRegs(regs.item as ItemId, regs.partIx)} accessibilityRole="button"
                accessibilityLabel={label} testID="water-map-regs"
@@ -626,6 +658,7 @@ function RegsButton({ regs, label, palette, ring, onShowRegs, centred = false }:
 function MoreAbout({ open, list, palette, onPress }: { open: boolean; /** it holds the open list of parts */ list: boolean; palette: Palette; onPress: () => void }) {
   // back closes the open row before it leaves the water (app/BACK.md "Back, everywhere")
   useBackLayer(open, onPress, list);
+  useEscapeClosesFirst(open, onPress);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={WATER_MAP_WORDS.more} aria-expanded={open}
                testID="water-map-more-toggle"

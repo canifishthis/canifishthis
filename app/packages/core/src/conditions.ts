@@ -310,7 +310,7 @@ export const CONDITIONS_WORDS = {
   /** (T1511) the hint sits on its own line under the chart (owner: "own line under chart"), whole at any text size */
   zoomHint: {
     touch: "Pinch to zoom. Tap or drag the bar to read values.",
-    pointer: "Scroll to zoom. Point to read a value.",
+    pointer: "Ctrl and scroll to zoom. Point to read a value.",
   },
   quantity: { discharge: "Flow", level: "Level" },
   /** (T1206, owner 2026-11-26: "3 time periods 72 hrs 1 week and 1 year") the chart's three spans */

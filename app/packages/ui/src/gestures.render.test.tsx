@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useState } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import type { ItemId } from "@app/data";
-import { BackLayerContext, historySync, useBack, useBackLayer, type Back, type HistoryPort,
+import { BackLayerContext, PaneShownContext, historySync, useBack, useBackLayer, type Back, type HistoryPort,
          type SystemBack } from "./gestures";
 import { useRoute, type Route, type RouteAction } from "./route";
 
@@ -128,6 +128,28 @@ const look = (out: Out, b?: ReturnType<typeof browser>) =>
   ({ frames: frames(out.r!), sheet: out.open, depth: out.b!.depth, ...(b ? { history: b.state() } : {}) });
 
 describe("an open sheet: back closes it first, on every platform", () => {
+  it("(T2105) but not in a hidden pane: it counts no step and back goes past it, until the pane is shown again", () => {
+    const out: Out = {};
+    let show = (_: boolean) => {};
+    function Panes() {
+      const [route, go] = useRoute(), [shown, setShown] = useState(true);
+      out.go = go; out.r = route; show = setShown;
+      out.b = useBack(route, go, null);
+      return <BackLayerContext.Provider value={out.b.layers}><PaneShownContext.Provider value={shown}><FakeSheet out={out} /></PaneShownContext.Provider></BackLayerContext.Provider>;
+    }
+    render(<Panes />);
+    act(() => { out.go!({ type: "openWater", item: VEDDER }); });
+    act(() => { out.setOpen!(true); });
+    const deep = out.b!.depth;
+    act(() => { show(false); });
+    const hidden = out.b!.depth;
+    act(() => { show(true); });
+    const again = out.b!.depth;
+    act(() => { show(false); });
+    act(() => { out.b!.back(); });
+    expect([deep - hidden, again - deep, out.open, frames(out.r!)]).toEqual([1, 0, true, ["browse:map"]]);
+  });
+
   it("web: the browser's back closes the sheet and leaves the route; the next back pops the route", () => {
     const b = browser();
     const out: Out = {};

@@ -150,10 +150,11 @@ describe("(T2100) two quick taps", () => {
     await waitFor(() => expect(cover()).toBeNull(), { timeout: SECOND_TAP_MS + 1500 });
     expect(opened.mock.calls.length).toBe(1);
   });
+  // (T2105) the panel of an upright tablet: beside the map in a wider window the list does not move, so nothing is laid over it
   it("a wide screen's panel: never in the column of its ✕", () => {
-    wide(1280);
+    wide(820);
     render(<GestureHandlerRootView><Sheet opened={() => {}} /></GestureHandlerRootView>);
-    const edge = TOP_BAR.side + searchPanelWidth(1280)!;
+    const edge = TOP_BAR.side + searchPanelWidth(820)!;
     tap(1, edge - 70, 300);
     const [left, , width] = box()!.map(parseFloat);
     expect(left! + width!).toBeLessThanOrEqual(edge - 1.5 - 6 - 44);

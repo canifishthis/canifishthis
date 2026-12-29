@@ -169,7 +169,7 @@ export function MapKeyChip({ palette, open, onToggle, isolated: alone = null, on
   const isolated = open ? null : alone;   // (T2120) the open key says it itself
   const colours = lead?.length === 3 ? lead : keyBarColours(palette);
   // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
-  const wide = useAreaWidth() >= KEY_WORD_MIN_WIDTH;
+  const area = useAreaWidth(), wide = useSidePanel() || area >= KEY_WORD_MIN_WIDTH;   // (T2105) the panel beside the map has room for the word
   // (T2007) in the bar it is a cell beside the tabs, lit along its top while open; on a desktop it stays a button on the map
   const docked = !tabsAsRail(useLayoutClass());
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)

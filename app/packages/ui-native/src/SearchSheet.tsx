@@ -40,7 +40,7 @@
 import { useEscapeCloses } from "./escapeCloses";
 import { useAreaWidth } from "./sidePanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, View, type GestureResponderEvent, type ViewInstance } from "react-native";
+import { Animated, useWindowDimensions, View, type GestureResponderEvent, type ViewInstance } from "react-native";
 import { FlatList, GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -51,6 +51,8 @@ import { LoadingState } from "./LoadingState";
 import { Icon } from "./icons";
 import { NATIVE_DRIVER, useReducedMotion } from "./motion";
 import { TOP_BAR, searchPanelWidth } from "./TopBar";
+import { DESK_FROM } from "./shell/deskSplit";
+import { DESK_SPLIT_ON } from "./shell/deskSplitOn";
 import { TYPE } from "./type";
 import type { Palette } from "./theme";
 import { openRow, sheetRows, type OpensWater, type Row } from "./search/rows";
@@ -76,6 +78,12 @@ export const searchCover = (top: number, screen: number, height: number): MapCov
   const panel = searchPanelWidth(screen);
   return panel === null || twoSides(screen, height) === null ? { top: top + SHEET_GAP, sheet: 1 - HALF_DROP } : { top: 0, sheet: 0, left: TOP_BAR.side + panel };
 };
+/**
+ * (T2105, owner 2026-12-28 "Yes, fix it") Does a pick leave the list at its full height? In a browser, where the list stands beside the map and the pick
+ * is shown there. An upright phone or tablet (an iPad: 1032 at most) keeps its half list, and so does the phone app.
+ */
+export const searchStaysTall = (screen: number, height: number): boolean =>
+  DESK_SPLIT_ON && searchPanelWidth(screen) !== null && (screen >= DESK_FROM || screen > height);
 /** The panel's ✕, the room right of it and the panel's edge. */
 const CLOSE_COLUMN = MIN_HIT + 8;
 /** The transition's length, ms (F2–F3 of the approved frames: the dim and the rise together). */
@@ -120,11 +128,12 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
 } & OpensWater) {
   const still = useReducedMotion();
   // a wide screen: the sheet is a panel under the bar, the map clear beside it
-  const panel = searchPanelWidth(useAreaWidth());
-  const half = session.size === "half", low = half;   // `low`: the list gets shorter
+  const area = useAreaWidth(), panel = searchPanelWidth(area), tallWindow = useWindowDimensions().height;
+  const plain = DESK_SPLIT_ON && panel !== null;   // (T2105) the website's list beside the map: no handle to pull, no count of all waters over the list's own
+  const half = session.size === "half", low = half && !searchStaysTall(area, tallWindow);
   // 0 = in place; 1 = gone (slid below, or faded out). `drop` = how far down the half sheet sits, in px.
   const gone = useRef(new Animated.Value(open ? 0 : 1)).current;
-  const lowered = useRef(new Animated.Value(0)).current;
+  const lowered = useRef(new Animated.Value(0)).current, dimmed = useRef(new Animated.Value(1)).current;
   const [height, setHeight] = useState(0);
   const [shown, setShown] = useState(open);
   /*
@@ -193,12 +202,13 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
     return () => run.stop();
   }, [open, gone]);
   useEffect(() => {
-    const to = half ? 1 : 0;
-    if (still) { lowered.setValue(to); return; }
-    const run = Animated.timing(lowered, { toValue: to, duration: SHEET_MS, useNativeDriver: NATIVE_DRIVER });
+    const to = low ? 1 : 0, dim = half ? 0 : 1;
+    if (still) { lowered.setValue(to); dimmed.setValue(dim); return; }
+    const run = Animated.parallel([Animated.timing(lowered, { toValue: to, duration: SHEET_MS, useNativeDriver: NATIVE_DRIVER }),
+                                   Animated.timing(dimmed, { toValue: dim, duration: SHEET_MS, useNativeDriver: NATIVE_DRIVER })]);
     run.start();
     return () => run.stop();
-  }, [half, still, lowered]);
+  }, [half, low, still, lowered, dimmed]);
   // (T730, owner 2026-11-16) back from a picked place closes search, as after a water (it used to step to the results
   // with the text kept, and a second back closed): one back returns to the map. The on-screen "← All results" row still
   // steps to the results (`act({ t: "back" })`, SheetRow)
@@ -245,7 +255,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const listData = useMemo(() => ({ pick, active }), [pick, active]);
   if (!shown) return null;
   const drop = Math.round(height * HALF_DROP);
-  const short = half && panel !== null ? drop : 0;
+  const short = low && panel !== null ? drop : 0;
   const today = day ?? bcNow();
   const act = (a: SearchAction, press?: GestureResponderEvent) => {
     if (press) {
@@ -266,7 +276,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
                               backgroundColor: palette.scrim,
                               opacity: Animated.multiply(gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-                                                         lowered.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }} />
+                                                         dimmed) }} />
       <Animated.View testID={`search-sheet-${session.size}`} {...resultsProps()} ref={sheetBox as never}
                      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
                      style={{ position: "absolute", top: top + SHEET_GAP, bottom: 0,
@@ -279,11 +289,11 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                                 still ? 0 : gone.interpolate({ inputRange: [0, 1], outputRange: [0, height || 900] }),
                                 lowered.interpolate({ inputRange: [0, 1], outputRange: [0, drop] })), pull) }] }}>
         {/* the grabber: says this is a sheet over the map, not a page — and (T730) on a phone it is what a swipe down pulls */}
-        <GestureDetector gesture={handlePull} touchAction="none">
+        {!plain && <GestureDetector gesture={handlePull} touchAction="none">
           <View testID="search-sheet-handle" style={{ alignItems: "center", paddingTop: 7, paddingBottom: 3 }}>
             <View style={{ width: 38, height: 4, backgroundColor: palette.line2 }} />
           </View>
-        </GestureDetector>
+        </GestureDetector>}
         {panel !== null ? (
           /*
            * A WIDE SCREEN'S PANEL CLOSES FROM ITS TOP-RIGHT (owner 2026-10-22 late): the ✕ sits by the results, where the
@@ -291,7 +301,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
            */
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6,
                          paddingLeft: 18, paddingRight: 6 }}>
-            {!pick.town && total !== undefined && (
+            {!plain && !pick.town && total !== undefined && (
               <Text style={{ ...TYPE.section, color: palette.faint }}>{count(total, SEARCH_BAR.namedWaters)}</Text>
             )}
             <Pressable {...hitProps({ w: 44, h: 44 })} testID="search-panel-close" onPress={onClose} accessibilityRole="button"
@@ -330,7 +340,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 simultaneousWith={listPull} bounces={false} scrollEventThrottle={16}
                 onScroll={(e) => { listTop.current = e.nativeEvent.contentOffset.y; coach.track(listTop.current); }}
                 // at half the sheet's lower part is below the screen's edge: the list ends where the screen does
-                contentContainerStyle={{ paddingBottom: half ? drop - short : keyboardRoom }}
+                contentContainerStyle={{ paddingBottom: low ? drop - short : keyboardRoom }}
                 extraData={listData}
                 // (T858) a highlighted row past what is drawn: near it by the rows' average height, then drawn and revealed
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}

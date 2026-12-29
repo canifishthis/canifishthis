@@ -506,7 +506,7 @@ describe("the chart's read-out and controls", () => {
     expect(CONDITIONS_WORDS.chartGauge).toBe("CHART THIS GAUGE");
     // (T920) one short faint line over the plot, in the read-out's place
     expect(CONDITIONS_WORDS.zoomHint).toEqual({ touch: "Pinch to zoom. Tap or drag the bar to read values.",
-                                                pointer: "Scroll to zoom. Point to read a value." });
+                                                pointer: "Ctrl and scroll to zoom. Point to read a value." });
   });
 });
 

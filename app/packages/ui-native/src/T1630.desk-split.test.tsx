@@ -16,9 +16,9 @@ const ALL = ["regs", "conditions", "info", "map"] as const;
 const dom = (hex: string) => { const e = document.createElement("div"); e.style.backgroundColor = hex; return e.style.backgroundColor; };
 
 describe("(T1630) the desk split's shape", () => {
-  it("only a desktop window splits, and only a water with a Map (an unnamed reach has none)", () => {
-    expect([deskSplitShape("desktop", ALL), deskSplitShape("tablet", ALL), deskSplitShape("phone", ALL),
-            deskSplitShape("desktop", ["regs", "conditions", "info"])]).toEqual(["left", null, null, null]);
+  it("a window from 1100 wide splits (T2105: an iPad held upright, 1032, does not), and only a water with a Map", () => {
+    expect([1280, 1180, 1100, 1099, 1032, 390].map((w) => deskSplitShape(w, ALL))).toEqual(["left", "left", "left", null, null, null]);
+    expect(deskSplitShape(1280, ["regs", "conditions", "info"])).toBeNull();
   });
   it("builds the owner's pick A (the card a 520 px column at the left); half is half the window", () => {
     expect(DESK_SPLIT).toBe("left");

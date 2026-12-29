@@ -14,7 +14,7 @@ import type { FromTown } from "@app/ui/searchPart";
 import { searchPanelWidth } from "../TopBar";
 import { CLOSE_KEEPS_FOCUS } from "../searchFocus";
 import { sheetRows } from "../search/rows";
-import { keyStops } from "../search/keys";
+import { enterStop, keyStops } from "../search/keys";
 import { useListKeys } from "../search/listKeys";
 import type { ShellNav } from "./useShellNav";
 
@@ -168,9 +168,12 @@ export function useShellSearch({ source, nav, recentStore }: {
    * (`keyStops` over the very rows it draws), Enter presses it (listKeys.web.ts). A phone has none of it (the native
    * twin: no highlight, no key taken).
    */
-  const stops = useMemo(() => searching ? keyStops(sheetRows(searchMemory.pick, session, recents.list), searchMemory.pick) : [],
-                        [searching, searchMemory.pick, session, recents.list]);
-  const keys = useListKeys({ open: searching, stops, query: searchMemory.q, field });
+  const rows = useMemo(() => searching ? sheetRows(searchMemory.pick, session, recents.list) : [], [searching, searchMemory.pick, session, recents.list]);
+  const stops = useMemo(() => keyStops(rows, searchMemory.pick), [rows, searchMemory.pick]);
+  // (T2105) beside the map Enter alone shows a result, once the answer is to what is typed now
+  const answered = session.results.query === searchMemory.q.trim();
+  const enter = !wideSearch || !session.typed ? undefined : answered ? enterStop(rows, searchMemory.pick, session.results.exact) : null;
+  const keys = useListKeys({ open: searching, stops, query: searchMemory.q, enter, field });
   return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
            closeToField, wideSearch, onFieldFocus, keys };
 }

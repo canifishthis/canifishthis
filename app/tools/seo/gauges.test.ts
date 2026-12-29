@@ -103,7 +103,7 @@ describe("T487 gauge pages", () => {
     const src = /<script src="(\/assets\/gauge-chart\.[0-9a-f]{10}\.js)" defer><\/script>/.exec(p.html)![1]!;
     const js = built.files.get(src.slice(1))!;
     // the app's own components and data code are in it, by their own words (not a page's re-drawing)
-    for (const w of ["Real-time only", "Scroll to zoom", "gauge-page-chart", "/obs.json"]) expect(js, w).toContain(w);
+    for (const w of ["Real-time only", "Ctrl and scroll to zoom", "gauge-page-chart", "/obs.json"]) expect(js, w).toContain(w);
     expect(js).not.toMatch(/feeds\/cards\//);                                    // the chart never reads the share card's facts
     expect(p.html).toMatch(/<div id="gauge-chart"><p class="small">Drawing the chart…<\/p><\/div>/);
     const cfg = JSON.parse(/<script type="application\/json" id="gauge-config">([^<]*)<\/script>/.exec(p.html)![1]!);
