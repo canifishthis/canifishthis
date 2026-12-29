@@ -17,6 +17,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from pipeline.common.source_names import SYNOPSIS
 from pipeline.common.synopsis_pages import synopsis_period
 
 
@@ -34,10 +35,10 @@ def problems(manifest: Path, today: date | None = None) -> list[str]:
             raise ValueError(f"{manifest} names no book")
         first = date.fromisoformat(synopsis_period(manifest.parent.parent / m["synopsis"]["url"]).valid_from)
     except Exception as e:  # noqa: BLE001 — a gate that could not read is a stop, never a pass
-        return [f"cannot tell when the release's rule book starts ({type(e).__name__}: {e})"]
+        return [f"cannot tell when the release's {SYNOPSIS} starts ({type(e).__name__}: {e})"]
     if first <= today:
         return []
-    return [f"the rule book of {m.get('data_release')} starts on {first} and today is {today} in B.C.: apps would show its "
+    return [f"the {SYNOPSIS} of {m.get('data_release')} starts on {first} and today is {today} in B.C.: apps would show its "
             f"rules as today's. Release it to production on {first} or later (docs/runbooks/annual-synopsis.md step 12)"]
 
 

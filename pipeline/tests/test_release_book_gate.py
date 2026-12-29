@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.common.curated import REPO_ROOT
+from pipeline.common.source_names import SYNOPSIS
 from pipeline.common.synopsis_pages import default_pdf
 from pipeline.deliver.release import book_gate as G
 
@@ -45,7 +46,7 @@ def _release(root: Path, words: str = NEXT) -> Path:
 @pytest.mark.parametrize("day, refused", [("2027-03-25", True), ("2027-03-31", True), ("2027-04-01", False), ("2027-06-01", False)])
 def test_the_next_book_is_refused_until_its_first_day(tmp_path, day, refused):
     got = G.problems(_release(tmp_path), date.fromisoformat(day))
-    assert got == ([f"the rule book of r-next starts on 2027-04-01 and today is {day} in B.C.: apps would show its rules as today's. "
+    assert got == ([f"the {SYNOPSIS} of r-next starts on 2027-04-01 and today is {day} in B.C.: apps would show its rules as today's. "
                     "Release it to production on 2027-04-01 or later (docs/runbooks/annual-synopsis.md step 12)"] if refused else [])
 
 
@@ -74,14 +75,14 @@ def test_a_first_day_that_cannot_be_read_is_a_refusal_never_a_pass(tmp_path, spo
     m = _release(tmp_path)
     spoil(m)
     (got,) = G.problems(m, date(2030, 1, 1))
-    assert got.startswith("cannot tell when the release's rule book starts (") and says in got
+    assert got.startswith(f"cannot tell when the release's {SYNOPSIS} starts (") and says in got
 
 
 @pytest.mark.parametrize("day, code", [(date(2027, 3, 31), 1), (date(2027, 4, 1), 0)])
 def test_the_exit_code_the_upload_reads(tmp_path, monkeypatch, capsys, day, code):
     monkeypatch.setattr(G, "bc_day", lambda: day)
     assert G.main([str(_release(tmp_path))]) == code
-    assert ("upload: refused — the rule book of r-next starts on 2027-04-01" in capsys.readouterr().err) is bool(code)
+    assert (f"upload: refused — the {SYNOPSIS} of r-next starts on 2027-04-01" in capsys.readouterr().err) is bool(code)
 
 
 def _gate_block() -> str:
