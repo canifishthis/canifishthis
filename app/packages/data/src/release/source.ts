@@ -659,6 +659,8 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       return out;
     },
 
+    smallWaterSentence: () => smallSentence(),
+
     async basinMembers() {
       return basinsOf();
     },

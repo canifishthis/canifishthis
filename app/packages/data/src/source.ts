@@ -175,6 +175,8 @@ export interface WaterSource {
    * Read once per source; the same panels, lakes and basins `panelsFor`, `lakeStationsFor` and `basinMembers` answer.
    */
   standingClasses(): Promise<import("./standing").StandingClasses>;
+  /** (T2118) The release's sentence for a water much smaller than its gauge's river (`smallWaterText`), for a spot from a share link. */
+  smallWaterSentence?(): Promise<string>;
   /**
    * THE LAKE MODES' VALUES, for the whole release (`lakes`, @app/core `decodeLakeFacts`): per lake section, whether it
    * was surveyed and when it was last stocked — what the map's Depth and Stocked modes colour by, through the colouring

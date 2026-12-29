@@ -309,6 +309,11 @@ export const FORECAST_APART = FORECAST_UNSURE;
 export const forecastDoubt = (m: { readonly far?: boolean; readonly apart?: boolean }, than: string | null = null): string | null =>
   m.far ? (than ? forecastFar(`the reading ${than}`) : FORECAST_FAR) : m.apart ? FORECAST_APART : null;
 
+/** (T2118) The shared picture of a gauge, whose one line has no room for the doubt: "not sure" where the app doubts the forecast (`forecastDoubt`)
+ *  or a rise is ELF's alone (it cannot predict one), else `changeShort`. */
+export const changeShortSure = (c: SourceChange, today: string): string =>
+  forecastDoubt(c) || (c.lowWater && /rise|both/.test(saidDir(c))) ? "not sure" : changeShort(c, today);
+
 /**
  * THE SECTION'S LOW-WATER CAVEAT (T157; T144 said it only on the charted gauge's Change block): the gauges whose change
  * is ELF's alone among those COUNTED in this spot's answer, named, then `CHANGE_LOW_WATER`. "This change" when every
