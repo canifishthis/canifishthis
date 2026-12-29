@@ -252,6 +252,21 @@ def test_outlet_z_is_the_lowest_segment_on_the_most_common_line(monkeypatch):
     assert L.outlet_z(Src(), {7}) == {7: 700.6}
 
 
+def test_values_of_two_surveys_shown_side_by_side_fit_each_other():
+    """(T2131) Upper Ketcham Lake: a share of 1975 beside a depth of 1985; Roselle: both of one survey; Tuwartz: its average is its deepest."""
+    drops = Counter()
+    assert L.say({"shoal": (0.4, 1975), "max_depth": (5.8, 1985)}, None, drops) == {"max_depth": (5.8, 1985)}
+    assert "shoal" not in L.say({"shoal": (3.0, 1980), "max_depth": (6.0, 1980), "mean_depth": (2.1, 1980)}, None, drops)
+    assert L.say({"mean_depth": (54.0, 1980), "max_depth": (54.0, 1980)}, None, drops) == {"max_depth": (54.0, 1980)}
+    assert drops == {"shoal share of a lake that is shallow all over": 2, "mean_depth = the lake's max": 1}
+    for kept in ({"shoal": (100.0, 1980), "max_depth": (5.0, 1980)}, {"shoal": (87.0, 1980), "max_depth": (36.0, 1980), "mean_depth": (2.7, 1980)},
+                 {"mean_depth": (2.0, 1980), "max_depth": (2.0, 1980)}, {"shoal": (40.0, 1980)}):
+        assert L.say(kept, None, Counter()) == kept
+    # the chart's depth put in by hand (Rainbow Lake, 6.0 m) is judged too; a share the row itself says stands
+    assert "shoal" not in L.say({"shoal": (70.0, 1975), "max_depth": (9.0, 1975)}, {"say": {"max_depth": [6.0, 1975]}}, Counter())
+    assert L.say({"max_depth": (5.0, 1975)}, {"say": {"shoal": [70.0, 1975]}}, Counter())["shoal"] == (70.0, 1975)
+
+
 def test_what_the_survey_still_says_must_fit_the_depth_its_chart_prints():
     """(T1648) Boswell Lake: its table says 4 m and its chart 2.5 m. An average of 2.8 m would be below the bottom."""
     drops = Counter()
