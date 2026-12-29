@@ -74,8 +74,8 @@ export function SpotPhotos({ photos, uris, pe, palette, onSettings }: {
       )}
       {pe?.busy ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <LoadingState palette={palette} size={22} label={PHOTO_WORDS.adding} />
-          <Text style={{ ...TYPE.small, color: palette.sub }}>{PHOTO_WORDS.adding}</Text>
+          <LoadingState palette={palette} size={22} label={pe.many ? PHOTO_WORDS.addingMany : PHOTO_WORDS.adding} />
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{pe.many ? PHOTO_WORDS.addingMany : PHOTO_WORDS.adding}</Text>
         </View>
       ) : null}
       {pe?.error ? (

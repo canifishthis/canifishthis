@@ -17,4 +17,4 @@ appId: ca.canifishthis.app
     below: { text: "Recent" }
     index: 0
 - waitForAnimationToEnd: { timeout: 5000 }
-- tapOn: { text: "(Done|Add|Select)", optional: true }
+- tapOn: { text: "(Done|Add|Select)( ?\\(\\d+\\))?", optional: true }

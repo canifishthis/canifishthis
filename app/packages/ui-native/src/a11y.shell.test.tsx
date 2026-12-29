@@ -187,7 +187,7 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     const withPhotos: Spot = { ...TAMIHI, visits: TAMIHI.visits.map((v) => ({ ...v, notes: "Three rainbow below the bridge.", rating: 4,
                                                                           photos: ["photos/s1-1.png", "photos/s1-2.png"] })) };
     mount({ ...HOME, tab: "spots", spot: "s1" as never }, w, { spots: [withPhotos],
-      photos: { store: { uri: async () => photo, add: async () => "x", remove: async () => {} }, sources: [], pick: async () => null } });
+      photos: { store: { uri: async () => photo, add: async () => "x", remove: async () => {} }, sources: [], pick: async () => [] } });
     await settle();
     expect(findings()).toEqual([]);                 // the spot's page
     press(/Open this visit/); await settle();

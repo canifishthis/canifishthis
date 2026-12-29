@@ -98,7 +98,7 @@ export const build36Ios = {
       shot('T815-picker');
       ctx.flow('tap-point', { POINT: '16%,43%' });
       await d.sleep(2000);
-      try { ctx.flow('tap-text', { TEXT: '(Add|Done)' }); } catch { /* a single pick returns by itself */ }
+      try { ctx.flow('tap-text', { TEXT: '(Add|Done)' }); } catch { /* no such button: the next step says */ }
       await d.sleep(3000);
       ctx.flow('scroll-to', { TEXT: 'Save changes' });
       ctx.flow('tap-text', { TEXT: 'Save changes' });

@@ -230,13 +230,13 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const photosKept: SpotPhotos | undefined = o.photos && { ...o.photos, pick: async (from) => {
     picking.current = true;
     keepRef.current();
-    let got: PickedPhoto | null;
+    let got: readonly PickedPhoto[];
     try { got = await o.photos!.pick(from); }
     finally {
       // a page that is gone leaves the text as it was: the next one asks the phone for the photo
       if (mounted.current) { picking.current = false; if (written.current) keepRef.current(); }
     }
-    return mounted.current ? got : null;
+    return mounted.current ? got : [];
   } };
   const cap = useCaptureSpot({ ...o, resume: r, ...(photosKept ? { photos: photosKept } : {}) });
   const { start } = cap;

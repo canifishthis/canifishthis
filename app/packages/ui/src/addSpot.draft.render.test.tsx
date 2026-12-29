@@ -15,7 +15,7 @@ const TAKEN: PickedPhoto = { uri: "file:///cache/a.jpg" };
 /** The page, with a picker that answers when the test says so, and what is on the phone: the kept text and the photo files. */
 function open(over: Partial<AddSpotOptions> = {}, phone = { text: "", files: new Set<string>() }, pending?: SpotPhotos["pending"]) {
   const calls: string[] = [];
-  let answer: { ok: (p: PickedPhoto | null) => void; no: (e: Error) => void } | null = null;
+  let answer: { ok: (p: readonly PickedPhoto[]) => void; no: (e: Error) => void } | null = null;
   const h = renderHook(() => useAddSpot({
     source: {} as never, at: { lat: 49.1, lon: -121.9 }, visitOf: null, spots: [SAVED], locate: null,
     photos: {
@@ -38,7 +38,7 @@ function open(over: Partial<AddSpotOptions> = {}, phone = { text: "", files: new
       act(() => { api().setTitle("Crossing"); api().setNotes("Two coho"); });
     },
     camera: () => { act(() => { void api().cap.photos.add("camera"); }); },
-    answer: (p: PickedPhoto | null | Error) => act(async () => { if (p instanceof Error) answer!.no(p); else answer!.ok(p); }),
+    answer: (p: PickedPhoto | null | Error) => act(async () => { if (p instanceof Error) answer!.no(p); else answer!.ok(p ? [p] : []); }),
   };
 }
 
@@ -100,7 +100,7 @@ describe("the photo Android still holds (T2087)", () => {
   const under = () => { const p = open(); p.write(); p.camera(); p.close(); return p; };
   it("is added when the spot that asked for it is taken up again, once", async () => {
     const was = under();
-    const q = open({ resume: was.kept()[0]! }, was.phone, async () => TAKEN);
+    const q = open({ resume: was.kept()[0]! }, was.phone, async () => [TAKEN]);
     await act(async () => {});
     expect([q.api().notes, q.api().cap.photos.refs, q.api().cap.photos.busy]).toEqual(["Two coho", [...q.phone.files], false]);
     expect(q.kept().map((d) => [d.photos, d.picking])).toEqual([[[...q.phone.files], undefined]]);
@@ -110,10 +110,10 @@ describe("the photo Android still holds (T2087)", () => {
     const was = under(), draft = was.kept()[0]!;
     let asked = 0;
     const { picking: _p, ...calm } = draft;
-    open({ resume: calm }, { text: "", files: new Set() }, async () => { asked++; return TAKEN; });
+    open({ resume: calm }, { text: "", files: new Set() }, async () => { asked++; return [TAKEN]; });
     await act(async () => {});
     expect(asked).toBe(0);
-    const q = open({ resume: draft }, was.phone, async () => null);
+    const q = open({ resume: draft }, was.phone, async () => []);
     await act(async () => {});
     expect([q.api().cap.photos.refs, q.api().cap.photos.error, q.kept().map((d) => d.picking)]).toEqual([[], null, [undefined]]);
   });

@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2121 | Small repairs on the Spots pages: the note box, the delete question, photos | IN PROGRESS — built, in its pull request | — | the merge; the note box on an iPhone (T1600 page) |
+| T2121 | Small repairs on the Spots pages: the note box, the delete question, photos | IN PROGRESS — built, in its pull request | — | the merge; the looks on a phone (T1600 page) |
 
 Release: this release
 Affects: mobile app
@@ -30,6 +30,9 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - **The delete question (ui-spots-15)** says "Delete Bridge pool?" and "Its 2 visits, with your notes and photos, are saved only on this phone. You
   cannot undo this." With one visit: "Its 1 visit, with your notes and photos, is saved…"; with none: "It is saved only on this phone. …".
 - **The last step of Add (ui-g-water 6)** opens at its top, and so does every step, forward and back.
+- **Several photos in one go (ui-g-water 7).** The phone's photo picker takes as many as you choose, on the add page and in a visit's edit; the
+  camera takes one. They are stored one after the other in the order chosen, with "Adding the photos…", and Save waits. One that cannot be stored
+  is said, and the others are added. Tests: `photos.render.test.tsx`, `pickPhoto.native.test.ts`, `pickPhoto.web.test.ts`.
 
 ## Acceptance
 - A test per item that fails on the old code. The note box is looked at on an iPhone (no iPhone in the cloud).

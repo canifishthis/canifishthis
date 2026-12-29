@@ -334,6 +334,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     note), at the largest text, and in the edit of a visit ("What happened this day") and of a spot ("About"). `run-ios.mjs keyboard`: spot-notes is "clear".
     Then, on either phone: Spots, Add, "+ Visit" at one spot, type a note and add a photo, Back, "+ Visit" at another spot: the form is empty. Save it: its
     page has its own words only. On the first spot's page, Add a visit: your note and photo are there.
+    In a visit, Photos: choose five at once, on both phones: "Adding the photos…", then all five in the order chosen; Camera still adds one. On the
+    smallest phone at the largest text, scroll step 2 of Add to its end and press Next: step 3 starts at "When were you there?".
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:
