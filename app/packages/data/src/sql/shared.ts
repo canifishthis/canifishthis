@@ -287,7 +287,7 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
         step: "1d", from: `${year}-01-01`, parameter: param,
         at: stamps, values, band, yearBand,
         now: reading === null ? null : { index: today - 1, value: reading },
-        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null, ...madeOn(obs),
+        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null, ...unknownOf(obs), ...madeOn(obs),
       },
     };
   }
@@ -307,7 +307,7 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
       step: "1h", from: obs.from, parameter: param,
       at: obs.at, values, band,
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...unknownOf(obs), ...madeOn(obs),
     },
   };
 }
@@ -317,6 +317,9 @@ const WEEK_MS = 7 * 86_400_000, THREE_DAYS_MS = 3 * 86_400_000;
 
 /** (T1956) The day the feed wrote the station's forecasts, for the words that compare with it. */
 const madeOn = (obs: Observations | null): { changeFrom?: string } => (obs?.forecastsAt ? { changeFrom: centreIso(obs.forecastsAt) } : {});
+
+/** (T2082) The feed's word that a forecast runs here and can't tell the way. */
+const unknownOf = (obs: Observations | null): { changeUnknown?: true } => (obs?.changeUnknown ? { changeUnknown: true } : {});
 
 /**
  * (T1206) THE WEEK: 7 days back from the last reading. The feed keeps 30-minute readings for about 3 days only (`recent`);
@@ -353,7 +356,7 @@ function finedOf(pentads: (Band | null)[], obs: Observations, param: Parameter, 
       // daily means alone (no 30-minute readings) still say so: every point is before `fineFrom`
       at, values, band, ...(days.length ? { fineFrom: days.length } : {}),
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...unknownOf(obs), ...madeOn(obs),
     },
   };
 }
