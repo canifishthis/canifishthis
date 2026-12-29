@@ -32,7 +32,7 @@ it("three stars and three drops chosen: one of five is the answer each time", ()
 
 it("the shared button: \"selected\" on a phone, \"pressed\" alone on the web", () => {
   const seen = (["ios", "web"] as const).map((os) => {
-    vi.spyOn(Platform, "OS", "get").mockReturnValue(os as never);
+    vi.spyOn(Platform, "select").mockImplementation(((o: Record<string, unknown>) => (os in o ? o[os] : o.default)) as never);
     render(<Pressable testID="b" aria-pressed>x</Pressable>);
     const got = screen.getByTestId("b").getAttribute("aria-selected");
     cleanup();
