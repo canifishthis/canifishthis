@@ -590,10 +590,11 @@ export const WATER_MAP_WORDS = {
   upInto: "Upstream into",
   lowest: "Lowest part",
   highest: "Highest part",
-  regs: "Show regulations for this part",
-  /** (T688) A wholly tidal water has no parts: its bar names it as tidal and opens its page (the tidal card). */
+  /** The big button, by the view it opens: (T2100, owner 2026-12-28 "A: Conditions") the tab the water was opened from.
+   *  (T688) A wholly tidal water has no parts: its bar names it as tidal and opens its page (the tidal card). */
+  show: (view: "regs" | "conditions" | "info", what: "part" | "water") =>
+    `Show ${view === "info" ? "facts" : view === "regs" ? "rules" : view} for this ${what}`,
   tidal: "Tidal water",
-  tidalRegs: "Show regulations for this water",
   thisPart: "This part",
   /** The ⤢ button framing the whole water; the noun is `waterNoun`'s (T116): "Whole river", "Whole wetland". */
   whole: (noun: string) => `Whole ${noun}`,
@@ -619,10 +620,10 @@ export const WATER_MAP_WORDS = {
   /** (T1196, owner 2026-11-26: "Plain \"Side channel\" / \"3 side channels\" (Recommended)") side channels with no
    *  named end, joined into one entry: the plain count. */
   sideChannels: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
-  /** (T1679, owner 2026-12-23: no line at all where only the access differs) (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
+  /** (T2101, owner 2026-12-28, ui-read-11: these words) (T1679, owner 2026-12-23: no line at all where only the access differs) (T1140) Under the Regulations and Conditions heads of a part whose water has others with
    *  other rules (`entryPlaces` `differs`): opens the Map with the list of parts open. No part is ever numbered (owner
    *  2026-11-25: "there should be no partt x of n nameas anywhewre in the app"). */
-  partsOthers: "Other parts of this water have different rules",
+  partsOthers: "Other parts have different rules",
   /** (T150) A row's mark: the part the map (and the Regulations view) is on. */
   partsHere: "✓",
   /** The mouth's link into the water it flows into: "Flows into Vedder River" (the screen draws the chevron, T1395). */

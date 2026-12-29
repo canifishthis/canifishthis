@@ -524,6 +524,10 @@ function marked(mark: "far" | "apart", row: NonNullable<Index>["stations"][strin
   return quantity === "discharge" && row?.ahead?.[String(horizon)]?.[mark] === true;
 }
 
+/** (T2103) Either mark: the river's page says "The app is not sure of this forecast" of it (core `forecastDoubt`). */
+export const doubted = (row: Parameters<typeof marked>[1], quantity: Quantity, horizon: Horizon): boolean =>
+  marked("far", row, quantity, horizon) || marked("apart", row, quantity, horizon);
+
 /**
  * What a panel's donors contribute to `estimate` for one quantity and horizon: every member reporting a reading, while
  * the section has a target area. THE ONE RULE for it — `answerFrom` (the sheet, and the rows under the answer) and

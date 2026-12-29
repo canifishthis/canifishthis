@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SOURCE_WORDS, groupGlance, salmonGlance } from "./glance";
+import { dfoBlockStatus, SOURCE_WORDS, groupGlance, salmonGlance } from "./glance";
 import type { GroupVM } from "./regs/model";
 import { SALMON_WORDS, type SalmonCardVM } from "./salmon";
 
@@ -16,12 +16,12 @@ describe("(T221) the at-a-glance rows say no count", () => {
     const kinds = [{ t: "kind", pictures: [pic("EB")] }, { t: "kind", pictures: [pic("RB")] }] as unknown as GroupVM["tree"];
     expect(groupGlance(group({}, kinds))).toEqual({ source: "bc", thumb: "RB", name: "Trout and char", value: null, tone: "keep" });
   });
-  it("salmon: a status word only when every row has it ((T372) an undrawn place is the caveat, not the answer)", () => {
+  it("salmon: a status word when every row has it, else (T2101) \"open to see\", which names no fish and is no status of the block above ((T372) an undrawn place is the caveat, not the answer)", () => {
     const row = (status: string) => ({ status }) as never;
     const card = (st: string[]) => ({ title: SALMON_WORDS.title, rows: st.map(row), caveat: null, issues: [] }) as unknown as SalmonCardVM;
     expect([salmonGlance(card(["check", "check"])).value, salmonGlance(card(["closed"])).tone,
-            salmonGlance(card(["open", "closed"])).value])
-      .toEqual(["check DFO", "closed", null]);
+            salmonGlance(card(["open", "closed"])), salmonGlance(card(["varies"])).value, dfoBlockStatus(salmonGlance(card(["open", "closed"])))])
+      .toEqual(["check DFO", "closed", { source: "dfo", thumb: "CO", name: "Salmon", value: "open to see", tone: "keep" }, "open to see", null]);
   });
   it("(T759) a card with an issue banner marks its row, and a closed-all-year one still folds open to it", () => {
     const issue = [{ key: "k" }];

@@ -142,7 +142,7 @@ function bookTerms(inp: RegsInputs, P: ProfileAnswer, doc: string, feeP: Profile
   if (doc === BASIC_DOC && feeP) for (const l of [...termsOf(inp, P, doc), ...termsOf(inp, feeP, doc)]) if (l.fields.fee_cad != null) add(l.verbatim);
   const yearly = (a: ProfileAnswer | null) => a?.documents.find((b) => b.doc === doc)?.prices?.year ?? null, old = yearly(oldP);
   if (doc === BASIC_DOC && old !== null && old !== yearly(P)) add(LIC.SENIOR_FEE(old.toFixed(2)));
-  // (T2120, owner 2026-12-29) said where the stored answer for that status asks for no licence, stamp or permit here
+  // (T2140, owner 2026-12-29) said where the stored answer for that status asks for no licence, stamp or permit here
   if (doc === BASIC_DOC && indianP && !indianP.documents.length && indianP.none_needed) add(LIC.INDIAN_NONE);
   return out;
 }

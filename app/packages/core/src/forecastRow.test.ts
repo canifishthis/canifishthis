@@ -4,6 +4,7 @@
  * (AGENTS 33). The week-shape cases are the reviewer's real misreadings (each said something false before the rework).
  */
 import { describe, expect, it } from "vitest";
+import { codedChange } from "./change";
 import { dayMove, FORECAST_ROW_DAYS, forecastRowVM, MOVE_A_LITTLE, MOVE_A_LOT, temperatureFootVM } from "./basinDays";
 import { BAND_SHORT_ORDER, FORECAST_PALE_KEY, FORECAST_PALE_WORD, bandShort } from "./standing";
 import { basinStanding, FORECAST_SURE_COVER, forecastGroup, MOVE_SURE_COVER, type ForecastGauge, type GroupForecastDay } from "./trust";
@@ -157,9 +158,9 @@ describe("the tiles", () => {
 });
 
 describe("the sentence", () => {
-  it("NO_NOW: no reading now, and no sure day", () => {
+  it("NO_NOW: no reading now; a pale day ahead is said", () => {
     expect(said([null])).toBe("Cowichan: no reading now");
-    expect(said([null, HI, HI], { cover: 0.2 })).toBe("Cowichan: no reading now");
+    expect(said([null, HI, HI], { cover: 0.2 })).toBe("Cowichan: forecast unsure");
   });
   it("(T1863) NO_START: no reading now, or one from a small part of the group: the days alone, never set against that Now", () => {
     expect(said([null, HI, HI, HI, HI, HI, HI, HI])).toBe("Cowichan: high from Sun");
@@ -193,8 +194,8 @@ describe("the sentence", () => {
     expect(said([HI, HI, HI, HI, HI, HI, HI, null])).toBe("Cowichan: high until the end of Fri");
   });
   it("the reading stops at the first day that is not sure (no 'all week' across a pale hole)", () => {
-    expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 0.2, 0.2, 0.2, 1, 1] })).toBe("Cowichan: high until the end of Mon");
-    expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 1, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: high until the end of Tue");
+    expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 0.2, 0.2, 0.2, 1, 1] })).toBe("Cowichan: high until the end of Mon, forecast unsure");
+    expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 1, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: high until the end of Tue, forecast unsure");
     expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { cover: [0.2, 1, 1, 1, 1, 1, 1] })).toBe("Cowichan: high now, forecast unsure");
   });
   describe("the reviewer's weeks, each said something false before", () => {
@@ -222,18 +223,18 @@ describe("the sentence", () => {
     expect(said([LO, NO, VH, VH, NO, NO, NO, NO])).toBe("Cowichan: low now, normal on Sun, very high from Mon, normal from Wed");
   });
   it("BOUND: a sure run that ends before the last day closes the sentence with 'through'", () => {
-    expect(said([NO, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 1, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high from Sun until the end of Tue");
-    expect(said([NO, NO, HI, LO, LO, LO, LO, LO], { cover: [1, 1, 0.2, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high on Mon");
-    expect(said([NO, HI, VH, VH, VH, NO, NO, NO], { cover: [1, 1, 1, 1, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high on Sun, very high from Mon until the end of Wed");
+    expect(said([NO, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 1, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high from Sun until the end of Tue, forecast unsure");
+    expect(said([NO, NO, HI, LO, LO, LO, LO, LO], { cover: [1, 1, 0.2, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high on Mon, forecast unsure");
+    expect(said([NO, HI, VH, VH, VH, NO, NO, NO], { cover: [1, 1, 1, 1, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high on Sun, very high from Mon until the end of Wed, forecast unsure");
   });
   it("a change on the run's only day reads 'on', not 'from … through' the same day", () => {
-    expect(said([HI, NO, NO], { cover: [1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: high now, normal on Sun");
+    expect(said([HI, NO, NO], { cover: [1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: high now, normal on Sun, forecast unsure");
   });
   it("UP_AND_DOWN names both ends of the range, so no extreme hides", () => {
     expect(said([NO, LO, NO, VH, VH, NO, NO, NO])).toBe("Cowichan: normal now, then goes up and down between low and very high");
     expect(said([NO, HI, NO, VL, VL, NO, NO, NO])).toBe("Cowichan: normal now, then goes up and down between very low and high");
     expect(said([NO, LO, NO, VH, VH, NO, NO, NO], { cover: [1, 1, 1, 1, 1, 0.2, 0.2] }))
-      .toBe("Cowichan: normal now, then goes up and down between low and very high until the end of Thu");
+      .toBe("Cowichan: normal now, then goes up and down between low and very high until the end of Thu, forecast unsure");
     expect(said([HI, LO, HI, LO, HI, LO, HI, LO])).toBe("Cowichan: high now, then goes up and down between low and high");
   });
   it("at most three 'from' clauses in any week (every sure week, and every bounded one)", () => {
@@ -267,5 +268,62 @@ describe("Level and Temp", () => {
       title: "Water temperature now", note: "No forecast for temperature",
       key: [{ band: "cool", label: "under 18 °C" }, { band: "warm", label: "18–20 °C" }, { band: "critical", label: "20 °C and over" }],
     });
+  });
+});
+
+describe("(T2103) a forecast the app is not sure of", () => {
+  const f = (area: number, readings: (number | null)[], doubts?: boolean[]): ForecastGauge => ({ ...g(area, readings), ...(doubts ? { doubts } : {}) });
+  const doubt = (...gs: ForecastGauge[]) => forecastGroup(gs, 1)[1]!.doubt;
+  it("half of the day's vote from marked gauges, or a word that stands on them; Now never", () => {
+    expect(doubt(f(100, [NO, NO], [false, true]), f(100, [NO, NO]))).toBe(true);
+    expect(doubt(f(99, [NO, NO], [false, true]), f(101, [NO, NO]))).toBeUndefined();
+    expect(doubt(f(40, [NO, VL], [false, true]), f(60, [NO, 0.3]))).toBe(true);   // low with it, normal without it
+    expect(doubt(f(100, [NO, NO], [false, true]))).toBe(true);
+    expect(forecastGroup([f(100, [NO, NO], [true, false])], 1).map((d) => d.doubt)).toEqual([undefined, undefined]);
+  });
+  it("its days are pale and the sentence names none of them", () => {
+    const week = days([NO, LO, LO, LO, LO, LO, null, null]).map((d) => (d.day > 0 && d.percentile !== null ? { ...d, doubt: true as const } : d));
+    const row = forecastRowVM("Chilliwack River", week, 0, "discharge", TODAY);
+    expect(row.sentence).toBe("Chilliwack River: normal now, forecast unsure");
+    expect(row.tiles.map((t) => t.state)).toEqual(["now", ...Array(5).fill("unsure"), "missing", "missing"]);
+    expect(row.paleKey).toBe("Pale days mean the forecast is unsure");
+  });
+});
+
+describe("(T2103) a pale day is never hidden by the sentence", () => {
+  it("a forecast flood after sure days, after a silent Now, and after a small creek's Now", () => {
+    expect(said([NO, NO, NO, VH, VH], { cover: [1, 1, 0.2, 0.2] })).toBe("Cowichan: normal until the end of Mon, forecast unsure");
+    expect(said([NO, HI, HI, VH, VH], { cover: [1, 1, 0.2, 0.2] })).toBe("Cowichan: normal now, high from Sun until the end of Mon, forecast unsure");
+    expect(said([null, VH, VH], { cover: 0.2 })).toBe("Cowichan: forecast unsure");
+    expect(said([VL, VH, VH], { cover: 0.2, now: 0.01 })).toBe("Cowichan: forecast unsure");
+    expect(said([NO, NO, null, VH], { cover: [1, 1, 0.2] })).toBe("Cowichan: normal until the end of Sun, forecast unsure");
+  });
+  it("no pale day: nothing is added", () => {
+    expect(said([NO, NO, NO])).toBe("Cowichan: normal until the end of Mon");
+    expect(said([null, null], { unweighed: [1] })).toBe("Cowichan: no reading now");
+  });
+});
+
+describe("(T2103) under Change", () => {
+  const change = (ratio: number | null, o: { unsure?: boolean; ends?: string } = {}) =>
+    forecastRowVM("Harrison River", days([NO, HI]), "change", "discharge", TODAY,
+                  { percentile: ratio === null ? null : codedChange(ratio), unsure: o.unsure ?? false, ends: o.ends ?? null });
+  it("is one sentence in the page's own headlines, with no day", () => {
+    expect([4, 1.5, 1, 0.7, 0.3, null].map((r) => change(r).sentence)).toEqual([
+      "Harrison River: a big rise expected", "Harrison River, expected change: rising", "Harrison River: little change expected",
+      "Harrison River, expected change: falling", "Harrison River: a big fall expected", "Harrison River: no forecast"]);
+    expect(change(1.5, { unsure: true }).sentence).toBe("Harrison River, expected change: rising, forecast unsure");
+    expect([change(1).tiles, change(1).moves, change(1).paleKey, change(1).change!.on]).toEqual([[], false, null, true]);
+  });
+  it("a headline that names no time says that it is to come", () => {
+    expect(change(1.5).sentence).toBe("Harrison River, expected change: rising");
+  });
+  it("speaks of ten days only where a forecast reaches them", () => {
+    expect(change(1, { ends: "2026-12-08" }).changeNote).toBe("In the next 10 days. To see each day, tap Flow.");
+    expect(change(1, { ends: "2026-12-03" }).changeNote).toBe("To see each day, tap Flow.");
+  });
+  it("no feed says so, and Level answers as Now", () => {
+    expect(forecastRowVM("Harrison River", null, "change", "discharge", TODAY).sentence).toBe("Harrison River: no live gauge data");
+    expect(forecastRowVM("Harrison River", days([NO, HI]), "change", "level", TODAY).changeNote).toBeUndefined();
   });
 });

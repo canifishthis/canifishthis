@@ -487,6 +487,8 @@ export interface MapProps {
    * measured): one day chip.
    */
   cornerHeight?: number;
+  /** (T2120) Where the screen's own buttons stand over the map (px from its top left), measured by the screen that draws them: a mark's label keeps clear. */
+  rail?: { left: number; top: number; right: number; bottom: number } | null;
   /**
    * (T275) How much of the map's bottom a block drawn over it covers (the legend), in px: the web's scale is lifted above it.
    * (T1497) The credits row is NOT lifted by it: it stands under the foot line, at the map's own foot. The map's size and camera never move. 0 when absent.

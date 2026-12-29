@@ -153,11 +153,10 @@ export function chartTiles(o: { readonly count: number; readonly width: number; 
   return o.wide && o.count * (o.tile + o.gap) - o.gap > o.width ? "grid" : "row";
 }
 
-/** What of the page stays in sight under the tall map, px: its first tile's top edge, so a reader sees there is more. */
-const PAGE_PEEK = 60;
-/** The Facts map's height: its own (`rest`) until the menu or a chart is on, then the page's (`page`: null, not measured yet), so a whole sheet can be read. */
-export function chartMapHeight(o: { readonly rest: number; readonly page: number | null; readonly open: boolean; readonly on: boolean }): number {
-  return (o.open || o.on) && o.page !== null ? Math.max(o.rest, Math.round(o.page - (o.open ? 0 : PAGE_PEEK))) : o.rest;
+/** The Facts map's height: the page's (`page`: null, not measured yet) while the menu is open, so a whole sheet can be read; (T2104) shut, its
+ *  own (`rest`) again, a chart on it or not, so the lake's facts are back under it. */
+export function chartMapHeight(o: { readonly rest: number; readonly page: number | null; readonly open: boolean }): number {
+  return o.open && o.page !== null ? Math.max(o.rest, Math.round(o.page)) : o.rest;
 }
 /** What stands over the map while a sheet is framed: the name box at its top, and `foot` px of the menu or the chart's bar. */
 const NAME_ROOM = 44;

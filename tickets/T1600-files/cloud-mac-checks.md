@@ -100,6 +100,28 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
    `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
+- T2120, the rest of it, at the release pass, on a phone:
+   1. Move the map to Merritt, close the app fully at once, turn location off for the app, open it: the map is at Merritt. With location on it
+      opens where you are.
+   2. A new install: "I understand" is the only button of the first notice and "Continue" of the units. The tour comes with no question over it; its last
+      card says "Next, your phone asks for your location, to show the waters near you."; the question comes after the last card, and after Skip.
+      With an in-season notice that is not on the map yet: its sheet opens by itself only once the question is answered, never under it.
+   3. More, Offline maps: Mobile data has Always, Ask and Wi-Fi only, the same one as Settings. Change it on one page, look at the other.
+   4. Facts, Runs: tap Coho, then Steelhead: only Steelhead is on. "All" shows every fish.
+   5. Open the Key, tap two colours: nothing moves. "Show all" is in the Key. Shut the Key: its row at the bottom is there.
+   6. A river's Map, open the list of parts, tap Upstream eight times: the chosen row stays in view.
+   7. More, About, scroll down, Data sources, Back (the button and the phone's swipe): About, at the same place, with no blank page between.
+- T2120, the back swipe on a water's Map tab (branch `feat/T2120-ios-swipe`), Release pass, iPhone:
+   1. Map tab, open the Fraser River, Map. Put a thumb on the very left edge, half way up the map, and swipe right: the page follows the thumb,
+      then the browse map is back, whole and in its place. The river's map did not move. Do it five times: slow, and as a quick flick.
+   2. The same swipe, but let go after about 1 cm: the page springs back, nothing else moves.
+   3. Start the swipe a little further in, 3 to 4 mm from the edge (16 to 24 px), five times, slow and quick: each time the page goes back or the map
+      moves. The page never stays part way to the right.
+   4. Start a drag a thumb's width (2 cm) from the left edge: the map moves as before. Pinch and tap as before; the scale bar and "i" too.
+   5. Do 1 once with a swipe that goes up, then right: no jump. Then Rules, Conditions and Facts: the edge swipe goes back as before.
+   6. Hold the phone sideways: the map stands at the right, and a drag from its left edge moves it.
+   7. An Android phone: on the same map a drag from just inside the left edge moves the map as before, and the system's back swipe goes back.
+
 ## 2. At the next data or tile build (merged; check when the build runs)
 
 ### Shared
@@ -225,6 +247,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Fitzsimmons Creek. Zoomed in, a tap right on a creek's line still opens the creek.
 25. T1152, on both phones at the release pass, fresh install at the largest text size: the "Before you fish" notice starts with what
     the app does, and "I understand" is reached by scrolling.
+- T2103 (Conditions): on both phones, on the Conditions map, open and shut the Key: the river in the row of days stays the same. Tap Change: one sentence,
+   no row of days. Open a river: Rising, Steady or Falling is under the number, whole at the largest text. Change, then Level: the box shows the level now.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
@@ -315,8 +339,33 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 51. #1456 (T2039), on an iPhone: refuse the camera, start a new spot with a name, notes and a photo, press Open Settings, turn the camera on, come back.
     The app asks "You did not finish a spot"; Keep adding opens it as it was, and Discard asks once more.
+52. T2100, on both phones: search "cultus lake" with the keyboard open. Tap a row low in the list: the keyboard goes, that row stands whole at the
+    list's top with Open; a second tap opens Rules. Tap a row twice fast: that same water opens, never another. Do it once at the largest text size. From
+    Conditions, "thompson river" opens the Map with its parts and "Show conditions for this part".
+- T2097, on both phones: open a saved spot, Add a visit, add a photo and a note, go back, press Discard. The spot's page comes back at once, and
+    nothing is offered at the next start. The same for a new spot from the Spots list. The visit page names the spot at the top while the keyboard is up.
+- T2098, on both phones: open a saved spot on a river. The line says Open today or Closed today as the Rules tab does, or nothing. Rules, then back:
+    the spot again. Add a visit stays above the tabs while you scroll; save a visit with the phone online: "Visit saved" and the new visit are in view,
+    stay there when the forecast arrives, and the page scrolls freely after. With the largest text, and with a parking place saved, no button's word is cut.
+52. T2101, on a phone: open the Skeena, tap the row under its name. The list says game fish and salmon under each part. The phone's own back closes the
+    list first; "Back" at the top leaves the river in one tap. Again with the largest text: no word is cut.
+    Then open the window that saves the satellite picture: "Back" at the top closes that window first and keeps the river.
 53. T2102, on a phone: tap the day, then a day in the calendar: it closes and the map has that day; tap the same place twice quickly: no water opens. With the phone's largest text, More, Help, start the tour: on card 4 the words scroll and Next and Skip stay in view.
     The same on a water's page. More > Help > Replay the walkthrough, card 4: three colours with words, also with a screen reader and at the largest text.
+54. T2104, on both phones: from the map open Elk Lake (Vancouver Island), Facts, press Key: a bar "Depth in metres" 0 to 15 over "boat launch", also with the
+    phone's largest text. Pick a depth chart and press Done: the facts are back under the map, the chart still on it. Cheslatta Lake is blue, not
+    grey. On Runs, drag the handle from the last days of December: the day moves and Android does not go back.
+- T2121 (Release pass, iPhone simulator, with the software keyboard): open a saved spot, Add a visit, tap the box under "What happened this day" and type
+    "test". The word is whole above the purple bar, and only one Save visit is on the screen. Type six lines with Return: the line you type stays above the
+    bar. Drag the page down: the keyboard and the bar go, and Save visit is at the bottom as before. The same with a new spot (step 2 "About", step 3 the
+    note), at the largest text, and in the edit of a visit ("What happened this day") and of a spot ("About"). `run-ios.mjs keyboard`: spot-notes is "clear".
+    Then, on either phone: Spots, Add, "+ Visit" at one spot, type a note and add a photo, Back, "+ Visit" at another spot: the form is empty. Save it: its
+    page has its own words only. On the first spot's page, Add a visit: your note and photo are there.
+    In a visit, Photos: choose five at once, on both phones: "Adding the photos…", then all five in the order chosen; Camera still adds one. On the
+    smallest phone at the largest text, scroll step 2 of Add to its end and press Next: step 3 starts at "When were you there?".
+- T2099 (Release pass, both phones): open the Fraser on one of its parts, tap the pin beside Share: the map is on that part with the river lit and
+    "Water picked: Fraser River". Tap the bank beside the line: the pin stands there and the name stays. The phone's own back is the river's page, same
+    part and view. Again, tap the line, Next, and save. With the largest text the pin, Share and the cross are apart and whole.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:
@@ -340,6 +389,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 52. The smaller gzip of the release files (`pipeline/deliver/release/gz.py`; PR #1489, for 1.1.0, rc 3). BEFORE MERGE, on the Mac:
     `.venv/bin/pip install -r requirements.txt -c constraints.txt` (one new package, `deflate`; a cached cloud environment needs it too), then
     `.venv/bin/python -m pytest pipeline/tests/test_release_gz.py`. The next data build then says `core` about 6 % smaller for the same content.
+53. T2105, the website on tablets, at the release pass. On an iPad and an Android tablet in the browser, held sideways, open the Chilliwack River:
+    rules left, map right. Scroll both sides with a finger; press Facts, then Rules: the map changes at once and loads nothing again. Turn the
+    tablet upright and back: the page keeps its tab. The apps do not change.
+- T2123, on both phones at the release pass: More, Help, Settings: Help closes and Settings opens (one sheet after the other, on the iPhone above all).
+  Facts of the Chilliwack River: number 1 is clear of the Key. Facts of Green Lake (Cariboo): tap a coloured square, its answer is under the calendar.
 53. Three rule fixes for 1.1.0, rc 3 (T1675, RULINGS E98 and E99). BEFORE MERGE, on the Mac: no atlas, no tiles; `reach`, then `deliver`.
     a. The binding diff against the live reach run. Only these may move: `r5:chilko_lake` r1 to r5 and its new r7 on Big Lagoon
        (`wbk:329079713`), nothing on Chilko Lake itself; the new `kootenay_river_lower.r9` on the East Branch (`gnis:39068`) and what drains into it: Boulder, Duck, Cory,
@@ -413,7 +467,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Open that gauge in the local app, Year, flow: the 2025 line is there, half as high again as this year's. Then `cp /tmp/08MH001.json .` puts it back.
 70. T2112, at the release pass, on an Android phone or emulator and an iPhone or simulator: More > Offline maps > Depth charts by region, save region 4: it
     reaches the end and is saved. Save region 2, close the app half way, open it and go on: it ends. Airplane mode: a chart of a lake there opens.
-71. T2120, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
+71. T2140, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
        Bull River cuts change kind, which the reach run reads from the atlas), then `reach`, then `deliver`; the tiles should not change.
     a. The binding diff against the live reach run. Only these may move: `serpentine_river` gains Fleetwood Creek and two unnamed creeks (blue
        lines 356161149, 356287600, 356261871) and no ditch; `kootenay_lake_tributaries.r1` loses the East Branch (`gnis:39068`) and what

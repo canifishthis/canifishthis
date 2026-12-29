@@ -23,6 +23,7 @@ vi.mock("./MapScreen", () => ({
       (p.me?.on && p.me.fix ? `${p.me.fix.lat},${p.me.fix.lon} centre ${p.me.centre} zoom ${p.me.zoom}` : "off")}</Text>,
 }));
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
+import type { WalkthroughStore } from "./Walkthrough";
 const { Shell } = await import("./Shell");
 
 afterEach(cleanup);
@@ -45,12 +46,12 @@ const memory = (v: string | null = null): LocationAskStore & { v: string | null 
 };
 
 type Hold = NonNullable<ComponentProps<typeof Shell>["cameraHold"]>;
-function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null; hold?: Hold }) {
+function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null; hold?: Hold; last?: { lat: number; lon: number; zoom: number }; tour?: WalkthroughStore }) {
   render(
     <GestureHandlerRootView>
       <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={o.start}
-             locate={o.locate} locationAsk={o.ask ?? null} cameraHold={o.hold ?? {}} />   {/* the app always hands a hold; empty on a cold start */}
+             locate={o.locate} locationAsk={o.ask ?? null} cameraHold={o.hold ?? {}} lastCamera={o.last ?? null} walkthrough={o.tour ?? null} />   {/* the app always hands a hold; empty on a cold start */}
     </GestureHandlerRootView>,
   );
 }
@@ -62,6 +63,21 @@ describe("(T384) the app opens on the reader's location", () => {
     mount({ locate: loc });
     await waitFor(() => expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 1 zoom ${OPEN_ZOOM}`));
     expect(loc.here).toHaveBeenCalledTimes(1);
+  });
+
+  describe("(T2120) a fresh start opens where the map was left", () => {
+    const MERRITT = { lat: 50.11, lon: -120.79, zoom: 11 };
+    it("no location: the map opens there; with none kept, on Chilliwack as before", () => {
+      const at = [MERRITT, undefined].map((last) => { mount({ locate: locateAs("denied"), last }); const s = state(); cleanup(); return s; });
+      expect(at).toEqual(["camera 50.11,-120.79,11 · me off", "camera 49.15,-121.85,10 · me off"]);
+    });
+    it("location given: the reader's place still comes first; a held camera (a link's spot, a remount) too", async () => {
+      mount({ locate: locateAs("granted"), last: MERRITT });
+      await waitFor(() => expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 1 zoom ${OPEN_ZOOM}`));
+      cleanup();
+      mount({ locate: locateAs("denied"), last: MERRITT, hold: { browse: { current: { lat: 54, lon: -128, zoom: 7 } } } });
+      expect(state()).toContain("camera 54,-128,7");
+    });
   });
 
   it("(T2009) the place comes after a search was opened: the dot alone, the map stays where it was", async () => {
@@ -90,6 +106,16 @@ describe("(T384) the app opens on the reader's location", () => {
     expect(screen.getByTestId("map-state")).toBeTruthy();   // drawn before any answer
     await waitFor(() => expect(state()).toContain(`centre 1 zoom ${OPEN_ZOOM}`));
     expect([loc.here.mock.calls.length, ask.v]).toEqual([1, "asked"]);
+  });
+
+  it("(T2120) a new device's tour is walked first: the question comes when it is skipped", async () => {
+    const loc = locateAs("prompt"), ask = memory(), tour = memory();
+    mount({ locate: loc, ask, tour });
+    await waitFor(() => expect(screen.getByTestId("guide-skip")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 20));
+    expect([loc.here.mock.calls.length, ask.v]).toEqual([0, null]);
+    fireEvent.click(screen.getByTestId("guide-skip"));
+    await waitFor(() => expect([loc.here.mock.calls.length, ask.v]).toEqual([1, "asked"]));
   });
 
   it("asked on an earlier open, refused for good, or no store: today's default, nothing read", async () => {

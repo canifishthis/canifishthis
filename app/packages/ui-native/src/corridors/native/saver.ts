@@ -8,7 +8,7 @@
  *   PROGRESS             the engine's events move a corridor's state, bytes and share in the store, at most once per
  *                        `TICK_MS` each (the outline, and so the map's style, never changes for a tick: core's
  *                        `corridorStore` keeps its plain ground and `corridorView` its draw); done is put at once.
- *   WI-FI ONLY           the reader's "Download large updates on Wi-Fi only" holds a corridor too: on a metered connection
+ *   WI-FI ONLY           the reader's "Download over mobile data" not on Always holds a corridor too: on a metered connection
  *                        a download waits ("Waiting for Wi-Fi": the region is made and paused, so it is listed after a
  *                        restart), and goes on when Wi-Fi comes back or the setting is turned off. Until the setting is
  *                        known (the update service still loading) it counts as on: nothing goes on over mobile data.

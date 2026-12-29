@@ -51,6 +51,11 @@ describe("(T1820) when DFO was last read", () => {
     expect(dfoGap({ missing: false, readAt: dfoReadAt(f, [1]), now: NOW })).toBeNull();
     const gap = dfoGapOfMap(f, false, NOW)!;
     expect(dfoGapMap(gap)).toBe("DFO closures in Region 5B last checked Dec 19. A river closed there after that may look open.");
+    // (T2122) up to three regions are named; more are said as all of B.C.
+    const said = (regions: string[]) => dfoGapMap({ kind: "old", at: "2026-12-19T20:00:00Z", regions });
+    expect([said(["1", "2", "5b"]), said(["1", "2", "3", "5b"])]).toEqual([
+      "DFO closures in Region 1, 2, 5B last checked Dec 19. A river closed there after that may look open.",
+      "DFO closures last checked Dec 19. A river closed after that may look open."]);
     expect([dfoGapOfMap(f, true, NOW), dfoGapOfMap(null, false, NOW)]).toEqual([{ kind: "missing" }, null]);
   });
   it("(T2083) a page that opens every day but cannot be used: the warnings count from the last page really used; an older feed's `checked` still answers", () => {

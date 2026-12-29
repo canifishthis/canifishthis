@@ -5,6 +5,10 @@ Cited from code and tests as "app/BACK.md". Android's back works everywhere a us
 > tab > the app. Every input is the same back: the ‹ links, Android's system back (button and edge gesture),
 the browser's back button and a phone browser's swipe-back, and the iOS edge swipe.
 
+**The water header's ‹ is one tap** (T2101, owner 2026-12-28): it says "Back" and leaves the water also while the list of parts is
+open on its map (`useBack` `leave` goes past the layer that says so). Anything else open there (a stretch being chosen to save, a mark, a menu) it closes
+first. The phone's own back, the browser's and the edge swipe close the list first too.
+
 **One mechanism.** `@app/ui` `useBack` (gestures.ts) is the one back: it closes the top **back layer**, else pops
 the route (`route.ts` `reduce(r, {type: "back"})`), else returns `false`. The platform glue is attached once, by the
 app shell (`apps/mobile/src/App.tsx` → `<Shell systemBack>`): `systemBack.native.ts` is Android's `BackHandler`
@@ -22,7 +26,7 @@ A `<Sheet>`'s Modal `onRequestClose` (Android delivers back there while a Modal 
 | Search: a town's "Water near …" list | back to all results (its "← All results") | SearchSheet `useBackLayer` | back.test "search" |
 | A water opened from a search result | the map it was searched over, search closed and its text gone, the camera framed on the water (× the same) | route `fromSearch`: `from` drops `search`; Shell `arrive` fit | route.test, Search.shell, back.test |
 | A water opened by a map tap beside the search sheet | back to search, query and selection kept (‹ says "Search") | route `from` keeps `search` | route.test, Search.shell |
-| A More page (Glossary, Data sources, …) | closes the page to the More tab; a glossary term first | MenuPage `useBackLayer` | back.test "More page", Menu.test |
+| A More page (Glossary, Data sources, …) | closes the page to the More tab; a glossary term first; (T2120) a page opened off About or Help goes back to that page, where it was scrolled (the desktop card's ✕ closes both) | MenuPage `useBackLayer`, menu.ts `under` | back.test "More page", Menu.test |
 | Water screen, any view (Regulations · Conditions · Map) | leaves the water for the map it was tapped on (views are lateral: back never walks the strip) | route | back.test "water screen" |
 | A water flowed into (stack > 1); a gauge page (T1194, `?gauge=`) | back to the water it came from, at its part; from a gauge page, to the Conditions map whole (a water opened off the page: back to the page) | route | back.test "flowed into"; back-layers.test "(T1194)" |
 | Moves inside one water (a part step, ▲ / ▼, a view, "Show regulations for this part", a split lake's other area) | none of them is a back step: they REPLACE the frame, so back still leaves the water; a water already held (A → B → A) is gone back to, not stacked | route (`enter`) | back-layers "back steps out one layer", back.test "N moves", "the same walks" |
@@ -35,12 +39,14 @@ A `<Sheet>`'s Modal `onRequestClose` (Android delivers back there while a Modal 
 | A lake's Facts map: the Depth charts menu open (T1910) | shuts the menu, a chart that is on stays on the map; the next back leaves the water | DepthChartMenu `useBackLayer` | DepthChartMenu.test |
 | Regulations page: "Which day?" (the date pill's DaySheet) | closes the sheet, the day kept; the next back leaves the water | DaySheet → `<Sheet>` | back.test "day sheet" |
 | A spot (viewed) | back to the tab it was opened over (the Spots tab, or a map) | route | back.test "a spot", MapRail.shell |
+| A water opened by a spot's Rules button (T2098) | back to the spot's page, from over a water too; the ‹ names the spot | route `fromSpot` | route.test "(T2098)" |
+| "Add a visit" on a spot opened over a water (T2098) | back to the spot's page; the water is left | route `addSpot` | route.test "(T2098)" |
 | A spot being edited, nothing changed | ends the edit, stays on the spot (= Cancel) | SpotScreen `useBackLayer` | back.test |
 | A spot being edited, with changes | **asks** ("You have unsaved changes"); back again answers "Keep editing" — never drops an edit unasked. A tab, or (T1709) an alert or link tapped then, asks the same first | SpotScreen | back.test |
 | "Delete this spot?" | answers "Keep it" — nothing deleted | SpotScreen | back.test |
 | Adding a spot: details → hour → point → water | one step back each (= that step's ‹ Back) | SpotCapture `useBackLayer` | back.test "adding a spot" |
 | Adding a spot, first step, nothing put in | leaves the capture | route `adding` | back.test |
-| Adding a spot, first step, a name/notes/photos put in | **asks** ("Discard this spot?", `DRAFT_WORDS`); back again = "Keep adding" | SpotCapture | back.test "notes typed" |
+| Adding a spot, first step, a name/notes/photos put in | **asks** ("Discard this spot?", `DRAFT_WORDS`); back again = "Keep adding"; Discard leaves at once (T2097); a visit is asked "Discard this visit?" | `useAddSpot` | back.test "notes typed", "(T2097)" |
 | A zoomed or panned map; a zoomed chart | **nothing is reset** — back is navigation, not undo (Android: Maps and Photos do not un-zoom on back); the map's ⤢ and the chart's own reset do that | — | (decision) |
 | Folds, expanders, the regs page's section tabs / pin bar | not back layers (they are the page's state, not something opened over it); back leaves the water | — | (decision) |
 | Keyboard up | the OS closes it first (Android's own) | — | — |

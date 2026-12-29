@@ -12,7 +12,8 @@
  * that had been typed out at their call sites; `tools/one-button.test.ts` refuses a new copy):
  *
  *   solid   the one thing this screen is for   (Save, Add a spot, Use this point)
- *   ghost   the way out                        (Cancel, Discard)
+ *   ghost   the way out                        (Cancel, Keep editing)
+ *   lose    a way out that loses work (T2097)  (Discard): the ghost's frame, red words
  *   danger  destructive and deliberate         (Delete)
  *   small   a small action beside a line       (Refresh, Ask for the flow): card, a `line2` hairline, accent micro words
  *   link    words alone, in the accent          (Try again): `size` "body" (a page's) or "meta" (a banner's)
@@ -30,7 +31,7 @@ import { hitProps } from "./regs/hit";
 import { TYPE } from "./type";
 import type { Palette } from "./theme";
 
-export type ButtonKind = "solid" | "ghost" | "danger" | "small" | "link";
+export type ButtonKind = "solid" | "ghost" | "lose" | "danger" | "small" | "link";
 
 export function Button({ palette, label, onPress, kind = "solid", grow, style, busy = false, icon, size = "body", testID, a11yLabel, nativeID }: {
   palette: Palette;
@@ -70,9 +71,9 @@ export function Button({ palette, label, onPress, kind = "solid", grow, style, b
       </Pressable>
     );
   }
-  const ghost = kind === "ghost";
+  const ghost = kind === "ghost" || kind === "lose";
   const bg = ghost ? "transparent" : kind === "danger" ? palette.closed : palette.accent;
-  const ink = ghost ? palette.accent : palette.onAccent;
+  const ink = kind === "lose" ? palette.closed : ghost ? palette.accent : palette.onAccent;
   return (
     <Pressable testID={testID} nativeID={nativeID} onPress={onPress} disabled={off} accessibilityRole="button"
                accessibilityLabel={a11yLabel ?? label} aria-disabled={off} aria-busy={busy || undefined}

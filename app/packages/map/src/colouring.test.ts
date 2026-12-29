@@ -56,16 +56,17 @@ const COLOUR_LAYERS = ["stream", "lake", "lake__edge", "lake_flowing", "wetland_
 function rig(modes: Record<string, string> = { stream: "profile", lake: "profile" }) {
   const log: string[] = [];
   const t = resolveTheme("light");
-  const plain: Record<string, string> = {}, missing: Record<string, string> = {};
+  const plain: Record<string, string> = {}, missing: Record<string, string> = {}, waiting: Record<string, string> = {};
   const prop = (l: string) => (["lake", "lake_flowing", "wetland_flowing", "basin"].includes(l) ? "fill-color" : "line-color");
   for (const l of COLOUR_LAYERS) {
     plain[l] = JSON.stringify(paintFor(l, "plain", t)[prop(l)]);
     missing[l] = JSON.stringify(t["color.water.ungauged"]);
+    if (l !== "basin") waiting[l] = JSON.stringify(paintFor(l, "waiting", t)[prop(l)]);   // a lake's grey is a shade of its own (T2122)
   }
   /** A colour paint, summarised: `plain`, `missing`, the day's label sets, or the table the lookup carries. */
   const describe = (layer: string, v: unknown): string => {
     const s = JSON.stringify(v);
-    if (s === missing[layer]) return "missing";     // first: the field's plain IS the unmeasured grey
+    if (s === missing[layer] || s === waiting[layer]) return "missing";     // first: the field's plain IS the unmeasured grey
     if (s === plain[layer]) return "plain";
     const table = /\["literal",(\[[^\]]*\]|\{[^}]*\})\]/.exec(s);
     if (table) return `table:${table[1]!.replace(/"/g, "")}`;
@@ -104,9 +105,9 @@ const CONDITIONS = { stream: "standing", lake: "standing", lake_flowing: "standi
                      basin: "standing" };
 
 describe("the status channel: what each change does to the map", () => {
-  it("with no day the profile layers are the plain map — not grey, not coloured", () => {
+  it("(T2122) with no day the profile layers are grey, never the blue that says the region's rules only", () => {
     const r = rig();
-    expect(r.take()).toEqual(["paint stream plain", "dash off", "paint lake plain", "paint lake__edge plain"]);
+    expect(r.take()).toEqual(["paint stream missing", "dash off", "paint lake missing", "paint lake__edge missing"]);
   });
 
   it("the first index labels every loaded tile, THEN installs the day; nothing to clear", () => {
@@ -115,7 +116,7 @@ describe("the status channel: what each change does to the map", () => {
     r.setTiles([{ stream: [10, 11], lake: [12] }, { stream: [11, 99] }]);
     r.c.set(r.h, r.target, r.renderer, "status", statusInput({ index: A, day: JUN1 }), "light");
     expect(r.take()).toEqual([
-      "paint stream plain", "dash off", "paint lake plain", "paint lake__edge plain",
+      "paint stream missing", "dash off", "paint lake missing", "paint lake__edge missing",
       'state stream 10 {"p":"p0"}', 'state stream 11 {"p":"p1"}', 'state lake 12 {"p":"p2"}',
       'state stream 99 {"p":"b"}',
       "paint stream day:[]|[p0,p1]|[b]", "dash off", "paint lake day:[]|[p0,p1]|[b]",
@@ -157,7 +158,7 @@ describe("the status channel: what each change does to the map", () => {
     r.setTiles([{ stream: [10, 11, 13] }]);
     r.c.set(r.h, r.target, r.renderer, "status", statusInput({ index: B, day: JUN1 }), "light");
     expect(r.take()).toEqual([
-      "paint stream plain", "dash off", "paint lake plain", "paint lake__edge plain",
+      "paint stream missing", "dash off", "paint lake missing", "paint lake__edge missing",
       "clear stream", "clear lake", "clear wetland",
       "restore",
       // 10 and 11 were labelled under A and are labelled again: the de-dupe was reset with the clear
@@ -173,7 +174,7 @@ describe("the status channel: what each change does to the map", () => {
     r.take();
     r.c.set(r.h, r.target, r.renderer, "status", null, "light");
     expect(r.take()).toEqual([
-      "paint stream plain", "dash off", "paint lake plain", "paint lake__edge plain",
+      "paint stream missing", "dash off", "paint lake missing", "paint lake__edge missing",
       "clear stream", "clear lake", "clear wetland", "restore",
     ]);
     expect(r.c.active).toBe(false);
@@ -182,7 +183,7 @@ describe("the status channel: what each change does to the map", () => {
     // and coming back labels from scratch, with nothing left to clear
     r.c.set(r.h, r.target, r.renderer, "status", statusInput({ index: A, day: JUN1 }), "light");
     expect(r.take()).toEqual([
-      "paint stream plain", "dash off", "paint lake plain", "paint lake__edge plain",
+      "paint stream missing", "dash off", "paint lake missing", "paint lake__edge missing",
       'state wetland 10 {"p":"p0"}',
       "paint stream day:[]|[p0,p1]|[b]", "dash off", "paint lake day:[]|[p0,p1]|[b]", "paint lake__edge day:[]|[p0,p1]|[b]",
     ]);

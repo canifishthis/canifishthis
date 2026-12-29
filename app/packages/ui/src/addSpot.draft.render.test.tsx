@@ -15,7 +15,7 @@ const TAKEN: PickedPhoto = { uri: "file:///cache/a.jpg" };
 /** The page, with a picker that answers when the test says so, and what is on the phone: the kept text and the photo files. */
 function open(over: Partial<AddSpotOptions> = {}, phone = { text: "", files: new Set<string>() }, pending?: SpotPhotos["pending"]) {
   const calls: string[] = [];
-  let answer: { ok: (p: PickedPhoto | null) => void; no: (e: Error) => void } | null = null;
+  let answer: { ok: (p: readonly PickedPhoto[]) => void; no: (e: Error) => void } | null = null;
   const h = renderHook(() => useAddSpot({
     source: {} as never, at: { lat: 49.1, lon: -121.9 }, visitOf: null, spots: [SAVED], locate: null,
     photos: {
@@ -38,7 +38,7 @@ function open(over: Partial<AddSpotOptions> = {}, phone = { text: "", files: new
       act(() => { api().setTitle("Crossing"); api().setNotes("Two coho"); });
     },
     camera: () => { act(() => { void api().cap.photos.add("camera"); }); },
-    answer: (p: PickedPhoto | null | Error) => act(async () => { if (p instanceof Error) answer!.no(p); else answer!.ok(p); }),
+    answer: (p: PickedPhoto | null | Error) => act(async () => { if (p instanceof Error) answer!.no(p); else answer!.ok(p ? [p] : []); }),
   };
 }
 
@@ -100,7 +100,7 @@ describe("the photo Android still holds (T2087)", () => {
   const under = () => { const p = open(); p.write(); p.camera(); p.close(); return p; };
   it("is added when the spot that asked for it is taken up again, once", async () => {
     const was = under();
-    const q = open({ resume: was.kept()[0]! }, was.phone, async () => TAKEN);
+    const q = open({ resume: was.kept()[0]! }, was.phone, async () => [TAKEN]);
     await act(async () => {});
     expect([q.api().notes, q.api().cap.photos.refs, q.api().cap.photos.busy]).toEqual(["Two coho", [...q.phone.files], false]);
     expect(q.kept().map((d) => [d.photos, d.picking])).toEqual([[[...q.phone.files], undefined]]);
@@ -110,10 +110,10 @@ describe("the photo Android still holds (T2087)", () => {
     const was = under(), draft = was.kept()[0]!;
     let asked = 0;
     const { picking: _p, ...calm } = draft;
-    open({ resume: calm }, { text: "", files: new Set() }, async () => { asked++; return TAKEN; });
+    open({ resume: calm }, { text: "", files: new Set() }, async () => { asked++; return [TAKEN]; });
     await act(async () => {});
     expect(asked).toBe(0);
-    const q = open({ resume: draft }, was.phone, async () => null);
+    const q = open({ resume: draft }, was.phone, async () => []);
     await act(async () => {});
     expect([q.api().cap.photos.refs, q.api().cap.photos.error, q.kept().map((d) => d.picking)]).toEqual([[], null, [undefined]]);
   });
@@ -154,5 +154,98 @@ describe("All saved spots and a half-written spot (T2087)", () => {
     const p = open({ at: null });
     act(() => p.api().allSpots());
     expect([p.api().asking, p.calls]).toEqual([false, ["spots list"]]);
+  });
+});
+
+describe("a note stays with its own spot (T2121)", () => {
+  const OTHER = { ...SAVED, id: "o", title: "Other" } as Spot;
+  const two = { at: null, spots: [SAVED, OTHER] };
+  const form = (p: ReturnType<typeof open>) => [p.api().notes, p.api().rating, p.api().clarity, p.api().cap.photos.refs.length];
+  /** at "Old" (s): a note, stars, clarity and a photo */
+  const atFirst = async (p: ReturnType<typeof open>) => {
+    act(() => p.api().visitTo("s"));
+    act(() => { p.api().setNotes("Two coho"); p.api().setRating(4); p.api().setClarity(2); });
+    p.camera();
+    await p.answer(TAKEN);
+  };
+  it("the form of another spot starts empty, and the first note stands there again at its own spot, with its stars and photo", async () => {
+    const p = open(two);
+    await atFirst(p);
+    act(() => p.api().back());
+    act(() => p.api().visitTo("o"));
+    expect(form(p)).toEqual(["", null, null, 0]);
+    act(() => p.api().setNotes("Nothing"));
+    act(() => p.api().back()); act(() => p.api().visitTo("s"));
+    expect([form(p), p.phone.files.size]).toEqual([["Two coho", 4, 2, 1], 1]);
+    act(() => p.api().back()); act(() => p.api().visitTo("o"));
+    expect(form(p)).toEqual(["Nothing", null, null, 0]);
+  });
+  it("saving the other spot's visit saves its own words; the first note and its photo wait, for the next page and the next start", async () => {
+    const saved: [string, string, readonly string[]][] = [];
+    const p = open({ ...two, source: { water: async () => null, waterFor: async () => null } as never,
+                     onVisitSaved: (id, change) => { const v = change(OTHER).visits.at(-1)!; saved.push([id, v.notes, v.photos]); } });
+    await atFirst(p);
+    act(() => p.api().back()); act(() => p.api().visitTo("o"));
+    act(() => p.api().setNotes("Nothing"));
+    await act(async () => { await p.api().save(); });
+    expect([p.api().cap.error, saved]).toEqual([null, [["o", "Nothing", []]]]);
+    expect(p.kept().map((d) => [d.visitOf, d.notes, d.photos.length])).toEqual([["s", "Two coho", 1]]);
+    p.close();
+    const q = open({ ...two, visitOf: "s" }, p.phone);              // "Add a visit" on its own page
+    expect([form(q), q.phone.files.size]).toEqual([["Two coho", 4, 2, 1], 1]);
+    act(() => q.api().back());
+    expect(q.api().asking).toBe(true);                              // back is the spot's page: it asks, as for any typed visit
+    await act(async () => { q.api().discard(); });
+    expect([q.phone.text, q.phone.files.size, q.calls]).toEqual(["", 0, ["cancel"]]);
+  });
+  it("a new spot half written gives its note to no saved spot, and is as it was when the reader comes back to it", async () => {
+    const p = open({ spots: [SAVED, OTHER] });
+    p.write();
+    p.camera();
+    await p.answer(TAKEN);
+    act(() => p.api().back()); act(() => p.api().back());
+    act(() => p.api().visitTo("s"));
+    expect(form(p)).toEqual(["", null, null, 0]);
+    act(() => p.api().back());                                      // nothing put in at "Old": nothing is asked, nothing is kept of it
+    expect([form(p), p.api().title, p.api().asking, p.kept().map((d) => d.visitOf)]).toEqual([["Two coho", null, null, 1], "Crossing", false, [null]]);
+    await act(async () => { p.api().cancel(); });
+    expect(p.api().asking).toBe(true);
+    await act(async () => { p.api().discard(); });
+    expect([p.phone.text, p.phone.files.size]).toEqual(["", 0]);
+  });
+  it("a phone that refuses to write keeps the page on the note, and says so", async () => {
+    const seen: string[] = [], undo = setFailureSink((e) => seen.push((e as Error).message));
+    const p = open({ ...two, draftStore: { read: () => "", write: () => { throw new Error("disk full"); } } });
+    act(() => p.api().visitTo("s"));
+    act(() => p.api().setNotes("Two coho"));
+    act(() => p.api().back());
+    undo();
+    expect([p.api().nav.step, p.api().notes, p.api().noPoint, seen]).toEqual(
+      [3, "Two coho", "This spot was not saved (disk full). It is still on screen; try again.", ["disk full"]]);
+    // MUTATION: only stay -> Back never leaves a page that a full phone cannot write down
+    expect([p.api().asking, p.api().losing]).toEqual([true, "draftVisit"]);
+    act(() => p.api().discard());
+    expect(p.calls).toEqual(["cancel"]);
+  });
+  it("a store that cannot be read now is not written over: the other notes stay", () => {
+    const undo = setFailureSink(() => {}), wrote: string[] = [];
+    const p = open({ ...two, draftStore: { read: () => { throw new Error("busy"); }, write: (t) => { wrote.push(t); } } });
+    act(() => p.api().visitTo("s"));
+    act(() => p.api().setNotes("Two coho"));
+    act(() => { p.api().keep(); });
+    undo();
+    expect(wrote).toEqual([]);
+  });
+  it("an older version's draft of a visit and a new spot: opened from another new spot, both are kept, each as its own", () => {
+    const was = open();
+    was.write();
+    const both = { ...(act(() => was.api().keep()), was.kept()[0]!), id: "old", visitOf: "s", photos: ["photos/old-1.jpg"] };
+    was.close();
+    const p = open(two, { text: JSON.stringify({ v: 1, drafts: [both] }), files: new Set(both.photos) });
+    act(() => p.api().visitTo("s"));
+    expect(form(p)).toEqual(["Two coho", null, null, 1]);
+    act(() => p.api().setNotes("Three coho"));
+    act(() => { p.api().keep(); });
+    expect(p.kept().map((d) => [d.visitOf, d.title, d.notes, d.photos.length])).toEqual([["s", "", "Three coho", 1], [null, "Crossing", "", 0]]);
   });
 });

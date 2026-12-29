@@ -1,10 +1,10 @@
-# T2121 — Rainbow Alley reaches Smokehouse Island: split Nilkitkwa Lake there
+# T2141 — Rainbow Alley reaches Smokehouse Island: split Nilkitkwa Lake there
 
 Status: OPEN — planned; needs the Mac's atlas
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2121 | The south end of Nilkitkwa Lake, around Smokehouse Island, is Rainbow Alley (Babine River) with the river's rules | OPEN | — | build the split, prove it on the Mac's atlas |
+| T2141 | The south end of Nilkitkwa Lake, around Smokehouse Island, is Rainbow Alley (Babine River) with the river's rules | OPEN | — | build the split, prove it on the Mac's atlas |
 
 Release: next release
 Affects: both apps

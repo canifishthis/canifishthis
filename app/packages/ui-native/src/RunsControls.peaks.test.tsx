@@ -56,3 +56,9 @@ describe("(T1372 14) the scrubber's line and its date", () => {
     expect(screen.queryByTestId("run-scrub-date")).toBeNull();
   });
 });
+
+it("(T2104) the track ends half a thumb short of the panel's edge, the bars and the letters with it", () => {
+  slider({ pentad: 72, today: 72 });
+  const room = screen.getByTestId("run-slider-room");
+  expect([room.style.marginRight, room.contains(screen.getByTestId("run-slider-track"))]).toEqual(["14px", true]);
+});

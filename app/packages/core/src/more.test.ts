@@ -48,7 +48,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Freshwater Atlas | Jul 15, 2026",
       "Map tiles | Matches the data",
       "Basemap | Mar 5, 2026",
-      "HYDAT | Jul 17, 2026",
+      "Past gauge records | Jul 17, 2026",
       "Live gauge readings | 27h ago · Likely out of date",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
@@ -64,7 +64,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Freshwater Atlas: Jul 15, 2026.",
       "Map tiles: Matches the data. Up to date.",
       "Basemap: Mar 5, 2026.",
-      "HYDAT: Jul 17, 2026. Up to date.",
+      "Past gauge records: Jul 17, 2026. Up to date.",
       "Live gauge readings: 27h ago. Likely out of date.",
       "River forecasts: Issued 9h ago. Up to date.",
       "Weather: Per saved spot. Live.",
@@ -186,7 +186,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Freshwater Atlas | Jul 15, 2026",
       "Map tiles | Matches the data · Likely out of date",
       "Basemap | Mar 5, 2026",
-      "HYDAT | Jul 17, 2026",
+      "Past gauge records | Jul 17, 2026",
       "Live gauge readings | 1h ago",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
@@ -356,7 +356,7 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
   it("Settings is a row of its own, first, with the headings of its screen", () => {
     const vm = menuVM({ data: { sources: null, validUntil: null, tiles: null, feedFetchedAt: null, now: 0, newRelease: null }, contact: null });
     expect([vm.settings.label, vm.settings.hint, vm.settings.sections]).toEqual(
-      ["Settings", "Downloads, crash reports and display", { data: "Data", privacy: "Privacy", display: "Display" }]);
+      ["Settings", "Colours, units, zoom buttons and downloads", { data: "Data", privacy: "Privacy", display: "Display" }]);
   });
 });
 

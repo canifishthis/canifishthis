@@ -58,12 +58,12 @@ FILES = {"qualcho_5_6": (QUALCHO, "fixture:t678_qualcho_5_6"),
 
 
 def _cottonwood():
-    """T2120: the Cottonwood River (gnis:12179), in Regions 5 and 7A with no row of its own: both regions' tables, their
+    """T2140: the Cottonwood River (gnis:12179), in Regions 5 and 7A with no row of its own: both regions' tables, their
     rules as the fixture holds them (Region 5's from the Fraser in 3 and 5, Region 7A's from Big Bend Creek in 6 and 7A)."""
     B, _path = _load()
     want = [*(r for r in B.sets["fraser_3_5"] if r[0].startswith("z5:")), *(r for r in B.sets["big_bend_6_7a"]
                                                                            if r[0].startswith("z7a:"))]
-    path = "fixture:t2120_cottonwood_5_7a"
+    path = "fixture:t2140_cottonwood_5_7a"
     read._RULES_BY_PATH.setdefault(path, B.rules)
     return _B(B.rules, {"cottonwood_5_7a": sorted(want)}), path
 
@@ -350,7 +350,7 @@ def test_f14_one_region_cards_keep_their_rules_own_names():
                          "subcaps": [{"r": "z5:daily_quotas::trout_char_quota.r3"}]}) == "Regions 3 and 5"
 
 
-# ------------------------------------------------------------------------------------------- T2120: one number, two regions
+# ------------------------------------------------------------------------------------------- T2140: one number, two regions
 
 
 def test_the_cottonwood_names_both_regions_where_both_tables_print_one_limit(monkeypatch):

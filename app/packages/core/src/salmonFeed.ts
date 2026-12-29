@@ -391,7 +391,7 @@ export interface SalmonFeedFacts {
   readonly at: string; readonly stale: readonly string[];
   /** (T851) each region's last good read (ISO), as the feed states it: a region whose fetch failed, or (T2083) whose new page
    *  could not be used, keeps its older time.
-   *  The card's "Checked with DFO" and the page's "salmon feed … ago" read it per card (`salmonReadAt`) */
+   *  The card's "Checked with DFO" and the page's "salmon rules checked … ago" read it per card (`salmonReadAt`) */
   readonly read?: Readonly<Record<string, string>>;
   /** (T521) places the feed lists that no curated location knows, whose list (`unplaced.json`) could not be read */
   readonly unplacedUnread?: number;
@@ -414,7 +414,7 @@ function regionReads(feed: SalmonFeed): { read?: Record<string, string> } {
  * (T851, rule 23: the one place) WHEN THE FEED WAS LAST GOOD FOR A CARD: the oldest last good read among the card's own
  * regions (a region the feed does not time counts as the run); within 15 minutes of the run it is the run's time. No
  * other region sets it: one failing for days leaves a card on a healthy region saying "Checked with DFO" just now. The
- * card's line and the page's "salmon feed … ago" both read this.
+ * card's line and the page's "salmon rules checked … ago" both read this.
  */
 export function salmonReadAt(live: SalmonFeedFacts, regions: readonly string[] | undefined): string {
   const at = Date.parse(live.at);
@@ -669,7 +669,9 @@ export function salmonCardLive(f: SalmonFacts, page: { sids: readonly number[]; 
                                on: Date, today: Date): SalmonCardLiveVM {
   const card = salmonCard(f, page, on, today), live = salmonFeedOf(f);
   // (T851) the card's line and the page's as-of both read this card's own regions' last good read
-  return { ...card, checked: salmonFeedLine(f, card.regions), feedAt: live ? salmonReadAt(live, card.regions) : null };
+  // (T2123) one of them held over from an earlier run with no time of its own: no time is said, never the run's
+  const untimed = live && (card.regions ?? []).some((r) => live.stale.includes(r) && !live.read?.[r]);
+  return { ...card, checked: salmonFeedLine(f, card.regions), feedAt: untimed ? undefined : live ? salmonReadAt(live, card.regions) : null };
 }
 
 /** (T521) The bell's DFO section words. */

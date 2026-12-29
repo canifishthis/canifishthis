@@ -1,5 +1,5 @@
 /**
- * (T1630) A COMPUTER WINDOW RESIZED ACROSS 1280 px KEEPS THE CARD: a page zoomed to 125 %, or a big tablet turned in its browser, crosses
+ * (T1630) A COMPUTER WINDOW RESIZED ACROSS THE SPLIT'S WIDTH KEEPS THE CARD: a page zoomed to 125 %, or a big tablet turned in its browser, crosses
  * the desk split's width. The card was made again on each crossing, so Level went back to Flow, the chosen gauge changed and an open sheet
  * closed. It is one tree now: only the map pane comes and goes. The real Shell on the fixture; the map's renderer is a stub.
  */
@@ -43,7 +43,7 @@ it("Level stays chosen when a computer's window becomes narrower than the split,
   fireEvent.click(screen.getByRole("radio", { name: /^Level:/ }));
   await settle();
   expect(checked(/^Level:/)).toBe("true");
-  for (const [width, split] of [[1152, false], [1440, true]] as const) {
+  for (const [width, split] of [[1024, false], [1440, true]] as const) {
     act(() => size(width));
     r.rerender(app(width, start));
     await settle();
@@ -61,8 +61,8 @@ it("what is opened or folded on Facts stays so, and the Rules page is the same p
   fireEvent.click(screen.getByRole("button", { name: "Fish runs here" }));
   await settle();
   expect(runs()).toBe("false");
-  act(() => size(1152));
-  facts.rerender(app(1152, at("info")));
+  act(() => size(1024));
+  facts.rerender(app(1024, at("info")));
   await settle();
   expect([screen.queryByTestId("desk-map"), runs()]).toEqual([null, "false"]);
   cleanup();
@@ -73,8 +73,8 @@ it("what is opened or folded on Facts stays so, and the Rules page is the same p
   await waitFor(() => expect(words()).not.toBeNull(), { timeout: 20_000 });
   await settle();
   const first = words();
-  act(() => size(1152));
-  rules.rerender(app(1152, at("regs")));
+  act(() => size(1024));
+  rules.rerender(app(1024, at("regs")));
   await settle();
   expect([screen.queryByTestId("desk-map"), words() === first]).toEqual([null, true]);
 }, 60_000);

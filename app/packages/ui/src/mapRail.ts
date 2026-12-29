@@ -21,6 +21,10 @@ import { latestVisitId, needsRefresh, noVisitRowLines, spotLabel, spotRowLines, 
          type Folder, type Spot } from "@app/data/spots";
 import { folderRows, looseSpots, moveInChoices, spotsIn, type FolderRow, type MoveInChoice } from "./spotFolders";
 import { HOME, type Route, type RouteAction } from "./route";
+import type { StartWater } from "./startWater";
+
+/** (T2099) the pin on a water's page: the one add page, over that water */
+export const addOverWater = (water: StartWater): RouteAction => ({ type: "addSpot", water });
 
 /** Whether the app may read where the device is: asked of the platform, never assumed. */
 export type LocatePermission = "granted" | "prompt" | "denied" | "unavailable";
@@ -215,7 +219,7 @@ export function mapPointTap(rail: Pick<MapRail, "selected" | "deselect">,
 
 /** Where the route is, as far as the rail cares: any change of it forgets the pin and the framing. */
 export function railPlace(r: Route): string {
-  return r.mode === "water" ? `water|${r.spot ?? ""}`
+  return r.mode === "water" ? `water|${r.spot ?? ""}${r.adding ? "|adding" : ""}`
     : r.mode === "gauge" ? `gauge|${r.station}`       // (T1194)
     : `${r.tab}|${r.spot ?? ""}|${r.adding === null ? "" : "adding"}|${r.search ? "search" : ""}`;
 }

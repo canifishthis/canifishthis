@@ -1,10 +1,10 @@
-# T2120 — Side creeks that miss their river's rule, two creeks that only end a rule, fish as bait
+# T2140 — Side creeks that miss their river's rule, two creeks that only end a rule, fish as bait
 
 Status: IN PROGRESS — built; needs a new atlas and the reach and deliver runs on the Mac before it merges
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2120 | Side creeks get the right rules, fish as bait stays banned, eight lines of the book are said, and the end of keeping trout is dated right | IN PROGRESS | — | the Mac's atlas, reach and deliver runs, Robertson Creek's side channel, then the PR |
+| T2140 | Side creeks get the right rules, fish as bait stays banned, eight lines of the book are said, and the end of keeping trout is dated right | IN PROGRESS | — | the Mac's atlas, reach and deliver runs, Robertson Creek's side channel, then the PR |
 
 Release: next release
 Affects: both apps

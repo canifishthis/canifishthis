@@ -529,7 +529,7 @@ def _common(got: Sequence[Optional[str]]) -> Optional[str]:
     return counts[0][1] if counts[0][0] >= 2 and counts[0][0] > counts[1][0] else None
 
 
-#: T2120 (owner 2026-12-29, more-headline-date "Yes, fix it"): THE CARD LINE NEVER SAYS ANOTHER END OF KEEPING THAN A FISH
+#: T2140 (owner 2026-12-29, more-headline-date "Yes, fix it"): THE CARD LINE NEVER SAYS ANOTHER END OF KEEPING THAN A FISH
 #: YOU MAY KEEP. It stands under "Keep 1 trout and char today", so where the date most rows share is not the day a kept
 #: fish's keeping ends — the Stellako's released fish close Nov 15, its kept ones go back from Nov 1 — it is the date the
 #: kept fish share; where they end on several days (the Kitimat's 5 hatchery rainbow go on after Oct 31) no line stands

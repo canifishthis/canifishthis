@@ -205,7 +205,7 @@ def test_every_frames_page_line_is_the_lead_and_the_non_trout_lines(release):
         # the region's "2 days' quota" leads everywhere but a tidal lake; the trout counts (Bowron's 1, Cunningham's 2)
         # left the page row for the table, the non-trout ones (Bennett Lake's pike 4) stay on it
         assert n["leads"] >= 500 and n["dropped_trout"] >= 50 and n["also"] >= 1, n
-        assert n["sizes"] >= 1, n          # T2120: Bennett Lake's pike "only 1 over 100 cm" is said with the count
+        assert n["sizes"] >= 1, n          # T2140: Bennett Lake's pike "only 1 over 100 cm" is said with the count
     else:
         # the invented world's one region-wide multiplier leads every frame, alone
         assert n["leads"] == len(rel.frames) and n["also"] == 0, n
@@ -623,7 +623,7 @@ def test_a_water_with_no_possession_rule_nitinat_lake(live):
     assert f["page_possession"] is None and not any(_table_lines(live, NITINAT).values())
 
 
-# ---------------------------------------------------------------------------- T2120: a possession count says its sizes
+# ---------------------------------------------------------------------------- T2140: a possession count says its sizes
 
 def _counts() -> dict:
     """{entry: {count rule: its page line}} of Region 6's possession counts of pike and grayling, from the curated rows."""

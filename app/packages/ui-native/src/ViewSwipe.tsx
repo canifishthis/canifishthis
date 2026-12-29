@@ -166,6 +166,8 @@ export interface WaterViews {
   closeLabel: string;
   /** (T385) the header's Share (`@app/ui` `useShare`): absent or null, not drawn */
   share?: import("@app/ui").ShareControl | null;
+  /** (T2099) the header's pin, a spot added on this water: absent (the website has no spots), not drawn */
+  saveSpot?: () => void;
   swipe: ViewSwipeState | null;
   bodySwipe: ViewSwipeState | null;
   /** (T1140) the Regulations and Conditions heads' line to the list of parts: the Map view, its list open. Absent: a frame

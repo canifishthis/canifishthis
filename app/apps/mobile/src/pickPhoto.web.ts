@@ -18,19 +18,20 @@ export const PHOTO_SOURCES: readonly PhotoSource[] = ["library", "camera"];
 const PICKER_FOCUS_GRACE_MS = 1000;
 
 /** (T2087) A browser holds no photo back. */
-export const pendingPhoto = async (): Promise<PickedPhoto | null> => null;
+export const pendingPhoto = async (): Promise<readonly PickedPhoto[]> => [];
 
-/** One photo, or null when the chooser was closed without a choice. Settles exactly once. */
-export function pickPhoto(from: PhotoSource): Promise<PickedPhoto | null> {
+/** (T2121) The files chosen, several from the library; none when the chooser was closed without a choice. Settles exactly once. */
+export function pickPhoto(from: PhotoSource): Promise<readonly PickedPhoto[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
     if (from === "camera") input.setAttribute("capture", "environment");
+    else input.multiple = true;
     input.style.display = "none";
     let timer: ReturnType<typeof setTimeout> | undefined;
     let settled = false;
-    const finish = (got: PickedPhoto | null) => {
+    const finish = (got: readonly PickedPhoto[]) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -38,16 +39,13 @@ export function pickPhoto(from: PhotoSource): Promise<PickedPhoto | null> {
       input.remove();
       resolve(got);
     };
-    const chosen = (): PickedPhoto | null => {
-      const f = input.files?.[0];
-      return f ? { blob: f, mimeType: f.type || null, fileName: f.name || null } : null;
-    };
+    const chosen = (): PickedPhoto[] => Array.from(input.files ?? [], (f) => ({ blob: f, mimeType: f.type || null, fileName: f.name || null }));
     function onFocus() {
       clearTimeout(timer);
       timer = setTimeout(() => finish(chosen()), PICKER_FOCUS_GRACE_MS);
     }
     input.addEventListener("change", () => finish(chosen()));
-    input.addEventListener("cancel", () => finish(null));
+    input.addEventListener("cancel", () => finish([]));
     window.addEventListener("focus", onFocus);
     document.body.appendChild(input);
     input.click();

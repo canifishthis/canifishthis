@@ -38,12 +38,12 @@ export function conditionsOptionOn(key: ConditionsOption, at: ConditionsPicked):
 
 /**
  * (T1304, T1401) WHAT A TAP SETS, the way back from Change included: Change is Flow on the Change horizon; Flow is Flow on Now when
- * Change is held (a day is what Flow answers); Level and Temp set the quantity and leave the held horizon alone.
+ * Change is held (a day is what Flow answers); Level and Temp set the quantity and keep a held day. (T2103, owner 2026-12-28) A held Change
+ * goes with the tap on any other segment: the Level tab was lit and a river's box still said "EXPECTED CHANGE".
  */
 export function conditionsOptionPress(key: ConditionsOption, at: ConditionsPicked): ConditionsPicked {
   if (key === "change") return { quantity: "discharge", horizon: "change" };
-  if (key === "discharge") return { quantity: "discharge", horizon: at.horizon === "change" ? 0 : at.horizon };
-  return { quantity: key, horizon: at.horizon };
+  return { quantity: key, horizon: at.horizon === "change" ? 0 : at.horizon };
 }
 
 /** The Info map's segments (PROPOSAL, the owner judges the words "Facts on the map", "Runs", "Stocked", "Depth" and their spoken forms): Runs is today's Runs map; Stocked and Depth are drawn once the release carries their values. */

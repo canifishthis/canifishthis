@@ -116,7 +116,7 @@ def produce(P: Part) -> dict:
                 if two_tables(grp) and o["scope"] is not None and o["scope"]["of"] == "region":
                     # T183 (owner 2026-10-24): the row's caps come from TWO regions' tables (a straddling
                     # piece; the stricter of each) — the badge names both ("Regions 3 and 5"). Not where one table
-                    # gives every number (T2120, `peer_regions`): the app reads `both` as "this water alone" (T1407)
+                    # gives every number (T2140, `peer_regions`): the app reads `both` as "this water alone" (T1407)
                     o["scope"]["both"] = tables_words(grp)
                 o["elsewhere"] = elsewhere_of(P, model, row, o["scope"], T, grp) \
                     if o["scope"] is not None else None

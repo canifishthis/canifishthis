@@ -58,7 +58,7 @@ describe("(T200) the stocked fish on the Facts page", () => {
     await page(async () => new Response(FEED()));
     const s = within(await screen.findByTestId("info-stocked"));
     expect(s.getByTestId("info-stocked-last").textContent).toBe("Last stocked: Dec 7, 2026");
-    expect(s.getAllByRole("img").map((e) => e.getAttribute("aria-label"))).toEqual([
+    expect(s.getAllByRole("button").map((e) => e.getAttribute("aria-label")).filter((l) => /^[A-Z][a-z]{2} 20/.test(l ?? ""))).toEqual([
       "Dec 2026: 845 rainbow trout, catchable size", "May 2024: 5,000 kokanee, very small"]);
     expect([...s.getByTestId("info-stocked-key").children].map((e) => e.textContent)).toEqual([
       "Last 4 months", "1–3 years ago", "Catchable size when stocked", "Small when stocked", "Very small when stocked"]);
@@ -68,6 +68,31 @@ describe("(T200) the stocked fish on the Facts page", () => {
     fireEvent.click(s.getByTestId("info-stocked-all"));
     expect(s.getAllByTestId("info-stocked-line").map((e) => e.textContent)).toEqual([
       "Rainbow troutDec 7, 2026, Catchable size845 fishabout 260 g each", "KokaneeMay 2, 2024, Very small5,000 fishunder 1 g each"]);
+  });
+
+  // (T2123, owner 2026-12-28)
+  it("(T2123) a tap on a square writes its answer under the calendar, and the next tap writes the next one's", async () => {
+    await page(async () => new Response(FEED()));
+    await screen.findByTestId("info-stocked");
+    expect(screen.queryByTestId("info-stocked-answer")).toBeNull();
+    for (const said of ["May 2024: 5,000 kokanee, very small", "Dec 2026: 845 rainbow trout, catchable size"]) {
+      fireEvent.click(screen.getByRole("button", { name: said }));
+      expect(screen.getByTestId("info-stocked-answer").textContent).toBe(said);
+    }
+  });
+  it("(T2123) a long list opens at its newest 10 lines, then all, and shuts again; a short one has no Show all", async () => {
+    const rows = Array.from({ length: 12 }, (_, i) => [`2025-${String(12 - i).padStart(2, "0")}-01`, "RB", "Catchable 1yo", 100 + i, 260, "2026-12-08"]);
+    const long = JSON.parse(FEED()) as { lakes: Record<string, { rows: unknown[] }> };
+    long.lakes[LAKE] = { rows };
+    await page(async () => new Response(JSON.stringify(long)));
+    await screen.findByTestId("info-stocked");
+    const press = screen.getByTestId("info-stocked-all"), shown = () => [press.textContent, screen.queryAllByTestId("info-stocked-line").length, screen.queryByTestId("info-stocked-more")?.textContent ?? null];
+    const seen = [shown()];
+    fireEvent.click(press); seen.push(shown());
+    fireEvent.click(screen.getByTestId("info-stocked-more")); seen.push(shown());
+    fireEvent.click(press); seen.push(shown());
+    expect(seen).toEqual([["Show dates and numbers", 0, null], ["Hide dates and numbers", 10, "Show all 12"],
+                          ["Hide dates and numbers", 12, null], ["Show dates and numbers", 0, null]]);
   });
 
   it("a likely lake says whose name it most likely is", async () => {

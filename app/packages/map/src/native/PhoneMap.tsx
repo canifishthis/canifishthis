@@ -113,7 +113,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, lakes, stocked, salmon, method, issue, halves, closedParts, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, creditsBottom = 0, zoomControls, trace, info, scan, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
+                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, rail, creditsBottom = 0, zoomControls, trace, info, scan, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -271,7 +271,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   }), [colouring.coloured]);
   /** (T420/T401) the pan probe's build (the test bed): frames full/partial and the camera's rest, for "streams drawn" */
   const PAN_PROBE = panProbe.on();
-  const { labelAt, anchorMarks } = useMarkAnchors(live, { marks, marksNow, map: mapRef, drawn, report, insetTop, cornerHeight });
+  const { labelAt, anchorMarks } = useMarkAnchors(live, { marks, marksNow, map: mapRef, drawn, report, insetTop, cornerHeight, rail });
   const { camMoving, onCameraFrame, onRegionWillChange, onRegionDidChange, onStyle, onLayout } = useCameraEvents(live, {
     hold, holdOn, meNow, probe, looks, renderer, colouringSwapped, anchorMarks, reportVisible, settleAsk, copyDraw, setCallout,
     setScaleAt, setSeenAt, setStyled, setGen, report });

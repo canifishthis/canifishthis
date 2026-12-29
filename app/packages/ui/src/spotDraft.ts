@@ -53,6 +53,15 @@ const SHAPE: { [K in keyof SpotDraft]-?: (x: unknown) => boolean } = {
   picking: (x) => x === undefined || x === true, bare: (x) => x === undefined || x === true,
 };
 
+/** (T2097) What a new spot holds that a visit to a saved one does not. A pin or the water's own name alone is nothing typed. */
+export const spotTyped = (d: Pick<SpotDraft, "coords" | "about" | "parking" | "folder" | "title" | "water">): boolean =>
+  d.coords.trim() !== "" || d.about.trim() !== "" || d.parking !== null || d.folder !== null || (d.title.trim() !== "" && d.title !== (d.water?.name ?? ""));
+
+/** (T2097) What Discard would delete, for the question to name: a visit alone ("the spot stays") only when no new spot was begun with it.
+ *  Notes with no pin can only be a visit's: Back to step 1 clears which spot it was for, and a new spot's visit is past its pin. */
+export const discards = (d: Parameters<typeof spotTyped>[0] & Pick<SpotDraft, "visitOf" | "point">): "draft" | "draftVisit" =>
+  spotTyped(d) || (d.visitOf === null && d.point !== null) ? "draft" : "draftVisit";
+
 const V = 1;
 
 /** The kept text as its drafts, the newest first; nothing kept: none. Text of another shape: the error that says why (text that
@@ -83,11 +92,17 @@ let last: { id: string; saving: boolean } | null = null;
 /** An add page has opened, with draft `id` or none: a page made again after this is that one's, never an earlier page's. */
 export const draftPageOpened = (id: string | null): void => { if (last?.id !== id) last = null; };
 
-/** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported: the page goes on. */
-export function keepDraft(store: DraftStore, d: SpotDraft, saving = false): void {
+/** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported and handed back: the page goes on.
+ *  (T2121) So is a store that cannot be read now: a write over it would lose the others. */
+export function keepDraft(store: DraftStore, d: SpotDraft, saving = false): Error | null {
   last = { id: d.id, saving };
-  try { writeDrafts(store, [d, ...keptNow(store).filter((x) => x.id !== d.id)]); } catch (e) { reportFailure(e); }
+  try { store.read(); writeDrafts(store, [d, ...keptNow(store).filter((x) => x.id !== d.id)]); return null; } catch (e) { reportFailure(e); return e as Error; }
 }
+/** (T2121) What is kept as draft `id`; null: none. */
+export const keptDraft = (store: DraftStore, id: string): SpotDraft | null => keptNow(store).find((x) => x.id === id) ?? null;
+/** (T2121) The visit to `spot` that waits, the newest; one that was saved after all does not. */
+export const waitingVisit = (store: DraftStore, spot: string, spots: readonly Spot[]): SpotDraft | null =>
+  keptNow(store).find((x) => x.visitOf === spot && !x.bare && !spots.some((s) => spotVisits(s).some((v) => v.id === x.id))) ?? null;
 /** Saved or thrown away: nothing left to offer of it. */
 export function forgetDraft(store: DraftStore, id: string): void {
   if (last?.id === id) last = null;
@@ -124,8 +139,11 @@ export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource,
   const [start] = useState<{ found: SpotDraft | null; resume: SpotDraft | null }>(() => {
     const none = { found: null, resume: null };
     if (!store) return none;
+    let text: string | null;
+    // a read that failed now says nothing of what is kept: it stays for the next start, never written over
+    try { text = store.read(); } catch (e) { reportFailure(e); return none; }
     try {
-      const got = readDrafts(store.read());
+      const got = readDrafts(text);
       if (!(got instanceof Error)) {
         const d = got[0];
         // (T2087) the app was made again with the add page open: its own spot, and only that, is taken up with nothing asked
@@ -143,7 +161,13 @@ export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource,
   const [resume, setResume] = useState(start.resume);
   // the page it opened has closed: the next one opens empty
   const was = useRef(false);
-  useEffect(() => { if (was.current && !adding) setResume(null); was.current = adding; }, [adding]);
+  useEffect(() => {
+    if (was.current && !adding) {
+      setResume(null);
+      setFound((f) => f && store && keptDraft(store, f.id));     // (T2121) that page may have taken it up itself: a visit waits with its spot
+    }
+    was.current = adding;
+  }, [adding, store]);
   // the app was ended between the save and the page's close: it is saved, and its photos are the saved spot's
   const saved = useMemo(() => found !== null && spots !== null
     && spots.some((s) => s.id === found.id || spotVisits(s).some((v) => v.id === found.id)), [found, spots]);

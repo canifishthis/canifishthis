@@ -146,8 +146,8 @@ describe("an arrow is its stream's colour", () => {
     const t = resolveTheme("dark");
     for (const mode of Object.keys(STYLE_META.colorModes.stream!))
       expect(paintFor(ARROWS, mode, t, null)["text-color"], mode)
-        // a profile mode with no day installed (the status's, and T211's salmon) is the plain map
-        .toEqual(STYLE_META.colorModes.stream![mode]!.scale === "profile" ? colorExpression("stream", "plain", t)
+        // a profile mode with no day installed (the status's, and T211's salmon) is the waiting grey (T2122)
+        .toEqual(STYLE_META.colorModes.stream![mode]!.scale === "profile" ? colorExpression("stream", "waiting", t)
           : colorExpression("stream", mode, t));
   });
 

@@ -138,7 +138,7 @@ def test_the_widened_rules_are_counted():
     # T1800 (owner 2026-12-23): the Nass closure goes on below the Meziadin, to signs nobody has placed (96, 62 -> 97, 63); Prudhomme
     # Lake's four rules are for its south arm only (97, 63 -> 101, 64)
     # T1806 (owner 2026-12-24): the Nass signs have a place, so that note is gone (101, 64 -> 100, 63)
-    # T2120 (owner 2026-12-29): Morfee Lakes' electric motors are for the south lake only, and one shape holds both (100, 63 -> 101, 64)
+    # T2140 (owner 2026-12-29): Morfee Lakes' electric motors are for the south lake only, and one shape holds both (100, 63 -> 101, 64)
     assert (sum(per.values()), len(per)) == (101, 64)
     lic = sorted(e["entry_id"] for f in sorted(under_test.curated().regulations.synopsis.glob("region-*.json"))
                  for e in json.loads(f.read_text(encoding="utf-8"))["entries"]

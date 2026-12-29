@@ -59,7 +59,7 @@ export const MENU_WORDS = {
    * itself (it holds no state the Shell needs).
    */
   settings: {
-    label: "Settings", hint: "Downloads, crash reports and display",
+    label: "Settings", hint: "Colours, units, zoom buttons and downloads",
     sections: { data: "Data", privacy: "Privacy", display: "Display" },
   },
   /**
@@ -128,7 +128,7 @@ export const MENU_WORDS = {
     // (T1333) fwa is also a credit row: its name is the registry's (pipeline/common/sources.py), typed once there
     names: {
       synopsis: RULE_BOOK, inseason: "In-season changes", dfo: "DFO salmon", fwa: CREDITS.fwa.name,
-      tiles: "Map tiles", basemap: "Basemap", hydat: "HYDAT", feed: "Live gauge readings",
+      tiles: "Map tiles", basemap: "Basemap", hydat: "Past gauge records", feed: "Live gauge readings",
       forecast: "River forecasts", weather: "Weather", imagery: "Satellite imagery",
     },
   },

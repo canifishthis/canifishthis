@@ -172,7 +172,8 @@ export function InSeasonNotice({ open, inbox = null, downloads = null, palette, 
             {!!dfo!.unread && <Text testID="dfo-notice-unread" style={{ ...TYPE.small, color: palette.closed }}>{dfo!.unread}</Text>}
           </View>
         )}
-        <Button palette={palette} label={INSEASON_WORDS.noticeClose} onPress={onClose} />
+        {/* (T2122) with nothing to read, "Done" in the title row is the one way out */}
+        {!empty && <Button palette={palette} label={INSEASON_WORDS.noticeClose} onPress={onClose} />}
       </View>
     </Sheet>
   );

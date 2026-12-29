@@ -126,7 +126,7 @@ def _peer_totals(P: "Part", model: dict, T: R, kinds: Sequence[str]) -> List[R]:
     return out
 
 
-#: T2120 (owner 2026-12-29, hunt3-who-words "yes"): ON A WATER IN TWO REGIONS WHOSE TABLES PRINT THE SAME LIMIT BOTH ARE
+#: T2140 (owner 2026-12-29, hunt3-who-words "yes"): ON A WATER IN TWO REGIONS WHOSE TABLES PRINT THE SAME LIMIT BOTH ARE
 #: NAMED, also where every number comes from one table: the Cottonwood River's 5 a day is Region 5's and Region 7A's, and
 #: "counted across every Region 5 stream you fish" left out the region the other bank lies in. The group keeps the other
 #: regions as `peer_regions` for `tables_words` (never shipped); a region with another number is not named.
@@ -510,7 +510,7 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
     card folds them into `group.worked`, its one list)."""
     n, pool, nw = row["daily"], row["pool"], row["narrow"]
     both = tables_words(grp)                     # T623 F14: a straddler's card names both regions, once
-    if grp is None and (same := same_limit_regions(P, model, T, row["members"])):       # T2120: a fish with no card
+    if grp is None and (same := same_limit_regions(P, model, T, row["members"])):       # T2140: a fish with no card
         both = EID.region_words({EID.zone_region(T.entry_id), *same})
     s = _scope_name(sc, pool) if both is None or sc["of"] not in ("region", "area") else both
     lines: List[dict] = []

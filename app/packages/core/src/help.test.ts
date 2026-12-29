@@ -50,7 +50,7 @@ describe("the walkthrough (T293, T984)", () => {
     expect(app.at(-1)!.body).toMatch(/Spots/);
   });
   it("(owner 2026-10-30) everyday words: no app-internal terms, short sentences", () => {
-    // (T466) a control named by its own label ("Show regulations for this part") is the app's word, not the walk's
+    // (T466) a control named by its own label ("Show rules for this part") is the app's word, not the walk's
     const unnamed = (s: GuideStepWords, t: string) => (s.names ?? []).reduce((x, n) => x.split(n).join(""), t);
     const all = [...guideSteps("app"), ...guideSteps("web")].flatMap((s) => [s.title, unnamed(s, s.body)]);
     for (const t of all) {
@@ -96,7 +96,11 @@ describe("the Help page (T248)", () => {
   it("the owner's list: closed, bait ban, fly only, no access, tidal area are all there, in words", () => {
     const said = (k: string) => rows.find((r) => r.key === k)!.name;
     expect([said("status-closed"), said("gear-bait"), said("gear-fly"), said("status-no_access"), said("tidal"), said("age-closed")])
-      .toEqual(["Closed", "Bait ban", "Fly fishing only", "No public access", "Tidal water", "Closed to most anglers 16 and over"]);
+      .toEqual(["Closed", "Bait ban", "Fly only", "No access", "Tidal water", "Closed to most anglers 16 and over"]);
+  });
+  it("(T2123, owner 2026-12-28) the marks have the names the map's Key gives them", () => {
+    expect(["gear-fly", "gear-bait", "status-no_access", "not-fishing"].map((k) => rows.find((r) => r.key === k)!.name))
+      .toEqual(["Fly only", "Bait ban", "No access", "Not fishable"]);
   });
   it("every row has a name; no swatch carries a hex colour (tokens only)", () => {
     for (const r of rows) expect(r.name.length, r.key).toBeGreaterThan(1);

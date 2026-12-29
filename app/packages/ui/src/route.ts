@@ -52,12 +52,15 @@
 import { useReducer } from "react";
 import { WATER_VIEWS, type WaterView } from "@app/core";
 import type { ItemId, SectionId, StationId } from "@app/data";
+import type { StartWater } from "./startWater";
 
 export type BrowseTab = "map" | "conditions" | "runs" | "spots" | "more";
 /** The tabs search opens over (T48): the maps — (T261) the Runs map too, so its top bar (search, sync, the bell) is
  *  the other maps'. Spots and More have no map behind them to search on. */
 export const SEARCH_TABS: readonly BrowseTab[] = ["map", "conditions", "runs"];
 export type View = WaterView;
+/** The water's view a browse tab stands for: what a tap on that map, and (T2100) a water picked in its search, opens on. */
+export const tabView = (tab: BrowseTab): Exclude<View, "map"> => (tab === "runs" ? "info" : tab === "conditions" ? "conditions" : "regs");
 export type SpotId = string;
 /** Where on a reach a Conditions tap landed: the "you are here" end of its route map. */
 export interface LatLon { lat: number; lon: number }
@@ -77,8 +80,8 @@ export interface WaterFrame {
   /** (T203) The water Map opens on the WHOLE water (a search result's: the reader picks the section there). A step to another part drops it. */
   whole?: boolean;
   /**
-   * (T1140) The water Map opens with its list of parts OPEN: the Regulations or Conditions head's "Other parts of this water
-   * have different rules" (`{type: "view", view: "map", parts: true}`). Any other move drops it (a pick, a step, another
+   * (T1140) The water Map opens with its list of parts OPEN: the Regulations or Conditions head's "Other parts have
+   * different rules" (`{type: "view", view: "map", parts: true}`). Any other move drops it (a pick, a step, another
    * view); never in the address — a reload opens the map as a plain switch to it does.
    */
   parts?: true;
@@ -98,6 +101,8 @@ export interface AddingSpot {
    * spot's own page (`spot` is that spot) the route keeps it under the page, so back is that page again; from the list, the list.
    */
   visitOf: SpotId | null;
+  /** (T2099) from a water's own page: that water, picked */
+  water?: StartWater;
 }
 export interface BrowseRoute {
   mode: "browse"; tab: BrowseTab;
@@ -128,6 +133,8 @@ export interface WaterRoute {
    * it was). While it is open nothing of the water moves; its tab bar leaves the water for that tab. Absent: none.
    */
   spot?: SpotId;
+  /** (T2099) A spot being added OVER the water, from its page's pin: one back layer too. */
+  adding?: AddingSpot;
 }
 /** (T1194) One gauge's page: the station, over the browse state it was opened from. */
 export interface GaugeRoute { mode: "gauge"; station: StationId; from: BrowseRoute }
@@ -148,6 +155,8 @@ export type RouteAction =
        * is consumed — `from` is the map underneath with search CLOSED, so back and × land on the map, not the list.
        */
       fromSearch?: boolean;
+      /** (T2098) The Rules button of an open spot: back and × return to that spot's page, over a water too (that water is left). */
+      fromSpot?: true;
       /** (T203) The water Map opens framed on the whole water. */
       whole?: boolean;
       /** (T1516) The Conditions card opens on this gauge (a link's `gauge=`); only with view "conditions". */
@@ -202,6 +211,8 @@ export type RouteAction =
   | { type: "savedSpot"; id: SpotId }
   /** Start adding a spot, at a point when one was given (a long press, a tap in pick mode, the reader's location). */
   | { type: "addSpot"; at?: (LatLon & { accuracy?: number }) | null;
+      /** (T2099) the pin on a water's page: over that water, which back returns to */
+      water?: StartWater;
       /** (T1315) "Add a visit" on a spot's page: the add page at its step 3 for that spot; back returns to the spot */
       visitOf?: SpotId | null };
 
@@ -311,12 +322,29 @@ export function reduce(r: Route, a: RouteAction): Route {
       default: return r;
     }
   }
+  if (r.adding !== undefined) {     // (T2099) a spot being added over the water: back is the water as it was
+    const { adding, ...water } = r;
+    switch (a.type) {
+      case "back": return water;
+      case "tab": case "savedSpot": return reduce(r.from, a);
+      case "carry": return a.stack.length ? { ...r, stack: a.stack.slice(-STACK_CAP) } : { ...r.from, spot: null, search: false, adding };
+      // an alert or a link tapped, once the page let it go
+      case "openWater": case "openGauge": case "openSpot": case "close": { const next = reduce(water, a); return next === water ? r : next; }
+      default: return r;
+    }
+  }
   if (r.spot !== undefined) {       // (T131) a spot over the water: back drops it; × and a tab leave the water too
     switch (a.type) {
       case "openSpot": return { ...r, spot: a.id };
+      // (T2098) "Add a visit": the add page over the spot, as from a map; back is the spot's page (the water is left, as by its Rules button)
+      case "addSpot": return a.visitOf === r.spot ? reduce({ ...r.from, spot: r.spot, search: false }, a) : r;
       // (T1709) an alert or a link tapped under the spot: the spot closes and that water opens. A lookup begun before the spot opened
       // never comes here: the opener drops it when the route has moved (`settle`)
-      case "openWater": { const { spot: _gone, ...water } = r, next = reduce(water, a); return next === water ? r : next; }
+      case "openWater": {
+        if (a.fromSpot) return reduce({ ...r.from, spot: r.spot, search: false }, a);
+        const { spot: _gone, ...water } = r, next = reduce(water, a);
+        return next === water ? r : next;
+      }
       // (T1731) and a link to a gauge no card lists (T1683)
       case "openGauge": { const { spot: _gone, ...water } = r; return reduce(water, a); }
       case "back": { const { spot: _gone, ...water } = r; return water; }
@@ -327,6 +355,7 @@ export function reduce(r: Route, a: RouteAction): Route {
   }
   switch (a.type) {
     case "openSpot": return { ...r, spot: a.id };
+    case "addSpot": return a.water ? { ...r, adding: { at: null, visitOf: null, water: a.water } } : r;
     // (T1683) a link to a gauge no card lists, with a water open: its page, over the browse state (as from the map)
     case "openGauge": return { mode: "gauge", station: a.station, from: r.from };
     case "view": return frameViews(top(r)).includes(a.view)
@@ -395,5 +424,5 @@ export function placeKey(r: Route): string {
   if (r.mode === "gauge") return `gauge:${r.station}`;
   if (r.mode === "browse") return `browse:${r.tab}:${r.spot ?? ""}:${r.adding ? "add" : ""}`;
   const f = r.stack[r.stack.length - 1]!;
-  return `water:${f.item ?? ""}:${f.view}:${r.spot ?? ""}`;
+  return `water:${f.item ?? ""}:${f.view}:${r.spot ?? ""}${r.adding ? ":add" : ""}`;
 }

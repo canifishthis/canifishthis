@@ -89,6 +89,10 @@ describe("run timing", () => {
     expect(restoreRunSpecies(null, sp)).toEqual(["Steelhead"]);
     expect(restoreRunSpecies("not json", sp)).toEqual(["Steelhead"]);
     expect(restoreRunSpecies(saveRunSpecies(["Coho", "Bass", "Coho"]), sp)).toEqual(["Coho"]);
+    // (T2120) every fish is kept; two of them are an older app's, one of which the reader did not choose
+    expect(restoreRunSpecies(saveRunSpecies(sp.map((s) => s.name)), sp)).toEqual(sp.map((s) => s.name));
+    expect(restoreRunSpecies(saveRunSpecies(["Steelhead", "Coho"]), sp)).toEqual(["Steelhead"]);
+    expect(restoreRunSpecies(saveRunSpecies(["Coho", "Chum"]), sp)).toEqual(["Steelhead"]);
     expect(slotsFor(facts, sp.filter((s) => s.slots.length === 2 || s.name === "Coho"), 2027).map((s) => SLOTS[s]))
       .toEqual(["Coho", "Pink (odd)"]);
     expect([speciesList(["Steelhead"]), speciesList(["Steelhead", "Coho"]), speciesList(["Steelhead", "Coho", "Chum"]),

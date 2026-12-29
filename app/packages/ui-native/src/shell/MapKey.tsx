@@ -17,6 +17,9 @@
  * class's sample and "Showing: <class>" (a prefix: "<class> only" read as a rule), with "Show all" beside it, one tap
  * to every class again. Closing the key KEEPS the class alone: the isolate exists to look at the map, which the open
  * card partly covers, so clearing it on close would make it useless on a phone; the chip's words keep it honest.
+ * (T2120, ui-g-map 1) WHILE THE KEY IS OPEN IT DOES NOT MOVE: "Showing: …" and "Show all" beside the chip made the bar a second row, the
+ * card over it jumped 44 px up, and a second tap in the same place chose another class. So "Show all" stands inside the open key,
+ * its place always kept (faded with nothing to undo), and the bar's row comes only once the key is closed.
  *
  * CLOSING. A second press on the chip, the one back (Android's back, the browser's: `useBackLayer`, app/BACK.md), or a tap
  * on the map (`noteMapTap`, called by the map's own tap: a tap anywhere on the map, never only inside the foot, which on
@@ -33,6 +36,7 @@ import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { MIN_HIT } from "../regs/hit";
 import { TAB_MARK } from "../PickRows";
 import { useAreaWidth, useSidePanel } from "../sidePanel";
 import { DESK_KEY_WIDTH, KeyRoomContext, useKeyMax } from "./FootLine";
@@ -92,7 +96,7 @@ export type KeyIsolated = { label: string; colour: string } | null;
  * The opened key: every entry, in a card over the line (never past the rail's room at the right). (T1431) The map's row (the
  * credits, the scale, Esri's badge) stands over the whole foot, this card included, so the card never covers a credit.
  */
-export function MapKeyCard({ palette, rows = [], groups, lines }: {
+export function MapKeyCard({ palette, rows = [], groups, lines, showAll }: {
   palette: Palette;
   /** the opened key's rows (`LegendRows`): the colours a reader decides by first, then the rest, as the bar had them */
   rows?: readonly (readonly ReactNode[])[];
@@ -100,6 +104,8 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   groups?: ReactNode;
   /** under the rows: the map's other marks (the region boundary, the fish obstacles while on), not regulations classes */
   lines?: ReactNode;
+  /** (T2120) a key whose classes are tappable: every class again, `on` while one is shown alone. Its row is always there, so the rows never move */
+  showAll?: { on: boolean; press: () => void };
 }) {
   const { width } = useWindowDimensions();
   const desktop = tabsAsRail(useLayoutClass()), side = useSidePanel();
@@ -116,16 +122,51 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
       {lines != null && <View testID="map-key-lines" style={{ rowGap: 6 }}>{lines}</View>}
     </>
   );
+  const foot = showAll && (
+    <Pressable testID="map-key-show-all" accessibilityRole="button" accessibilityLabel={MAP_KEY.chip.showAll} accessibilityHint={MAP_KEY.chip.showAllHint}
+               disabled={!showAll.on} aria-disabled={!showAll.on} onPress={showAll.press}
+               style={{ minHeight: MIN_HIT, flexShrink: 0, justifyContent: "center", paddingHorizontal: SPACE.s3, borderTopWidth: 1, borderTopColor: palette.line, opacity: showAll.on ? 1 : 0.45 }}>
+      <Text {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: showAll.on ? palette.accent : palette.sub }}>{MAP_KEY.chip.showAll}</Text>
+    </Pressable>
+  );
   const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                   maxWidth: side ? undefined : desktop ? DESK_KEY_WIDTH : Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
   if (max === undefined) {
-    return <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, padding: SPACE.s3, rowGap: SPACE.s2 }}>{body}</View>;
+    return <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={frame}><View style={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>{body}</View>{foot}</View>;
   }
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, maxHeight: max }}>
-      <ScrollView testID="map-key-scroll" onContentSizeChange={onNeed ? (_w, h) => onNeed(Math.ceil(h) + 2 * frame.borderWidth) : undefined} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
+      <FadedScroll palette={palette} onContentSizeChange={onNeed ? (_w, h) => onNeed(Math.ceil(h) + 2 * frame.borderWidth + (foot ? KEY_TARGET : 0)) : undefined} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
         {body}
+      </FadedScroll>
+      {foot}
+    </View>
+  );
+}
+
+/** (T2122) the fade's steps down to the card's edge: the card's own colour over the last line, thicker and thicker */
+const FADE = [0.25, 0.5, 0.75, 0.9] as const;
+
+/** (T2122) whether a line or more stands below what the card shows, `at` px down its rows */
+export const moreBelow = (rows: number, seen: number, at: number): boolean => seen > 0 && rows - seen - at > SPACE.s3;
+
+/** (T2122, the owner's yes to ui-g-tidy 2026-12-28) The card's rows, scrolling: while more stands below, the last line fades, which says so. */
+function FadedScroll({ palette, onContentSizeChange, contentContainerStyle, children }: {
+  palette: Palette; children: ReactNode; onContentSizeChange?: (w: number, h: number) => void; contentContainerStyle: object;
+}) {
+  const [all, setAll] = useState(0), [seen, setSeen] = useState(0), [at, setAt] = useState(0);
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <ScrollView testID="map-key-scroll" scrollEventThrottle={32} onScroll={(e) => setAt(e.nativeEvent.contentOffset.y)}
+                  onLayout={(e) => setSeen(e.nativeEvent.layout.height)} onContentSizeChange={(w, h) => { setAll(h); onContentSizeChange?.(w, h); }}
+                  style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={contentContainerStyle}>
+        {children}
       </ScrollView>
+      {moreBelow(all, seen, at) && (
+        <View testID="map-key-more" aria-hidden pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+          {FADE.map((opacity) => <View key={opacity} style={{ height: SPACE.s2, backgroundColor: palette.card, opacity }} />)}
+        </View>
+      )}
     </View>
   );
 }
@@ -139,8 +180,8 @@ export function KeyBars({ colours, testID }: { colours: readonly string[]; testI
   );
 }
 
-/** The key's chip (and, while a class is shown alone, "Show all" beside it): the cells the floating line holds. */
-export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll, lead }: {
+/** The key's chip (and, while it is closed and a class is shown alone, "Show all" beside it): the cells the floating line holds. */
+export function MapKeyChip({ palette, open, onToggle, isolated: alone = null, onShowAll, lead }: {
   /** (T1498, owner 2026-12-10 "B") the map's own lead colours (three), the bars' colours: the key says the colours of the map shown now (`keyLead.ts`); absent: `keyBarColours` */
   lead?: readonly string[];
   palette: Palette;
@@ -152,9 +193,10 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
 }) {
   const held = useHeldStep() !== null;
   const ring = useCoachTarget("key");   // (T2102) the tour's colours card points at it
+  const isolated = open ? null : alone;   // (T2120) the open key says it itself
   const colours = lead?.length === 3 ? lead : keyBarColours(palette);
   // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
-  const wide = useAreaWidth() >= KEY_WORD_MIN_WIDTH;
+  const area = useAreaWidth(), wide = useSidePanel() || area >= KEY_WORD_MIN_WIDTH;   // (T2105) the panel beside the map has room for the word
   // (T2007) in the bar it is a cell beside the tabs, lit along its top while open; on a desktop it stays a button on the map
   const docked = !tabsAsRail(useLayoutClass());
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)

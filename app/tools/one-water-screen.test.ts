@@ -37,7 +37,7 @@ describe("one water screen: one way in, one Conditions panel", () => {
   it("the water map leaves its water only through openWater (the exit) or the route's cross (▲ / ▼ into the water " +
      "it continues as / from: one system, built only by crossAction) and steps the FRAME's part", () => {
     const wm = readFileSync(join(APP, "packages/ui/src/waterMap.ts"), "utf8");
-    // (owner 2026-10-22 late) "Show regulations for this part" on a split lake's other area is a part move, no openWater
+    // (owner 2026-10-22 late) "Show rules for this part" on a split lake's other area is a part move, no openWater
     expect([wm.match(/openWater\(\{[^}]*\}\)/g), wm.match(/\{ type: "cross"[^}]*\}/g), where(/["']cross["']/)]).toEqual([
       ['openWater({ item, part, view: "map", group })'], ['{ type: "cross", item, part }'],
       ["packages/ui/src/route.ts", "packages/ui/src/waterMap.ts"]]);

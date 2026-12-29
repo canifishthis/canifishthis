@@ -250,7 +250,7 @@ def check_group(P, g: dict) -> List[str]:
 
 
 def _both_tables(P, g) -> List[str]:
-    """T2120: the words that may name the regions of a group whose number two regions' tables print, read again from the
+    """T2140: the words that may name the regions of a group whose number two regions' tables print, read again from the
     part's own rules, never from the card: the zone totals here of the pool's own fish and number. [] off such a water —
     a card that names a region with another number then states numbers nothing proves."""
     from pipeline.common import entry_id as EID

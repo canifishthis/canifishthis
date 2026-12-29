@@ -2,7 +2,7 @@
  * (T236, owner 2026-10-28) THE LEGAL DISCLAIMER AND "AS OF": the app is not legal advice, the ${RULE_BOOK} and DFO's
  * notices are the authority — said on About (`MENU_WORDS.about.notOfficial`), once on first run (the first-run notice),
  * and in one short line at the foot of every Regulations page, beside how current that page's sources are:
- * "Regulations as of Oct 27, 2026 · salmon feed 3h ago · in-season 1h ago".
+ * "Regulations as of Oct 27, 2026 · salmon rules checked 3h ago · in-season 1h ago".
  */
 import { RULE_BOOK } from "../sourceNames";
 import { agoWords } from "../freshness";
@@ -39,7 +39,7 @@ export const LEGAL_WORDS = {
   asOf: {
     regs: (day: string) => `Regulations as of ${day}`,
     regsUndated: "Regulations: release date not stated",
-    salmon: (ago: string) => `salmon feed ${ago}`,
+    salmon: (ago: string) => `salmon rules checked ${ago}`,
     /** the salmon answer is the release's own file (no feed captured, or the release is newer) */
     salmonRelease: "salmon from the release",
     inSeason: (ago: string) => `in-season ${ago}`,
@@ -88,7 +88,7 @@ export interface AsOfInput {
   readonly now: number;
 }
 
-/** "Regulations as of Oct 27, 2026 · salmon feed 3h ago · in-season 1h ago" ("in-season 3d ago, likely out of date"
+/** "Regulations as of Oct 27, 2026 · salmon rules checked 3h ago · in-season 1h ago" ("in-season 3d ago, likely out of date"
  *  past the in-season feed's line, T548: the one table's rule, `byCadence`). */
 export function asOfLine(i: AsOfInput): string {
   const w = LEGAL_WORDS.asOf;

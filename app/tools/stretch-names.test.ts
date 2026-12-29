@@ -151,7 +151,7 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
   // (T700, owner phone 2026-11-13: "This section got a different location text in regulation panel?") Capilano River
   // part 3 of 3 — the map said "Capilano Lake → Source", its Regulations header "Cable Pool Bridge footbridge → Capilano
   // Lake outlet": the header named the first part of the part's picker choice (parts 2 and 3, both closed all year).
-  // EVERY part of EVERY water of several, by EVERY way in: a Map pick, a step, "Show regulations for this part" and a
+  // EVERY part of EVERY water of several, by EVERY way in: a Map pick, a step, "Show rules for this part" and a
   // tab switch all open the frame's part (`{kind: "part"}`); a tap opens the part holding the tapped section
   // (`targetFor` with a section); a search opens `targetFor` with none. Each page's header names the part the map
   // names (`entryNames`), and before the group is read (no names) the part's own name; its rules are its own part's key.

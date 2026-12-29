@@ -14,7 +14,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource, FIXTURE_SECTIONS } from "@app/data/fixture";
 import { spotOf, type Spot } from "@app/data/spots";
-import { draftOpen, type Locate } from "@app/ui";
+import { draftOpen, readDrafts, type DraftStore, type Locate, type SpotDraft, type StartWater } from "@app/ui";
 import { DARK, LIGHT, type Palette } from "../theme";
 
 vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
@@ -26,8 +26,11 @@ vi.mock("react-native", async (importOriginal) => {
     fields.push(p);
     return createElement(rn.TextInput as never, { ...p, ref });
   });
-  return { ...rn, TextInput: Field };
+  const KeyboardAvoidingView = (p: Record<string, unknown>) => { lifts.push(p.behavior); return createElement(rn.View as never, p); };
+  return { ...rn, TextInput: Field, KeyboardAvoidingView };
 });
+/** how the page moves for the keyboard, at each draw */
+const lifts: unknown[] = [];
 /** each time a small map OPENED, and where (the real one's camera is where it opens) */
 const opened: string[] = [];
 vi.mock("../MiniMap", async () => {
@@ -71,7 +74,8 @@ const granted = (at: { lat: number; lon: number; accuracy?: number } = { lat: 49
   ({ permission: async () => "granted", here: async () => at });
 
 interface Opts { source?: ReturnType<typeof makeFixtureSource>; palette?: Palette; spots?: Spot[]; locate?: Locate | null; at?: { lat: number; lon: number } | null;
-                 visitOf?: string | null; /** what the store holds of a spot when its visit is saved */ stored?: (s: Spot) => Spot; folders?: { id: string; name: string }[] }
+                 visitOf?: string | null; leaveGate?: { current: ((go: () => void) => boolean) | null };
+                 draftStore?: DraftStore; resume?: SpotDraft; startWater?: StartWater; /** what the store holds of a spot when its visit is saved */ stored?: (s: Spot) => Spot; folders?: { id: string; name: string }[] }
 function mount(o: Opts = {}) {
   const saved: Spot[] = [];
   const calls: string[] = [];
@@ -80,6 +84,8 @@ function mount(o: Opts = {}) {
       <AddSpot source={o.source ?? makeFixtureSource()} tiles={{} as never} palette={o.palette ?? LIGHT} theme="light"
                camera={{ lon: -121.9, lat: 49.1, zoom: 10 }} at={o.at ?? null} visitOf={o.visitOf ?? null}
                spots={o.spots ?? [FAR, NEAR]} locate={o.locate ?? null}
+               {...(o.leaveGate ? { leaveGate: o.leaveGate } : {})}
+               resume={o.resume ?? null} startWater={o.startWater ?? null} draftStore={o.draftStore ?? null}
                {...(o.folders ? { loadFolders: () => o.folders! } : {})}
                onCancel={() => calls.push("cancel")} onAllSpots={() => calls.push("all spots")}
                onSaved={async (s) => { saved.push(s); }}
@@ -100,8 +106,8 @@ const press = (name: string) => act(() => { fireEvent.click(screen.getByLabelTex
 const id = (testID: string) => screen.getByTestId(testID);
 const type = (testID: string, value: string) => act(() => { fireEvent.change(id(testID), { target: { value } }); });
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
-/** which of the three steps is current, read off the step bar */
-const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
+/** which of the three steps is current, read off the step bar; a visit to a saved spot has none (T2097) */
+const step = () => screen.queryByTestId("add-step-1") === null ? (screen.queryByTestId("add-notes") ? "visit" : "map") : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
 
 describe("(T1698) an update waits while a spot is being made", () => {
   it("not on an empty first step; from the first thing given until the screen is left", async () => {
@@ -376,6 +382,21 @@ describe("step 3, This visit", () => {
   });
 });
 
+describe("(T2121) each step opens at its top", () => {
+  it("a step scrolled down does not hand its place to the next one, nor to the one before", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    const place = () => screen.getByTestId("add-scroll").scrollTop;
+    const scrolled = [place()];
+    for (const go of ["Next", "Back"]) {
+      screen.getByTestId("add-scroll").scrollTop = 300;
+      scrolled.push(place());
+      press(go);
+      scrolled.push(place());
+    }
+    expect([step(), scrolled]).toEqual([2, [0, 300, 0, 300, 0]]);
+  });
+});
+
 describe("back keeps what was typed", () => {
   it("name, about and notes survive going back to step 1 and forward to step 3 again; Back says Back on 2 and 3", async () => {
     await mountAt({ at: { lat: 49.1, lon: -121.9 } });
@@ -415,22 +436,95 @@ describe("back keeps what was typed", () => {
 });
 
 describe("a visit to a saved spot", () => {
-  it("from step 1's '+ Visit': step 3 for that spot; back is step 1, not a leave", async () => {
+  it("from step 1's '+ Visit': the visit page for that spot; back is step 1, not a leave", async () => {
     const { calls } = mount({ locate: granted() });
     await settle();
     press("Add a visit to Crossing tailout");
-    expect([step(), id("add-save").textContent]).toEqual([3, "Save visit"]);
+    expect([step(), id("add-save").textContent]).toEqual(["visit", "Save visit"]);
     press("Back");
     expect([step(), calls]).toEqual([1, []]);
   });
 
-  it("from a spot's page (route visitOf): it opens at step 3, and back LEAVES (the route returns to the page)", async () => {
+  it("from a spot's page (route visitOf): it opens on the visit, and back LEAVES (the route returns to the page)", async () => {
     const { calls } = mount({ visitOf: "near" });
     await settle();
-    expect([step(), id("add-save").textContent, screen.getByLabelText("Back").textContent]).toEqual([3, "Save visit", "Back"]);
+    expect([step(), id("add-save").textContent, screen.getByLabelText("Back").textContent]).toEqual(["visit", "Save visit", "Back"]);
     expect(screen.queryByTestId("add-skip")).toBeNull();      // (T1317 E) a visit to a saved spot has nothing to skip to
     press("Back");
     expect(calls).toEqual(["cancel"]);
+  });
+
+  it("(T2097) the page says it adds a visit, names the spot and its water with no steps, and its question is about the visit", async () => {
+    mount({ visitOf: "near" });
+    await settle();
+    const scrolls = (e: Element) => { for (let p: Element | null = e; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return true; return false; };
+    expect([screen.getAllByRole("heading")[0]!.textContent, id("add-visit-spot").textContent, screen.queryByTestId("add-steps"), scrolls(id("add-visit-spot")), scrolls(id("add-notes"))])
+      .toEqual(["Add a visit", "Crossing tailoutVedder River", null, false, true]);
+    type("add-notes", "one coho");
+    press("Back");
+    expect(screen.getByLabelText("Discard this visit?").textContent).toBe(
+      "Discard this visit?The day, stars, notes and photos you added will be deleted. The spot stays.Keep addingDiscard");
+  });
+
+  const VISIT_ASK = "Discard this visit?The day, stars, notes and photos you added will be deleted. The spot stays.Keep addingDiscard";
+  const SPOT_ASK = "Discard this spot?The name, notes and photographs you added to it will be thrown away.Keep addingDiscard";
+  const drafts = () => { const kept = { text: "" }; return { kept, draftStore: { read: () => kept.text, write: (t: string) => { kept.text = t; } } }; };
+  it("(T2121) '+ Visit' on step 1, notes typed, Back, Cancel: nothing is asked, for the note waits with its spot", async () => {
+    const { kept, draftStore } = drafts(), { calls } = mount({ locate: granted(), draftStore });
+    await settle();
+    press("Add a visit to Crossing tailout");
+    type("add-notes", "one coho");
+    press("Back");
+    press("Cancel");
+    expect([screen.queryByText("Keep adding"), calls, (readDrafts(kept.text) as SpotDraft[]).map((d) => [d.visitOf, d.notes])]).toEqual([null, ["cancel"], [["near", "one coho"]]]);
+  });
+
+  it("(T2121) a visit begun over a half-written new spot: a tapped alert asks about the visit alone, and Discard leaves the new spot kept", async () => {
+    const { kept, draftStore } = drafts(), leaveGate: NonNullable<Opts["leaveGate"]> = { current: null }, went: string[] = [];
+    await mountAt({ at: { lat: 49.1, lon: -121.9 }, leaveGate, draftStore });
+    type("add-about", "park at the pull-out");
+    press("Back");
+    press("Add a visit to Crossing tailout");
+    expect(leaveGate.current).toBe(null);                       // nothing put in the visit, the new spot is written down: nothing to ask
+    type("add-notes", "one coho");
+    act(() => { expect(leaveGate.current!(() => { went.push("alert"); })).toBe(true); });
+    expect([screen.getByText("Keep adding").closest("[aria-label^='Discard this']")!.textContent, id("add-visit-spot").textContent]).toEqual([VISIT_ASK, "Crossing tailoutVedder River"]);
+    press("Keep adding");
+    expect([step(), (id("add-notes") as HTMLInputElement).value]).toEqual(["visit", "one coho"]);
+    act(() => { leaveGate.current!(() => { went.push("alert"); }); });
+    press("Discard");
+    await settle();
+    expect([went, (readDrafts(kept.text) as SpotDraft[]).map((d) => [d.visitOf, d.about, d.notes])]).toEqual([["alert"], [[null, "park at the pull-out", ""]]]);
+  });
+
+  it("(T2097) a draft of an earlier version with a visit and a new spot in one: asked about as the new spot, on its page; Keep adding is the visit again", async () => {
+    const leaveGate: NonNullable<Opts["leaveGate"]> = { current: null };
+    mount({ leaveGate, resume: { id: "spot_a", step: 3, visitOf: "near", picked: true, point: { lat: 49.1, lon: -121.9 }, water: null, title: "", about: "park at the pull-out",
+                                 parking: null, folder: null, notes: "one coho", rating: null, clarity: null, visitedAt: Date.now(), moved: false, photos: [], coords: "", handles: null } });
+    await settle();
+    act(() => { expect(leaveGate.current!(() => {})).toBe(true); });
+    const asked = screen.getByText("Keep adding").closest("[aria-label^='Discard this']")!.textContent;
+    expect([asked, screen.queryByTestId("add-visit-spot"), step()]).toEqual([SPOT_ASK, null, 1]);
+    press("Keep adding");
+    expect([step(), id("add-visit-spot").textContent, (id("add-notes") as HTMLInputElement).value]).toEqual(["visit", "Crossing tailoutVedder River", "one coho"]);
+  });
+
+  it("(T2099) from a water's own page: that water is picked, so only its place is asked for, and Cancel leaves for the page", async () => {
+    const source = makeFixtureSource(), item = (await source.itemForSection(FIXTURE_SECTIONS.lowerChilliwack))!, w = (await source.water(item))!;
+    const { calls } = mount({ source, startWater: { water: { section: FIXTURE_SECTIONS.lowerChilliwack, item, name: w.name, lit: w.sections }, box: null, at: null, near: [], on: -1 } });
+    await settle();
+    expect([screen.getByText("Tap the exact place") !== null, id("add-pick-chose").textContent, id("map-lit").textContent, screen.queryByTestId("add-pick-need"),
+            id("add-pick-use").getAttribute("aria-disabled")]).toEqual([true, `Water picked: ${w.name}`, `lit [${w.sections.join(",")}]`, null, "true"]);
+    press("tap a point");
+    expect([id("map-pin").textContent, id("add-pick-chose").textContent]).toEqual(["49.3,-122.3", `Water picked: ${w.name}`]);
+    press("Cancel");
+    expect(calls).toEqual(["cancel"]);
+  });
+
+  it("(T2097) a spot with no name of its own is named by its water once", async () => {
+    mount({ visitOf: "bare", spots: [SAVED("bare", "", 49.1, -121.9, "Vedder River")] });
+    await settle();
+    expect(id("add-visit-spot").textContent).toBe("Vedder River");
   });
 
   // MUTATION: add the visit to the spot as the page opened on it -> the notes saved meanwhile are gone
@@ -597,6 +691,20 @@ describe("saving a new spot", () => {
 });
 
 describe("(T723) the Save bar above the iOS keyboard carries into every text field of the form", () => {
+  it("(T2121) an iPhone's page is not lifted under it: the page's own row would stand over the line being typed; Android's makes room", async () => {
+    const lift = async (os: "ios" | "android") => {
+      as(os);
+      const select = vi.spyOn(Platform, "select").mockImplementation(((o: Record<string, unknown>) => (os in o ? o[os] : o.default)) as never);
+      lifts.length = 0;
+      mount({ visitOf: "near" });
+      await settle();
+      cleanup();
+      select.mockRestore();
+      return [...new Set(lifts)];
+    };
+    expect([await lift("ios"), await lift("android")]).toEqual([[undefined], ["height"]]);
+  });
+
   /** the bar a field names, by the field's test id (the last render of it) */
   const bar = (testID: string) => fields.filter((f) => f.testID === testID).at(-1)?.inputAccessoryViewID;
 
@@ -785,6 +893,6 @@ describe("review fixes (T1315)", () => {
     await settle();
     type("add-notes", "typed");
     press("Back");
-    expect([coordsAsk, screen.queryByLabelText("Discard this spot?") !== null, second.calls]).toEqual([[true, 0], true, []]);
+    expect([coordsAsk, screen.queryByLabelText("Discard this visit?") !== null, second.calls]).toEqual([[true, 0], true, []]);
   });
 });

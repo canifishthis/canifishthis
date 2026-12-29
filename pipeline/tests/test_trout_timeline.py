@@ -370,7 +370,7 @@ def test_placement_strip_band_and_row(monkeypatch):
 
 
 def test_the_card_line_is_the_kept_fishs_end(monkeypatch):
-    """T2120 (owner 2026-12-29, more-headline-date). The Stellako, Sep 15 (book p.49 "1 trout from streams July 1-Oct 31",
+    """T2140 (owner 2026-12-29, more-headline-date). The Stellako, Sep 15 (book p.49 "1 trout from streams July 1-Oct 31",
     p.53 "No Fishing Nov 15-May 14"): four released fish close Nov 15, three kept ones go back from Nov 1. The Kitimat
     (p.51): its hatchery rainbow go on after the others end, so no one date stands over both. MUTATION: the flag off."""
     kept, let_go = "until Oct 31, then release", "until Nov 14, then closed to all fishing"

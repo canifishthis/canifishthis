@@ -592,7 +592,7 @@ def possession_duty(P, model: dict, S: str) -> Optional[str]:
     return None
 
 
-#: T2120 (owner 2026-12-29, hunt3-book-words "yes"): the page's own line of a possession count says the count's size clause
+#: T2140 (owner 2026-12-29, hunt3-book-words "yes"): the page's own line of a possession count says the count's size clause
 #: too, as the fish row does — Bennett Lake's "northern pike daily and possession quotas = 4 (only 1 over 100 cm …)" read
 #: "Have no more than 4 northern pike in possession." False = the count alone (the mutation pin).
 A_PAGE_POSSESSION_COUNT_SAYS_ITS_SIZES = True

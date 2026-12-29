@@ -14,20 +14,20 @@
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting } from "@app/ui";
-import { labelled, MORE_WHERE, showsOn, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
+import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting, useWindowClass } from "@app/ui";
+import { labelled, MORE_WHERE, showsOn, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { radioKeyProps } from "../radioKeys";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
+import { MobileData, type MobileDataControl } from "./MobileData";
+import { zoomButtonsShown } from "../MapRail";
 import { SwitchControl } from "../Switch";
 import { surface } from "../surface";
 import { UnitsChoice } from "../UnitsChoice";
 
-/** (T298) The mobile-data setting as Settings shows it: the choice, and how to change it. */
-export interface MobileDataControl { value: MobileDataSetting; set: (s: MobileDataSetting) => void }
 
 export interface SettingsPageProps {
   open: boolean;
@@ -59,6 +59,8 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
   // (T1306) each control is on the surfaces `MORE_WHERE.settings` names: the low-bandwidth mode is a website setting
   // (T298, owner 2026-10-30), the mobile-data setting a phone's (every regulation is on the device, and large downloads are its)
   const on = (k: keyof typeof MORE_WHERE.settings) => showsOn(MORE_WHERE.settings[k], surface());
+  // (T2105) a wide window's map always has its own + / −: a switch for them said Off beside buttons that were on
+  const zoomStack = surface() === "web" && zoomButtonsShown(useWindowClass());
   const mobile = on("mobileData") ? metered : null;
   const low = !!net && on("lowData");
   return (
@@ -67,7 +69,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
         <View style={{ gap: SPACE.s4 }}>
           {(mobile || low) && (
             <Section title={W.sections.data} palette={palette} testID="settings-data">
-              {mobile && <MeteredSetting palette={palette} metered={mobile} first />}
+              {mobile && <MobileData palette={palette} metered={mobile} style={ROW(palette, true)} />}
               {low && <LowDataRow palette={palette} first={!mobile} />}
             </Section>
           )}
@@ -78,7 +80,7 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
           )}
           <Section title={W.sections.display} palette={palette} testID="display-palette">
             {on("colours") && <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />}
-            {zoom && on("zoomButtons") && <ZoomRow palette={palette} zoom={zoom} />}
+            {zoom && on("zoomButtons") && !zoomStack && <ZoomRow palette={palette} zoom={zoom} />}
             {units && on("units") && <UnitsRow palette={palette} units={units} />}
           </Section>
         </View>
@@ -91,33 +93,6 @@ const ROW = (palette: Palette, first: boolean) => ({
   paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s3, gap: SPACE.s1,
   borderTopWidth: first ? 0 : 1, borderTopColor: palette.line,
 }) as const;
-
-/** (T298, owner 2026-10-29) the mobile-data setting: Always / Ask / Wi-Fi only (the first download's answer lands here). */
-function MeteredSetting({ palette, metered, first }: { palette: Palette; metered: MobileDataControl; first: boolean }) {
-  const C = MOBILE_DATA_WORDS;
-  return (
-    <View testID="data-updates-metered" style={ROW(palette, first)}>
-      <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink }}>{C.label}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={C.label} {...radioKeyProps()}
-            style={{ flexDirection: "row", gap: SPACE.s2, flexWrap: "wrap" }}>
-        {(["always", "ask", "wifi"] as const).map((k) => {
-          const on = metered.value === k;
-          return (
-            <Pressable {...hitProps({ w: 64, h: 40 })} key={k} testID={`data-mobile-${k}`} onPress={() => metered.set(k)}
-                       accessibilityRole="radio" aria-checked={on} accessibilityLabel={labelled(C.label, C.choices[k])}
-                       accessibilityHint={C.hint}
-                       style={({ pressed }) => ({ minHeight: 40, minWidth: 64, paddingHorizontal: SPACE.s3,
-                                                  justifyContent: "center", alignItems: "center", borderWidth: 1.5,
-                                                  borderColor: on ? palette.accent : palette.line,
-                                                  backgroundColor: on || pressed ? palette.tint : palette.card })}>
-              <Text style={{ ...(on ? TYPE.metaBold : TYPE.meta), color: on ? palette.accent : palette.ink }}>{C.choices[k]}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
 
 /**
  * (T254) THE LOW-BANDWIDTH SETTING: Automatic (the app decides from the link it measures), On, Off — a three-way

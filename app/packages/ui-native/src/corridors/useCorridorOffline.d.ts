@@ -6,6 +6,6 @@
  */
 import type { KeptImagery } from "@app/core";
 
-/** `wifiOnly`: the reader's "Download large updates on Wi-Fi only" (null: not known yet, the update
+/** `wifiOnly`: the reader's "Download over mobile data" not on Always (null: not known yet, the update
  *  service still loading: held as on, so nothing downloads over mobile data before the reader's choice is read). */
 export declare function useCorridorOffline(i: { wifiOnly: boolean | null }): KeptImagery | null;

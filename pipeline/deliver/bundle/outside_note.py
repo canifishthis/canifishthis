@@ -66,7 +66,7 @@ NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) {part}The map show
 NOTE_PART = "Only part of this water is in the area. "
 #: A warning the book prints in the water's own row.
 NOTE_ROW = WARNING + "{says} ({pages})"
-#: (T2120, owner 2026-12-29, hunt3-book-words "yes") The warnings a TABLE of the book prints about named waters, each with
+#: (T2140, owner 2026-12-29, hunt3-book-words "yes") The warnings a TABLE of the book prints about named waters, each with
 #: the words the owner approved for that water's page (its own are a paragraph on several things, or say it less plainly),
 #: and the book's words they were made from: other words in the row STOP the build, so ours are read again. A table's other
 #: warnings are said on no water.

@@ -16,6 +16,9 @@ import type { RegsInputs } from "./inputs";
 import { bookLine } from "./book";
 import type { Line } from "./line";
 
+/** A rule of the water's own row in the rule book: its pages are the water's own (T2123: the foot of the page and Gear read this one answer). */
+export const ownRow = (r: ReturnType<RegsInputs["rules"]["get"]>): boolean => !r.missing && r.baseRank === 0 && r.facts?.row === true;
+
 /**
  * (T991 round 3, owner 2026-11-22: "one for each page referenced in the card") The water's own rule-book pages as book
  * runs, each with its rows' highlight boxes (`book_box`, T215), in page order. They are no longer a line of their own
@@ -27,7 +30,7 @@ export function waterPagesOf(inp: RegsInputs): Line {
   const boxes: BookBox[] = [];
   for (const ix of inp.ruleset?.reach ?? []) {
     const r = inp.rules.get(ix);
-    if (r.missing || r.baseRank !== 0 || r.facts?.row !== true) continue;
+    if (!ownRow(r)) continue;
     for (const [printed, pdf] of r.facts?.book ?? []) pages.set(printed, pdf);
     boxes.push(...(r.facts?.book_box ?? []));
   }

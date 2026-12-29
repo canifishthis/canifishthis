@@ -26,3 +26,8 @@ export function arrowFocusProps(): { onKeyDown: (e: unknown) => void } {
     stops[to]?.focus();
   } };
 }
+
+export function focusList(view: unknown): void {
+  if (!(view instanceof HTMLElement)) return;
+  (view.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ?? view.querySelector<HTMLElement>(STOPS))?.focus();
+}

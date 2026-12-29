@@ -11,7 +11,7 @@ describe("the regulations' as-of line (T236)", () => {
   it("says the release's day, the salmon feed's age and the in-season feed's age", () => {
     expect(asOfLine({ release: { published: "2026-10-27" }, salmonAt: "2026-10-28T15:00:00Z",
                       inSeasonAt: "2026-10-28T17:00:00Z", now: NOW }))
-      .toBe("Regulations as of Oct 27, 2026 · salmon feed 3h ago · in-season 1h ago");
+      .toBe("Regulations as of Oct 27, 2026 · salmon rules checked 3h ago · in-season 1h ago");
   });
   it("(T548) an in-season feed not rewritten for more than a day says it is likely out of date", () => {
     // (T549 item 7, 6a56c583e) the line is the daily feeds' 30 h (`STALE_AFTER.inseason`): a day's check plus margin for a

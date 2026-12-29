@@ -9,7 +9,7 @@ import type { GearMark } from "./method";
 import type { SalmonMapStatus } from "./salmon";
 import type { WaterStatus } from "./status";
 import type { StockRecency } from "./lakeFacts";
-import { DEPTH_FINE_STEPS_M } from "./depthFine.generated";
+import { DEPTH_FINE_BELOW_M, DEPTH_FINE_STEPS_M } from "./depthFine.generated";
 import { DEFAULT_DEPTH_UNIT, depthUnitMark, feetOf, type DepthUnit } from "./depthUnits";
 import type { WaterColour } from "./layers";
 import type { ObstacleIconKind } from "./obstacleIcons";
@@ -49,6 +49,8 @@ export const MAP_KEY = {
   land: { park: "Park", indigenous: "Indigenous land", closed: "No entry or no fishing", permit: "Permission needed" },
   /** (T1825) and further out than the map draws it (`PRIVATE_LAND_Z`) */
   privateLandFar: "Private land: zoom in to see it",
+  /** (T2122, the owner's yes to ui-g-tidy 2026-12-28) the obstacles, further out than the map draws any (`OBSTACLE_Z`) */
+  obstacleFar: "Fish obstacles: zoom in to see them",
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
@@ -122,6 +124,19 @@ export function depthFineKeyAloud(unit: DepthUnit = DEFAULT_DEPTH_UNIT): string 
 /** (T1289, owner 2026-11-29: "a hatched fill in the uncharted part") the key's entry for a charted lake's water the chart
  *  does not cover: the hatch with its dotted shore */
 export const DEPTH_UNCHARTED = "Not charted";
+
+/**
+ * (T2104, owner 2026-12-28 "A: This lake") ONE LAKE'S OWN DEPTH KEY: only the steps the map draws on it, up to the one its deepest depth
+ * line (`deepestM`) stands in, on the shallow lakes' own steps where the tiles use them. The last band of a chart wears its deepest
+ * line's colour (`depth_bands.colour_m`), so a step that starts at that line is on the map.
+ */
+export function lakeDepthKey(deepestM: number, unit: DepthUnit = DEFAULT_DEPTH_UNIT):
+    { readonly title: string; readonly ticks: readonly string[]; readonly said: string } {
+  const all = deepestM < DEPTH_FINE_BELOW_M ? DEPTH_FINE_STEPS_M : DEPTH_BAND_STEPS_M;
+  const n = all.filter((m) => m <= deepestM).length;
+  return { title: unit === "feet" ? "Depth in feet" : "Depth in metres", ticks: depthBandTicks(all, unit).ticks.slice(0, n),
+           said: `Depth colours, pale to dark: ${depthBandKey(all, unit).slice(0, n).map((e) => e.said).join("; ")}` };
+}
 
 /** (T1294, owner 2026-11-30: "A only") the key's entry for a chart larger than its Atlas lake (Og Lake): its bands run past the dotted
  *  Atlas shore. One line; the chart itself is drawn as it is. */

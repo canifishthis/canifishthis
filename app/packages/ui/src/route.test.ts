@@ -69,6 +69,18 @@ describe("route (P13): one value, one back rule", () => {
       { ...w, spot: "s1" }, w, HOME, HOME, { ...HOME, tab: "spots" }, { ...w, spot: "s2" }, 1, 2]);
   });
 
+  it("(T2099) the pin on a water's page adds a spot OVER that water: one back is the page as it was; saved, a tab, or a link leaves it", () => {
+    const w = run(HOME, { type: "tab", tab: "conditions" }, { type: "openWater", item: VEDDER, part: 2 }, { type: "view", view: "info" });
+    const water = { water: null, box: null, at: null, near: [], on: -1 }, add = reduce(w, { type: "addSpot", water });
+    const from = { ...HOME, tab: "conditions" };
+    expect([add, backDepth(add), reduce(add, { type: "back" }), reduce(add, { type: "tab", tab: "spots" }), reduce(add, { type: "savedSpot", id: "s1" }),
+            reduce(add, { type: "view", view: "map" }), bottomBarShown(add)]).toEqual([
+      { ...w, adding: { at: null, visitOf: null, water } }, 3, w, { ...HOME, tab: "spots" }, { ...HOME, tab: "spots", spot: "s1" }, add, false]);
+    expect(reduce(add, { type: "openWater", item: "gnis:2" as ItemId })).toEqual(reduce(w, { type: "openWater", item: "gnis:2" as ItemId }));
+    // a data update without that water: what is being written stays, over the map
+    expect(reduce(add, { type: "carry", stack: [] })).toEqual({ ...from, adding: { at: null, visitOf: null, water } });
+  });
+
   it("(T131) under a spot nothing of the water moves: a view, a part or a water crossed to is not taken", () => {
     const spot = run(HOME, { type: "openWater", item: VEDDER }, { type: "openSpot", id: "s1" });
     for (const a of [{ type: "view", view: "map" }, { type: "part", part: 3 }, { type: "flowInto", item: FRASER, part: 0 },
@@ -85,6 +97,24 @@ describe("route (P13): one value, one back rule", () => {
     expect([there, reduce(there, { type: "back" }), run(there, { type: "back" }, { type: "back" })]).toEqual([reduce(vedder, open), vedder, HOME]);
     // a water that cannot be opened leaves the spot as it is
     expect(reduce(spot, { type: "openWater", item: null })).toBe(spot);
+  });
+
+  it("(T2098) a spot's Rules button: back and × are the spot's page again, from the list, from a map and from over a water", () => {
+    const rules: RouteAction = { type: "openWater", item: VEDDER, part: 2, fromSpot: true };
+    const list = run(HOME, { type: "tab", tab: "spots" }, { type: "openSpot", id: "s1" });
+    const over = run(HOME, { type: "openWater", item: VEDDER, view: "map" }, { type: "openSpot", id: "s1" });
+    for (const [r, spot] of [[list, list], [over, { ...HOME, spot: "s1" }]] as const) {
+      const there = reduce(r, rules);
+      expect([waterFrame(there)?.part, waterFrame(there)?.view]).toEqual([2, "regs"]);
+      expect([reduce(there, { type: "back" }), reduce(there, { type: "close" })]).toEqual([spot, spot]);
+    }
+  });
+
+  it("(T2098) Add a visit on a spot over a water opens the add page for it, and back is the spot's page; a new spot, or another's visit, is not added there", () => {
+    const over = run(HOME, { type: "openWater", item: VEDDER, view: "map" }, { type: "openSpot", id: "s1" });
+    const add = reduce(over, { type: "addSpot", visitOf: "s1" });
+    expect([add, reduce(add, { type: "back" })]).toEqual([{ ...HOME, spot: "s1", adding: { at: null, visitOf: "s1" } }, { ...HOME, spot: "s1" }]);
+    expect([reduce(over, { type: "addSpot" }), reduce(over, { type: "addSpot", visitOf: "s2" })]).toEqual([over, over]);
   });
 
   it("(T1731) a gauge's own page opened by a link under a spot: the spot closes, back is the map", () => {
@@ -428,7 +458,7 @@ describe("(T925) EVERY named water offers its Map view — a water of one part t
   });
 });
 
-// (T1140) the Regulations / Conditions head's "Other parts of this water have different rules": the Map, its list open
+// (T1140) the Regulations / Conditions head's "Other parts have different rules": the Map, its list open
 describe("(T1140) view with parts: the Map opens with its list of parts open, and any other move drops it", () => {
   const CH = "gnis:8634" as ItemId;
   const water = reduce(HOME, { type: "openWater", item: CH, part: 1, view: "regs" });

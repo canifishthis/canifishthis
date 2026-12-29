@@ -586,7 +586,7 @@ def build_reach(entry: dict, rule: dict, registry, graph, *, covered=None,
         # REPORTED, never silent (T1177, Whiteswan): the row's own stream flowing into the rule's lake, walked past
         diags.append(Diagnostic(entry["entry_id"], rule["rule_id"], OWN_STREAM_CLIMBED, dict(row)))
     for row in getattr(expander, "carve_starts", None) or ():
-        # REPORTED, never silent (T2120): the creek at a carve-out's start, and how much of it the walk took
+        # REPORTED, never silent (T2140): the creek at a carve-out's start, and how much of it the walk took
         diags.append(Diagnostic(entry["entry_id"], rule["rule_id"], CARVE_OUT_START,
                                 {"split": row["split"], "water": row["water"], "joined": row["joined"]}))
     if getattr(expander, "stopped", None):
@@ -865,7 +865,7 @@ def carve_out_walk(graph, row: dict) -> frozenset[str]:
         graph, secs, cuts=[tuple(c) for c in row.get("cuts") or ()])
 
 
-#: POLICY (T2120, RULINGS T28; owner 2026-12-29, findings page hunt3-end-creeks: "Change both"): A CREEK THAT ONLY MARKS WHERE A
+#: POLICY (T2140, RULINGS T28; owner 2026-12-29, findings page hunt3-end-creeks: "Change both"): A CREEK THAT ONLY MARKS WHERE A
 #: CARVE-OUT STARTS IS NOT CARVED OUT. "Atnarko/Bella Coola Rivers, EXCEPT: Burnt Bridge Creek upstream of Sitkatapa Creek":
 #: Sitkatapa Creek names the place, it is not Burnt Bridge Creek, and it drains into the river below the line. The
 #: carve-out's walk took it (its mouth sits on the cut), so it was under neither row. A fishing rule's walk that collected
@@ -1583,7 +1583,7 @@ A_LAKE_AT_A_STRETCHS_TOP_IS_NO_LAKE_THE_RULE_BINDS = True
 WATER_JOINING_THE_ROWS_OWN_STREAM_ABOVE_ITS_LAKE_IS_THE_LAKES_TRIBUTARY = True
 #: (T1177) the diagnostic: `{lake, inlet, water, joined}` per own-stream inflow the walk climbed through
 OWN_STREAM_CLIMBED = "own_stream_climbed"
-#: (T2120) the diagnostic of `A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`: `{split, water, joined}`
+#: (T2140) the diagnostic of `A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`: `{split, water, joined}`
 CARVE_OUT_START = "carve_out_start"
 
 

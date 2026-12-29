@@ -143,9 +143,11 @@ export const SPOT_CAPTURE_WORDS = {
 export const SPOT_CONFIRM_WORDS = {
   delete: {
     label: "Confirm delete",
-    title: "Delete this spot?",
-    /** (T819 item 2) a spot keeps no rules: only its reading and its weather are lost with it */
-    detail: "The gauge reading and weather for this spot are saved only here. You cannot undo this.",
+    title: (name: string): string => `Delete ${name}?`,
+    /** (T2121, owner 2026-12-28) names what goes with it */
+    detail: (visits: number): string => (visits === 0 ? "It is saved only on this phone."
+      : visits === 1 ? "Its 1 visit, with your notes and photos, is saved only on this phone."
+      : `Its ${visits} visits, with your notes and photos, are saved only on this phone.`) + " You cannot undo this.",
     keep: "Keep it",
     go: "Delete",
   },

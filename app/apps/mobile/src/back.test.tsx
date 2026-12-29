@@ -11,6 +11,7 @@
  * "Layers" is the map's Layers button. Everything else is the app's, on the fixture.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -93,7 +94,7 @@ function hardwareBack(): boolean {
 }
 
 async function mount(initialRoute: Route, system: SystemBack = nativeBack, loader: ReleaseLoader | null = null,
-                     more: { source?: WaterSource; regsStart?: RegsStart } = {}) {
+                     more: { source?: WaterSource; regsStart?: RegsStart; photos?: ComponentProps<typeof Shell>["photos"] } = {}) {
   const source = more.source ?? makeFixtureSource();
   const water = await source.water(CHILLIWACK);
   TAP.sid = water!.sections[1]!;
@@ -101,7 +102,7 @@ async function mount(initialRoute: Route, system: SystemBack = nativeBack, loade
     <GestureHandlerRootView>
       <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={initialRoute} systemBack={system}
-             loader={loader} spots={[SPOT]} onSaveSpot={async () => {}} onDeleteSpot={async () => {}}
+             loader={loader} spots={[SPOT]} {...(more.photos ? { photos: more.photos } : {})} onSaveSpot={async () => {}} onDeleteSpot={async () => {}}
              regsStart={more.regsStart ?? null} />
     </GestureHandlerRootView>);
   await act(async () => {});
@@ -159,7 +160,7 @@ function where(): string {
   if (screen.queryByLabelText("Close search")) parts.push("search");
   const page = menuPage();
   if (page) parts.push(`${page} page`);
-  for (const q of ["Unsaved changes", "Confirm delete", "Discard this spot?"])
+  for (const q of ["Unsaved changes", "Confirm delete", "Discard this spot?", "Discard this visit?"])
     if (screen.queryByLabelText(q)) parts.push(`asking: ${q}`);
   parts.push(tab ? `tab ${tab}` : "no bar");
   return parts.join(" · ");
@@ -616,6 +617,55 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     await mount({ ...HOME, spot: "s1", adding: { at: null, visitOf: "s1" } });
     expect(where()).toBe("adding: 3 This visit · no bar");
     expect(backs(1)).toEqual(["adding: 3 This visit · no bar", "handled -> spot · tab Rules"]);
+  });
+
+  it("(T2099) the pin on a water's page: its map with that water picked; back and Cancel are the water's page again, as it was", async () => {
+    await mount({ mode: "water", from: { ...HOME, tab: "conditions" }, stack: [{ item: CHILLIWACK, part: 0, tapSid: null, at: null, view: "map" }] },
+                nativeBack, openRegsFixture());
+    for (const leave of [() => { hardwareBack(); }, () => click("Cancel")]) {
+      await click("Save a spot here");
+      await until(() => screen.queryAllByText("Water picked: Chilliwack River").length > 0);
+      expect(screen.queryByText("Tap the exact place")).not.toBeNull();
+      await click("tap a point");
+      await leave();
+      await until(() => screen.queryByLabelText("Save a spot here") !== null);
+      expect(where()).toBe("water Chilliwack River on Map · no bar");
+    }
+    expect(backs(1)).toEqual(["water Chilliwack River on Map · no bar", "handled -> tab Conditions"]);
+  }, 60_000);
+
+  /** the phone's photos: what is on it, by file */
+  const phone = () => {
+    const files = new Set<string>();
+    return { files, photos: { sources: ["library" as const], pick: async () => [{ uri: "file:///a.jpg" }],
+      store: { add: async (id: string) => { files.add(`photos/${id}-1.jpg`); return `photos/${id}-1.jpg`; }, remove: async (r: string) => { files.delete(r); }, uri: async () => null } } };
+  };
+
+  // MUTATION: Discard calls the one back -> the page's own layer takes it, and the page stays with its photo gone
+  it("(T2097) a visit: the question keeps the photo, and Discard leaves at once for the spot it came from, the photo gone", async () => {
+    const p = phone();
+    await mount({ ...HOME, tab: "spots", spot: "s1", adding: { at: null, visitOf: "s1" } }, nativeBack, null, p);
+    await click("Add from photos");
+    fireEvent.change(screen.getByTestId("add-notes"), { target: { value: "one coho" } });
+    expect(backs(2)).toEqual(["adding: 3 This visit · no bar", "handled -> adding: 3 This visit · asking: Discard this visit? · no bar", "handled -> adding: 3 This visit · no bar"]);
+    hardwareBack();
+    expect(p.files.size).toBe(1);
+    await click("Discard");
+    expect([where(), [...p.files]]).toEqual(["spot · tab Spots", []]);
+  });
+
+  it("(T2097) a new spot: Discard on step 1 leaves at once for the tab it came from, the photo gone", async () => {
+    const p = phone();
+    await mount({ ...HOME, tab: "spots", adding: { at: { lat: 49.1, lon: -121.6 }, visitOf: null } }, nativeBack, null, p);
+    await click("tap the map");
+    await until(() => screen.queryAllByText("Water picked: Chilliwack River").length > 0);
+    await click("Next");
+    await click("Next");
+    await click("Add from photos");
+    for (let i = 0; i < 3; i++) hardwareBack();
+    expect([where(), p.files.size]).toEqual(["adding: 1 Where · asking: Discard this spot? · no bar", 1]);
+    await click("Discard");
+    expect([where(), [...p.files]]).toEqual(["tab Spots", []]);
   });
 });
 

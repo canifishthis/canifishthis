@@ -20,7 +20,7 @@ const SCRIPTS = [
   'testbed/scenarios/spots.mjs', 'testbed/scenarios/common.mjs', 'testbed/scenarios/regs-open.mjs', 'testbed/lib/app-words.mjs',
 ];
 /** words that are not the app's: Android's own location prompt and photo picker, and the text the scripts type themselves */
-const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)', 'edited offline by the test bed',
+const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)( ?\\\\(\\\\d+\\\\))?', 'edited offline by the test bed',
   // Android's notification prompt and home screen, uiautomator's own output, and the app's log tags (not words on screen)
   'send you notifications', 'dumped to', '(At a glance|Google search)$', '[(shown|failure|open)] |Unhandled promise rejection']);
 /** hooks known to be broken, each with the ticket that fixes it. The test fails when an entry is no longer used (drop it then)

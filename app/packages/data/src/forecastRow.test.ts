@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from "vitest";
 import recorded from "../dev/feeds/forecast-row-2026-11-28.json";
-import { FORECAST_ROW_DAYS, FORECAST_SURE_COVER, forecastRowVM, type Horizon } from "@app/core";
-import { basinForecastDays, basinStandings } from "./standing";
+import { codedChange, FORECAST_ROW_DAYS, FORECAST_SURE_COVER, forecastRowVM, type Horizon } from "@app/core";
+import { basinChange, basinForecastDays, basinStandings } from "./standing";
 import type { BasinMember } from "./index";
 
 type Fixture = { groups: Record<string, { name: string; members: BasinMember[] }>; stations: Record<string, unknown> };
@@ -93,5 +93,30 @@ describe("the forecast row over the 2026-11-28 feed", () => {
     const none = basinForecastDays(fx.groups.COWN!.members, null as never, "discharge", FORECAST_ROW_DAYS);
     expect(none).toBeNull();
     expect(forecastRowVM("X", none, 0, "discharge", TODAY)).toMatchObject({ offline: true, sentence: "X: no live gauge data" });
+  });
+});
+
+describe("(T2103) the feed's marks reach the row", () => {
+  const members = [{ station: "A", areaKm2: 100, years: { discharge: 40, level: 40 } }] as unknown as BasinMember[];
+  const feed = (day: object, change: object) => ({ stations: { A: { percentile: 0.5, discharge: 0.5, parameter: "discharge", ahead: { 1: { discharge: 0.15, ...day } }, change } } }) as unknown as typeof idx;
+  it("far or apart: the day is pale, as the river's page says it is not sure", () => {
+    for (const mark of [{ far: true }, { apart: true }]) expect(basinForecastDays(members, feed(mark, {}), "discharge", 1)![1]!.doubt).toBe(true);
+    expect(basinForecastDays(members, feed({}, {}), "discharge", 1)![1]!.doubt).toBeUndefined();
+  });
+  it("the change is the map's own value for the group, with its mark and its last day", () => {
+    const c = codedChange(1.5), f = feed({}, { discharge: c, far: true, ends: "2026-12-03" });
+    expect(basinChange(members, f)).toEqual({ percentile: basinStandings(new Map([["g", members]]), f, "discharge", "change").get("g"), unsure: true, ends: "2026-12-03" });
+    expect(basinChange(members, feed({}, { discharge: c }))).toMatchObject({ unsure: false, ends: null });
+    expect(basinChange(members, feed({}, { discharge: c, lowWater: true }))).toMatchObject({ unsure: true });   // a rise ELF alone gives
+    expect(basinChange(members, feed({}, { discharge: codedChange(0.7), lowWater: true }))).toMatchObject({ unsure: false });
+    expect(basinChange(members, feed({}, {}))).toMatchObject({ percentile: null });
+  });
+  it("the last day is that of the gauges that vote: none with too short a record, or no catchment beside one that has", () => {
+    const row = (ends?: string) => ({ percentile: 0.5, discharge: 0.5, parameter: "discharge", change: { discharge: codedChange(1.5), ...(ends ? { ends } : {}) } });
+    const f = { stations: { A: row("2026-12-03"), B: row("2026-12-08") } } as unknown as typeof idx;
+    const beside = (o: object) => basinChange([...members, { ...members[0]!, station: "B", ...o }] as unknown as BasinMember[], f)!.ends;
+    expect(beside({})).toBe("2026-12-08");
+    expect(beside({ years: { discharge: 1, level: 1 } })).toBe("2026-12-03");
+    expect(beside({ areaKm2: null })).toBe("2026-12-03");
   });
 });

@@ -53,6 +53,8 @@ export interface Back {
    * (the browse root, no sheet): Android then leaves the app as usual.
    */
   back: () => boolean;
+  /** (T2101) The water header's ‹: the same, but it goes past a layer that says so (`passed`: the open list of parts), which the page it leaves takes with it. */
+  leave: () => boolean;
   /** The back steps held: the route's own (`backDepth`) plus one per open back layer. */
   depth: number;
   /** Where an open sheet registers (`BackLayerContext` / `useBackLayer`). */
@@ -68,12 +70,16 @@ export interface Back {
  */
 export interface BackLayers {
   /** An open layer and how to close it; returns its removal (the layer closed some other way: Done, scrim, drag). */
-  register(close: () => void): () => void;
+  register(close: () => void, passed?: () => boolean): () => void;
   /** The one back (`Back.back`), for a layer's own platform back — Android's Modal `onRequestClose`. */
   back: () => boolean;
 }
 
 export const BackLayerContext = createContext<BackLayers | null>(null);
+
+/** (T2105) Is the pane this is drawn in the one shown? A computer keeps two maps beside a water's card, one over the other: what is open on
+ *  the hidden one takes no back and no Escape until it is shown again. */
+export const PaneShownContext = createContext(true);
 
 /**
  * A surface's registration while `open` — EVERY surface that back must close before it pops the route registers here:
@@ -88,16 +94,18 @@ export const BackLayerContext = createContext<BackLayers | null>(null);
  * Returns what the platform's own back for the surface calls (a Modal's `onRequestClose`): the one back where there is
  * one to register with, else the surface's own close.
  */
-export function useBackLayer(open: boolean, close: () => void): () => void {
-  const layers = useContext(BackLayerContext);
+export function useBackLayer(open: boolean, close: () => void, /** (T2101) `Back.leave` goes past it */ passed = false): () => void {
+  const layers = useContext(BackLayerContext), shown = useContext(PaneShownContext);
   const latest = useRef(close);
   latest.current = close;
+  const pass = useRef(passed);
+  pass.current = passed;
   // bumped by every back that reached this layer: still open afterwards -> registered again (the effect re-runs)
   const [reached, setReached] = useState(0);
   useEffect(() => {
-    if (!open || !layers) return;
-    return layers.register(() => { latest.current(); setReached((n) => n + 1); });
-  }, [open, layers, reached]);
+    if (!open || !shown || !layers) return;
+    return layers.register(() => { latest.current(); setReached((n) => n + 1); }, () => pass.current);
+  }, [open, shown, layers, reached]);
   return useCallback(() => { if (layers) layers.back(); else latest.current(); }, [layers]);
 }
 
@@ -109,11 +117,12 @@ export function useBackLayer(open: boolean, close: () => void): () => void {
 export function useBack(route: Route, go: (a: RouteAction) => void, system?: SystemBack | null): Back {
   const latest = useRef(route);
   latest.current = route;
-  const open = useRef<{ close: () => void }[]>([]);
+  const open = useRef<{ close: () => void; passed?: () => boolean }[]>([]);
   const [layerCount, setLayerCount] = useState(0);
-  const back = useCallback(() => {
-    const top = open.current.pop();
+  const step = useCallback((leaves: boolean) => {
+    const at = open.current.map((l) => !(leaves && l.passed?.())).lastIndexOf(true), top = open.current[at];
     if (top) {
+      open.current.splice(at, 1);
       setLayerCount(open.current.length);
       top.close();
       return true;
@@ -125,10 +134,11 @@ export function useBack(route: Route, go: (a: RouteAction) => void, system?: Sys
     go(BACK);
     return true;
   }, [go]);
+  const back = useCallback(() => step(false), [step]), leave = useCallback(() => step(true), [step]);
   const layers = useMemo<BackLayers>(() => ({
     back,
-    register: (close) => {
-      const layer = { close };
+    register: (close, passed) => {
+      const layer = { close, passed };
       open.current.push(layer);
       setLayerCount(open.current.length);
       return () => {
@@ -152,7 +162,7 @@ export function useBack(route: Route, go: (a: RouteAction) => void, system?: Sys
     return () => { binding.current = null; b.dispose(); };
   }, [system, back]);
   useEffect(() => { binding.current?.sync(depth); }, [depth]);
-  return { back, depth, layers };
+  return { back, leave, depth, layers };
 }
 
 /**

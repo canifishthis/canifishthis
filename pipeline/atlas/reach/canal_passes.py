@@ -1,4 +1,4 @@
-"""THE CURATED LIST OF CANALS A TRIBUTARY WALK MAY CLIMB THROUGH (T2120, RULINGS T29;
+"""THE CURATED LIST OF CANALS A TRIBUTARY WALK MAY CLIMB THROUGH (T2140, RULINGS T29;
 `data/curated/waters/canal_passes.json`), by FWA blue line. `graph.tributaries.may_enter` walks a listed canal and never
 collects it; every other canal still stops the walk."""
 from __future__ import annotations

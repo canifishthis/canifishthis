@@ -133,7 +133,7 @@ def test_a_warning_in_a_waters_own_row_is_said_on_that_water_alone(tmp_path):
 
 
 def test_a_tables_warning_about_named_waters_is_said_in_the_approved_words():
-    """T2120 (owner 2026-12-29): the Peace River and the two aerated lakes, from Region 7B's tables; the thin ice sentence
+    """T2140 (owner 2026-12-29): the Peace River and the two aerated lakes, from Region 7B's tables; the thin ice sentence
     beside the aerator's stays off (the lakes' own rows say it). MUTATIONS: skip every table; say the book's paragraph."""
     from pipeline.common.entry_id import is_water_row
     docs = [json.loads(f.read_text()) for f in under_test.curated().regulations.synopsis.glob("region-*.json")]
