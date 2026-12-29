@@ -101,6 +101,17 @@ const dir = mkdtempSync(join(tmpdir(), "t875-steps-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, "measure.js"), MEASURE);
 
+/** (T2096) The fixture source knows the Chilliwack alone; the app has the Vedder and the Cowichan too (a water it does not have gets its own page, with no map). */
+const source = (() => {
+  const real = makeFixtureSource();
+  return { ...real, water: async (i: Parameters<typeof real.water>[0]) => {
+    const w = await real.water(i);
+    if (w || (i !== VEDDER && i !== COWICHAN)) return w;
+    const g = await loadRawWaterGroup(await openRegsStore(openRegsFixtureWithLines()), i);
+    return { item: i, name: g.name, kind: "stream", sections: [] };
+  } };
+})();
+
 type M = { fonts: string; step: number | null; bar: number | null; barHeight: number; lines: number };
 type Case = { key: string; item: string; part: number; floor?: number; scale?: number };
 
@@ -134,7 +145,7 @@ async function draw(w: number, hgt: number, c: Case): Promise<string> {
   FLOOR.v = c.floor;
   SCALE.v = c.scale ?? 1;
   render(h(LayoutWidthContext.Provider, { value: w }, h(GestureHandlerRootView, { style: { flex: 1 } } as never,
-    h(Shell, { source: makeFixtureSource(), loader: openRegsFixtureWithLines(), palette: DARK, theme: "dark", themeName: "dark",
+    h(Shell, { source, loader: openRegsFixtureWithLines(), palette: DARK, theme: "dark", themeName: "dark",
                onTheme: () => {}, tiles: { atlas: "a", basemap: "b" }, systemBack: () => ({ sync: () => {}, dispose: () => {} }),
                feed: { index: async () => ({ fetchedAt: new Date().toISOString(), stations: {} }) },
                spots: [], onSaveSpot: async () => {},

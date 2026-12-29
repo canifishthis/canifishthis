@@ -12,9 +12,9 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import {
-  NEAR_KM, SEARCH_BAR, SEARCH_FIND, boxAround, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
+  MAP_KEY, NEAR_KM, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
   finfishOn, waterAnswers, waterStatusOn, watersNear, pointResult,
-  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type StatusIndex, type WaterStatus } from "@app/core";
+  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type SalmonMapStatus, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { idOfSource, sameNameLinesOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
@@ -461,10 +461,21 @@ export function rowStatus(item: ItemId, index: StatusIndex | null,
 /** A row's dot (`status`), or the Salmon view's (`salmon`: one per answer the map draws the water in; null: the view is Game fish). */
 export interface RowDots { readonly status: WaterStatus | null; readonly salmon: readonly SalmonDot[] | null }
 
+/**
+ * (T2100) THE WORD BESIDE A ROW'S DOT, on screen and aloud: the map key's own. With another day picked (`day`; null: today) closed names
+ * it, as the key does ("Closed Jan 5"), and the open answers have no word: nothing in search's sheet says the day they are for. No access is so every day.
+ */
+export function dotWord(dot: WaterStatus | SalmonDot, salmon: boolean, day: Date | null): string | null {
+  if (dot === "no_access") return MAP_KEY.status.no_access;
+  if (day) return dot === "closed" ? closedKey(day) : null;
+  return salmon ? MAP_KEY.salmon[dot as SalmonMapStatus] : WATER_STATUS[dot as WaterStatus].label;
+}
+
 /** What the rows of one list read their dots from: `facts` the salmon the map holds (null: none read, and the map draws the book alone
- *  too), `salmon` the map is in the Salmon view, `on` its day. */
+ *  too), `salmon` the map is in the Salmon view, `on` its day,
+ *  `day` that day when another than today is picked (null: today). */
 export interface DotReads {
-  readonly source: WaterSource; readonly index: StatusIndex | null; readonly facts: SalmonFacts | null; readonly salmon: boolean; readonly on: Date;
+  readonly source: WaterSource; readonly index: StatusIndex | null; readonly facts: SalmonFacts | null; readonly salmon: boolean; readonly on: Date; readonly day: Date | null;
 }
 
 /**

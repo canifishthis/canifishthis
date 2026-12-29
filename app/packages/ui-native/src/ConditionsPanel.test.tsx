@@ -68,6 +68,22 @@ describe("the conditions panel", () => {
       feed: "2026-09-04T06:05:00.000Z" });
   });
 
+  it("(T2110) with the routes lost the title is still the gauge's name; the code only where the release has none", async () => {
+    const title = async (gauges: object[]) => {
+      clearPanelCache();
+      const source = { ...sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z" }, PANEL),
+                       panelRoutes: async () => { throw new Error("lost"); }, gaugePoints: async () => gauges } as unknown as WaterSource;
+      render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+      await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      const said = screen.getByTestId("gauge-title").textContent;
+      cleanup();
+      return said;
+    };
+    expect(await title([{ station: "LEAD", name: "Fraser River at Hansard", lat: 54, lon: -121, mag: 7 }])).toBe("Fraser River at Hansard");
+    expect(await title([])).toBe("LEAD");
+  });
+
   it("draws the lead donor's reading as the view model finished it", async () => {
     const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15,
                                 standing: "below", at: "2026-09-04T06:00:00Z" }, PANEL);

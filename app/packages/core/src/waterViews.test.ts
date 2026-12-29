@@ -2,7 +2,7 @@
  * A water's views: the one order the strip draws and the swipe walks, every step from every view, both ends.
  */
 import { describe, expect, it } from "vitest";
-import { TO_REGULATIONS, WATER_BACK, WATER_VIEWS, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, stepView, viewTab, waterBackName, waterExit,
+import { TO_REGULATIONS, WATER_BACK, WATER_GONE_WORDS, WATER_VIEWS, WATER_VIEWS_LABEL, WATER_VIEW_LABEL, stepView, viewTab, waterBackName, waterExit,
          type WaterView } from "./waterViews";
 
 describe("the views and their words", () => {
@@ -59,6 +59,15 @@ describe("stepView", () => {
     // (T1189) a nameless reach offers Rules · Conditions · Info: the swipe walks those three and no Map
     expect([stepView("conditions", "next", ["regs", "conditions", "info"]), stepView("info", "next", ["regs", "conditions", "info"])])
       .toEqual(["info", null]);
+  });
+});
+
+describe("(T2096) a water the app does not have", () => {
+  it("says the words the owner picked, whole", () => {
+    expect(WATER_GONE_WORDS).toEqual({
+      title: "The app does not have this water", body: "Search for its name, or look for it on the map.",
+      waiting: "New data is waiting. It may have this water.", search: "Search", map: "Map",
+    });
   });
 });
 

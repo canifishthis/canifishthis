@@ -170,14 +170,16 @@ export function MapRail({ palette, onLayers, top = 0, me, below, onBox }: {
       </Pressable>
     )}
     {me?.notice && (
-      // why it is not shown, and how to turn it on; a tap on the line puts it away, the button retries
-      <Pressable testID="my-location-notice" onPress={me.dismiss} accessibilityRole="alert"
-                 style={{ maxWidth: 220, padding: 8, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
-                          borderRadius: palette.r.box, ...palette.lift }}>
-        <Text style={{ ...TYPE.small, color: palette.ink }}>{refusalSaid(me.notice)}</Text>
-      </Pressable>
+      // why it is not shown, and how to turn it on; a tap on the words puts it away, the button retries. (T2109) "Open Settings" is in the
+      // same box, beside the words and not in them: a control inside an alert is one a screen reader cannot reach
+      <View testID="my-location-box" style={{ maxWidth: 220, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
+                                              borderRadius: palette.r.box, ...palette.lift }}>
+        <Pressable testID="my-location-notice" onPress={me.dismiss} accessibilityRole="alert" style={{ padding: 8 }}>
+          <Text style={{ ...TYPE.small, color: palette.ink }}>{refusalSaid(me.notice)}</Text>
+        </Pressable>
+        <View style={{ paddingHorizontal: 8 }}><OpenSettings palette={palette} line={me.notice} inset={0} /></View>
+      </View>
     )}
-    <OpenSettings palette={palette} line={me?.notice} inset={0} />
     </View>
   );
 }

@@ -74,13 +74,24 @@ export function waterExit(depth: number, fromTab: string, overSearch = false): {
   return { back: depth === 1 && overSearch ? to : WATER_BACK, close: `Close, back to ${to}` };
 }
 
-/** (T180) The water screen's own lines: while it loads, a water the bundle does not hold, and no release open. */
+/** (T180) The water screen's own lines: while it loads, and no release open. */
 export const WATER_SCREEN_WORDS = {
   loading: "Loading this water",
-  noSuchWater: "No such water in this bundle.",
   noRelease: "no data release is open",
   /** (T369 D8) a new release applied with this water open: carried to the same place in it */
   updating: "Updating this water to the new data",
+} as const;
+
+/**
+ * (T2096, owner 2026-12-28 "A: words on top, two buttons") A WATER THE APP DOES NOT HAVE (a link to one that is gone): the page's title, the
+ * line under it, its two buttons, and the line a phone adds while newer data waits (`newDataWaiting`).
+ */
+export const WATER_GONE_WORDS = {
+  title: "The app does not have this water",
+  body: "Search for its name, or look for it on the map.",
+  waiting: "New data is waiting. It may have this water.",
+  search: "Search",
+  map: "Map",
 } as const;
 
 /** The one labelled way from a Conditions reach to its water's rules (and its screen-reader hint). */

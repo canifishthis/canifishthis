@@ -328,15 +328,26 @@ describe("(T1722) placeRulesOf: the rules of an area another authority runs, lis
   });
 });
 
-describe("(T2101) openNotForAll: open, but not to everyone or not on both sides", () => {
+describe("(T2101) openNotForAll: open, but not to everyone, not on both sides or not all of it", () => {
   const alien = view(7, 3351, {}, { closed_to: { residency: ["non_resident_alien"] } }, { kind: "anglerclosure" });
   const half = view(8, 3351, {}, { side: "West" }, { kind: "gate", closure: true } as never), slow = view(9, 3351, {}, { side: "West" }, { kind: "gate", closure: null } as never);
-  const says = (speaks: number[], beside: number[]) => { const v = [speaks, beside, [], [], [], []];
-    return openNotForAll({ key: {}, rules: indexOf([alien, half, slow]), ruleset: null, item: null, partIx: 0, s: 0, day: { month: 1, day: 1 }, statics: { ladderReasons: [], ladderReasonState: [] },
+  const bay = view(10, 3351, { not_yet_mapped: { part: "the bay" } }, {}, { kind: "gate", closure: true } as never);
+  const says = (speaks: number[], beside: number[], undrawn: number[] = []) => { const v = [speaks, beside, [], undrawn, [], []];
+    return openNotForAll({ key: {}, rules: indexOf([alien, half, slow, bay]), ruleset: null, item: null, partIx: 0, s: 0, day: { month: 1, day: 1 }, statics: { ladderReasons: [], ladderReasonState: [] },
       year: { segStarts: [1], moments: null, ladderBySeg: [{ common: v, rows: [["RB", v, v, v]] }], displayBySeg: [OPEN] } } as unknown as RegsInputs); };
+  /** a year of two halves, the bay closed in the first */
+  const bayOn = (day: { month: number; day: number }) => { const half = (u: number[]) => { const v = [[], [], [], u, [], []]; return { common: v, rows: [["RB", v, v, v]] }; };
+    return openNotForAll({ key: {}, rules: indexOf([bay]), ruleset: null, item: null, partIx: 0, s: day.month < 7 ? 0 : 1, day, statics: { ladderReasons: [], ladderReasonState: [] },
+      year: { segStarts: [1, 183], moments: null, ladderBySeg: [half([10]), half([])], displayBySeg: [OPEN, OPEN] } } as unknown as RegsInputs); };
   it("a closure to any anglers that speaks, or a closure of one side; not another rule of one side", () => {
     expect([says([7], []), says([], [8]), says([], [9]), says([], [])]).toEqual([true, true, false, false]);
     expect([alien, half, slow].map(mayNotBeForAll)).toEqual([true, true, false]);
+  });
+  // MUTATION: without `x.now` a bay closed in another season takes the answer away all year
+  it("a closure of a part no map draws, on its days alone: the page says \"Open, except some parts\"", () => {
+    const shut = { month: 1, day: 1 }, open = { month: 7, day: 1 };
+    expect([says([], [], [10]), says([], [], [9]), bayOn(shut), bayOn(open)]).toEqual([true, false, true, false]);
+    expect(mayNotBeForAll(bay)).toBe(true);
   });
 });
 

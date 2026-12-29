@@ -145,7 +145,7 @@ function where(): string {
   const strip = screen.queryByRole("tablist", { name: "Views of this water" });
   if (strip) {
     const on = [...strip.querySelectorAll("[role=tab]")].find((t) => t.getAttribute("aria-selected") === "true");
-    const name = ["Chilliwack River", "Jeperson Side Channel", "Vedder River", ...Object.values(KLWA)]
+    const name = ["Chilliwack River", "Jeperson Side Channel", "Vedder River", "Sumas River", ...Object.values(KLWA)]
       .find((n) => screen.queryAllByText(n).length > 0) ?? "?";
     parts.push(`water ${name} on ${on?.getAttribute("aria-label")}`);
   }
@@ -462,10 +462,10 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     const vedder = { mode: "water", from: HOME,
                      // the Vedder's mouth part (part 0), where it flows into the Sumas River (the step's own words: "Flows into Sumas River")
                      stack: [{ item: "gnis:3062" as ItemId, part: 0, tapSid: null, at: null, view: "map" }] } as const;
-    // the dev fixture source holds no Vedder: its title, so the page says which water is in front. The Sumas has no water
-    // sheet in the regs fixture either, so its title reads "?": the receiving water is told by that and by the map in front
+    // the dev fixture source holds neither river: their titles, so the page says which water is in front ((T2096) a water the
+    // source does not have opens no Map)
     const base = makeFixtureSource();
-    const names: Record<string, string> = { "gnis:3062": "Vedder River" };
+    const names: Record<string, string> = { "gnis:3062": "Vedder River", "gnis:26216": "Sumas River" };
     const source: WaterSource = { ...base, water: async (i) => (names[i]
       ? { item: i, name: names[i]!, kind: "river", sections: [] } : base.water(i)) };
     await mount(vedder, nativeBack, openRegsFixture(), { source });
@@ -475,7 +475,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     const asked = [where(), screen.queryByRole("dialog", { name: "Go to Sumas River?" }) !== null];
     await press("Go to Sumas River");
     // (T1023) the receiving water opens on its MAP, not its Regulations: the step was pressed on a map
-    await waitFor(() => expect(where()).toBe("water ? on Map · no bar"), { timeout: 20_000 });
+    await waitFor(() => expect(where()).toBe("water Sumas River on Map · no bar"), { timeout: 20_000 });
     const opened = [...asked, where()];
     hardwareBack();
     await until(() => screen.queryAllByText("Vedder River").length > 0);
@@ -490,7 +490,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     act(() => { for (const h of [...android.listeners].reverse()) if (h()) return; });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect([...opened, `pressed then back -> ${where()}`]).toEqual([
-      "water Vedder River on Map · Go to Sumas River? sheet · no bar", true, "water ? on Map · no bar",
+      "water Vedder River on Map · Go to Sumas River? sheet · no bar", true, "water Sumas River on Map · no bar",
       "back -> water Vedder River on Map · no bar", "pressed then back -> tab Rules"]);
   }, 60_000);
 

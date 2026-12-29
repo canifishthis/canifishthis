@@ -37,7 +37,7 @@ const fixture = makeFixtureSource();
 const SOURCE: WaterSource = { ...fixture, searchIndex: async () => {
   const d = await fixture.searchIndex();
   return { ...d, waters: [...d.waters, { ...d.waters[0]!, item: "gnis:3062" as ItemId, name: "Vedder River" }] };
-} };
+}, water: async (item) => (item === "gnis:3062" ? { ...(await fixture.water((await fixture.searchIndex()).waters[0]!.item as ItemId))!, item } : fixture.water(item)) };
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 260)); });
 const field = () => screen.getByLabelText(SEARCH_BAR.label) as HTMLInputElement;
 const view = () => screen.queryByRole("tablist", { name: "Views of this water" })
@@ -122,10 +122,10 @@ describe("(T2100) the row", () => {
 // MUTATION: lay the cover over the whole screen -> the panel's ✕, the bar or another row opens the picked water instead
 describe("(T2100) two quick taps", () => {
   const HITS = [1, 2].map((n) => ({ item: `gnis:${n}`, name: `Test Creek ${n}`, kind: "stream", matchedAs: null, pieces: 1, size: null, areaHa: null, near: null }));
-  function Sheet({ opened }: { opened: (item: string) => void }) {
+  function Sheet({ opened, waters = HITS }: { opened: (item: string) => void; waters?: readonly unknown[] }) {
     const [pick, setPick] = useState(NO_PICK);
     return <SearchSheet open top={60} palette={LIGHT} pick={pick} onAct={(a) => setPick((p) => searchStep(p, a).pick)} onOpenWater={opened} onClose={() => {}}
-                        statusIndex={null} source={fixture} session={{ results: { waters: HITS, places: [], pointers: [], query: "test" }, typed: true, busy: false,
+                        statusIndex={null} source={fixture} session={{ results: { waters, places: [], pointers: [], query: "test" }, typed: true, busy: false,
                           failed: false, none: false, focus: null, town: { state: "idle" }, size: pick.selected ? "half" : "full" } as never} />;
   }
   const wide = (w: number) => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w }); window.dispatchEvent(new Event("resize")); };
@@ -158,6 +158,16 @@ describe("(T2100) two quick taps", () => {
     tap(1, edge - 70, 300);
     const [left, , width] = box()!.map(parseFloat);
     expect(left! + width!).toBeLessThanOrEqual(edge - 1.5 - 6 - 44);
+  });
+  // MUTATION: the list kept when its rows moved -> on the web it scrolls to where the picked row was, and the row stops behind the count line
+  it("a list whose rows moved is a new list; one with rows added at its end is the same", () => {
+    const sheet = (waters: readonly unknown[]) => <GestureHandlerRootView><Sheet opened={() => {}} waters={waters} /></GestureHandlerRootView>;
+    const first = { ...HITS[0]!, item: "gnis:9", name: "Test Lake" }, last = { ...first, item: "gnis:10" };
+    const r = render(sheet(HITS)), list = () => screen.getByTestId("search-list"), was = list();
+    r.rerender(sheet([...HITS, last]));
+    expect(list()).toBe(was);
+    r.rerender(sheet([first, ...HITS]));
+    expect(list()).not.toBe(was);
   });
   it("the enter key (a click with no place) lays nothing over the list", () => {
     render(<GestureHandlerRootView><Sheet opened={() => {}} /></GestureHandlerRootView>);
