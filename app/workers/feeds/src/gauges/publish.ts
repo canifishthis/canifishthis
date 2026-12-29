@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
+import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
@@ -583,16 +583,16 @@ export function pentadOf(when: number): number {
 }
 
 /** publish.forecast_percentiles */
-export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Record<string, any> | null | undefined, now: number, observed: Record<string, Num> | null): Record<string, any> {
+export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Record<string, any> | null | undefined, now: number, observed: Record<string, Num> | null, silent?: ReadonlySet<string>): Record<string, any> {
   if (!runs || !Object.keys(runs).length || !envelopes || !Object.keys(envelopes).length) return {};
   const out: Record<string, any> = {};
   // THE DAY'S MEAN, NOT ONE STEP (T1278): day N is `dayPicks`' Centre day N after today, the same value as the ranked
   // days (`forecastDays`), ranked against the envelope at noon UTC of that day (the publisher's `rankDay`).
-  const [, values] = dayValues(runs, now, (observed || {}).discharge ?? null);
-  const picks = { discharge: dayPicks(runs, now, (observed || {}).discharge ?? null, "discharge"), level: dayPicks(runs, now, (observed || {}).level ?? null, "level") };
+  const [, values] = dayValues(runs, now, (observed || {}).discharge ?? null, "discharge", silent);
+  const picks = { discharge: dayPicks(runs, now, (observed || {}).discharge ?? null, "discharge", silent), level: dayPicks(runs, now, (observed || {}).level ?? null, "level") };
   // (T1299) the day's flow over the day before, beside a ranked flow only: an optional key, so an app from before it
   // reads the same feed (same format) and draws no arrows
-  const moves = dayMoves(runs, now, (observed || {}).discharge ?? null);
+  const moves = dayMoves(runs, now, (observed || {}).discharge ?? null, silent);
   for (const days of HORIZONS) {
     const got: Record<string, number> = {};
     const by: Record<string, string> = {};
@@ -929,7 +929,9 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   }
   const listText = await get(fetch, STATION_LIST);
   const listed = listedStations(listText);
-  let [ids, source] = stationsToAsk(roster ?? [], listed);
+  const kept = (deps.changeAware ?? true) && roster ? await readStored<BelievedList>(priv, LIST_BELIEVED) : null;
+  const lastList = Array.isArray(kept?.stations) ? kept!.stations : [];
+  let [ids, source] = stationsToAsk(roster ?? [], listed, lastList);
   const drift = roster ? rosterDrift(roster, listed) : null;
   if (!roster) log("  ⚠️  no roster (priv roster.json): no drift check this run");
   if (source === "roster") log(`  ⚠️  ECCC real-time station list unavailable; asking the roster's ${ids.length} realtime stations`);
@@ -948,9 +950,8 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   let drift_ = drift;
   let listed_ = listed;
   if ((deps.changeAware ?? true) && listed && roster) {
-    const kept = await readStored<BelievedList>(priv, LIST_BELIEVED);
     const prevIdx = kept ? null : await readStored<{ listed?: unknown }>(feed, "index.json");   // the first run with this file
-    const believed = Array.isArray(kept?.stations) ? kept!.stations : Array.isArray(prevIdx?.listed) ? (prevIdx!.listed as string[]) : [];
+    const believed = Array.isArray(kept?.stations) ? lastList : Array.isArray(prevIdx?.listed) ? (prevIdx!.listed as string[]) : [];
     const was = believed.length, short = !!was && listed.size < (1 - LIST_SHRINK_SHARE) * was;
     const since = short ? kept?.shortSince ?? new Date(now).toISOString() : null;
     const refused = since !== null && now - Date.parse(since) < LIST_SHORT_MS;
@@ -959,7 +960,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     if (short && !refused) log(`  ⚠️  ECCC's real-time list has stayed at ${listed.size} BC stations since ${since} (it was ${was}): believed from now on`);
     if (refused) {
       listShrunk = { was, now: listed.size, since: since!, until: new Date(Date.parse(since!) + LIST_SHORT_MS).toISOString() };
-      [ids, source] = stationsToAsk(roster, null);
+      [ids, source] = stationsToAsk(roster, null, believed);
       drift_ = null;
       listed_ = null;
       log(`  ⚠️  ECCC's real-time list has ${listed.size} BC stations, the last good list had ${was}: not believed; asking the roster's ${ids.length}`);
@@ -1102,9 +1103,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         const f = prevs[i];
         if (f && f.ok) have[st] = f.keep!;
       });
-      fcast = await withSeries(fetch, fcast, new Set(ids), have, now, log, undefined, lacking);
-      for (const [st, runs] of Object.entries(fcast))
-        for (const [m, run] of Object.entries(runs)) if (truthy(run.series) && !have[st]?.[m]?.series) fetchedPairs.push([st, m]);
+      fcast = await withSeries(fetch, fcast, new Set(ids), have, now, log, undefined, lacking, fetchedPairs);
       for (const f of prevs) if (f) delete f.keep; // carried series now live in `fcast`; the rest is garbage
       if (aware && sig && !deps.limit && Object.keys(fcast).length && !forecastFailed.length) // a partial answer is not saved for reuse
         saveState = async (missing) => { await priv.put(FORECAST_STATE, JSON.stringify({ rev: rev(GAUGE_REV), sig, day: dayOf(centreWall(now)), at: wallIso(now) + "Z", summary: stripSeries(fcast), missing })); };
@@ -1553,8 +1552,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const starts = reuseF ? cprev!.starts : forecastStarts(runsNow, now);
     const far = farModels(starts, now, flowNow);
     const onOld = onOldOf(starts);
-    const ahead = withoutFlowOf(markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }), far), onOld);
-    const ranked: Record<string, any> = { aheadDays: reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay),
+    const silent = silentPeaks(runsNow, now, flowNow, rankDay, high);   // (T2113) none in a reused block: no peak model is in one
+    const ahead = withoutFlowOf(markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }, silent), far), onOld);
+    const ranked: Record<string, any> = { aheadDays: reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay, silent),
       change: markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], far) };
     const { aheadDays: days, change: idxChange } = onOld.length ? offReading(ranked, (m) => onOld.includes(m)) : ranked;
     const hasRun = reuseF ? cprev!.base.forecast : Object.values(runsNow || {}).some((run) => truthy(run.series));

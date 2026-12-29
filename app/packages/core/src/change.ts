@@ -229,6 +229,8 @@ export interface ChangeEnd {
    * not the river coming back; the words say the move is still on where that model stops.
    */
   until?: string;
+  /** (T2113) `true` only: this end is on the forecast's last day, and by that day's end the water has turned: it is not "still falling" (or rising). */
+  turned?: true;
 }
 
 /** A run's expected change (`forecasts[model].change`). */
@@ -366,6 +368,7 @@ function riseWords(e: ChangeEnd, today: string, last: string | undefined, tail =
   const head = `rises to ${ratioWords(e.ratio, than)} ${by(e.day, today)}${forTheDate(e)}`;
   if (!tail) return head;
   if (e.until && stops) return `${head}, ${stillOn(true, e.until, stops)}`;
+  if (e.turned) return head;
   return e.day === last ? `${head}, ${LAST_SHOWN.rise}` : `${head} and stays up`;
 }
 
@@ -373,7 +376,7 @@ function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail =
   if (e.back) return `falls to ${ratioWords(e.ratio, than)} ${on(e.day, today)}${forTheDate(e)}, back up ${by(e.back, today)}`;
   const head = `falls to ${ratioWords(e.ratio, than)} ${by(e.day, today)}${forTheDate(e)}`;
   if (tail && e.until && stops) return `${head}, ${stillOn(false, e.until, stops)}`;
-  return tail && e.day === last ? `${head}, ${LAST_SHOWN.fall}` : head;
+  return tail && e.day === last && !e.turned ? `${head}, ${LAST_SHOWN.fall}` : head;
 }
 
 /**

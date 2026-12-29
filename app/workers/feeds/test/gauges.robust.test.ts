@@ -326,6 +326,54 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const [st, n, p] of before) expect(idx2.stations[st].ahead[n].discharge, `${st} day ${n}`).toBeGreaterThan(p);
   });
 
+  it("(T2113) a silent gauge whose file holds the current forecast already is not asked for it again and again", async () => {
+    const dir = seeded(), edit = { v: 1 }, st = "08MH002", asked: string[] = [];
+    await runOn(dir, withLayers(edit));
+    edit.v = 2;   // the Centre touched its layer; this gauge's run is the same one
+    const down: Fetch = async (url, init) => {
+      if (url.includes(st) && /bcrfc/.test(url)) asked.push(url);
+      return url.includes(st) && url.includes("/hourly/") ? new Response("no", { status: 503 }) : withLayers(edit)(url, init);
+    };
+    const reused = [];
+    for (const h of [1, 2, 3]) reused.push((await runOn(dir, down, { now: later(h) })).s.forecastReused);
+    expect([reused, asked]).toEqual([[false, true, true], []]);
+  });
+  it("(T2113) the whole run: where COFFEE's change can't be told, tomorrow is no lower than the river now and has no arrow", async () => {
+    let seen = 0;
+    for (const low of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+      const river = risenBy(withLayers({ v: 1 }), low);
+      const { feed } = await runOn(seeded(), async (url, init) => (/clever/i.test(url) ? new Response("no", { status: 404 }) : river(url, init)));   // COFFEE alone
+      const idx = JSON.parse((await feed.get("index.json"))!);
+      for (const [st, s] of Object.entries<any>(idx.stations)) {
+        const next = s.ahead?.["1"];
+        if (!s.changeUnknown || next?.model !== "COFFEE") continue;
+        seen++;
+        expect([st, next.move, next.discharge >= s.discharge - 0.02, s.aheadDays.discharge[0] >= s.discharge - 0.02]).toEqual([st, undefined, true, true]);   // 0.02: the same flow, a day on
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it("(T2113) a gauge that had yesterday's forecast and does not answer in the run that reads the new one has the new one at the next run", async () => {
+    const dir = seeded(), edit = { v: 1 }, st = "08MH002";
+    // yesterday's file: the same forecasts with an older issue time
+    const older: Fetch = async (url, init) => {
+      const r = await withLayers(edit)(url, init);
+      return /FeatureServer\/0\/query/.test(url) && r.ok ? new Response((await r.text()).replace(/("Issued_at": ?"[^"]*2026-10-)28/g, (_m, d) => `${d}27`)) : r;
+    };
+    const first = await runOn(dir, older);
+    const file = async (feed: any) => JSON.parse((await readStation(feed, st))!);
+    const was = (await file(first.feed)).forecasts.COFFEE;
+    expect(was.series).toBeTruthy();
+    edit.v = 2;
+    const down: Fetch = async (url, init) => (url.includes(st) && url.includes("/hourly/") ? new Response("no", { status: 503 }) : withLayers(edit)(url, init));
+    const second = await runOn(dir, down, { now: later(1) });
+    expect([second.s.forecastReused, (await file(second.feed)).forecasts.COFFEE.issuedAt]).toEqual([false, was.issuedAt]);
+    const third = await runOn(dir, withLayers(edit), { now: later(2) });
+    expect(third.s.forecastReused).toBe(true);
+    const entry = JSON.parse((await third.feed.get("index.json"))!).stations[st], now = (await file(third.feed)).forecasts.COFFEE;
+    expect([entry.forecast, entry.floodLate, now.issuedAt !== was.issuedAt, !!now.series]).toEqual([true, undefined, true, true]);
+  });
+
   it("(T1853) a gauge silent for over six hours has no days from the forecast put on its reading; the other forecast's days stay, and both are back when it reports", async () => {
     const dir = seeded(), edit = { v: 1 };
     const base = withLayers(edit);
