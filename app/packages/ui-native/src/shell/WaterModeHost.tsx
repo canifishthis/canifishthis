@@ -3,7 +3,7 @@
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
-import { useContext, useMemo, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
+import { useContext, useMemo, useRef, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
 import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -12,6 +12,8 @@ import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useC
 import { OtherNamesContext } from "../otherNamesContext";
 import { WaterWhereContext } from "../waterWhere";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
+import type { DeskFacts } from "../WaterViews";
+import { useInert } from "../inert";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { TabLoading, WaterPageLoading, WaterPartLoading } from "../WaterPageLoading";
 import type { FishImages } from "../regs/types";
@@ -22,8 +24,8 @@ import type { ShellNav } from "./useShellNav";
 import type { MapColouring } from "./useMapColouring";
 import { part } from "../part";
 import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
-import { View } from "react-native";
-import { LAYOUT_BREAKPOINTS, LayoutWidthContext, useLayoutClass, WindowWidthContext } from "@app/ui";
+import { View, type ViewInstance } from "react-native";
+import { LAYOUT_BREAKPOINTS, LayoutWidthContext, WindowWidthContext } from "@app/ui";
 import { WaterPlaceShownContext } from "../water/waterPlace";
 import { DESK_SPLIT, deskCardWidth, deskSplitShape, type DeskSplitShape } from "./deskSplit";
 
@@ -60,7 +62,7 @@ export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | n
 }
 
 function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, onMapDrawn, bare = false, partsAsked = 0 }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, onMapDrawn, bare = false, partsAsked = 0, deskFacts }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -83,6 +85,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   bare?: boolean;
   /** (T1687) the desk split: how many times the card's line asked for the list of parts (0: never) */
   partsAsked?: number;
+  /** (T2105) the desk split's Facts: the facts alone, or their map alone */
+  deskFacts?: DeskFacts;
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
@@ -119,7 +123,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                        onHorizon={pickDay} />
     // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
     : frame.view === "info"
-      ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
+      ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme} desk={deskFacts}
                    loader={loader} runs={col.runs} offered={col.runsOffered} stocking={col.stocking} depthCharts={col.depthCharts} fishImages={fishImages}
                    lakes={{ file: col.depthSegment.file, again: col.depthSegment.again, facts: col.lakeFeed?.facts ?? null }}
                    // (T1297) the pinned depth map of a charted lake: the main map's own tiles, ground and lake feed
@@ -205,13 +209,13 @@ function MapFrame({ bare, children, ...p }: ComponentProps<typeof WaterMap> & { 
 }
 
 /**
- * (T1630) THE DESK SPLIT (owner 2026-12-18 "A: card column left, map beside"): at the desktop class a named water's card is a column and its Map is the
+ * (T1630) THE DESK SPLIT (owner 2026-12-18 "A: card column left, map beside"): from 1100 px wide (`DESK_FROM`) a named water's card is a column and its Map is the
  * pane beside it, always shown, so the card never takes the window as a phone page scaled up. The card keeps Rules,
  * Conditions and Facts; the Map tab is not drawn (the map is beside it). Each pane is laid out by its own width
  * (`LayoutWidthContext`); what belongs to the window (sheets, the header's ground) reads the window's (`WindowWidthContext`).
  * A link to the Map view shows the Rules beside the map. Swipes between views are off: a desktop has a mouse.
- * ONE TREE AT EVERY WIDTH: narrower than a desktop (`split` null) the same card pane fills the window and only the map pane is
- * absent, so a window resized, zoomed or turned across 1280 px keeps the card's chosen gauge, its Level and what is open on it.
+ * ONE TREE AT EVERY WIDTH: narrower than that (`split` null) the same card pane fills the window and only the map pane is
+ * absent, so a window resized, zoomed or turned across it keeps the card's chosen gauge, its Level and what is open on it.
  */
 function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody> & { window: number; split: DeskSplitShape | null; ctx: WaterViews }) {
   const placeShown = useContext(WaterPlaceShownContext), outer = useContext(WindowWidthContext);   // not split: as outside (set, it means "in a pane")
@@ -227,6 +231,18 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   if (asked.at !== null && asked.at !== here) setAsked({ at: null, n: asked.n });
   const partsAsked = asked.at === here ? asked.n : 0;
   const cardView = split && p.frame.view === "map" ? "regs" : p.frame.view;
+  // (T2105, owner 2026-12-28 "A: One Facts map") while Facts is open its map stands in the pane, over the rules map. Both stay, once made, for
+  // this water: a change of tab shows the other and loads nothing again. A water whose Facts have no map keeps the rules map.
+  const water = `${p.frame.item ?? p.frame.tapSid}`, factsOpen = !!split && cardView === "info";
+  const [facts, setFacts] = useState<{ of: string | null; map: boolean; asked: number }>({ of: null, map: false, asked: 0 });
+  if (factsOpen && facts.of !== water) setFacts({ of: water, map: false, asked: 0 });
+  const factsSide = useMemo((): { facts: DeskFacts; map: DeskFacts } => ({
+    facts: { side: "facts", onAgain: () => setFacts((f) => ({ ...f, asked: f.asked + 1 })) },
+    map: { side: "map", onMap: (map) => setFacts((f) => (f.map === map ? f : { ...f, map })) } }), []);
+  const factsShown = factsOpen && facts.of === water && facts.map;
+  const rulesMap = useRef<ViewInstance>(null), factsMap = useRef<ViewInstance>(null);
+  useInert(rulesMap, factsShown);
+  useInert(factsMap, !factsShown);
   const card = split ? deskCardWidth(window, split) : window;
   const mapW = window - card;
   const cardCtx = !split ? ctx : { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: noSwipe, bodySwipe: noBodySwipe,
@@ -237,7 +253,7 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
           style={split ? { width: card, borderColor: p.palette.line, [split === "right" ? "borderLeftWidth" : "borderRightWidth"]: 1 } : { flex: 1 }}>
       <LayoutWidthContext.Provider value={card}>
         <WaterViewsContext.Provider value={cardCtx}><WaterPlaceShownContext.Provider value={split ? false : placeShown}>
-          <WaterBody {...p} frame={{ ...p.frame, view: cardView }} />
+          <WaterBody {...p} frame={{ ...p.frame, view: cardView }} deskFacts={split ? factsSide.facts : undefined} />
         </WaterPlaceShownContext.Provider></WaterViewsContext.Provider>
       </LayoutWidthContext.Provider>
     </View>
@@ -245,9 +261,21 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   // the map pane draws the phone's water map (canvas and its bar of ▼ / ▲ and parts), whatever its width: it is one map, not a split of its own
   const mapPane = split && (
     <View key="map" testID="desk-map" style={{ width: mapW }}>
-      <LayoutWidthContext.Provider value={Math.min(mapW, LAYOUT_BREAKPOINTS.tablet - 1)}>
-        <WaterViewsContext.Provider value={mapCtx}><WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} /></WaterViewsContext.Provider>
-      </LayoutWidthContext.Provider>
+      <WaterViewsContext.Provider value={mapCtx}>
+        <View ref={rulesMap} aria-hidden={factsShown} style={{ flex: 1 }}>
+          <LayoutWidthContext.Provider value={Math.min(mapW, LAYOUT_BREAKPOINTS.tablet - 1)}>
+            <WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} />
+          </LayoutWidthContext.Provider>
+        </View>
+        {facts.of === water && (
+          <View ref={factsMap} aria-hidden={!factsShown} pointerEvents={factsShown ? "auto" : "none"}
+                style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: factsShown ? 1 : 0 }}>
+            <LayoutWidthContext.Provider value={mapW}>
+              <WaterBody key={`${water}:${facts.asked}`} {...p} frame={{ ...p.frame, view: "info" }} deskFacts={factsSide.map} />
+            </LayoutWidthContext.Provider>
+          </View>
+        )}
+      </WaterViewsContext.Provider>
     </View>
   );
   return (
@@ -257,7 +285,7 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   );
 }
 
-/** The water screen: the view in front, under the fit's provider; in a browser, in the desk split's tree (split at the desktop class). */
+/** The water screen: the view in front, under the fit's provider; in a browser, in the desk split's tree. */
 export function WaterModeHost(p: ComponentProps<typeof WaterBody>) {
   return <ConditionsFitProvider frame={p.frame} loader={p.loader} source={p.source}><WaterSplitOrBody {...p} /></ConditionsFitProvider>;
 }
@@ -265,6 +293,6 @@ export function WaterModeHost(p: ComponentProps<typeof WaterBody>) {
 function WaterSplitOrBody(p: ComponentProps<typeof WaterBody>) {
   const ctx = useContext(WaterViewsContext);
   const window = useContext(LayoutWidthContext);
-  const split = deskSplitShape(useLayoutClass(), ctx?.views ?? [], DESK_SPLIT_HERE);
+  const split = deskSplitShape(window ?? 0, ctx?.views ?? [], DESK_SPLIT_HERE);
   return DESK_SPLIT_HERE && ctx && window ? <DeskSplit {...p} ctx={ctx} window={window} split={split} /> : <WaterBody {...p} />;
 }
