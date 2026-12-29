@@ -23211,7 +23211,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -30060,7 +30061,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 0,
@@ -36803,7 +36805,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 0,
@@ -38375,7 +38378,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "3",
     "unplaced": 0,
@@ -40953,7 +40957,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -44631,7 +44636,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -51502,7 +51508,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 1,
@@ -55088,7 +55095,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -61982,7 +61990,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 2,
@@ -65522,7 +65531,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -69157,7 +69167,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -76019,7 +76030,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "6",
     "unplaced": 1,
@@ -77552,7 +77564,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "3",
     "unplaced": 0,
@@ -78132,7 +78145,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "3",
     "unplaced": 0,
@@ -80689,7 +80703,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -81942,6 +81957,1874 @@
       "f": 1,
       "s": "closed",
       "t": "Finfish closure (Oct 1–14)"
+     }
+    ]
+   },
+   "small_region_new_row": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      "<tr>\n\t\t\t<td>(lower) 50&nbsp;meters upstr",
+      "<tr><td>Invented Creek</td><td>all waters</td><td>Coho</td><td>Sep 1 to Oct 31</td><td>2 per day</td></tr>\n<tr>\n\t\t\t<td>(lower) 50&nbsp;meters upstr"
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "8": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {},
+     "waters": {
+      "8:mabel-lake": {
+       "items": [
+        "wbk:329663955"
+       ],
+       "list": [
+        {
+         "area": "Northerly of a line drawn from a white triangular fishing boundary sign situated at the northern edge of Mabel Lake Provincial Park to the prominent point of land on the western shore; south of white triangular fishing boundary signs located on opposite shores approximately 1 km from Wap Creek.",
+         "fingerprint": "5b60e0a0c44932a0",
+         "key": "unmatched:5b60e0a0c44932a0",
+         "kind": "unmatched",
+         "location_id": "8:mabel-lake:northerly-of-a-line-drawn-from-a-w",
+         "rows": [
+          "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+         ],
+         "water": "Mabel Lake",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Mabel Lake",
+       "r": "8"
+      },
+      "8:osoyoos-lake": {
+       "items": [
+        "wbk:328961724"
+       ],
+       "list": [
+        {
+         "area": "In the waters in the portion of Osoyoos Lake (Region 8) north of the bridge at Highway No. 3 (North Basin)",
+         "fingerprint": "afc9f6314421516a",
+         "key": "unmatched:afc9f6314421516a",
+         "kind": "unmatched",
+         "location_id": "8:osoyoos-lake:in-the-waters-in-the-portion-of-os~2",
+         "rows": [
+          "Sockeye | Apr 1 until further notice | No fishing for sockeye"
+         ],
+         "water": "Osoyoos Lake",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Osoyoos Lake",
+       "r": "8"
+      },
+      "8:shuswap-river": {
+       "items": [
+        "gnis:25478"
+       ],
+       "list": [
+        {
+         "area": "Invented Creek",
+         "fingerprint": "6d7c6bd3fb844c6d",
+         "key": "unmatched:6d7c6bd3fb844c6d",
+         "kind": "unmatched",
+         "rows": [
+          "all waters | Coho | Sep 1 to Oct 31"
+         ],
+         "water": "Shuswap River",
+         "why": "new"
+        },
+        {
+         "area": "(middle) between Shuswap Falls and Mabel Lake except closed from the water survey station (located at 50°19.105' N and 118°48.857' W) approximately 200 m down stream of Shuswap Falls Hatchery to WTFB signs (located at 50°18.181' N and 118°49.105' W) one km down stream.",
+         "fingerprint": "833f87488f7809fc",
+         "key": "unmatched:833f87488f7809fc",
+         "kind": "unmatched",
+         "location_id": "8:shuswap-river:middle-between-shuswap-falls-and-m~2",
+         "rows": [
+          "Chinook | Apr 1 until further notice | No fishing for chinook"
+         ],
+         "water": "Shuswap River",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Shuswap River",
+       "r": "8"
+      }
+     }
+    },
+    "locs": {
+     "8:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "There is no fishing for salmon in Region 8 except for the opportunities listed in the table below."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "8:mabel-lake:northerly-of-a-line-drawn-from-a-w": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1,
+        228,
+        2,
+        256,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:osoyoos-lake:in-the-waters-in-the-portion-of-os~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Sockeye | Apr 1 until further notice | No fishing for sockeye"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        3
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river#closed:200d03a74aaf": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     "8:shuswap-river:lower-50-m-upstream-of-the-trinity": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 until further notice | No fishing for chinook"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        5
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river:lower-upstream-from-white-triangul": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1,
+        228,
+        2,
+        256,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river:middle-between-shuswap-falls-and-m~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 until further notice | No fishing for chinook"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        5
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "small_region_new_row",
+    "notices": [
+     [
+      "dfo-new:8:6d7c6bd3fb844c6d",
+      "DFO Region 8: new location on Shuswap River: 'Invented Creek' — 1 rule held unplaced; every stretch of Shuswap River shows a banner quoting it, and its line the issue look, until it is matched to a place in DFO review. Place it in DFO review after: python -m pipeline.regs.dfo_salmon.live queue --regions 8"
+     ],
+     [
+      "dfo-wording:sep n to oct n",
+      "DFO Region 8: new wording in a limits cell, 'Sep 1 to Oct 31', on 6d7c6bd3fb844c6d (all waters, Coho): 'Sep 1 to Oct 31' — the row shows DFO's words and no number until data/curated/dfo_salmon/wording.json has an entry for 'sep n to oct n' (and pipeline/tests/test_dfo_wording.py a line for it)"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "bucket",
+     "checked",
+     "gone",
+     "held",
+     "hours",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "8",
+    "unplaced": 1,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "s": "closed",
+      "t": "There is no fishing for salmon in Region 8 except for the opportunities listed in the table below."
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Aug 16–Sep 12)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for sockeye (from Apr 1 until further notice)"
+     },
+     {
+      "s": "closed",
+      "t": "Closed — closed from the water survey station (located at 50°19.105' N and 118°48.857' W) approximately 200 m down stream of Shuswap Falls Hatchery to WTFB signs (located at 50°18.181' N and 118°49.105' W) one km down stream"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chinook (from Apr 1 until further notice)"
+     }
+    ]
+   },
+   "small_region_place_swapped": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      "Foothills Boulevard Bridge",
+      "Cottonwood Island Bridge"
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "7": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {
+      "7": "held"
+     },
+     "waters": {}
+    },
+    "locs": {
+     "7:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "7:nechako-river:from-the-downstream-edge-of-the-fo": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "small_region_place_swapped",
+    "notices": [
+     [
+      "dfo-held:7:a8bb296df8d7:2026-10-28",
+      "DFO Region 7 held at the last feed: 1/1 locations unbound (100% > 25%) — the table was probably rebuilt; hold the region"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "checked",
+     "gone",
+     "held",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "7",
+    "unplaced": 0,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "c": "7:closed:761cfd81",
+      "s": "closed",
+      "t": "There is no fishing for salmon in Region 7 until further notice."
+     }
+    ]
+   },
+   "small_region_reworded": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      ">from the downstream edge of the Foothills",
+      ">that portion of the Nechako River from the downstream edge of the Foothills"
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "7": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {},
+     "waters": {
+      "7:nechako-river": {
+       "items": [
+        "gnis:16605"
+       ],
+       "list": [
+        {
+         "area": "that portion of the Nechako River from the downstream edge of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River",
+         "fingerprint": "d4fcdf867293317c",
+         "key": "drift:d4fcdf867293317c",
+         "kind": "drift",
+         "place": "7:nechako-river:from-the-downstream-edge-of-the-fo",
+         "rows": [
+          "Sockeye | Aug 22 to Sept 21 | 2 per day, bait ban — FN0851",
+          "Pink | Aug 22 to Sept 21 | 4 per day, bait ban — FN0851"
+         ],
+         "water": "Nechako River"
+        }
+       ],
+       "name": "Nechako River",
+       "r": "7"
+      }
+     }
+    },
+    "locs": {
+     "7:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "7:nechako-river:from-the-downstream-edge-of-the-fo": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "7",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "small_region_reworded",
+    "notices": [
+     [
+      "dfo-drift:7:d4fcdf867293317c",
+      "DFO Region 7: new wording on Nechako River: 'that portion of the Nechako River from the downstream edge of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River' — read as 7:nechako-river:from-the-downstream-edge-of-the-fo (0.88), whose answer it now gives; every stretch of Nechako River shows a banner quoting it, and its line the issue look, until you confirm it in DFO review. Confirm (or refute) it in DFO review after: python -m pipeline.regs.dfo_salmon.live queue --regions 7"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "checked",
+     "gone",
+     "held",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "7",
+    "unplaced": 1,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "c": "7:closed:761cfd81",
+      "s": "closed",
+      "t": "There is no fishing for salmon in Region 7 until further notice."
+     }
+    ]
+   },
+   "small_region_rows_lost": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      "<tr>\n\t\t\t<td>Long Lake</td>\n\t\t\t<td>Including tributaries</td>\n\t\t\t<td>All</td>\n\t\t\t<td>Apr 1 to Mar 31</td>\n\t\t\t<td>No fishing for salmon.</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Wannock River</td>\n\t\t\t<td>&nbsp;</td>\n\t\t\t<td>All</td>\n\t\t\t<td>Apr 1 to Mar 31</td>\n\t\t\t<td>No fishing for salmon.</td>\n\t\t</tr>",
+      ""
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "5b": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {
+      "5b": "held"
+     },
+     "waters": {}
+    },
+    "locs": {
+     "5b:atnarko-river:downstream-of-the-fishing-boundary": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Coho | Jan 1 to Oct 15 | 4 per day, only 2 over 50 cm.",
+       "Coho | Oct 16 to Dec 31 | No fishing for coho."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        1,
+        289,
+        2
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "5b:atnarko-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Jan 1 to Jul 22 | 4 per day, only 1 over 65 cm.",
+       "Chinook | Jul 23 to Dec 31 | No fishing for chinook.",
+       "Coho | Apr 1 to Mar 31 | No fishing for coho. (see exception below)",
+       "Sockeye | Apr 1 to Mar 31 | No fishing for sockeye.",
+       "Pink | Apr 1 to Mar 31 | 2 per day",
+       "Chum | Apr 1 to Mar 31 | 1 per day."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        3,
+        204,
+        4
+       ],
+       [
+        0,
+        5
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        7
+       ],
+       [
+        0,
+        8
+       ]
+      ],
+      "x": [
+       {
+        "d": "Apr 1 to Mar 31",
+        "k": "note",
+        "sp": "Coho",
+        "t": "No fishing for coho. (see exception below)"
+       }
+      ]
+     },
+     "5b:bella-coola-river-not-including-at:all-tributaries-to-the-bella-coola": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 to Mar 31 | No fishing for chinook."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        9
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "5b:bella-coola-river-not-including-at:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 to Mar 31 | 4 per day, only 1 over 65 cm (See exception below).",
+       "Coho | Apr 1 to Mar 31 | 4 per day, only 2 over 50 cm.",
+       "Pink | Apr 1 to Mar 31 | 2 per day",
+       "Chum | Apr 1 to Mar 31 | 1 per day.",
+       "Sockeye | Apr 1 to Mar 31 | No fishing for sockeye."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        10
+       ],
+       [
+        0,
+        11
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        7
+       ],
+       [
+        0,
+        8
+       ]
+      ],
+      "x": [
+       {
+        "d": "Apr 1 to Mar 31",
+        "k": "note",
+        "sp": "Chinook",
+        "t": "4 per day, only 1 over 65 cm (See exception below)."
+       }
+      ]
+     },
+     "5b:chuckwalla-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 to Mar 31 | No fishing for chinook.",
+       "Coho | Jan 1 to Aug 31 | No fishing for coho",
+       "Coho | Sep 1 to Oct 31 | 4 per day only 2 over 50 cm.",
+       "Coho | Nov 1 to Dec 31 | No fishing for coho.",
+       "Sockeye | Apr 1 to Mar 31 | No fishing for sockeye.",
+       "Pink | Apr 1 to Mar 31 | No fishing for pink.",
+       "Chum | Apr 1 to Mar 31 | No fishing for chum."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        9
+       ],
+       [
+        0,
+        12,
+        244,
+        13,
+        305,
+        14
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        15
+       ],
+       [
+        0,
+        16
+       ]
+      ]
+     },
+     "5b:dean-river:from-signs-located-approx-500-m-up": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Jan 1 to Dec 31 | No fishing for salmon."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ]
+      ]
+     },
+     "5b:dean-river:from-the-confluence-with-crag-cree": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Jun 1 to Sep 30 | 4 per day, only 1 over 50 cm.",
+       "Coho | Jun 1 to Sep 30 | 4 per day, only 2 over 50 cm.",
+       "All | Oct 1 to May 31 | No fishing for salmon."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        18,
+        152,
+        19,
+        274,
+        18
+       ],
+       [
+        0,
+        18,
+        152,
+        20,
+        274,
+        18
+       ],
+       [
+        0,
+        18,
+        152,
+        -1,
+        274,
+        18
+       ],
+       [
+        0,
+        18,
+        152,
+        -1,
+        274,
+        18
+       ],
+       [
+        0,
+        18,
+        152,
+        -1,
+        274,
+        18
+       ]
+      ]
+     },
+     "5b:dean-river:upstream-of-the-confluence-with-cr": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Jan 1 to Dec 31 | No fishing for salmon."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ],
+       [
+        0,
+        17
+       ]
+      ]
+     },
+     "5b:docee-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing for salmon."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ]
+      ]
+     },
+     "5b:kilbella-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 to Mar 31 | No fishing for chinook.",
+       "Coho | Jan 1 to Aug 31 | No fishing for coho.",
+       "Coho | Sep 1 to Oct 31 | 4 per day, only 2 over 50 cm.",
+       "Coho | Nov 1 to Dec 31 | No fishing for coho.",
+       "Sockeye | Apr 1 to Mar 31 | No fishing for sockeye.",
+       "Pink | Apr 1 to Mar 31 | No fishing for pink.",
+       "Chum | Apr 1 to Mar 31 | No fishing for chum."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        9
+       ],
+       [
+        0,
+        22,
+        244,
+        13,
+        305,
+        14
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        15
+       ],
+       [
+        0,
+        16
+       ]
+      ]
+     },
+     "5b:long-lake:including-tributaries": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing for salmon."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ]
+      ]
+     },
+     "5b:region:section": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 to Mar 31 | 4 per day, only 1 over 50 cm.",
+       "Coho | Apr 1 to Mar 31 | 4 per day only 2 over 50 cm.",
+       "Unless otherwise stated in the table below, the daily limit for all waters in Region 5B is zero (0)."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        23
+       ],
+       [
+        0,
+        24
+       ],
+       [
+        0,
+        25
+       ],
+       [
+        0,
+        25
+       ],
+       [
+        0,
+        25
+       ]
+      ]
+     },
+     "5b:wannock-river:whole": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "All | Apr 1 to Mar 31 | No fishing for salmon."
+      ],
+      "r": "5b",
+      "sp": [
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ],
+       [
+        0,
+        21
+       ]
+      ]
+     }
+    },
+    "name": "small_region_rows_lost",
+    "notices": [
+     [
+      "dfo-held:5b:0b6a70ed91d1:2026-10-28",
+      "DFO Region 5b held at the last feed: location count moved 9 -> 7 (-22%, threshold ±20%)"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "bucket",
+     "checked",
+     "gone",
+     "held",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "5b",
+    "unplaced": 0,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Jan 1–Oct 15)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho. (Oct 16–Dec 31)"
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 1 over 65 cm (Jan 1–Jul 22)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 65,
+         "says": "only 1 over 65 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chinook. (Jul 23–Dec 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho. (see exception below) (Apr 1–Mar 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for sockeye. (Apr 1–Mar 31)"
+     },
+     {
+      "s": "open",
+      "t": "2 per day (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 2,
+       "node": "tier",
+       "says": "2 a day",
+       "species": [
+        "PK"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "1 per day (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [],
+       "id": "t1",
+       "n": 1,
+       "node": "tier",
+       "says": "1 a day",
+       "species": [
+        "CM"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chinook. (Apr 1–Mar 31)"
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 1 over 65 cm (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 65,
+         "says": "only 1 over 65 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho (Jan 1–Aug 31)"
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Sep 1–Oct 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho. (Nov 1–Dec 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for pink. (Apr 1–Mar 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chum. (Apr 1–Mar 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for salmon. (Jan 1–Dec 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for salmon. (Oct 1–May 31)"
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 1 over 50 cm (Jun 1–Sep 30)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 1 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Jun 1–Sep 30)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CO"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for salmon. (Apr 1–Mar 31)"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for coho. (Jan 1–Aug 31)"
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 1 over 50 cm (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 1,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 1 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "Up to 4 chinook a day in total, all waters of Management Units 5-6 to 5-11 combined",
+       "species": [
+        "CH"
+       ],
+       "tier": "total",
+       "whose": "Management Units 5-6 to 5-11"
+      }
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Apr 1–Mar 31)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "Up to 4 coho a day in total, all waters of Management Units 5-6 to 5-11 combined",
+       "species": [
+        "CO"
+       ],
+       "tier": "total",
+       "whose": "Management Units 5-6 to 5-11"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "Unless otherwise stated in the table below, the daily limit for all waters in Region 5B is zero (0)."
+     }
+    ]
+   },
+   "small_region_three_reworded": {
+    "dfo": {
+     "pieces": 1
+    },
+    "edits": [
+     [
+      "<td>Northerly of a line drawn",
+      "<td>Waters north of a line drawn"
+     ],
+     [
+      "(middle) between",
+      "(middle) part between"
+     ],
+     [
+      "(lower) upstream from",
+      "(lower) part upstream from"
+     ]
+    ],
+    "gears": [],
+    "gone": {
+     "8": []
+    },
+    "issues": {
+     "no_water": [],
+     "unread": {
+      "8": "held"
+     },
+     "waters": {}
+    },
+    "locs": {
+     "8:default:region": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "There is no fishing for salmon in Region 8 except for the opportunities listed in the table below."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     },
+     "8:mabel-lake:northerly-of-a-line-drawn-from-a-w": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1,
+        228,
+        2,
+        256,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:osoyoos-lake:in-the-waters-in-the-portion-of-os~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Sockeye | Apr 1 until further notice | No fishing for sockeye"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        3
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river#closed:200d03a74aaf": {
+      "g": [
+       0,
+       -1
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     },
+     "8:shuswap-river:lower-50-m-upstream-of-the-trinity": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 until further notice | No fishing for chinook"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        5
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river:lower-upstream-from-white-triangul": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        -1,
+        228,
+        2,
+        256,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     },
+     "8:shuswap-river:middle-between-shuswap-falls-and-m~2": {
+      "g": [
+       0,
+       -1
+      ],
+      "pr": [
+       "Chinook | Apr 1 until further notice | No fishing for chinook"
+      ],
+      "r": "8",
+      "sp": [
+       [
+        0,
+        5
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ],
+       [
+        0,
+        -1
+       ]
+      ]
+     }
+    },
+    "name": "small_region_three_reworded",
+    "notices": [
+     [
+      "dfo-held:8:ee185d0abed2:2026-10-28",
+      "DFO Region 8 held at the last feed: 3/5 locations unbound (60% > 25%) — the table was probably rebuilt; hold the region"
+     ]
+    ],
+    "region_keys": [
+     "asof",
+     "bucket",
+     "checked",
+     "gone",
+     "held",
+     "hours",
+     "name",
+     "notes",
+     "shared",
+     "sizes",
+     "stale",
+     "url",
+     "used"
+    ],
+    "slug": "8",
+    "unplaced": 0,
+    "verdicts": [
+     {
+      "d": 1,
+      "s": "closed",
+      "t": "Not opened by DFO: closed to salmon fishing"
+     },
+     {
+      "s": "closed",
+      "t": "There is no fishing for salmon in Region 8 except for the opportunities listed in the table below."
+     },
+     {
+      "s": "open",
+      "t": "4 per day, only 2 over 50 cm (Aug 16–Sep 12)",
+      "tree": {
+       "by": 0,
+       "children": [
+        {
+         "by": 0,
+         "children": [],
+         "id": "t2",
+         "n": 2,
+         "node": "tier",
+         "over_cm": 50,
+         "says": "only 2 over 50 cm",
+         "tier": "size"
+        }
+       ],
+       "id": "t1",
+       "n": 4,
+       "node": "tier",
+       "says": "4 a day",
+       "species": [
+        "CH"
+       ],
+       "tier": "count"
+      }
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for sockeye (from Apr 1 until further notice)"
+     },
+     {
+      "s": "closed",
+      "t": "Closed — closed from the water survey station (located at 50°19.105' N and 118°48.857' W) approximately 200 m down stream of Shuswap Falls Hatchery to WTFB signs (located at 50°18.181' N and 118°49.105' W) one km down stream"
+     },
+     {
+      "s": "closed",
+      "t": "No fishing for chinook (from Apr 1 until further notice)"
      }
     ]
    },
@@ -84349,7 +86232,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -87990,7 +89874,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -91667,7 +93552,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -95307,7 +97193,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 1,
@@ -99026,7 +100913,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -102672,7 +104560,7 @@
     "name": "unread_held",
     "notices": [
      [
-      "dfo-held:1:e7e985668f2f",
+      "dfo-held:1:e7e985668f2f:2026-10-28",
       "DFO Region 1 held at the last feed: location count moved 27 -> 0 (-100%, threshold ±20%)"
      ]
     ],
@@ -102688,7 +104576,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -106637,7 +108526,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -110333,7 +112223,8 @@
      "shared",
      "sizes",
      "stale",
-     "url"
+     "url",
+     "used"
     ],
     "slug": "1",
     "unplaced": 0,
@@ -122050,7 +123941,8 @@
    "shared",
    "sizes",
    "stale",
-   "url"
+   "url",
+   "used"
   ],
   "state_keys": [
    "sha256",
@@ -169742,6 +171634,86 @@
    ]
   }
  },
+ "same_place": [
+  [
+   "Nechako River",
+   "upstream from the boundary signs at the confluence with the Fraser River to the downstream edge of the Foothills Boulevard Bridge",
+   "from the downstream edge of the Foothills Boulevard Bridge to the boundary signs at the confluence with the Fraser River",
+   true
+  ],
+  [
+   "Quesnel Lake",
+   "In the waters of Horsefly Bay located on Quesnel Lake inside a line",
+   "that portion of Quesnel Lake known as Horsefly Bay, inside a line",
+   true
+  ],
+  [
+   "Quesnel River",
+   "between the powerlines and Highway 97 Bridge near Quesnel, BC",
+   "that portion of the Quesnel River between the powerlines and Hwy 97 Bridge near Quesnel, British Columbia (BC)",
+   true
+  ],
+  [
+   "Nechako River",
+   "downstream of the Foothills Boulevard Bridge",
+   "downstream of the Cottonwood Island Bridge",
+   false
+  ],
+  [
+   "Shuswap River",
+   "50 m upstream of the Trinity Valley Road Bridge",
+   "50 m upstream of Trinity Creek",
+   false
+  ],
+  [
+   "Kispiox River",
+   "downstream of the Highway 16 Bridge",
+   "downstream of the Highway 37 Bridge",
+   false
+  ],
+  [
+   "Fraser River",
+   "upstream of the bridge at Hope",
+   "downstream of the bridge at Hope",
+   false
+  ],
+  [
+   "Fraser River",
+   "downstream of the bridge at Hope",
+   "from the bridge at Hope downstream",
+   false
+  ],
+  [
+   "Fraser River",
+   "from 100 m upstream of Hope to Yale",
+   "from 100 m downstream of Hope to Yale",
+   false
+  ],
+  [
+   "Fraser River",
+   "downstream of the bridge at Hope",
+   "downstream of the bridge at Hope to Agassiz",
+   false
+  ],
+  [
+   "Stamp River",
+   "to the Great Central Lake Dam, including tributaries",
+   "to the Great Central Lake Dam",
+   false
+  ],
+  [
+   "Babine Lake",
+   "Babine Lake",
+   "Babine River",
+   false
+  ],
+  [
+   "Docee River",
+   "",
+   "Entire river",
+   false
+  ]
+ ],
  "species": [
   "CH",
   "CO",

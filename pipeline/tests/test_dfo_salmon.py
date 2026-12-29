@@ -823,6 +823,73 @@ def test_a_normal_seasonal_update_does_not_hold_the_region():
     assert rep.structural == []
 
 
+@pytest.mark.parametrize("change, holds", [
+    ("one new", False), ("two new", False), ("two reworded", False), ("three new", True), ("three reworded", True),
+    ("one gone", True), ("one gone, two new", True), ("one swapped, one reworded", True),
+    ("all unknown", True), ("no places", True), ("a section", True)])
+def test_t2083_one_or_two_added_or_reworded_rows_hold_no_small_region(change, holds):
+    """(T2083) Region 8 lists three waters (five stretches): one more is over a fifth of them. Read only while every
+    place we have is on the page: one that is gone may be a page cut short."""
+    import copy
+    from pipeline.regs.dfo_salmon.entries import reconcile
+    from pipeline.regs.dfo_salmon.locations import fingerprint
+    locs, _, sig = _extract("8")
+    assert (len(locs), sig["n_locations"]) == (5, 3)
+
+    def new(i):
+        n = copy.deepcopy(locs[0])
+        n.water, n.specific_area = f"Testing {'ABC'[i]} River", "Entire river"
+        n.fingerprint = fingerprint(n.section, n.water, n.specific_area)
+        return n
+
+    def reworded(k):
+        out = copy.deepcopy(locs)
+        for l in out[:k]:
+            l.specific_area = "That portion " + l.specific_area
+            l.fingerprint = fingerprint(l.section, l.water, l.specific_area)
+        return out
+    swapped = reworded(1)
+    trinity = next(l for l in swapped if "Trinity Valley Road Bridge" in l.specific_area)
+    trinity.specific_area = trinity.specific_area.replace("Trinity Valley Road Bridge", "Trinity Creek")
+    trinity.fingerprint = fingerprint(trinity.section, trinity.water, trinity.specific_area)
+    page = {"one swapped, one reworded": swapped, "two reworded": reworded(2), "three reworded": reworded(3),
+            "one gone, two new": [*locs[1:], new(0), new(1)],
+            "one gone": locs[1:], "one new": [*locs, new(0)], "two new": [*locs, new(0), new(1)],
+            "three new": [*locs, new(0), new(1), new(2)], "all unknown": [new(0), new(1)], "no places": [],
+            "a section": locs}[change]
+    n = {"one gone": 2, "one new": 4, "two new": 5, "three new": 6, "one gone, two new": 4, "all unknown": 2,
+         "no places": 0}.get(change, 3)
+    shape = {**sig, "n_locations": n, **({"sections": ["A"]} if change == "a section" else {})}
+    assert bool(reconcile(_seeded("8"), page, shape).structural) is holds
+
+
+def test_t2083_a_place_swapped_for_one_that_reads_like_it_holds_the_region():
+    """(T2083) Region 7's one place: 0.9 alike, another bridge. Its closure would be lost with it."""
+    from pipeline.regs.dfo_salmon.entries import reconcile
+    from pipeline.regs.dfo_salmon.locations import fingerprint
+    ef = _seeded("7")
+    locs, _, sig = _extract("7")
+    for l in locs:
+        assert "Foothills Boulevard" in l.specific_area
+        l.specific_area = l.specific_area.replace("Foothills Boulevard", "Cottonwood Island")
+        l.fingerprint = fingerprint(l.section, l.water, l.specific_area)
+    assert "locations unbound" in " ".join(reconcile(ef, locs, sig).structural)
+
+
+@pytest.mark.parametrize("slug", ["1", "2", "3", "5b", "6"])
+@pytest.mark.parametrize("reword", [
+    lambda t: "The waters " + t, lambda t: " ".join(t.split()[:max(4, len(t.split()) * 6 // 10)])], ids=["longer", "shorter"])
+def test_t2083_many_reworded_places_hold_a_region_close_matches_or_not(slug, reword):
+    from pipeline.regs.dfo_salmon.entries import reconcile
+    from pipeline.regs.dfo_salmon.locations import fingerprint
+    ef = _seeded(slug)
+    locs, _, sig = _extract(slug)
+    for l in locs:
+        l.specific_area = reword(l.specific_area)
+        l.fingerprint = fingerprint(l.section, l.water, l.specific_area)
+    assert "locations unbound" in " ".join(reconcile(ef, locs, sig).structural)
+
+
 # ---------------------------------------------------------------------------
 # hand-off to the reach builder
 # ---------------------------------------------------------------------------

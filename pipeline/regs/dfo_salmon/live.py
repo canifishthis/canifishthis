@@ -21,9 +21,10 @@ answers per LOCATION and day: per species the verdict index (or -1: this locatio
 lines. The app re-composes each release chain from it, narrowest location first, exactly as `deliver.salmon.
 chain_calendar` does (`compose` here is the reference, pinned against it), so the app still decides nothing.
 
-    index.json    {format: "dfo-feed/3", at, regions: {slug: {name, url, asof, checked, stale, held, notes, gone,
+    index.json    {format: "dfo-feed/3", at, regions: {slug: {name, url, asof, checked, used, stale, held, notes, gone,
                    bucket?, shared, sizes}}, verdicts, gears, locs: {location_id: {r, sp: [5 runs], g: runs, x?, pr?}},
-                   unplaced: n, issues, dfo}  notes: the region header's typed notes (`header.py`)
+                   unplaced: n, issues, dfo}  used (T2083): when the page these answers are from was last read (a held
+                   page moves `checked` only)  notes: the region header's typed notes (`header.py`)
                    x (T321): the rows the location's card shows in DFO's words ({k: new|unread|note, sp, d, t})
                    gone (T549): the places DFO dropped, the wider rule answering [{location_id, water, place, page}]
                    issues (T759, owner 2026-11-15): the rules on today's pages we cannot (yet) stand behind, by WATER —
@@ -85,6 +86,7 @@ from pipeline.common.feed_formats import DFO_STATE_KEYS, FEED_FORMATS, FEED_MIN_
 from pipeline.common.safe_write import atomic_write
 from pipeline.deliver import salmon as S
 from pipeline.regs.dfo_salmon import fetch as F
+from pipeline.regs.dfo_salmon.entries import close_matches
 
 logger = logging.getLogger(__name__)
 
@@ -279,32 +281,6 @@ def _items_of(ef, water: str) -> List[str]:
     if not k:
         return []
     return sorted({i for w in ef.waters if key(w.name) == k or k in {key(a) for a in w.aliases} for i in w.item_ids})
-
-
-def close_matches(ef, report) -> Dict[str, object]:
-    """(T759, owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a `drift` row is read
-    as: its TOP candidate (`entries._candidates`, same water, score >= 0.5), when no row of today's page joins that place
-    exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`guessed`: an opening only where the
-    words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording in DFO review.
-    (T1677) Where the top one is taken, a later one is read only when its words are almost the same (`entries.sure`); a
-    place on the OTHER SIDE of its landmark (`entries.side_of`) is never one. Else the row stays unplaced (its rules
-    held) and is an `unmatched` issue (`near_place_taken`)."""
-    from pipeline.regs.dfo_salmon.entries import side_of, sure
-    by_id = {l.location_id: l for l in ef.locations}
-    taken = {o.location_id for o in report.outcomes if o.status in ("ok", "revived", "section_moved") and o.location_id}
-    out: Dict[str, object] = {}
-    for o in report.outcomes:
-        if o.status != "drift" or not o.candidates:
-            continue
-        near = [c for c in o.candidates if {side_of(o.specific_area), side_of(c["specific_area"])} != {"up", "down"}]
-        for i, c in enumerate(near):
-            lid = c["location_id"]
-            if lid in taken or lid not in by_id or (i and not sure(o.specific_area, c)):
-                continue
-            taken.add(lid)
-            out[o.fingerprint] = by_id[lid]
-            break
-    return out
 
 
 #: (T1677) what the owner is told a guessed place gives
@@ -877,6 +853,9 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
         was = prev_regions.get(slug) or {}
         reg = {"name": page.name, "url": F._BASE.format(slug=slug), "asof": was.get("asof"),
                "sha256": was.get("sha256"), "changed": was.get("changed"), "checked": was.get("checked"),
+               # (T2083) when the page whose rows ARE these answers was last read: a held page moves `checked`, never
+               # this. An index from before it: `checked`, and for a region held then, the day its page changed
+               "used": was["used"] if "used" in was else was.get("changed" if was.get("held") else "checked"),
                "stale": False, "held": None, "failures": 0,
                # THE REGION HEADER (owner 2026-10-28): DFO's region-wide rules as typed notes (`header.py`), the last
                # read's kept through a failed fetch or a held page like the answers
@@ -891,13 +870,17 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
         _set_bucket(reg)
         region_out[slug] = reg
 
-        def hold(why: str, key: str) -> None:
+        def tell_held(why: str) -> None:
+            # (T2083) told again each day while the region is held: the day is in the key (a key is sent once)
+            notices.append({"key": f"dfo-held:{slug}:{str(reg['sha256'])[:12]}:{at[:10]}", "urgent": True,
+                            "text": f"DFO Region {slug} held at the last feed: {why}"})
+
+        def hold(why: str) -> None:
             reg["held"] = why
             unread[slug] = "held"
             locs.update(_carry(prev, slug, verdicts, gears))
             unplaced.extend(u for (r, _), u in prev_unplaced.items() if r == slug)
-            notices.append({"key": f"dfo-held:{slug}:{key}", "urgent": True,
-                            "text": f"DFO Region {slug} held at the last feed: {why}"})
+            tell_held(why)
 
         try:
             html, fetched = fetcher(slug)
@@ -905,6 +888,8 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
             # (T851) the last answers stand; `stale` only once the last good read is older than STALE_AFTER_HOURS
             reg["stale"], reg["failures"] = stale_at(was.get("checked"), at), int(was.get("failures") or 0) + 1
             reg["held"] = was.get("held")                      # (T1677) a page that could not be read is still unread
+            if reg["held"]:
+                tell_held(reg["held"])
             unread[slug] = "stale"
             locs.update(_carry(prev, slug, verdicts, gears))
             unplaced.extend(u for (r, _), u in prev_unplaced.items() if r == slug)
@@ -926,14 +911,15 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
         try:
             typed, found, structure = type_page(html, slug)
         except Exception as exc:                               # noqa: BLE001
-            hold(f"the page did not parse ({type(exc).__name__}: {str(exc)[:120]})", sha[:12])
+            hold(f"the page did not parse ({type(exc).__name__}: {str(exc)[:120]})")
             continue
-        reg["asof"] = typed.get("date_modified")
         ef = E.load(slug, entries_dir or E.ENTRIES_DIR)
         rep = E.reconcile(ef, found, structure)
         if rep.structural:
-            hold("; ".join(rep.structural), sha[:12])
+            hold("; ".join(rep.structural))
             continue
+        # (T2083) `asof` with `used`: a held page's date is not the date of the rows shown
+        reg["asof"], reg["used"] = typed.get("date_modified"), reg["checked"]
         _read_header(slug, html, reg, was, entries_dir, notices)    # a held page keeps its last header
         _read_texts(slug, html, reg, was, notices)
         close = close_matches(ef, rep)                          # (T759) a close match applies its rule

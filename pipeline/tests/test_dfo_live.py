@@ -830,6 +830,26 @@ def test_t759_a_reworded_closed_area_is_closed_area_unbound(tmp_path):
     assert not any("Pierre Ck." in t for t in s2.sent)          # told once
 
 
+def test_t2083_a_held_page_keeps_the_time_of_the_last_page_used_and_is_told_each_day(tmp_path):
+    """(T2083) The worker's twin: `checked` moves on a held page, `used` and `asof` do not; one notice a day while held."""
+    s = Sender()
+
+    def run(hours, page=None):
+        at = _later(hours)
+        def get(_slug):
+            if page == "down":
+                raise OSError("down")
+            return page or (FIX / "region8-eng.html").read_text(encoding="utf-8"), at
+        return L.run(tmp_path, fetcher=get, regions=["8"], now=at, notify_url="http://n", sender=s)["index"]["regions"]["8"]
+    good, bad = run(0), "<html>nothing</html>"
+    assert good["used"] == good["checked"] == AT and s.sent == []
+    for hours, page, told in ((24, bad, 1), (25, bad, 1), (48, bad, 2), (72, "down", 3)):
+        r = run(hours, page)
+        assert r["held"] and (r["used"], r["asof"], len(s.sent)) == (AT, good["asof"], told)
+        assert r["checked"] == _later(48 if page == "down" else hours)
+    assert run(96)["used"] == _later(96) and len(s.sent) == 3
+
+
 def test_t759_a_region_held_or_failed_has_no_issues_and_says_why(tmp_path):
     """A held page or a failed fetch: no issues for it (none carried) — `issues.unread` says why; the regions read this
     run list theirs. (T1658) A region not asked keeps what the last feed said of it: its issues, or why it has none."""

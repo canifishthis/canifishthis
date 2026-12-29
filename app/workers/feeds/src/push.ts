@@ -669,7 +669,7 @@ export async function wakePhones(env: PushEnv, fetch_: Fetch, at: Date, why: str
  *  moved, so it follows `sha256`; a page whose bytes moved with no other field changing reads the same to a phone.
  *  (T905) and every key that moved to the private state (dfo/live.ts STATE_KEYS: no app reads one): the first run after
  *  that deploy reads a last index that still carries them and publishes one that does not — never a wake on that. */
-const REGION_BOOKKEEPING = new Set(["at", "checked", "page", ...STATE_KEYS]);
+const REGION_BOOKKEEPING = new Set(["at", "checked", "used", "page", ...STATE_KEYS]);
 const stable = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) =>
   x && typeof x === "object" && !Array.isArray(x)
     ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x);

@@ -102,7 +102,7 @@ function ageMs(k: AgeKey, s: SourcesInput): number | null {
     return Number.isFinite(t) ? s.now - t : null;
   }
   if (k === "dfo") {
-    // (T526) when DFO was last CHECKED (the feed's `at`), never the release's date nor when the content changed
+    // (T526) when DFO was last READ (core `feedReadAt`, T2083), never the release's date nor when the content changed
     const t = typeof s.dfoCheckedAt === "string" ? Date.parse(s.dfoCheckedAt) : NaN;
     return Number.isFinite(t) ? s.now - t : null;
   }
