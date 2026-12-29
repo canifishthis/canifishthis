@@ -178,6 +178,12 @@ describe("fish seen here", () => {
 
   it("no fish listed: no list at all (never \"none\")", () => {
     expect(fishSeen([])).toBeNull();
+    // (T2139) MUTATION: ask with every fish -> a creek with kokanee alone says "Not sure" of salmon
+    const none = { salmon: "none", salmon_km: null, salmon_dam_below: false, steelhead: "none", steelhead_km: null, steelhead_dam_below: false } as const;
+    const seen = (sp: "CO" | "ST" | "KO") => fishSeen([{ sp, last_year: 2015, spawn: false }], none, "creek")!.caption;
+    expect(seen("CO")).toBe(`Not sure: salmon may not get up this creek. ${fishSeen([{ sp: "CO", last_year: 2015, spawn: false }])!.caption}`);
+    expect(seen("ST")).toMatch(/^Not sure: steelhead may not get up this creek\. /);
+    expect(seen("KO")).not.toContain("Not sure");
     expect(fishSeen(null)).toBeNull();
   });
 });
