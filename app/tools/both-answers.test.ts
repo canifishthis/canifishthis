@@ -4,21 +4,21 @@
  * about the same stretch on the same day, built as the app and the website build it, and must say what core says (`sectionAnswers`):
  *
  *   the water's page (`closeForFinfish`) and its Salmon card · a fish opened from the page · the map, Rules and Salmon (the labels and day
- *   sets its paint reads) · a search row's dots (`waterAnswers`) · the website's page (`appPage`)
+ *   sets its paint reads) · (T2101) the part's row in the list of parts (`partAnswers`) · a search row's dots (`waterAnswers`) · the website's page (`appPage`)
  *
  * Over every part of the mini release's waters, with its own DFO file and with an invented one that closes every second stretch's water to
  * all fishing from June to August; and over the release `RELEASE_DIR` names (Tier 2): a sample, and every water DFO closes to all fishing on one of the days.
  */
 import { describe, expect, it } from "vitest";
 import {
-  buildRegsPage, closeForFinfish, finfishDayLabels, finfishOfSections, parseSheetKey, SALMON_MAP_STATUSES, salmonBankLabels, sectionAnswers, tapDay, waterAnswers,
+  buildRegsPage, closeForFinfish, finfishDayLabels, finfishOfSections, partAnswers, parseSheetKey, SALMON_MAP_STATUSES, salmonBankLabels, SALMON_WORDS, sectionAnswers, tapDay, waterAnswers,
   type RegsPage, type SalmonFacts, type SectionAnswers, type SheetKey, type StatusIndex,
 } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import { openMiniRelease } from "@app/data/release/node";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { salmonInput, statusInput, type ChannelInput } from "../packages/map/src/colouring";
-import { DEFAULT_WHO, pageSubjectOf, salmonCardFor } from "@app/ui";
+import { DEFAULT_WHO, pageSubjectOf, partNotForAll, salmonCardFor } from "@app/ui";
 import { namedRelease, openReleaseDir } from "../conformance/src/fixtureRelease";
 import { dfoClosing } from "./seo/fixture";
 import { appPage, buildDayOf } from "./seo/model";
@@ -48,7 +48,7 @@ function fishAnswers(book: RegsPage, page: RegsPage): { asked: number; answered:
   return { asked: keys.size, answered: [...keys].filter(said) };
 }
 
-interface Tally { readonly wrong: string[]; readonly seen: Set<string>; parts: number; fish: number; dfoShut: number; rows: number }
+interface Tally { readonly wrong: string[]; readonly seen: Set<string>; parts: number; listed: number; notForAll: number; fish: number; dfoShut: number; rows: number }
 
 /** The one word a page says of its stretches' game fish; null where they do not all say one thing (then the page cannot be held to it). */
 function pageWord(all: readonly SectionAnswers[]): "open" | "closed" | null {
@@ -57,7 +57,7 @@ function pageWord(all: readonly SectionAnswers[]): "open" | "closed" | null {
 }
 
 async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex, pick: (n: number) => boolean): Promise<Tally> {
-  const store = await openRegsStore(loader), t: Tally = { wrong: [], seen: new Set(), parts: 0, fish: 0, dfoShut: 0, rows: 0 };
+  const store = await openRegsStore(loader), t: Tally = { wrong: [], seen: new Set(), parts: 0, listed: 0, notForAll: 0, fish: 0, dfoShut: 0, rows: 0 };
   const salmon = { regionsOf: loader.regionsOf.bind(loader), salmon: async () => facts };
   const app = Object.assign(Object.create(loader) as ReleaseLoader, salmon);
   const banks = salmonBankLabels(facts);
@@ -112,6 +112,20 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
         // (a tidal page keeps DFO's words on its card: the page itself says neither open nor closed)
         if (word !== null) differ("the Salmon card's closure of all fishing", (card?.finfish ?? []).length > 0, all.some((a) => a.byDfo));
 
+        // (T2101) the part's row in the list of parts: the page's own word, and its Salmon card's. "Differs" is more than one answer, and no
+        // word at all is a page that says neither, or open land nobody may enter
+        // Nor is "Open" said where the page adds that it is closed to some anglers or on one side of the channel, or has an in-season notice
+        const some = page.keep.caveats.some((c) => c.kind === "angler" || (c.kind === "side" && c.items.some((x) => x.what.some((w) => w.t === "text" && /no fishing/i.test(w.s)))));
+        differ("closed to some anglers or on one side", page.status === "open" && await partNotForAll(store, item, part.partIx, on), page.status === "open" && some);
+        if (page.status === "open" && some) t.notForAll++;
+        const answersWith = (noticed: readonly number[]) => partAnswers(index, facts, sids, on, some, new Set(noticed));
+        differ("the list of parts under an in-season notice", answersWith([sids[sids.length - 1]!]), []);
+        const list = answersWith([]), barred = all.every((a) => a.gameFish === "no_access");
+        differ("the list of parts, game fish", list[0]?.word, page.keep.strip && !((barred || some) && page.status === "open") ? page.keep.strip.line[0]!.text : undefined);
+        if (list.length && list[1]!.word !== "Differs") differ("the list of parts, salmon", list[1]!.word, page.status === "closed" ? "Closed" : card && SALMON_WORDS.status[card.headlineStatus]);
+        if (list.length) differ("the list of parts, more than one salmon answer", list[1]!.word === "Differs", page.status !== "closed" && answers.size > 1);
+        if (list.length) t.listed++;
+
         // a fish opened from the page
         const fish = fishAnswers(book, page);
         t.fish += fish.asked;
@@ -157,7 +171,7 @@ describe("(T1793) every place gives a water's two answers as core does", () => {
   it("the mini release, with its own DFO file", async () => {
     const loader = openMiniRelease(), t = await ask(loader, (await loader.salmon())!, (await loader.paint()).status, () => true);
     expect(t.wrong).toEqual([]);
-    expect([t.parts > 0, t.fish > 0, t.rows > 0, t.seen.has(SALMON_ONLY_CLOSED), t.seen.has(BOTH_CLOSED)]).toEqual([true, true, true, true, true]);
+    expect([t.parts > 0, t.listed > 0, t.fish > 0, t.rows > 0, t.seen.has(SALMON_ONLY_CLOSED), t.seen.has(BOTH_CLOSED)]).toEqual([true, true, true, true, true, true]);
   });
 
   it("the mini release, where DFO closes some waters to all fishing from June to August", async () => {
@@ -171,6 +185,7 @@ describe("(T1793) every place gives a water's two answers as core does", () => {
   it.runIf(live)("a sample of the named release's waters", async () => {
     const loader = openReleaseDir(live!), t = await ask(loader, (await loader.salmon())!, (await loader.paint()).status, (n) => n % 200 === 7);
     expect(t.wrong).toEqual([]);
+    expect(t.notForAll > 0).toBe(true);
     expect([...t.seen].sort()).toEqual([BOTH_CLOSED, SALMON_ONLY_CLOSED, "game fish open, salmon open"].sort());
   }, 120_000);
 });

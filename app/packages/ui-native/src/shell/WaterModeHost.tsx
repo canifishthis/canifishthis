@@ -137,7 +137,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
           <LostMarksBar notices={col.standing.map.filter((n) => n.id === "dfo")} onClose={col.standing.close} palette={palette} row />
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
           <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
-                        // (T1140) opened from a head's "Other parts of this water have different rules": the list open
+                        // (T1140) opened from a head's "Other parts have different rules": the list open
                         listOpen={partsAsked || frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
@@ -218,7 +218,7 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   // switched off, never absent: a view wraps its body in the swipe it is given, so an absent one would make the body again
   const noSwipe = useMemo(() => ctx.swipe && { ...ctx.swipe, enabled: false }, [ctx.swipe]);
   const noBodySwipe = useMemo(() => ctx.bodySwipe && { ...ctx.bodySwipe, enabled: false }, [ctx.bodySwipe]);
-  // (T1687) "Other parts of this water have different rules": the map is already beside the card, so a press opens its list
+  // (T1687) "Other parts have different rules": the map is already beside the card, so a press opens its list
   // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens. The ask is spent when
   // the frame moves on (a step, a picked row, another water): the next part starts with its list shut. It counts from 2, so it is
   // never the link's own ask (`parts`, which counts as 1)

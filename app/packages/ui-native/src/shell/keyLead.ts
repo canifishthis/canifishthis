@@ -2,11 +2,17 @@
  * (T1498, owner 2026-12-10 "B: bars in the map's colours") THE THREE LEAD COLOURS OF THE MAP SHOWN, the Key button's bars: the colours the
  * key's first rows wear, read from the same places the key's rows read them (palette, the map's own ramps), never typed.
  */
-import { BAND_SHORT_ORDER, MAP_KEY, type InfoSegment } from "@app/core";
-import { runStateColour } from "@app/map/colours";
+import { BAND_SHORT_ORDER, MAP_KEY, salmonLegend, type InfoSegment } from "@app/core";
+import { runStateColour, salmonStatusColour } from "@app/map/colours";
 import { changeRampStops, depthLead, rampColour, type Palette } from "../theme";
 import type { ConditionsKeyFor } from "./ConditionsKey";
 import type { MapColouring } from "./useMapColouring";
+
+/** the Rules map: the first three of the salmon key, or the three water statuses (`sat`: over satellite, whose palette is `onSatellite`) */
+export function rulesLead(palette: Palette, theme: string, salmon: boolean, sat: boolean): readonly string[] {
+  return salmon ? salmonLegend().slice(0, 3).map((r) => salmonStatusColour(theme, r.status, sat))
+    : (["own", "base", "closed"] as const).map((s) => palette.waterStatus[s]);
+}
 
 export function leadColours(palette: Palette, theme: string, f: ConditionsKeyFor): readonly string[] {
   if (f.change) { const st = changeRampStops(theme); return [rampColour(st, 1), rampColour(st, 0.5), rampColour(st, 0)]; }

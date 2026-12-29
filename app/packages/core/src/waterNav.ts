@@ -619,10 +619,10 @@ export const WATER_MAP_WORDS = {
   /** (T1196, owner 2026-11-26: "Plain \"Side channel\" / \"3 side channels\" (Recommended)") side channels with no
    *  named end, joined into one entry: the plain count. */
   sideChannels: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
-  /** (T1679, owner 2026-12-23: no line at all where only the access differs) (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
+  /** (T2101, owner 2026-12-28, ui-read-11: these words) (T1679, owner 2026-12-23: no line at all where only the access differs) (T1140) Under the Regulations and Conditions heads of a part whose water has others with
    *  other rules (`entryPlaces` `differs`): opens the Map with the list of parts open. No part is ever numbered (owner
    *  2026-11-25: "there should be no partt x of n nameas anywhewre in the app"). */
-  partsOthers: "Other parts of this water have different rules",
+  partsOthers: "Other parts have different rules",
   /** (T150) A row's mark: the part the map (and the Regulations view) is on. */
   partsHere: "✓",
   /** The mouth's link into the water it flows into: "Flows into Vedder River" (the screen draws the chevron, T1395). */

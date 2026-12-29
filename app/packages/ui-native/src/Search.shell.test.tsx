@@ -335,7 +335,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
   const LANDED = async (wide = false) => {
     const box = await makeFixtureSource().waterBox(CHILLIWACK);
     return {
-      header: ["Rules", "Close, back to Rules"],
+      header: ["Back", "Close, back to Rules"],
       landed: `search closed · no sheet · "" · tab Rules`,
       // framed by search, then (T717) the browse map, kept under the water's page, framed on the water once, there —
       // so Back shows it already framed; (T203) a result opens the water on its MAP: that map mounts (the last "none")
@@ -403,7 +403,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     await settle();
     const box = await makeFixtureSource().waterBox(CHILLIWACK);
     expect([opened, moved, where(), seen.fits, arrivedFrame()]).toEqual([
-      ["Map", "Conditions"], "Rules", `search closed · no sheet · "" · tab Conditions`,
+      ["Map", "Back"], "Rules", `search closed · no sheet · "" · tab Conditions`,
       ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"], { key: "arrive:gnis:8634:1", bbox: box, refine: false }]);
   });
 

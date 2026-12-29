@@ -21,20 +21,22 @@
  * NO GEOMETRY: the tiles draw the water; the release says which sections are which part (lit by feature-state through
  * the map adapter's one `highlight` call: `selected` on this part, `water` on the rest) and each part's box.
  */
-import { useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import {
   reportOnce, crossLabel, crossDown, crossUp, entryNames, entryPieces, entryPlaces, exitLabel, groupBounds, mergeNav, itemNote, markA11y, markLabel, mouthA11y, mouthLabel, navSections, partAt, partBounds, partKind,
-  nameUnder, onePartLabel, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
-  type NavCross, type NavExit, type PartPlaces, type WaterGroup,
+  dfoGap, dfoReadAt, inSeasonGap, inSeasonOldAt, isoDayOf, joinInSeason, mayNotBeForAll, nameUnder, now as clockNow, onePartLabel, openNotForAll, partAnswers, partEnds, partName, partOfSection, partRowAria, partWhere, stepDown, stepUp, TIDAL_SHEET_WORDS, WATER_MAP_WORDS, wholeAria, wholeLabel, type Bbox,
+  type NavCross, type NavExit, type PartAnswer, type PartPlaces, type StatusIndex, type WaterGroup,
 } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
-import { loadRawWaterGroup, loadTidalWater, type GroupStore, type RegsStore, type TidalWater } from "@app/data/regs";
+import { loadRawWaterGroup, loadRegsInputs, loadTidalWater, type GroupStore, type RegsStore, type TidalWater } from "@app/data/regs";
 import { releaseFault } from "./askAgain";
-import { useAsync, type Async } from "./async";
+import { answerFor, askedFor, useAsync, type Async } from "./async";
 import { useFeedVersion } from "./feedVersion";
 import { useFrameView } from "./frameView";
+import { InSeasonContext } from "./inseason";
 import { openWater } from "./openWater";
-import { salmonKeyOf, type SalmonLoader } from "./salmonKey";
+import { regsDay } from "./regs";
+import { salmonKeyOf, salmonOf, type SalmonLoader } from "./salmonKey";
 import type { RouteAction } from "./route";
 
 // ── the state and its step ───────────────────────────────────────────────────────────────────────────────────────────
@@ -179,6 +181,8 @@ export interface WaterMapVM {
   readonly mouthAt: readonly [number, number] | null;
   /** (T1411) each part's `part_section` sids, mouth first (`parts`' order): a satellite corridor's part is made of them */
   readonly partSids: readonly (readonly number[])[];
+  /** (T2101) each part's release parts (`NavPart.pieces`), in the same order */
+  readonly partPieces: readonly (readonly number[])[];
   /** (T1411) the kind of water ("stream", "lake", "wetland": `partKind`), for its corridor's words and length */
   readonly kind: string;
   /** (T1411) the shown part's water's own name ("Mamquam River"), always (`where` says "Whole water" for one part) */
@@ -306,6 +310,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     upBox: g.parts.length > 1 ? partBounds(g, 1) : null,
     mouthAt: g.exit?.at ?? null,
     partSids: g.parts.map((p) => p.sids),
+    partPieces: g.parts.map((p) => p.pieces),
     kind: partKind(g, at),
     waterName: g.parts[at]!.itemName,
     fitKey: s.whole ? `${g.parts[0]!.item}:whole` : `${current.item}:${g.parts[at]!.pieces.join("+")}`,
@@ -396,6 +401,46 @@ export function useSalmonKey(loader: SalmonLoader | null, store: Pick<RegsStore,
   const r = useAsync(async () => (loader && store && item ? salmonKeyOf(loader, store, item) : null),
     `${key}#${dfo}`, !!loader && !!store && !!item, key);
   return r.state === "ready" ? r.value : null;
+}
+
+/** (T2101) Whether "Open" would not be true for all on part `partIx` of `item` that day (core `openNotForAll`); its page is read only where a rule may say so. */
+export async function partNotForAll(store: RegsStore, item: string, partIx: number, on: Date): Promise<boolean> {
+  const ord = await store.itemOrd(item), akey = ord === null ? null : (await store.parts(ord))[partIx]?.akey ?? null;
+  if (akey === null) return false;
+  const [own, rules] = await Promise.all([store.akey(akey).then((k) => store.ruleset(k.ruleset)), store.rules()]);
+  if (![...own.reach, ...own.trib].some((ix) => mayNotBeForAll(rules.get(ix)!))) return false;
+  const d = regsDay(on);
+  return openNotForAll(await loadRegsInputs(store, { kind: "part", item, partIx }, d.day, d.weekday, d.calendarYear));
+}
+
+/**
+ * (T2101) THE TWO ANSWERS OF EACH ROW IN THE OPEN LIST OF PARTS (core `partAnswers`), on the map's day; null: the rows say names alone.
+ * They are said only when all that can change them is known: DFO's salmon and the in-season notices, neither checked too long ago (`dfoGap`,
+ * `inSeasonOldAt`), and each part's closures to some (`partNotForAll`). Else a closed part could say "Open".
+ * `status`: the map's own day and rule-book index. `noticed`: the sections of `item` that notices in force cover; null: not known yet. A split
+ * lake's other areas are asked by the notice's water alone: one on any of an area leaves all its rows with no answer.
+ */
+export function usePartAnswers(loader: SalmonLoader | null, store: RegsStore | null, vm: WaterMapVM | null,
+                               status: { readonly index: StatusIndex; readonly day: Date } | null, item: string | null,
+                               noticed: readonly number[] | null): readonly (readonly PartAnswer[])[] | null {
+  const season = useContext(InSeasonContext);
+  const placed = inSeasonGap(season) === null && !season.failure && inSeasonOldAt(season, clockNow()) === null ? noticed : null;
+  const rows = vm?.list?.open && status ? vm.list.rows : [], pieces = vm?.partPieces, iso = status ? isoDayOf(status.day) : "";
+  const key = `part-answers:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${iso}:${rows.map((r) => `${r.item}/${pieces![r.ix]!.join("+")}`).join("|")}`;
+  const dfo = useFeedVersion("dfo");
+  const read = answerFor(useAsync(askedFor(key, async () => {
+    const [facts, some] = await Promise.all([salmonOf(loader!, store!, [...new Set(rows.map((r) => r.item as ItemId))]),
+      Promise.all(rows.map((r) => Promise.all(pieces![r.ix]!.map((p) => partNotForAll(store!, r.item, p, status!.day)))))]);
+    return facts && { facts, some: some.map((r) => r.includes(true)) };
+  }), `${key}#${dfo}`, !!loader && !!store && rows.length > 0, key), key);
+  const got = rows.length ? read.value : null, sids = vm?.partSids, list = vm?.list?.rows, index = status?.index, day = status?.day.getTime();
+  return useMemo(() => {
+    if (!got || !placed || !sids || !list || !index || day === undefined
+      || dfoGap({ missing: false, readAt: dfoReadAt(got.facts, sids.flat()), now: clockNow() })) return null;
+    const on = new Date(day), there = season.data ? joinInSeason(season.data.feed, season.data.links, iso).matched.filter((c) => c.phase !== "upcoming") : [];
+    const shut = new Set([...placed, ...sids.flatMap((s, i) => (list[i]!.item !== item && there.some((c) => c.waters?.[list[i]!.item]) ? s : []))]);
+    return sids.map((s, i) => partAnswers(index, got.facts, s, on, got.some[i]!, shut));
+  }, [got, placed, sids, list, index, day, iso, item, season.data]);
 }
 
 /** The map's entries of a water, as the other views read them (`useMapEntries`). */

@@ -41,7 +41,7 @@ const SCREENS = [
   screen('More', 'tab-more', async (ctx) => {
     await closeWaters(ctx); await toMap(ctx);
     ctx.flow('tab', { TAB: 'More' });
-    // its rows by their ids, not three rows' words: the data block above them grows, and those rows are below the screen now
+    // its rows by their ids, not three rows' words: which of them are on the screen changes with its height
     await ctx.until(async () => all(await look(ctx.device), 'resource-id="menu-item-"', { prefix: true }).some(shown), { ms: 15_000, what: 'More (its rows, menu-item-)' });
   }),
 ];
