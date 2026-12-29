@@ -9,6 +9,8 @@ import { latLon } from "./grouped";
 
 export const ADD_SPOT_WORDS = {
   title: "Add",
+  /** (T2097, owner 2026-12-28) a visit to a saved spot: the page's title, over the spot's name */
+  visitTitle: "Add a visit",
   /** the step bar, in order */
   steps: ["1 Where", "2 The spot", "3 This visit"],
   /** a screen reader's name for one step ("2 The spot, step 2 of 3, current"): it carries the words the step shows */
@@ -98,6 +100,11 @@ export const ADD_SPOT_WORDS = {
     detail: "The day, stars, clarity, notes and photos you added for this visit are not saved. The spot is saved.",
     keep: "Keep the visit",
     go: "Save spot only",
+  },
+  /** (T2097) asked before a half-written visit is left; the buttons are the spot question's */
+  visitAsk: {
+    title: "Discard this visit?",
+    detail: "The day, stars, notes and photos you added will be deleted. The spot stays.",
   },
   reading: "Reading the water",
   /** a save with no place set (the steps never allow it): said, never a button that does nothing */

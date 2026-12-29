@@ -581,7 +581,8 @@ export function Shell(p: ShellProps) {
                    history={{ ...(hydat ? { hydat } : {}),
                               ...(connectivity.watches ? { online: connectivity.online } : {}) }}
                    theme={theme} camera={camera.current}
-                   onCancel={back} leaveGate={spotEdit.leaveGate}
+                   // (T2097) the route's own back, not the one back: that one reached the page's layer first, which only closed its question
+                   onCancel={() => go({ type: "back" })} leaveGate={spotEdit.leaveGate}
                    onAllSpots={() => go({ type: "tab", tab: "spots" })}
                    // awaited: a rejection reaches the page, which shows it and stays open (P01)
                    // saved: the spot itself, on the Spots tab (T819 item 12: back is the list it is in, not the map)

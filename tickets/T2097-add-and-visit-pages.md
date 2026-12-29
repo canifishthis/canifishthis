@@ -1,10 +1,10 @@
 # T2097 — The Add and visit pages: Discard leaves, a visit names its spot
 
-Status: OPEN.
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2097 | The Add and visit pages: Discard leaves, a visit names its spot | OPEN | — | the change (app) |
+| T2097 | The Add and visit pages: Discard leaves, a visit names its spot | IN PROGRESS — built, in its pull request | — | the merge |
 
 Release: this release
 Affects: mobile app
@@ -28,6 +28,15 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards named below on the A
 - ui-spots-1: Discard leaves the page at once and goes back to where you came from.
 - ui-spots-3: The name and the river stay at the top while you scroll.
 - ui-spots-10: The button that keeps your work is solid and on top; Keep editing and Discard share the next line.
+
+## What it does now
+- "Discard" closes the Add page at once and goes back to the page it came from: the spot, the list or the map. Before, it went through the one
+  Back, and the page's own back layer took it. The photo's file is deleted with that leave, never while the question is open.
+- A visit's page says "Add a visit" and names the spot and its water above the scroll, with no three steps. It asks "Discard this visit?".
+  The box for an unfinished visit at the next start (T2039) asks the same.
+- "Save and close", "Keep adding" and "Keep the visit" are the solid buttons, on top. "Discard" is a plain frame with red words (`Button`
+  kind `lose`). The two questions that delete are as before.
+- Built on T2087 (its kept draft and photo); guards: `back.test.tsx` "(T2097)", `Confirm.test.tsx`, `AddSpot.test.tsx`.
 
 ## Acceptance
 - Discard leaves the page at once from every step, for a new spot and a new visit, and the photo is deleted only then.

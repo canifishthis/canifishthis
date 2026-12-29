@@ -315,6 +315,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 51. #1456 (T2039), on an iPhone: refuse the camera, start a new spot with a name, notes and a photo, press Open Settings, turn the camera on, come back.
     The app asks "You did not finish a spot"; Keep adding opens it as it was, and Discard asks once more.
+- T2097, on both phones: open a saved spot, Add a visit, add a photo and a note, go back, press Discard. The spot's page comes back at once, and
+    nothing is offered at the next start. The same for a new spot from the Spots list. The visit page names the spot at the top while the keyboard is up.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

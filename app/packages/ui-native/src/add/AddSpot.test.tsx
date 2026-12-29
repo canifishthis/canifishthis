@@ -100,8 +100,8 @@ const press = (name: string) => act(() => { fireEvent.click(screen.getByLabelTex
 const id = (testID: string) => screen.getByTestId(testID);
 const type = (testID: string, value: string) => act(() => { fireEvent.change(id(testID), { target: { value } }); });
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
-/** which of the three steps is current, read off the step bar */
-const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
+/** which of the three steps is current, read off the step bar; a visit to a saved spot has none (T2097) */
+const step = () => screen.queryByTestId("add-step-1") === null ? (screen.queryByTestId("add-notes") ? "visit" : "map") : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
 
 describe("(T1698) an update waits while a spot is being made", () => {
   it("not on an empty first step; from the first thing given until the screen is left", async () => {
@@ -415,22 +415,40 @@ describe("back keeps what was typed", () => {
 });
 
 describe("a visit to a saved spot", () => {
-  it("from step 1's '+ Visit': step 3 for that spot; back is step 1, not a leave", async () => {
+  it("from step 1's '+ Visit': the visit page for that spot; back is step 1, not a leave", async () => {
     const { calls } = mount({ locate: granted() });
     await settle();
     press("Add a visit to Crossing tailout");
-    expect([step(), id("add-save").textContent]).toEqual([3, "Save visit"]);
+    expect([step(), id("add-save").textContent]).toEqual(["visit", "Save visit"]);
     press("Back");
     expect([step(), calls]).toEqual([1, []]);
   });
 
-  it("from a spot's page (route visitOf): it opens at step 3, and back LEAVES (the route returns to the page)", async () => {
+  it("from a spot's page (route visitOf): it opens on the visit, and back LEAVES (the route returns to the page)", async () => {
     const { calls } = mount({ visitOf: "near" });
     await settle();
-    expect([step(), id("add-save").textContent, screen.getByLabelText("Back").textContent]).toEqual([3, "Save visit", "Back"]);
+    expect([step(), id("add-save").textContent, screen.getByLabelText("Back").textContent]).toEqual(["visit", "Save visit", "Back"]);
     expect(screen.queryByTestId("add-skip")).toBeNull();      // (T1317 E) a visit to a saved spot has nothing to skip to
     press("Back");
     expect(calls).toEqual(["cancel"]);
+  });
+
+  it("(T2097) the page says it adds a visit, names the spot and its water with no steps, and its question is about the visit", async () => {
+    mount({ visitOf: "near" });
+    await settle();
+    const scrolls = (e: Element) => { for (let p: Element | null = e; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return true; return false; };
+    expect([screen.getAllByRole("heading")[0]!.textContent, id("add-visit-spot").textContent, screen.queryByTestId("add-steps"), scrolls(id("add-visit-spot")), scrolls(id("add-notes"))])
+      .toEqual(["Add a visit", "Crossing tailoutVedder River", null, false, true]);
+    type("add-notes", "one coho");
+    press("Back");
+    expect(screen.getByLabelText("Discard this visit?").textContent).toBe(
+      "Discard this visit?The day, stars, notes and photos you added will be deleted. The spot stays.Keep addingDiscard");
+  });
+
+  it("(T2097) a spot with no name of its own is named by its water once", async () => {
+    mount({ visitOf: "bare", spots: [SAVED("bare", "", 49.1, -121.9, "Vedder River")] });
+    await settle();
+    expect(id("add-visit-spot").textContent).toBe("Vedder River");
   });
 
   // MUTATION: add the visit to the spot as the page opened on it -> the notes saved meanwhile are gone
@@ -785,6 +803,6 @@ describe("review fixes (T1315)", () => {
     await settle();
     type("add-notes", "typed");
     press("Back");
-    expect([coordsAsk, screen.queryByLabelText("Discard this spot?") !== null, second.calls]).toEqual([[true, 0], true, []]);
+    expect([coordsAsk, screen.queryByLabelText("Discard this visit?") !== null, second.calls]).toEqual([[true, 0], true, []]);
   });
 });

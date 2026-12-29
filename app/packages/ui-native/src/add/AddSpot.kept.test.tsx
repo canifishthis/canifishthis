@@ -110,5 +110,9 @@ describe("the offer", () => {
     expect([UNFINISHED_SPOT_WORDS.visit, screen.getByTestId("unfinished-spot").textContent])
       .toEqual(["You did not finish a visit", "The app kept what you wrote.Keep addingDiscard"]);
     expect(screen.getByText("You did not finish a visit")).toBeTruthy();
+    // (T2097) and asked about as one
+    fireEvent.click(screen.getByTestId("unfinished-spot-discard"));
+    expect([screen.getByText("Discard this visit?") !== null, screen.getByTestId("unfinished-spot").textContent])
+      .toEqual([true, "The day, stars, notes and photos you added will be deleted. The spot stays.Keep addingDiscard"]);
   });
 });
