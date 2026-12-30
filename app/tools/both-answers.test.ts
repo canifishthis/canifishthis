@@ -89,6 +89,10 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
         sids.forEach((sid, i) => {
           const a = all[i]!, sp = salmonMap.labels.label(sid), bank = banks.get(sid);
           differ("the Rules map", paintsShut(rules, sp) ? ["closed"] : paintedIn(rules, rules.labels.label(sid)), a.gameFish === null ? [] : [a.gameFish]);
+          const p = rules.labels.label(sid);
+          if (((rules.values() as { aged?: readonly unknown[] }).aged ?? []).includes(p)) {
+            differ("the age stripes stand on an open answer", paintedIn(rules, p).some((s) => s === "own" || s === "base"), true);
+          }
           if (a.salmon[0] !== "no_access") {
             const inks = new Set([...paintedIn(salmonMap, sp), ...(bank && paintedIn(salmonMap, sp).length ? paintedIn(salmonMap, bank.slice(1)) : [])]);
             differ("the Salmon map", SALMON_MAP_STATUSES.filter((s) => inks.has(s)), a.salmon);
