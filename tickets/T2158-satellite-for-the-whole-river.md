@@ -49,7 +49,7 @@ Five faults found and fixed before the merge: the tick on parts whose box a stre
 Jordan River and Moyie River, an older part save removed by the stretch next to it, and lakes of several parts saved whole.
 The second look found two more, fixed too: Burman River and Bedwell River upside down (their side channels voted), and a 1 km stretch removing the older save beside it.
 Left: on Chuckwalla River and Bowron River one stretch each has an outline the app can't join; the window says so, and a small move of an end gets past it.
-Seen, on main already, not fixed (needs the owner's yes): the save to be replaced is left out of the 750 packs, though it stays until the new one is kept, so a save that
+Seen, on main already, not fixed here (its own ticket, T2160, after 1.1.0): the save to be replaced is left out of the 750 packs, though it stays until the new one is kept, so a save that
 "fits" could be refused near the limit.
 
 ## Measured (staging r-afcbbb3fdac8, on a computer; `node --jitless` stands in for a phone's slower engine)
