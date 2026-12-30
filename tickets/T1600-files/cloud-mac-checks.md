@@ -473,7 +473,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
        lines 356161149, 356287600, 356261871) and no ditch; `kootenay_lake_tributaries.r1` loses the East Branch (`gnis:39068`) and what
        drains into it; `liard_river_watershed.r1` to `r3` gain the border pieces of Petitot River (`gnis:20973`) and Sleigh Creek
        (`gnis:36937`); `bull_river.r1` loses Galbraith and Van creeks and what is above them and `bull_river.r2` gains the same;
-       `burnt_bridge_creek` loses Sitkatapa Creek and what is above it and the Atnarko/Bella Coola rules on tributaries gain it. No licence
+       `burnt_bridge_creek` loses Sitkatapa Creek and what is above it and the Atnarko/Bella Coola rules on tributaries gain it;
+       `thin_ice.r1` and `r2` (page 64, "Inga and Sundance lakes", a warning, no closure) gain the west Sundance lake (`lake:329473885`), which
+       page 66's own thin ice row is on already. No licence
        moves, no DFO place, no steelhead water, and Mahood Creek stays as it was. Anything else: stop, tell the cloud.
     b. The answers diff: "Fish" as bait turns to not allowed on six stretches (two of the Fraser, the lowest Nechako, McMillan,
        Chichouyenily and Mugaha creeks) and nowhere else. (On a lake where a bait ban is lifted, insects could turn too: tell the cloud.)
