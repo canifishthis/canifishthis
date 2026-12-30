@@ -49,7 +49,7 @@ import { makeReleaseSource } from "./source";
 import type { Region } from "../pack.generated";
 
 /** (T1109) The download screen's two buttons: start what stopped over, and use mobile data for what waits for Wi-Fi (this time only). */
-export interface DownloadControls { tryNow(): Promise<void>; useMobileData(): Promise<void> }
+export interface DownloadControls { tryNow(online: boolean): Promise<void>; useMobileData(): Promise<void> }
 
 /** What `@app/data/release/platform` exports (structurally; a test passes fakes). */
 export interface ReleasePlatform {
@@ -509,7 +509,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   /** (T1109) An install the reader waits for: `work`, with the screen's buttons for as long as it runs. */
   const withControls = async (m: Manifest, from: Held | null, work: () => Promise<Held>): Promise<Held> => {
     const bg = dev.background;
-    if (bg?.tryNow) o.onControls?.({ tryNow: () => bg.tryNow!(), useMobileData: async () => { await handOver(m, from, true); await bg.tryNow!(); } });
+    if (bg?.tryNow) o.onControls?.({ tryNow: (online) => bg.tryNow!(online), useMobileData: async () => { await handOver(m, from, true); await bg.tryNow!(true); } });
     try { return await work(); } finally { o.onControls?.(null); }
   };
   /** (T272) A first run's last install progress, and its second stage's open steps (none on a later launch). */

@@ -29,7 +29,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { unzlibSync, zlibSync } from "fflate";
 import { fetchVerified, sha256Hex, type ItemId, type Manifest } from "@app/data";
-import { AppTooOldError, assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type ReleaseFs, type ReleasePlatform }
+import { AppTooOldError, assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type DownloadControls, type ReleaseFs, type ReleasePlatform }
   from "@app/data/release";
 import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
@@ -438,7 +438,7 @@ function phoneBg(fs: ReturnType<typeof memFs>, bg: BackgroundNative): ReleasePla
       return {
         fs, download: (url, e) => sys.fetch(url, e),
         toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, sys.fill),
-        background: { queue: sys.queue, forget: sys.forget },
+        background: { queue: sys.queue, forget: sys.forget, state: sys.state, tryNow: sys.tryNow },
         finished: { download: (url, e) => sys.finished.fetch(url, e),
                     toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, (...a) => sys.finished.fill(...a)) },
         look: async (files) => { const jobs = await bg.jobs(); return Promise.all(files.map(async (f) => ({
@@ -519,6 +519,32 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(dm.log.slice(names.length).sort()).toEqual(names.map((n) => `claim ${m.files[n]!.url}`).sort());
       expect(dm.jobs.size).toBe(0);
       expect(await b.source.water("gnis:8634" as ItemId)).not.toBeNull();
+    });
+
+  it("(T1109) the first download's buttons: a stopped file is queued again, a Wi-Fi-only one to use mobile data; the parts say why; the buttons go when it ends",
+    async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const r1 = fixtureRelease("plain"), fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, r1.dir, []));
+      const said: (DownloadControls | null)[] = [], waits = new Set<string | null>();
+      const booting = bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
+        platform: phoneBg(fs, dm.native), fetch: releaseFetch(BASE, r1.dir, []), background: dm.native,
+        onControls: (c) => said.push(c), onProgress: (p) => { for (const x of p.parts ?? []) waits.add(x.wait); } });
+      await settle(() => said.length === 1 && dm.jobs.size > 1);
+      const n = dm.jobs.size, stop = (o: Partial<BgJob>) => { for (const j of dm.jobs.values()) Object.assign(j, { status: "paused", bytes: 0, ...o }); };
+      const again = () => dm.log.slice(n).filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[2]);
+      stop({ reason: 1 });
+      await settle(() => false);
+      await said[0]!.tryNow(true);
+      await settle(() => again().length === 1);
+      expect(again()).toEqual(["metered"]);                          // the file whose turn it is; the rest in their turn
+      stop({ reason: 3, metered: false });
+      await settle(() => false);
+      await said[0]!.useMobileData();
+      await settle(() => dm.jobs.size === n && [...dm.jobs.values()].every((j) => j.metered));
+      expect(again()).toEqual(Array<string>(n + 1).fill("metered"));  // each once, and none left waiting for Wi-Fi
+      await dm.run();
+      await booting;
+      expect([said.length, said[1], dm.jobs.size]).toEqual([2, null, 0]);
     });
 
   it("(T912) an update hands EVERY file it downloads to the system's downloader before the app fetches any: closed mid-update, they go on downloading, and the next open claims them (none fetched in the app) and applies the set",

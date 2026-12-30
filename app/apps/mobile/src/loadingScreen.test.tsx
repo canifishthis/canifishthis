@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DOWNLOAD_NOTE_WORDS, downloadLine, MOBILE_DATA_WORDS, setupLine } from "@app/core";
 import { createNet } from "@app/data";
+import { NetContext, type NetState } from "@app/ui";
 import { THEMES } from "@app/ui-native";
 import type { FirstDownloadState } from "./useFirstDownload";
 
@@ -16,8 +17,8 @@ afterEach(cleanup);
 const QUIET: FirstDownloadState = { gate: null, beforeBackground: async () => {}, firstAsk: null, mobileAsk: null, mobileSaved: false, wifiWait: null, askingNotify: false, asking: false };
 type P = ComponentProps<typeof LoadingScreen>;
 const BYTES = 180e6, HALF = { done: 1, total: 3, file: "core", bytes: 90e6, of: BYTES } satisfies P["progress"], NET = createNet({ online: { online: () => true, subscribe: () => () => {} } });
-const show = (o: Partial<P>, d: Partial<FirstDownloadState> = {}) =>
-  render(<LoadingScreen palette={THEMES.light} net={NET} line="a pun" words="the step" stage="manifest" progress={null} retry={null} {...o} download={{ ...QUIET, ...d }} />);
+const show = (o: Partial<P>, d: Partial<FirstDownloadState> = {}, offline = false) =>
+  render(<NetContext.Provider value={{ net: NET, mode: { low: false, why: null, offline }, setting: "auto", setSetting: () => {} } satisfies NetState}><LoadingScreen palette={THEMES.light} net={NET} line="a pun" words="the step" stage="manifest" progress={null} retry={null} {...o} download={{ ...QUIET, ...d }} /></NetContext.Provider>);
 /** the parts on screen, in order */
 const parts = () => [...document.querySelectorAll("[data-testid^='boot-'], [data-testid^='first-download']")].map((e) => e.getAttribute("data-testid"));
 
@@ -88,7 +89,7 @@ describe("(T1795) the screen before the app", () => {
       const bytes = parts.reduce((n, p) => n + p.had, 0);
       return { done: 1, total: 4, file: "data", bytes, had: bytes, of: 317.3e6, parts };
     };
-    const press = () => ({ tryNow: vi.fn(async () => {}), useMobileData: vi.fn(async () => {}) });
+    const press = () => ({ tryNow: vi.fn(async (_online: boolean) => {}), useMobileData: vi.fn(async () => {}) });
     it("the list is folded until it is opened", () => {
       show({ stage: "install", progress: at(null) });
       expect(screen.queryByTestId("boot-part-data")).toBeNull();
@@ -107,7 +108,7 @@ describe("(T1795) the screen before the app", () => {
         expect(screen.getByTestId("boot-why").textContent).toBe("The download stopped. The app will try again by itself.");
         expect(screen.queryByTestId("boot-close-ok")).toBeNull();
         fireEvent.click(screen.getByTestId("boot-try-now"));
-        expect([controls.tryNow.mock.calls.length, controls.useMobileData.mock.calls.length]).toEqual([1, 0]);
+        expect([controls.tryNow.mock.calls, controls.useMobileData.mock.calls]).toEqual([[[true]], []]);
         expect(screen.queryByTestId("boot-try-now")).toBeNull();
         act(() => vi.advanceTimersByTime(15_000));
         expect(screen.queryByTestId("boot-try-now")).not.toBeNull();
@@ -123,7 +124,7 @@ describe("(T1795) the screen before the app", () => {
         fireEvent.click(screen.getByTestId("boot-use-mobile"));
         expect([controls.tryNow.mock.calls.length, controls.useMobileData.mock.calls.length]).toEqual([0, 1]);
         cleanup();
-        show({ stage: "install", progress: at("offline"), controls });
+        show({ stage: "install", progress: at("offline"), controls }, {}, true);
         act(() => vi.advanceTimersByTime(15_000));
         expect(screen.getByTestId("boot-why").textContent).toBe("No signal. The download continues when the signal is back.");
         expect([screen.queryByTestId("boot-try-now"), screen.queryByTestId("boot-use-mobile")]).toEqual([null, null]);
@@ -132,6 +133,14 @@ describe("(T1795) the screen before the app", () => {
     it("a file that began again is named at once", () => {
       show({ stage: "install", progress: at(null, true) });
       expect(screen.getByTestId("boot-why").textContent).toBe("The base map did not finish. It is downloading again.");
+    });
+    it("never over a question the start waits on, also after a set that would not open", () => {
+      const setup = { ...at(null)!, setup: { step: "open" as const, done: 0, of: 3 } };
+      show({ stage: "install", progress: setup }, { mobileAsk: { bytes: 317e6, answer: () => {} } });
+      expect(screen.queryByTestId("boot-mobile-now")).not.toBeNull();
+      cleanup();
+      show({ stage: "wifi", progress: setup }, { wifiWait: () => {} });
+      expect(screen.queryByTestId("boot-wifi-now")).not.toBeNull();
     });
   });
 });

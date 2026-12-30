@@ -196,8 +196,11 @@ describe("(T1109) the first download, said", () => {
     expect(downloadNow(four({ wait: "stopped" }), moving)).toEqual({ kind: "run", line: null });
     expect(downloadNow(four({ wait: "stopped" }), { ...moving, still: true })).toEqual({ kind: "stopped", line: "The download stopped. The app will try again by itself." });
     expect(downloadNow(four({ wait: "stopped" }, { wait: "wifi" }), { ...moving, still: true })).toEqual({ kind: "wifi", line: null });
-    expect(downloadNow(four({ wait: "offline" }, { wait: "wifi" }), { ...moving, still: true })).toEqual({ kind: "offline", line: "No signal. The download continues when the signal is back." });
+    expect(downloadNow(four({ wait: "offline" }, { wait: "wifi" }), { ...moving, still: true, offline: true })).toEqual({ kind: "offline", line: "No signal. The download continues when the signal is back." });
     expect(downloadNow(four(), { ...moving, still: true, offline: true }).kind).toBe("offline");
+    // Android still says "no network" of a file while the phone has one: never "No signal", and after a minute the button
+    expect(downloadNow(four({ wait: "offline" }), { ...moving, still: true }).kind).toBe("run");
+    expect(downloadNow(four({ wait: "offline" }), { ...moving, still: true, stillLong: true }).kind).toBe("stopped");
     expect(downloadNow(four(), { ...moving, still: true }).kind).toBe("run");                       // the system says nothing: not for a minute
     expect(downloadNow(four(), { ...moving, still: true, stillLong: true }).kind).toBe("stopped");
   });

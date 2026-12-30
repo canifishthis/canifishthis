@@ -198,7 +198,8 @@ interface DownloadMoving { offline: boolean; still: boolean; stillLong: boolean 
 /** What the whole download does now. "wifi" and "stopped" have a button; "run" says nothing. */
 export function downloadNow(parts: readonly DownloadPart[], m: DownloadMoving): { kind: "run" | "again" | "stopped" | "offline" | "wifi"; line: string | null } {
   const waits = new Set(parts.map((p) => p.wait));
-  if ((m.still || m.stillLong) && (m.offline || waits.has("offline"))) return { kind: "offline", line: DOWNLOAD_WORDS.offline };
+  // the phone's own word: Android may still say "no network" of a file while there is one (`tryNow`), then a minute of it is "stopped"
+  if (m.still && m.offline) return { kind: "offline", line: DOWNLOAD_WORDS.offline };
   // a part that waits for Wi-Fi beside one that stopped: the button for mobile data starts both again
   if (m.still && waits.has("wifi")) return { kind: "wifi", line: null };
   if ((m.still && waits.has("stopped")) || m.stillLong) return { kind: "stopped", line: DOWNLOAD_WORDS.stopped };

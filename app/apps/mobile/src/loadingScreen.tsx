@@ -146,7 +146,7 @@ function DownloadScreen({ palette, words, progress, saved, controls }: {
                 style={{ ...TYPE.bodyStrong, color: palette.ink, textAlign: "center" }}>{line}</Text>
         )}
         {!setup && controls && now.kind === "stopped" && (
-          <Button palette={palette} label={DOWNLOAD_WORDS.tryNow} testID="boot-try-now" grow={false} onPress={act(controls.tryNow)} />
+          <Button palette={palette} label={DOWNLOAD_WORDS.tryNow} testID="boot-try-now" grow={false} onPress={act(() => controls.tryNow(!mode.offline))} />
         )}
         {!setup && controls && now.kind === "wifi" && (
           <Button palette={palette} label={MOBILE_DATA_WORDS.now} kind="ghost" testID="boot-use-mobile" grow={false} onPress={act(controls.useMobileData)} />
@@ -191,7 +191,8 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
     <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer}
                    fish={<LoadingState palette={palette} size={FIRST_ASK_FISH} label="" immediate coho />} />
   );
-  if (stage === "install" || setup) return <DownloadScreen palette={palette} words={words} progress={progress} saved={mobileSaved} controls={controls} />;
+  // never over a question the start waits on: a set that will not open is downloaded again after `setup` has been said
+  if (!mobileAsk && !askingNotify && (stage === "install" || (setup && stage !== "wifi"))) return <DownloadScreen palette={palette} words={words} progress={progress} saved={mobileSaved} controls={controls} />;
   return (
     // THE LOADING SCREEN: which step, and on a phone's first run its questions
     <BootScreen palette={palette} line={line} words={words}
