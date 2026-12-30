@@ -60,6 +60,12 @@ export interface BgJob {
 
 /** A finished job whose file is gone (see `BgJob.present`). */
 const stale = (j: BgJob) => j.status === "done" && j.present === false;
+/**
+ * (T1109) An unfinished job with bytes down whose file is gone: the app's storage was cleared while it downloaded (Android keeps the job).
+ * It cannot end well: paused, it stands until `stuckMs`; running, it writes a file nobody can open. One with no byte yet has no file to miss;
+ * the iPhone's module says "present" of every unfinished job.
+ */
+const orphaned = (j: BgJob) => (j.status === "running" || j.status === "paused") && j.bytes > 0 && j.present === false;
 
 /** The platform's downloader (Android: `BgDownload`, the system's DownloadManager). */
 export interface BackgroundNative {
@@ -436,11 +442,14 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
         // app: `fill` follows the job and the job's file replaces the .part), so closing the app now still downloads it
         if (partBytes > 0)
           console.info(`[download] ${it.url}: a .part of ${partBytes} bytes with no system download (an older app's); queued in the system download manager from zero`);
-        if (job && job.status !== "failed" && !stale(job) && serves(job, allowMetered)) continue;
+        // (T1109) only before the install is on it: a job `follow` waits on is `follow`'s
+        const lost = !!job && orphaned(job) && !active.has(it.url);
+        if (job && job.status !== "failed" && !stale(job) && !lost && serves(job, allowMetered)) continue;
         if (job) {
           // (T756 / T760, W46) never a silent restart: what is thrown away, and why (the bench reads this line)
           const why = job.status === "failed" ? `it failed (reason ${job.reason})`
             : stale(job) ? "it finished, but its file is gone (the app's data was cleared)"
+            : lost ? "its file is gone (the app's data was cleared)"
             : `it was queued ${job.metered ? "to use mobile data" : "for Wi-Fi only"} and ${allowMetered ? "mobile data is now allowed" : "Wi-Fi only is now asked"}`;
           console.info(`[download] ${it.url}: queued again from zero (was ${job.status}, ${Math.max(0, job.bytes)} of ${it.bytes} bytes): ${why}`);
           await bg.remove(job.id);
