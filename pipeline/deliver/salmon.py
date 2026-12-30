@@ -630,7 +630,8 @@ def equal_place_conflicts(key: Sequence[str], at: Callable[[str], tuple], own_sp
             if (region_of(a) != region_of(b) or b in after.get(a, ()) or a in after.get(b, ())
                     or frozenset((a, b)) in EQUAL_PLACES_ACCEPTED):
                 continue
-            first = [l for l in key[:i] if region_of(l) == region_of(a)]
+            # (T2147) an ended notice is no first speaker: it gives way to a closure behind it (`live.speaker`), so a tie there matters
+            first = [l for l in key[:i] if region_of(l) == region_of(a) and not _ended(l)]
             for k, sp in enumerate(SPECIES):
                 for d in range(len(DAYS)):
                     va, vb = _at(own_sp(a)[k], d), _at(own_sp(b)[k], d)

@@ -91,6 +91,10 @@ def test_an_opening_a_water_only_inherits_is_no_answer_when_the_notice_runs_out(
     assert payload["chains"][dict(sections)[11]]["l"] == ["3:x-drainage:notice", "3:x-drainage:notice-ended", "3:x-river:whole"]
     assert [_says(payload, sections, 11, "CH", d)["s"] for d in (331, 401, 514, 515)] == ["closed", "check", "check", "closed"]
     assert _says(payload, sections, 10, "CH", 401)["s"] == "open"          # no notice there
+    # not by size: Kuthai's place can hold more sections than the wider row
+    order = S.chain_order({"w": 3, "n-ended": 3}, {"w": 1, "n-ended": 9})
+    assert sorted(["w", "n-ended"], key=S.own_first(order, lambda lid: False)) == ["n-ended", "w"]
+    assert sorted(["w", "n-ended"], key=S.own_first(order, lambda lid: lid == "w")) == ["w", "n-ended"]
     own, at = _bundle(monkeypatch, places, [n])
     assert _says(own, at, 11, "CH", 401)["s"] == "open"
     shut = [{**r, "take": 0, "may_target": False} for r in OPEN]
