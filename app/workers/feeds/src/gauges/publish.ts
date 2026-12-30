@@ -1448,7 +1448,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   }
   const beyondWindow: Record<string, string[][]> = {};
 
-  const temps = await fetchTemperatures(fetch, got.map((r) => r.station), now, a.sleep);
+  const read = await fetchTemperatures(fetch, got.map((r) => r.station), now, a.sleep);
   // accumulate_temperatures
   // T225 follow-up: temp_history.json is STATE (the samples the envelope is built from; the app never reads it), so it
   // lives in the PRIVATE store now. Python publishes it in the feed dir; a legacy public copy is read once, then removed.
@@ -1459,18 +1459,27 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     t = await feed.get(TEMP_HISTORY);
     legacyPublic = t !== null;
   }
-  const hist = accumulateTemperatures(t, temps, pent);
+  const hist = accumulateTemperatures(t, read, pent);
   const lastT = await priv.get(TEMP_LAST);
   const ownLast: Record<string, [string, number]> = storedObject(TEMP_LAST, lastT, "{station: [time, celsius]}")
-    // the first run: the history's newest of these days, as if of now
-    ?? Object.fromEntries(Object.entries(hist).flatMap(([st, b]) => { const v = (b[String(pent)] ?? b[String(pent - 1)])?.at(-1); return v === undefined ? [] : [[st, [new Date(now).toISOString(), v]]]; }));
-  for (const [st, [at, c]] of temps) ownLast[st] = [at, c];
+    // the first run: the history's newest of these days. It has no date, so it is given one too old to be shown as a reading (T2153)
+    ?? Object.fromEntries(Object.entries(hist).flatMap(([st, b]) => { const v = (b[String(pent)] ?? b[String(pent - 1)])?.at(-1); return v === undefined ? [] : [[st, [new Date(now - READING_MAX_AGE_MS - 1).toISOString(), v]]]; }));
+  for (const [st, [at, c]] of read) ownLast[st] = [at, c];
   for (const [st, [at]] of Object.entries(ownLast)) if (!(new Date(now).getTime() - Date.parse(at) <= TEMP_LAST_MS)) delete ownLast[st];
   await priv.put(TEMP_LAST, JSON.stringify(ownLast), JSON_CT);
   await priv.put(TEMP_HISTORY, JSON.stringify(hist), JSON_CT);
   if (legacyPublic && (feed as DeletableStore).delete) await (feed as DeletableStore).delete!(TEMP_HISTORY);
   const tEnv = temperatureEnvelope(hist);
-  log(`  water temperature: ${temps.size} of ${got.length} stations  (${Object.keys(tEnv).length} now have enough history for an envelope)`);
+  // (T2153) WATER OFFICE DID NOT SEND IT: a gauge keeps its last temperature, with the time it was measured, for as long as any reading counts
+  // as today's (`readingCurrent`). One run in which Water Office answered HTTP 522 took all 297 off the map. The history above takes what this run
+  // read alone: a kept one is not a second measurement
+  const temps = new Map(read);
+  for (const { station } of got) {
+    const last = ownLast[station];
+    if (last && !temps.has(station) && readingCurrent(last[0], now)) temps.set(station, last);
+  }
+  const temperatures = { read: read.size, kept: temps.size - read.size, known: got.filter((r) => r.station in ownLast).length };
+  log(`  water temperature: ${read.size} of ${got.length} stations, ${temperatures.kept} more kept from an earlier run  (${Object.keys(tEnv).length} now have enough history for an envelope)`);
 
   // (T2085) for a gauge with no temperature now. One whose own water was warm in these days is not marked by the others: its thermometer is only silent
   const nearOf = (st: string): IceNear | undefined => {
@@ -1744,6 +1753,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     withPercentile: Object.values(index).filter((v) => v.percentile !== null).length,
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     ...(refused.length ? { refused } : {}),
+    temperatures,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },
     runArchive: archived,
     stationFiles: made.sort(),
