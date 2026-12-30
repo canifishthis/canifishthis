@@ -49,24 +49,26 @@ export function setStartRegion(r: NonNullable<BootOptions["focus"]> | null): voi
 
 /** (T760) After this long with the same byte count, the first install's screen says the download is not moving. */
 export const STILL_MS = 60_000;
+/** (T1109) ... and after this long when the system says why (it waits to try again, for a network, for Wi-Fi). */
+export const STILL_KNOWN_MS = 15_000;
 
 /**
  * (T760) HAS THE DOWNLOAD STOPPED MOVING? True once `bytes` has been the same for `ms`; false again the moment it
  * changes. `bytes` null: no download is being watched (another stage) — false, and the clock starts over when one is.
  * The caller passes the install's byte count (0 before the first report: a start that never reported is not moving
  * either). The progress callback fires on every poll with the same count while the system's jobs are paused, so the
- * count, not the calls, is what is watched.
+ * count, not the calls, is what is watched. (T1109) `asked`: how often the reader pressed "Try again now"; a press starts the clock over.
  */
-export function useDownloadStill(bytes: number | null, ms = STILL_MS): boolean {
-  const mark = useRef<{ bytes: number; at: number } | null>(null);
+export function useDownloadStill(bytes: number | null, ms = STILL_MS, asked = 0): boolean {
+  const mark = useRef<{ bytes: number; at: number; asked: number } | null>(null);
   const [still, setStill] = useState(false);
   useEffect(() => {
     if (bytes === null) { mark.current = null; setStill(false); return; }
     let m = mark.current;
-    if (m?.bytes !== bytes) { m = mark.current = { bytes, at: now() }; setStill(false); }
+    if (m?.bytes !== bytes || m.asked !== asked) { m = mark.current = { bytes, at: now(), asked }; setStill(false); }
     const t = setTimeout(() => setStill(true), Math.max(0, m.at + ms - now()));
     return () => clearTimeout(t);
-  }, [bytes, ms]);
+  }, [bytes, ms, asked]);
   return still;
 }
 

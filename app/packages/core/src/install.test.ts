@@ -1,7 +1,7 @@
 /** P11: the start-up and first-run words, composed here and pinned whole (AGENTS 33). */
 import { describe, expect, it } from "vitest";
 import { UPDATE_WORDS } from "./updates";
-import { APPLY_WORDS, applyLine, downloadFraction, DOWNLOAD_NOTE_WORDS, failedStartLine, keepsTryingByItself, restartsByItself, stillLine, DOWNLOAD_SAYINGS, INSTALL_WORDS, WEB_RELOAD_WORDS, installLine, MOBILE_DATA_WORDS, mobileDataDecision, mobileDataFrom,
+import { APPLY_WORDS, applyLine, downloadFraction, DOWNLOAD_NOTE_WORDS, failedStartLine, keepsTryingByItself, restartsByItself, downloadLine, startNetLine, downloadNow, downloadRows, DOWNLOAD_WORDS, type DownloadPart, DOWNLOAD_SAYINGS, INSTALL_WORDS, WEB_RELOAD_WORDS, installLine, MOBILE_DATA_WORDS, mobileDataDecision, mobileDataFrom,
          rolledBackLine, SAYING_MS, sayingAt, SETUP_WORDS, setupFraction, setupLine, SMALL_DOWNLOAD_BYTES, spaceLine, startStage } from "./install";
 
 describe("the first-run download line", () => {
@@ -151,10 +151,6 @@ describe("(T722) iOS-truthful download words, and the full-disk sentence", () =>
 });
 
 describe("(T760) a first-install download that does not move", () => {
-  it("under the bar after a minute with no new byte: the carry-on words, or the offline waiting words", () => {
-    expect(stillLine(false)).toBe("The download has stopped for a minute. The download will continue by itself. If the download stays stopped, the app starts that file again.");
-    expect(stillLine(true)).toBe("Offline. The page loads when you are back online.");
-  });
   it("a start failed on a file that would not download says so above Try again; other failures keep their words", () => {
     expect(failedStartLine(INSTALL_WORDS.stuck, false)).toBe("A file would not download after several tries. Check your connection, then tap Try again.");
     expect(failedStartLine(INSTALL_WORDS.stuck, true)).toBe("A file would not download after several tries. Check your connection, then tap Try again.");
@@ -183,5 +179,55 @@ describe("(T760) a first-install download that does not move", () => {
     expect(keepsTryingByItself(http, false)).toBe(false);
     expect(keepsTryingByItself(new Error("https://x/atlas.pmtiles: the download failed (reason 1008)"), false)).toBe(false);
     expect(keepsTryingByItself(new Error("boom"), false)).toBe(false);
+  });
+});
+
+describe("(T1109) the first download, said", () => {
+  const MB = 1e6, part = (kind: DownloadPart["kind"], had: number, of: number, o: Partial<DownloadPart> = {}): DownloadPart => ({ kind, had: had * MB, of: of * MB, wait: null, again: false, ...o });
+  const four = (data: Partial<DownloadPart> = {}, base: Partial<DownloadPart> = {}) =>
+    [part("tiles", 138, 138), part("basemap", 84.3, 118.5, base), part("synopsis", 10.6, 10.6), part("data", 37.9, 50.2, data)];
+  const moving = { offline: false, still: false, stillLong: false };
+  it("the figure says what is left", () => {
+    expect(downloadLine({ bytes: 305 * MB, of: 317.3 * MB })).toBe("305.0 of 317.3 MB downloaded · 12.3 MB left");
+    expect(downloadLine({ bytes: 0, of: 0 })).toBe("");
+    expect([DOWNLOAD_WORDS.tryNow, DOWNLOAD_WORDS.details]).toEqual(["Try again now", "What is downloading"]);
+  });
+  it("why nothing comes: only once it stands still, no signal before Wi-Fi before stopped", () => {
+    expect(downloadNow(four({ wait: "stopped" }), moving)).toEqual({ kind: "run", line: null });
+    expect(downloadNow(four({ wait: "stopped" }), { ...moving, still: true })).toEqual({ kind: "stopped", line: "The download stopped. The app will try again by itself." });
+    expect(downloadNow(four({ wait: "stopped" }, { wait: "wifi" }), { ...moving, still: true })).toEqual({ kind: "wifi", line: null });
+    expect(downloadNow(four({ wait: "offline" }, { wait: "wifi" }), { ...moving, still: true, offline: true })).toEqual({ kind: "offline", line: "No signal. The download continues when the signal is back." });
+    expect(downloadNow(four(), { ...moving, still: true, offline: true }).kind).toBe("offline");
+    // Android still says "no network" of a file while the phone has one: never "No signal", and after a minute the button
+    expect(downloadNow(four({ wait: "offline" }), { ...moving, still: true }).kind).toBe("run");
+    expect(downloadNow(four({ wait: "offline" }), { ...moving, still: true, stillLong: true }).kind).toBe("stopped");
+    expect(downloadNow(four(), { ...moving, still: true }).kind).toBe("run");                       // the system says nothing: not for a minute
+    expect(downloadNow(four(), { ...moving, still: true, stillLong: true }).kind).toBe("stopped");
+  });
+  it("a file that began again is named, until the download stands still", () => {
+    const say = (kind: DownloadPart["kind"]) => downloadNow([part(kind, 1, 2, { again: true })], moving).line;
+    expect((["tiles", "basemap", "synopsis", "data"] as const).map(say)).toEqual([
+      "The map of the waters did not finish. It is downloading again.", "The base map did not finish. It is downloading again.",
+      "The B.C. Synopsis (PDF) did not finish. It is downloading again.", "The regulations data did not finish. It is downloading again."]);
+    expect(downloadNow(four({ again: true }, { again: true }), moving).line).toBe(                    // each on its own line
+      "The base map did not finish. It is downloading again.\nThe regulations data did not finish. It is downloading again.");
+    expect(downloadNow(four({ again: true, wait: "stopped" }), { ...moving, still: true }).kind).toBe("stopped");
+  });
+  it("the list: each part's name, how it stands and how much", () => {
+    const lines = (ps: DownloadPart[], now: Parameters<typeof downloadRows>[1]) => downloadRows(ps, now).map((r) => `${r.name}: ${r.line} (${r.state})`);
+    expect(lines(four({ wait: "stopped" }, { again: true }), "again")).toEqual(["Map of the waters: Done · 138.0 MB (done)", "Base map: Downloading again · 84.3 of 118.5 MB (run)",
+      "B.C. Synopsis (PDF): Done · 10.6 MB (done)", "Regulations data: Downloading · 37.9 of 50.2 MB (run)"]);
+    expect(lines(four({ wait: "stopped" }, { wait: "wifi" }), "wifi").filter((_, i) => i % 2)).toEqual(["Base map: Waiting for Wi-Fi · 84.3 of 118.5 MB (held)", "Regulations data: Stopped · 37.9 of 50.2 MB (held)"]);
+  });
+  it("(T1109) the start screen speaks of saved data only when a saved set is opening", () => {
+    const slow = { low: true, why: "measured", offline: false } as const, off = { low: false, why: null, offline: true } as const;
+    const first = { saved: false, web: false, slowSaid: false };
+    expect([startNetLine(slow, first), startNetLine(off, first)]).toEqual(["The connection is slow.", null]);
+    expect([startNetLine(slow, { ...first, saved: true }), startNetLine(off, { ...first, saved: true })])
+      .toEqual(["Slow connection. Showing saved data.", "Offline. Showing data saved on this device."]);
+    expect([startNetLine(slow, { ...first, web: true }), startNetLine(slow, { ...first, web: true, slowSaid: true }), startNetLine(off, { ...first, web: true })])
+      .toEqual(["The connection is slow.", null, "Offline. The page loads when you are back online."]);
+    expect(startNetLine({ low: false, why: null, offline: false }, first)).toBeNull();
+    expect(startNetLine({ low: true, why: "save-data", offline: false }, first)).toBeNull();
   });
 });
