@@ -48,13 +48,13 @@ the guess there may be worse. A day ahead was not tested.
   on a lake of the same river.
 - The unfit gauge a list replaces answers Level only when Level is asked. It no longer takes over when no gauge has a flow,
   and the gauge box no longer opens on it: below a big dam the box opens on no gauge.
+- Where the river has a gauge that does not fit, the line is "No gauge here fits this part of the river. The app uses nearby rivers.", not
+  where a gauge of its own river is in the list, silent or not: that one fits. The help says "Nearby gauges give this estimate. Closer gauges, on rivers of about this size,
+  count more." (Both his, 2026-12-29: "Both texts".)
 - A gauge's own page lists the waters matched to it, not the creeks that borrow from it as a nearby gauge.
 
 ## Left
 1. The Mac: the data build of rc 4, then `after-1-1-0/mac-list-rc4.md` in the project's files (the build's two lines, the size of the file, four rivers).
-2. The words behind "How the app works this out" still say that a gauge upstream, or with many years, counts more. For these gauges nearness counts.
-   New words need the owner's yes.
-3. On a part of a river whose own gauge does not fit it, nearby rivers answer and nothing says so. A line for it needs the owner's yes.
 
 ## Acceptance
 - [x] The test's numbers stand here.

@@ -185,7 +185,7 @@ export type DonorVM =
       /** A gauge on a diversion canal (T696): one sentence, Flow and Level, where a reporting member's station stands on
        *  one; else null. */
       diversion: string | null;
-      /** (T2143, owner "A") No gauge stands on this water, and other rivers answer: the line that says so; else null. */
+      /** (T2143, owner "A", "Both texts") No gauge on this water, or none that fits it, and other rivers answer: the line that says so; else null. */
       alone: string | null;
       /** (T296) Every counted gauge reaches this water through a lake: "Measured below Pitt Lake — …"; else null. */
       throughLake: string | null;
@@ -315,6 +315,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   // answer, in the quantity and day asked (counted, weight above 0). Under an answer the map pins them, the fold counts them and
   // the list shows them (members not reporting today keep their own not-reporting fold).
   const used = answer.ok ? shown.filter((r) => donorState(r, { ref, ...nowOf, horizon: o.horizon }).kind === "reads" && r.weight > 0) : [];
+  const near = used.some((r) => r.near !== undefined);   // (T2143) gauges nearby answer, not a panel
   const pinned = answer.ok ? used : framed;
   const placed = pinned.filter(located);
   // A gauge AT the tap absorbs "you are here" — two pins on one pixel read as one lost.
@@ -487,12 +488,13 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     backwater: o.quantity ? backwaterNote(rows, o.quantity) : null,
     diversion: diversionNote(rows),
     throughLake: throughLakeNote(rows),
-    alone: value.alone ? CONDITIONS_WORDS.nearbyRivers : null,
+    // not where a gauge of its own river is in the list: that one fits, also while it is silent
+    alone: value.alone ? CONDITIONS_WORDS.nearbyRivers : near && !rows.some((r) => r.sameRiver) ? CONDITIONS_WORDS.nearbyRiversUnfit : null,
     disagree: disagreeNote(e, o.horizon),
     far: doubt,
     lowWater: o.horizon === "change" ? lowWaterNote(shown, rise) : null,
     explainer: o.horizon === "change" ? `${changeExplainer(short, than)} ${CONDITIONS_WORDS.explainer}`
-      : CONDITIONS_WORDS.explainer,
+      : near ? CONDITIONS_WORDS.explainerNearby : CONDITIONS_WORDS.explainer,
   };
 }
 

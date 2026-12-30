@@ -488,12 +488,27 @@ describe("(T991 round 3) the fold's head: the tab's Source row", () => {
 
 describe("the gauges nearby (T2143)", () => {
   const far = (over: Partial<PanelAnswer> = {}): PanelAnswer => ({ ...answer(), rows: [row("08MH001", { near: 1, sameRiver: false }), row("08MH024", { near: 0.5, sameRiver: false, weight: 0.4 })], ...over });
-  it("a river without a gauge says so under the bar; one with a gauge elsewhere on it does not", () => {
+  it("a river without a gauge says so under the bar; one whose own gauges do not fit says that; one its own gauge answers says nothing", () => {
     const r = draw({ value: far({ alone: true }), horizon: 0 });
     expect(screen.getByTestId("nearby-rivers").textContent).toBe("This river has no gauge. The app uses nearby rivers.");
     r.unmount();
-    draw({ value: far(), horizon: 0 });
+    const unfit = draw({ value: far(), horizon: 0 });
+    expect(screen.getByTestId("nearby-rivers").textContent).toBe("No gauge here fits this part of the river. The app uses nearby rivers.");
+    unfit.unmount();
+    const own = draw({ value: far({ rows: [row("08MH001", { near: 1, sameRiver: true })] }), horizon: 0 });
     expect(screen.queryByTestId("nearby-rivers")).toBeNull();
+    own.unmount();
+    const silent = draw({ value: far({ rows: [row("08MH024", { near: 0.5, sameRiver: false }), row("08MH001", { near: 1, sameRiver: true, weight: 0, percentile: null })] }), horizon: 0 });
+    expect(screen.queryByTestId("nearby-rivers")).toBeNull();
+    silent.unmount();
+    draw({ value: answer(), horizon: 0 });
+    expect(screen.queryByTestId("nearby-rivers")).toBeNull();
+  });
+  it("the help says that nearness and size count, not upstream or years; a panel keeps its own", () => {
+    const said = (value: PanelAnswer) => { const vm = donorView(value, { day: DAY, horizon: 0, from: null, size: { width: 360, height: 210 }, selected: null, pickable: false });
+      if (!vm.ok) throw new Error("expected an estimate"); return vm.explainer; };
+    expect(said(far())).toBe("Nearby gauges give this estimate. Closer gauges, on rivers of about this size, count more. The % beside each gauge shows how much of the estimate comes from that gauge.");
+    expect(said(answer())).toBe(CONDITIONS_WORDS.explainer);
   });
   it("its gauges are not called upstream or downstream", () => {
     draw({ value: far({ alone: true }), horizon: 0 });
