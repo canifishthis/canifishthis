@@ -219,16 +219,15 @@ export const wholeStart = (saved: CorridorStretch | null): CorridorStretch | nul
 
 /**
  * (T2158) DOES A NEW SAVE TAKE THE PLACE OF THE ONE IT WAS OPENED FROM? Asked of a river of several parts (elsewhere it always does): the old goes only
- * where the two have at least half of the shorter one in common (T1958: another part of a river never took the first one's place; the one next to it
- * shares a km at most), and never a Close-up for a Standard. `stem`: the new one's river without its side channels, which can lie beside the old one.
+ * where the two have at least half of the shorter one in common (T1958: another part of a river never took the first one's place), of one an older app saved
+ * half of the OLD one (known by its outline alone, it reaches into the next km: a stretch of 1 km beside it would be half in it), and never a Close-up for a Standard. `stem`: the new one's river without its side channels, which can lie beside the old one.
  */
 export function corridorReplaces(old: Corridor, next: { readonly detail: CorridorDetail; readonly at: Stretch; readonly total: number; readonly stem: readonly (readonly LonLat[])[] }): boolean {
   if (old.detail === "closeup" && next.detail === "standard") return false;
   if (old.part === "whole") return true;
-  const enough = Math.min(old.km ?? Infinity, next.at[1] - next.at[0]) / 2;
   // the km of both run along the same river: no need to look at the outline
   const was = wholeStart(old.stretch ?? null);
-  if (was && Math.abs(was.total - next.total) < 1) return Math.min(was.to, next.at[1]) - Math.max(was.from, next.at[0]) >= enough;
+  if (was && Math.abs(was.total - next.total) < 1) return Math.min(was.to, next.at[1]) - Math.max(was.from, next.at[0]) >= Math.min(was.to - was.from, next.at[1] - next.at[0]) / 2;
   let km = 0;
   for (const l of next.stem) {
     let had = false;
@@ -238,7 +237,7 @@ export function corridorReplaces(old: Corridor, next: { readonly detail: Corrido
       had = has;
     }
   }
-  return km >= enough;
+  return old.km !== null && km >= old.km / 2;
 }
 
 /** A corridor's outline and length, from its lines (`@app/map/corridors` `corridorLines`); null: no line to widen.

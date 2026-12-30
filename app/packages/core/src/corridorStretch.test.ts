@@ -161,6 +161,15 @@ describe("(T1411 pick A) the cut: what is saved is the river cut at the km, neve
     }
   });
 
+  it("(T2158, review 2) a part of side channels only does not say which end is the lower one (Burman, Bedwell: theirs lie at the sea)", () => {
+    // part 0: the river from its mouth, its longest piece the lower one; part 1: channels beside its lowest km
+    const channel = run(1, 4).map(([x, y], i, all) => [x, i && i < all.length - 1 ? y + 0.004 : y] as LonLat);
+    for (const river of [[run(0, 25), run(25, 40)], [[...run(25, 40)].reverse(), [...run(0, 25)].reverse()]])
+      expect(riverLine([...river, channel], null, [0, 0, 1], new Set([1]))!.pts[0]![0]).toBeCloseTo(at(0)[0], 4);
+    // between parts that do have an order the channels do not vote
+    expect(riverLine([run(0, 10), run(10, 20), channel], null, [0, 1, 2], new Set([2]))!.pts[0]![0]).toBeCloseTo(at(0)[0], 4);
+  });
+
   it("(T2158) across a lake the next part in order follows, not the nearest piece (the Columbia: its headwaters lie nearer Castlegar than Revelstoke does)", () => {
     // part 0 ends at 10 km; part 1 begins 60 km off to the north-east, part 2 comes back to 5 km from part 0's end
     const north = (km: number, up: number): LonLat => [at(km)[0], 49 + up / 110.54];

@@ -98,8 +98,9 @@ class Heap {
  *
  * (T2158) `partOf`: the part each line was read with, on a water of several parts, which the release lists mouth first. It says which end is the lower one
  * where no mouth is placed, and which pieces follow each other across a lake: from Castlegar the Columbia's own headwaters are nearer than Revelstoke.
+ * `sides`: the parts that are side channels only; they have no place in that order.
  */
-export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat | null, partOf?: readonly number[]): RiverLine | null {
+export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat | null, partOf?: readonly number[], sides?: ReadonlySet<number>): RiverLine | null {
   const pieces = lines.filter((l) => l.length > 1), part = lines.flatMap((l, i) => (l.length > 1 ? [partOf?.[i] ?? 0] : []));
   if (!pieces.length) return null;
   const lat0 = pieces.reduce((n, l) => n + l[0]![1], 0) / pieces.length;
@@ -242,8 +243,10 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
       return { stem, rest };
     };
     let got = measure();
-    const m = mouth && xy(mouth);
-    if (m ? dist(xy(pts[pts.length - 1]!), m) < dist(xy(pts[0]!), m) : partOf !== undefined && runsDown(got.stem, got.rest)) {
+    // no mouth placed: the order of the parts says which end is the lower one; one main part alone has none, and its longest piece is the only hint there is
+    const ordered = partOf !== undefined && new Set(part.filter((p) => !sides?.has(p))).size > 1;
+    const hint = mouth ?? (partOf && !ordered ? longestMiddle(pieces.filter((_, i) => !sides?.has(part[i]!))) : null), m = hint && xy(hint);
+    if (m ? dist(xy(pts[pts.length - 1]!), m) < dist(xy(pts[0]!), m) : ordered && runsDown(got.stem, got.rest, sides)) {
       gaps = gaps.map((i) => pts.length - i).reverse();
       pts.reverse();
       // a point's part is that of the piece that ends in it: turned round, the piece on its other side
@@ -255,10 +258,23 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
   }
 }
 
-/** (T2158) The parts' numbers, lowest part first, fall along the line: it runs from the river's top down. Each km counts, a side channel's beside the stem too. */
-function runsDown(r: Pick<RiverLine, "cum" | "km" | "owner">, rest: RiverLine["rest"]): boolean {
-  const seen: [km: number, part: number, weight: number][] = r.cum.slice(1).map((c, i) => [(c + r.cum[i]!) / 2, r.owner[i + 1]!, c - r.cum[i]!]);
-  for (const p of rest) seen.push([p.at, p.part, p.line.slice(1).reduce((n, q, i) => n + metres(p.line[i]!, q), 0) / 1000]);
+const lineKm = (l: readonly LonLat[]) => l.slice(1).reduce((n, q, i) => n + metres(l[i]!, q), 0) / 1000;
+
+/** The middle point of the longest piece; null: no piece. */
+function longestMiddle(pieces: readonly (readonly LonLat[])[]): LonLat | null {
+  let best: readonly LonLat[] | null = null, most = -1;
+  for (const l of pieces) { const km = lineKm(l); if (km > most) { best = l; most = km; } }
+  return best && best[Math.floor(best.length / 2)]!;
+}
+
+/**
+ * (T2158) The parts' numbers, lowest part first, fall along the line: it runs from the river's top down. Each km counts, a side channel's beside the stem too,
+ * but not a part of side channels only (`sides`): Burman and Bedwell River have theirs at the sea, listed after the whole river.
+ */
+function runsDown(r: Pick<RiverLine, "cum" | "km" | "owner">, rest: RiverLine["rest"], sides?: ReadonlySet<number>): boolean {
+  const all: [km: number, part: number, weight: number][] = r.cum.slice(1).map((c, i) => [(c + r.cum[i]!) / 2, r.owner[i + 1]!, c - r.cum[i]!]);
+  for (const p of rest) all.push([p.at, p.part, lineKm(p.line)]);
+  const seen = all.filter((x) => !sides?.has(x[1]));
   const w = seen.reduce((n, x) => n + x[2], 0), mid = seen.reduce((n, x) => n + x[1] * x[2], 0) / w;
   return seen.reduce((n, x) => n + (x[0] - r.km / 2) * (x[1] - mid) * x[2], 0) < 0;
 }

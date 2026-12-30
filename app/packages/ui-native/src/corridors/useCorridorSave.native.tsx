@@ -92,7 +92,7 @@ async function readWater(w: CorridorWater, scope: CorridorScope | null, live: ()
   const lines = parts.flat();
   // km 0 is the mouth where the release places it; else the lower end by the order of the parts (a river of one part runs the way its pieces were found)
   const partOf = parts.length > 1 ? parts.flatMap((p, i) => p.map(() => i)) : undefined;
-  return { lines, river: w.kind === "stream" ? riverLine(lines, w.mouth, partOf) : null, at: riverPoint(lines) };
+  return { lines, river: w.kind === "stream" ? riverLine(lines, w.mouth, partOf, new Set(w.partSides?.flatMap((s, i) => (s ? [i] : [])))) : null, at: riverPoint(lines) };
 }
 
 export function useCorridorSave(w: CorridorWater | null, palette: Palette): CorridorSaveUI {

@@ -342,8 +342,10 @@ describe("(T2158) the whole of a long river", () => {
 
   it("a new save takes the old one's place only where the two have river in common, and never a Close-up for a Standard", () => {
     const old = cutOf(10, 20), part = cutOf(10, 20, { stretch: { from: 0, to: 10, total: 10, of: "part:2" } });   // `part`: saved by an older app, its km the part's own
-    for (const c of [old, part])
-      expect([[14, 30], [0, 60], [12, 14], [20, 30], [19, 40], [0, 10], [40, 50]].map(([f, t]) => corridorReplaces(c, next(f!, t!)))).toEqual([true, true, true, false, false, false, false]);
+    const does = (c: Corridor) => [[14, 30], [0, 60], [12, 14], [20, 30], [19, 40], [0, 10], [40, 50]].map(([f, t]) => corridorReplaces(c, next(f!, t!)));
+    expect([does(old), does(part)]).toEqual([[true, true, true, false, false, false, false], [true, true, false, false, false, false, false]]);
+    // (review 2) one short km beside an old part, whose outline reaches into it
+    expect([corridorReplaces(part, next(19.4, 20.2)), corridorReplaces(part, next(9.6, 10.4))]).toEqual([false, false]);
     expect([corridorReplaces({ ...old, detail: "closeup" }, next(0, 60)), corridorReplaces({ ...old, detail: "closeup" }, next(0, 60, "closeup"))]).toEqual([false, true]);
     expect(corridorReplaces(river({ part: "whole", stretch: null }), next(5, 9))).toBe(true);
   });

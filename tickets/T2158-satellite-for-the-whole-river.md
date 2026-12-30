@@ -33,6 +33,7 @@ On a river of several parts the save window worked on the part open on the Map t
 - A saved stretch keeps the names of the parts it is of, so only those show the tick (T1958).
 - A new save takes the old one's place only where they share at least half of the shorter one, and never a Close-up for a Standard. On a river of one part it always
   does, as before.
+  Of one saved by an older app it must be half of the old one.
 - A part saved by an older app stays, and is still told of its own part. "Save another part" from it opens the whole river.
 - A lake of several parts (Kootenay, Williston, Babine, Shannon) is saved by its open part, as before: a lake has no ends to make it smaller by.
 
@@ -42,6 +43,8 @@ Standard.", and in Standard "Free some space on this phone." or "Remove some sat
 ## Review (one independent, 2026-12-30)
 Five faults found and fixed before the merge: the tick on parts whose box a stretch only lay in, the Columbia joined from Castlegar to its headwaters, km 0 at the top of
 Jordan River and Moyie River, an older part save removed by the stretch next to it, and lakes of several parts saved whole.
+The second look found two more, fixed too: Burman River and Bedwell River upside down (their side channels voted), and a 1 km stretch removing the older save beside it.
+Left: on Chuckwalla River and Bowron River one stretch each has an outline the app can't join; the window says so, and a small move of an end gets past it.
 Seen, on main already, not fixed (needs the owner's yes): the save to be replaced is left out of the 750 packs, though it stays until the new one is kept, so a save that
 "fits" could be refused near the limit.
 
