@@ -36,6 +36,12 @@ lakes do everything then double check wrong lakes with me. Give data on why you 
   shore and Burns Creek runs through it; Hudson Bay (34.9 ha), GoFishBC's pin and a recreation site; Cougar (5.7 ha), GoFishBC's pin, and the
   FWA's Cougar Creek runs through it. Cougar's proof is the weakest.
   The owner looks at them on the findings page (`chk-lakes`) before this is merged.
+- **Two lakes called Norman**: the official one is a sliver by Baker Lake (wbk 329461379); the stocked one is the long lake on Good Creek about
+  1 km west (wbk 329459481), by the position, shape and stocking table of its 1996 plan. The card asks the owner whether both keep the name.
+- **21 short stream pieces are new on the map**: 18 little creeks the leaf prune drops until the lake below them has a name, and 3 side channels
+  of the White River's forks, which the loop prune keeps because the forks' search names count as a name of their own (`_has_own_name`; read in
+  the code, not re-run). Their rules are the book's: the spring closures, "Premier Lake's tributaries", the East White row, and the
+  Similkameen row with its tributaries.
 - **Spelling**, by rule in the one caser (`place_names.mend_mixed`): a lost space ("HelenaLake"), a capital after an apostrophe ("Cat'S Eye"),
   compass letters ("Sw Denison") and Mc ("Mccrae").
 - **Odd names**: the lake shown as "3296" is "Unnamed lake" and still found by its number; the pond by Vaseux Lake is "Vaseux Lake lagoon";
