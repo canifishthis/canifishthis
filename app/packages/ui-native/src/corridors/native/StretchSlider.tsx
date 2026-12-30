@@ -6,10 +6,16 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { PanResponder, View } from "react-native";
 import type { Stretch } from "@app/core/corridor-save";
+import { BackExclusion } from "@app/map/back-exclusion";
 import { MIN_HIT } from "../../regs/hit";
 import { round, type Palette } from "../../theme";
 
 const THUMB = 26, CORE = 9, TRACK = 8;
+/**
+ * How far in from the bar's own sides the ends stop, px. With the window's margin (12) an end stands 40 px from the screen's edge: clear of Android's back
+ * swipe (30 dp) and of the iPhone's (`EDGE_BACK.zone`, 24), its middle clear of Android's widest (50 dp) too. A slide that began there closed the window.
+ */
+export const SIDE = 28;
 /** Two ends nearer than this on the bar cannot be told apart by a finger: which one it slides is told by the way it goes, px. */
 const TOGETHER = 12;
 
@@ -37,7 +43,7 @@ export function StretchSlider({ at, total, labels, values, palette, move, step, 
   /** end `i` slid to `km` */ move: (i: 0 | 1, km: number) => void; step: (i: 0 | 1, dir: 1 | -1) => void; hold: (on: boolean) => void;
 }) {
   const [width, setWidth] = useState(0);
-  const span = Math.max(1, width - THUMB);
+  const span = Math.max(1, width - THUMB - 2 * SIDE);
   /** where the bar begins on the screen: a touch is told by the screen, for it can land on an end, which is a view of its own */
   const bar = useRef<ComponentRef<typeof View>>(null), begins = useRef(0);
   const now = useRef({ at, total, span, move, hold });
@@ -53,7 +59,7 @@ export function StretchSlider({ at, total, labels, values, palette, move, step, 
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
         from = now.current.at;
-        i = endTaken(from, now.current.total, now.current.span, e.nativeEvent.pageX - begins.current - THUMB / 2);
+        i = endTaken(from, now.current.total, now.current.span, e.nativeEvent.pageX - begins.current - SIDE - THUMB / 2);
         now.current.hold(true);
       },
       onPanResponderMove: (_e, g) => {
@@ -69,9 +75,10 @@ export function StretchSlider({ at, total, labels, values, palette, move, step, 
   return (
     <View testID="corridor-slider" style={{ height: MIN_HIT, justifyContent: "center" }} ref={bar}
           onLayout={(e) => { setWidth(e.nativeEvent.layout.width); bar.current?.measureInWindow((x: number) => { begins.current = x; }); }} {...pan.current.panHandlers}>
-      <View pointerEvents="none" style={{ position: "absolute", left: THUMB / 2, right: THUMB / 2, height: TRACK, backgroundColor: palette.line2 }} />
-      <View pointerEvents="none" style={{ position: "absolute", left: THUMB / 2 + x[0]!, width: x[1]! - x[0]!, height: TRACK, backgroundColor: palette.accent }} />
-      {([0, 1] as const).map((i) => <Thumb key={i} i={i} left={x[i]!} label={labels[i]} value={values[i]} palette={palette} step={step} />)}
+      <View pointerEvents="none" style={{ position: "absolute", left: SIDE + THUMB / 2, right: SIDE + THUMB / 2, height: TRACK, backgroundColor: palette.line2 }} />
+      <View pointerEvents="none" style={{ position: "absolute", left: SIDE + THUMB / 2 + x[0]!, width: x[1]! - x[0]!, height: TRACK, backgroundColor: palette.accent }} />
+      {([0, 1] as const).map((i) => <Thumb key={i} i={i} left={SIDE + x[i]!} label={labels[i]} value={values[i]} palette={palette} step={step} />)}
+      <BackExclusion />
     </View>
   );
 }

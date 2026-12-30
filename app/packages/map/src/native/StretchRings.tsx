@@ -22,6 +22,7 @@ import { PanResponder, StyleSheet, View, type PanResponderInstance } from "react
 import { reportFailure } from "@app/core";
 import type { MapStretch } from "../map-props";
 import type { MapViewHandle } from "./mapbox/types";
+import { BackExclusion } from "./mapbox/BackExclusion";
 import { ringHolds } from "./ringHold";
 
 type Pt = readonly [number, number];
@@ -88,7 +89,9 @@ export function StretchRings({ map, stretch, rest, moving = false }: {
               accessibilityValue={{ text: stretch.values[i] }}
               accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
               onAccessibilityAction={(e) => now.current.step(i as 0 | 1, e.nativeEvent.actionName === "increment" ? 1 : -1)}
-              style={{ position: "absolute", ...h }} />
+              style={{ position: "absolute", ...h }}>
+          <BackExclusion />
+        </View>
       ))}
     </View>
   );

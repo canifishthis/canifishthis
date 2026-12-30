@@ -3,11 +3,12 @@
  * MUTATION: always end 0 on touch, or `from` read again on each move -> red.
  */
 import { cleanup, render, screen } from "@testing-library/react";
-import { PanResponder } from "react-native";
+import { PanResponder, Platform } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EDGE_BACK } from "@app/core";
 import type { Stretch } from "@app/core/corridor-save";
-import { LIGHT } from "../../theme";
-import { endTaken, StretchSlider } from "./StretchSlider";
+import { LIGHT, SPACE } from "../../theme";
+import { endTaken, SIDE, StretchSlider } from "./StretchSlider";
 
 type Config = Parameters<typeof PanResponder.create>[0];
 let asked: Config | null = null;
@@ -30,26 +31,47 @@ describe("(T2158) the bar", () => {
 
   it("its ends too close to tell apart: the way the finger goes tells which, and it stays that one", () => {
     draw([40, 41]);
-    down(13);
+    down(SIDE + 13);
     go(0);
     expect(moved).toEqual([]);
     go(0.2);
     go(-0.1);
     expect(moved).toEqual([[1, 61], [1, 31]]);
-    down(13);
+    down(SIDE + 13);
     go(-0.2);
     expect(moved.at(-1)).toEqual([0, 20]);
   });
 
   it("holds the size back while a finger is down, and lets go when the slide ends or is taken away", () => {
     draw([0, 100]);
-    down(13);
+    down(SIDE + 13);
     asked!.onPanResponderRelease!({} as never, {} as never);
-    down(13);
+    down(SIDE + 13);
     asked!.onPanResponderTerminate!({} as never, {} as never);
     expect(held).toEqual([true, false, true, false]);
     // the window's scroll never takes a slide that has begun
     expect(asked!.onPanResponderTerminationRequest!({} as never, {} as never)).toBe(false);
+  });
+
+  it("(Mac, Android: the first slide closed the window) at the river's two ends no end lies where a back swipe begins", () => {
+    draw([0, 100]);
+    const [a, b] = [0, 1].map((i) => screen.getByTestId(`corridor-slider-${i}`).style), left = SPACE.s3 + parseFloat(a!.left);
+    expect(left).toBeGreaterThanOrEqual(Math.max(30, EDGE_BACK.zone) + 8);
+    expect(left + parseFloat(a!.width) / 2).toBeGreaterThan(50);   // Android's widest
+    // the other side alike: the bar is 1 px between its ends here, so the room left over on the right is the same
+    expect(parseFloat(b!.left) - parseFloat(a!.left)).toBe(1);
+  });
+
+  it("and Android is told that its back swipe does not begin on the bar; an iPhone has no such call", () => {
+    const select = vi.spyOn(Platform, "select");
+    const on = (os: string) => {
+      select.mockImplementation((o) => (o as Record<string, never>)[os] ?? (o as { default: never }).default);
+      draw([0, 100]);
+      const n = screen.queryAllByTestId("back-exclusion").length;
+      cleanup();
+      return n;
+    };
+    try { expect([on("android"), on("ios")]).toEqual([1, 0]); } finally { select.mockRestore(); }
   });
 
   it("each end is a control of its own to a screen reader", () => {

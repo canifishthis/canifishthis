@@ -503,6 +503,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     d. Save about 100 km of it in Standard to the end. The tick shows on a part the stretch runs into, not on one far from it. "Save another part" opens the ends on it.
     e. Columbia River: no line is drawn across the Arrow Lakes. A creek of one part (Mamquam River) starts on Close-up, as before.
     f. A screen reader: each end is read with its km and moves 1 km with the adjust gesture.
+    g. The Back swipe (Android, gestures on, also with the Back area at its widest): slides from each end of the bar, and from a ring moved to the map's edge, slide and never
+       close the window; a swipe from the edge above or below the bar still goes back. iPhone: the same from the left end.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

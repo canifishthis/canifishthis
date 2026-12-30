@@ -24,6 +24,9 @@ On a river of several parts the save window worked on the part open on the Map t
 
 ## What changed
 - The window always starts with the whole river. Two ends slide on a bar under the map or as rings on the map, together.
+- A slide may begin at the screen's edge. The Mac's Android emulator (b18a5e9b6): Back's swipe took a slide that began within 30 dp of either side, and the window closed.
+  Android is now told that its swipe does not begin on the bar or on a ring's square (`modules/back-exclusion`), and the bar's ends stop 40 px from the screen's edge: past
+  Android's 30 dp and the iPhone's 24, their middle past Android's widest (50 dp). Both, as a phone's maker can leave the first out.
 - A long river is read part by part, each part in its own box, and its outline is worked out with pauses, so the app still answers.
 - A river of several parts starts on Standard, the smaller size. One of one part still starts on Close-up.
 - Too big: a box over the pictures says by how much, for the phone's free space and for the satellite limit (750 packs), each on its own line. It replaces the two old lines.
