@@ -1,6 +1,6 @@
 # T2141 — Rainbow Alley reaches Smokehouse Island: split Nilkitkwa Lake there
 
-Status: OPEN — built in the cloud; waits for the Mac's atlas, the maps and Dawson's yes on them
+Status: OPEN — built in the cloud; comes after 1.1.0; then the Mac's atlas, the maps and Dawson's yes on them
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -10,6 +10,7 @@ Release: next release
 Affects: both apps
 
 Source: findings page `more-rainbow-alley` (2026-12-29). Dawson: "Maybe instead split it and add to rainbow Alley name variants and regs?"
+When (2026-12-30): "Put rainbow alley in next release not 1.1 can be a follow up data only release or something.."
 
 The book, p.50: "That section of flowing water between Babine and Nilkitkwa lakes, known as "Rainbow Alley", is designated Babine River (see
 map 2 page 51)". Map 2 draws it down to a line at the north side of Smokehouse Island. The Freshwater Atlas ends the lake
