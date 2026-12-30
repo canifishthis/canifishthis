@@ -5623,6 +5623,22 @@
                 "lake",
                 "stream"
               ]
+            },
+            {
+              "op": "whole",
+              "item_id": "gnis:20973",
+              "feature_types": [
+                "lake",
+                "stream"
+              ]
+            },
+            {
+              "op": "whole",
+              "item_id": "gnis:36937",
+              "feature_types": [
+                "lake",
+                "stream"
+              ]
             }
           ]
         },
@@ -5663,6 +5679,22 @@
               "op": "within",
               "area_id": "area:watershed:liard_river",
               "within_area": "area:region:7b",
+              "feature_types": [
+                "lake",
+                "stream"
+              ]
+            },
+            {
+              "op": "whole",
+              "item_id": "gnis:20973",
+              "feature_types": [
+                "lake",
+                "stream"
+              ]
+            },
+            {
+              "op": "whole",
+              "item_id": "gnis:36937",
               "feature_types": [
                 "lake",
                 "stream"
@@ -5708,6 +5740,22 @@
               "op": "within",
               "area_id": "area:watershed:liard_river",
               "within_area": "area:region:7b",
+              "feature_types": [
+                "lake",
+                "stream"
+              ]
+            },
+            {
+              "op": "whole",
+              "item_id": "gnis:20973",
+              "feature_types": [
+                "lake",
+                "stream"
+              ]
+            },
+            {
+              "op": "whole",
+              "item_id": "gnis:36937",
               "feature_types": [
                 "lake",
                 "stream"
@@ -6812,7 +6860,8 @@
               "op": "whole"
             }
           ],
-          "max_power_kw": 7.5
+          "max_power_kw": 7.5,
+          "undrawn_part": "on the south lake"
         }
       ]
     },

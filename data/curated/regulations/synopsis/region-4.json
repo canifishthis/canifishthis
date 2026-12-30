@@ -7081,6 +7081,10 @@
         "kootenay_river__kootenay_lake_main_body",
         "kootenay_river__kootenay_idaho_border"
        ]
+      },
+      {
+       "op": "whole",
+       "item_id": "gnis:39068"
       }
      ]
     },

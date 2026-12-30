@@ -66,6 +66,19 @@ NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) {part}The map show
 NOTE_PART = "Only part of this water is in the area. "
 #: A warning the book prints in the water's own row.
 NOTE_ROW = WARNING + "{says} ({pages})"
+#: (T2140, owner 2026-12-29, hunt3-book-words "yes") The warnings a TABLE of the book prints about named waters, each with
+#: the words the owner approved for that water's page (its own are a paragraph on several things, or say it less plainly),
+#: and the book's words they were made from: other words in the row STOP the build, so ours are read again. A table's other
+#: warnings are said on no water.
+TABLE_ROWS: Dict[Tuple[str, str], Tuple[str, str]] = {
+    ("z7b:peace_river_navigation", "peace_river_navigation.r1"): (
+        "Avoid boat travel between 2 km upstream of the Site C dam site and the downstream construction bridge.",
+        "PEACE RIVER The Peace River is no longer navigable past the Site C construction site. Avoid boat travel between 2 km "
+        "upstream of the dam site (warning signs are on shore) and the downstream construction bridge."),
+    ("z7b:thin_ice", "thin_ice.r2"): (
+        "It is prohibited to enter the fenced area around the aerator.",
+        "It is prohibited to enter within the fenced area surrounding the aerator."),
+}
 #: The heading the book prints over such a notice; the note says it in the app's own case.
 NOTICE_HEAD = "NOTICE TO ANGLERS "
 
@@ -111,8 +124,8 @@ def hazard_notes(db: sqlite3.Connection, hazards: Iterable[Tuple[str, dict, Sequ
 
 
 def row_hazard_notes(db: sqlite3.Connection) -> Dict[int, str]:
-    """{sid: note} for every `hazard` rule, and every mercury advice, of a water's own row (`entry_id.is_water_row`, never a table), on the sections
-    the rule binds itself (`ruleset.via` reach). A warning that binds no section STOPS the build: no page would say it."""
+    """{sid: note} for every `hazard` rule, and every mercury advice, of a water's own row (`entry_id.is_water_row`), and
+    the two of a table that name their waters (`TABLE_ROWS`), on the sections the rule binds itself (`ruleset.via` reach). A warning that binds no section STOPS the build: no page would say it."""
     from pipeline.common.entry_id import is_water_row
     out: Dict[int, List[str]] = {}
     unsaid = []
@@ -120,7 +133,12 @@ def row_hazard_notes(db: sqlite3.Connection) -> Dict[int, str]:
             "SELECT entry_id, rule_id, r.verbatim, e.pages FROM rule r JOIN entry e USING (entry_id) "
             "WHERE r.type = 'hazard' OR (r.type = 'advisory' AND r.verbatim LIKE '%mercury%') ORDER BY entry_id, rule_id").fetchall():
         if not is_water_row(e_id):
-            continue
+            if (e_id, r_id) not in TABLE_ROWS:
+                continue
+            approved, book = TABLE_ROWS[e_id, r_id]
+            if says != book:
+                raise SystemExit(f"outside_note: {e_id}::{r_id} says {says!r}: read the words of `TABLE_ROWS` again")
+            says = approved
         note = NOTE_ROW.format(says=says, pages=f"{SYNOPSIS} p." + ", ".join(str(n) for n in json.loads(pages)))
         sids = [s for (s,) in db.execute(
             "SELECT s.sid FROM section_ruleset s JOIN ruleset x USING (set_id) "
@@ -131,7 +149,7 @@ def row_hazard_notes(db: sqlite3.Connection) -> Dict[int, str]:
             if note not in out.setdefault(sid, []):
                 out[sid].append(note)
     if unsaid:
-        raise SystemExit(f"outside_note: warnings of water rows that bind no section: {unsaid}")
+        raise SystemExit(f"outside_note: warnings that bind no section: {unsaid}")
     return {sid: " ".join(v) for sid, v in out.items()}
 
 

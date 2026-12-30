@@ -804,7 +804,8 @@
      "op": "whole",
      "item_ids": [
       "wbk:329657335",
-      "wbk:329473810"
+      "wbk:329473810",
+      "wbk:329473885"
      ]
     }
    ],
@@ -819,7 +820,8 @@
        "op": "whole",
        "item_ids": [
         "wbk:329657335",
-        "wbk:329473810"
+        "wbk:329473810",
+        "wbk:329473885"
        ]
       }
      ],
@@ -834,12 +836,13 @@
        "op": "whole",
        "item_ids": [
         "wbk:329657335",
-        "wbk:329473810"
+        "wbk:329473810",
+        "wbk:329473885"
        ]
       }
      ],
      "extent_text": "the fenced area surrounding the aerator",
-     "review_reason": "A PROHIBITION ON ENTERING a fenced area, not an angling closure — typed hazard until an access type can say 'do not enter' without implying a fishing ban. Placed on the two lakes (Sundance is `wbk:329473810`, the polygon r7:sundance_lake@7-32 matched); the fenced area itself has no polygon."
+     "review_reason": "A PROHIBITION ON ENTERING a fenced area, not an angling closure — typed hazard until an access type can say 'do not enter' without implying a fishing ban. Placed on the two lakes (Sundance is `wbk:329473810`, the polygon r7:sundance_lake@7-32 matched, and `wbk:329473885`, its second piece); the fenced area itself has no polygon."
     }
    ]
   },

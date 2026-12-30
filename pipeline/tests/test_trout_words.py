@@ -29,7 +29,7 @@ CATALOGUE = [
     (ch("tighter", D(5, 1), D(4, 30), [("closed", ("ST",))]),
      "until Apr 30, then closed for steelhead", "From May 1 it is closed."),
     (ch("tighter", D(5, 1), D(4, 30), [("closed", ("DV", "LT"))]),
-     "until Apr 30, then closed for Dolly Varden/bull trout and lake trout", "From May 1 it is closed."),
+     "until Apr 30, then closed for bull trout and lake trout", "From May 1 it is closed for bull trout and lake trout."),
     (ch("tighter", D(11, 1), D(10, 31), [("release",)]),
      "until Oct 31, then release", "From Nov 1 every one goes back."),
     (ch("tighter", D(11, 1), D(10, 31), [("hatchery_only",)]),

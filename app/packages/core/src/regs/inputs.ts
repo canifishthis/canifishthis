@@ -91,6 +91,9 @@ export interface RegsInputs {
    *  B.C., a tidal piece). Kept apart (AGENTS 32). From rows 34 the section is required (`SECTION_NAMES`): a tap with a
    *  cell always carries it, and `others.ts` `tableCovers` refuses one that does not. */
   readonly trout?: TroutValue | null;
+  /** (T2148) the gear frames of the segments that begin within the next 30 days, by segment (`soon.ts` `soonStarts`);
+   *  absent: the tap has no key, or a hand-built test input */
+  readonly gearSoon?: ReadonlyMap<number, GearValue>;
 }
 
 /** (T973) One carried unit as the release states it: the classified water's licence unit and class, its classified period

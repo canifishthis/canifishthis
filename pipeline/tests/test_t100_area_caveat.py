@@ -84,7 +84,7 @@ WIDENED = {
     "r6:silverthorne_erickson_lake@6-9": 1, "r6:takysie_lake@6-4": 1,
     "r7:davis_bay_in_finlay_reach_of_williston_lake@7-37": 1,
     "r7:dinosaur_lake_reservoir_downstream_of_w_a_c_bennett_dam@7-31": 1, "r7:letain_lake@7-52": 1,
-    "r7:nation_arm_williston_lake@7-30": 2, "r7:nulki_lake@7-12": 1, "r7:rainbow_lakes@7-52": 1,
+    "r7:morfee_lake_south@7-30": 1, "r7:nation_arm_williston_lake@7-30": 2, "r7:nulki_lake@7-12": 1, "r7:rainbow_lakes@7-52": 1,
     "r7:williston_lake_in_zone_a_includes_waters_500_m_east_upstream@7-30+7-37+7-38": 1,
     "r7:wolverine_lake@7-52": 1, "r8:christina_lake@8-15": 1, "r8:kalamalka_lake@8-22": 2, "r8:mabel_lake@8-24": 1,
     "r8:mara_lake@8-26": 1, "r8:okanagan_lake@8-10": 2, "r8:osoyoos_lake@8-1": 1, "r8:rosemond_lake@8-26": 1,
@@ -138,7 +138,8 @@ def test_the_widened_rules_are_counted():
     # T1800 (owner 2026-12-23): the Nass closure goes on below the Meziadin, to signs nobody has placed (96, 62 -> 97, 63); Prudhomme
     # Lake's four rules are for its south arm only (97, 63 -> 101, 64)
     # T1806 (owner 2026-12-24): the Nass signs have a place, so that note is gone (101, 64 -> 100, 63)
-    assert (sum(per.values()), len(per)) == (100, 63)
+    # T2140 (owner 2026-12-29): Morfee Lakes' electric motors are for the south lake only, and one shape holds both (100, 63 -> 101, 64)
+    assert (sum(per.values()), len(per)) == (101, 64)
     lic = sorted(e["entry_id"] for f in sorted(under_test.curated().regulations.synopsis.glob("region-*.json"))
                  for e in json.loads(f.read_text(encoding="utf-8"))["entries"]
                  for x in e.get("licensing") or [] if str(x.get("undrawn_part") or "").strip())

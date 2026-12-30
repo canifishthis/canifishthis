@@ -113,8 +113,11 @@ def source_of(rule: dict) -> Source:
         # named area, so the row binds every water of the area — it is not written for one of
         # them. Ranked as the water it lands on, it TIED with Duck Lake's own "Bass daily quota
         # = 3" and both spoke; a named water's own row must beat it, as it beats a zone's area.
-        areas = [str(e.get("area_id") or e.get("area_kind") or "") for e in exts]
-        if exts and all(e.get("op") == "within" for e in exts) and all(areas):
+        # (T2140) whole waters named BESIDE the area (the border pieces of the Petitot River and Sleigh Creek, just past the
+        # Liard's drawn watershed) only fill in its outline: the row is still the area's
+        within = [e for e in exts if e.get("op") == "within"]
+        beside = [e for e in exts if e.get("op") == "whole" and (e.get("item_id") or e.get("item_ids"))]
+        if within and len(within) + len(beside) == len(exts) and all(e.get("area_id") or e.get("area_kind") for e in within):
             return Source(auth, Scope.area, region, place)
         return Source(auth, Scope.water, region, place)
     if not exts:

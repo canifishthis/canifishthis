@@ -1,0 +1,20 @@
+{
+ "_about": "THE CANALS A TRIBUTARY WALK MAY CLIMB THROUGH (T2140, RULINGS T29). A walk never enters a canal (FWA edge type 2300: `graph.tributaries.may_enter`, `barrier`), so a natural creek that reaches its river only through a drawn ditch misses its river's rules. A canal listed here is walked and never collected: the creeks above it get the river's rules, the ditch itself does not (a ditch is not its river). Every other canal still stops the walk: the owner said yes to these creeks by name, not to a general rule. A canal is named by its FWA blue line key. Hand-written from a recorded owner answer; read by the reach run (`reach.canal_passes.load`). A missing file stops the run.",
+ "canals": [
+  {"id": "fleetwood", "blk": "355992376", "river": "Serpentine River",
+   "why": "Fleetwood Creek (blue line 356161149) and an unnamed creek (356287600) reach the Serpentine only through this ditch: they said open in May while the Serpentine River's tributaries are closed April 1 to June 30",
+   "source": "owner 2026-12-29 (findings page, hunt3-side-creeks): \"Yes, fix it\"; the card: \"If it moves other creeks, only these three are changed.\"",
+   "added_by": "Claude (T2140), the owner's yes", "added": "2026-12-29"},
+  {"id": "serpentine_168th", "blk": "356001231", "river": "Serpentine River",
+   "why": "an unnamed creek (blue line 356261871) reaches a branch of the Serpentine above 168th Street only through this ditch",
+   "source": "owner 2026-12-29 (findings page, hunt3-side-creeks): \"Yes, fix it\"; the card: \"Two unnamed creeks beside it have the same fault.\"",
+   "added_by": "Claude (T2140), the owner's yes", "added": "2026-12-29"}
+ ],
+ "_about_side_channels": "THE SIDE CHANNELS THAT GO WITH THEIR CREEK THROUGH A LAKE (T2140, RULINGS T30). A side channel gets its creek's rules when it touches the creek (`graph.tributaries.A_SIDE_CHANNEL_GOES_WITH_ITS_WATER`). One that leaves a lake and ends in a lake touches no piece of it and is missed. A channel listed here goes with its creek when the walk took every piece of the creek that meets the same lakes. Nothing above a lake is added. Named by its FWA blue line key, from a recorded owner answer; read by `reach.canal_passes.load_side_channels`.",
+ "side_channels": [
+  {"id": "robertson_creek", "blk": "354088911", "river": "Stamp River",
+   "why": "Robertson Creek's side channel (177 m) leaves Boot Lagoon and ends in Great Central Lake, above the dam where the Stamp River's January 1 to April 30 closure ends: it said open while the creek beside it is closed. CLOSED IS A READING: by its flow the channel is no tributary of the closed stretch, and it ends about 240 m from the Ash Main Bridge, past the part of the lake page 16 closes; it is closed as a channel of its creek (T1146). To undo: delete this row",
+   "source": "owner 2026-12-29 (findings page, hunt3-side-creeks): \"Yes, fix it\"; the card: \"177 m near the hatchery stays open from January to April while the creek itself is closed.\"",
+   "added_by": "Claude (T2140), the owner's yes", "added": "2026-12-30"}
+ ]
+}

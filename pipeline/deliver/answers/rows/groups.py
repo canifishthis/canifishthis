@@ -126,6 +126,22 @@ def _peer_totals(P: "Part", model: dict, T: R, kinds: Sequence[str]) -> List[R]:
     return out
 
 
+#: T2140 (owner 2026-12-29, hunt3-who-words "yes"): ON A WATER IN TWO REGIONS WHOSE TABLES PRINT THE SAME LIMIT BOTH ARE
+#: NAMED, also where every number comes from one table: the Cottonwood River's 5 a day is Region 5's and Region 7A's, and
+#: "counted across every Region 5 stream you fish" left out the region the other bank lies in. The group keeps the other
+#: regions as `peer_regions` for `tables_words` (never shipped); a region with another number is not named.
+#: False = the winning table's region alone (the mutation pin).
+A_SAME_LIMIT_NAMES_BOTH_REGIONS = True
+
+
+def same_limit_regions(P: "Part", model: dict, T: R, kinds: Sequence[str]) -> List[str]:
+    """The other regions whose table prints the total `T` with the same number here (`_peer_totals`)."""
+    if not A_SAME_LIMIT_NAMES_BOTH_REGIONS or T.f.get("take") is None:
+        return []
+    return sorted({EID.zone_region(r.entry_id) for r in _peer_totals(P, model, T, kinds)
+                   if r.f.get("take") == T.f["take"]} - {None})
+
+
 def _peer_entries(peers: Sequence[R]) -> set:
     return {r.entry_id for r in peers}
 
@@ -275,7 +291,10 @@ def group_of(P: "Part", model: dict, T: R, own_row: bool = False) -> Optional[di
             and not (A_TROUT_CHAR_TOTAL_OF_ONE_KIND_IS_A_GROUP and own_row and not T.f.get("water")
                      and set(kinds) <= _trout_char()):
         return None
-    return {"pool": T.key, "total": total, "kinds": kinds, "subcaps": subcaps}
+    out = {"pool": T.key, "total": total, "kinds": kinds, "subcaps": subcaps}
+    if same := same_limit_regions(P, model, T, kinds):
+        out["peer_regions"] = same
+    return out
 
 
 #: T834 (RULINGS T17): ONE KIND inside a share no larger than its water's own number is that row's, never a group of the
@@ -491,6 +510,8 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
     card folds them into `group.worked`, its one list)."""
     n, pool, nw = row["daily"], row["pool"], row["narrow"]
     both = tables_words(grp)                     # T623 F14: a straddler's card names both regions, once
+    if grp is None and (same := same_limit_regions(P, model, T, row["members"])):       # T2140: a fish with no card
+        both = EID.region_words({EID.zone_region(T.entry_id), *same})
     s = _scope_name(sc, pool) if both is None or sc["of"] not in ("region", "area") else both
     lines: List[dict] = []
     if sc["share"] and nw is not None and all(_covers(nw, S) for S in row["members"]):
@@ -683,7 +704,8 @@ def tables_words(grp: Optional[dict]) -> Optional[str]:
     "Regions 3 and 5" — so the total, the share, the ⓘ and the kept-elsewhere line never name one region each (the
     Fraser's part 14 read "across Region 3" beside "all Region 5 streams combined"). None off a straddler: each sentence
     keeps its rule's own entry name ("Region 3", "Zone A")."""
-    return EID.region_words(_table_regions(grp)) if two_tables(grp) else None
+    named = _table_regions(grp) | set((grp or {}).get("peer_regions") or ())
+    return EID.region_words(named) if len(named) > 1 else None
 
 
 def _wide_sizes(P: "Part", model: dict, row: dict, said: Sequence[dict]) -> List[dict]:
