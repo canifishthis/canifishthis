@@ -51,4 +51,10 @@
 - Its follow-up, not done: the sweep does not see creeks above a canal (true of every canal); the three Serpentine creeks were checked by hand and carry the rules.
 - 1562 (5b86bb51d) tested: Android minified release build and iPhone 17 simulator, all steps; saved photos seen at 200 m and 50 m scale in airplane mode on Android. NOT tested: iPhone with no internet (the simulator cannot; the app's "Simulate offline" does not stop the map), TalkBack, VoiceOver.
 - NEXT: merge main with 1562 (and T2159 after his yes), app tests, `release --staging` with the accepts and --push, then feeds worker, site, Android gate, Play internal, TestFlight.
-- 06:45 MST: he said yes to T2159 ("This is good", 13:40Z, rules thread) = PR 1563. release/1.1.0 pushed at 0268df7d5 (has 1562). Local branch rc4-early = that + 1563's exact patch (tree 8938d78cd); a dry run on it records the passes. When 1563 is merged: switch to release/1.1.0, merge origin/main, tree must be 8938d78cd, push, delete rc4-early, real run. pins.patch copy: ~/.claude/projects/-Users-dawson-horvath-dev-personal-canifishthis/rc4-pins.patch. No rush (owner); the Mac may lose internet.
+
+## 2026-12-30, 07:02 MST: PAUSED by the owner ("It won't stay online so you can pause"). NOTHING UPLOADED, nothing tagged.
+- release/1.1.0 = 2e2f153bc, pushed (0268df7d5 + main 953616fd0 with 1563; tree 8938d78cd). Candidate r-320ad7c78d1a. LATEST still rc.3's r-afcbbb3fdac8.
+- Passes that count for that tree: fast-fail, fresh copy. The real run (`release --staging`) stopped at checks for the binding diff, NOT YET READ OR ACCEPTED.
+- DO NOT start again until the coordinator passes on the owner's word that the Mac is on good internet (it may be on a hotspot).
+- NEXT: read data/generated/release/checks/r-320ad7c78d1a/binding_diff.txt; if all intended: `.venv/bin/python -m pipeline release --staging --accept-diff data/generated/release/checks/r-320ad7c78d1a/binding_diff.json`; then the golden pages (--accept-fixtures <token>), rc4-pins.patch committed with the re-cut, --push. A dropped upload is safe: the pointer goes last, the same command resumes.
+- Copies: ~/.claude/projects/-Users-dawson-horvath-dev-personal-canifishthis/rc4-pins.patch and rc4-oldsnap/ (rc.3 and public snapshots in the old form; app/dist/seo-snapshots has the new form). caffeinate ended: start it again.
