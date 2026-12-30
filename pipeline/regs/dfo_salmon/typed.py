@@ -150,10 +150,10 @@ _RE_CLOSES = re.compile(r"\bno\s+(?:\w+\s+)?(?:fishing|angling|retention)\b|\bno
 #: (T2154) all the words a plain closing sentence is made of (the worker's `PLAIN`). Any other word may open something or leave something
 #: open ("rescinded", "no longer", "but", "except", "wild", "Monday", a limit, "closure" beside "no")
 _PLAIN = frozenset("a all any angling are chum chinook closed coho daily day fin finfish fish fisheries fishery fishing for "
-                   "further is no nil non notice of per pink prohibited recreational retention salmon sockeye species sport suspended the there this to until zero 0".split())
+                   "further is no nil non notice of per pink prohibited recreational retention salmon sockeye species sport suspended the this to until zero 0".split())
 
 
-_RE_CLAUSE = re.compile(r"[^\w\s-]|\s-|-\s|\n|\band\b")
+_RE_CLAUSE = re.compile(r"[^\w\s-]|(?<!non)-|\n|\band\b")
 
 
 def says_closed(text: Optional[str]) -> bool:

@@ -723,11 +723,11 @@ const RE_CLOSES = pyRe("\\bno\\s+(?:\\w+\\s+)?(?:fishing|angling|retention)\\b|\
 export const saysClosed = (text: string | null | undefined): boolean => !!search(RE_CLOSES, text || "");
 /** (T2154, typed.py `_PLAIN`) all the words a plain closing sentence is made of: any other may open something, or leave something open */
 const PLAIN = new Set(("a all any angling are chum chinook closed coho daily day fin finfish fish fisheries fishery fishing for "
-  + "further is no nil non notice of per pink prohibited recreational retention salmon sockeye species sport suspended the there this to until zero 0").split(" "));
-const RE_CLAUSE = pyRe("[^\\w\\s-]|\\s-|-\\s|\\n|\\band\\b", "g");
+  + "further is no nil non notice of per pink prohibited recreational retention salmon sockeye species sport suspended the this to until zero 0").split(" "));
+const RE_CLAUSE = pyRe("[^\\w\\s-]|(?<!non)-|\\n|\\band\\b");
 /** typed.only_closes: a plain closing sentence, of known words alone and closing in every clause: over a wider closure it changes nothing */
 export const onlyCloses = (text: string | null | undefined): boolean => {
-  const clauses = (text || "").toLowerCase().split(RE_CLAUSE).filter((c) => c.trim());
+  const clauses = split(RE_CLAUSE, (text || "").toLowerCase()).filter((c) => c.trim());
   return !!clauses.length && clauses.every((c) => saysClosed(c) && (c.match(/[\p{L}\p{N}_]+/gu) ?? []).every((w) => PLAIN.has(w)));
 };
 /**
