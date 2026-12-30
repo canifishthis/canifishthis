@@ -16696,14 +16696,12 @@
   },
   "names": [
    {
-    "name": "Scott #1",
-    "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "SCOTT #1",
+    "name": "Skinny Lake",
     "source": "stocking",
-    "note": ""
+    "display": true,
+    "note": "T2133: this lake was called Scott #1. It is Skinny Lake #310: Scott #2 (#905) drains into it (EcoCat 15594, 29271), and Scott #1 (#906) lies 5 km south-east (EcoCat 15593, 49189). Proof: stocking/matches.json, 00565BONP and 00591BONP.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
    }
   ]
  },
@@ -71824,25 +71822,6 @@
  {
   "target": {
    "wbks": [
-    "329650506"
-   ]
-  },
-  "names": [
-   {
-    "name": "Mccormick",
-    "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "MCCORMICK;LAKE #1833",
-    "source": "stocking",
-    "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329650640"
    ]
   },
@@ -77928,6 +77907,50 @@
     "name": "MAYDOE LAKE",
     "source": "regulation",
     "note": "T2132: the book's name (Region 5, MU 5-6) for Cowboy Lakes, for search. Owner 2026-12-29 (findings page, hunt2-lake-names): yes."
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329650767"
+   ]
+  },
+  "names": [
+   {
+    "name": "McCormick Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2133: these names stood on lake 329650506, across the river and 1.3 km further west. The 1993 survey (EcoCat 22800) puts lake 1833 at 52 06 55, 119 18 55, 1 km west of Blue River and 30 m south of Murtle Lake Road: only this lake fits. Proof: stocking/matches.json, 00708UNTH.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   },
+   {
+    "name": "MCCORMICK;LAKE #1833",
+    "source": "stocking",
+    "note": ""
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329320973"
+   ]
+  },
+  "names": [
+   {
+    "name": "Scott #1",
+    "source": "stocking",
+    "display": true,
+    "note": "T2133: this name stood on Skinny Lake (329054856). EcoCat 15593 and 49189: Scot #1 (#906) is at 51 12 45, 120 18 30, 14.1 ha, drains to Peterson Creek, with Hagen Lake upstream; all fit this lake. Proof: stocking/matches.json, 00565BONP.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   },
+   {
+    "name": "SCOTT #1",
+    "source": "stocking",
+    "note": ""
    }
   ]
  }
