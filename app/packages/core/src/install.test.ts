@@ -209,6 +209,8 @@ describe("(T1109) the first download, said", () => {
     expect((["tiles", "basemap", "synopsis", "data"] as const).map(say)).toEqual([
       "The map of the waters did not finish. It is downloading again.", "The base map did not finish. It is downloading again.",
       "The B.C. Synopsis (PDF) did not finish. It is downloading again.", "The regulations data did not finish. It is downloading again."]);
+    expect(downloadNow(four({ again: true }, { again: true }), moving).line).toBe(                    // each on its own line
+      "The base map did not finish. It is downloading again.\nThe regulations data did not finish. It is downloading again.");
     expect(downloadNow(four({ again: true, wait: "stopped" }), { ...moving, still: true }).kind).toBe("stopped");
   });
   it("the list: each part's name, how it stands and how much", () => {

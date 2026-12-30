@@ -119,8 +119,9 @@ function DownloadScreen({ palette, words, progress, saved, controls }: {
   const small = { ...TYPE.small, color: palette.sub, textAlign: "center" } as const;
   return (
     <View testID="boot-screen" style={{ flex: 1 }}>
-      <View style={{ flex: 1 }} />
-      <ScrollView style={{ flex: 5 }} contentContainerStyle={{ alignSelf: "center", width: "100%", maxWidth: 480, alignItems: "center", gap: 10, paddingHorizontal: 24, paddingBottom: 24 }}>
+      {/* the space over the coho is the page's own, so it scrolls away. Never a sized view beside a ScrollView: React Native's
+          ScrollView has a `flexGrow` of 1 that wins over a `flex` given to it, and half of the screen stood empty */}
+      <ScrollView contentContainerStyle={{ paddingTop: "28%", alignSelf: "center", width: "100%", maxWidth: 480, alignItems: "center", gap: 10, paddingHorizontal: 24, paddingBottom: 24 }}>
         <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
         <LoaderLine palette={palette}><SayingLine style={loaderLineText(palette)} /></LoaderLine>
         <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-words" style={small}>{words}</Text>

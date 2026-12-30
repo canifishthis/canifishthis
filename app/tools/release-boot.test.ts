@@ -524,26 +524,30 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
   it("(T1109) the first download's buttons: a stopped file is queued again, a Wi-Fi-only one to use mobile data; the parts say why; the buttons go when it ends",
     async () => {
       vi.spyOn(console, "info").mockImplementation(() => {});
-      const r1 = fixtureRelease("plain"), fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, r1.dir, []));
-      const said: (DownloadControls | null)[] = [], waits = new Set<string | null>();
+      const r1 = fixtureRelease("plain"), at1 = withTiles(r1, tileVersion(r1, "aaaaaaaaaaaa"));
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at1, []));
+      const said: (DownloadControls | null)[] = [], waits: (string | null)[] = [];
       const booting = bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
-        platform: phoneBg(fs, dm.native), fetch: releaseFetch(BASE, r1.dir, []), background: dm.native,
-        onControls: (c) => said.push(c), onProgress: (p) => { for (const x of p.parts ?? []) waits.add(x.wait); } });
-      await settle(() => said.length === 1 && dm.jobs.size > 1);
-      const n = dm.jobs.size, stop = (o: Partial<BgJob>) => { for (const j of dm.jobs.values()) Object.assign(j, { status: "paused", bytes: 0, ...o }); };
-      const again = () => dm.log.slice(n).filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[2]);
-      stop({ reason: 1 });
-      await settle(() => false);
-      await said[0]!.tryNow(true);
-      await settle(() => again().length === 1);
-      expect(again()).toEqual(["metered"]);                          // the file whose turn it is; the rest in their turn
-      stop({ reason: 3, metered: false });
-      await settle(() => false);
-      await said[0]!.useMobileData();
-      await settle(() => dm.jobs.size === n && [...dm.jobs.values()].every((j) => j.metered));
-      expect(again()).toEqual(Array<string>(n + 1).fill("metered"));  // each once, and none left waiting for Wi-Fi
-      await dm.run();
-      await booting;
+        platform: phoneBg(fs, dm.native), fetch: releaseFetch(BASE, at1, []), background: dm.native,
+        onControls: (c) => said.push(c), onProgress: (p) => { for (const x of p.parts ?? []) if (x.kind === "data") waits.push(x.wait); } });
+      try {
+        await settle(() => said.length === 1 && dm.jobs.size > 1);
+        const n = dm.jobs.size, stop = (o: Partial<BgJob>) => { for (const j of dm.jobs.values()) Object.assign(j, { status: "paused", bytes: 0, ...o }); };
+        const again = () => dm.log.slice(n).filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[2]);
+        stop({ reason: 1 });
+        await vi.waitFor(() => expect(waits.at(-1)).toBe("stopped"), 3000);   // the data's own part, as its job stands (`state`)
+        await said[0]!.tryNow(true);
+        await settle(() => again().length === 1);
+        expect(again()).toEqual(["metered"]);                          // the file whose turn it is; the rest in their turn
+        stop({ reason: 3, metered: false });
+        await vi.waitFor(() => expect(waits.at(-1)).toBe("wifi"), 3000);
+        await said[0]!.useMobileData();
+        await settle(() => dm.jobs.size === n && [...dm.jobs.values()].every((j) => j.metered));
+        expect(again()).toEqual(Array<string>(n + 1).fill("metered"));  // each once, and none left waiting for Wi-Fi
+      } finally {                                                      // also when a line above fails: never an install left waiting
+        await dm.run();
+        await booting;
+      }
       expect([said.length, said[1], dm.jobs.size]).toEqual([2, null, 0]);
     });
 

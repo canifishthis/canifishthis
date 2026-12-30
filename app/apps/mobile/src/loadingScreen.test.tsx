@@ -93,6 +93,8 @@ describe("(T1795) the screen before the app", () => {
     it("the list is folded until it is opened", () => {
       show({ stage: "install", progress: at(null) });
       expect(screen.queryByTestId("boot-part-data")).toBeNull();
+      // the page is all of the screen: on a phone a sized view beside a ScrollView takes half of it (its `flexGrow` is 1)
+      expect(screen.getByTestId("boot-screen").childElementCount).toBe(1);
       fireEvent.click(screen.getByRole("button", { name: "What is downloading" }));
       expect(["tiles", "basemap", "synopsis", "data"].map((k) => screen.getByTestId(`boot-part-${k}`).textContent)).toEqual([
         "Map of the watersDone · 138.0 MB", "Base mapDone · 118.5 MB", "B.C. Synopsis (PDF)Done · 10.6 MB", "Regulations dataDownloading · 37.9 of 50.2 MB"]);

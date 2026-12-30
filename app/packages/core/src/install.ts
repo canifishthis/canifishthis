@@ -203,8 +203,8 @@ export function downloadNow(parts: readonly DownloadPart[], m: DownloadMoving): 
   // a part that waits for Wi-Fi beside one that stopped: the button for mobile data starts both again
   if (m.still && waits.has("wifi")) return { kind: "wifi", line: null };
   if ((m.still && waits.has("stopped")) || m.stillLong) return { kind: "stopped", line: DOWNLOAD_WORDS.stopped };
-  const again = parts.find((p) => p.again);
-  return again ? { kind: "again", line: DOWNLOAD_WORDS.again(AGAIN_NAME[again.kind]) } : { kind: "run", line: null };
+  const again = parts.filter((p) => p.again).map((p) => DOWNLOAD_WORDS.again(AGAIN_NAME[p.kind]));
+  return again.length ? { kind: "again", line: again.join("\n") } : { kind: "run", line: null };
 }
 
 /** The list's rows. A part is said to have stopped only while the whole download has: one part waiting its turn is no news. */
