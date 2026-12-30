@@ -35,5 +35,8 @@ Map 2 is a sketch without a scale: the line can be 50 m off.
 - Water lines 4006367 (Babine River) and 4006308 (Tsezakwa Creek) are in `lake:-37`; 4006152 and creek line 360822913 stay in the lake.
 - Reach: `babine_river.r3` and `nilkitkwa_lake.r4` hold the new piece; `babine_river.r1` is unchanged.
 - The answers diff changes only the lake's south end, Babine River between the lakes, Tsezakwa Creek and its side creeks.
-- A tap on the piece says Babine River and Rainbow Alley. Licences, DFO rows, gauges, stocking and the lake's depth chart are unchanged.
+- A tap on the piece says Babine River and Rainbow Alley. The lake's own licences, DFO rows, gauges, stocking and
+  depth chart are unchanged. The piece itself moves from Nilkitkwa Lake's DFO row to Babine River's.
+- `lake:-37` carries Babine River's watershed code, not Tsezakwa Creek's.
+- The "Nilkitkwa Lake" edge mark: only the lake's outlet is left to place it (9 km north). Look at it on the map.
 - Pictures before and after, map and rules, for January 15 and August 1, for the check card.
