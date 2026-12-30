@@ -758,12 +758,14 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
   it("(T2155) Enter coordinates opens with the keyboard up: on iOS the focus waits until the bar is on the page (autoFocus came before it); Android keeps autoFocus", async () => {
     const open = async (os: "ios" | "android") => {
       as(os);
+      const select = vi.spyOn(Platform, "select").mockImplementation(((o: Record<string, unknown>) => (os in o ? o[os] : o.default)) as never);
       fields.length = 0;
       mount();
       await settle();
       press("Enter coordinates");
       const got = [fields.find((f) => f.testID === "add-coords-field")!.autoFocus, document.activeElement === id("add-coords-field")];
       cleanup();
+      select.mockRestore();
       return got;
     };
     expect([await open("ios"), await open("android")]).toEqual([[false, true], [true, true]]);

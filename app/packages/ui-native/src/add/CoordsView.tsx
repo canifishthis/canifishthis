@@ -23,7 +23,7 @@ export function CoordsView({ palette, add, tiles, theme }: { palette: Palette; a
   const bar = useBarId(COORDS_BAR);
   // (T2155) the page opens with the keyboard up. An iPhone's `autoFocus` raises it before the bar has found its field, and the bar was not seen
   // until something was typed: there the field is focused once the page, bar and all, is up
-  const ios = Platform.OS === "ios";
+  const ios = Platform.select({ ios: true, default: false });
   const field = useRef<TextInputInstance>(null);
   useEffect(() => { if (ios) field.current?.focus(); }, [ios]);
   // (T1700) a map's camera is where it OPENS, so each new point opens the map again (`key`), once the typing rests: the first digits
