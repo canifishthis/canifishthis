@@ -99,6 +99,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    [tickets/T1800-files/mac-checks.md](../T1800-files/mac-checks.md).
 - T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
    `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
+- T880 (after 1.1.0): build beside live and read the binding diff. Only `6:bulkley-river:all-tributaries-of-the-bulkley-riv` (gains the creeks
+   into the Suskwa) and its `~2` (gains the streams into Two Mile Creek and into Robinson Lake; the lake itself stays) move. The Suskwa River and Two Mile Creek
+   themselves stay out. Then both places are looked at again in the review app: their marks of 2026-11-16 read stale.
 
 - T2120, the rest of it, at the release pass, on a phone:
    1. Move the map to Merritt, close the app fully at once, turn location off for the app, open it: the map is at Merritt. With location on it

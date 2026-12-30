@@ -649,6 +649,9 @@ def excepted_items(excludes) -> tuple[list[str], list[str]]:
     for i, x in enumerate(excludes or []):
         if set(x) == {"op", "item_id"} and x.get("op") == "whole":
             items.append(x["item_id"])
+        elif set(x) == {"op", "item_id", "walk_past"} and x["op"] == "whole":     # T880: DFO names the stream alone
+            why.append(f"Excepted tributary {i + 1} is that stream alone: its own tributaries stay in the place, and the "
+                       "editor has no way to say that")
         else:
             why.append(f"excepted tributary {i + 1} ({x.get('op')}) is not one water whole: a hand edit")
     return items, why

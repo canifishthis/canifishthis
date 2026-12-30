@@ -322,7 +322,9 @@ and his word.
 - **Thompson closed area at Juniper Beach, upper end** (3): "approximately 4 km" above the lower signs is used, not the
   point 1.5 km below Juniper Beach Park (it errs toward closed).
 - **Bulkley, two "all tributaries" rows** (6): one leaves out only the Suskwa, the other the Morice, the Suskwa and Two
-  Mile Creek. They are two places, read word for word.
+  Mile Creek. They are two places, read word for word. An exception printed without "and tributaries" leaves out that
+  stream alone (T880, owner 2026-11-18: "Yes, follow the words"): the Suskwa's own creeks keep the chinook row, and Two
+  Mile Creek's keep the bait row.
 - **Sheldens Creek, the bridge** (6): the creek is drawn on by hand (added stream `-2400000001`, source `manual`,
   `data/curated/waters/manual_streams.geojson`) from the FWA line's mouth through the salt marsh to the SPUR 14 road
   crossing near the sea (53.14746 N 131.76003 W), with the tidal limit a `cut` at that bridge

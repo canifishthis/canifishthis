@@ -202,3 +202,24 @@ def test_francois_lake_every_line_is_held_on_the_outlet_area():
         "rainbow trout catch and release", "bait ban", "single barbless hook", "no set lining"]
     assert all(not_yet_mapped(r) and r["undrawn_part"] == part and r["extents"] == [{"op": "whole"}]
                for r in e["rules"])
+
+
+# --------------------------------------------------------------------------------------------- Bulkley (T880)
+BULKLEY_TRIBS = "6:bulkley-river:all-tributaries-of-the-bulkley-riv"
+MORICE, SUSKWA, TWO_MILE = "gnis:14918", "gnis:2637", "gnis:30327"
+
+
+# MUTATION: take `walk_past` off either extent in region-6.json -> that stream's own creeks lose the row
+@pytest.mark.parametrize("place,alone,with_tributaries", [
+    (BULKLEY_TRIBS, {SUSKWA}, set()),                                  # "other than the Suskwa River."
+    (BULKLEY_TRIBS + "~2", {TWO_MILE}, {MORICE, SUSKWA}),              # "Morice … and tributaries, Suskwa … and tributaries, and Two Mile Creek"
+])
+def test_a_bulkley_exception_printed_without_and_tributaries_is_that_stream_alone(place, alone, with_tributaries):
+    """T880, owner 2026-11-18 ("Yes, follow the words"): what the reach build is handed for each place"""
+    ef = _places("6")
+    loc = _place(ef, place)
+    from pipeline.regs.dfo_salmon import entries as E
+    _, (rule, *_rest) = E.to_reach_input(loc, [{}], next(w for w in ef.waters if w.water_id == loc.water_id))
+    assert rule["tributaries_only"] and [(x["op"], x["item_id"]) for x in rule["extents"]] == [("whole", "gnis:2195")]
+    got = {x["item_id"]: bool(x.get("walk_past")) for x in rule["tributary_excludes"]}
+    assert got == {**{i: True for i in alone}, **{i: False for i in with_tributaries}}
