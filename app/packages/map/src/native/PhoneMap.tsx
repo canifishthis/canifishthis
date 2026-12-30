@@ -113,7 +113,7 @@ type Data = NonNullable<MapProps["data"]>;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, parked, focus, veil, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, temps, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, parked, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetTop = 0, cornerHeight, rail, creditsBottom = 0, zoomControls, trace, info, scan, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
@@ -200,7 +200,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     toCopy,
     // what a clear took that was not the engine's (the highlight, pushed data) is sent again by the effects below
     restore: () => { renderer.forget(); setGen((g) => g + 1); },
-    ready: styled && drawn, theme, atlasUrl: at.atlas, report, status, standing, lakes, salmon, method, issue, halves, runs, parked,
+    ready: styled && drawn, theme, atlasUrl: at.atlas, report, status, standing, temps, lakes, salmon, method, issue, halves, runs, parked,
   });
   const cv = colouring.values;
   /*

@@ -172,8 +172,12 @@ const viewSets = (src.views ?? []).map((v) => {
 });
 /** (T940) A satellite status colour is on screen exactly where the status colour it replaces is: compared as that. */
 const SAT_NOT_BESIDE = (n) => n === "color.outside" || n === "color.gauge.dot" || n.startsWith("color.label.");
-const standIn = (n) => n.replace("color.imagery.status.", "color.status.");
+const standIn = (n) => n.replace("color.imagery.status.", "color.status.").replace("color.imagery.temp.", "color.temp.");
+/** (T2151) A river temperature's drawn colour and its satellite one: the second replaces the first, so the two sets are never in one picture. Each
+ *  set is held to itself and to everything else here, and as drawn by tools/temp-colours.test.ts. */
+const temperatureSwap = (a, b) => a.startsWith("color.temp.") && b.startsWith("color.imagery.temp.");
 const together = (a0, b0) => {
+  if (temperatureSwap(a0, b0) || temperatureSwap(b0, a0)) return false;
   const a = standIn(a0), b = standIn(b0);
   const chromeA = !inSomeMode.has(a), chromeB = !inSomeMode.has(b);
   if (chromeA || chromeB) return true;                 // chrome is on screen in every view
@@ -977,7 +981,7 @@ for (const l of src.layers ?? []) {
 // THE GAUGES FEED HAS TWO SCALES (T52): `flow.*`, a percentile for the date, and `change.*`, the expected change over
 // the next ten days — both hydrological readings of the same feed, in disjoint ranges of the one `standing` channel
 // (0–100, 200–300), so a horizon switch is a relabel and never a second colour mode. Still never a status colour.
-const FAMILY_FOR_PROVIDER = { gauges: ["flow", "change"] };
+const FAMILY_FOR_PROVIDER = { gauges: ["flow", "change"], water_temp: ["temp"] };
 for (const l of src.layers ?? []) {
   for (const [mode, m] of Object.entries(l.colorModes ?? {})) {
     const provider = m.data?.provider;

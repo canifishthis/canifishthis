@@ -13,6 +13,7 @@ import type {
   PlaceHit, PlaceId, PointerHit, Reading, WaterSource, Release, SectionId, Series, StationId, Water,
 } from "./index";
 import { buildStandingClasses } from "./standing";
+import { buildTemperatureClasses } from "./temperature";
 
 const id = <T extends string>(s: string): T => s as T;
 
@@ -314,6 +315,7 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     // Empty is the real answer, and the map draws no field rather than a wrong one.
     async basinMembers() { return new Map(); },
     // No panel, no lake station, no basin: every section is unmeasured, which is what the viewport path answers too.
+    async temperatureClasses() { return buildTemperatureClasses("fixture", [], new Map()); },
     async standingClasses() { return buildStandingClasses("fixture", [], new Map(), new Map(), new Map()); },
     // No lake values in the design fixture (none are fed yet, owner 2026-10-21): Stocked and Depth stay greyed.
     async lakeFacts() { return null; },

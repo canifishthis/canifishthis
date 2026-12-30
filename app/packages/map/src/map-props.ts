@@ -11,7 +11,7 @@ import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
 import type { MapScan } from "./scan";
-import type { Channel, ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
+import type { Channel, ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed, TemperatureFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { StretchDraw } from "@app/core/corridor-save";
@@ -267,6 +267,11 @@ export interface MapProps {
    * a release swap) clears every label the map set.
    */
   standing?: StandingFeed | null;
+  /**
+   * (T2151) THE RIVERS' OWN WATER TEMPERATURE, for every layer in the `temperature` colour mode, the same engine again (the `temp`
+   * channel): each section's step as its tile arrives; a feed refresh relabels the loaded tiles. ONLY ON A PROVEN PAIR.
+   */
+  temps?: TemperatureFeed | null;
   /**
    * THE LAKE MODES' VALUES, for the lakes in the `stocked` and `surveyed` colour modes (Stocked, Depth) — the same engine
    * again (`colouring.ts`, the `stocked` and `survey` channels): the release's lake facts and today. Each lake section is

@@ -2,8 +2,8 @@
  * THE GAUGE DOTS: the live feed's runtime source and the two layers drawn from it (`gauge-dot`, `gauge-label`), and the
  * colour a dot takes for a mode — composed into the style by `runtime-style.ts`, repainted on a view change by `look.ts`.
  */
-import { GAUGE_CREDIT, reportFailure, TEMP_BANDS } from "@app/core";
-import { STYLE_META, resolveTheme, tempBandColour } from "./style";
+import { GAUGE_CREDIT, reportFailure, TEMP_STEPS } from "@app/core";
+import { STYLE_META, resolveTheme, tempStepColour } from "./style";
 
 /**
  * GeoJSON for a `geojson` source's `data`, parsed.
@@ -33,36 +33,18 @@ function geojsonData(raw: string): unknown {
 }
 
 /**
- * Water temperature, in the colours this map already uses for "may I fish here".
+ * Water temperature, by the steps the rivers wear (T2151, `TEMP_STEPS`), so a dot and the line under it are one colour.
  *
- * TWO THINGS ARE DELIBERATE AND BOTH ARE THE OPPOSITE OF THE FLOW SCALE.
+ * IT IS ABSOLUTE, the opposite of the flow scale. Every other scale here is relative to a river's own record, because 12 m³/s is a flood on
+ * one creek and a drought on another; 20 °C is 20 °C on every river in the province, it is where British Columbia closes them, and it is where
+ * a released fish starts dying. There is also no history to rank it against: HYDAT carries no temperature at all.
  *
- * IT IS ABSOLUTE. Every other scale here is relative to a river's own record, because 12
- * m³/s is a flood on one creek and a drought on another. Temperature is not: 20 °C is 20
- * °C on every river in the province, it is where British Columbia closes them, and it is
- * where a released fish starts dying. There is also no history to rank it against — HYDAT
- * carries level, flow and sediment and no temperature at all.
- *
- * COOL AND CRITICAL REUSE THE STATUS COLOURS, and that is not laziness. `open` and `closed`
- * already mean "fishable" and "don't" on this map, and water too warm to release a fish into
- * means exactly that. A temperature ramp of its own was written and deleted: the palette
- * guard caught it colliding with the flow ramp in four places, which was the right complaint
- * about inventing a scale.
- *
- * WARM DOES NOT (T83). It wore `restricted`, and restricted is not "caution" on this map — it
- * is the permit-only hatch, so a warm river's dot said "you need a permit here". It has its
- * own hue, `color.temp.warm`; the band -> token table is @app/core `TEMP_BAND_TOKEN`, read
- * here and by the legend, so the dot and its swatch cannot disagree.
- *
- * The thresholds come from the publisher (`TEMP_BANDS`) and are POLICY awaiting curation,
- * not physics — the band is carried on the feature rather than recomputed here, so there
- * is one place to change when the real per-river numbers are curated.
+ * ITS COLOURS ARE ITS OWN (`color.temp.*`), no status's: cool and critical wore open and closed until T2151, and warm the permit hatch until T83.
  */
-function tempExpression(theme: string): unknown {
-  const t = resolveTheme(theme) as Record<string, string>;
-  return ["match", ["coalesce", ["get", "temperatureBand"], "unknown"],
-          ...TEMP_BANDS.flatMap(([band]) => [band, tempBandColour(theme, band)]),
-          t["color.water.ungauged"]];
+function tempExpression(theme: string, satellite: boolean): unknown {
+  return ["match", ["coalesce", ["get", "temperatureStep"], "unknown"],
+          ...TEMP_STEPS.flatMap(([step]) => [step, tempStepColour(theme, step, satellite)]),
+          resolveTheme(theme)["color.water.ungauged"]];
 }
 
 /**
@@ -75,9 +57,10 @@ function tempExpression(theme: string): unknown {
  * switching from flow to temperature changed which stations were fetched and left them
  * painted on the old scale, which is the most confusing possible half-state: the right
  * roster, in the wrong language.
+ * (T2151) `satellite`: over imagery the temperatures wear the satellite set, as the rivers do.
  */
-export function gaugeDotColour(theme: string, mode: string | undefined): unknown {
-  return mode === "temperature" ? tempExpression(theme) : rampExpression(theme);
+export function gaugeDotColour(theme: string, mode: string | undefined, satellite = false): unknown {
+  return mode === "temperature" ? tempExpression(theme, satellite) : rampExpression(theme);
 }
 
 /**
@@ -162,7 +145,7 @@ export function gaugeLayers(theme: string, modes: Record<string, string>, paper:
       paint: {
         "circle-radius": 5,
         "circle-color": modes.gauges === "temperature"
-          ? tempExpression(theme) : rampExpression(theme),
+          ? tempExpression(theme, false) : rampExpression(theme),
         // (T636) a station reporting only the other quantity (`muted`, grey fill) is told apart by its RING, never by words
         "circle-stroke-width": ["case", ["==", ["get", "level"], true], GAUGE_ONLY_RING_PX, 2],
         "circle-stroke-color": ["case", ["==", ["get", "level"], true], resolveTheme(theme)["color.gauge.only"] as string, paper],

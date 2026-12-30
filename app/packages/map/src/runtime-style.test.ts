@@ -25,23 +25,30 @@ describe("runtimeStyle: glyphs and sprites", () => {
 });
 
 /*
- * T83: the temperature dots and their legend are painted from ONE table (@app/core `TEMP_BAND_TOKEN`), and the warm band
- * wears its own hue — it was `color.status.restricted`, so a warm river's dot read as a permit area.
+ * (T2151) A gauge's dot, the river under it and the key's swatch are one colour: the step's token, none a status's (T83: warm wore
+ * `color.status.restricted`, so a warm river's dot read as a permit area).
  */
-describe("the temperature dots", () => {
-  it("paint each band with its own token, the warm one no status's, in every theme", async () => {
+describe("the temperature colours", () => {
+  it("paint each step with its own token, no status's, on the dot, the line and the lake alike", async () => {
     const { gaugeDotColour } = await import("./gaugeDots");
-    const { resolveTheme, tempBandColour } = await import("./style");
-    for (const theme of ["light", "dark", "cvd"]) {
+    const { resolveTheme, tempStepColour } = await import("./style");
+    const { paintFor } = await import("./paint");
+    for (const theme of ["light", "dark", "cvd"] as const) {
       const t = resolveTheme(theme) as Record<string, string>;
+      const steps = ["t1", "t2", "t3", "t4", "t5", "t6"] as const;
+      const pairs = steps.flatMap((s) => [s, t[`color.temp.${s}`]]);
       expect([theme, gaugeDotColour(theme, "temperature")]).toEqual([theme,
-        ["match", ["coalesce", ["get", "temperatureBand"], "unknown"],
-         "cool", t["color.status.open"], "warm", t["color.temp.warm"], "critical", t["color.status.closed"],
-         t["color.water.ungauged"]]]);
-      expect([theme, tempBandColour(theme, "warm")]).toEqual([theme, t["color.temp.warm"]]);
-      const statuses = ["open", "restricted", "closed", "own", "base"].map((s) => t[`color.status.${s}`]);
-      expect([theme, statuses.includes(t["color.temp.warm"]!), /^#[0-9A-F]{6}$/i.test(t["color.temp.warm"] ?? "")])
-        .toEqual([theme, false, true]);
+        ["match", ["coalesce", ["get", "temperatureStep"], "unknown"], ...pairs, t["color.water.ungauged"]]]);
+      for (const layer of ["stream", "lake"]) {
+        const line = JSON.stringify(paintFor(layer, "temperature", resolveTheme(theme)));
+        expect([theme, layer, line.includes('["feature-state","temp"]'), line.includes(t["color.water.ungauged"]!),
+                steps.filter((s) => !line.includes(t[`color.temp.${s}`]!))]).toEqual([theme, layer, true, true, []]);
+      }
+      // over satellite the dot wears the satellite set, as the river does (the line: contract.ts, `onImageryTokens`)
+      expect([theme, gaugeDotColour(theme, "temperature", true)]).toEqual([theme,
+        ["match", ["coalesce", ["get", "temperatureStep"], "unknown"], ...steps.flatMap((s) => [s, t[`color.imagery.temp.${s}`]]), t["color.water.ungauged"]]]);
+      const statuses = ["open", "restricted", "closed", "own", "base", "no_access"].map((s) => t[`color.status.${s}`]);
+      expect([theme, steps.filter((s) => statuses.includes(tempStepColour(theme, s)))]).toEqual([theme, []]);
     }
   });
 });

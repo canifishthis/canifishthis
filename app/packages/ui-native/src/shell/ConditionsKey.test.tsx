@@ -7,11 +7,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { forecastRowVM, type GroupForecastDay } from "@app/core";
+import { forecastRowVM, TEMP_STEPS, type GroupForecastDay } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { ConditionsFoot } from "./ConditionsFoot";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
-import { LIGHT } from "../theme";
+import { LIGHT, onSatellite, satelliteKeyEdge } from "../theme";
 
 afterEach(cleanup);
 
@@ -28,10 +28,20 @@ describe("the Conditions key card's rows (whole strings)", () => {
     expect(screen.getByTestId("conditions-key-ring").textContent).toBe("Ring: gauge reports level");
   });
 
-  it("Temperature: its three bands, no flow-change line, no ring", () => {
+  it("Temperature: its six steps, no flow-change line, no ring", () => {
     show({ temperature: true, moves: false, ring: null });
-    expect(screen.getByTestId("conditions-key-bands").textContent).toBe("under 18 \u00b0C18\u201320 \u00b0C20 \u00b0C and over");
+    expect(screen.getByTestId("conditions-key-bands").textContent).toBe("under 5 °C5–10 °C10–15 °C15–18 °C18–20 °C20 °C and over");
     expect([screen.queryByTestId("conditions-key-moves"), screen.queryByTestId("conditions-key-ring")]).toEqual([null, null]);
+  });
+
+  it("(T2151) over satellite the steps are the satellite set, and a pale one has the satellite key's outline", () => {
+    const sat = onSatellite(LIGHT, "light"), t = { temperature: true, moves: false, ring: null };
+    expect(TEMP_STEPS.filter(([s]) => sat.temp[s] === LIGHT.temp[s])).toEqual([]);
+    render(<ConditionsKeyGroups palette={sat} theme="light" f={{ ...F, ...t, sat: true }} />);
+    expect(screen.getAllByTestId("legend-outline")).toHaveLength(TEMP_STEPS.filter(([s]) => satelliteKeyEdge(sat, sat.temp[s])).length);
+    cleanup();
+    show(t);
+    expect(screen.queryAllByTestId("legend-outline")).toEqual([]);
   });
 
   it("Change on: its three colours in the Runs-key order, Rising, Steady, Falling, named aloud; no band rows", () => {
@@ -42,9 +52,10 @@ describe("the Conditions key card's rows (whole strings)", () => {
   });
 
   it("(T2001) the map's grey is named under every quantity", () => {
-    for (const f of [{}, { temperature: true, moves: false, ring: null }, { change: true }]) {
+    // (T2151) under Temperature nothing is estimated: a grey river has no reading of its own
+    for (const [f, words] of [[{}, "No estimate"], [{ temperature: true, moves: false, ring: null }, "No water temperature here"], [{ change: true }, "No estimate"]] as const) {
       show(f);
-      expect(screen.getByTestId("conditions-key-none").textContent).toBe("No estimate");
+      expect(screen.getByTestId("conditions-key-none").textContent).toBe(words);
       cleanup();
     }
   });

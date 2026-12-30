@@ -7,7 +7,7 @@ import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as c
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type ViewCover } from "@app/ui";
-import { viewBasinAsk, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
+import { viewBasinAsk, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useTemperatureColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
          useBookHalves, useClosedParts, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useStockedInView, useStockedMap, useChartMap, useStocking, useDepthCharts, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
@@ -311,8 +311,13 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * THE CONDITIONS COLOURING (`useConditionsColour`): the release's classes and the feed's values at the horizon
    * (`standing` — one engine call per feed refresh or horizon change), labelled per tile by both renderers.
    */
-  const cond = useConditionsColour({ source, feed, paired, onConditions: mm.onConditions,
-                                     quantity: mm.standingParam, horizon: mm.standingHorizon, visible, epoch });
+  // (T2151) UNDER TEMP THE STANDINGS STAY those of the map before it, which no layer draws there: asked for another quantity, every section was
+  // labelled anew just as the look was written, and a phone's rivers then kept the flow's colour until the map was moved (Mac, 2026-12-29)
+  const askedOf = useRef({ quantity: mm.standingParam, horizon: mm.standingHorizon });
+  if (flowParam !== "temperature") askedOf.current = { quantity: mm.standingParam, horizon: mm.standingHorizon };
+  const cond = useConditionsColour({ source, feed, paired, onConditions: mm.onConditions, ...askedOf.current, visible, epoch });
+  // (T2151) and the rivers' own water temperature: read once the standings are in, so its labels are on the map before Temp is pressed and the colours of Flow come no later
+  const temps = useTemperatureColour({ source, feed, paired, on: mm.onConditions && (flowParam === "temperature" || cond.standing?.values != null), epoch });
   // the dots: the Conditions map's, while its Gauges switch is on (off, the roster is not even asked), at the horizon
   // the rivers are coloured for (T126: a dot under +5 says +5, not now)
   const gauges = useGaugeGeoJSON(source, feed, mm.onConditions && layers.effective.layers.gauges === true, mm.quantity,
@@ -383,7 +388,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const closedPartsFeed = useClosedParts({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, fieldOn: mm.fieldOn, landFar, setLandFar, obstaclesFar, setObstaclesFar, stockedFar, setStockedFar, stockedAll, setStockedAll, chartsFar, setChartsFar, chartMarks, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks, noStocked: inView.none, noteStocked: inView.note, showNearest, stockedGo, dropStockedGo: useCallback(() => setStockedGo(null), []), chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
-           flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
+           flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, temps, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked: paired ? PARKED[mapTab] : NONE_PARKED, gearMarked,
            // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing
            standing,

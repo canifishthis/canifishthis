@@ -89,6 +89,7 @@ his pick: "All fixes, stocking next"; on 2026-12-24 the stocked lakes came in af
   T2123 tiny fixes on the Rules page, in More, in Conditions and Facts.
 - Added 2026-12-29, for rc 4 (owner: "Rc4 is good"): T2143 nearby gauges for many more streams, if its test on the Mac is good enough;
   T2144 the UI audit's approved small fixes and three looks (owner: "Want UI fixes in rc4").
+- Added 2026-12-29, for rc 4 (owner: "make sure in rc4 that we have the colors for temperature in conditions too"): T2151 rivers in their water temperature.
 - Added 2026-12-29, for rc 4 (owner: "slow tab switching with map colours"): T2149 the phone's map keeps its colours between tabs.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 - Added 2026-12-30, for rc 4 (owner: "Fix both in rc 4"): T2154 the Depth and Stocked maps on Facts open without a wait.
