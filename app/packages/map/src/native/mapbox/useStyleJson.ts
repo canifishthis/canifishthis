@@ -12,6 +12,29 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject
 import type { MapView } from "@rnmapbox/maps";
 import { stylePatch, type LayerWrite } from "../stylePatch";
 import { tabProbe } from "../tabProbe";
+import type { LookWait } from "./lookWait";
+
+/** (T2151) Temp's colours are among the writes: the one look whose lines were seen to keep the last colours when labels follow it at once */
+export const opensTemp = (writes: readonly LayerWrite[]): boolean => writes.some((w) => readsTemp(w.value));
+const readsTemp = (x: unknown): boolean => !!JSON.stringify(x)?.includes('["feature-state","temp"]');
+
+/** The same expression with its last colour (`#RRGGBB`) one or two steps of 255 off. */
+function nudged(value: unknown, by: 1 | 2): unknown {
+  return JSON.parse(JSON.stringify(value).replace(/([0-9a-f])"(?!.*"#[0-9a-f]{6}")/i, (_m, d: string) => `${(parseInt(d, 16) ^ by).toString(16)}"`));
+}
+/** The writes that paint Temp's lines and fills once more. A value equal to the last is no write to Mapbox, so the grey of the rivers with
+ *  no reading (the last colour in each) is one step of 255 off and two, by turns, never the look's own (a load can bring that back between two
+ *  writings): no eye sees it. */
+export function tempAgain(style: object, by: 1 | 2): LayerWrite[] {
+  const out: LayerWrite[] = [];
+  for (const l of (style as { layers: { id: string; paint?: Record<string, unknown> }[] }).layers)
+    for (const property of ["line-color", "fill-color"]) {
+      const value = l.paint?.[property];
+      if (value === undefined || !readsTemp(value)) continue;
+      out.push({ layer: l.id, property, value: nudged(value, by) });
+    }
+  return out;
+}
 
 interface Plan { json: string; style: object; writes: LayerWrite[] | null }
 
@@ -25,9 +48,11 @@ export function useStyleJson(o: {
   labelling: number;
   /** the look is on the map and nothing was dropped: every source, tile and feature-state stands */
   onPatched: () => void;
+  /** told when Temp's colours are written, and of every whole load, so section labels wait for them (`lookWait.ts`) */
+  wait: LookWait;
   report: (e: unknown) => void;
 }): { json: string; loaded: () => void } {
-  const { style, view } = o;
+  const { style, view, wait } = o;
   const now = useRef(o);
   now.current = o;
   /** what was last handed to the map: its `styleJSON` text, and the look it wears after any writes */
@@ -38,6 +63,8 @@ export function useStyleJson(o: {
   /** bumped when a write failed: the look is planned again, whole */
   const [again, setAgain] = useState(0);
   const seen = useRef({ again: 0, labelling: o.labelling });
+  /** (T2151) the last writing of Temp's colours (`tempAgain`): kept over looks, for a new one that changes no colour writes none */
+  const nudge = useRef<1 | 2>(2);
   const plan = useMemo((): Plan => {
     const was = worn.current;
     const forced = again !== seen.current.again || now.current.labelling !== seen.current.labelling;
@@ -52,29 +79,42 @@ export function useStyleJson(o: {
   const write = useCallback((p: Plan, writes: readonly LayerWrite[], done: () => void) => {
     const v = view.current;
     if (!v) return;               // the map is gone: nothing to write to
-    void Promise.all(writes.map(async (w) => v.setStyleLayerProperty(w.layer, w.property, w.value as never))).then(done,
+    if (opensTemp(writes)) wait.writing();
+    else if (wait.waits && !readsTemp(p.style)) wait.left();
+    void Promise.all(writes.map(async (w) => v.setStyleLayerProperty(w.layer, w.property, w.value as never))).then(
+      () => { if (worn.current === p) wait.written(); done(); },
       (e: unknown) => {
         if (view.current !== v) return;      // refused because the map went away
         now.current.report(e);
         if (worn.current?.json === p.json) setAgain((n) => n + 1);
       });
-  }, [view]);
+  }, [view, wait]);
   useLayoutEffect(() => {
     if (worn.current === plan) return;
     const reload = plan.json !== worn.current?.json;
     seen.current = { again, labelling: now.current.labelling };
     worn.current = plan;
+    wait.again = !readsTemp(plan.style) ? null : () => {
+      const v = view.current;
+      if (!v || !isLoaded.current || worn.current !== plan) return;
+      nudge.current = nudge.current === 1 ? 2 : 1;
+      const writes = tempAgain(plan.style, nudge.current);
+      tabProbe.ev("Temp's colours again", { n: writes.length });
+      void Promise.all(writes.map(async (w) => v.setStyleLayerProperty(w.layer, w.property, w.value as never)))
+        .catch((e: unknown) => { if (view.current === v) now.current.report(e); });
+    };
     if (!plan.writes) { base.current = plan.style; if (reload) isLoaded.current = false; return; }
     tabProbe.ev("style writes", { n: plan.writes.length });
     write(plan, plan.writes, () => { if (worn.current === plan) now.current.onPatched(); });
-  }, [plan, again, write]);
+  }, [plan, again, write, view, wait]);
   const loaded = useCallback(() => {
     isLoaded.current = true;
+    wait.drop();                  // before any write below begins a wait of its own
     const p = worn.current;
     if (!p || !base.current || p.style === base.current) return;
     const writes = stylePatch(base.current, p.style, new Set(now.current.held));
     if (writes) write(p, writes, () => {});
     else setAgain((n) => n + 1);
-  }, [write]);
+  }, [write, wait]);
   return { json: plan.json, loaded };
 }

@@ -275,10 +275,12 @@ describe("Level and Temp", () => {
     expect(row.paleKey).toBeNull();
   });
   it("a flow row with forecasts has no note", () => expect(vm([HI, HI]).note).toBeNull());
-  it("Temp: current bands only, no group sentence", () => {
+  it("Temp: the current steps only, no group sentence", () => {
     expect(temperatureFootVM()).toEqual({
       title: "Water temperature now", note: "No forecast for temperature",
-      key: [{ band: "cool", label: "under 18 °C" }, { band: "warm", label: "18–20 °C" }, { band: "critical", label: "20 °C and over" }],
+      key: [
+            { band: "t1", label: "under 5 °C" }, { band: "t2", label: "5–10 °C" }, { band: "t3", label: "10–15 °C" },
+            { band: "t4", label: "15–18 °C" }, { band: "t5", label: "18–20 °C" }, { band: "t6", label: "20 °C and over" }],
     });
   });
 });

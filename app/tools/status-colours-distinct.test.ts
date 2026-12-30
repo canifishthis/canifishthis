@@ -5,7 +5,7 @@
  * owner could not tell "has its own regulations" from "closed" on the map ("has regs and closed are very similar",
  * 2026-10-21), because a status is not drawn as a token: it is a 1-2 px antialiased line laid over land, forest and
  * water, a lake fill at `opacity.lake` over the basemap's water, or a line over satellite imagery. And it held only three
- * of the five: restricted (the permit-area hatch, drawn over every water) and open (the cool temperature dot beside the
+ * of the five: restricted (the permit-area hatch, drawn over every water) and open (then the cool temperature dot, beside
  * warm = restricted and critical = closed ones) were 8-9 apart from their neighbours under deuteranopia.
  *
  * So this measures ALL FIVE as they are drawn, in all three themes, as the WORST of normal vision and protan / deutan /
@@ -16,11 +16,7 @@
  *   water             closed / base and own / base, the same four ways;
  *   permit            restricted against closed / own / base: the hatch is thin strokes laid over the water, so tokens,
  *                     thin lines and satellite;
- *   temperature       the three bands' dots against each other (cool = open, warm = `color.temp.warm`, critical =
- *                     closed; @app/core `TEMP_BAND_TOKEN`): these meet ONLY as gauge dots, 5 px filled circles in a 2 px
- *                     paper stroke (gaugeDots.ts `gauge-dot`), so the dot's pixels are the token — measured as tokens,
- *                     never as a line antialiased into a ground that is not under them. Warm was `restricted` until
- *                     T83; it is its own hue now, and held off every status (one meaning) and off body ink like one;
+ *   temperature       no longer here: its six steps are colours of their own, never a status (T2151; tools/temp-colours.test.ts);
  *   boundary          the region and unit boundaries against every status as tokens, and against every status the map
  *                     draws as a line (all but open) as lines; and held neutral, so a boundary never reads as a closure;
  *   ink               every status against body ink — a sixth meaning on the card — at the one-meaning floor in normal
@@ -33,7 +29,6 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TEMP_BAND_TOKEN, type TempBand } from "@app/core";
 import { STYLE_META, resolveTheme, shadeHex } from "@app/map";
 import { deltaE, lch, MODELS, parseHex, worstSeparation } from "./cvd";
 
@@ -59,12 +54,6 @@ const PERMIT: readonly [Status, Status][] = [["restricted", "closed"], ["restric
  * as tokens, thin lines, lake fills and over satellite; and against the permit hatch as tokens, lines and satellite.
  */
 const ACCESS: readonly [Status, Status][] = [["no_access", "closed"], ["no_access", "own"], ["no_access", "base"]];
-/**
- * The temperature dots, every pair of bands. Own, base and restricted are never beside them (the temperature view draws no
- * status water and no permit hatch): warm is held off those only to one meaning per colour.
- */
-const TEMPERATURE: readonly [TempBand, TempBand][] = [["cool", "warm"], ["warm", "critical"], ["cool", "critical"]];
-
 /**
  * The grounds a LINE is drawn on. The basemap's OWN GROUND AND WATER are what the theme paints (`color.ui.basemap.ground`,
  * `color.ui.basemap.water`: look A, T1208), read from the theme here, never sampled, so a change to them is measured; the
@@ -112,32 +101,24 @@ const edgeCoverage = (t: Record<string, unknown>) => {
  * the dark base had to go from sky blue to deep blue to stand off the yellow own and the rose closed, and holding closed /
  * base at 20 as a line while closed / own clears the before-T47 numbers finds no palette (search-d.mjs T47_TERM_MIN).
  *
- * TEMPERATURE (T83): the warm dot has its own hue, so the dots are cool / warm / critical (open / `color.temp.warm` /
- * closed). Light and cvd LIFTED past 20 (light 15.9 -> 27.9, cvd 20 -> 25.3: a coral warm stands far off the teal open
- * and the dark red closed for every reader). Dark went the other way, 17.7 -> 15.4, and is a recorded exception below:
- * all three dark pairs sit under 20, and cool / critical (17.7, open vs closed) already did before T83.
- *
  * Every floor under the ticket's 20 is listed, with its reason, in UNDER_20 — a new one fails until it is recorded.
  */
 const FLOOR: Record<Theme, Record<string, number>> = {
   light: { ownerToken: 29, ownerLine: 21, ownerLake: 25, ownerSat: 17.5,
            waterToken: 45.5, waterLine: 35, waterLake: 35, waterSat: 35,
            permitToken: 22, permitLine: 16, permitSat: 15,
-           temperature: 27.5,
            boundaryToken: 20, boundaryLine: 13,
            accessToken: 25, accessLine: 14, accessLake: 14, accessSat: 13.5,
            accessPermitToken: 17.5, accessPermitLine: 12.5, accessPermitSat: 11.5, accessBoundaryToken: 13.5, accessBoundaryLine: 1 },
   dark:  { ownerToken: 21.5, ownerLine: 21, ownerLake: 22, ownerSat: 18.5,
            waterToken: 29.5, waterLine: 19, waterLake: 23.5, waterSat: 18,
            permitToken: 14.5, permitLine: 12.5, permitSat: 10.5,
-           temperature: 15,
            boundaryToken: 15, boundaryLine: 15.5,
            accessToken: 12.5, accessLine: 8.5, accessLake: 12, accessSat: 8,
            accessPermitToken: 12.5, accessPermitLine: 8, accessPermitSat: 8, accessBoundaryToken: 8.5, accessBoundaryLine: 15.5 },
   cvd:   { ownerToken: 29, ownerLine: 21, ownerLake: 29.5, ownerSat: 17.5,
            waterToken: 49, waterLine: 34, waterLake: 47, waterSat: 33.5,
            permitToken: 23, permitLine: 17.5, permitSat: 16,
-           temperature: 25,
            boundaryToken: 20, boundaryLine: 12.5,
            accessToken: 25, accessLine: 14.5, accessLake: 23.5, accessSat: 13.5,
            accessPermitToken: 14, accessPermitLine: 10, accessPermitSat: 8.5, accessBoundaryToken: 17.5, accessBoundaryLine: 2.5 },
@@ -160,10 +141,6 @@ const WHY = {
             "(search-d.mjs T47_TERM_MIN)",
   permit: "restricted, closed and open are all pill text (4.5:1 on the card) and must stand 20 / 15 off body ink, which " +
           "leaves restricted no room to go darker; the first D bought 25 with a near-black restricted the card read as ink",
-  darkWarm: "every dark dot pair: warm / critical 15.4 and cool / warm 17.8 (T83's own warm hue, owner default Q15: no " +
-            "warm hue, LCh h 25-95, light enough to read on the dark map, L >= 55, stands more than 15.4 off the dark rose " +
-            "closed for a deuteranope, sRGB cube step 4), and cool / critical 17.7 (open vs closed, untouched by T83 and " +
-            "the pair that bound this floor before it; the plum warm stood 36.0 / 22.7 off them but said 'permit area')",
   darkBoundary: "no neutral grey lifts past 15 against the dark card's light statuses (search-d.mjs T47_BND_TOKEN_CAP=20, " +
                 "ink rules on or off); the boundary is told apart by dash and width, and is drawn under the water (T83)",
   boundaryLine: "a 3 px grey edge and a 0.6-coverage status line both wash toward a pale ground; a boundary is told apart " +
@@ -191,7 +168,7 @@ const UNDER_20: Record<string, string> = {
   "light accessBoundaryToken": WHY.greyBoundary, "light accessBoundaryLine": WHY.greyBoundary,
   "dark ownerSat": WHY.satellite, "dark waterLine": WHY.darkBase, "dark waterSat": WHY.satellite,
   "dark permitToken": WHY.permit, "dark permitLine": WHY.permit, "dark permitSat": WHY.permit,
-  "dark temperature": WHY.darkWarm, "dark boundaryToken": WHY.darkBoundary, "dark boundaryLine": WHY.darkBoundary,
+  "dark boundaryToken": WHY.darkBoundary, "dark boundaryLine": WHY.darkBoundary,
   "dark accessToken": WHY.greyAccess, "dark accessLine": WHY.greyAccess, "dark accessLake": WHY.greyAccess,
   "dark accessSat": WHY.satellite, "dark accessPermitToken": WHY.greyPermit,
   "dark accessPermitLine": WHY.greyPermit, "dark accessPermitSat": WHY.greyPermit,
@@ -248,15 +225,6 @@ function failures(th: Theme, t: Record<string, unknown>): string[] {
   asDrawn("no_access", "restricted", "accessPermit", false);
   for (const [a, b] of WATER) asDrawn(a, b, "water", true);
   for (const [a, b] of PERMIT) asDrawn(a, b, "permit", false);
-  const dot = (b: TempBand) => t[TEMP_BAND_TOKEN[b]] as string;
-  for (const [a, b] of TEMPERATURE)
-    hold(`${a} ${dot(a)} vs ${b} ${dot(b)} as gauge dots`, worst(dot(a), dot(b)), f.temperature!);
-  // warm is not a status: one meaning per colour, in normal vision, against all five
-  for (const s of STATUSES) {
-    const d = deltaE(dot("warm"), colour(s));
-    if (d < MEANING_FLOOR)
-      out.push(`${th}: the warm dot ${dot("warm")} and ${s} ${colour(s)} are one colour to anybody: ${d.toFixed(1)} < ${MEANING_FLOOR}`);
-  }
   for (const edge of ["color.region.edge", "color.mu.edge"])
     for (const s of STATUSES) {
       const [e, c] = [t[edge] as string, colour(s)];
@@ -276,9 +244,6 @@ function failures(th: Theme, t: Record<string, unknown>): string[] {
     if (d < MEANING_FLOOR) out.push(`${th}: ${s} ${colour(s)} reads as body ink ${ink}: ${d.toFixed(1)} < ${MEANING_FLOOR}`);
     hold(`${s} ${colour(s)} vs body ink ${ink}`, worst(colour(s), ink), INK_FLOOR);
   }
-  const warmInk = deltaE(dot("warm"), ink);
-  if (warmInk < MEANING_FLOOR) out.push(`${th}: the warm dot ${dot("warm")} reads as body ink ${ink}: ${warmInk.toFixed(1)} < ${MEANING_FLOOR}`);
-  hold(`the warm dot ${dot("warm")} vs body ink ${ink}`, worst(dot("warm"), ink), INK_FLOOR);
   for (const edge of ["color.region.edge", "color.mu.edge"]) {
     const v = parseHex(t[edge] as string);
     const spread = Math.max(...v) - Math.min(...v);
@@ -286,10 +251,6 @@ function failures(th: Theme, t: Record<string, unknown>): string[] {
   }
   return out;
 }
-
-/** Before T83 the warm dot was painted with `restricted`: every older palette is measured that way. */
-const warmWasRestricted = <T extends Record<string, unknown>>(p: T): T =>
-  ({ ...p, "color.temp.warm": p["color.status.restricted"] }) as T;
 
 /** Today's palette before T47 (the owner's complaint) — the mutant every floor was raised against. */
 const TODAY: Record<Theme, Record<string, string | number | number[]>> = de({
@@ -337,15 +298,14 @@ describe("status colours, as drawn (T47)", () => {
 
   // (T1208 review) the grounds named below are the theme's painted ground and water (`color.ui.basemap.*`), not samples
   it("fails today's palette on the owner's pair, as drawn (mutation pin)", () => {
-    const light = failures("light", resolveTheme("light", warmWasRestricted(TODAY.light)));
+    const light = failures("light", resolveTheme("light", TODAY.light));
     expect(light).toContain(de("light: closed ~940018 vs own ~B37B00 as thin lines 18.9 < 21 (deutan (vienot) on ~d9cecc)"));
     expect(light).toContain(de("light: closed ~940018 vs own ~B37B00 as lake fills 17.0 < 25 (tritan (vienot) on ~82CDD6)"));
     expect(light).toContain(de("light: color.region.edge ~8E2F52 is a hue, not a neutral (RGB spread 95)"));
-    expect(failures("cvd", resolveTheme("cvd", warmWasRestricted(TODAY.cvd))))
+    expect(failures("cvd", resolveTheme("cvd", TODAY.cvd)))
       .toContain(de("cvd: closed ~C80D00 vs own ~B37B00 as tokens 8.6 < 29 (deutan (vienot))"));
-    const dark = failures("dark", resolveTheme("dark", warmWasRestricted(TODAY.dark)));
+    const dark = failures("dark", resolveTheme("dark", TODAY.dark));
     expect(dark).toContain(de("dark: closed ~FC4164 vs own ~F0E442 as thin lines 19.6 < 21 (deutan (vienot) on ~221e1e)"));
-    expect(dark).toContain(de("dark: cool ~48b07a vs critical ~FC4164 as gauge dots 7.8 < 15 (deutan (machado))"));
   });
 
   // (T594) the edges over satellite: the owner's "lower opacity zoomed in" at 0.7, or today's 1.4 px look-C edge, fail
@@ -358,65 +318,29 @@ describe("status colours, as drawn (T47)", () => {
   });
 
   it("fails candidate B, which fixed the boundaries but left restricted and open beside closed (mutation pin)", () => {
-    const b = failures("light", resolveTheme("light", warmWasRestricted(B_LIGHT)));
+    const b = failures("light", resolveTheme("light", B_LIGHT));
     // B's owner's pair is what D has to beat, and does
     expect(b).toContain(de("light: closed ~940018 vs own ~D68100 as thin lines 20.5 < 21 (tritan (vienot) on ~E5E2DB)"));
     expect(b).toContain(de("light: closed ~940018 vs own ~D68100 as lake fills 23.6 < 25 (tritan (vienot) on ~82CDD6)"));
     expect(b).toContain(de("light: restricted ~8f5c00 vs closed ~940018 as tokens 9.0 < 22 (deutan (vienot))"));
-    expect(b).toContain(de("light: cool ~1D7741 vs warm ~8f5c00 as gauge dots 8.9 < 27.5 (protan (machado))"));
   });
 
   it("fails the first palette D: owner's pair under B, restricted reads as ink, cvd boundary under 20 (mutation pin)", () => {
-    const light = failures("light", resolveTheme("light", warmWasRestricted(FIRST_D.light)));
+    const light = failures("light", resolveTheme("light", FIRST_D.light));
     expect(light).toContain(de("light: closed ~8F0901 vs own ~C68900 as thin lines 19.5 < 21 (deutan (vienot) on ~E5E2DB)"));
     expect(light).toContain(de("light: restricted ~1D002B reads as body ink ~15181C: 18.3 < 20"));
     expect(light).toContain(de("light: restricted ~1D002B vs body ink ~15181C 10.9 < 15 (deutan (machado))"));
-    const dark = failures("dark", resolveTheme("dark", warmWasRestricted(FIRST_D.dark)));
+    const dark = failures("dark", resolveTheme("dark", FIRST_D.dark));
     expect(dark).toContain(de("dark: closed ~F4505E vs own ~FFD208 as thin lines 19.7 < 21 (deutan (vienot) on ~221e1e)"));
     expect(dark).toContain(de("dark: open ~94E1FF reads as body ink ~F0F2F0: 19.5 < 20"));
-    expect(failures("cvd", resolveTheme("cvd", warmWasRestricted(FIRST_D.cvd))))
+    expect(failures("cvd", resolveTheme("cvd", FIRST_D.cvd)))
       .toContain(de("cvd: color.region.edge ~8B857F vs own ~C68900 as tokens 18.9 < 20 (tritan (vienot))"));
-  });
-
-  it("fails palette D with the warm dot still painted restricted, the plum of the permit hatch (T83 mutation pin)", () => {
-    for (const th of THEMES) {
-      const t = resolveTheme(th) as Record<string, string>;
-      const r = t["color.status.restricted"]!;
-      const f = failures(th, resolveTheme(th, { "color.temp.warm": r }));
-      expect([th, f.filter((x) => x.includes("warm dot") && x.includes("restricted"))])
-        .toEqual([th, [`${th}: the warm dot ${r} and restricted ${r} are one colour to anybody: 0.0 < 20`]]);
-    }
-    expect(failures("light", resolveTheme("light", { "color.temp.warm": resolveTheme("light")["color.status.restricted"] as string })))
-      .toEqual(de([
-        "light: cool ~016890 vs warm ~421652 as gauge dots 15.9 < 27.5 (deutan (vienot))",
-        "light: warm ~421652 vs critical ~8F0006 as gauge dots 22.1 < 27.5 (tritan (vienot))",
-        "light: the warm dot ~421652 and restricted ~421652 are one colour to anybody: 0.0 < 20"]));
   });
 
   it("records every floor under the ticket's 20, each with its reason (T83)", () => {
     const under = THEMES.flatMap((th) => Object.entries(FLOOR[th]).filter(([, v]) => v < 20).map(([k]) => `${th} ${k}`));
     expect(under).toEqual(Object.keys(UNDER_20));
     expect(Object.values(UNDER_20).filter((why) => why.length < 40)).toEqual([]);
-  });
-
-  /*
-   * THE DARK TEMPERATURE EXCEPTION, MEASURED (T83 review). Held to the ticket's 20, EVERY dark dot pair fails: warm /
-   * critical 15.4 and cool / warm 17.8 (T83's orange), and cool / critical 17.7 — open against closed, which T83 did not
-   * touch and which alone bound the dark floor at 17.7 before it (the plum it replaced stood 36.0 / 22.7 off them). The
-   * recorded reason must name all three, or the exception hides pairs nobody chose.
-   */
-  it("every dark temperature dot pair is under 20, and the recorded reason names all three", () => {
-    const was = FLOOR.dark.temperature!;
-    FLOOR.dark.temperature = 20;
-    try {
-      expect(failures("dark", resolveTheme("dark")).filter((x) => x.includes("gauge dots"))).toEqual(de([
-        "dark: cool ~A7FBB2 vs warm ~FC9C28 as gauge dots 17.8 < 20 (deutan (machado))",
-        "dark: warm ~FC9C28 vs critical ~FF3B6D as gauge dots 15.4 < 20 (deutan (vienot))",
-        "dark: cool ~A7FBB2 vs critical ~FF3B6D as gauge dots 17.7 < 20 (deutan (vienot))"]));
-    } finally { FLOOR.dark.temperature = was; }
-    const why = UNDER_20["dark temperature"]!;
-    expect(["warm / critical 15.4", "cool / warm 17.8", "cool / critical 17.7"].map((p) => [p, why.includes(p)]))
-      .toEqual([["warm / critical 15.4", true], ["cool / warm 17.8", true], ["cool / critical 17.7", true]]);
   });
 });
 

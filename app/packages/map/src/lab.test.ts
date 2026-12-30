@@ -87,4 +87,9 @@ describe("the map lab", () => {
     const s = today(), off = { ...LAB_DEFAULT, hideInvisible: false };
     expect(labStyle(s, { ...off, holdLabels: false })).toBe(s);
   });
+
+  it("(T2151) the look wait never touches the style", () => {
+    const s = today(), off = { ...LAB_DEFAULT, hideInvisible: false };
+    expect(labStyle(s, { ...off, lookWait: false })).toBe(s);
+  });
 });

@@ -11,12 +11,13 @@ import { labStyle, LAB_DEFAULT } from "../packages/map/src/lab";
 import { nativeStyle } from "../packages/map/src/native/style";
 import { stylePatch } from "../packages/map/src/native/stylePatch";
 import { NO_VALUES, type ChannelValues } from "../packages/map/src/style";
+import { opensTemp, tempAgain } from "../packages/map/src/native/mapbox/useStyleJson";
 import { PARKED } from "../packages/ui-native/src/shell/parked";
 
 type Layer = { id: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> } & Record<string, unknown>;
 type Style = { layers: Layer[]; sources: Record<string, Record<string, unknown>> };
 /** each channel's feature-state key (`colouring.ts`, the `*Input` functions) */
-const KEY = { status: "p", standing: "standing", stocked: "stocked", survey: "survey", salmon: "sp", method: "gm", runs: "rt", issue: "gi", bank: "bk", half: "bb" } as const;
+const KEY = { status: "p", standing: "standing", temp: "temp", stocked: "stocked", survey: "survey", salmon: "sp", method: "gm", runs: "rt", issue: "gi", bank: "bk", half: "bb" } as const;
 
 const AT = { atlas: "file:///d/atlas.pmtiles", basemap: "file:///d/basemap.pmtiles", outside: "file:///d/o.geojson", assets: "file:///d/map-assets-1/" };
 const STATUS = { closed: ["p1"], own: ["p0"], base: ["b"], no_access: ["p2"], finfish: ["s1"] } as unknown as ChannelValues["status"];
@@ -29,7 +30,7 @@ const look = (tab: BrowseTab, more: object = {}, values: Partial<ChannelValues> 
   const m = mapModes({ tab, flowParam: "discharge", horizon: 0, zoomedOut: false, paired: true, statusOk: true, waiting: false, water: "regulations",
                        groups: {}, basemap: "map", imageryUp: true, runs: tab === "runs", runsField: true, ...more } as never);
   const v = { ...NO_VALUES, ...VALUES[tab as "map"], ...(tab === "spots" || tab === "more" ? { status: STATUS } : {}), ...values };
-  const s = nativeStyle({ at: AT, theme: "light", view: "plain", modes: m.modes, groups: m.activeGroups, basemap: "map",
+  const s = nativeStyle({ at: AT, theme: "light", view: "plain", modes: m.modes, groups: m.activeGroups, basemap: (more as { basemap?: string }).basemap ?? "map",
                           gauges: '{"type":"FeatureCollection","features":[]}', values: v } as never);
   expect(s.errors).toEqual([]);
   return labStyle(s.style, LAB_DEFAULT, v) as unknown as Style;
@@ -80,6 +81,20 @@ describe("(T2149) a map tab switch on a phone", () => {
       expect(written(x, w!, y), `${a} -> ${b}`).toEqual(JSON.parse(JSON.stringify(y.layers)));
     }
   });
+  it("(T2151) labels are held back on the way into Temp, and into no other look", () => {
+    for (const [a, , x] of LOOKS) for (const [b, , y] of LOOKS)
+      expect(opensTemp(stylePatch(x, y, new Set())!), `${a} -> ${b}`).toBe(b === "conditions, temperature" && a !== b);
+  });
+  it("(T2151) Temp's colours written again are every line and fill that reads a temperature, one step of grey off or two, never the look's own", () => {
+    for (const basemap of ["map", "satellite"]) {
+      const s = look("conditions", { flowParam: "temperature", basemap }), own = new Map(s.layers.map((l) => [l.id, l.paint]));
+      expect(tempAgain(s, 1).map((w) => w.layer)).toEqual(expect.arrayContaining(["stream", "stream-heavy", "lake"]));
+      for (const by of [1, 2] as const) for (const w of tempAgain(s, by)) {
+        const a = JSON.stringify(own.get(w.layer)![w.property]), b = JSON.stringify(w.value), at = [...a].flatMap((c, k) => (c === b[k] ? [] : [k]));
+        expect([a.length === b.length, at.length, parseInt(a[at[0]!]!, 16) ^ parseInt(b[at[0]!]!, 16)], w.layer).toEqual([true, 1, by]);
+      }
+    }
+  });
   it("draws no label of a colouring its tab parks", () => {
     for (const [name, tab, s] of LOOKS) {
       const seen = reads(s);
@@ -88,6 +103,7 @@ describe("(T2149) a map tab switch on a phone", () => {
     // the reading works: each tab does draw its own
     expect(["p", "sp", "gm", "bb"].filter((k) => reads(LOOKS[0]![2]).has(k))).toEqual(["p", "sp", "gm", "bb"]);
     expect(reads(LOOKS[3]![2]).has("standing")).toBe(true);
+    expect(["temp", "standing"].map((k) => reads(LOOKS[4]![2]).has(k))).toEqual([true, false]);   // (T2151)
     expect(reads(LOOKS[5]![2]).has("rt")).toBe(true);
   });
   it("loads the style whole for a theme, for satellite, and for another archive", () => {

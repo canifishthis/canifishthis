@@ -10,6 +10,7 @@ import { Chip } from "../Chip";
 import { Button } from "../Button";
 import { Icon } from "../icons";
 import { KeyboardBar } from "../KeyboardBar";
+import { useBarId } from "../useBarId";
 import { Block } from "../spot/parts";
 import { SpotPhotos } from "../spot/SpotPhotos";
 import { CAPPED_SCALE, TYPE } from "../type";
@@ -40,6 +41,7 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
   palette: Palette; add: AddSpotApi; photoStore?: Pick<PhotoStore, "uri">; saveLabel: string; onSave: () => void;
 }) {
   const { cap } = add;
+  const bar = useBarId(ADD_SAVE_BAR);
   const { steps } = cap;
   // a day other than the quick ones: the arrows are shown
   const quick = VISIT_QUICK_DAYS.some(([, off]) => off === steps.dayOffset);
@@ -80,14 +82,14 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
         <Drops palette={palette} value={add.clarity} onChange={add.setClarity} />
       </Block>
       <Block palette={palette} title={W.notes}>
-        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.notes} onChangeText={add.setNotes} multiline inputAccessoryViewID={ADD_SAVE_BAR}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.notes} onChangeText={add.setNotes} multiline inputAccessoryViewID={bar}
                    placeholder={W.notesHint} placeholderTextColor={palette.faint} accessibilityLabel={W.notes}
                    testID="add-notes" style={{ ...fieldStyle(palette), minHeight: 96, textAlignVertical: "top" }} />
       </Block>
       {(cap.photos.refs.length > 0 || cap.photos.sources.length > 0) && (
         <SpotPhotos photos={cap.photos.refs} uris={uris} pe={cap.photos} palette={palette} onSettings={add.keep} />
       )}
-      <KeyboardBar id={ADD_SAVE_BAR} palette={palette}>
+      <KeyboardBar id={bar} palette={palette}>
         {add.canSkip && (
           <View style={{ flex: 1 }}>
             <Button palette={palette} kind="ghost" label={W.skip} a11yLabel={W.skipLabel} onPress={() => void add.skip()}

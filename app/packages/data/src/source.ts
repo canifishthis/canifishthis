@@ -177,6 +177,11 @@ export interface WaterSource {
    * Read once per source; the same panels, lakes and basins `panelsFor`, `lakeStationsFor` and `basinMembers` answer.
    */
   standingClasses(): Promise<import("./standing").StandingClasses>;
+  /**
+   * (T2151) WHICH GAUGES STAND ON EACH SECTION'S OWN WATER, nearest first, for the whole release: what the Conditions map colours a river's
+   * temperature through (`temperature.ts`), as `standingClasses` is for its flow. Read once per source, the first time Temp is shown.
+   */
+  temperatureClasses(): Promise<import("./temperature").TemperatureClasses>;
   /** (T2118) The release's sentence for a water much smaller than its gauge's river (`smallWaterText`), for a spot from a share link. */
   smallWaterSentence?(): Promise<string>;
   /**

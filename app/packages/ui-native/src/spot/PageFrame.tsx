@@ -14,6 +14,7 @@ import { Selectable } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Button } from "../Button";
 import { KeyboardBar } from "../KeyboardBar";
+import { barName } from "../useBarId";
 import { WIDE_PANEL } from "../DonorPanel";
 import { SPACE, type Palette } from "../theme";
 import { SPOT_WORDS as W } from "@app/core";
@@ -108,7 +109,7 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
         )}
         {editing && onSave && bars.map((id) => (
           <KeyboardBar key={id} id={id} palette={palette}>
-            <Button palette={palette} testID={`${id}-save`} label={saveLabel} onPress={onSave} busy={saving} />
+            <Button palette={palette} testID={`${barName(id)}-save`} label={saveLabel} onPress={onSave} busy={saving} />
           </KeyboardBar>
         ))}
         </View>

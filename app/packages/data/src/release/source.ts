@@ -36,6 +36,7 @@ import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, Na
 import type { DbName, ReleaseLoader } from "./loader";
 import type { SalmonOnDevice } from "../feed/salmon";
 import { buildStandingClasses, type StandingClasses } from "../standing";
+import { buildTemperatureClasses, type OwnGaugedSection, type TemperatureClasses } from "../temperature";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
 import { parseItemPoint } from "../regs/placeFacts";
 import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName } from "./queries";
@@ -392,6 +393,26 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     return buildStandingClasses(loader.release, sections(), members, lakes, basins);
   });
 
+  /** (T2151) The temperature's classes, built once per source (`temperatureClasses`). A release with no `flow-own` says of no gauge whose water it is on: none. */
+  const temperaturesOnce = loadOnce(async (): Promise<TemperatureClasses> => {
+    const [paint, members, area, own, points] = await Promise.all([loader.paint(), membersOf(), loader.flowArea(), loader.flowOwn(), all(R.GAUGE_POINTS!)]);
+    const { starts, counts, panels } = paint.runs;
+    function* sections(): Generator<OwnGaugedSection> {
+      if (!own) return;
+      let i = 0;
+      for (let r = 0; r < starts.length; r++) {
+        const list = members.get(panels[r]!) ?? [];
+        for (let k = 0; k < counts[r]!; k++, i++) {
+          if (!own[i]) continue;
+          if (own[i]! >>> list.length)
+            throw new Error(`release ${loader.release}: flow-own flags member ${31 - Math.clz32(own[i]!)} of panel ${panels[r]!}, which has ${list.length}`);
+          yield { sid: starts[r]! + k, areaKm2: area[i]!, own: list.filter((_, m) => (own[i]! >>> m) & 1) };
+        }
+      }
+    }
+    return buildTemperatureClasses(loader.release, sections(), new Map(points.map((r) => [str(r.station) as StationId, { lat: Number(r.lat), lon: Number(r.lon) }])));
+  });
+
   /**
    * (T823) THE SMALL-WATER SENTENCE, the conditions meta's `SMALL_WATER_TEXT_KEY`, read once and only where a section
    * asked about has a flagged member. A release with `flow-small` and no sentence is broken: refused, never shown bare.
@@ -704,6 +725,8 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     methodFacts() {
       return loader.method();
     },
+
+    temperatureClasses() { return temperaturesOnce(); },
 
     standingClasses() {
       return classesOnce();
