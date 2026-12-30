@@ -18,7 +18,7 @@
  * This runs the spec's own validator over every theme and every colour mode a view can put
  * a layer in, which is the matrix the app actually produces.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,11 @@ const modeMatrix = (): Record<string, string>[] => {
       out.push({ [layerId]: mode });
   return out;
 };
+
+// (T1493) A turn of the event loop after each test. These tests never wait, so the worker could not hear vitest's answers
+// until the last one ended; on a slow runner the file took 61 s, past vitest's 60 s, and the leg went red with every test
+// passed ("Timeout calling onTaskUpdate", #1550, twice). The 60 s cap on one test (test-time-cap.ts) holds as before.
+afterEach(() => new Promise<void>((done) => { setTimeout(done); }));
 
 describe("MapLibre will accept what we hand it", () => {
   for (const theme of Object.keys(STYLE_META.themes)) {

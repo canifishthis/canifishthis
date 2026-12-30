@@ -20,6 +20,7 @@ vi.mock("./notify", () => ({ setWakeUpdates: () => {}, onTap: (f: typeof h.tap) 
 vi.mock("./resumeNote", () => ({ RESUME_OPENS: true, resumePlace: async () => null, resumeStore: { put: () => {}, take: () => null } }));
 vi.mock("./startLink", () => ({ resolveStart: async () => null }));
 vi.mock("./systemBack", () => ({ routeLinks: () => {} }));
+vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
 vi.mock("./appLink", async () => await import("./appLink.native"));
 const { useUpdates } = await import("./useUpdates");
 const { useLinks } = await import("./useLinks");

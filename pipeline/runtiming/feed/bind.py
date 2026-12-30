@@ -25,6 +25,7 @@ rule measured there on the live atlas, 2026-10-24) onto the base's columns, so i
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
@@ -411,6 +412,56 @@ def km_to_sea(a: Atlas) -> Dict[int, float]:
     return {k: v / 1000.0 for k, v in out.items()}
 
 
+#: (T2135) a DFO site whose name says a part of its river, and how far (km) its point may lie from the river to say which part
+_PART = re.compile(r"\b(?:upper|lower|above|below)\b", re.IGNORECASE)
+PART_KM = 5.0
+
+
+def own_stretch(name: str, secs: Sequence[int], site: Tuple[float, float], a: Atlas, stretch: Mapping[int, int],
+                up: Mapping[int, Sequence[int]]) -> List[int]:
+    """(T2135, owner 2026-12-29) The sections of `secs` without those past a lake on the wrong side of the site: "Pitt River - Upper" was
+    counted above Pitt Lake, and stood on the tidal river below it too. Upper / Above: nothing downstream of the site's stretch
+    (`stretches`); Lower / Below: nothing upstream of it. A section's point is its middle, so half its length is taken off. All of them
+    where the point lies too far from the river to tell, or the name says both."""
+    said = {w.lower() in ("upper", "above") for w in _PART.findall(name)}
+    near = min(((max(0.0, d - a.length_m.get(s, 0.0) / 2000.0), d, s) for s in secs if s in a.point for d in (km_between(a.point[s], site),)), default=None)
+    if near is None or near[0] > PART_KM or len(said) != 1:
+        return list(secs)
+    here = stretch[near[2]]
+    ring = [s for s in secs if stretch[s] == here]
+    past, way = set(ring), a.down if said == {True} else up
+    while ring:
+        ring = list({d for s in ring for d in way.get(s, ())} - past)
+        past.update(ring)
+    return [s for s in secs if stretch[s] == here or s not in past]
+
+
+def upstream(a: Atlas) -> Dict[int, List[int]]:
+    """{section: the sections that flow into it}."""
+    out: Dict[int, List[int]] = defaultdict(list)
+    for s, ds in a.down.items():
+        for d in ds:
+            out[d].append(s)
+    return out
+
+
+def stretches(a: Atlas) -> Dict[int, int]:
+    """{stream section: its stretch}: sections joined by running water, never through a lake, are one stretch."""
+    root = {s: s for s in a.sids if s not in a.lake}
+
+    def top(s: int) -> int:
+        while root[s] != s:
+            root[s] = root[root[s]]
+            s = root[s]
+        return s
+
+    for s in root:
+        for d in a.down.get(s, ()):
+            if d in root:
+                root[top(s)] = top(d)
+    return {s: top(s) for s in root}
+
+
 def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[int]], a: Atlas) -> Dict[int, Dict[tuple, int]]:
     """{sid: {(slot, label, run code): run index}} — each DFO record on its stream's sections, the nearest site winning.
 
@@ -427,7 +478,9 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
 
     ANOTHER CODE, BY NAME AND PLACE (T1859, owner 2026-12-28): NuSEDS has older codes for some streams (Slesse and Tamihi
     Creek). Where neither finds the name, the nearest stream of that name with a piece within `NEAR_NAME_KM` of the site is
-    it. Never for a site on a part of a water ("Scotch Creek - Shore" is a beach of the lake)."""
+    it. Never for a site on a part of a water ("Scotch Creek - Shore" is a beach of the lake).
+
+    UPPER, LOWER, ABOVE, BELOW (T2135): such a site binds nothing past the lake on its other side (`own_stretch`)."""
     children: Dict[str, List[str]] = defaultdict(list)
     for c in by_wsc:
         if "-" in c:
@@ -437,6 +490,8 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
         for s in by_wsc[c]:
             for n in a.names.get(s, ()):
                 named[n].append(s)
+    stretch: Dict[int, int] = {}
+    up: Dict[int, List[int]] = {}
     here: Dict[int, Dict[tuple, List[Tuple[tuple, int, str, str]]]] = defaultdict(lambda: defaultdict(list))
     for ix, r in dfo:
         secs = list(by_wsc.get(r.wsc or "", ()))
@@ -451,6 +506,10 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
                 secs = [s for s in by_wsc[near[1]] if name_key(r.name) in a.names.get(s, ())]
         if not secs:
             continue
+        if site and _PART.search(r.name):
+            if not stretch:
+                stretch, up = stretches(a), upstream(a)
+            secs = own_stretch(r.name, secs, site, a, stretch, up)
         long_water = sum(a.length_m.get(s, 0.0) for s in secs) / 1000.0 > LONG_WATER_KM
         for s in secs:
             d = km_between(a.point[s], site) if site and s in a.point else math.inf

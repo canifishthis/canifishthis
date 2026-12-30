@@ -154,12 +154,19 @@ export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | nu
                                     /** (T2125) false: the waters are not asked for (the web, until Salmon is pressed) */ wanted?: boolean }): IssueFeedVM | null {
   const items = useMemo(() => (i.facts ? [...salmonIssueItems(i.facts.payload)] : []), [i.facts]);
   const key = `issuesections:${sourceKey(i.source)}:${items.join(",")}`;
+  // (T2149) asked once and kept, as the gear marks are: two reads a water, for hundreds of waters, on every way back to the tab were
+  // 0.4 s of a phone's database. The feed is one object while it is kept, so the map does not label its tiles again either
+  const [asked, setAsked] = useState<string | null>(null);
+  if (i.mapTab && i.wanted !== false && items.length > 0 && asked !== key) setAsked(key);
+  const ask = useAskAgain();
   const read = useAsync(async () => {
     const waters = await Promise.all(items.map((it) => i.source.water(it as never)));
     return new Set(waters.flatMap((w) => (w ? w.sections.map((s) => Number(s)) : [])));
-  }, key, i.mapTab && i.wanted !== false && items.length > 0);
+  }, `${key}${triesOf(ask.n)}`, asked === key);
+  useRetried(ask, asked === key ? read.state : "loading", key);
   const sections = read.state === "ready" ? read.value : null;
-  return useMemo(() => (i.mapTab && sections && sections.size ? { sections } : null), [i.mapTab, sections]);
+  const feed = useMemo(() => (sections && sections.size ? { sections } : null), [sections]);
+  return i.mapTab ? feed : null;
 }
 
 /**

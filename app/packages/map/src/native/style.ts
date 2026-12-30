@@ -17,8 +17,9 @@
  *                an area layer, so theirs become `areaData`. The per-section labels are feature-state, set by the
  *                map as each tile arrives (`useColouring.ts`), exactly as on the web.
  *
- * A style change is a whole style swap on a phone (≈ 225 ms measured, N1), which also drops feature-state: the map
- * re-applies status and selection when the new style has loaded (`PhoneMap.tsx`).
+ * A style whose layers and sources are the loaded one's is written to it value by value (`stylePatch.ts`, T2149). Any other
+ * is a whole style swap (≈ 225 ms measured, N1), which also drops feature-state: the map re-applies status and selection
+ * when the new style has loaded (`PhoneMap.tsx`).
  *
  * (T1433) Before, a phone map engine was handed in as a `StyleDialect` (two engines, MapLibre Native and Mapbox, shared
  * `phoneFinish`); Mapbox is the phone's one engine, so its addresses and spelling are written here directly.

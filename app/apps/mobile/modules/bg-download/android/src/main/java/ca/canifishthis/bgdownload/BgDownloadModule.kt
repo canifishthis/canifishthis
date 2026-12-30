@@ -163,10 +163,12 @@ class BgDownloadModule : Module() {
     return if (cm.isActiveNetworkMetered) 3 else null
   }
 
-  /** A job not done, and not already given a reason of its own, waits for the network when the network says so. */
+  /**
+   * Why a job not done waits. (T2119) The active network's word goes before the system's own reason: Android may say 2 (no network) of
+   * a Wi-Fi-only job while mobile data is up, and JS queues a job again to use mobile data on 3 alone.
+   */
   private fun reasonOf(status: String, reason: Int, metered: Boolean, wait: Int?): Int = when {
     status != "pending" && status != "paused" && status != "running" -> reason
-    reason == 2 || reason == 3 -> reason
     wait == 2 -> 2
     wait == 3 && !metered -> 3
     else -> reason

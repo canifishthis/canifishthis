@@ -28,7 +28,7 @@ export interface Device {
    * (T298) The system's downloader, when the app has one (Android): `queue` hands it every big file of a set at once,
    * so they download with the app closed. `metered` false: they wait for an unmetered network.
    */
-  background?: { queue(items: BgItem[], metered: boolean): Promise<void> };
+  background?: { queue(items: BgItem[], metered: boolean): Promise<void>; forget?(): Promise<void> };
   /** (T2091) `download` and `toDisk` from what the system's downloader finished, and nothing else: a start with no signal. */
   finished?: { download: Download; toDisk: DownloadTo };
   /**

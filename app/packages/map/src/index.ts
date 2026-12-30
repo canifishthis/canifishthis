@@ -14,6 +14,7 @@ export { Map } from "./Map";
 export { MapGuardContext, useMapGuard, type MapGuardState } from "./guard";
 export { MapDepthUnitContext } from "./depth-unit";
 export type { MapProps, Camera, MapSpots, MapStretch } from "./map-props";
+export type { Channel } from "./colouring";
 export { type TileEndpoints } from "./endpoints";
 export { runtimeStyle } from "./runtime-style";
 export { baseAdapter, type MapHandle } from "./contract";

@@ -12,7 +12,9 @@ const ON = { pixelCap: true, prefetch: 2, stateGapMs: 250, streamsOneBucket: tru
              // (T876) each kind of label, and the hold while zooming
              waterNames: true, placeNames: true, roadNames: true, areaNames: true, gaugePills: true, marks: true, holdLabels: true,
              // (T903) the label tests against the day's default, and hashed
-             paintDefault: true, labelMatch: true };
+             paintDefault: true, labelMatch: true,
+             // (T2151) section labels wait for Temp's colours
+             lookWait: true };
 export const LAB_KEYS = Object.keys(ON);
 
 /** `k=v,k=v` → { k: v } (numbers and booleans read as such). */

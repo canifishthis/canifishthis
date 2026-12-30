@@ -289,6 +289,8 @@ const dirOf = (release: string) => `release/${release}`;
 /** (T1590) The shared store: each data file once, named by its sha256 (whatever release or name holds it). */
 export const STORE = "release/data";
 export const storePath = (sha256: string): string => `${STORE}/${sha256}`;
+/** (T912) A data file taken from the system's downloader and not yet checked and installed at `path` (T2119: kept until it is). */
+export const claimedPath = (path: string): string => `${path}.dl`;
 /** (T1590) An older app's set (no `shared`): its data files are in its own release folder, under the url's last segment. */
 const legacyPath = (release: string, url: string): string => `${dirOf(release)}/${url.split("/").pop()!.replace(/\.gz$/, "")}`;
 /** The set an update replaced, kept until the new one has opened and paired (written just before the swap). */
@@ -317,6 +319,8 @@ export async function allHere(m: Manifest, held: Held | null, base: string, look
     const [l] = await look([{ url: `${base}${f.url}`, path: f.path, bytes: f.e.bytes }]);
     if (!l) throw new Error(`[download] a look answered nothing for ${f.url}`);
     const done = l.job?.status === "done" && l.job.present !== false;
+    // (T2119) a data file taken from the system and not yet installed when the app ended: here
+    if (whole && l.file !== f.e.bytes && !done) return ((await look([{ url: `${base}${f.url}`, path: claimedPath(f.path), bytes: f.e.bytes }]))[0]?.file ?? 0) > 0;
     // a data file's download may be its gzip body: its size says nothing
     return l.file === f.e.bytes || (whole ? done : l.part === f.e.bytes || (done && l.job!.bytes === f.e.bytes));
   };
@@ -373,6 +377,8 @@ async function fetchInto(fs: ReleaseFs, dl: Download, url: string, path: string,
                          expect: { bytes: number; sha256: string }): Promise<void> {
   if (await fs.exists(path) && await sha256HexAsync(await fs.read(path)) === expect.sha256) return;     // resumed: already there
   await place(fs, path, await dl(url, expect));
+  // (T2119) in place: only now may the system download it came from go
+  if (await fs.exists(claimedPath(path))) await fs.remove(claimedPath(path));
 }
 
 /** Where a manifest is kept with its set: named by its own bytes, so two sets sharing a data folder keep two. */
@@ -809,7 +815,7 @@ async function pruneData(fs: ReleaseFs, old: Held, oldM: Manifest | null, keepSe
 /**
  * (T1590) THE STORE'S SWEEP, at each boot before any stage starts (`bootRelease`): every entry of `release/data/` that no
  * record names, and (T1763) that `latest` does not name, is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
- * `<sha>.dl` a kill left behind). A claim under way (`*.claim`, `*.claim.src`) is kept: the native claim resumes it. The records are `release/current`, `release/previous` and `release/refused`;
+ * `<sha>.dl` nothing waits for). (T2119) A named set's `<sha>.dl` is kept while `<sha>` is not there: the stage installs it. A claim under way (`*.claim`, `*.claim.src`) is kept: the native claim resumes it. The records are `release/current`, `release/previous` and `release/refused`;
  * an update stopped part way that is still the newest goes on from its finished files, so without `latest` (no signal)
  * nothing is swept, as `sweepMaps` has it; a stage in progress has no record, and none can be in progress here (the boot starts its stage after this, and this runs in
  * the install queue). A record that cannot be read: reported, and NOTHING deleted (what it names is not known). An entry
@@ -829,8 +835,11 @@ export function sweepStore(fs: ReleaseFs, latest: Manifest | null): Promise<void
       }
     }
     const gone: string[] = [];
-    for (const name of await fs.list(STORE)) {
+    const here = await fs.list(STORE);
+    for (const name of here) {
       if (SHA256.test(name) && named.has(name)) continue;
+      const sha = name.endsWith(".dl") ? name.slice(0, -3) : null;
+      if (sha && named.has(sha) && !here.includes(sha)) continue;
       // a claim under way (`<sha>.dl.claim` and its `.claim.src`): the native claim owns it — it finishes the move or
       // starts over and replaces both; swept, a kill mid-claim would lose the moved tail of a source already cut short
       if (/\.claim(\.src)?$/.test(name)) continue;

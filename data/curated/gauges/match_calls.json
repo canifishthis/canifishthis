@@ -734,17 +734,16 @@
    "reviewed": "2026-09-03"
   },
   "08JB002": {
-   "verdict": "wrong",
+   "verdict": "bind",
    "station_name": "STELLAKO RIVER AT GLENANNAN",
-   "matched": "François Lake",
+   "matched": "Stellako River",
    "wsc": [
     "100-567134-374775-948201"
    ],
-   "wbk": [
-    "329148307"
-   ],
-   "note": "not François Lake",
-   "reviewed": "2026-09-03"
+   "line": "356362768",
+   "cut": false,
+   "note": "T2134: the Stellako River (blk 356362768), not François Lake (rejected 2026-09-03; the right water was never filled in, so the river said it has no gauge). No cut: ECCC moved the station 250 m up in 2007, about 90 m from the lake, so a cut would only part a stub. Owner 2026-12-29 (findings page): yes.",
+   "reviewed": "2026-12-29"
   },
   "08JB005": {
    "verdict": "confirmed",

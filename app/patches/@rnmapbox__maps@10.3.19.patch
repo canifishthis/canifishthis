@@ -132,3 +132,37 @@ index 1253ba14303a7d8929c846cead88929a1d3ab123..86a92691be9eae36cf9cb17a1bf71fe2
      guard geometries.count == 2 else {
        return bounds
      }
+diff --git a/ios/RNMBX/RNMBXLayer.swift b/ios/RNMBX/RNMBXLayer.swift
+index 1967a5e..bfffa1d 100644
+--- a/ios/RNMBX/RNMBXLayer.swift
++++ b/ios/RNMBX/RNMBXLayer.swift
+@@ -131,11 +131,21 @@ public class RNMBXLayer : UIView, RNMBXMapComponent, RNMBXSourceConsumer {
+     fatalError("Subclasses need to implement the `addStyles()` method.")
+   }
+ 
++  // canifishthis T2149: `apply` writes the whole layer back, not only what was given. The style's own layer (`existing`) is also
++  // written with setStyleLayerProperty, so it is read again before EVERY write here, or its last look comes back. Both ways lead
++  // here on one visibility change: Fabric hands every prop again (`sourceID`, so optionsChanged), then the style.
++  private func readExistingLayerAgain() {
++    if existingLayer, let style = style, let id = id, let live = try? findLayer(style: style, id: id) {
++      styleLayer = live
++    }
++  }
++
+   func addStylesAndUpdate() {
+     guard styleLayer != nil else {
+       return
+     }
+ 
++    readExistingLayerAgain()
+     addStyles()
+     if let style = style,
+       let map = map {
+@@ -287,6 +297,7 @@ public class RNMBXLayer : UIView, RNMBXMapComponent, RNMBXSourceConsumer {
+ 
+   private func optionsChanged() {
+     if let style = self.style, self.styleLayer != nil {
++      self.readExistingLayerAgain()
+       self.setOptions(&self.styleLayer!)
+       self.loggedApply(style: style)
+     }

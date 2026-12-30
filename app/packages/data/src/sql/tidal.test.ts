@@ -119,6 +119,17 @@ describe("T252: a route's distance along the river, and where its waters meet", 
     { station: "08ZZ001", name: "Upper", sid: 1, lon: -122.6, lat: 49.7 },
   ]);
 
+  it("(T2149) asks for a reach's water once, however many gauges' ways run over it", async () => {
+    const asked: SectionId[] = [];
+    const counted = { ...facts, nameOf: (x: SectionId) => { asked.push(x); return facts.nameOf(x); } };
+    const members = [{ station: st("08MH035"), role: "down" as const }, { station: st("08MH006"), role: "up" as const }];
+    const out = await routesOf(s(1), members, places(), down, counted);
+    expect(asked.length).toBeGreaterThan(3);
+    expect(new Set(asked).size).toBe(asked.length);
+    // and says what each gauge asked alone says
+    expect(out).toEqual([...await routesOf(s(1), [members[0]!], places(), down, facts), ...await routesOf(s(1), [members[1]!], places(), down, facts)]);
+  });
+
   it("sums half the spot, the reaches to the confluence and the gauge's water below its gauge", async () => {
     const [r] = await routesOf(s(1), [{ station: st("08MH006"), role: "up" }], places(), down, facts);
     expect(r!.path).toEqual([s(1), s(2), s(3), s(11), s(10)]);

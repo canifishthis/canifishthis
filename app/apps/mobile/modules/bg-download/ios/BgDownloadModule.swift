@@ -24,13 +24,13 @@ import UIKit
  *     it was, up to 3 times; otherwise the job is "failed" and JS queues it again (as on Android).
  * `jobs` merges the live tasks' bytes in, so progress shows the same whichever launch asks. A record with no task and no
  * word from iOS for 10 s is reported "failed" (reason -1): JS queues it again, never waits on it for ever.
- * Not metered: the request may not use cellular / expensive / constrained networks; a background session then waits for
+ * Not metered: the request may not use cellular / expensive networks (T2119: a Wi-Fi in Low Data Mode is Wi-Fi, and may be used); a background session then waits for
  * Wi-Fi by itself (Android's `setAllowedOverMetered(false)`). The folder is kept out of the device's backup.
  * (T760) That wait is silent: the task stays "running" with no bytes, so JS read a Wi-Fi-only job on mobile data as a
  * download the system had parked, queued it again twice and failed the install "stuck" after ~30 min. `jobs` now gives
  * a live job Android's paused reasons from the phone's current network path (NWPathMonitor): 2 when there is no
- * network, 3 when the job is Wi-Fi only and the path is expensive (mobile data, a hotspot) or constrained (Low Data
- * Mode), else 0. JS treats a job with reason 2 / 3 as an honest wait (`bgDownload.ts` `waitsForNetwork`).
+ * network, 3 when the job is Wi-Fi only and the path is expensive (mobile data, a hotspot),
+ * else 0. JS treats a job with reason 2 / 3 as an honest wait (`bgDownload.ts` `waitsForNetwork`).
  */
 
 private let SESSION_ID = "ca.canifishthis.bgdownload"
@@ -118,12 +118,12 @@ final class BgDownloader: NSObject, URLSessionDownloadDelegate {
 
   /**
    * (T760) on `q` only. Why a live job cannot move on the network the phone is on now, as Android's paused reason: 2 no
-   * network, 3 Wi-Fi only on an expensive or constrained path; 0 when it may move (or the path is not known yet).
+   * network, 3 Wi-Fi only on an expensive path; 0 when it may move (or the path is not known yet).
    */
   private func networkWait(metered: Bool) -> Int {
     guard let p = path else { return 0 }
     if p.status != .satisfied { return WAITING_FOR_NETWORK }
-    if !metered && (p.isExpensive || p.isConstrained) { return QUEUED_FOR_WIFI }
+    if !metered && p.isExpensive { return QUEUED_FOR_WIFI }
     return 0
   }
 
@@ -191,7 +191,8 @@ final class BgDownloader: NSObject, URLSessionDownloadDelegate {
     req.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
     req.allowsCellularAccess = metered
     req.allowsExpensiveNetworkAccess = metered
-    req.allowsConstrainedNetworkAccess = metered
+    // (T2119) a Wi-Fi in Low Data Mode is Wi-Fi: a first install that waited for Wi-Fi sat at 0 % on one with no word
+    req.allowsConstrainedNetworkAccess = true
     let id: Int = q.sync {
       let id = next
       next += 1

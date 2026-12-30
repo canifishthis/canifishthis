@@ -11,7 +11,7 @@ import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
 import type { MapScan } from "./scan";
-import type { ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
+import type { Channel, ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed, TemperatureFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { StretchDraw } from "@app/core/corridor-save";
@@ -268,6 +268,11 @@ export interface MapProps {
    */
   standing?: StandingFeed | null;
   /**
+   * (T2151) THE RIVERS' OWN WATER TEMPERATURE, for every layer in the `temperature` colour mode, the same engine again (the `temp`
+   * channel): each section's step as its tile arrives; a feed refresh relabels the loaded tiles. ONLY ON A PROVEN PAIR.
+   */
+  temps?: TemperatureFeed | null;
+  /**
    * THE LAKE MODES' VALUES, for the lakes in the `stocked` and `surveyed` colour modes (Stocked, Depth) — the same engine
    * again (`colouring.ts`, the `stocked` and `survey` channels): the release's lake facts and today. Each lake section is
    * labelled with its survey state and its stocked band as its tile arrives; a new release (new facts) or a new day
@@ -298,6 +303,12 @@ export interface MapProps {
   /** (T1029 Q6) the rule book's one-half closures: the side of the drawn line each closed half is on, labelled per tile
    *  (`bb`) from the salmon head alone; drawn on the Standard map only. */
   halves?: HalvesFeed | null;
+  /**
+   * (T2149) the colourings the look on screen does not draw, because another tab does. One of them handed as null keeps its
+   * labels on the map for the way back, instead of clearing and relabelling every section on each tab switch. Never name one
+   * the look draws, nor any while the pair is not proven: a label left there would be a wrong colour.
+   */
+  parked?: readonly Channel[];
   /** (T1801) the closed parts of lakes, from the salmon head alone: drawn over the lake on the Standard map, on their closed days. */
   closedParts?: ClosedPartsFeed | null;
   /**

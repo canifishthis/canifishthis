@@ -102,7 +102,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setStockedFar,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   const railAway = useNarrowWindow() && searching;   // (T2125) the open search takes the whole row of a very narrow window
@@ -289,13 +289,14 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // (T1742) the open water, or the searched one, is read from the atlas file, so its line shows however far out it is framed
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
                        : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
-                     standing={cond.standing}
+                     standing={cond.standing} temps={col.temps}
                      lakes={lakeFeed} stocked={col.stockedMarks} charts={col.chartMarks}
                      salmon={salmonFeed}
                      method={methodFeed}
                      issue={issueFeed}
                      halves={halvesFeed}
                      closedParts={closedPartsFeed}
+                     parked={parked}
                      runs={col.runsFeed}
                      status={mapStatus}
                      // The dots belong to the Conditions tab — AND to the temperature

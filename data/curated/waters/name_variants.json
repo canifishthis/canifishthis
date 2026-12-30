@@ -3888,6 +3888,14 @@
   },
   "names": [
    {
+    "name": "Fish Lake",
+    "source": "regulation",
+    "display": true,
+    "note": "T2132: the book row's note is no part of the name. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   },
+   {
     "name": "FISH LAKE (unnamed lake approx. 2 km northwest of McClinchy Lake)",
     "source": "regulation",
     "note": "Unnamed lake in Region 5; found via BC Lakes Database (survey_id 315: 'UNTITLED REPORT: WINTER LIMNOLOGY DATA FOR FISH LAKE'). FWA has no GNIS ID.; REGION 5 - Cariboo; MU 5-6"
@@ -7877,6 +7885,11 @@
     "name": "EAST WHITE RIVER",
     "source": "regulation",
     "note": "Matched via base name: EAST WHITE RIVER; REGION 4 - Kootenay; MU 4-24"
+   },
+   {
+    "name": "EAST FORK WHITE RIVER",
+    "source": "regulation",
+    "note": "T2132: as the book prints it (Region 4), for search. Owner 2026-12-29 (findings page, hunt2-lake-names): yes."
    }
   ]
  },
@@ -8050,6 +8063,11 @@
     "name": "NORTH WHITE RIVER",
     "source": "regulation",
     "note": "Matched via base name: NORTH WHITE RIVER; REGION 4 - Kootenay; MU 4-24"
+   },
+   {
+    "name": "NORTH FORK WHITE RIVER",
+    "source": "regulation",
+    "note": "T2132: as the book prints it (Region 4), for search. Owner 2026-12-29 (findings page, hunt2-lake-names): yes."
    }
   ]
  },
@@ -16678,14 +16696,12 @@
   },
   "names": [
    {
-    "name": "Scott #1",
-    "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "SCOTT #1",
+    "name": "Skinny Lake",
     "source": "stocking",
-    "note": ""
+    "display": true,
+    "note": "T2133: this lake was called Scott #1. It is Skinny Lake #310: Scott #2 (#905) drains into it (EcoCat 15594, 29271), and Scott #1 (#906) lies 5 km south-east (EcoCat 15593, 49189). Proof: stocking/matches.json, 00565BONP and 00591BONP.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
    }
   ]
  },
@@ -59593,6 +59609,14 @@
   },
   "names": [
    {
+    "name": "Unnamed lake",
+    "source": "override",
+    "display": true,
+    "note": "T2132: shown in place of the stocking number 3296, which stays a search name; no name of this lake is known. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   },
+   {
     "name": "3296",
     "source": "stocking",
     "note": ""
@@ -71798,25 +71822,6 @@
  {
   "target": {
    "wbks": [
-    "329650506"
-   ]
-  },
-  "names": [
-   {
-    "name": "Mccormick",
-    "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "MCCORMICK;LAKE #1833",
-    "source": "stocking",
-    "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329650640"
    ]
   },
@@ -77276,6 +77281,676 @@
     "source": "alias",
     "display": true,
     "note": "T1806 (owner 2026-12-24, q-closures-oliver: \"Yes, use the rules of the river\"): Lougheed Oxbow, a loop of the Okanagan River at Oliver, joined to the river again in 2009 (B.C. report 21289, PDF p.3). FWA draws it as a lake with no name. It has the river's rules (`okanagan_river` r1, r2, r3, r5, r6, r7) and not the oxbow row. The name is from the air photo plates of 1999 (B.C. report 2534)."
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328965035"
+   ]
+  },
+  "names": [
+   {
+    "name": "Seven Mile Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (SEVEN MILE, NEWGATE; stocking number 00467BULL). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00467BULL. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328978036"
+   ]
+  },
+  "names": [
+   {
+    "name": "Heather Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (HEATHER, LITTLE FORT; stocking number 00363LNTH). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00363LNTH. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328989208"
+   ]
+  },
+  "names": [
+   {
+    "name": "Bear Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (BEAR, WILDHORSE; stocking number 00804SMAR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00804SMAR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329054755"
+   ]
+  },
+  "names": [
+   {
+    "name": "Hudson Bay Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (HUDSON BAY, CLINTON; stocking number 01124BONP). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 01124BONP. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329054760"
+   ]
+  },
+  "names": [
+   {
+    "name": "Burn Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (BURN, 70 MILE HOUSE; stocking number 00817BONP). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00817BONP. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329069365"
+   ]
+  },
+  "names": [
+   {
+    "name": "Mud Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (MUD, NEWGATE; stocking number 00510BULL). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00510BULL. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329069412"
+   ]
+  },
+  "names": [
+   {
+    "name": "Deep Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (DEEP, GOLD CREEK; stocking number 00355BULL). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00355BULL. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329086839"
+   ]
+  },
+  "names": [
+   {
+    "name": "Smith Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (SMITH, CLEARWATER; stocking number 01597CLWR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 01597CLWR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329086934"
+   ]
+  },
+  "names": [
+   {
+    "name": "West Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (WEST, WELLS GRAY PARK; stocking number 01370CLWR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 01370CLWR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329106523"
+   ]
+  },
+  "names": [
+   {
+    "name": "Island Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (ISLAND, LOUIS CREEK; stocking number 00070DEAD). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00070DEAD. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329106552"
+   ]
+  },
+  "names": [
+   {
+    "name": "Donut Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (DONUT, SAVONA; stocking number 00378DEAD). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00378DEAD. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329176364"
+   ]
+  },
+  "names": [
+   {
+    "name": "Cougar Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (COUGAR, MERRITT; stocking number 00626GUIC). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00626GUIC. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329216701"
+   ]
+  },
+  "names": [
+   {
+    "name": "Burns Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (BURNS, GRAND FORKS; stocking number 00965KETL). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00965KETL. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329220379"
+   ]
+  },
+  "names": [
+   {
+    "name": "Summit Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (SUMMIT, PARSON; stocking number 00633KHOR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00633KHOR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329220625"
+   ]
+  },
+  "names": [
+   {
+    "name": "Joyce Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (JOYCE, PARSON; stocking number 00728KHOR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00728KHOR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329220891"
+   ]
+  },
+  "names": [
+   {
+    "name": "Jubilee Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (JUBILEE, PARSON; stocking number 00802KHOR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00802KHOR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329247817"
+   ]
+  },
+  "names": [
+   {
+    "name": "Marion Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (MARION, GOLDEN; stocking number 00064KOTR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00064KOTR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329320980"
+   ]
+  },
+  "names": [
+   {
+    "name": "Club Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (CLUB, LITTLE FORT; stocking number 00542LNTH). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00542LNTH. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329321082"
+   ]
+  },
+  "names": [
+   {
+    "name": "Sedge Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (SEDGE, LITTLE FORT; stocking number 00492LNTH). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00492LNTH. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329321287"
+   ]
+  },
+  "names": [
+   {
+    "name": "Dytiscid Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (DYTISCID, LITTLE FORT; stocking number 00501LNTH). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00501LNTH. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329354866"
+   ]
+  },
+  "names": [
+   {
+    "name": "Gammarus Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (GAMMARUS, KAMLOOPS; stocking number 02100MAHD). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 02100MAHD. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329459287"
+   ]
+  },
+  "names": [
+   {
+    "name": "Macdonald Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (MACDONALD, PEACHLAND; stocking number 00887OKAN). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00887OKAN. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329459481"
+   ]
+  },
+  "names": [
+   {
+    "name": "Norman Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (NORMAN, NARAMATA; stocking number 01131OKAN). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 01131OKAN. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329459595"
+   ]
+  },
+  "names": [
+   {
+    "name": "Loon Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (LOON, PEACHLAND; stocking number 00948OKAN). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00948OKAN. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329518358"
+   ]
+  },
+  "names": [
+   {
+    "name": "Herman Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (HERMAN, BLIND BAY; stocking number 01010SHUL). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 01010SHUL. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329520023"
+   ]
+  },
+  "names": [
+   {
+    "name": "Barton Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (BARTON, HEDLEY; stocking number 01008SIML). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 01008SIML. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329520073"
+   ]
+  },
+  "names": [
+   {
+    "name": "Long Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (LONG, PRINCETON; stocking number 00682SIML). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00682SIML. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329524175"
+   ]
+  },
+  "names": [
+   {
+    "name": "Bear Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (BEAR, CANAL FLATS; stocking number 00101SMAR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00101SMAR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329524389"
+   ]
+  },
+  "names": [
+   {
+    "name": "Diamond Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (DIAMOND, SKOOKUMCHUCK; stocking number 00260SMAR). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00260SMAR. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329534183"
+   ]
+  },
+  "names": [
+   {
+    "name": "Black Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (BLACK, KAMLOOPS; stocking number 00749STHM). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00749STHM. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329534229"
+   ]
+  },
+  "names": [
+   {
+    "name": "Amphitheatre Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (AMPHITHEATRE, CHASE; stocking number 00036STHM). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00036STHM. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329590183"
+   ]
+  },
+  "names": [
+   {
+    "name": "Beaver Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (BEAVER, REVELSTOKE; stocking number 00126UARL). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00126UARL. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329676570"
+   ]
+  },
+  "names": [
+   {
+    "name": "Lookout Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2132: the name GoFishBC stocks this lake under (LOOKOUT, COLWOOD; stocking number 00345VICT). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 00345VICT. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "source_label": "Freshwater Fisheries Society stocking records",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329459458"
+   ]
+  },
+  "names": [
+   {
+    "name": "Vaseux Lake lagoon",
+    "source": "override",
+    "display": true,
+    "note": "T2132: the south one of the two lagoons that the Vaseux Lake row names (Region 8); its page was headed with the whole row. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329021823",
+    "329021799"
+   ]
+  },
+  "names": [
+   {
+    "name": "MAYDOE LAKE",
+    "source": "regulation",
+    "note": "T2132: the book's name (Region 5, MU 5-6) for Cowboy Lakes, for search. Owner 2026-12-29 (findings page, hunt2-lake-names): yes."
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329650767"
+   ]
+  },
+  "names": [
+   {
+    "name": "McCormick Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2133: these names stood on lake 329650506, across the river and 1.3 km further west. The 1993 survey (EcoCat 22800) puts lake 1833 at 52 06 55, 119 18 55, 1 km west of Blue River and 30 m south of Murtle Lake Road: only this lake fits. Proof: stocking/matches.json, 00708UNTH.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   },
+   {
+    "name": "MCCORMICK;LAKE #1833",
+    "source": "stocking",
+    "note": ""
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329320973"
+   ]
+  },
+  "names": [
+   {
+    "name": "Scott #1",
+    "source": "stocking",
+    "display": true,
+    "note": "T2133: this name stood on Skinny Lake (329054856). EcoCat 15593 and 49189: Scot #1 (#906) is at 51 12 45, 120 18 30, 14.1 ha, drains to Peterson Creek, with Hagen Lake upstream; all fit this lake. Proof: stocking/matches.json, 00565BONP.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-29"
+   },
+   {
+    "name": "SCOTT #1",
+    "source": "stocking",
+    "note": ""
    }
   ]
  }

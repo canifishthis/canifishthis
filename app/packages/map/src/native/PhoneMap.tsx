@@ -27,7 +27,8 @@
  *                    gesture detector (the system touch slop on Android) decides what is a tap and what is a pan.
  *
  * WHAT IS DIFFERENT, because of the binding:
- *   - The style is handed over whole (`mapStyle`), so a theme, view or layer-mode change is a STYLE SWAP (≈ 225 ms,
+ *   - The style is handed over whole (`mapStyle`), and `mapbox/useStyleJson.ts` writes only what differs
+ *     when it can (a tab, a day, a layer mode: T2149). A theme or view change is a STYLE SWAP (≈ 225 ms,
  *     N1) and a swap drops every feature-state: status and selection are re-applied each time a style finishes
  *     loading (`gen`). Gauge ticks do NOT swap the style: they go to the style's own `gauges` source.
  *   - The binding mounts its children (the atlas `VectorSource`, which attaches to the style's existing `atlas`
@@ -112,7 +113,7 @@ type Data = NonNullable<MapProps["data"]>;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, focus, veil, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, temps, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, parked, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetTop = 0, cornerHeight, rail, creditsBottom = 0, zoomControls, trace, info, scan, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
@@ -199,7 +200,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     toCopy,
     // what a clear took that was not the engine's (the highlight, pushed data) is sent again by the effects below
     restore: () => { renderer.forget(); setGen((g) => g + 1); },
-    ready: styled && drawn, theme, atlasUrl: at.atlas, report, status, standing, lakes, salmon, method, issue, halves, runs,
+    ready: styled && drawn, theme, atlasUrl: at.atlas, report, status, standing, temps, lakes, salmon, method, issue, halves, runs, parked,
   });
   const cv = colouring.values;
   /*
@@ -276,7 +277,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** (T420/T401) the pan probe's build (the test bed): frames full/partial and the camera's rest, for "streams drawn" */
   const PAN_PROBE = panProbe.on();
   const { labelAt, anchorMarks } = useMarkAnchors(live, { marks, marksNow, map: mapRef, drawn, report, insetTop, cornerHeight, rail });
-  const { camMoving, onCameraFrame, onRegionWillChange, onRegionDidChange, onStyle, onLayout } = useCameraEvents(live, {
+  const { camMoving, onCameraFrame, onRegionWillChange, onRegionDidChange, onStyle, onStylePatched, onLayout } = useCameraEvents(live, {
     hold, holdOn, meNow, probe, looks, renderer, colouringSwapped, anchorMarks, reportVisible, settleAsk, copyDraw, setCallout,
     setScaleAt, setSeenAt, setStyled, setGen, report });
   const { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook, stockedJson, stockedLook, stockedGroupJson, stockedGroupLook, chartJson, chartLook } = useMapMarks({
@@ -319,6 +320,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
           ? () => { live.lastFull.current = true; if (PAN_PROBE) panProbe.frame(true); if (PAN_PROBE || wantWhole) live.whole.current();
                     if (looks.waiting()) { tabProbe.ev("full frame"); sayLook(looks.fullFrame()); } } : undefined}
         onStyleLoaded={onStyle}
+        labelling={colouring.labelling}
+        onStylePatched={onStylePatched}
+        onStyleRefused={report}
         onRenderedFully={onRendered}
         // an empty map and a map whose tiles failed look the same: say so
         onFail={() => report(new Error("map failed to load"))}

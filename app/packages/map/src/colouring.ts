@@ -34,11 +34,11 @@
  * ONE PATH ON BOTH PLATFORMS (T74 removed the native "status" mode and its pushed data). The map hands the engine each
  * tile's section ids as the tile arrives: the web from GL JS's `sourcedata` (`web/tileIds.ts`), the phone from the
  * patched binding's per-tile event (`native/useColouring.ts`, deps.md). Only how a channel's style-borne values reach
- * the style differs: a paint call on the web, a style swap on the phone (`nativeStyle`'s `values`).
+ * the style differs: a paint call on the web, a layer write on the phone (`nativeStyle`'s `values`, `native/stylePatch.ts`).
  */
 import { ageClosedLabels, readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
          salmonDayProfiles, salmonLabel, statuslessProfiles, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
-         type StatusIndex } from "@app/core";
+         type StatusIndex, type TempStep } from "@app/core";
 import type { ChannelValues, MapAdapter, MapHandle } from "./contract";
 import { SALMON_LABEL_KEY, type StandingValues, type StatusDay, type Tokens } from "./style";
 import { perSectionLayers, spreadSections, unsetValue, type PerSectionLayer } from "./sections";
@@ -62,6 +62,15 @@ export interface StandingFeed {
 }
 
 /**
+ * (T2151) The rivers' own water temperature as the map is told it, ONLY on a proven pair: each section's class (its own gauges, fixed for
+ * the release) and each class's step now, or null while the feed has not answered.
+ */
+export interface TemperatureFeed {
+  readonly labels: { classOf(section: number): number | null };
+  readonly steps: readonly (TempStep | null)[] | null;
+}
+
+/**
  * The lake modes' values as the map is told them — ONLY on a proven pair: the release's lake facts (per lake section,
  * surveyed and last stocked; @app/core `LakeFacts`) and TODAY as a day number (days since 1900-01-01, `dayNumber`), which
  * the stocked bands are counted from.
@@ -72,7 +81,7 @@ export interface LakeFeed {
 }
 
 /** The colourings that label sections: one per question a release's data answers on the map. */
-export type Channel = "status" | "standing" | "stocked" | "survey" | "salmon" | "method" | "runs" | "issue" | "bank" | "half";
+export type Channel = "status" | "standing" | "temp" | "stocked" | "survey" | "salmon" | "method" | "runs" | "issue" | "bank" | "half";
 
 /**
  * (T211) THE SALMON COLOURING as the map is told it — ONLY on a proven pair: the release's DFO salmon (each section's
@@ -303,6 +312,27 @@ export function standingInput(s: StandingFeed): ChannelInput {
 }
 
 /**
+ * (T2151) The temperature channel: a river section's step in feature-state `temp`, the key the `temperature` mode reads. ITS OWN KEY, never
+ * `standing`: a flow value still on a section while the temperatures are read would be painted as one. A section with no gauge on its water
+ * gets no key (`missing`, the ungauged grey); a gauge gone silent clears it.
+ */
+export function temperatureInput(s: TemperatureFeed): ChannelInput {
+  const classes = s.labels, steps = s.steps;
+  return {
+    labels: {
+      key: "temp", of: classes,
+      label: (id) => {
+        const k = steps === null ? null : classes.classOf(id);
+        return k === null ? undefined : steps![k] ?? null;
+      },
+    },
+    valuesKey: steps,
+    relabels: true,
+    values: () => null,
+  };
+}
+
+/**
  * The Depth mode's channel: each lake's survey state in feature-state `survey` (the key the `surveyed` mode has always
  * read) — `sheet` or `digitised`; a lake never surveyed gets no key (the mode's `missing`, plain water). Fixed for the
  * release: the values ARE the labels, so nothing goes in the style.
@@ -387,6 +417,8 @@ interface Installed {
 export class Colouring {
   /** The installed channels, in a fixed order so a tile's state object is built the same way every time. */
   private channels = new Map<Channel, Installed>();
+  /** (T2149) Channels put aside by a look that does not draw them: their labels are still on the map (`park`). */
+  private parked = new Map<Channel, Installed>();
   /** Feature-state calls made, for the record (the study's "work per pan"). */
   calls = 0;
 
@@ -398,6 +430,36 @@ export class Colouring {
    */
   reset(): void {
     for (const c of this.channels.values()) { c.seen = new Map(); c.dirty = false; }
+    this.parked.clear();
+  }
+
+  /**
+   * (T2149) PUT A CHANNEL ASIDE: the look on screen draws nothing of it (another tab does), so its values go and its labels
+   * stay on the map, unread. The same labelling handed back (`set`) finds them there and labels only the tiles that came
+   * meanwhile. Whoever parks a channel answers for no layer on screen reading its key.
+   */
+  park(h: MapHandle, channel: Channel, themeName: string, overrides: Tokens = {}): void {
+    const cur = this.channels.get(channel);
+    if (!cur) return;
+    this.channels.delete(channel);
+    this.parked.set(channel, cur);
+    this.adapter.setChannel(h, channel, null, themeName, overrides);
+  }
+
+  /** (T2149) Every parked channel not in `keep` loses its labels: the look draws it now and has no data for it, or the pair is not proven. */
+  unpark(t: LabelTarget, r: TileRenderer, keep: readonly Channel[]): void {
+    let clear = false;
+    for (const [channel, c] of [...this.parked]) if (!keep.includes(channel)) { this.parked.delete(channel); clear ||= c.dirty; }
+    if (!clear) return;
+    this.clearLabels(t, r);
+    for (const tile of r.loaded()) this.label(t, tile);
+  }
+
+  /** Every feature-state off the map, what was not ours put back, and every channel's labels forgotten (`set`, steps 2-4). */
+  private clearLabels(t: LabelTarget, r: TileRenderer): void {
+    for (const layer of LABEL_SOURCE_LAYERS) t.clearAll(layer);
+    r.restore();
+    this.reset();
   }
 
   /**
@@ -477,6 +539,20 @@ export class Colouring {
    */
   set(h: MapHandle, t: LabelTarget, r: TileRenderer, channel: Channel, input: ChannelInput | null,
       themeName: string, overrides: Tokens = {}): void {
+    const back = this.parked.get(channel);
+    if (back) {
+      // (T2149) back on screen: the labels it left are its own again; the same labelling needs only the tiles come since
+      this.parked.delete(channel);
+      this.channels.set(channel, back);
+      if (input && input.labels.of === back.labels.of && input.labels.key === back.labels.key) {
+        const moved = input.valuesKey !== back.valuesKey;
+        if (!moved || !input.relabels) for (const tile of r.loaded()) this.label(t, tile);
+        if (!moved) {      // (values that moved are the ordinary change below)
+          this.adapter.setChannel(h, channel, input.values(), themeName, overrides);
+          return;
+        }
+      }
+    }
     const cur = this.channels.get(channel);
     if (input && cur && input.labels.of === cur.labels.of && input.labels.key === cur.labels.key) {
       if (input.valuesKey === cur.valuesKey) return;
@@ -492,11 +568,7 @@ export class Colouring {
     }
     if (!input && !cur) return;
     this.adapter.setChannel(h, channel, null, themeName, overrides);
-    if (cur?.dirty) {
-      for (const layer of LABEL_SOURCE_LAYERS) t.clearAll(layer);
-      r.restore();
-      for (const c of this.channels.values()) { c.seen = new Map(); c.dirty = false; }
-    }
+    if (cur?.dirty) this.clearLabels(t, r);
     this.channels.delete(channel);
     if (input)
       this.channels.set(channel, { labels: input.labels, values: input.values, valuesKey: input.valuesKey, seen: new Map(), dirty: false });
@@ -507,11 +579,11 @@ export class Colouring {
 
 /**
  * THE KEYS ONLY THE ENGINE WRITES on a section: the channels' labels (the day-profile `p`, the `standing` value, the
- * lake facts' `stocked` and `survey`, the salmon `sp`, the method `gm`, the run `rt`, the issue `gi`, the bank `bk`, the book's half `bb`) — and `status` / `salmon`, the keys of the pushed path T74 removed.
+ * lake facts' `stocked` and `survey`, the salmon `sp`, the method `gm`, the run `rt`, the temperature `temp`, the issue `gi`, the bank `bk`, the book's half `bb`) — and `status` / `salmon`, the keys of the pushed path T74 removed.
  * Pushed through `data` they would be a second pathway beside the engine (owner 2026-10-21: "it should be a single
  * pathway"): both maps refuse them, and report it (tools/one-colouring-engine.test.ts).
  */
-export const ENGINE_KEYS: readonly string[] = ["p", "standing", "status", "stocked", "survey", "sp", "salmon", "gm", "rt", "gi", "bk", "bb"];
+export const ENGINE_KEYS: readonly string[] = ["p", "standing", "temp", "status", "stocked", "survey", "sp", "salmon", "gm", "rt", "gi", "bk", "bb"];
 
 type Pushed = Record<string, Record<string, Record<string, unknown>>>;
 
@@ -533,7 +605,7 @@ export function withoutEngineKeys(data: Pushed, report: (e: Error) => void): Pus
       if (Object.keys(rest).length) kept[id] = rest;
     }
     if (refused) report(new Error(`pushed ${ENGINE_KEYS.join("/")} on "${layerId}" refused: the map colours `
-                                  + "sections through the colouring engine only (MapProps.status, MapProps.standing, MapProps.lakes, MapProps.salmon, MapProps.method, MapProps.runs)"));
+                                  + "sections through the colouring engine only (MapProps.status, MapProps.standing, MapProps.temps, MapProps.lakes, MapProps.salmon, MapProps.method, MapProps.runs)"));
     if (Object.keys(kept).length) out[layerId] = kept;
   }
   return spreadSections(out);

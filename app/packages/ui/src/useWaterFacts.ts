@@ -9,7 +9,7 @@
  *
  * The files are read once per source (the source's loader holds them); `ord` null asks nothing.
  */
-import type { WaterFactsOf } from "@app/core";
+import { lakeLeavesBc, type WaterFactsOf } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { RegsStore } from "@app/data/regs";
 import { useAsync, type Async } from "./async";
@@ -24,7 +24,8 @@ export function useWaterFacts(source: WaterSource, ord: number | null): Async<Wa
 
 /** (T1658) An item's facts; `whole`: they are the WHOLE lake's (its own item and name), and the item is a part of it.
  *  (T1869) `outsideKm`: the km of the river below the B.C. border, when its mouth is outside B.C. */
-export type ItemFacts = WaterFactsOf & { readonly whole?: { readonly item: ItemId; readonly name: string }; readonly outsideKm?: number };
+export type ItemFacts = WaterFactsOf & { readonly whole?: { readonly item: ItemId; readonly name: string }; readonly outsideKm?: number;
+  /** (T2136) a lake that goes on outside B.C. */ readonly leavesBc?: boolean };
 
 /**
  * (T1332) THE FACTS OF A WATER BY ITS ITEM: the release's ord of `item` (`store.itemOrd`), then `useWaterFacts`'s read. No
@@ -42,6 +43,7 @@ export function useItemFacts(source: WaterSource, store: RegsStore | null, item:
     if (f === null || ord === null || !store) return null;
     const whole = await store.wholeWater(ord);
     if (whole) return { ...f.of(whole.ord), whole: { item: whole.item as ItemId, name: whole.name } };
+    if (lakeLeavesBc(item!)) return { ...f.of(ord), leavesBc: true };
     const outsideKm = await store.kmOutsideBc(ord);
     return outsideKm !== null ? { ...f.of(ord), outsideKm } : f.of(ord);
   }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}${retry ? `#${retry}` : ""}`, item !== null);

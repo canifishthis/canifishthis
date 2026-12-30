@@ -65,6 +65,16 @@ _AREA_KIND_WORDS = {
 ACRONYMS = frozenset({
     "BC", "BCR", "CFB", "CFS", "CNR", "CPR", "CVWMA", "FSR", "IPP", "MF", "MU", "MUS", "OSM", "PGE",
     "QFN", "RTA", "UBC", "US", "USA", "WMA", "WSC", "OMM", "CD", "II", "III", "IV", "VI", "VII", "VIII", "IX"})
+#: (T2132) compass letters stay capitals ("SW DENISON" is "SW Denison"), as a word of their own only: never a syllable beside a hyphen
+_COMPASS = frozenset({"NE", "NW", "SE", "SW"})
+#: (T2132) how a source's hand spoiled a name that is not all capitals: compass letters as words ("Kentucky Ne Pothole"), a capital after an
+#: apostrophe ("Cat'S Eye"), a Mc without its second capital ("Mccrae")
+_LOW_COMPASS = re.compile(r"(?<![\w'’-])(Ne|Nw|Se|Sw)(?![\w'’-])")
+_LOUD_S = re.compile(r"(?<=[^\W\d_])(['’])S(?!\w)")
+_LOW_MC = re.compile(r"(?<!\w)Mc([a-z])(?=[a-z]{2})")
+#: the space lost before the type word ("HelenaLake", "FourteenMileLake"): the word is parted at each capital, never after Mc, Mac or Bio ("BioPond")
+_GLUED = re.compile(r"(?<!\w)[A-Z][A-Za-z]*[a-z](?:Lakes?|Creek|River|Pond)(?!\w)")
+_SEAM = re.compile(r"(?<=[a-z])(?=[A-Z])(?<!\bMc)(?<!\bMac)(?<!\bBio)")
 #: Small words a title keeps in lower case after its first word.
 _SMALL = frozenset({"a", "an", "and", "at", "by", "de", "du", "for", "in", "la", "le", "of", "on",
                     "or", "the", "to"})
@@ -145,7 +155,8 @@ def case_core_names(con) -> list[tuple[str, str, str]]:
         shown = display_case(name)
         if shown == name:
             continue
-        if search_key(shown) != search_key(name):
+        # (T2132) the one key that moves: the space a source lost ("HelenaLake"), so that typing the name finds it
+        if search_key(shown) != search_key(name) and search_key(shown).replace(" ", "") != search_key(name).replace(" ", ""):
             raise ValueError(f"case_core_names: casing {name!r} would change its search key ({item_id})")
         moved.append((item_id, name, shown))
     con.executemany("UPDATE item SET name = ?, name_key = ? WHERE item_id = ?",
@@ -169,6 +180,14 @@ def area_name_uncleaned(name: str) -> bool:
     return bool(_OSM_ID.search(name or "") or _BROKEN.search(name or "")) or (name or "").rpartition(" ")[2] in _CUT_OFF
 
 
+def mend_mixed(name: str) -> str:
+    """(T2132, owner 2026-12-29) A name with lower-case letters whose source spoiled it: "HelenaLake" is Helena Lake, "Cat'S Eye" Cat's Eye,
+    "Sw Denison" SW Denison, "Mccrae" McCrae. "MacKenzieLake" is MacKenzie Lake; "MacLake" and any other name stay as they are."""
+    name = _GLUED.sub(lambda m: _SEAM.sub(" ", m.group(0)), name)
+    name = _LOW_COMPASS.sub(lambda m: m.group(0).upper(), name)
+    return _LOW_MC.sub(lambda m: "Mc" + m.group(1).upper(), _LOUD_S.sub(r"\1s", name))
+
+
 def display_case(name: str) -> str:
     """An ALL-CAPITALS name as a reader writes it, and every other name unchanged:
     "CLAYHURST ECOLOGICAL RESERVE" -> "Clayhurst Ecological Reserve".
@@ -184,7 +203,7 @@ def display_case(name: str) -> str:
     if not name or not any(c.isalpha() for c in name):
         return name
     if name != name.upper():
-        return _SHOUTED_RUN.sub(lambda m: display_case(m.group(0)), name)
+        return mend_mixed(_SHOUTED_RUN.sub(lambda m: display_case(m.group(0)), name))
     if len(name.split()) == 1 and len(name) <= 4:
         return name
 
@@ -195,6 +214,8 @@ def display_case(name: str) -> str:
             return w
         end = m.end()
         nxt = name[end] if end < len(name) else ""
+        if w in _COMPASS and "-" not in (prev, nxt) and prev not in ("'", "’"):
+            return w
         if prev.isdigit() and w in _ORDINAL:       # "2ND" is "2nd"
             return w.lower()
         if nxt.isdigit() or (prev.isdigit() and i >= 2 and name[i - 2].isalpha()):

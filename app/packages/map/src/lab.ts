@@ -51,6 +51,10 @@ export interface Lab {
   paintDefault: boolean;
   /** (T903) and each label test a hashed `match` instead of a scanned `in` (with `paintDefault`) */
   labelMatch: boolean;
+  /** (T2151) section labels wait until Temp's colours, written to the layers, are drawn (`native/mapbox/lookWait.ts`; today: on, phone only) */
+  lookWait: boolean;
+  /** (T2151) Temp's colours are written again after labels land (`native/mapbox/lookWait.ts`; today: on, phone only) */
+  lookAgain: boolean;
 }
 
 /** (T876) The lab switch of each kind of label. */
@@ -61,7 +65,7 @@ export const LABEL_SWITCH: Readonly<Record<LabelGroup, keyof Lab>> = {
 export const LAB_DEFAULT: Readonly<Lab> = Object.freeze({
   pixelCap: true, prefetch: 4, streamsOneBucket: false, roads: true, landuse: true, labels: true, stateGapMs: 0, hideInvisible: true,
   waterNames: true, placeNames: true, roadNames: true, areaNames: true, gaugePills: true, marks: true, holdLabels: true,
-  paintDefault: true, labelMatch: true,
+  paintDefault: true, labelMatch: true, lookWait: true, lookAgain: true,
 });
 
 /** Read once: Metro inlines `EXPO_PUBLIC_*` at build time. */

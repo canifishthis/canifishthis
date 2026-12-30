@@ -8,7 +8,7 @@ import { gzipSync } from "fflate";
 import { INSTALL_WORDS, now as clockNow, setFailureSink } from "@app/core";
 import { sha256Hex } from "../sha256";
 import { background, type BackgroundNative, type BgJob } from "./bgDownload";
-import { partDownload, type PartFs } from "./install";
+import { partDownload, storePath, type PartFs } from "./install";
 
 function memFs(): PartFs & { files: Map<string, Uint8Array>; uri(p: string): string; read(p: string): Promise<Uint8Array> } {
   const files = new Map<string, Uint8Array>();
@@ -204,7 +204,7 @@ describe("background (T298): the system's downloader carries the big files", () 
 
   it("(T756) a kept Wi-Fi-only job that then waits while mobile data is allowed is queued again, and the log says so", async () => {
     let wifi = true, still = false;
-    const fs = memFs(), { dm, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => !j.metered && !wifi, still: () => still });
+    const fs = memFs(), { dm, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => { const h = !j.metered && !wifi; if (h) j.reason = 3; return h; }, still: () => still });
     await background(dm, fs).queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "b" }], false);
     await dm.jobs();                                               // running on Wi-Fi
     still = true;
@@ -218,7 +218,7 @@ describe("background (T298): the system's downloader carries the big files", () 
     expect(log.map((l) => l.split(" ").slice(0, 3).join(" "))).toEqual(
       [`enqueue ${URL} wifi`, "remove 1", `enqueue ${URL} metered`, "claim 2"]);
     expect(said.filter((m) => m.includes("queued again"))).toEqual([
-      `[download] ${URL}: a Wi-Fi-only download paused (reason 0) at ${BODY.length >> 1} of ${BODY.length} bytes while mobile data is allowed; queued again to use it`]);
+      `[download] ${URL}: a Wi-Fi-only download paused (reason 3) at ${BODY.length >> 1} of ${BODY.length} bytes while mobile data is allowed; queued again to use it`]);
   });
 
   it("(T756, iPhone) a kept Wi-Fi-only job still RUNNING but held back for Wi-Fi (reason 3) while mobile data is allowed is queued again to use it", async () => {
@@ -241,6 +241,21 @@ describe("background (T298): the system's downloader carries the big files", () 
     expect(said.filter((m) => m.includes("queued again"))).toEqual([
       `[download] ${URL}: a Wi-Fi-only download running, waiting for a network (reason 3) at ${BODY.length >> 1} of ${BODY.length} bytes while mobile data is allowed; queued again to use it`]);
   }, 3_000);
+
+  // MUTATION: the 20 s counted on "no network" too -> 100 of 118 MB thrown away in a dead spot
+  it("(T2119) no network at all is not mobile data: a kept Wi-Fi-only job keeps its bytes, however long, and goes on", async () => {
+    let wifi = true, still = false, polls = 0;
+    const fs = memFs(), { dm, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => { const h = !wifi && ++polls < 20; if (h) j.reason = 2; return h; }, still: () => still });
+    await background(dm, fs).queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "b" }], false);
+    await dm.jobs();
+    still = true;
+    const again = background(dm, fs, { pollMs: 0, wifiWaitMs: 0 });
+    await again.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "b" }], true);
+    still = false; wifi = false;
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await partDownload({ ...fs, hash: (p) => dm.sha256(fs.uri(p)) }, again.fill)(URL, "b", want);
+    expect(log.map((l) => l.split(" ")[0])).toEqual(["enqueue", "claim"]);
+  });
 
   it("(T756) a short pause of a kept Wi-Fi-only job is waited out (not queued again before stuckMs)", async () => {
     let held = 0, still = false;                                   // paused for two polls, then moving again
@@ -500,8 +515,30 @@ describe("background (T912): an update's data files go to the system's downloade
       expect(log).toEqual([`enqueue ${DATA} wifi Downloading BC fishing rules / Regulations data · 0.0 MB (core-abc.sqlite.gz-${RAW.length})`]);
       expect(await bg.fetch(DATA, expectRaw)).toEqual(RAW);
       expect(log.slice(1)).toEqual(["claim 1"]);
-      expect([...fs.files.keys()]).toEqual([]);                   // the claimed file is not left beside the install path
+      expect([...fs.files.keys()]).toEqual([`${item.path}.dl`]);  // (T2119) it stays until the install has written the file in place
     }
+  });
+
+  // MUTATION: the claimed file removed once read -> the app ended before the install wrote it, and the file is gone from the phone
+  it("(T2119) claimed, and the app ended before the install wrote it: the next start takes it from there, with or without signal; a bad one is queued again", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const store = { ...item, path: storePath(expectRaw.sha256) };
+    const fs = memFs(), { dm, log } = fakeDm(fs, { [DATA]: gzipSync(RAW) });
+    const first = background(dm, fs, { pollMs: 0 });
+    await first.queue([store], false);
+    await first.fetch(DATA, expectRaw);                             // ... and here the app ends
+    const next = background(dm, fs, { pollMs: 0 });
+    expect(await next.finished.fetch(DATA, expectRaw)).toEqual(RAW);
+    await next.queue([store], false);
+    expect(await next.fetch(DATA, expectRaw)).toEqual(RAW);
+    expect(log.map((l) => l.split(" ")[0])).toEqual(["enqueue", "claim"]);
+    fs.files.set(`${store.path}.dl`, new Uint8Array([1, 2, 3]));
+    const said: unknown[] = [];
+    setFailureSink((e) => { said.push(e); });
+    const third = background(dm, fs, { pollMs: 0 });
+    await third.queue([store], false);
+    try { expect(await third.fetch(DATA, expectRaw)).toEqual(RAW); } finally { setFailureSink(null); }
+    expect([said.length, log.map((l) => l.split(" ")[0])]).toEqual([1, ["enqueue", "claim", "enqueue", "claim"]]);
   });
 
   it("(T1310) a file that was not queued is queued now and claimed from its system job: never downloaded in the app", async () => {

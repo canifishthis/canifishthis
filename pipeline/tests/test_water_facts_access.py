@@ -490,3 +490,46 @@ def test_private_distance_refuses_a_polygon_not_in_bc_albers(tmp_path):
     _parcels(gpkg, [("Private", box(-120, 50, -119, 51))], crs=4326)
     with pytest.raises(ValueError, match="EPSG:3005"):
         private_distance(Sources({"parcels_by_owner_type": gpkg}), [Pt("a", 0, 0, "")], 30.0)
+
+
+# ---- T2137: the lake a site is named for ---------------------------------------------------------------------------
+def test_a_site_is_on_the_lake_it_is_named_for(tmp_path):
+    """Skimikin Lake's launch and 57 camp sites stood on Tappen Creek, Eulatazella's (called Graveyard by its stocking
+    records) on Cluculz Creek. MUTATION: rank by distance alone -> "wbk:2"; read GNIS_NAME_1 alone -> "wbk:2" and "wbk:4"."""
+    import geopandas as gpd
+    from types import SimpleNamespace
+    from shapely.geometry import box
+    from pipeline.atlas.water_facts import access_geo as G
+    x, y = 1_400_000.0, 700_000.0
+    rows = [(1, "Skimikin Lake", box(x + 300, y, x + 900, y + 500)), (2, None, box(x + 20, y, x + 60, y + 40)),                 # a creek's pool nearer by
+            (3, "Eulatazella Lake", box(x + 9300, y, x + 9900, y + 500)), (4, None, box(x + 9020, y, x + 9060, y + 40)),
+            (5, "Bear Lake", box(x + 20_300, y, x + 20_900, y + 500)), (6, None, box(x + 20_020, y, x + 20_060, y + 40)),
+            (7, "Cecil Lake", box(x + 30_009, y, x + 30_100, y + 40)), (8, "Roberts Lake", box(x + 30_338, y, x + 30_900, y + 500))]
+    path = tmp_path / "w.gpkg"
+    for layer in ("lakes", "manmade_waterbodies", "wetlands"):
+        df = gpd.GeoDataFrame({"WATERBODY_KEY": [r[0] for r in rows], "GNIS_NAME_1": [r[1] for r in rows],
+                               "GNIS_NAME_2": [None] * 8, "GNIS_NAME_3": [None] * 8}, geometry=[r[2] for r in rows], crs=3005)
+        (df if layer == "lakes" else df.iloc[:1].assign(geometry=[box(0, 0, 1, 1)])).to_file(path, layer=layer, engine="pyogrio")
+    src = SimpleNamespace(path=lambda k: path, layer=lambda k: k)
+    ix = SimpleNamespace(lakes_by_wbk={n: [f"wbk:{n}"] for n in range(1, 9)}, waters={},
+                         kind={f"wbk:{n}": "lake" for n in range(1, 9)})
+    added = G.added_names([{"target": {"wbks": ["3"]}, "names": [{"name": "GRAVEYARD"}]}, {"target": {"wbks": ["5"]}, "names": [{"name": "BEAR"}]},
+                           {"target": {"gnis_ids": ["9"]}, "names": [{"name": "No Lake"}]}])
+    pts = [G.Pt("rec:a", x, y, "Skimikin Lake"), G.Pt("rec:b", x + 9000, y, "Graveyard Lake West"), G.Pt("rec:c", x + 20_000, y, "Bear Creek"),
+           G.Pt("rec:d", x + 20_000, y, ""), G.Pt("rec:e", x + 30_000, y, "Cecil / Roberts Lake")]
+    assert G.match_points(pts, ix, src, added)[0] == ["wbk:1", "wbk:3", "wbk:6", "wbk:6", "wbk:7"]
+
+
+def test_a_lakes_name_is_held_as_whole_words():
+    from pipeline.atlas.water_facts.access_geo import holds_name
+    assert holds_name("Graveyard Lake West", ["GRAVEYARD"]) and holds_name("SKIMIKIN LAKE", ["Skimikin Lake"])
+    assert not holds_name("Bear Creek", ["BEAR"]) and not holds_name("Big Bear Lakeside", ["BEAR"]) and not holds_name("", ["BEAR", ""]) and not holds_name("Upper Bear Lake", ["Bear Lake"])
+
+
+def test_a_site_named_for_several_lakes_is_on_the_nearest_of_them():
+    """REC3173 is 9 m from Cecil Lake and 338 m from Roberts Lake. MUTATION: `holds_name` on the name as it stands -> Cecil is no lake of it."""
+    from pipeline.atlas.water_facts.access_geo import holds_name
+    for said in ("Cecil / Roberts Lake", "Cecil/Roberts Lakes", "Cecil & Roberts Lake", "CECIL AND ROBERTS LAKES"):
+        assert [holds_name(said, [n]) for n in ("Cecil Lake", "Roberts Lake", "CECIL", "Lake Roberts", "Bert Lake")] == [True, True, True, False, False], said
+    assert not holds_name("Bear Creek / Roberts Lake", ["Bear Lake"]) and not holds_name("Upper Bear / Roberts Lake", ["Bear Lake"])
+    assert not holds_name("Bear / Roberts Creek", ["Bear Lake"])

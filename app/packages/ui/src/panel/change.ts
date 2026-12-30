@@ -140,7 +140,7 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
     runs: lines,
     caveat: [source ? forecastDoubt(source, comparedDay(from, day)) : null, source?.lowWater ? lowWaterCaveatOf(source) : null].filter((t) => t !== null).join(" ") || null,
     note: source ? changeReachNote(source, day) : null,
-    none: lines.length ? null : unknown ? CONDITIONS_WORDS.changeUnknown : CONDITIONS_WORDS.changeNone,
+    none: lines.length ? null : unknown ? CONDITIONS_WORDS.changeUnknownGauge : CONDITIONS_WORDS.changeNone,
     attribution: lines.length ? attribution : null,
     models: source ? changeModelsNote(said.map((r) => ({ model: r.model, change: r.change })), day) : null,
     chart: lead ? changeChart(lead, source ? parts : [], day, size.width, size.height, from) : null,

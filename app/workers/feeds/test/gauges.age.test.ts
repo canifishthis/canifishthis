@@ -10,10 +10,20 @@ import { GAUGE_FEED_FORMAT, gaugeFeedRefusal } from "../../../packages/core/src/
 import { cardModel } from "../src/gauges/card/card";
 import { ageGate, levelOnRating, offRecordStations, runGauges } from "../src/gauges/publish";
 import { STATION_LIST } from "../src/gauges/liveness";
+import { temperatureHeld } from "../src/index";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 
 const FIX = join(__dirname, "fixtures/gauges");
 const HOUR = 3_600_000;
+
+describe("(T2153) a run with no water temperature at all", () => {
+  it("is said on /status; one that read some, or whose gauges never sent one, is not", () => {
+    const held = temperatureHeld({ read: 0, kept: 290, known: 297 });
+    expect(held).toEqual([{ where: "water temperature", why: expect.stringContaining("290 gauge(s) keep their last one, for up to 6 h") }]);
+    expect(temperatureHeld({ read: 0, kept: 0, known: 297 })).toHaveLength(1);
+    expect([temperatureHeld({ read: 80, kept: 217, known: 297 }), temperatureHeld({ read: 0, kept: 0, known: 0 })]).toEqual([[], []]);
+  });
+});
 
 describe("ageGate", () => {
   const entry = { percentile: 0.4, parameter: "discharge", discharge: 0.4, level: 0.6, observedAt: "2026-11-08T04:40:00-08:00", forecast: false };

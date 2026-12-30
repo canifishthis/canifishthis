@@ -290,6 +290,10 @@ export function dayTurn(at: Date, answered: number, failed: readonly string[], c
 }
 
 const HOURLY = (st: string) => `https://dd.weather.gc.ca/today/hydrometric/csv/BC/hourly/BC_${st}_hourly_hydrometric.csv`;
+/** (T2153) No gauge's water temperature came this run, though some of those asked sent one in the last days: one line on /status, and the run is degraded. */
+export const temperatureHeld = (t: { read: number; kept: number; known: number }): Held[] => t.read || !t.known ? []
+  : [{ where: "water temperature", why: `Water Office sent none this run; ${t.kept} gauge(s) keep their last one, for up to ${READING_MAX_AGE_HOURS} h after it was measured` }];
+
 /** share of asked stations that may fail before the gauge feed counts as degraded */
 export const GAUGE_DEGRADED_SHARE = 0.1;
 
@@ -338,7 +342,8 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
         log,
       });
       summary = { asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
-      counts = { stations: s.answered, asked: s.asked, withPercentile: s.withPercentile, oldReadings: s.oldReadings, forecastRuns: s.forecastRuns, unchanged: m.sourcesUnchanged, forecastReused: s.forecastReused ? 1 : 0 };
+      counts = { stations: s.answered, asked: s.asked, withPercentile: s.withPercentile, oldReadings: s.oldReadings, forecastRuns: s.forecastRuns, unchanged: m.sourcesUnchanged, forecastReused: s.forecastReused ? 1 : 0,
+                 temperatures: s.temperatures.read, temperaturesKept: s.temperatures.kept };
       // (T633 item 8) daily records with a gap whose refill waits for ECCC's daily files (before 03:00 UTC): shown on /status
       if (s.archive.deferred) counts.dailyRefillDeferred = s.archive.deferred;
       const gev = gaugeEvents(s.maintenance as any[], at);
@@ -413,6 +418,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       // share of the asked stations the feed is degraded (T513: 162 frozen CSVs counted as successes and nothing said so)
       if (s.oldReadings > GAUGE_DEGRADED_SHARE * s.asked)
         held.push({ where: "readings", why: `${s.oldReadings} of ${s.asked} stations' last reading is older than ${READING_MAX_AGE_HOURS} h: not ranked` });
+      held.push(...temperatureHeld(s.temperatures));
       // (T1836) an impossible number is out of the feed; the owner hears of it once for each gauge and day
       for (const { station, numbers } of s.refused ?? []) events.push(...refusedNumberEvents(station, numbers, at));
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });

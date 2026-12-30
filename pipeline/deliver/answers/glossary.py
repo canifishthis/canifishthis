@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from pipeline.deliver.answers.common import AnswersError
 from pipeline.common import entry_id as EID
@@ -30,7 +30,12 @@ from pipeline.common import entry_id as EID
 #: 5 (ROUND20i 4): fly fishing only names the gear the p.80 definitions exclude
 #: (T288, still 5: same term shape, more terms) every p.80 definition is a term — `t_definitions`
 #: (owner 2026-11-04, still 5: same term shape, more terms) one term per Conservation Surcharge Stamp — `t_surcharge_stamps`
+#: (T1380, still 5: one optional field) `boxes`: where a term's p.80 definitions and p.4 legend lines stand on their page
 VERSION = 5
+
+#: The p.4 legend lines whose words the PDF's text flow does not hold in one piece (`passage_boxes.locate`): their page opens
+#: with nothing marked. Any other line a term quotes, and every p.80 definition, must be located, or the build stops (`Pages.boxes`).
+LEGEND_NOT_LOCATED = frozenset({"bait ban", "tributaries"})
 
 
 # --------------------------------------------------------------------------------------------
@@ -58,6 +63,13 @@ class Book:
         self.defs = by["definition"]          # p.80
         self.legend = by["legend"]            # p.4
         self.regions: Dict[str, str] = by["region"]
+        #: (T1380) what has been quoted since `cited` was last read: [(printed page, the term, its text)]
+        self._cited: List[Tuple[int, str, str]] = []
+
+    def cited(self) -> List[Tuple[int, str, str]]:
+        """What was quoted (`define`, `legend_of`) since the last call."""
+        got, self._cited = self._cited, []
+        return got
 
     @classmethod
     def from_bundle(cls, path) -> "Book":
@@ -68,13 +80,37 @@ class Book:
         t = self.defs.get(term.lower())
         if not t:
             raise AnswersError(f"glossary: the p.80 definitions have no {term!r}")
+        self._cited.append((80, term.lower(), t))
         return t
 
     def legend_of(self, term: str) -> str:
         t = self.legend.get(term.lower())
         if not t:
             raise AnswersError(f"glossary: the p.4 legend has no {term!r}")
+        self._cited.append((4, term.lower(), t))
         return t
+
+
+class Pages:
+    """(T1380) The synopsis PDF the release ships, to say WHERE a quoted definition stands (`passage_boxes`: found by its words,
+    exactly once on its page, never guessed). `pdf_pages`: the export guide's {printed page: PDF page}."""
+
+    def __init__(self, book, pdf_pages: Dict[str, int]):
+        self.book, self.pdf_pages = book, pdf_pages
+
+    def boxes(self, cited: Sequence[Tuple[int, str, str]]) -> List[dict]:
+        from pipeline.regs.extraction.passage_boxes import locate
+        out: List[dict] = []
+        for printed, term, text in cited:
+            pdf = self.pdf_pages.get(str(printed))
+            if pdf is None:
+                raise AnswersError(f"glossary: printed page {printed} is not in the guide's pdf_pages")
+            why, got = locate(self.book.page(int(pdf)), f"{term} {text}")
+            if not got and not (printed == 4 and term in LEGEND_NOT_LOCATED):
+                raise AnswersError(f"glossary: {term!r} is not located on printed page {printed} ({why}): its page would "
+                                   f"open with nothing marked")
+            out += [b for b in got if b not in out]
+        return out
 
 
 # --------------------------------------------------------------------------------------------
@@ -533,6 +569,7 @@ def t_definitions(B: Book, D: Optional[Data] = None) -> List[dict]:
         if term in COVERED:
             continue
         pages = [80] + [int(n) for n in re.findall(r"\bpages? (\d{1,3})\b", text)]
+        B.define(term)                                      # (T1380) quoted: `build` says where it stands
         out.append(_term(f"def_{_slug(term)}", term[:1].upper() + term[1:], text, pages, text, "definitions p.80"))
     return out
 
@@ -542,12 +579,26 @@ GENERATORS = (t_daily, t_possession, t_release, t_no_fishing_for, t_hook, t_treb
               t_classified, t_set_line, t_guided, t_under_16, t_stream, t_mu, t_year)
 
 
-def build(doc: dict, book: Book) -> dict:
+def build(doc: dict, book: Book, pages: Optional[Pages] = None) -> dict:
     """The glossary: {version, terms} — every term generated from the export (`doc`, decoded) and
-    the book's text (`book`: `Book.from_bundle(<the bundle>)`)."""
+    the book's text (`book`: `Book.from_bundle(<the bundle>)`). `pages`: the PDF, for the terms' `boxes` (T1380); without it
+    no term carries any."""
     B, D = book, Data(doc)
-    terms = ([g(B, D) for g in GENERATORS] + t_surcharge_stamps(B, D) + t_regions(B, D)
-             + t_definitions(B, D))
+    B.cited()
+    terms = []
+    for g in GENERATORS:
+        t = g(B, D)
+        cited = B.cited()
+        if pages is not None and (boxes := pages.boxes(cited)):
+            t["boxes"] = boxes
+        terms.append(t)
+    terms += t_surcharge_stamps(B, D) + t_regions(B, D)
+    B.cited()
+    defs = t_definitions(B, D)
+    for t, c in zip(defs, B.cited(), strict=True):
+        if pages is not None:
+            t["boxes"] = pages.boxes([c])
+        terms.append(t)
     ids = [t["id"] for t in terms]
     if len(set(ids)) != len(ids):
         raise AnswersError("glossary: two terms share an id")

@@ -3,8 +3,8 @@
  * else. If an adapter needs "one more layer" or "a slightly different colour here", it
  * belongs in layers.source.json — otherwise the platforms diverge and nothing catches it.
  */
-import { TEMP_BAND_TOKEN, WATER_STATUS, type DayProfiles, type MethodDay, type SalmonDay,
-         type SalmonMapStatus, type TempBand, type WaterStatus }
+import { TEMP_STEPS, tempStepToken, WATER_STATUS, type DayProfiles, type MethodDay, type SalmonDay,
+         type SalmonMapStatus, type TempStep, type WaterStatus }
   from "@app/core";
 import style from "../style/style.json" with { type: "json" };
 import meta from "../style/style.meta.json" with { type: "json" };
@@ -121,6 +121,8 @@ export interface StandingValues {
 export interface ChannelValues {
   status: StatusDay | null;
   standing: StandingValues | null;
+  /** (T2151) the rivers' temperatures are in the labels (`temp`), nothing for the style: always null. */
+  temp: null;
   /** The lake channels' values are their labels, so the style reads nothing here: the day the bands count from, */
   stocked: number | null;
   /** and how many lake sections the release's facts list — a record, not a colour. */
@@ -141,7 +143,7 @@ export interface ChannelValues {
   half: null;
 }
 export const NO_VALUES: ChannelValues =
-  { status: null, standing: null, stocked: null, survey: null, salmon: null, method: null, runs: null, issue: null, bank: null, half: null };
+  { status: null, standing: null, temp: null, stocked: null, survey: null, salmon: null, method: null, runs: null, issue: null, bank: null, half: null };
 
 /** A token is a colour, a number, or a dash pattern (an array of line-width multiples). */
 export type Tokens = Record<string, string | number | number[]>;
@@ -423,12 +425,14 @@ export function colorExpression(layerId: string, modeName: string, t: Tokens,
  * photographs, the same in light and dark; cvd has its own (`color.imagery.status.*`; owner 2026-11-23). Each status token, and the salmon colours that are those
  * statuses, is swapped for its satellite token; the drawn map keeps its own. The ONE swap the painter and the legend share.
  */
-const IMAGERY_STATUS_SWAP: Readonly<Record<string, string>> = {
+const IMAGERY_SWAP: Readonly<Record<string, string>> = {
   "color.status.open": "color.imagery.status.open", "color.status.restricted": "color.imagery.status.restricted",
   "color.status.closed": "color.imagery.status.closed", "color.status.own": "color.imagery.status.own",
   "color.status.base": "color.imagery.status.base", "color.status.no_access": "color.imagery.status.no_access",
   "color.salmon.open": "color.imagery.status.open", "color.salmon.open-area": "color.imagery.status.open", "color.salmon.release": "color.imagery.status.restricted",
   "color.salmon.closed": "color.imagery.status.closed", "color.salmon.check": "color.imagery.status.own",
+  // (T2151) and the rivers' temperatures: a dark purple line is lost on a photograph's forest
+  ...Object.fromEntries(TEMP_STEPS.map(([s]) => [tempStepToken(s), `color.imagery.temp.${s}`])),
 };
 /**
  * THE LAYERS THE SATELLITE SET APPLIES TO: water lines and water fills only (owner 2026-11-22 approved line colours; land
@@ -441,7 +445,7 @@ export const IMAGERY_WATER_LAYERS: ReadonlySet<string> = new Set(
  *  photograph the lake's fill fades and its outline is the status line itself, in the satellite set's own colour (T940). */
 export function onImageryTokens(t: Tokens): Tokens {
   const out: Tokens = { ...t };
-  for (const [from, to] of Object.entries(IMAGERY_STATUS_SWAP)) {
+  for (const [from, to] of Object.entries(IMAGERY_SWAP)) {
     if (t[to] === undefined) throw new Error(`satellite: token ${to} missing from the theme`);
     out[from] = t[to]!;
   }
@@ -538,12 +542,9 @@ export function waterStatusColour(theme: string, status: WaterStatus, satellite 
   return hex;
 }
 
-/**
- * THE COLOUR OF A TEMPERATURE BAND in one theme — the gauge dot and its legend swatch (T83). The band's token is decided
- * in @app/core (`TEMP_BAND_TOKEN`); the hex is the map's, as for `waterStatusColour`.
- */
-export function tempBandColour(theme: string, band: TempBand): string {
-  const hex = resolveTheme(theme)[TEMP_BAND_TOKEN[band]];
-  if (typeof hex !== "string") throw new Error(`theme "${theme}" cannot paint the ${band} temperature band`);
+/** THE COLOUR OF A TEMPERATURE STEP in one theme (T83, T2151): the river's line, the gauge's dot and the key's swatch; `satellite`: over imagery. */
+export function tempStepColour(theme: string, step: TempStep, satellite = false): string {
+  const t = resolveTheme(theme), hex = (satellite ? onImageryTokens(t) : t)[tempStepToken(step)];
+  if (typeof hex !== "string") throw new Error(`theme "${theme}" cannot paint the ${step} temperature step`);
   return hex;
 }
