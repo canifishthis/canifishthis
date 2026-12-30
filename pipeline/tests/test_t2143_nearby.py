@@ -77,12 +77,12 @@ WATERS = {"top": "gnis:a", "low": "gnis:a", "own": "gnis:b", "side": "gnis:a-sid
 KINDS = {"gnis:a": "stream", "gnis:b": "stream", "gnis:a-side": "stream", "wbk:1": "lake"}
 
 
-def built(panels=None, *, gauged=(), follows=None, dammed=None, gauges=None):
+def built(panels=None, *, gauged=(), follows=None, dammed=None, gauges=None, continues=()):
     graph = g([N("top", 90), N("low", 100), N("own", 100, wsc="200"), N("side", 3), N("pond", 50, kind="lake")],
               [E("top", "low"), E("side", "low")])
     return nb.build(graph, AREA, panels or Panels({}, {}), gauges if gauges is not None else [gauge("G1", 5), gauge("G2", 30)],
                     xy={s: (0.0, 0.0) for s in graph.nodes}, water_of=dict(WATERS), kind_of=KINDS, gauged=set(gauged),
-                    follows=follows or {}, dammed=dammed or {})
+                    follows=follows or {}, dammed=dammed or {}, continues=continues)
 
 
 def fits():
@@ -139,6 +139,9 @@ def test_a_gauge_on_the_same_water_under_another_watershed_code_is_on_the_same_r
     lists = {s: {m.station: m.same_river for m in got.members[got.by_section[s][0]]} for s in ("low", "own")}
     assert lists == {"low": {"MINE": True, "G2": False}, "own": {"G2": False}}
     assert got.by_section["low"][2] is False
+    # and across a name change: the river goes on under the other name
+    on = built(gauges=[mine, gauge("G2", 30)], gauged=("gnis:a",), continues=(("gnis:a", "gnis:b"),))
+    assert {m.station: m.same_river for m in on.members[on.by_section["own"][0]]} == {"MINE": True, "G2": False}
 
 
 def test_a_side_channel_of_a_gauged_river_is_not_called_without_one():
