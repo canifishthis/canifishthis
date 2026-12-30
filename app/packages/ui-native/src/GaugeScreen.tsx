@@ -26,6 +26,7 @@ import { hitProps } from "./regs/hit";
 import { LABEL_PROPS, LABEL_SCALE, TYPE, labelMinWidth } from "./type";
 import { useScaleUpTo } from "./textScale";
 import { GUTTER, SPACE, type Palette } from "./theme";
+import { usePageName } from "./useSay";
 
 export function GaugeScreen({ station, source, loader, palette, theme, feed, onBack, onOpenWater, onOpenHome }: {
   station: StationId; source: GaugeReadingSource; loader: ReleaseLoader | null; palette: Palette; theme: string;
@@ -46,6 +47,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
   // the website's page for this gauge (only where the site has one: the same rule as Share) — its Open and Share
   const share = useGaugeShare(ports.port, { station, name: page.state === "ready" && page.value ? page.value.name : null }, ports.hasGaugePage);
   const facts = page.state === "ready" ? page.value : null;
+  const heading = usePageName(facts?.name ?? null);
   // (T1560) on to its water, asked once the release is open; a failed read is reported and this page is shown
   const sent = useRef(false);
   const [stays, setStays] = useState(false);
@@ -79,7 +81,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
         {facts && (
           <>
             <View style={{ gap: SPACE.s1 }}>
-              <Text testID="gauge-title" accessibilityRole="header" style={{ ...TYPE.title, color: palette.ink }}>{facts.name}</Text>
+              <Text ref={heading} testID="gauge-title" accessibilityRole="header" style={{ ...TYPE.title, color: palette.ink }}>{facts.name}</Text>
               <Text testID="gauge-station" style={{ ...TYPE.meta, color: palette.sub }}>{GAUGE_PAGE_WORDS.stationLine(station)}</Text>
             </View>
             <GaugeReading source={source} station={station} palette={palette} theme={theme} feed={feed}

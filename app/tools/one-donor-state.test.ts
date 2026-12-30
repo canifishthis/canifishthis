@@ -101,6 +101,8 @@ const NOT_DONORS: Record<string, number> = {
   "packages/ui-native/src/ConditionsPanel.tsx: percentile": 1,
   // (T1189) the Conditions forecast row's tile: a WATERSHED group's vote for a day (core's `forecastRowVM`), coloured on the map's ramp; no donor, no state
   "packages/ui-native/src/shell/ForecastRow.tsx: percentile": 1,
+  // (T2125) the same vote of a WATERSHED group for a coming day: whether its day is drawn pale; no donor, no state
+  "packages/core/src/basinDays.ts: percentile": 1,
 };
 
 const REF = Date.parse("2026-10-21T05:00:00Z");
@@ -163,9 +165,9 @@ describe("one donor state: core's donorState decides, every label switches over 
         map: "no past years to compare with", key: "08MH024 · no past years to compare with", silent: true,
         label: "08MH024, upstream, 2.4 times different in size, no past years to compare its forecast with, so it counts for nothing",
         same: true },
-      { kind: "change-unknown", line: "The app cannot tell from the forecast if the river will rise or fall now.",
+      { kind: "change-unknown", line: "The app cannot tell from this gauge's forecast if the water will rise or fall now.",
         map: "no estimate", key: "08MH024 · no estimate", silent: false,
-        label: "08MH024, upstream, 2.4 times different in size, The app cannot tell from the forecast if the river will rise or fall now, so it counts for nothing",
+        label: "08MH024, upstream, 2.4 times different in size, The app cannot tell from this gauge's forecast if the water will rise or fall now, so it counts for nothing",
         same: true },
       { kind: "other-quantity", line: "Reports water level only today, not flow. Choose Level to see the reading.",
         map: "level only", key: "08MH024 · level only", silent: false,

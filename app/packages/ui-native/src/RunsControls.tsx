@@ -98,6 +98,12 @@ const PLAY_HIT = hitProps({ w: 48, h: 48 });
 const TRACK_H = 48, THUMB = 28, LINE = 5;
 /** (T377) a peak marker's dot, over the histogram's top edge */
 const PEAK = 8;
+/** (T2125) the least height of a bar of a run that is in, px, and where many fish are in, so that the busiest days still stand out */
+const LEAST = 3, LEAST_BUSY = 2;
+/** (T2125) the busiest day's stack, px: clear of the peak dots */
+const TALL = 16;
+/** (T2125) under this share of its areas a run is not worth a bar of the least height */
+const FEW = 0.1;
 /** the scrubber date label's width: the longest pentad label fits whole at 1x */
 const SCRUB_W = 112;
 
@@ -123,6 +129,8 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
   const start = useRef(0);
   // (T1372 14) while the day is being moved (a finger down, or the keyboard on the track) its date is named over the line
   const [scrub, setScrub] = useState(false);
+  // (T2125) a browser focuses the track after a finger's tap: the date label is then the keyboard's, and would stay over Today
+  const byFinger = useRef(false);
   const set = useRef(onPentad);
   set.current = onPentad;
   const toP = (x: number) => Math.round(Math.max(0, Math.min(1, width.current ? x / width.current : 0)) * 72);
@@ -130,7 +138,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { start.current = e.nativeEvent.locationX; setScrub(true); set.current(toP(start.current)); },
+    onPanResponderGrant: (e) => { start.current = e.nativeEvent.locationX; byFinger.current = true; setScrub(true); set.current(toP(start.current)); },
     onPanResponderMove: (_e, g) => set.current(toP(start.current + g.dx)),
     onPanResponderRelease: () => setScrub(false),
     onPanResponderTerminate: () => setScrub(false),
@@ -144,7 +152,8 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
   const total = (i: number) => (stacked ? bySpecies!.reduce((t, b) => t + (b.season[i]?.spawn ?? 0) + (b.season[i]?.pass ?? 0), 0)
     : (season[i]?.spawn ?? 0) + (season[i]?.pass ?? 0));
   const peak = Math.max(0.0001, ...season.map((_s, i) => total(i)));
-  const h = (v: number) => Math.round((v / peak) * 20);
+  // (T2125) the bars stand on the slider's line, and a run that is in at least FEW of its areas is never too low to see
+  const h = (v: number, least = LEAST) => Math.max(v >= FEW ? least : 0, Math.round((v / peak) * TALL));
   // (T377) EACH SEASON'S PEAK, marked over its bar: a chosen species' own in its colour, else the season's in ink
   const peaks = (stacked ? bySpecies!.map((b) => ({ name: b.name as string | null, colour: b.colour, at: seasonPeak(b.season) }))
     : [{ name: null, colour: palette.ink, at: seasonPeak(season) }]).filter((m) => m.at !== null) as
@@ -152,7 +161,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
   const step = (d: number) => onPentad(Math.max(0, Math.min(72, pentad + d)));
   const keys = { onKeyDown: (e: { key: string; preventDefault?: () => void }) => {
     const to = sliderKey(e.key, pentad);
-    if (to !== null) { e.preventDefault?.(); onPentad(to); }
+    if (to !== null) { e.preventDefault?.(); byFinger.current = false; setScrub(true); onPentad(to); }
   } } as object;
   return (
     <View testID="run-slider" ref={target} collapsable={false} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -171,20 +180,20 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
               accessibilityValue={{ min: 0, max: 72, now: pentad, text: RUN_WORDS.slider.value(pentad, pentad === today) }}
               aria-valuemin={0} aria-valuemax={72} aria-valuenow={pentad}
               aria-valuetext={RUN_WORDS.slider.value(pentad, pentad === today)}
-              onFocus={() => setScrub(true)} onBlur={() => setScrub(false)}
+              onFocus={() => { if (!byFinger.current) setScrub(true); }} onBlur={() => { byFinger.current = false; setScrub(false); }}
               accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
               onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}
               onLayout={(e) => { width.current = e.nativeEvent.layout.width; setW(e.nativeEvent.layout.width); }}
               style={{ ...DRAG_ACROSS, height: TRACK_H, justifyContent: "center", cursor: "pointer" } as object}>
           {/* the season behind the track: spawning up from the line, passing above it, both at the map's colours,
               scaled to the busiest pentad */}
-          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: TRACK_H / 2 - 2, height: 20,
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: TRACK_H / 2 + LINE / 2, height: 20,
                                                flexDirection: "row", alignItems: "flex-end" }}>
             {season.map((s, i) => (
               <View key={i} style={{ flex: 1, marginHorizontal: 0.25 }}>
                 {stacked ? [...bySpecies!].reverse().map((b) => (
-                  <View key={b.name} style={{ height: h((b.season[i]?.spawn ?? 0) + (b.season[i]?.pass ?? 0)),
-                                              backgroundColor: b.colour, opacity: 0.8 }} />
+                  <View key={b.name} style={{ height: h((b.season[i]?.spawn ?? 0) + (b.season[i]?.pass ?? 0), total(i) / peak > 0.35 ? LEAST_BUSY : LEAST),
+                                              backgroundColor: b.colour }} />
                 )) : <>
                   <View style={{ height: h(s.pass), backgroundColor: pass, opacity: 0.45 }} />
                   <View style={{ height: h(s.spawn), backgroundColor: spawn, opacity: 0.7 }} />

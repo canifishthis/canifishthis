@@ -59,16 +59,22 @@ def unread_rule(fp: str, recs: List[dict], why: str) -> dict:
     """(T679 D6) THE ONE RULE OF A LOCATOR WHOSE ROWS DID NOT TYPE: an advisory naming no species (it reads for every
     salmon) carrying `check` (`ROW_UNREAD`), so every species reads "check DFO" on every day at the place
     (`deliver.salmon.verdict_on`) — never a dropped row, and never a wider place's answer standing in for it. Its words
-    are the rows' limits; its season is unread, so `when.unparsed` holds the date cells as printed (the model's rule
+    are the rows' limits (T2130: "row" where the model refuses those words, which `review_reason` then keeps); its season is unread, so `when.unparsed` holds the date cells as printed (the model's rule
     for a `check`); `review_reason` keeps why it did not type."""
     from pipeline.regs.parsing.catalogue import CatalogueRule, RuleType
     from pipeline.regs.parsing.catalogue_parts.dates import When
     limits = [str(r.get("limits_gear") or r.get("species") or "").strip() for r in recs]
     dates = [str(r.get("dates") or "").strip() for r in recs]
-    rule = CatalogueRule(rule_id=f"{fp[:8]}.r0", type=RuleType.advisory,
-                         verbatim=" / ".join(x for x in limits if x) or "row",
-                         when=When(unparsed=[d for d in dates if d] or ["(no dates printed)"]),
-                         check=ROW_UNREAD, review_reason=f"{ROW_UNREAD}: {why}")
+    words = " / ".join(x for x in limits if x) or "row"
+
+    def rule_of(verbatim: str, reason: str) -> CatalogueRule:
+        return CatalogueRule(rule_id=f"{fp[:8]}.r0", type=RuleType.advisory, verbatim=verbatim,
+                             when=When(unparsed=[d for d in dates if d] or ["(no dates printed)"]),
+                             check=ROW_UNREAD, review_reason=reason)
+    try:
+        rule = rule_of(words, f"{ROW_UNREAD}: {why}")
+    except ValueError:                        # (T2130) the model refuses the WORDS themselves ("adult chinook" with no life stage)
+        rule = rule_of("row", f"{ROW_UNREAD}: {why} — DFO's words: {words}")
     return rule.model_dump(mode="json", exclude_defaults=True, by_alias=True)
 
 

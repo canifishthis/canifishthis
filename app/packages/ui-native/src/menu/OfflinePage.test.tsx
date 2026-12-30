@@ -117,10 +117,13 @@ describe("the phone: the installed set", () => {
 });
 
 describe("(T1154, T1411) the satellite kept by area", () => {
-  it("none kept (the web, always): no heading and no row; the page as it was", async () => {
+  it("(T2144) none kept: the heading says so, and no row", async () => {
     render(<Harness loader={await webLoader()} open platform="phone" imagery={{ regions: [], act: () => {} }} />);
-    expect([screen.queryByTestId("offline-imagery"), screen.queryByText("Satellite by area"), text("offline-total")])
-      .toEqual([null, null, "Storage used459.9 MB"]);
+    expect([!!screen.queryByText("Satellite by area"), !!text("offline-imagery-none"), screen.queryAllByTestId(/^offline-row-imagery-/), text("offline-total")])
+      .toEqual([true, true, [], "Storage used459.9 MB"]);
+    cleanup();
+    render(<Harness loader={await webLoader()} open platform="web" />);   // the web keeps none: nothing about it
+    expect(screen.queryByTestId("offline-imagery")).toBeNull();
   });
 
   it("a phone's corridors: each row whole, a bar while it downloads, Stop or Remove pressed with its own id", async () => {

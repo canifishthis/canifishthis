@@ -1,12 +1,12 @@
 # T1703 — A link opens the part it names, and the website keeps your place
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1703 | A link opens the part it names, and the website keeps your place | IN PROGRESS | — | the pull request |
+| T1703 | A link opens the part it names, and the website keeps your place | IN PROGRESS — merged, in v1.1.0-rc.2 | a729725d7 | 1.1.0 in production |
 
-Release: next release
+Release: this release
 Affects: web app
 
 Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All findings page (2026-12-22, "yes" to every row; no notes on them).

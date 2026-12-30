@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { WATER_VIEWS, mintSpotLink, setFailureSink } from "@app/core";
-import { itemOfWaterPage, linkCanRetry, parseAppLink, resolveAppLink } from "./appLink";
+import { AppLinkGone, itemOfWaterPage, linkCanRetry, parseAppLink, resolveAppLink } from "./appLink";
 import { parseStartLink, startForFrame } from "./startLink";
 import { HOME, waterFrame } from "./route";
 
@@ -176,6 +176,14 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect([await why(at, async () => new Response("", { status: 404 })), await why(at, async () => new Response("", { status: 410 })), await why(`${at}?view=nope`, async () => new Response("")),
             await why(at, async () => new Response("", { status: 500 })), await why(at, async () => { throw new Error("no line"); }), await why(at, async () => new Response("<html>Log in</html>"))])
       .toEqual([false, false, false, true, true, true]);
+  });
+
+  // MUTATION: any page off /water/ counts as gone -> a Wi-Fi's log-in page takes the Try again away
+  it("(T2126) an old address the site sends to its region is a water that is gone; another host's page is a bad line", async () => {
+    const landed = (url: string) => async () => Object.defineProperty(new Response("<html></html>"), "url", { value: url });
+    const e = (url: string) => resolveAppLink("https://canifishthis.ca/water/x", landed(url), NOW).catch((x: unknown) => x);
+    const gone = await e("https://canifishthis.ca/region/8"), login = await e("https://wifi.example/region/8");
+    expect([gone instanceof AppLinkGone, linkCanRetry(gone), login instanceof AppLinkGone, linkCanRetry(login)]).toEqual([true, false, false, true]);
   });
 });
 

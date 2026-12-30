@@ -30,7 +30,7 @@
  * remembers it. (T200) Not a stocking: it is kept before it is told, so with no room even then it waits for a later check.
  */
 import {
-  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading, heldReadings, newestReading,
+  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, feedStoodSince, isEnvironment, isFeedTooNew, alertReading, heldReadings, newestReading,
   NOTIFY_WORDS, releaseAllowed, reportFailure, stockNotice, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE, type AppVersion, type StockAlert, type StockingFeed,
 } from "@app/core";
 import type { Manifest } from "../manifest";
@@ -146,7 +146,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
       const e = evaluateAlerts(wanted, stateNow, (r) => alertReading(obs, r.station, r.quantity), d.now(),
                                (r) => r.quantity === "level" && !!obs.offRecord?.includes(r.station),
                                (r) => newestReading(obs.stations[r.station], r.quantity === "level" ? "discharge" : "level"),
-                               (r) => heldReadings(obs.stations[r.station], r.quantity));
+                               (r) => heldReadings(obs.stations[r.station], r.quantity), feedStoodSince(obs.stations, d.now(), stateNow));
       const states = { ...e.states };
       for (const f of e.fire) {
         if (!may("gauges")) {
@@ -167,15 +167,19 @@ async function check(d: CheckDeps): Promise<BgResult> {
         }
       }
       // (T554 item 1) a gauge silent for a day: told once; not raised, it is told on the next run
+      const untell = (id: string) => {
+        const all = states[id]!.still !== undefined;                       // (T2138) it spoke for every alert
+        for (const [k, s] of Object.entries(states)) if (k === id || (all && s.still !== undefined)) states[k] = { ...s, silentTold: null };
+      };
       for (const r of e.silent) {
-        if (!may("gauges")) { states[r.id] = { ...states[r.id]!, silentTold: null }; continue; }
+        if (!may("gauges")) { untell(r.id); continue; }
         try {
           await d.notify({ channel: "gauges", ...alertSilentNotification(r, states[r.id]!),
                            data: { kind: "gauge", rule: r.id, station: r.station, item: r.water?.item ?? null } });
         } catch (err) {
           reportFailure(err);
           failed.push(said(err));
-          states[r.id] = { ...states[r.id]!, silentTold: null };
+          untell(r.id);
         }
       }
       silent = e.skipped.filter((k) => k === "missing" || k === "stale").length;

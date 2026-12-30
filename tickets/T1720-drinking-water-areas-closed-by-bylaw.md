@@ -1,16 +1,15 @@
 # T1720 — Drinking water areas: the bylaw's no-fishing rule on the waters themselves
 
-Status: OPEN — built in the cloud; waits for the Mac's build.
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1720 | Drinking water areas: the bylaw's no-fishing rule on the waters themselves | OPEN | — | PR 1181: the Mac's build and binding diff before merge, a look on a phone |
+| T1720 | Drinking water areas: the bylaw's no-fishing rule on the waters themselves | IN PROGRESS — merged, in v1.1.0-rc.2 | 12e429402 | a look on a phone; the exact lines are T1721 |
 
-Release: next release
+Release: this release
 Affects: data
 
-The code, data and tests are ready for the next release's one data build. If they are not merged in time, that build does not
-wait for them: this moves to the release after.
+The code, data and tests are merged and in the data of v1.1.0-rc.2.
 
 ## Why
 About 50 waters in the Capilano, Seymour and Coquitlam watersheds and the Greater Victoria Water Supply Area say "No public

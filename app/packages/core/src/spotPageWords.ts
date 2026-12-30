@@ -7,7 +7,8 @@
 import { bcFields, pad2, spotDay, spotIsoDay } from "./day";
 import { monthAbbr } from "./flow";
 import { SPOT_WORDS } from "./spotWords";
-import { CLARITY, RATING } from "./spotVisits";
+import { CLARITY, clarityText, RATING } from "./spotVisits";
+import { PART_WORDS } from "./answers";
 import { dotted } from "./format";
 
 export const SPOT_PAGE_WORDS = {
@@ -15,7 +16,7 @@ export const SPOT_PAGE_WORDS = {
   more: "More about this spot",
   moreVisit: "More about this visit",
   /** (T2098, owner 2026-12-28 "B: Rules + today") under the name: what the rules say of the spot's water today (`spotTodayAt`) */
-  today: { open: "Open today", closed: "Closed today" },
+  today: { open: "Open today", noon: PART_WORDS.noon, closed: "Closed today" },
   /** the buttons under the name; Rules opens the water's rules, Parking is there when a parking place is saved */
   rules: "Rules",
   rulesLabel: (water: string | null): string => (water ? `Rules, ${water}` : "Rules"),
@@ -72,7 +73,7 @@ export const SPOT_PAGE_WORDS = {
     label: (day: string, stars: number | null, clarity: number | null, flow: string | null): string =>
       [`${day}`,
        stars === null ? "day not rated" : `day ${stars} of ${RATING.max} stars`,
-       clarity === null ? "clarity not said" : `water ${clarity} of ${CLARITY.max} (${CLARITY.words[clarity - 1]})`,
+       clarity === null ? "clarity not said" : clarityText(clarity),
        flow].filter((x): x is string => !!x).join(", ") + ".",
   },
   /** a visit's page */

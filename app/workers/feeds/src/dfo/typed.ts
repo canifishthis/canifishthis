@@ -718,6 +718,21 @@ export function typedRules(rec: ScrapedRule & { hidden?: boolean }, ruleBase: st
   return rec.hidden ? rules.map((r) => ({ ...r, hidden: true as const })) : rules;
 }
 
+/** (T2114, typed.py `says_closed`) words that say something is closed, or that nothing may be kept */
+const RE_CLOSES = pyRe("\\bno\\s+(?:\\w+\\s+)?(?:fishing|angling|retention)\\b|\\bnon[-\\s]?retention\\b|\\bclos(?:ed|ure|es|ing)\\b|\\bsuspend|\\b(?:fishing|angling|retention)\\s+(?:is\\s+)?prohibited|\\b(?:0|zero|nil)\\s+(?:per\\s+day|daily|retention)\\b", "i");
+export const saysClosed = (text: string | null | undefined): boolean => !!search(RE_CLOSES, text || "");
+/**
+ * (T2114, owner 2026-12-29: "Yes, fix it" to "On such a row's days, show “Check DFO” for its fish in place of “Open”") A ROW THAT DID NOT TYPE
+ * AND WHOSE WORDS CLOSE SOMETHING: the days and the salmon it may close, as far as its other two cells read. A date cell that does not read is
+ * every day (`when` absent); a species cell that names no salmon the table knows is every salmon.
+ */
+export function unreadClosure(rec: ScrapedRule): Pick<TypedRule, "species" | "when"> | null {
+  if (!saysClosed(rec.limits_gear)) return null;
+  const codes = speciesFor(rec.species || ""), cell = readDates(strip(rec.dates || ""));
+  return { ...(codes.length && codes.every((c) => SALMON_CODES.has(c)) ? { species: codes } : {}),
+           ...(cell.kind === "ok" ? { when: { dates: cell.ranges, ...(cell.openEnded ? { open_ended: true } : {}) } } : {}) };
+}
+
 /** typed.row_text */
 export const rowText = (rec: ScrapedRule): string =>
   [strip(rec.species || ""), strip(rec.dates || ""), strip(rec.limits_gear || "")].filter((p) => p).join(" | ");

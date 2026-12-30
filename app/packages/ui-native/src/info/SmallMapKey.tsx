@@ -8,6 +8,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
 import { smallKeyBottom } from "@app/map";
+import { useNameInBar } from "../nameInBar";
 import { KEY_TARGET, MapKeyCard, MapKeyChip } from "../shell/MapKey";
 import { KeyRoomContext } from "../shell/FootLine";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
@@ -24,10 +25,11 @@ const KEY_MAP_MOST = 0.6;
  * same, the map is taller while the key is open (`height`), to `KEY_MAP_MOST` of the window; past that the card scrolls.
  */
 export function useSmallKeyRoom(rest: number, lines: number): { height: number; room: number; onName: (e: LayoutChangeEvent) => void; onNeed: (h: number | null) => void } {
+  const inBar = useNameInBar();   // (T2144) no name box to stand under
   const [nameH, setNameH] = useState<number | null>(null), [need, onNeed] = useState<number | null>(null);
   const most = Math.max(rest, Math.round(useWindowDimensions().height * KEY_MAP_MOST));
   const onName = useCallback((e: LayoutChangeEvent) => setNameH(Math.ceil(e.nativeEvent.layout.height)), []);
-  const taken = 2 * MAP_EDGE + (nameH ?? 40 * lines) + KEY_TARGET + 2 * SPACE.s2;
+  const taken = 2 * MAP_EDGE + (nameH ?? (inBar ? 0 : 40 * lines)) + KEY_TARGET + 2 * SPACE.s2;
   const height = need === null ? rest : Math.min(most, Math.max(rest, taken + need));
   return { height, room: Math.max(KEY_TARGET, height - taken), onName, onNeed };
 }

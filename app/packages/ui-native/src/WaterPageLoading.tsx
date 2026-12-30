@@ -22,7 +22,7 @@ import type { Palette } from "./theme";
 export function WaterPageLoading({ palette, face = "regulations", name = null, trouble = null, failed = false }:
     { palette: Palette; face?: Face; name?: string | null } & Partial<PartWait>) {
   return (
-    <WaterFrame palette={palette} face={face} title={<WaterTitle name={name} palette={palette} />}>
+    <WaterFrame palette={palette} face={face} name={name} title={<WaterTitle name={name} palette={palette} />}>
       {failed ? trouble : <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
                     style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <RegsWaiting palette={palette} />

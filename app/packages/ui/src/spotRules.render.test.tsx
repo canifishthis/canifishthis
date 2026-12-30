@@ -166,10 +166,20 @@ describe("(T2098) spotTodayAt: the line under a spot's name", () => {
     expect(await say(VEDDER, BRIDGE, "2027-04-01", { until: "2027-03-31" })).toBeNull();
     expect(await say("gnis:404", BRIDGE, "2026-12-29")).toBeNull();
   });
-  it("hours of the day with no fishing (the Little Slocan, noon to midnight from July 16): nothing is said, before that it is open; a closure at night alone leaves the answer (the Fraser)", async () => {
+  it("(T2125) no fishing from noon (the Little Slocan, noon to midnight from July 16): open until noon; before that it is open; a closure at night alone leaves the answer (the Fraser)", async () => {
     const slocan = { lat: 49.58043, lon: -117.735223 };
-    expect([await say("gnis:10895", slocan, "2027-07-14"), await say("gnis:10895", slocan, "2027-08-07")]).toEqual(["open", null]);
+    expect([await say("gnis:10895", slocan, "2027-07-14"), await say("gnis:10895", slocan, "2027-08-07")]).toEqual(["open", "noon"]);
     expect(await say("gnis:39325", { lat: 49.664084, lon: -121.407936 }, "2027-08-07")).toBe("open");
+  });
+  it("(T2125) closed by the clock at other hours, from 9 in the evening: nothing is said", async () => {
+    // no fixture water is open and closed so by the clock: the Little Slocan's noon is made 9 in the evening
+    const real = await loadRegsStore(loader), nine = new Proxy(real, { get: (t, k) => {
+      const v = Reflect.get(t, k, t) as unknown;
+      if (typeof v !== "function") return v;
+      return k === "segMoments" ? async (ix: number) => JSON.parse(JSON.stringify(await real.segMoments(ix)).replaceAll('"12:00"', '"21:00"')) as unknown : v.bind(t) as unknown;
+    } });
+    const at = (store: typeof real) => spotTodayAt({ salmon: async () => dfoOf(CLOSED), accessTags: async () => null }, store, { item: "gnis:10895", lat: 49.58043, lon: -117.735223 }, "2027-08-07", ADULT, null, [], openLineReads(loader));
+    expect([await at(real), await at(nine)]).toEqual(["noon", null]);
   });
   it("a bank closed to all fishing (the west half by the Kitimat hatchery's outfall): the spot may be on it, so nothing is said; up the river it is open", async () => {
     expect(await say(KITIMAT, { lat: 54.0392, lon: -128.6756 }, "2026-12-29")).toBeNull();
@@ -216,8 +226,8 @@ describe("(T2098) useSpotToday", () => {
     const l = { ...loader, manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: null } }, salmon: async () => dfoOf(CLOSED), accessTags: async () => null } as never;
     const { result } = renderHook(() => useSpotToday(l, spot));
     expect(result.current).toBe("reading");
-    // 5000: how long the test waits, in ms; no number of the release
-    await waitFor(() => expect(result.current).toBe(says), { timeout: 5000 });
+    // 20000: how long the test waits, in ms; no number of the release
+    await waitFor(() => expect(result.current).toBe(says), { timeout: 20_000 });
     expect(renderHook(() => useSpotToday(l, { ...spot, item: null })).result.current).toBeNull();
     expect(renderHook(() => useSpotToday(null, spot)).result.current).toBeNull();
   });

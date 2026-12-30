@@ -1005,6 +1005,15 @@ def staging_release() -> str | None:
         return json.loads(f.read().decode("utf-8")).get("data_release")
 
 
+def staging_lost(rid: str, r: dict) -> str | None:
+    """(T2130) the OTHER release staging serves though the ledger says `rid` was sent there (a newer one replaced it, then the
+    change was taken back and the build gave `rid` again; or `make rollback-data`), else None. Raises when staging cannot be read."""
+    if not (r.get("uploaded_at") or r.get("staged_at")):
+        return None
+    serves = staging_release()
+    return None if serves == rid else str(serves)
+
+
 def run_cmd(cmd: list[str], env: dict | None = None, log: Path | None = None) -> int:
     """Run a command from the repo root on the console (or, T1409, into `log` when it runs beside others); its rc."""
     if log is None:
@@ -1681,8 +1690,13 @@ def check_inputs(ctx: Ctx) -> Finding:
     """(T1493 step 6) stage 7's local inputs and tools, at stage 1 (`inputs_problems`): found in the first seconds, not
     after the build and the follows. (review) Not asked when the candidate is uploaded already and `--reupload` is not
     given: a rerun then runs only the smoke or the tags, which read none of them."""
-    r = ((ctx.led.get("releases") or {}).get(read_pointer("CANDIDATE") or ctx.live or "") or {})
-    if (r.get("uploaded_at") or r.get("staged_at")) and not ctx.reupload:
+    rid = read_pointer("CANDIDATE") or ctx.live or ""
+    r = ((ctx.led.get("releases") or {}).get(rid) or {})
+    try:
+        lost = staging_lost(rid, r)           # (T2130) replaced on staging: stage 7 uploads it again
+    except Exception as e:                    # noqa: BLE001 — unread: the inputs are asked, stage 7 stops on it
+        lost = f"unread ({e})"
+    if (r.get("uploaded_at") or r.get("staged_at")) and not ctx.reupload and not lost:
         return Finding(True, f"the staging upload's inputs: not asked, the release is uploaded already "
                        f"({r.get('uploaded_at') or r.get('staged_at')}); --reupload asks them")
     bad = inputs_problems()
@@ -2675,7 +2689,8 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
                        + "), then rerun: only the tags are left")
     tags.update(want)
     r["tags"] = tags
-    r["ship_commit"], r["app_version"] = ship, version
+    # (T2130) a release sent AGAIN from a newer commit (its data came back) keeps the commit its data tag names: no tag is ever moved
+    r["ship_commit"], r["app_version"] = tags.get(data_tag) or ship, version
     # (T1641) the rc tag THIS run pushed, if any: only a pushed v*-rc.* starts staging-deploy.yml
     r["rc_pushed"] = next((t for t in send if t != data_tag), None) or r.get("rc_pushed")   # a rerun keeps it
     if data_only:
@@ -2687,12 +2702,21 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
 
 def stage_staging(ctx: Ctx) -> str:
     rid, r = ctx.rid, rec(ctx, ctx.rid)
-    if r.get("staged_at") and not ctx.reupload:
+    try:
+        lost = None if ctx.reupload else staging_lost(rid, r)
+    except Exception as e:                    # noqa: BLE001 — "already on staging" is never said of an unread staging
+        raise Stop("staging", f"what staging serves now could not be read ({e}), so whether {rid} is still there is not known",
+                   f"check the line and {STAGING_MANIFEST_URL}, then rerun (or --reupload to send it again)") from e
+    if lost:
+        print(f"    {rid} was sent to staging {r.get('uploaded_at') or r.get('staged_at')}, but staging serves {lost} now: "
+              "it is sent again", flush=True)
+    again = bool(ctx.reupload or lost)
+    if r.get("staged_at") and not again:
         return f"already on staging ({r['staged_at']}); --reupload to send it again; " + tag_release(ctx, rid, r)
     if r.get("fingerprint") != fingerprint(rid):
         raise Stop("staging", f"{rid} changed on disk after its checks (the fingerprint moved)",
                    "do not ship it: rebuild (`python -m pipeline build --force deliver --hold-latest`) and rerun")
-    if r.get("uploaded_at") and not ctx.reupload:
+    if r.get("uploaded_at") and not again:
         print(f"    uploaded at {r['uploaded_at']}; the smoke test failed after it: only the smoke runs", flush=True)
         return smoke(ctx, rid, r)
     probs = staging_prechecks(rid)
@@ -2709,6 +2733,10 @@ def stage_staging(ctx: Ctx) -> str:
            **({"SITE_CHECK_SKIP": f"release --site-after-tag: {ctx.site_after_tag}"}
               if ctx.site_after_tag is not None else {}),
            "SMOKE": "0"}                   # (T537) the smoke runs on its own below, so a smoke failure reruns only it
+    # (T2130) of an earlier time on staging: gone BEFORE the upload, so one that fails half way is never read as done, and the smoke runs again
+    for k in ("uploaded_at", "staged_at", "smoked_at", "smoke_deferred", "rc_pushed"):
+        r.pop(k, None)
+    save_ledger(ctx.led)
     with timed(ctx, "upload"):               # (T1161) inside the staging stage: the upload, then the smoke
         rc = run_cmd(upload_cmd(rid), env=env)
     if rc == RC_WORKFLOW_NOT_STARTED:
@@ -2731,6 +2759,7 @@ def stage_staging(ctx: Ctx) -> str:
                    "— the build, checks and promote are done and are skipped")
     r["uploaded_at"] = now()                 # the upload stamped the manifest; the fingerprint ignores the stamps
     r["uploaded_commit"] = git_head()        # (T995 review) what the upload shipped: the tags name this commit
+    r.pop("replaced_by", None)               # (T2130) it is back on staging
     for old in handed_for_prod(ctx.led, rid):
         ctx.led["releases"][old]["replaced_by"] = rid
     save_ledger(ctx.led)

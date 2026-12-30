@@ -159,8 +159,11 @@ describe("the style and the tiles agree", () => {
     // (T923) and one CASING line layer per outline that declares `satellite.casing`, drawn over satellite imagery only
     const cased = outlined.filter((l) => (l.outline as { satellite?: { casing?: unknown } }).satellite?.casing);
     for (const l of cased) expect(built.has(`${l.id}__casing`), `${l.id} declares a satellite casing but has none`).toBe(true);
+    // (T2125) and one BACKING line layer per outline that declares `backing`, beneath the edge (the dark map's lakes with no chart)
+    const backed = outlined.filter((l) => (l.outline as { backing?: unknown }).backing);
+    for (const l of backed) expect(built.has(`${l.id}__backing`), `${l.id} declares a backing but has none`).toBe(true);
     expect(Object.keys(STYLE_META.colorModes).length)
-      .toBe(source.layers.length + outlined.length + labelled.length + arrowed.length + cased.length);
+      .toBe(source.layers.length + outlined.length + labelled.length + arrowed.length + cased.length + backed.length);
   });
 
   it("the layers that say where you may not go cannot be switched off", () => {

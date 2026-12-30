@@ -166,16 +166,21 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     return r ? sid(r[0].down[r[1]]!) : null;
   };
   /** (T252) a route's facts beyond its path: reach lengths and lakes (down) and water names (core). */
-  const routeFacts = async (): Promise<RouteFacts> => ({
-    // (T686) down/2 always carries both (a NULL len is packed as such)
-    lenOf: async (s: SectionId) => { const r = await downRow(s); return r ? decodeLen(r[0].len[r[1]]) : null; },
-    lakeOf: async (s: SectionId) => { const r = await downRow(s); return r ? r[0].lake[r[1]] === 1 : false; },
-    nameOf: async (s: SectionId) => {
-      const r = await get(R.ITEM_FOR_SECTION!, s);
-      const item = r ? await get(R.ITEM!, str(r.item_id)) : null;
-      return item ? { name: str(item.name), kind: str(item.kind) } : null;
-    },
-  });
+  const routeFacts = async (): Promise<RouteFacts> => {
+    // (T2149) the reaches of these ways are on few waters: each water is read once per question
+    const items = loadOnceBy<string, Row | undefined>();
+    return {
+      // (T686) down/2 always carries both (a NULL len is packed as such)
+      lenOf: async (s: SectionId) => { const r = await downRow(s); return r ? decodeLen(r[0].len[r[1]]) : null; },
+      lakeOf: async (s: SectionId) => { const r = await downRow(s); return r ? r[0].lake[r[1]] === 1 : false; },
+      nameOf: async (s: SectionId) => {
+        const r = await get(R.ITEM_FOR_SECTION!, s);
+        const id = r ? str(r.item_id) : null;
+        const item = id === null ? null : await items.get(id, () => get(R.ITEM!, id));
+        return item ? { name: str(item.name), kind: str(item.kind) } : null;
+      },
+    };
+  };
   const live = async () => (await opts.feed?.live?.()) ?? null;
 
   /** The sections of a water (core), in the water's own order. */
@@ -547,11 +552,14 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       };
       // no geometry file (a release cut without it, as in `waterBox`): the sections alone
       const hasGeo = !!loader.manifest.files[at(CROSS.PART_GEO_FOR_ORDS(1))];
-      const [sections, geo] = await Promise.all([chunked(ords, (c) => all(CROSS.SECTIONS_FOR_ORDS(c.length), ...c)).then(byItem),
+      const [names, sections, geo] = await Promise.all([chunked([...held, ...asked.keys()], (c) => all(CROSS.NAMES_FOR_ITEMS(c.length), ...c))
+                                                          .then((rs) => new Map(rs.map((r) => [asked.get(str(r.of)) ?? str(r.of), str(r.name)]))),
+                                                        chunked(ords, (c) => all(CROSS.SECTIONS_FOR_ORDS(c.length), ...c)).then(byItem),
                                                  (hasGeo ? chunked(ords, (c) => all(CROSS.GEO_FOR_ORDS(c.length), ...c)) : Promise.resolve([])).then(byItem)]);
       return new Map([...sections].map(([item, rs]) => {
         const p = pointOfGeoRows(geo.get(item) ?? [], 1_000_000);
-        return [item, { sections: [...new Set(rs.map((r) => sid(r.sid)))],
+        const name = names.get(item);
+        return [item, { ...(name ? { name } : {}), sections: [...new Set(rs.map((r) => sid(r.sid)))],
                         at: p?.sid === undefined ? null : { lat: p.lat, lon: p.lon, sid: sid(p.sid) } }] as const;
       }));
     },
@@ -658,6 +666,8 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       }
       return out;
     },
+
+    smallWaterSentence: () => smallSentence(),
 
     async basinMembers() {
       return basinsOf();

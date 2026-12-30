@@ -132,13 +132,13 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
 
-  it("Depth chosen: the lakes are handed the tint and the depth lines, the rest plain; the foot shows the depth key and NO credit line of its own; Runs puts the runs back", async () => {
+  it("Depth chosen: the lakes are handed the tint and the depth lines, the rest quiet grey (T2144); the foot shows the depth key and NO credit line of its own; Runs puts the runs back", async () => {
     mount(async () => FILE);
     openInfo();
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     await waitFor(() => expect(modes()).toBe("runs runs"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
-    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    await waitFor(() => expect(modes()).toBe("quiet surveyed"));
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });   // (T1401) the key is the card the Key chip opens
     const foot = screen.getByTestId("map-key-card").textContent!;
     expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish come in from the sea").getAttribute("aria-checked")]).toEqual(["true", "false"]);
@@ -171,7 +171,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
-    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    await waitFor(() => expect(modes()).toBe("quiet surveyed"));
     // the Rules map and the Conditions map: no tint, no depth lines, no credit; the one saved choice untouched
     goTab("Rules");
     await waitFor(() => expect(modes()).not.toContain("surveyed"));
@@ -181,7 +181,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect([depthLines(), creditsDepth()]).toEqual([false, false]);
     // back on Info the pick is still Depth (the session's memory) and its credit is back with it
     openInfo();
-    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    await waitFor(() => expect(modes()).toBe("quiet surveyed"));
     expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), creditsDepth()]).toEqual(["true", true]);
     // Runs on Info does not overwrite anything either
     act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
@@ -196,7 +196,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
-    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    await waitFor(() => expect(modes()).toBe("quiet surveyed"));
     act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect(kept.text).toBe(before);
@@ -324,7 +324,7 @@ describe("(T1297) a card's Show on map frames the KEPT browse map on the water",
     expect(screen.getByTestId("map-fit").textContent).toBe("null");
     act(() => { fireEvent.click(show); });
     await waitFor(() => expect(JSON.parse(screen.getByTestId("map-fit").textContent!).bbox).toEqual(BOX));
-    await waitFor(() => expect(modes()).toBe("plain surveyed"));
+    await waitFor(() => expect(modes()).toBe("quiet surveyed"));
     expect(screen.queryByTestId("water-info")).toBeNull();
   });
 });

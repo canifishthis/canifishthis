@@ -35,10 +35,10 @@ describe("the walkthrough (T293, T984)", () => {
       expect(t, t).not.toMatch(/show me|next (searches|opens|picks)/i);
     }
   });
-  it("(T824) one short sentence a card (the first also says how the walk works, the colours card names two controls, the last says where things are)", () => {
+  it("(T824) one short sentence a card (the first also says how the walk works, the map card says both taps (owner 2026-12-29), the colours card names two controls, the last says where things are)", () => {
     for (const s of [...guideSteps("app"), ...guideSteps("web")]) {
       const sentences = s.body.split(/(?<=[.!?])\s+/);
-      expect(sentences.length, s.key).toBeLessThanOrEqual(["search", "modes", "done"].includes(s.key) ? 2 : 1);
+      expect(sentences.length, s.key).toBeLessThanOrEqual(["map", "search", "modes", "done"].includes(s.key) ? 2 : 1);
       for (const t of sentences) expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(20);
     }
   });
@@ -96,11 +96,11 @@ describe("the Help page (T248)", () => {
   it("the owner's list: closed, bait ban, fly only, no access, tidal area are all there, in words", () => {
     const said = (k: string) => rows.find((r) => r.key === k)!.name;
     expect([said("status-closed"), said("gear-bait"), said("gear-fly"), said("status-no_access"), said("tidal"), said("age-closed")])
-      .toEqual(["Closed", "Bait ban", "Fly only", "No access", "Tidal water", "Closed to most anglers 16 and over"]);
+      .toEqual(["Closed", "Bait ban", "Fly fishing only", "No public access", "Tidal water", "Closed to most anglers 16 and over"]);
   });
   it("(T2123, owner 2026-12-28) the marks have the names the map's Key gives them", () => {
     expect(["gear-fly", "gear-bait", "status-no_access", "not-fishing"].map((k) => rows.find((r) => r.key === k)!.name))
-      .toEqual(["Fly only", "Bait ban", "No access", "Not fishable"]);
+      .toEqual(["Fly fishing only", "Bait ban", "No public access", "Not fishable"]);
   });
   it("every row has a name; no swatch carries a hex colour (tokens only)", () => {
     for (const r of rows) expect(r.name.length, r.key).toBeGreaterThan(1);

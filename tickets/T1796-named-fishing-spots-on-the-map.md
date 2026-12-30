@@ -1,12 +1,12 @@
 # T1796 — Named fishing spots on rivers, shown when zoomed in
 
-Status: OPEN — the owner picked the look and the list; not built yet.
+Status: OPEN — the owner picked the look, the list and the words on the map; not built yet
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1796 | Named fishing spots on rivers, shown when zoomed in | OPEN | — | the list into `data/curated/`, the tile layer, a Mac tile build, a PR |
+| T1796 | Named fishing spots on rivers, shown when zoomed in | OPEN | — | collect the names again (the first list of 532 is lost), then `data/curated/`, the tile layer, a Mac tile build, a PR |
 
-Release: future
+Release: next release
 Affects: both apps
 
 ## Owner
@@ -25,6 +25,8 @@ Affects: both apps
 - [x] 2026-12-23 — that link is "Little Canyon" on the Zymoetz, a name the Province took back in 1991. First "should leave the names in",
   then, as the final word: "actually if it was dropped then it should be dropped too for it being literally wrong". So names the
   Province dropped stay out.
+- [x] 2026-12-29 — the words of the switch and the key, asked with pictures (card `ui-next-names`): he picked A,
+  "River place names".
 
 ## The look (his pick A)
 A small dark diamond with a paper edge on the river, and the spot's name beside it in the place-name ink. In the test build the mark showed
@@ -46,4 +48,4 @@ from zoom 11 and the name from zoom 12. No status colour: a colour on this map i
 - Every spot stays, on reserve, private or closed land too (the owner's word above): a name is a reference, not a place to fish.
 - The website's pin positions stand as they are (the owner's word above): no position check.
 - Each spot keeps its source, id, licence and link.
-- The map key and a Layers switch need words, a proposal to the owner.
+- The words of the map key and the Layers switch are pick A of the card `ui-next-names`.

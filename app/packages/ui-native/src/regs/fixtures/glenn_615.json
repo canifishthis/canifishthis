@@ -624,11 +624,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -638,7 +638,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -648,7 +648,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -656,7 +656,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3199,
+           "rule": 3201,
            "words": "At most 2 trout and char a day from streams"
           }
          ]
@@ -677,16 +677,16 @@
          }
         ],
         "src": [
-         3197,
-         3206,
-         3199
+         3199,
+         3208,
+         3201
         ]
        },
        "split": false,
        "src": [
-        3197,
-        3206,
-        3199
+        3199,
+        3208,
+        3201
        ],
        "stamps": [],
        "sub": null,
@@ -708,11 +708,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -722,7 +722,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -732,7 +732,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -740,7 +740,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3199,
+           "rule": 3201,
            "words": "At most 2 trout and char a day from streams"
           }
          ]
@@ -761,16 +761,16 @@
          }
         ],
         "src": [
-         3197,
-         3206,
-         3199
+         3199,
+         3208,
+         3201
         ]
        },
        "split": false,
        "src": [
-        3197,
-        3206,
-        3199
+        3199,
+        3208,
+        3201
        ],
        "stamps": [],
        "sub": null,
@@ -792,11 +792,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -806,7 +806,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -816,7 +816,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -824,7 +824,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3199,
+           "rule": 3201,
            "words": "At most 2 trout and char a day from streams"
           }
          ]
@@ -845,16 +845,16 @@
          }
         ],
         "src": [
-         3197,
-         3206,
-         3199
+         3199,
+         3208,
+         3201
         ]
        },
        "split": false,
        "src": [
-        3197,
-        3206,
-        3199
+        3199,
+        3208,
+        3201
        ],
        "stamps": [],
        "sub": null,
@@ -878,11 +878,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -892,7 +892,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -902,7 +902,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "sets",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -910,7 +910,7 @@
            "effect": "Lowers the limit",
            "level": "Region 4 · base rule",
            "role": "narrows",
-           "rule": 3199,
+           "rule": 3201,
            "words": "At most 2 trout and char a day from streams"
           },
           {
@@ -918,7 +918,7 @@
            "effect": "A limit inside the total",
            "level": "Region 4 · base rule",
            "role": "caps",
-           "rule": 3198,
+           "rule": 3200,
            "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (19.7 in) a day"
           }
          ]
@@ -943,18 +943,18 @@
          }
         ],
         "src": [
-         3197,
-         3198,
-         3206,
-         3199
+         3199,
+         3200,
+         3208,
+         3201
         ]
        },
        "split": false,
        "src": [
-        3197,
-        3198,
-        3206,
-        3199
+        3199,
+        3200,
+        3208,
+        3201
        ],
        "stamps": [],
        "sub": null,
@@ -976,11 +976,11 @@
          "answer": "Keep up to 5 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -990,7 +990,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1000,7 +1000,7 @@
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3198,
+           "rule": 3200,
            "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (19.7 in) a day"
           },
           {
@@ -1008,7 +1008,7 @@
            "effect": "Lifted by Duncan River",
            "level": "Region 4 · base rule",
            "role": "lifted",
-           "rule": 3199,
+           "rule": 3201,
            "words": "At most 2 trout and char a day from streams"
           },
           {
@@ -1016,7 +1016,7 @@
            "effect": "Counts toward this total",
            "level": "Region 4 · base rule",
            "role": "counts",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -1024,7 +1024,7 @@
            "effect": null,
            "level": "Lardeau River · its tributaries",
            "role": "sets",
-           "rule": 1455,
+           "rule": 1456,
            "words": "Keep up to 5 rainbow trout a day"
           }
          ]
@@ -1041,17 +1041,17 @@
          }
         ],
         "src": [
-         1455,
-         3197,
-         3206,
+         1456,
+         3199,
+         3208,
          1314
         ]
        },
        "split": false,
        "src": [
-        1455,
-        3197,
-        3206,
+        1456,
+        3199,
+        3208,
         1314
        ],
        "stamps": [],
@@ -1087,11 +1087,11 @@
          "answer": "Release every one here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1101,37 +1101,37 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
          "steps": [
           {
-           "by": 1616,
-           "effect": "Replaced by Trout Lake",
-           "level": "Region 4 · base rule",
-           "role": "replaced",
-           "rule": 3197,
-           "words": "Keep up to 5 trout and char a day"
-          },
-          {
-           "by": 1616,
+           "by": 1617,
            "effect": "Replaced by Trout Lake",
            "level": "Region 4 · base rule",
            "role": "replaced",
            "rule": 3199,
-           "words": "At most 2 trout and char a day from streams"
+           "words": "Keep up to 5 trout and char a day"
           },
           {
-           "by": 1616,
+           "by": 1617,
            "effect": "Replaced by Trout Lake",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3200,
+           "rule": 3201,
+           "words": "At most 2 trout and char a day from streams"
+          },
+          {
+           "by": 1617,
+           "effect": "Replaced by Trout Lake",
+           "level": "Region 4 · base rule",
+           "role": "replaced",
+           "rule": 3202,
            "words": "At most 1 Dolly Varden/bull trout a day"
           },
           {
-           "by": 1616,
+           "by": 1617,
            "effect": "Replaced by Trout Lake",
            "level": "Duncan River · its tributaries",
            "role": "replaced",
@@ -1143,7 +1143,7 @@
            "effect": null,
            "level": "Trout Lake · its tributaries",
            "role": "sets",
-           "rule": 1616,
+           "rule": 1617,
            "words": "Release all Dolly Varden/bull trout in tributaries"
           }
          ]
@@ -1151,14 +1151,14 @@
         "head": "Put it back",
         "here": [],
         "src": [
-         1616,
-         3206
+         1617,
+         3208
         ]
        },
        "split": false,
        "src": [
-        1616,
-        3206
+        1617,
+        3208
        ],
        "stamps": [],
        "sub": null,
@@ -1190,13 +1190,13 @@
    "hatchLink": null,
    "kind": "table",
    "src": [
-    3197,
-    3206,
     3199,
-    3198,
-    1455,
+    3208,
+    3201,
+    3200,
+    1456,
     1314,
-    1616
+    1617
    ],
    "together": null,
    "top": {
@@ -1329,6 +1329,10 @@
        "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
        "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."
       ],
+      "buy": {
+       "label": "Get a licence or see today’s prices ↗",
+       "url": "https://www.gov.bc.ca/fish-licence"
+      },
       "name": "Basic angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
       "terms": [],
@@ -1350,7 +1354,7 @@
      ],
      "label": "Also, only if…"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "paper",

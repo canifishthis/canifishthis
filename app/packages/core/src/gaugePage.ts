@@ -8,7 +8,9 @@
  */
 import { STEADY_RATIO } from "./change";
 import { SITE_ORIGIN } from "./share";
-import { FLOW_LEGEND } from "./conditions";
+import { CONDITIONS_WORDS, FLOW_LEGEND } from "./conditions";
+import { TIDAL_MEAN } from "./tidal";
+import { figureIn } from "./standing";
 
 /** "Chilliwack/Vedder River" -> "chilliwack-vedder-river"; "Écho Lake" -> "echo-lake". (T192: waters and gauges alike) */
 export function slugOf(name: string): string {
@@ -237,6 +239,25 @@ export function gaugeLevelTrend(at: readonly string[], values: readonly (number 
 /** (T2103) The one trend of a measured line, for the gauge's page and the river's: Flow by the ratio, Level by the change in the stage; tidal water has none on Level. */
 export const measuredTrend = (quantity: "level" | "discharge", tidal: boolean, m: { readonly at: readonly string[]; readonly values: readonly (number | null)[] }): Trend =>
   quantity === "discharge" ? gaugeTrend(m.at, m.values) : tidal ? null : gaugeLevelTrend(m.at, m.values);
+
+/**
+ * (T2144) THE LEVEL A TIDAL GAUGE IS RANKED BY: the average of its last tidal day, the feed's own rule (workers/feeds publish.ts `tidalMean`,
+ * held equal by `tools/tidal-mean.test.ts`). Null: the readings do not cover one day.
+ */
+export function tidalMean(at: readonly string[], values: readonly (number | null)[]): number | null {
+  const H = 3_600_000, rows = at.flatMap((t, i) => (typeof values[i] === "number" ? [[Date.parse(t), values[i]!] as const] : []));
+  const end = rows.at(-1)?.[0];
+  if (end === undefined) return null;
+  const day = rows.filter(([t]) => end - t <= 24.84 * H);
+  if (day.length < 16 || end - day[0]![0] < 23 * H || day.some(([t], i) => i > 0 && t - day[i - 1]![0] > 3 * H)) return null;
+  return day.reduce((n, [, v]) => n + v, 0) / day.length;
+}
+
+/** (T2144) That average said, in the alerts' own words; null: none, or the gauge shows its flow. */
+export function tidalMeanLine(quantity: "level" | "discharge", m: { readonly at: readonly string[]; readonly values: readonly (number | null)[] }): string | null {
+  const mean = quantity === "level" ? tidalMean(m.at, m.values) : null;
+  return mean === null ? null : TIDAL_MEAN(figureIn(mean, "level"), CONDITIONS_WORDS.unit.level);
+}
 
 /** The flow bar's aloud description: its scale (title, ends, middle) then the gauge's mark: "Flow vs. past years, this date: colours from low to high; normal is the middle half of past years. This gauge: near normal". */
 export const flowBarDescribe = (quantity: "level" | "discharge", mid: string, at: number): string =>

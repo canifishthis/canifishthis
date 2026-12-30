@@ -56,6 +56,13 @@ describe("mergeLayouts", () => {
     expect(mergeLayouts(new Map([["phone", "<p>a<!-- -->b</p>"], ["desktop", "<p>a<!-- -->c</p>"]]), new LayoutStyles()))
       .toBe('<p>a<!-- --><span class="vh-desktop">b</span><span class="vh-phone">c</span></p>');
   });
+  it("(T2144) what is inside a hidden node is hidden with it: said once, on the outer one; a layout that differs inside is still said there", () => {
+    // MUTATION: every node inside marked again (a water page then went over its 16 KB)
+    const m = (html: readonly (readonly ["phone" | "tablet" | "desktop", string])[]) => mergeLayouts(new Map(html), new LayoutStyles());
+    expect(m([["phone", "<div></div>"], ["desktop", '<div><b data-testid="x"><i>a</i></b></div>']])).toBe('<div><b data-testid="x" class="vh-phone"><i>a</i></b></div>');
+    expect(m([["phone", "<div></div>"], ["tablet", '<div><b data-testid="x"><i>a</i></b></div>'], ["desktop", '<div><b data-testid="x"></b></div>']]))
+      .toBe('<div><b data-testid="x" class="vh-phone"><i class="vh-desktop">a</i></b></div>');
+  });
   it("MUTATION: markup it cannot read is refused, not guessed", () => {
     expect(() => parse("<div><p>x</div>", "phone")).toThrow(/closes/);
     expect(() => parse("<div>", "phone")).toThrow(/never closed/);

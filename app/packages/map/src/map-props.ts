@@ -11,12 +11,13 @@ import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
 import type { MapScan } from "./scan";
-import type { ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
+import type { Channel, ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { StretchDraw } from "@app/core/corridor-save";
 
-/** A boundary mark on a water (`MapProps.marks`). `a11y`: what a screen reader says for it. */
+/** A boundary mark on a water (`MapProps.marks`). `a11y`: what it is, in words. (T2125) No button says it: the list of parts under
+ *  the map has the same places, and 24 unseen buttons stood in the way of the keyboard and the screen reader. */
 export interface MapMark {
   lon: number;
   lat: number;
@@ -31,8 +32,17 @@ export interface StockedMapMark {
   readonly band: StockRecency; readonly size: FishSize;
   /** most likely this lake, not confirmed: the badge says "?" */
   readonly likely: boolean;
-  /** in the numbers far out */
+  /** in the numbers far out, and the big mark closer (T2125) */
   readonly counted: boolean;
+  /** a counted lake's colour (core `StockedLake.bigBand`) */
+  readonly bigBand: StockRecency | null;
+  readonly name?: string;
+}
+/** (T2125, ui-water-5v2) One lake with a scanned depth chart (`MapProps.charts`): `lines`, the map has its depth lines too. */
+export interface ChartMapMark {
+  readonly lon: number; readonly lat: number; readonly sid: number;
+  readonly lines: boolean;
+  readonly name?: string;
 }
 
 /** (T131) The reader's saved spots on a map (`MapProps.spots`). */
@@ -269,6 +279,8 @@ export interface MapProps {
   lakes?: LakeFeed | null;
   /** (T200) The stocked lakes' badges, on the Facts map's Stocked segment (`stocked-marks.ts`); a tap on one is a tap on its lake. Absent or null: none. */
   stocked?: readonly StockedMapMark[] | null;
+  /** (T2125) The lakes with a scanned depth chart, on the Facts map's Depth segment (`chart-marks.ts`), never beside `stocked`; a tap on one is a tap on its lake. */
+  charts?: readonly ChartMapMark[] | null;
   /**
    * (T211) THE SALMON COLOURING, for every layer in the `salmon` mode — the same engine again (`colouring.ts`, the
    * `salmon` channel): each section's DFO chain label as its tile arrives, the day in the style. Handed over on the Map
@@ -286,6 +298,12 @@ export interface MapProps {
   /** (T1029 Q6) the rule book's one-half closures: the side of the drawn line each closed half is on, labelled per tile
    *  (`bb`) from the salmon head alone; drawn on the Standard map only. */
   halves?: HalvesFeed | null;
+  /**
+   * (T2149) the colourings the look on screen does not draw, because another tab does. One of them handed as null keeps its
+   * labels on the map for the way back, instead of clearing and relabelling every section on each tab switch. Never name one
+   * the look draws, nor any while the pair is not proven: a label left there would be a wrong colour.
+   */
+  parked?: readonly Channel[];
   /** (T1801) the closed parts of lakes, from the salmon head alone: drawn over the lake on the Standard map, on their closed days. */
   closedParts?: ClosedPartsFeed | null;
   /**

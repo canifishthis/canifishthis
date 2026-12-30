@@ -4,7 +4,7 @@
  * (`applyAppLink`, the web's start link). A store that cannot be read, or holds a word that is no theme, is a failure shown.
  */
 import { reportFailure } from "@app/core";
-import { THEMES, type ThemeName } from "@app/ui-native";
+import { THEMES, type ThemeName, type ThemePick } from "@app/ui-native";
 
 export interface ThemeStore { read(): string | null; write(text: string): void }
 
@@ -18,6 +18,7 @@ export function readTheme(store: ThemeStore): ThemeName | null {
   return null;
 }
 
-export function keepTheme(store: ThemeStore, theme: ThemeName): void {
-  try { store.write(theme); } catch (e) { reportFailure(e); }
+/** (T2144) "auto", the phone's own light or dark, is no choice: an empty store */
+export function keepTheme(store: ThemeStore, theme: ThemePick): void {
+  try { store.write(theme === "auto" ? "" : theme); } catch (e) { reportFailure(e); }
 }

@@ -58,10 +58,12 @@ export type WaterMapMapProps = Omit<ComponentProps<typeof MapScreen>,
 
 const NO_NEAR: readonly SectionId[] = [];
 
-/** (T875) ▼ / ▲'s height: two lines of their words (the most they draw) at the reader's text size (capped at
+/** (T2125, look-large) at a larger text size the steps' words may take three lines; the room is kept at every water, so the buttons never move */
+const stepLines = (scale: number) => (scale > 1 ? 3 : 2);
+/** (T875) ▼ / ▲'s height: the room of `stepLines` at the reader's text size (capped at
  *  `CAPPED_SCALE`, as the words are), and the padding and border, so a one-line pair ("Downstream" / "Upstream") is as
- *  tall as a pair that wraps ("Upstream into Chilliwack River"). 53 px at 1×, 95 px at 2×. */
-const stepHeight = (scale: number) => 2 * TYPE.bodyStrong.lineHeight * scale + 2 * 4 + 2 * 1.5;
+ *  tall as a pair that wraps ("Upstream into Chilliwack River"). 53 px at 1×. */
+const stepHeight = (scale: number) => stepLines(scale) * TYPE.bodyStrong.lineHeight * scale + 2 * 4 + 2 * 1.5;
 
 /** (T1418 "C") the map's share of the Map tab under the short card (the owner's mock: about a third) */
 const GROWN_MAP = "34%";
@@ -618,7 +620,7 @@ function useRowInView(here: number) {
 
 /** ▼ / ▲: a `stepHeight` (53 px at 1×) button; at an end it is disabled (a solid `line` frame, faded 0.45: never dashed) and says so ("Lowest part" / "Highest part"). Into another
  *  water its words say where (owner 2026-10-21 late: "▲ Upstream into Chilliwack River"): half the bar at 390 px, so
- *  the words wrap, centred, to two lines at most and a longer name is cut with an ellipsis (the full words stay the
+ *  the words wrap, centred, to `stepLines`, and a longer name is cut with an ellipsis (the full words stay the
  *  button's accessible name). */
 function Step({ dir, palette, label, aria, disabled, onPress, stacked = false }: {
   dir: "up" | "down"; palette: Palette; label: string; aria: string; disabled: boolean; onPress: () => void;
@@ -638,7 +640,7 @@ function Step({ dir, palette, label, aria, disabled, onPress, stacked = false }:
                         paddingHorizontal: SPACE.s2, paddingVertical: 4, borderWidth: 1.5,
                         borderColor: disabled ? palette.line : palette.ink, opacity: disabled ? 0.45 : 1 }}>
       {!disabled && <Icon name={dir === "up" ? "arrowUp" : "arrowDown"} colour={palette.ink} size={20} />}
-      <Text numberOfLines={stacked ? undefined : 2} ellipsizeMode="tail" maxFontSizeMultiplier={CAPPED_SCALE} testID={`water-map-step-${dir}`}
+      <Text numberOfLines={stacked ? undefined : stepLines(scale)} ellipsizeMode="tail" maxFontSizeMultiplier={CAPPED_SCALE} testID={`water-map-step-${dir}`}
             style={{ ...TYPE.bodyStrong, fontFamily: disabled ? TYPE.bodyStrong.fontFamily : TYPE.metaBold.fontFamily,
                      flexShrink: 1, textAlign: "center", color: disabled ? palette.sub : palette.ink }}>{label}</Text>
     </Pressable>

@@ -15,7 +15,7 @@ import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standin
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
 import { interval, type Estimate, type NoEstimate } from "./trust";
 import { isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
-import { monthAbbr, weekdayAbbr, type Standing } from "./flow";
+import { fullDay, monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
@@ -83,9 +83,13 @@ function horizonLabel(d: Horizon): HorizonLabel {
 export const HORIZON_LABELS: Readonly<Record<Horizon, HorizonLabel>> =
   Object.fromEntries(HORIZONS.map((d) => [d, horizonLabel(d)])) as Record<Horizon, HorizonLabel>;
 
-/** The chip's screen-reader name, saying which one is on. */
-export function horizonChipLabel(d: Horizon, on: boolean): string {
-  return HORIZON_LABELS[d].accessible + (on ? ", showing" : "");
+/** The chip's screen-reader name, saying which one is on. (T2125) A day ahead says its day and date first: "Friday, January 1, forecast 4 days ahead". */
+export function horizonChipLabel(d: "change", on: boolean): string;
+export function horizonChipLabel(d: Horizon, on: boolean, now: Date): string;
+export function horizonChipLabel(d: Horizon, on: boolean, now?: Date): string {
+  const said = HORIZON_LABELS[d].accessible;
+  const words = typeof d === "number" && d > 0 && now ? `${fullDay(horizonDay(now, d))}, ${said.charAt(0).toLowerCase()}${said.slice(1)}` : said;
+  return words + (on ? ", showing" : "");
 }
 
 /** (T1938) THE DAY PICKER'S NAME, for a screen reader: Now and the seven days stand in one row on the card. */
@@ -97,7 +101,7 @@ export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYe
 /**
  * (T367, owner 2026-11-03: "more control … to show more days") A DAY'S CHIP BY ITS DATE: "Wed 5", never "+1d" — the
  * reader plans by the day, and the strip can grow to every day the publisher forecasts without its words changing.
- * Now and Change keep their words; the screen-reader name stays how far ahead it is (`horizonChipLabel`).
+ * Now and Change keep their words; the screen-reader name says the whole date and how far ahead it is (`horizonChipLabel`).
  */
 export function horizonDateChip(d: Horizon, now: Date): string {
   if (typeof d !== "number" || d === 0) return HORIZON_LABELS[d].chip;
@@ -349,9 +353,11 @@ export const CONDITIONS_WORDS = {
   /** (T367) the gauge card: its title opens the list of gauges */
   card: { pick: (name: string) => `${name}. Choose another gauge`, list: "Gauges used for this estimate",
           // (T920) the picker's count, beside the charted gauge's name
-          count: (n: number) => `${n} gauges` },
+          count: (n: number) => (n === 1 ? "1 gauge" : `${n} gauges`) },
   /** (T180) the hydrograph's name aloud; (T367) its caption is gone, the legend says what each mark is */
   hydrograph: { label: "River flow compared with normal" },
+  /** (T2144) under a gauge's line that it reports only its level: opens Level */
+  seeLevel: "See the water level",
   /** The ONE place the app decides what a quantity is measured in. */
   unit: { discharge: "m³/s", level: "m" },
   /** The marked day under a model's line: its peak, or its lowest day when the run falls. */
@@ -360,8 +366,10 @@ export const CONDITIONS_WORDS = {
   /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
   changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
-  /** (T2082, owner 2026-12-28 "Say it plainly") a forecast runs, and it can't tell the way: said of a gauge and of a water alike */
-  changeUnknown: "The app cannot tell from the forecast if the river will rise or fall now.",
+  /** (T2082, owner 2026-12-28 "Say it plainly") a forecast runs, and it can't tell the way: said of a water, a river or a lake */
+  changeUnknown: "The app cannot tell from the forecast if the water will rise or fall now.",
+  /** (T2152, owner 2026-12-29) the same, said of one gauge: the water's own answer can rest on another */
+  changeUnknownGauge: "The app cannot tell from this gauge's forecast if the water will rise or fall now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
   changeExplainerShort: CHANGE_EXPLAINER_SHORT,
@@ -684,7 +692,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
     case "flow-only":
       return "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.";
     case "forecast-unranked": return "This gauge has a forecast for this day. There are no past years to compare the forecast with.";
-    case "change-unknown": return CONDITIONS_WORDS.changeUnknown;
+    case "change-unknown": return CONDITIONS_WORDS.changeUnknownGauge;
     case "no-forecast":
       return o.horizon === "change" ? "There is no forecast for this gauge now."
         : "There is no forecast for this gauge for this day.";
@@ -819,7 +827,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       case "not-realtime": return nothing("no live readings");
       case "flow-only": return nothing("a flow forecast only, no level to compare");
       case "forecast-unranked": return nothing("no past years to compare its forecast with");
-      case "change-unknown": return nothing(CONDITIONS_WORDS.changeUnknown.slice(0, -1));
+      case "change-unknown": return nothing(CONDITIONS_WORDS.changeUnknownGauge.slice(0, -1));
       case "no-forecast": return nothing("no forecast for this gauge");
       case "other-quantity": return nothing(OTHER_QUANTITY_WORDS[s.has].label);
       case "no-signal": return nothing(CONDITIONS_WORDS.noSignal.short);

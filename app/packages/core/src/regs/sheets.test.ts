@@ -99,6 +99,13 @@ describe("gl: (prototype glossBody)", () => {
     expect(lines(vm).lines.slice(-3)).toEqual(["Single barbless hook", "One hook, one point, no barb.", "B.C. Synopsis p.8 ↗ p.80 ↗"]);
     expect(sheetOf(ctx(), "gl:nope")).toBeNull();
   });
+  it("(T1380) a page link carries where the term's definition stands on ITS page, and nothing where none is known", () => {
+    const at = (pdf: number) => ({ pdf, box: [10, 20, 30, 40] as [number, number, number, number], size: [612, 792] as [number, number] });
+    const linkBoxes = (t: GlossaryTerm) => sheetOf(ctx({ terms: [t] }), `gl:${t.id}`)!.blocks
+      .flatMap((b) => (b.k === "pages" ? b.line : [])).flatMap((r) => (r.t === "book" ? [[r.printed, r.box ?? null]] : []));
+    expect(linkBoxes({ ...SBH, boxes: [at(86)] })).toEqual([[8, null], [80, [at(86)]]]);
+    expect(linkBoxes(SBH)).toEqual([[8, null], [80, null]]);
+  });
 });
 
 describe("rule: (page v36 openRule in the prototype's sheet)", () => {

@@ -39,7 +39,8 @@ describe("the survey tint (T1269, T1288: Depth is the Info map's, not a Layers c
     expect(depthLegend(some.sheets).map((r) => r.label)).toEqual([
       "Depth lines drawn", "Depth chart only. No depth lines.",
       "No depth lines. Streams and wetlands have no colour here. Depth lines are for lakes only."]);
-    expect(MAP_KEY.depth).toEqual({ digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" });
+    expect(MAP_KEY.depth).toEqual({ digitised: "Depth lines", sheet: "Chart only", none: "No depth lines",
+      both: "Depth lines and chart", far: "The numbers say how many lakes. Tap to zoom in." });
     expect(depthKeyWords(none.sheets)).toEqual(["Depth lines", "No depth lines"]);
     expect(depthKeyWords(some.sheets)).toEqual(["Depth lines", "Chart only", "No depth lines"]);
   });

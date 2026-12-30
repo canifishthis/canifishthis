@@ -431,6 +431,15 @@ describe("(T1702) what an angler types, found", () => {
       const said = (q: string) => queryIndex(mx, q).waters.map((x) => [x.item, x.matchedAs]);
       expect([said("lower campbell lake"), said("lower campbell reservoir")]).toEqual([[["cl", "LOWER CAMPBELL"]], [["cl", "LOWER CAMPBELL"]]]);
     });
+    // MUTATION: only when nothing else fits -> "leonard lake" shows Buck Lake alone, which only once had the name
+    it("(T2126) a lake whose own name has no kind word, typed with it, comes before another lake that once had the name; quotes count for nothing", () => {
+      const ix = buildSearchIndex({ ...D, waters: [...D.waters, w("le", "Leonard", { kind: "lake" }), w("bu", "Buck Lake", { kind: "lake", areaHa: 900 }), w("s1", "Scott #1", { kind: "lake" }),
+        w("kr", "Kloiya River", {}), w("lo", "Lost Lake", { kind: "lake" }), w("ch", "Churchill", {}), w("co", "Cowboy Lakes", { kind: "lake", regions: ["5"] })],
+        aliases: [{ item: "bu", alias: "LEONARD LAKE" }, { item: "kr", alias: "“Diana” Creek" }] });
+      const said = (q: string) => queryIndex(ix, q).waters.map((x) => x.item);
+      expect([said("leonard lake"), said("scott #1 lake"), said("diana creek"), said("\"lost\" lake"), said("maydoe lake")]).toEqual([["le", "bu"], ["s1"], ["kr"], ["lo"], ["co"]]);
+      expect(said("churchill lake"), "a creek is no lake").not.toContain("ch");
+    });
     it("two points of one place are one row, the one with people; the same name far off stays", () => {
       const at = (place: string, name: string, kind: string, lat: number, lon: number, pop: number | null = null) => ({ place, name, kind, lat, lon, pop });
       const two = buildSearchIndex({ waters: [], aliases: [], places: [at("a", "West Kelowna", "locality", 49.86, -119.58), at("b", "West Kelowna", "city", 49.86, -119.615, 36000),

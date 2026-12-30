@@ -278,7 +278,7 @@ describe("the More tab, top to bottom", () => {
       data: "Data",
       display: { title: "Display", palette: "Colours",
                  note: "The colour-blind setting changes only the colours. The setting works only with a light background.",
-                 options: [{ k: "light", t: "Light" }, { k: "dark", t: "Dark" }, { k: "cvd", t: "Colour-blind" }] },
+                 options: [{ k: "auto", t: "Same as phone" }, { k: "light", t: "Light" }, { k: "dark", t: "Dark" }, { k: "cvd", t: "Colour-blind" }] },
       rows: [
         { k: "offline", label: "Offline maps", hint: "What is kept on this device, region by region" },
         { k: "help", label: "Help", hint: "What the colours, lines and symbols mean" },

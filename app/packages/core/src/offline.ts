@@ -88,9 +88,11 @@ export const OFFLINE_WORDS = {
     act: { save: "Save", stop: "Stop", remove: "Remove", update: "Update", retry: "Try again" } satisfies Record<ChartAction, string>,
     actAloud: (act: string, name: string) => `${act}: depth charts, ${name}`,
   },
-  /** (T1154, T1411) the satellite kept by area: drawn only when one is held (a phone's saved corridors) */
+  /** (T1154, T1411) the satellite kept by area (a phone's saved corridors); (T2144) a phone with none says so */
   imagery: {
     head: "Satellite by area",
+    /** (T2144) a phone that keeps none yet; under it the button that starts a pick on the map */
+    none: "No satellite photos saved yet.",
     state: { kept: "Kept on this device", downloading: "Downloading", "waiting-wifi": "Waiting for Wi-Fi",
              failed: "Download failed" } satisfies Record<ImageryRegion["state"], string>,
     /** a row still downloading, its size: what is on the phone of what it will take */
@@ -255,7 +257,8 @@ export interface OfflineVM {
   /** (T1911) the depth charts by region; null: none here */
   readonly charts: { readonly head: string; readonly intro: string; readonly rows: readonly ChartRowVM[] } | null;
   /** (T1154, T1411) the satellite kept by area; null: none held */
-  readonly imagery: { readonly head: string; readonly rows: readonly OfflineRowVM[] } | null;
+  /** `none` (T2144): a phone that keeps none yet, its line; null while it keeps some */
+  readonly imagery: { readonly head: string; readonly rows: readonly OfflineRowVM[]; readonly none: string | null } | null;
 }
 
 /** (T1411) An area of satellite's row: "Downloading · Close-up detail · 12 km · 45%", "3.6 MB of 8.0 MB", Stop. */
@@ -339,7 +342,8 @@ export function offlineVM(i: OfflineInput): OfflineVM {
   const regions = i.regions.map((r) =>
     row(r, W.region(r, REGION_NAMES[r] ?? null), null, phone ? W.regionPart.phone : W.regionPart.web, phone));
   const kept = i.imagery ?? [];
-  const imagery = kept.length === 0 ? null : { head: W.imagery.head, rows: kept.map(imageryRow) };
+  const imagery = kept.length === 0 && !(phone && i.imagery) ? null
+    : { head: W.imagery.head, rows: kept.map(imageryRow), none: kept.length === 0 ? W.imagery.none : null };
   // every byte an area holds is on the phone, whether it is done or not; a part two areas share, once
   const imageryBytes = i.imageryHeld ?? kept.reduce((n, r) => n + (r.bytes ?? 0), 0);
   const c = phone ? i.charts ?? null : null;

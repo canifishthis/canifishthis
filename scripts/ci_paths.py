@@ -107,6 +107,7 @@ AREAS: dict[str, list[str]] = {
                  # app (generated copies, fixtures, goldens, the tree scanners), the README, the pytest setup, two
                  # handoff folders. Derived by test_workflow_pins.py, which fails when a test reads a path this misses.
                  ".github/**", ".githooks/**", "deploy/**", "app/**", "README.md", "pytest.ini", "conftest.py",
+                 "Makefile",             # (T2130) test_makefile.py reads it: a change to it alone ran no test
                  ".gitignore", "docs/runbooks/**",
                  # (T1291) two pipeline tests rglob every *.py in the repo, so a code file under docs/ or tickets/ is read
                  "docs/**/*.py", "tickets/**/*.py",

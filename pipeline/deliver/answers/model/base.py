@@ -33,3 +33,11 @@ CondLit = _enum(T.CondType, "CondType")
 BadgeLit = _enum(T.BadgeOf, "BadgeOf")
 SteelLineLit = _enum(T.SteelheadLine, "SteelheadLine")
 OriginLit = Literal["hatchery", "wild"]
+
+
+class BookBox(Model):
+    """T215: where a rule's entry sits on its synopsis PDF page: `pdf` the 1-based PDF page, `box` [x0, top, x1, bottom]
+    and `size` [width, height] in points, origin top-left (the extractor's, `row_boxes.json`)."""
+    pdf: Positive
+    box: Tuple[StrictFloat, StrictFloat, StrictFloat, StrictFloat]
+    size: Tuple[StrictFloat, StrictFloat]

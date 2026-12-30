@@ -1,12 +1,12 @@
 # T1677 — The reader of DFO's salmon pages: words it dropped, misread or put on the wrong water
 
-Status: IN PROGRESS — built; waits for its PR and one staging run of the feeds worker
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1677 | Salmon page reader: dropped words, wrong places | IN PROGRESS | — | the PR, a staging run of the feeds worker, the next data build |
+| T1677 | Salmon page reader: dropped words, wrong places | IN PROGRESS — merged, in v1.1.0-rc.2 | bbe5ae2c9 | 1.1.0 in production, with its feeds worker |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (`isbug.json` on the findings page). Dawson answered yes to each ref below. The reader is

@@ -42,7 +42,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'js-repack-'));
 try {
   const sha = git('rev-parse', 'HEAD');
   // the environment session.sh builds with (staging, test channel, env switch, pan probe, map lab, test reports tag)
-  const env = { ...process.env, NODE_ENV: 'production', EXPO_PUBLIC_APP_ENV: 'staging', EXPO_PUBLIC_ENV_SWITCH: '1', EXPO_PUBLIC_UPDATE_CHANNEL: 'test',
+  const env = { ...process.env, NODE_ENV: 'production', EXPO_PUBLIC_CONTACT: 'support@canifishthis.ca', EXPO_PUBLIC_APP_ENV: 'staging', EXPO_PUBLIC_ENV_SWITCH: '1', EXPO_PUBLIC_UPDATE_CHANNEL: 'test',
                 EXPO_PUBLIC_PAN_PROBE: process.env.TESTBED_PROBE ?? '1', EXPO_PUBLIC_MAP_LAB: '1', EXPO_PUBLIC_TEST_REPORTS: '1', EXPO_PUBLIC_GIT_SHA: sha };
   // the file names are Gradle's own: the bundle ends with `//# sourceMappingURL=<map's name>` and a debugId, so a byte-identical result needs them
   const js = path.join(tmp, 'index.android.bundle'), hbc = path.join(tmp, 'index.android.bundle.hbc');

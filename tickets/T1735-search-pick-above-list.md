@@ -1,12 +1,12 @@
 # T1735 — A place picked in search is framed above the list
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1735 | A place picked in search is framed above the list | IN PROGRESS | — | the pull request; one phone check in the release pass |
+| T1735 | A place picked in search is framed above the list | IN PROGRESS — merged, in v1.1.0-rc.2 | 5202e8531 | one phone check in the release pass |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: r8-stories-2 of the bug hunt of 2026-12-22. Dawson said yes on the All findings page (2026-12-22, no note).

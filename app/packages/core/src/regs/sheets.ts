@@ -52,7 +52,12 @@ function ruleSheet(key: SheetKey, r: RuleView): SheetVM {
 
 /** prototype pageLink: a PRINTED page as a bare book run, its PDF page from the one printed → PDF map (`Statics.pdfPages`);
  *  a page the map lacks is unlinked (pdf null). */
-const pageRun = (inp: { readonly statics: Pick<Statics, "pdfPages"> }, printed: number): Run => ({ t: "book", printed, pdf: inp.statics.pdfPages[printed] ?? null, bare: true });
+const pageRun = (inp: { readonly statics: Pick<Statics, "pdfPages"> }, printed: number, boxes?: GlossaryTerm["boxes"]): Run => {
+  const pdf = inp.statics.pdfPages[printed] ?? null;
+  // (T1380) where the term's definition stands on that page, to highlight; a release built before it carries none
+  const box = boxes?.filter((b) => b.pdf === pdf);
+  return { t: "book", printed, pdf, bare: true, ...(box?.length ? { box } : {}) };
+};
 
 /** prototype glossBody: the plain words, the example, the book's own words folded, then "Rule book" + the pages. */
 export function glossBlocks(inp: { readonly statics: Pick<Statics, "pdfPages"> }, t: GlossaryTerm): SheetBlock[] {
@@ -63,7 +68,7 @@ export function glossBlocks(inp: { readonly statics: Pick<Statics, "pdfPages"> }
     out.push({ k: "fold", summary: WORDS.SHEET_BOOK_WORDS, open: false, body: [{ k: "quote", text: t.quote }] });
   if (t.pages.length) {
     const line: Run[] = [text(WORDS.BOOK)];
-    for (const p of t.pages) line.push(text(" "), pageRun(inp, p));
+    for (const p of t.pages) line.push(text(" "), pageRun(inp, p, t.boxes));
     out.push({ k: "pages", line });
   }
   return out;

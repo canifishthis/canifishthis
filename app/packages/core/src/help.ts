@@ -120,7 +120,7 @@ const GUIDE_STEPS: readonly GuideStepWords[] = [
   step("search", "find", ["search"], "Find a water",
     "This is a short tour. Type a water's name here, like “ved”, and tap it to open its page."),
   step("map", "find", ["map"], "Or tap it on the map",
-    "Tap any stream or lake to open its page, with its rules for the day shown."),
+    "Tap a river or lake to see it. Tap it again to open its page."),
   // (T1212) the day is one chip now (the arrows went): a tap opens the calendar
   step("days", "rules", ["days"], "Pick the day you plan to go",
     "Tap the day to pick another day for the map and every page."),

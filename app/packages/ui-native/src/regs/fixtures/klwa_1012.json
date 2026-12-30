@@ -642,11 +642,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -656,7 +656,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -666,7 +666,7 @@
            "effect": "Replaced by Kootenay Lake — Lower West Arm",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -692,13 +692,13 @@
         ],
         "src": [
          1408,
-         3206
+         3208
         ]
        },
        "split": false,
        "src": [
         1408,
-        3206
+        3208
        ],
        "stamps": [],
        "sub": null,
@@ -720,11 +720,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -734,7 +734,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -744,7 +744,7 @@
            "effect": "Replaced by Kootenay Lake — Lower West Arm",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -770,13 +770,13 @@
         ],
         "src": [
          1408,
-         3206
+         3208
         ]
        },
        "split": false,
        "src": [
         1408,
-        3206
+        3208
        ],
        "stamps": [],
        "sub": null,
@@ -798,11 +798,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -812,7 +812,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -822,7 +822,7 @@
            "effect": "Replaced by Kootenay Lake — Lower West Arm",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -848,13 +848,13 @@
         ],
         "src": [
          1408,
-         3206
+         3208
         ]
        },
        "split": false,
        "src": [
         1408,
-        3206
+        3208
        ],
        "stamps": [],
        "sub": null,
@@ -876,11 +876,11 @@
          "answer": "Keep up to 1 a day here, part of the 2 trout and char.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -890,7 +890,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -900,7 +900,7 @@
            "effect": "Replaced by Kootenay Lake — Lower West Arm",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -939,14 +939,14 @@
         "src": [
          1408,
          1409,
-         3206
+         3208
         ]
        },
        "split": false,
        "src": [
         1408,
         1409,
-        3206
+        3208
        ],
        "stamps": [],
        "sub": null,
@@ -968,11 +968,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -982,7 +982,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -992,7 +992,7 @@
            "effect": "Replaced by Kootenay Lake — Lower West Arm",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -1000,7 +1000,7 @@
            "effect": "A limit inside the total",
            "level": "Region 4 · base rule",
            "role": "caps",
-           "rule": 3198,
+           "rule": 3200,
            "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (19.7 in) a day"
           },
           {
@@ -1030,15 +1030,15 @@
         ],
         "src": [
          1408,
-         3198,
-         3206
+         3200,
+         3208
         ]
        },
        "split": false,
        "src": [
         1408,
-        3198,
-        3206
+        3200,
+        3208
        ],
        "stamps": [],
        "sub": null,
@@ -1060,11 +1060,11 @@
          "answer": "Keep up to 2 a day here.",
          "aside": [
           {
-           "by": 3206,
+           "by": 3208,
            "effect": "Replaced by Region 4",
            "level": "All of B.C.",
            "role": "replaced",
-           "rule": 3423,
+           "rule": 3425,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1074,7 +1074,7 @@
            "effect": null,
            "level": "Region 4 · base rule",
            "role": "possession",
-           "rule": 3206,
+           "rule": 3208,
            "words": "Possession: twice the daily quota"
           }
          ],
@@ -1084,7 +1084,7 @@
            "effect": "Replaced by Kootenay Lake — Lower West Arm",
            "level": "Region 4 · base rule",
            "role": "replaced",
-           "rule": 3197,
+           "rule": 3199,
            "words": "Keep up to 5 trout and char a day"
           },
           {
@@ -1092,7 +1092,7 @@
            "effect": "A limit inside the total",
            "level": "Region 4 · base rule",
            "role": "caps",
-           "rule": 3198,
+           "rule": 3200,
            "words": "At most 1 rainbow trout or cutthroat trout over 50 cm (19.7 in) a day"
           },
           {
@@ -1122,15 +1122,15 @@
         ],
         "src": [
          1408,
-         3198,
-         3206
+         3200,
+         3208
         ]
        },
        "split": false,
        "src": [
         1408,
-        3198,
-        3206
+        3200,
+        3208
        ],
        "stamps": [],
        "sub": null,
@@ -1160,9 +1160,9 @@
    "kind": "table",
    "src": [
     1408,
-    3206,
+    3208,
     1409,
-    3198
+    3200
    ],
    "together": null,
    "top": {
@@ -1331,6 +1331,10 @@
        "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
        "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."
       ],
+      "buy": {
+       "label": "Get a licence or see today’s prices ↗",
+       "url": "https://www.gov.bc.ca/fish-licence"
+      },
       "name": "Basic angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
       "terms": [],
@@ -1352,7 +1356,7 @@
      ],
      "label": "Also, only if…"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "paper",

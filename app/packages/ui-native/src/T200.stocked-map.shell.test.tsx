@@ -18,7 +18,7 @@ const H = "d768d6e135e62b99";
 /** lakes/2 as the pipeline's writer makes it: two digitised lakes, no stocking. */
 const FILE = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 2, 12, 2, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0]), H);
 
-type Stub = { fit?: unknown; onPressFeature?: (l: string, id: number) => void; view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts; day: number } | null; stocked?: unknown; lookKey?: string; onLookDrawn?: (k: string) => void; onMoved?: (at: { lat: number; lon: number; zoom: number }) => void };
+type Stub = { fit?: unknown; onPressFeature?: (l: string, id: number) => void; view?: string; groups?: Record<string, boolean>; modes?: { stream: string; lake: string }; lakes?: { facts: LakeFacts; day: number } | null; stocked?: unknown; charts?: unknown; lookKey?: string; onLookDrawn?: (k: string) => void; onMoved?: (at: { lat: number; lon: number; zoom: number; bounds?: readonly [number, number, number, number] }) => void };
 vi.mock("./MapScreen", async () => {
   // (T566) a map says the look it was handed is drawn (MapProps.onLookDrawn): the key under it follows that word
   const { useEffect } = await import("react");
@@ -31,9 +31,12 @@ vi.mock("./MapScreen", async () => {
         <Text testID="map-look">{JSON.stringify({ view: p.view, modes: p.modes, groups: p.groups })}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="tap the map" onPress={() => { void p.onPressFeature?.("streams", 15); }}><Text>map</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="zoom in" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 8 })}><Text>in</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="zoom close" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 11 })}><Text>close</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="pan off" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 10, bounds: [-120.2, 49.8, -119.8, 50.2] })}><Text>pan</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="zoom out" onPress={() => p.onMoved?.({ lat: 50, lon: -120, zoom: 7.9 })}><Text>out</Text></Pressable>
         <Text testID="map-fit">{JSON.stringify(p.fit ?? null)}</Text>
         <Text testID="map-stocked">{JSON.stringify(p.stocked ?? null)}</Text>
+        <Text testID="map-charts">{JSON.stringify(p.charts ?? null)}</Text>
         <Text testID="map-lakes">{p.lakes ? `${p.lakes.facts.surveyed} surveyed, ${p.lakes.facts.stocked} stocked` : "no lakes"}</Text>
       </View>,
   };
@@ -80,17 +83,20 @@ afterAll(() => vi.restoreAllMocks());
 const STOCKED = parseStockingFeed({ format: STOCKING_FEED_FORMAT, checkedAt: "2026-12-24T15:05:00Z", newest: "2026-12-07", lakes: {
   "wbk:1": { rows: [["2026-12-07", "RB", "Catchable 1yo", 845, 260, "2026-12-08"]] },
   "wbk:2": { called: "Allen Meadows", rows: [["2024-05-02", "RB", "Fry", 500, 1, "2026-12-22"]] } } });
+const CHARTS = { kept: () => null, url: (f: string) => f, lost: () => false,
+                 latest: async () => ({ format: "depth-charts/1", packs: new Map(), lakes: new Map([["wbk:1", []], ["wbk:2", []], ["wbk:9", []]]) }) } as never;
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 
 async function mount(feed: StockingFeed | null, broken = false) {
   const asked = { places: 0 };
-  const source = { ...makeFixtureSource(), lakeFacts: async () => FILE, waterPlaces: async () => { asked.places += 1; if (broken) throw new Error("no such table"); return new Map([
-    ["wbk:1", { sections: [12, 13], at: { lat: 50.5, lon: -120.5, sid: 12 } }], ["wbk:2", { sections: [15], at: { lat: 49, lon: -123, sid: 15 } }]]) as never; } };
+  const source = { ...makeFixtureSource(), lakeFacts: async () => FILE, waterPlaces: async () => { asked.places += 1; if (broken) throw new Error("no such table"); return new Map<string, unknown>([
+    ["wbk:1", { sections: [12, 13], at: { lat: 50.5, lon: -120.5, sid: 12 } }], ["wbk:2", { sections: [15], at: { lat: 49, lon: -123, sid: 15 } }],
+    ...(broken ? [] : [["wbk:9", { sections: [99], at: { lat: 52, lon: -125, sid: 99 } }] as const])]) as never; } };
   render(
     <GestureHandlerRootView>
       <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} status={STATUS} pairing={PAIRING}
-             runTiming={FEED} stocking={{ kept: () => null, latest: async () => feed, lost: () => false }} />
+             depthCharts={CHARTS} runTiming={FEED} stocking={{ kept: () => null, latest: async () => feed, lost: () => false }} />
     </GestureHandlerRootView>);
   await settle();
   act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });
@@ -110,11 +116,11 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     const asked = await mount(STOCKED);
     expect([names(), asked.places]).toEqual([["Runs", "Stocked", "Depth"], 0]);   // the places are read when Stocked is chosen
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
-    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["plain stocked", "2 surveyed, 2 stocked"]));
+    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["quiet stocked", "2 surveyed, 2 stocked"]));
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
-    expect(text("map-modes")).toBe("plain plain");
+    expect(text("map-modes")).toBe("quiet quiet");
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
-    expect(text("map-modes")).toBe("plain stocked");
+    expect(text("map-modes")).toBe("quiet stocked");
     const marks = JSON.parse(text("map-stocked")!) as Record<string, unknown>[];
     expect(marks.map((m) => [m.item, m.lon, m.lat, m.sid, m.size, m.likely])).toEqual([["wbk:1", -120.5, 50.5, 12, "big", false], ["wbk:2", -123, 49, 15, "tiny", true]]);
     if (!screen.queryByTestId("info-stocked-key-card")) act(() => { fireEvent.click(screen.getByRole("button", { name: /key/i })); });
@@ -122,10 +128,44 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
     expect(text("info-stocked-key-card")).toBe("3Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.Zoom in to see all stocked lakes.");
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
+    // (T2125) the big mark and the small squares, then the colours
+    expect(text("info-stocked-key-card")).toBe("Catchable size, last 12 monthsSmaller or older fish?Most likely this lake, not confirmedLast stocked:Last 4 months4–12 months ago1–3 years ago3–10 years ago");
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom close" })); });
     expect(text("info-stocked-key-card")).toBe("Last stocked:Last 4 months4–12 months ago1–3 years ago3–10 years agoCatchable size when stockedSmall when stocked"
       + "Very small when stocked?Most likely this lake, not confirmed");
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish come in from the sea" })); });
     await waitFor(() => expect([text("map-modes"), text("map-stocked")]).toEqual(["runs runs", "null"]));
+  });
+
+  it("(T2144) none on the screen: Show the nearest sends the map to the lake; another tab and back does not send it there again", async () => {
+    // MUTATION: the lake's fit kept when the tab changes (the next map would open on it, wherever the reader had moved to)
+    await mount(STOCKED);
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
+    await waitFor(() => expect(text("map-stocked")).not.toBe("null"));
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "pan off" })); });
+    act(() => { fireEvent.click(screen.getByTestId("info-stocked-nearest")); });
+    expect(JSON.parse(text("map-fit")!)).toMatchObject({ key: "stocked:1", bbox: [-120.5, 50, -120, 50.5] });
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "More" })); });
+    await settle();
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
+    await waitFor(() => screen.getByTestId("map-fit"));
+    expect(text("map-fit")).toBe("null");
+  });
+
+  it("(T2125) the Depth segment marks each lake with a chart, blue where the map has its depth lines; its key says so, and the numbers far out", async () => {
+    await mount(null);
+    expect(text("map-charts")).toBe("null");
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: /^Depth/ })); });
+    await waitFor(() => expect((JSON.parse(text("map-charts")!) as Record<string, unknown>[] | null)?.map((m) => [m.sid, m.lines])).toEqual([[12, true], [15, true], [99, false]]));
+    if (!screen.queryByTestId("info-depth-key")) act(() => { fireEvent.click(screen.getByRole("button", { name: /key/i })); });
+    const rows = () => screen.getAllByTestId("legend-entry").map((e) => e.textContent);
+    expect(rows()).toEqual(["Depth lines and chart", "Chart only", "No depth lines"]);
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
+    expect(text("info-depth-key")).toContain("The numbers say how many lakes. Tap to zoom in.");
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom close" })); });
+    expect(text("info-depth-key")).not.toContain("The numbers say");
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish come in from the sea" })); });
+    await waitFor(() => expect(text("map-charts")).toBe("null"));
   });
 
   it("a feed with no lakes offers no Stocked; places that cannot be read are said, never an empty map alone", async () => {

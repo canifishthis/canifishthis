@@ -1,10 +1,10 @@
 # T1380 — Rules words: glossary page-reference buttons are hard to tap; Sources shows two lists the reader does not understand
 
-Status: PARTIAL — 0.12.0 (UI); glossary page link and Sources pick A built (PR #694: 6dfc67df6, a3f6f7ec4); open on purpose: the Synopsis highlight box (needs the pipeline to emit a row box per term; terms carry none) and phone pictures; merged in #694 (7ef076c55); left (Claude): after 0.12.0, the Synopsis highlight box (the pipeline must emit a row box per term) (owner 2026-12-08) Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
+Status: PARTIAL (left (Claude): rc 4's data build and the look on the Mac, under ## Highlight box) — the links and Sources merged in #694 (7ef076c55); the highlight box is built (e8a90b59b)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1380 | Glossary page-reference buttons easier to tap; Sources' two lists explained or joined | PARTIAL — 1.0.1 | 7ef076c55 | 1.0.1: the Synopsis highlight box (the pipeline must emit a row box per term); phone pictures not made |
+| T1380 | Glossary page-reference buttons easier to tap; Sources' two lists explained or joined | PARTIAL | 7ef076c55, e8a90b59b | left (Claude): rc 4's data build and the look on the Mac |
 
 Release: this release
 Affects: data, both apps
@@ -38,3 +38,16 @@ Size: S. Owner: yes (the Sources pick).
 
 ## Cloud lane B1 (2026-12-17)
 The UI part has nothing left to build in the cloud: the glossary link and Sources pick A are in. The Synopsis highlight box needs `pipeline/deliver/answers/glossary.py` to emit a row box per term (PDF coordinates: a data step on the Mac) and `GlossaryTerm` regenerated; the app side then passes `box` to `pageRun` (the book link already takes one). Phone pictures stay with the Mac.
+
+## Highlight box (2026-12-29, e8a90b59b)
+Owner 2026-12-29, asked whether to build the three small leftovers now: "Build them now for rc 4".
+- A glossary term carries `boxes`: where its p.80 definitions and p.4 legend lines stand on the PDF the release ships, found by
+  their words (`passage_boxes.locate`, exactly once on the page). A definition that is not found stops the answers build.
+- Two p.4 legend lines, "bait ban" and "tributaries", are not in one piece in the PDF's text, so they carry no box and their page 4
+  opens as before. A page a definition only mentions ("see page 7") opens as before too.
+- The app hands the box to the link it already has; no word and no look changed. A release from before opens the page as today.
+- The mini release's invented book prints the two pages now, and its copy is re-cut.
+- On the Mac: the answers diff of rc 4's data build shows the glossary's `boxes` and nothing else from this ticket; then More > Glossary, open
+  "Daily quota" and "Fly fishing", tap the page: the definition is marked on p.80. The same for "Kokanee".
+- Second review 2026-12-29: fine to merge. Known and left: on p.4 the mark of "Catch and release" and "No fishing for" ends a line or two before
+  the printed paragraph does, because the box covers the words the term quotes.

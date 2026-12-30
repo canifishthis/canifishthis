@@ -63,6 +63,12 @@ export const BASIN_DAYS_WORDS = {
 /** (T872) how many change points the folded line names before it counts the rest */
 export const SUMMARY_CHANGES = 3;
 
+/** (T2125) Is a forecast day pale? One rule for the map's tiles and a watershed's list of days. */
+export const forecastUnsure = (g: Pick<GroupForecastDay, "cover" | "doubt">): boolean => g.cover < FORECAST_SURE_COVER || g.doubt === true;
+/** (T2125) the coming days whose forecast is unsure */
+export const unsureDays = (days: readonly GroupForecastDay[]): ReadonlySet<DayHorizon> =>
+  new Set(days.filter((g) => g.day > 0 && g.percentile !== null && forecastUnsure(g)).map((g) => g.day as DayHorizon));
+
 /** One day of the list. */
 export interface BasinDayVM {
   readonly day: DayHorizon;
@@ -72,7 +78,9 @@ export interface BasinDayVM {
   readonly standing: Standing | null;
   /** the percentile 0–1, for the ramp's colour; null with `standing` */
   readonly percentile: number | null;
-  /** the band in words ("Below normal") or `BASIN_DAYS_WORDS.none` */
+  /** (T2125) a coming day whose forecast is unsure */
+  readonly unsure: boolean;
+  /** the band in words ("Below normal", "Below normal, forecast unsure") or `BASIN_DAYS_WORDS.none` */
   readonly word: string;
   /** the button's full name aloud: "Forecast 3 days ahead: below normal, showing" */
   readonly label: string;
@@ -103,14 +111,17 @@ export interface BasinDaysVM {
  * (a day missing from it, or null, is a day no gauge in the group reads). `on` is the horizon shown.
  */
 export function basinDaysVM(name: string, standings: ReadonlyMap<DayHorizon, number | null>, on: Horizon,
-                            quantity: "discharge" | "level", now: Date, noSignal = false): BasinDaysVM {
+                            quantity: "discharge" | "level", now: Date, noSignal = false,
+                            /** (T2125) the days whose forecast is unsure (`unsureDays`): said in the row's words, and pale as the map's tiles */
+                            pale: ReadonlySet<DayHorizon> = new Set()): BasinDaysVM {
   const days = (quantity === "level" ? ROW_HORIZONS.filter((d) => d === 0) : ROW_HORIZONS).map((d): BasinDayVM => {
     const p = standings.get(d);
     const has = typeof p === "number" && Number.isFinite(p);
     const s = has ? standing(p) : null;
-    const word = s ? bandWord(s) : d === 0 ? (noSignal ? BASIN_DAYS_WORDS.noSignal : BASIN_DAYS_WORDS.none) : BASIN_DAYS_WORDS.noneAhead;
+    const unsure = s !== null && pale.has(d);
+    const word = s ? `${bandWord(s)}${unsure ? `, ${FORECAST_PALE_WORD}` : ""}` : d === 0 ? (noSignal ? BASIN_DAYS_WORDS.noSignal : BASIN_DAYS_WORDS.none) : BASIN_DAYS_WORDS.noneAhead;
     const lit = d === on;
-    return { day: d, chip: horizonDateChip(d, now), standing: s, percentile: has ? p : null, word,
+    return { day: d, chip: horizonDateChip(d, now), standing: s, percentile: has ? p : null, unsure, word,
              label: `${HORIZON_LABELS[d].accessible}: ${word.toLowerCase()}${lit ? ", showing" : ""}`, on: lit };
   });
   const lit = days.find((d) => d.on);
@@ -370,7 +381,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
     let state: TileState = "now";
     if (d > 0) {
       if (p === null) state = "missing";
-      else state = g!.cover >= FORECAST_SURE_COVER && !g!.doubt ? "sure" : "unsure";
+      else state = forecastUnsure(g!) ? "unsure" : "sure";
     }
     // (T1299) the arrows: the group's flow move from the day before, on a day that has a band (a missing day draws none)
     const move = d === 0 || band === null || quantity !== "discharge" ? null : dayMove(g?.move);

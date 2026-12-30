@@ -18,8 +18,9 @@ import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { useScaleUpTo } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 
-/** (T1533) the room a step's number has: its own cell and the next, which is empty on its line (the numbers alternate two lines) */
-const TICK_ROOM = "200%";
+/** (T1533, T2125) the room a step's number has, px at the default size: "200+" whole on one line. In a share of the cells it broke at large text on
+ *  a 360 px phone, and its + stood on the 0 of 150; the next cell on its line is empty (the numbers alternate two lines) */
+const TICK_ROOM = 34;
 /** (T1533) the numbers grow with the system text as far as a control's label does (`LABEL_SCALE`); the two lines' height follows them */
 const TICK_SCALE = LABEL_SCALE;
 
@@ -27,6 +28,7 @@ export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine
   const small = { ...TYPE.small, fontSize: LEGEND_TEXT - 3, lineHeight: 13, color: palette.sub } as const;
   const unit = useDepthUnit();   // (T1397) one row of numbers, in the reader's one unit
   const tickLine = Math.ceil(small.lineHeight * Math.min(Math.max(useWindowDimensions().fontScale, 1), TICK_SCALE));
+  const tickRoom = Math.ceil(TICK_ROOM * useScaleUpTo(TICK_SCALE));
   const { ticks, mark } = fine ? depthBandTicks(DEPTH_FINE_STEPS_M, unit) : depthBandTicks(undefined, unit);
   const swatches = fine ? palette.depthBands.slice(0, DEPTH_FINE_STEPS_M.length) : palette.depthBands;
   const id = fine ? "legend-depth-fine" : "legend-depth-band";
@@ -51,11 +53,11 @@ export function DepthBandKey({ palette, fine = false }: { palette: Palette; fine
       <View style={{ flexDirection: "row", height: 2 * tickLine }} testID={`${id}-${mark}`}>
         {ticks.map((t, i) => (
           <View key={t} style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...small, position: "absolute", left: 0, top: (i % 2) * tickLine, width: TICK_ROOM }}>{t}</Text>
+            <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...small, position: "absolute", left: 0, top: (i % 2) * tickLine, width: tickRoom }}>{t}</Text>
           </View>
         ))}
         <View style={{ width: 16 }}>
-          <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...small, position: "absolute", left: 0, top: tickLine, width: TICK_ROOM }}>{mark}</Text>
+          <Text maxFontSizeMultiplier={TICK_SCALE} style={{ ...small, position: "absolute", left: 0, top: tickLine, width: tickRoom }}>{mark}</Text>
         </View>
       </View>
       {/* (T1289) the hatch of a charted lake's water the chart does not cover, in its dotted shore's ink */}

@@ -28,7 +28,7 @@ import { daysShort } from "./standing";
 import { bcNow } from "./clock";
 import { shiftDay, spotDay, spotIsoDay, wallIso } from "./day";
 import { agoWords } from "./freshness";
-import { CHANGE_LOW_WATER, CHANGE_LOW_WATER_MARK } from "./change";
+import { CHANGE_LOW_WATER, CHANGE_LOW_WATER_MARK, forecastDoubt } from "./change";
 import { weatherFigure } from "./weatherFigure";
 import { rainText, windText, type Units } from "./units";
 
@@ -72,6 +72,10 @@ export interface LikeConditions {
   /** A coming day's: the model that forecast `flow` (T171), and whether it is the low-water model (ELF, T144). */
   flowModel?: string | null;
   flowLowWater?: boolean;
+  /** (T2117) and whether the feed marks it as starting far from the gauge's reading (`far`) */
+  flowFar?: boolean;
+  /** or the two flood forecasts of the day as standing apart (`apart`) */
+  flowApart?: boolean;
   tempC: number | null;
   /** Rain over the LIKE_RAIN_DAYS days before, mm. */
   rainMm: number | null;
@@ -109,6 +113,8 @@ export interface LikeDay {
   note: string | null;
   /** The low-water caveat when the day's flow is ELF's forecast (T171; `CHANGE_LOW_WATER`), else null. */
   caveat: string | null;
+  /** (T2117) The day's flow is a forecast the app is not sure of, in the river page's own sentence (`forecastDoubt`); absent: no such doubt. */
+  unsure?: string;
   factors: LikeFactor[];
 }
 
@@ -237,11 +243,13 @@ export function likeDay(then: LikeConditions, that: LikeConditions & { date: str
     return { date: that.date, score: null, read: null, basis: null, flowAhead: that.flow !== null, note: LIKE_WORDS.noScore, caveat: null, factors };
   const s01 = factors.reduce((s, f) => s + (f.likeness ?? 0) * f.share, 0);
   const flowIn = known.includes("flow");
+  const doubt = flowIn && !o.today ? forecastDoubt({ far: that.flowFar, apart: that.flowApart }) : null;
   return {
     date: that.date, score: Math.round(s01 * 100), read: likeRead(s01),
     basis: flowIn ? "all" : "weather", flowAhead: that.flow !== null,
     note: flowIn ? null : then.flow === null ? LIKE_WORDS.noFlowThen : LIKE_WORDS.noFlowAhead,
     caveat: flowIn && !o.today && that.flowLowWater ? CHANGE_LOW_WATER : null,
+    ...(doubt ? { unsure: doubt } : {}),
     factors,
   };
 }

@@ -163,3 +163,12 @@ describe("(T548) an in-season event with no diff (an undated effective cell, a d
     expect(m!.text.startsWith("In-season: 1 item to look at")).toBe(true);
   });
 });
+
+it("(T2128) a region DFO rebuilt says what to do; a failed download keeps its own step", () => {
+  const ev = (affects: string, kind = "held") => ({ key: `k:${affects}`, kind: "dfo" as const, title: "t", text: "t", at: "2026-12-29T00:00:00Z", data: { region: "7", kind, affects } });
+  const text = (e: ReturnType<typeof ev>) => compose([e], false, ctx)[0]!.text;
+  const rebuilt = text(ev("the whole region is held at the last feed: 1/1 locations unbound (100% > 25%) — the table was probably rebuilt; hold the region"));
+  expect(rebuilt.replace(/\s+/g, " ")).toContain("no download failed. Ask Claude on the Mac to read the page and add the new places");
+  expect(rebuilt).not.toContain("check the feed status");
+  expect(text(ev("3 fetches in a row failed", "fetch"))).toContain("check the feed status");
+});

@@ -1,14 +1,14 @@
 # T1723 — City closures the owner says yes to, for 1.1.0
 
-Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source, and 21 Mile Creek
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 (card 20) down to its drinking water line. Maxwell Lake is in as "No public access". Chilliwack's four nature areas are in too. Docks and swimming beaches
 of seven waters are lines under "Where you can't fish". Sardis Pond (q-city-5) gets no city note.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | his answer on where 21 Mile Creek ends, then the Mac's atlas build and binding diff before merge |
+| T1723 | City closures the owner says yes to, for 1.1.0 | IN PROGRESS — merged, in v1.1.0-rc.2 | 4679bb139 | owner: where 21 Mile Creek ends (## Owner); a look on a phone |
 
-Release: next release
+Release: this release
 Affects: data
 
 ## Why

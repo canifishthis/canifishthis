@@ -3,7 +3,7 @@
  * name as sourced with core's word around it, and a day no gauge reads said — never blank.
  */
 import { describe, expect, it } from "vitest";
-import { basinDaysSummary, basinDaysVM, MOVE_KEY_WORDS, ROW_HORIZONS } from "./basinDays";
+import { basinDaysSummary, basinDaysVM, unsureDays, MOVE_KEY_WORDS, ROW_HORIZONS } from "./basinDays";
 import { type DayHorizon } from "./conditions";
 
 const TUE = new Date(2026, 10, 3, 12);   // Tue 3 Nov 2026
@@ -45,6 +45,15 @@ describe("basinDaysVM", () => {
     expect(vm.noneKey).toBe("— no reading or forecast for that day");
     const all = new Map(ROW_HORIZONS.map((d) => [d, 0.5] as const));
     expect(basinDaysVM("X", all, 0, "discharge", TUE).noneKey).toBeNull();
+  });
+
+  it("(T2125) a pale forecast day says so, as the map's tiles do; Now and a day with no forecast never do", () => {
+    const g = (day: number, cover: number, doubt = false, percentile: number | null = 0.5) => ({ day, cover, doubt, percentile }) as unknown as Parameters<typeof unsureDays>[0][number];
+    const pale = unsureDays([g(0, 0.1), g(1, 1), g(2, 0.1), g(3, 1, true), g(4, 0.1, false, null)]);
+    expect([...pale]).toEqual([2, 3]);
+    const { days } = basinDaysVM("X", st, 3, "discharge", TUE, false, pale);
+    expect(days.filter((d) => d.unsure).map((d) => [d.day, d.word])).toEqual([[2, "Normal, forecast unsure"], [3, "Higher than normal, forecast unsure"]]);
+    expect(days[3]!.label).toBe("Forecast 3 days ahead: higher than normal, forecast unsure, showing");
   });
 
   it("Change lights no day", () => {

@@ -14,3 +14,7 @@ export const TIDAL_SHEET_WORDS = {
       + "Fishing Licence is required.",
   ],
 } as const;
+
+/** (T1850, T2144) the level a tidal gauge is ranked by, in an alert and on the gauge's page */
+export const TIDAL_MEAN = (reading: string, unit: string): string =>
+  `The average of the last 25 hours, high and low tides together, is ${reading} ${unit}.`;

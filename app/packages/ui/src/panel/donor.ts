@@ -403,9 +403,11 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   }
   // (T1950) since when there is no signal, from the members it was read for
   const since = !answer.ok && answer.why === "no-signal" ? rows.find((r) => r.noSignal)?.noSignal : undefined;
+  // (T2152, owner 2026-12-29) under Flow the page says "flow", also where the level was tried after it and is what the app could not answer
+  const saidOf = o.quantity === "discharge" ? o.quantity : o.rankedIn ?? o.quantity;
   if (!answer.ok)
     return { ok: false, heading: CONDITIONS_WORDS.noEstimate,
-             reason: since ? noSignalSentence(since, o.now ?? ref, o.rankedIn ?? o.quantity, o.zone) : donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity, o.noun),
+             reason: since ? noSignalSentence(since, o.now ?? ref, saidOf, o.zone) : donorReason(answer.why, o.horizon, saidOf, o.noun),
              horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon) : null,
              // T143: under a flow-only forecast the members are not without one — "No forecast this far ahead: …" under
              // the reason that says the forecast is there, in flow, would contradict it
@@ -464,7 +466,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     headlineSuffix: aheadDay ? CONDITIONS_WORDS.byThen : null,
     sentence: estimateSentence(e, o.horizon, value.changeEnds, unsure),
     range: estimateRange(e, o.day, o.horizon),
-    rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null),
+    rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null, sides && o.noun && rows.some((r) => r.weight > 0) && rows.every((r) => !(r.weight > 0) || !isDonorSide(sideOf(r))) ? o.noun : null),
     change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by, than) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },

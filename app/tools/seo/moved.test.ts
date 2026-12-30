@@ -50,6 +50,9 @@ describe("a build", () => {
     expect(b.build.moved).toEqual([{ slug: "old-name", to: `/water/${slug}` }, { slug: "gone-lake-old", to: `/region/${a.region}` }, { slug: "gone-lake", to: `/water/${slug}` }]);
     expect(b.build.removed).toEqual([]);                          // the moved line wins: one address, one line
     expect(b.files.get("_redirects")).toContain(`/water/old-name /water/${slug} 301\n`);
+    // (T2126) a gone water the release says is part of another one opens that one
+    const c = await buildAll({ loader: openRegsFixture(), on: TODAY, bare: true, moved: {}, slugMap: was, becomes: async (id) => (id === "gnis:0" ? a.id : null) });
+    expect([c.build.moved, c.build.removed]).toEqual([[{ slug: "gone-lake", to: `/water/${slug}` }], []]);
     await expect(go({ [slug]: a.id }, was)).rejects.toThrow(`seo: moved-slugs.json moves ${slug}, which is the address of a page`);
     await expect(go({ x: "gnis:none" })).rejects.toThrow("seo: moved-slugs.json sends x to gnis:none, which has no address in slug-map.json");
   }, 240_000);

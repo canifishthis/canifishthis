@@ -9,7 +9,7 @@ class Mem implements R2BucketLike {
   failDelete = false;
   async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => v }; }
   async put(k: string, b: string) { this.m.set(k, b); }
-  async delete(k: string) { if (this.failDelete) throw new Error("r2 down"); this.m.delete(k); }
+  async delete(k: string | string[]) { if (this.failDelete) throw new Error("r2 down"); for (const x of [k].flat()) this.m.delete(x); }
   async list(o: { prefix: string }) {
     return { objects: [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).sort().map((key) => ({ key })), truncated: false };
   }
@@ -56,19 +56,29 @@ describe("rate-limit counters (T559)", () => {
     await rateLimit({ BUCKET: b, REPORT_SALT: "s" }, "1.2.3.4", NOW, { prefix: LIMIT_PREFIXES[1], gapMs: 1000, perDay: 40, edge: false });
     await rateLimit({ BUCKET: b, REPORT_SALT: "s" }, "1.2.3.4", NOW, { prefix: LIMIT_PREFIXES[2], gapMs: 1000, perDay: 20, edge: false });
     await rateLimit({ BUCKET: b, REPORT_SALT: "s" }, "1.2.3.4", NOW, { prefix: LIMIT_PREFIXES[3], gapMs: 1000, perDay: 20, edge: false });   // (T1386) POST /map/start's
-    expect([...b.m.keys()].map((k) => k.slice(0, k.lastIndexOf("/") + 1)).sort()).toEqual([...LIMIT_PREFIXES].sort());
+    expect([...b.m.keys()].map((k) => k.slice(0, k.lastIndexOf("/") + 1)).sort()).toEqual(LIMIT_PREFIXES.map((p) => `${p}${NOW.toISOString().slice(0, 10)}/`).sort());
   });
-  it("deletes yesterday's and unreadable counters, keeps today's, leaves reports alone", async () => {
+  it("deletes yesterday's counters and those with no day in the name, keeps today's, leaves reports alone", async () => {
     const b = new Mem();
     const today = NOW.toISOString().slice(0, 10), yday = ago(1).toISOString().slice(0, 10);
-    b.m.set(`${LIMIT_PREFIXES[0]}a.json`, JSON.stringify({ last: 1, day: yday, n: 3 }));
-    b.m.set(`${LIMIT_PREFIXES[0]}b.json`, JSON.stringify({ last: 1, day: today, n: 1 }));
-    b.m.set(`${LIMIT_PREFIXES[1]}c.json`, JSON.stringify({ last: 1, day: yday, n: 9 }));
+    b.m.set(`${LIMIT_PREFIXES[0]}${yday}/a.json`, JSON.stringify({ last: 1, day: yday, n: 3 }));
+    b.m.set(`${LIMIT_PREFIXES[0]}${today}/b.json`, JSON.stringify({ last: 1, day: today, n: 1 }));
+    b.m.set(`${LIMIT_PREFIXES[1]}_total-${yday}.json`, JSON.stringify({ last: 1, day: yday, n: 9 }));
     b.m.set(`${LIMIT_PREFIXES[1]}d.json`, "broken");
     add(b, "aaaaaaaaaaaaaaaa", 1);
     const r = await purgeLimits(b, NOW);
     expect(r).toMatchObject({ ok: true, deleted: 3, kept: 1, failed: 0 });
-    expect([...b.m.keys()].sort()).toEqual([`${LIMIT_PREFIXES[0]}b.json`, `private/reports/${yday}/aaaaaaaaaaaaaaaa.json`].sort());
+    expect([...b.m.keys()].sort()).toEqual([`${LIMIT_PREFIXES[0]}${today}/b.json`, `private/reports/${yday}/aaaaaaaaaaaaaaaa.json`].sort());
+  });
+  // MUTATION: a read and a delete for each -> 5,200 addresses in a day used up the night's 10,000 calls, and old phone tokens stayed
+  it("(T2128) many thousand counters go in a few calls, and none is read", async () => {
+    const b = new Mem(), yday = ago(1).toISOString().slice(0, 10);
+    for (let i = 0; i < 5200; i++) b.m.set(`${LIMIT_PREFIXES[3]}${yday}/${i}.json`, "{}");
+    let calls = 0;
+    const del = b.delete.bind(b);
+    b.delete = async (k) => { calls++; return del(k); };
+    b.get = async () => { throw new Error("read"); };
+    expect([await purgeLimits(b, NOW), calls, b.m.size]).toMatchObject([{ ok: true, deleted: 5200 }, 6, 0]);
   });
   it("says so when a counter cannot be deleted", async () => {
     const b = new Mem();

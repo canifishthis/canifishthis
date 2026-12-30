@@ -34,7 +34,7 @@
  *
  * Safe areas are the app's (`apps/mobile` App.tsx wraps everything in a SafeAreaView); the frame adds none of its own.
  */
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { LayoutWidthContext, tabsAsRail, twoSides, useLayoutClass, useWindowClass, WindowWidthContext, type TwoSides } from "@app/ui";
 import { usePageHeight } from "./lowWindow";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
@@ -42,24 +42,31 @@ import { Selectable, Text } from "./Text";
 import { FaceBar, type Face } from "./Faces";
 import { SwipeFollow, SwipeOffsetContext, ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { useCappedScale } from "./textScale";
-import { CAPPED_SCALE, TYPE } from "./type";
+import { CAPPED_SCALE, TYPE, labelMinWidth } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
 import { WithOtherNames } from "./OtherNames";
 import { OtherNamesContext } from "./otherNamesContext";
+import { NameInBarContext, useNameInBar } from "./nameInBar";
 import { WaterWhereContext } from "./waterWhere";
 import { useFactsWindowOpen } from "./shell/factsWindow";
 import { useWaterPlace, WaterPlaceShownContext } from "./water/waterPlace";
+import { usePageName, useSay } from "./useSay";
+
+/** (T2125) A step's water and its part come one after the other: said together, ms. */
+const SAY_MS = 150;
 
 /** The column: the frame's measure, centred. */
 const COLUMN: ViewStyle = { width: "100%", maxWidth: WATER_FRAME.maxWidth, alignSelf: "center" };
 
-export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = false, children }: {
+export function WaterFrame({ palette, face, onBack, backLabel, name, title, bleed = false, children }: {
   palette: Palette;
   /** The view in front, for a frame drawn without the Shell's `WaterViewsContext` (a view mounted alone). */
   face: Face;
   /** Back, for a frame drawn alone; in the app the context's back wins (FaceBar). */
   onBack?: () => void;
   backLabel?: string;
+  /** The water's name (null while it loads), for the back row below the desktop class (T2144); absent: `title` says it at every width. */
+  name?: string | null;
   /** The water's name row (`WaterTitle`) for a view that does not draw it as part of its own header. */
   title?: React.ReactNode;
   /** The content takes the window's width, not the column's (the Map view's canvas). */
@@ -83,11 +90,14 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   // (T1630) a desktop window's, also when this frame is a pane narrower than the desktop class
   const desktop = tabsAsRail(useWindowClass());
   const ground = desktop ? (win ? palette.card : undefined) : palette.tint;
+  // (T2144, owner 2026-12-29, ui-late-top "B: Name beside Back") a phone and a tablet have the name in the back row, on every tab; a desktop its own row
+  const inBar = !desktop && name !== undefined && !!(views ? views.onBack || views.close : onBack);
   const header = (
     <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
       <View style={{ paddingHorizontal: WATER_FRAME.gutter, paddingTop: WATER_FRAME.headerTop,
                      paddingBottom: WATER_FRAME.headerBottom, minHeight: views?.views.length === 0 ? 0 : WATER_FRAME.headerHeight }}>
-        <FaceBar palette={palette} face={face} onFace={() => {}} onBack={onBack} backLabel={backLabel} />
+        <FaceBar palette={palette} face={face} onFace={() => {}} onBack={onBack} backLabel={backLabel}
+                 title={inBar ? <BarName name={name} palette={palette} /> : undefined} />
       </View>
       {title}
     </View>
@@ -97,7 +107,7 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   // (T342) a water's views are panes: their reading text copies with the phone's own long-press (the Map view opts out)
   const body = <Selectable>{swipe && !views?.bodySwipe ? <SwipeFollow>{children}</SwipeFollow> : children}</Selectable>;
   return (
-    <SwipeOffsetContext.Provider value={offset}>
+    <SwipeOffsetContext.Provider value={offset}><NameInBarContext.Provider value={inBar}>
       <View testID="water-frame" {...through} style={{ flex: 1, backgroundColor: win ? undefined : palette.card }}>
         {bleed ? (
           <>
@@ -111,16 +121,65 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
           </View>
         )}
       </View>
-    </SwipeOffsetContext.Provider>
+    </NameInBarContext.Provider></SwipeOffsetContext.Provider>
   );
 }
+
+/**
+ * (T2144) THE NAME IN THE BACK ROW: one line, a second where a long name needs it (and one more at the phone's larger text), its other names' press
+ * beside it. A name these lines still cut is shown whole by a press on it, and cut again by the next; a screen reader always has it whole.
+ */
+function BarName({ name, palette }: { name: string | null; palette: Palette }) {
+  const scale = useCappedScale(), lines = Math.ceil(scale) + 1;
+  const [room, setRoom] = useState(0);
+  const [whole, setWhole] = useState<string | null>(null);   // the name shown whole: another water's starts cut
+  const heading = usePageName(name);
+  useSay(name, { after: SAY_MS });
+  const long = name !== null && room > 0 && labelMinWidth(name, TYPE.headerName, scale, 0, BAR_LETTER) > room * lines;
+  return (
+    <View testID="water-title" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flex: 1, minWidth: 0, minHeight: Math.max(BAR_ROW, TYPE.headerName.lineHeight * scale), justifyContent: "center" }}>
+      {name !== null && (
+        <WithOtherNames water={name} palette={palette} room={BAR_ROW} nameLine={TYPE.headerName.lineHeight * scale} linesUnder cuts>
+          <Text ref={heading} selectable accessibilityRole="header" numberOfLines={whole === name ? undefined : lines} maxFontSizeMultiplier={CAPPED_SCALE}
+                onPress={long ? () => setWhole(whole === name ? null : name) : undefined}
+                style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+        </WithOtherNames>
+      )}
+    </View>
+  );
+}
+/** the back row's height, px (`FaceBar`), and a letter's width as a share of its size: a little wide, so that a name the line cuts always has its press */
+const BAR_ROW = 32, BAR_LETTER = 0.6;
 
 /**
  * The water's name row, the same box on every view: `titleHeight` tall, the name at the gutter in the regs header's
  * face (two lines at most — more at the OS's larger text, T40), and beside it whatever the view puts there (the regs header's date pill).
  * `name` null: the row is held empty (the name is still loading) so nothing under it moves when it arrives.
  */
-export function WaterTitle({ name, palette, children }: {
+export function WaterTitle(p: { name: string | null; palette: Palette; children?: React.ReactNode }) {
+  return useNameInBar() ? <UnderName {...p} /> : <NameRow {...p} />;
+}
+
+/** (T2144) What a name row says under the name, where the name itself is in the back row: which water of a shared name, and the Map tab's place; nothing without either. */
+function UnderName({ name, palette }: { name: string | null; palette: Palette }) {
+  const scale = useCappedScale();
+  const where = useContext(WaterWhereContext);
+  const published = useWaterPlace();
+  const place = useContext(WaterPlaceShownContext) ? published : null;
+  useSay(published, { again: published && name && `${name}|${published}`, after: SAY_MS });
+  if (place === null && (!name || !where)) return null;
+  const line = [TYPE.metaSemi, { color: palette.sub }];
+  return (
+    // (T1483) the room of a two-line place, so a part whose place wraps moves nothing below it, nor a name that is still loading
+    <View testID="water-under-name" style={{ paddingHorizontal: WATER_FRAME.gutter, paddingBottom: SPACE.s2, justifyContent: "center",
+                                             ...(place !== null ? { minHeight: 2 * TYPE.metaSemi.lineHeight * scale + SPACE.s2 } : {}) }}>
+      {name && place !== null && <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE} style={line}>{place}</Text>}
+      {name && where && <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE} style={line}>{where}</Text>}
+    </View>
+  );
+}
+
+function NameRow({ name, palette, children }: {
   name: string | null; palette: Palette;
   /** Beside the name, right-aligned. */
   children?: React.ReactNode;
@@ -134,6 +193,10 @@ export function WaterTitle({ name, palette, children }: {
   // (T1483) the Map tab's part place ("From A to B"), under the name
   const published = useWaterPlace();
   const place = useContext(WaterPlaceShownContext) ? published : null;
+  // (T2125) a page that opens is read from here; another part, or the next water, shown in place is said
+  const heading = usePageName(name);
+  useSay(name, { after: SAY_MS });
+  useSay(published, { again: published && name && `${name}|${published}`, after: SAY_MS });
   // (T1483) with a place line the bar holds the room of a one-line name and a two-line place at this text size, so a part
   // whose place wraps moves nothing below it (the T875 steps), and no word is cut
   const room = place === null ? WATER_FRAME.titleHeight
@@ -147,7 +210,7 @@ export function WaterTitle({ name, palette, children }: {
       {(under || others) && name ? (
         <View style={{ flex: 1 }}>
           <WithOtherNames water={name} palette={palette} room={room} nameLine={TYPE.headerName.lineHeight * scale} linesUnder={under}>
-            <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+            <Text ref={heading} selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
           </WithOtherNames>
           {place !== null && (
@@ -160,7 +223,7 @@ export function WaterTitle({ name, palette, children }: {
           )}
         </View>
       ) : (
-        <Text selectable accessibilityRole={name ? "header" : undefined} numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+        <Text ref={heading} selectable accessibilityRole={name ? "header" : undefined} numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
               style={[TYPE.headerName, { flex: 1, color: palette.ink }]}>{name ?? ""}</Text>
       )}
       {children}

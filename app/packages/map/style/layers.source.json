@@ -1310,6 +1310,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -1532,6 +1533,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -1665,11 +1667,11 @@
               "token": "color.stock.old"
             },
             "never": {
-              "token": "color.lake.fill"
+              "token": "color.water.ungauged"
             }
           },
           "missing": {
-            "token": "color.lake.fill"
+            "token": "color.water.ungauged"
           },
           "data": {
             "provider": "stocking",
@@ -1935,6 +1937,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -2204,6 +2207,7 @@
         "color": { "token": "color.chartshore" },
         "width": { "token": "width.chartshore", "mode": "zoom", "ramp": [[11, 0.6], [14, 0.9], [18, 1.2]] },
         "dash": { "token": "dash.chartshore" },
+        "backing": { "color": { "token": "color.chartshore.backing" }, "width": { "token": "width.chartshore", "mode": "zoom", "ramp": [[11, 1.6], [14, 2.6], [18, 3.4]] }, "opacity": { "token": "opacity.chartshore.backing" } },
         "drawAfter": "contour_index",
         "$comment": "(T1289, owner 2026-11-29 01:21: \"maybe only a dotted line for the fwa lake outline?\") A CHARTED lake's FWA shore, dotted and quiet, OVER its depth bands (`drawAfter`): where the map's outline and the chart's own shore disagree the reader sees both, and neither is drawn as water. Only on charted lakes (the fill's `onlyWhere` holds for its edge too); every other lake keeps its solid shore."
       },
@@ -2406,7 +2410,8 @@
           "color": {
             "token": "color.water.route"
           }
-        }
+        },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.quiet" } }
       },
       "$comment": "The route a river takes THROUGH a lake — connectivity, not water you can fish. A lake with several inflows has a route from each, so at full weight the layer reads as a spider web over every lake in the province. It has to be the thinnest, faintest thing on the map: a dotted hairline that says 'the river continues' and nothing more.\n\nIT HAS NO featureIdProperty, deliberately. It is decoration: a person tapping the dotted thread means the LAKE, so the route is out of the tap query, out of `highlightable`, and its tile carries no attributes at all (pipeline layers.py marks it `decorative`). Promoting an id it does not ship would leave every feature with id `undefined` and a tap resolving to nothing.",
       "dash": {
@@ -2806,6 +2811,7 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.quiet" } },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",

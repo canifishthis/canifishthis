@@ -8,6 +8,7 @@
  * Pure and shared: web and phone draw these words, and nothing else decides them.
  */
 import { FORECAST_DAYS } from "./gauge-policy.generated";
+import { bcMidnight, wallIso } from "./day";
 import { monthAbbr, weekdayAbbr } from "./flow";
 import { pentadLabel } from "./runTiming";
 
@@ -47,7 +48,8 @@ export function regsDayLink(regsDay: Date | null, now: Date): RegsDayLink {
   if (offset <= 0) return { kind: "today" };
   const name = dayWords(noon(now, offset));
   if (offset > FORECAST_WINDOW) return { kind: "past", offset, name, line: DAY_LINK_WORDS.past(name) };
-  return { kind: "inside", offset, name, at: noon(now, offset).getTime(), mark: name,
+  // (T2126) noon in B.C., whatever the phone's own zone: the Conditions day's mark is there too, and the two are one line
+  return { kind: "inside", offset, name, at: bcMidnight(wallIso(noon(now, offset))) + 12 * 3_600_000, mark: name,
            line: DAY_LINK_WORDS.inside(name) };
 }
 
