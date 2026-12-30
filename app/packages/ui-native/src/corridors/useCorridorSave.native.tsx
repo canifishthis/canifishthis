@@ -292,6 +292,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
                                     replaces });
     // (T1549, owner 2026-12-13) the window stays: it shows this download (its bar), then Done
     setDl(c.id);
+    // the ends go with this: one still under a finger may never tell its release
+    setHolding(false);
     going.current = c.id;
     setFollow(c.id);
     try { void saver().save(c); } catch (e) { reportFailure(e); }

@@ -13,7 +13,7 @@ export function BackExclusion() {
   if (!Platform.select({ android: true, default: false })) return null;
   const Native = (native ??= requireNativeView<ViewProps>("BackExclusion"));
   return (
-    <View pointerEvents="none" collapsable={false} style={StyleSheet.absoluteFill} testID="back-exclusion">
+    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" collapsable={false} style={StyleSheet.absoluteFill} testID="back-exclusion">
       <Native style={{ flex: 1 }} />
     </View>
   );

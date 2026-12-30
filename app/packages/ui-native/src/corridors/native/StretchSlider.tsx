@@ -8,14 +8,14 @@ import { PanResponder, View } from "react-native";
 import type { Stretch } from "@app/core/corridor-save";
 import { BackExclusion } from "@app/map/back-exclusion";
 import { MIN_HIT } from "../../regs/hit";
-import { round, type Palette } from "../../theme";
+import { round, SPACE, type Palette } from "../../theme";
 
 const THUMB = 26, CORE = 9, TRACK = 8;
 /**
- * How far in from the bar's own sides the ends stop, px. With the window's margin (12) an end stands 40 px from the screen's edge: clear of Android's back
+ * The bar's own margin, and how far in from its sides the ends stop, px. With the window's margin (12) a touch on the bar begins at 24 and an end stands 40 px from the screen's edge: clear of Android's back
  * swipe (30 dp) and of the iPhone's (`EDGE_BACK.zone`, 24), its middle clear of Android's widest (50 dp) too. A slide that began there closed the window.
  */
-export const SIDE = 28;
+export const MARGIN = SPACE.s3, SIDE = SPACE.s4;
 /** Two ends nearer than this on the bar cannot be told apart by a finger: which one it slides is told by the way it goes, px. */
 const TOGETHER = 12;
 
@@ -73,7 +73,7 @@ export function StretchSlider({ at, total, labels, values, palette, move, step, 
   })();
   const x = at.map((km) => (km / total) * span);
   return (
-    <View testID="corridor-slider" style={{ height: MIN_HIT, justifyContent: "center" }} ref={bar}
+    <View testID="corridor-slider" style={{ height: MIN_HIT, marginHorizontal: MARGIN, justifyContent: "center" }} ref={bar}
           onLayout={(e) => { setWidth(e.nativeEvent.layout.width); bar.current?.measureInWindow((x: number) => { begins.current = x; }); }} {...pan.current.panHandlers}>
       <View pointerEvents="none" style={{ position: "absolute", left: SIDE + THUMB / 2, right: SIDE + THUMB / 2, height: TRACK, backgroundColor: palette.line2 }} />
       <View pointerEvents="none" style={{ position: "absolute", left: SIDE + THUMB / 2 + x[0]!, width: x[1]! - x[0]!, height: TRACK, backgroundColor: palette.accent }} />

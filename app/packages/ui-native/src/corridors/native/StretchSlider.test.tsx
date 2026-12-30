@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EDGE_BACK } from "@app/core";
 import type { Stretch } from "@app/core/corridor-save";
 import { LIGHT, SPACE } from "../../theme";
-import { endTaken, SIDE, StretchSlider } from "./StretchSlider";
+import { endTaken, MARGIN, SIDE, StretchSlider } from "./StretchSlider";
 
 type Config = Parameters<typeof PanResponder.create>[0];
 let asked: Config | null = null;
@@ -55,7 +55,8 @@ describe("(T2158) the bar", () => {
 
   it("(Mac, Android: the first slide closed the window) at the river's two ends no end lies where a back swipe begins", () => {
     draw([0, 100]);
-    const [a, b] = [0, 1].map((i) => screen.getByTestId(`corridor-slider-${i}`).style), left = SPACE.s3 + parseFloat(a!.left);
+    const [a, b] = [0, 1].map((i) => screen.getByTestId(`corridor-slider-${i}`).style), bar = SPACE.s3 + MARGIN, left = bar + parseFloat(a!.left);
+    expect(bar).toBeGreaterThanOrEqual(EDGE_BACK.zone);   // nor does the bar take a touch there
     expect(left).toBeGreaterThanOrEqual(Math.max(30, EDGE_BACK.zone) + 8);
     expect(left + parseFloat(a!.width) / 2).toBeGreaterThan(50);   // Android's widest
     // the other side alike: the bar is 1 px between its ends here, so the room left over on the right is the same
