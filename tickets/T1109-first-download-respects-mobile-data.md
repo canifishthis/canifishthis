@@ -47,3 +47,5 @@ Owner: yes (the words of the question).
   Android test is on the Mac. Work item 3 is part done by it: Wi-Fi lost during a Wi-Fi-only download is said, with "Download now".
 - [x] 2026-12-29 — "Fix it in rc 4" (his pick on a card): on Android, clearing the app's storage while the first download runs leaves the
   system's downloads with no file, and the app kept them (up to 10 minutes still, or from zero at the end). They are queued again at the start.
+- [x] 2026-12-29 — "Fix in 1.1.0" (his answer about the start screen that says "Showing saved data" with nothing saved, slow line and no signal):
+  only words the app has: "The connection is slow.", the website's "Offline. The page loads when you are back online.", else no line.

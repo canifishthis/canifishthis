@@ -1,7 +1,7 @@
 /** P11: the start-up and first-run words, composed here and pinned whole (AGENTS 33). */
 import { describe, expect, it } from "vitest";
 import { UPDATE_WORDS } from "./updates";
-import { APPLY_WORDS, applyLine, downloadFraction, DOWNLOAD_NOTE_WORDS, failedStartLine, keepsTryingByItself, restartsByItself, downloadLine, downloadNow, downloadRows, DOWNLOAD_WORDS, type DownloadPart, DOWNLOAD_SAYINGS, INSTALL_WORDS, WEB_RELOAD_WORDS, installLine, MOBILE_DATA_WORDS, mobileDataDecision, mobileDataFrom,
+import { APPLY_WORDS, applyLine, downloadFraction, DOWNLOAD_NOTE_WORDS, failedStartLine, keepsTryingByItself, restartsByItself, downloadLine, startNetLine, downloadNow, downloadRows, DOWNLOAD_WORDS, type DownloadPart, DOWNLOAD_SAYINGS, INSTALL_WORDS, WEB_RELOAD_WORDS, installLine, MOBILE_DATA_WORDS, mobileDataDecision, mobileDataFrom,
          rolledBackLine, SAYING_MS, sayingAt, SETUP_WORDS, setupFraction, setupLine, SMALL_DOWNLOAD_BYTES, spaceLine, startStage } from "./install";
 
 describe("the first-run download line", () => {
@@ -218,5 +218,16 @@ describe("(T1109) the first download, said", () => {
     expect(lines(four({ wait: "stopped" }, { again: true }), "again")).toEqual(["Map of the waters: Done · 138.0 MB (done)", "Base map: Downloading again · 84.3 of 118.5 MB (run)",
       "B.C. Synopsis (PDF): Done · 10.6 MB (done)", "Regulations data: Downloading · 37.9 of 50.2 MB (run)"]);
     expect(lines(four({ wait: "stopped" }, { wait: "wifi" }), "wifi").filter((_, i) => i % 2)).toEqual(["Base map: Waiting for Wi-Fi · 84.3 of 118.5 MB (held)", "Regulations data: Stopped · 37.9 of 50.2 MB (held)"]);
+  });
+  it("(T1109) the start screen speaks of saved data only when a saved set is opening", () => {
+    const slow = { low: true, why: "measured", offline: false } as const, off = { low: false, why: null, offline: true } as const;
+    const first = { saved: false, web: false, slowSaid: false };
+    expect([startNetLine(slow, first), startNetLine(off, first)]).toEqual(["The connection is slow.", null]);
+    expect([startNetLine(slow, { ...first, saved: true }), startNetLine(off, { ...first, saved: true })])
+      .toEqual(["Slow connection. Showing saved data.", "Offline. Showing data saved on this device."]);
+    expect([startNetLine(slow, { ...first, web: true }), startNetLine(slow, { ...first, web: true, slowSaid: true }), startNetLine(off, { ...first, web: true })])
+      .toEqual(["The connection is slow.", null, "Offline. The page loads when you are back online."]);
+    expect(startNetLine({ low: false, why: null, offline: false }, first)).toBeNull();
+    expect(startNetLine({ low: true, why: "save-data", offline: false }, first)).toBeNull();
   });
 });

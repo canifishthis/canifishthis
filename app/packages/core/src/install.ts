@@ -3,6 +3,7 @@
  * run) and decodes paint. Composed here so a test pins the finished string (AGENTS 33) and no screen types its own.
  */
 import { isEnvironment } from "./failure";
+import { netBanner, NET_WORDS, type LowWhy } from "./net";
 import { RULE_BOOK } from "./sourceNames";
 
 export const INSTALL_WORDS = {
@@ -221,6 +222,19 @@ export function downloadRows(parts: readonly DownloadPart[], now: ReturnType<typ
 /** The figure under the bar: "305.0 of 317.3 MB downloaded · 12.3 MB left". */
 export function downloadLine(p: { bytes: number; of: number }): string {
   return p.of > 0 ? `${installLine(p)} · ${DOWNLOAD_WORDS.left(Math.max(0, p.of - p.bytes))}` : "";
+}
+
+/**
+ * (T1109) The start screen's line about the connection, or null. The app's bar (`netBanner`) speaks of saved data, which a first start does not
+ * have: `saved` is that a phone's own set is opening. Otherwise only the connection is said. No signal: the website waits for it
+ * (`web`), a phone says nothing here, because the start does not yet know if it has a saved set (without one, the failed start has its own words).
+ * `slowSaid`: the screen says that the connection is slow already.
+ */
+export function startNetLine(m: { low: boolean; why: LowWhy | null; offline: boolean }, o: { saved: boolean; web: boolean; slowSaid: boolean }): string | null {
+  const said = netBanner(m);
+  if (!said || o.saved) return said;
+  if (m.offline) return o.web ? NET_WORDS.waiting.offline : null;
+  return o.slowSaid ? null : INSTALL_WORDS.slow;
 }
 
 /**

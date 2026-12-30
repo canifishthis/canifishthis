@@ -5,7 +5,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DOWNLOAD_NOTE_WORDS, DOWNLOAD_WORDS, downloadFraction, downloadLine, downloadNow, downloadRows, INSTALL_WORDS, installLine, MOBILE_DATA_WORDS, netBanner, progressWords, reportFailure, setupFraction, setupLine } from "@app/core";
+import { DOWNLOAD_NOTE_WORDS, DOWNLOAD_WORDS, downloadFraction, downloadLine, downloadNow, downloadRows, INSTALL_WORDS, installLine, MOBILE_DATA_WORDS, startNetLine, progressWords, reportFailure, setupFraction, setupLine } from "@app/core";
 import type { Net } from "@app/data";
 import type { DownloadControls } from "@app/data/release";
 import { Button, CAPPED_SCALE, COHO_WIDTH, cohoHeight, Disclosure, FirstDownload, Icon, LoaderLine, loaderLineText, LoadingState, SayingLine, SPACE, StageBar, THEMES, TYPE, type ThemeName } from "@app/ui-native";
@@ -15,12 +15,13 @@ import { releaseSplash } from "./splash";
 import type { FirstDownloadState } from "./useFirstDownload";
 
 /** (T254) Under the start spinner on a slow or missing line: said, and how far the map's first file has come. */
-function BootNetLine({ net, colour }: { net: Net; colour: string }) {
+function BootNetLine({ net, colour, saved, web }: { net: Net; colour: string; saved: boolean; web: boolean }) {
   const { mode } = useNet();
   const now = useNetActivity(net);
-  const said = netBanner(mode);
-  if (!said && !now.downloads.length) return null;
   const loaded = now.downloads.reduce((a, d) => a + d.loaded, 0);
+  const still = useDownloadStill(loaded, WEB_SLOW_MS);                       // then `BootSlow`, under this line, says it with a button
+  const said = startNetLine(mode, { saved, web, slowSaid: web && still });
+  if (!said && !now.downloads.length) return null;
   const total = now.downloads.every((d) => d.total !== null) ? now.downloads.reduce((a, d) => a + (d.total ?? 0), 0) : null;
   return (
     <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-slow" style={{ color: colour, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
@@ -227,7 +228,7 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
         <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-mobile-saved" style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>{MOBILE_DATA_WORDS.saved}</Text>
       )}
       {/* (T254) on a slow or missing line: said, and how far the map's first file has come */}
-      <BootNetLine net={net} colour={palette.faint} />
+      <BootNetLine net={net} colour={palette.faint} saved={!retry && (stage === "paint" || stage === "apply")} web={!!retry} />
       {retry && <BootSlow palette={palette} net={net} retry={retry} />}
     </BootScreen>
   );
