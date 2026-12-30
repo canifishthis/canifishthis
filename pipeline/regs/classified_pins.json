@@ -1,9 +1,9 @@
 {
  "_about": "T841: where each classified-water designation lies, measured on a reviewed bundle \u2014 its own water's length and waters, its tributary walk's length and waters. Written by `python -m pipeline.regs.classified_waters --write-pins BUNDLE`; read by its --check --bundle (fast-fail's corpus half does not read it).",
  "cut_from": {
-  "entries_digest": "f936afaa0c570b63",
-  "reach_digest": "0b236b379aede94f",
-  "section_handles": "42e856ad36449ff8"
+  "entries_digest": "dea74071710061cd",
+  "reach_digest": "fdf673295dc3296c",
+  "section_handles": "a1e635866d66bbbd"
  },
  "designations": {
   "r1:ahnuhati_river@1-15#ahnuhati_river": {
@@ -260,7 +260,7 @@
     }
    },
    "walk": {
-    "m": 25701195,
+    "m": 25699915,
     "n": 22770,
     "waters": {
      "gnis:10194": 6363,
@@ -274,7 +274,7 @@
      "gnis:11895": 2220,
      "gnis:12036": 6602,
      "gnis:12059": 5684,
-     "gnis:12185": 9632,
+     "gnis:12185": 8950,
      "gnis:12265": 7340,
      "gnis:12371": 2548,
      "gnis:12400": 4713,
@@ -483,7 +483,7 @@
      "gnis:33109": 6470,
      "gnis:33262": 4031,
      "gnis:33270": 12866,
-     "gnis:33296": 20271,
+     "gnis:33296": 18655,
      "gnis:33486": 17941,
      "gnis:33567": 17030,
      "gnis:33618": 13379,
@@ -1083,10 +1083,10 @@
   },
   "r4:north_fork_white_river@4-24#north_white_river": {
    "own": {
-    "m": 47253,
-    "n": 10,
+    "m": 47736,
+    "n": 12,
     "waters": {
-     "gnis:24059": 47253
+     "gnis:24059": 47736
     }
    },
    "walk": {
@@ -1241,10 +1241,10 @@
     }
    },
    "walk": {
-    "m": 2502297,
-    "n": 1995,
+    "m": 2502529,
+    "n": 1996,
     "waters": {
-     "gnis:10163": 17671,
+     "gnis:10163": 17903,
      "gnis:10239": 9975,
      "gnis:11699": 2973,
      "gnis:12007": 2425,
