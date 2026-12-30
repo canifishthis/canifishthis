@@ -721,6 +721,15 @@ export function typedRules(rec: ScrapedRule & { hidden?: boolean }, ruleBase: st
 /** (T2114, typed.py `says_closed`) words that say something is closed, or that nothing may be kept */
 const RE_CLOSES = pyRe("\\bno\\s+(?:\\w+\\s+)?(?:fishing|angling|retention)\\b|\\bnon[-\\s]?retention\\b|\\bclos(?:ed|ure|es|ing)\\b|\\bsuspend|\\b(?:fishing|angling|retention)\\s+(?:is\\s+)?prohibited|\\b(?:0|zero|nil)\\s+(?:per\\s+day|daily|retention)\\b", "i");
 export const saysClosed = (text: string | null | undefined): boolean => !!search(RE_CLOSES, text || "");
+/** (T2156, typed.py `_PLAIN`) all the words a plain closing sentence is made of: any other may open something, or leave something open */
+const PLAIN = new Set(("a all any angling are chum chinook closed coho daily day fin finfish fish fisheries fishery fishing for "
+  + "further is no nil non notice of per pink prohibited recreational retention salmon sockeye species sport suspended the this to until zero 0").split(" "));
+const RE_CLAUSE = pyRe("[^\\w\\s-]|(?<!non)-|\\n|\\band\\b");
+/** typed.only_closes: a plain closing sentence, of known words alone and closing in every clause: over a wider closure it changes nothing */
+export const onlyCloses = (text: string | null | undefined): boolean => {
+  const clauses = split(RE_CLAUSE, (text || "").toLowerCase()).filter((c) => c.trim());
+  return !!clauses.length && clauses.every((c) => saysClosed(c) && (c.match(/[\p{L}\p{N}_]+/gu) ?? []).every((w) => PLAIN.has(w)));
+};
 /**
  * (T2114, owner 2026-12-29: "Yes, fix it" to "On such a row's days, show “Check DFO” for its fish in place of “Open”") A ROW THAT DID NOT TYPE
  * AND WHOSE WORDS CLOSE SOMETHING: the days and the salmon it may close, as far as its other two cells read. A date cell that does not read is

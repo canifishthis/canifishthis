@@ -274,7 +274,7 @@ def test_a_known_closure_stays_closed_behind_an_ended_notice(tmp_path):
     got = L.compose(lids, locs, verdicts.items, gears=gears.items, gear_intern=gears)
     assert {sp: verdicts.items[L._at(got["sp"][k], day)]["s"] for k, sp in enumerate(S.SPECIES)} == want
     assert got["sp"] == S.chain_calendar(chain, verdicts, gears)["sp"]
-    who = answering_places(got["sp"], [locs[l]["sp"] for l in lids], None, lambda c, o: c == max(o, 0), ended=[L.is_ended(l) for l in lids],
+    who = answering_places(got["sp"], [locs[l]["sp"] for l in lids], None, lambda c, o: c == max(o, 0), gives=lambda i, _v: L.is_ended(lids[i]),
                             shut=lambda v: verdicts.items[v]["s"] == "closed")
     assert {sp: lids[L._at(who[k], day)] for k, sp in enumerate(S.SPECIES)} == {
         sp: lids[1] if s == "check" else lids[2] for sp, s in want.items()}

@@ -379,4 +379,13 @@ describe("(T2147) an ended DFO notice says \"check DFO\" only where the page wou
     expect(statuses(lids, 200)).toEqual([five("closed"), five(0)]);           // the notice in force
     expect(statuses(lids.slice(0, 2), 109)).toEqual([five("check"), five(1)]); // nothing wider speaks
   });
+  // MUTATION: `speakerOf` without `w` says "check" where the region is closed
+  it("(T2156) so does a row nobody could read that can only close; one that may open something does not", () => {
+    const W = [...V, { s: "check", t: "Closed to salmon fishing", w: 1 }], one = (v: number) => five([0, v]);
+    const own = (v: number) => parseSalmonFeed({ ...feed, verdicts: W, locs: { "6:x:river": { r: "1", sp: one(v), g }, "6:a:region": feed.locs["6:a:region"] } })!;
+    const says = (f: NonNullable<ReturnType<typeof parseSalmonFeed>>) => { const got = composeChain(["6:x:river", "6:a:region"], f, [], false, undefined, feedTables(f), true);
+      return [got.sp.map((r) => W[r[1]!]!.s), got.a!.map((r) => r[1])]; };
+    expect(says(own(W.length - 1))).toEqual([["check", "check", "closed", "closed", "closed"], [0, 0, 1, 1, 1]]);
+    expect(says(own(check))).toEqual([five("check"), five(0)]);
+  });
 });

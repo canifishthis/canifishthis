@@ -291,22 +291,22 @@ function gearOf(gs: readonly number[], t: SalmonFeedTables | undefined, G: reado
 /** (T2147) a place id of an ended DFO notice (the feeds worker's `ENDED_ID`, Python's `notice_places.ENDED`) */
 const ENDED_PLACE = "-ended";
 /** The place of a group that answers for species `k` on `day`, and its verdict: the narrowest with an answer. (T2147) An ended
- *  notice's "check DFO" gives way to a closure the next answering place states: a known closure stays "closed", and only what
+ *  notice's "check DFO", and (T2156) one from a row nobody could read that can only close (`w`), gives way to a closure the next answering place states: a known closure stays "closed", and only what
  *  would read open there says "check DFO" (the pipeline's `live.speaker`). */
 function speakerOf(group: readonly number[], lids: readonly string[], places: readonly (SalmonFeedLocation | undefined)[], k: number,
-                   day: number, V: readonly { readonly s: string }[]): readonly [number, number] | null {
-  let ended: readonly [number, number] | null = null;
+                   day: number, V: readonly { readonly s: string; readonly w?: 1 }[]): readonly [number, number] | null {
+  let gives: readonly [number, number] | null = null;
   for (const i of group) {
     const p = places[i], v = p ? at(p.sp[k]!, day) : -1;
     if (v < 0) continue;
-    if (!lids[i]!.endsWith(ENDED_PLACE)) return !ended || V[v]!.s === "closed" ? [i, v] : ended;
-    ended ??= [i, v];
+    if (!lids[i]!.endsWith(ENDED_PLACE) && !V[v]!.w) return !gives || V[v]!.s === "closed" ? [i, v] : gives;
+    gives ??= [i, v];
   }
-  return ended;
+  return gives;
 }
 
 function answeringPlaces(sp: readonly (readonly number[])[], lids: readonly string[], places: readonly (SalmonFeedLocation | undefined)[],
-                         V: readonly { readonly s: string }[], groups: readonly (readonly number[])[] | undefined,
+                         V: readonly { readonly s: string; readonly w?: 1 }[], groups: readonly (readonly number[])[] | undefined,
                          daysOf: (runs: Iterable<readonly number[]>) => number[]): number[][] {
   const gs = groups ?? [places.map((_, i) => i)];
   return sp.map((runs, k) => runsOf(byChangeDay(daysOf([runs, ...places.flatMap((p) => (p ? [p.sp[k]!] : []))]), (day) => {
