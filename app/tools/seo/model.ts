@@ -282,9 +282,12 @@ export async function listWaterOrds(store: RegsStore): Promise<number[]> {
  * into one part per connected run and named parts from their ends, and a key on those listed ~every water as "changed"
  * (/changes 180 KB). A re-cut or renamed part with the same rules moves nothing; a rule changed on one stretch, or a rule's
  * stretch moved, does. A keyed part with no stream line (a lake, a one-part water) counts as its rule content alone.
+ *
+ * (T2159) A RULE FOR ALL OF B.C. (`everywhereRules`) counts here by its name and where it applies, never by its content: that is
+ * compared once, for the province, and /changes says it once. Five words added to one listed 19,798 of 19,834 waters.
  */
 export async function rulesKey(store: RegsStore, ord: number): Promise<string> {
-  const [parts, rules, lines] = await Promise.all([store.parts(ord), store.rules(), store.partLines(ord)]);
+  const [parts, rules, lines, everywhere] = await Promise.all([store.parts(ord), store.rules(), store.partLines(ord), everywhereRules(store)]);
   const spansOf = new Map<number, (readonly [number, number, number])[]>();
   for (const l of lines ?? []) spansOf.set(l.partIx, [...(spansOf.get(l.partIx) ?? []), [l.blk, l.m0, l.m1] as const]);
   const where = new Map<string, { spans: (readonly [number, number, number])[]; lineless: boolean }>();
@@ -294,10 +297,7 @@ export async function rulesKey(store: RegsStore, ord: number): Promise<string> {
     const bound = (rix: number) => {
       const r = rules.get(rix);
       if (!r) throw new Error(`seo: ruleset ${k.ruleset} names rule ${rix}, which the release does not have`);
-      const e = r.export;
-      const fields = withoutExtentWords(e.fields as Record<string, unknown>);
-      return [e.entry_id, e.rule_id, e.type, e.family, fields, e.dimension ?? null, e.binds ?? null,
-        e.not_yet_mapped ?? null, e.prov.rank, e.prov.region ?? null];
+      return everywhere.has(ruleName(r)) ? [r.export.entry_id, r.export.rule_id, "all of B.C."] : ruleContent(r);
     };
     const ids = (xs: readonly number[]) => xs.map(bound).sort((a, b) => `${a[0]}|${a[1]}`.localeCompare(`${b[0]}|${b[1]}`));
     const what = canon([k.kind, k.tidal, k.steelhead, k.steelheadWater, k.steelheadRules, ids(set.reach), ids(set.trib)]);
@@ -307,6 +307,43 @@ export async function rulesKey(store: RegsStore, ord: number): Promise<string> {
     where.set(what, at);
   }
   return canon([...where].map(([what, at]) => [what, mergeSpans(at.spans), at.lineless]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+}
+
+type Rule = Awaited<ReturnType<RegsStore["rules"]>> extends ReadonlyMap<number, infer R> ? R : never;
+const ruleName = (r: Rule): string => `${r.export.entry_id}|${r.export.rule_id}`;
+/** what one rule makes an angler do, without our words for it */
+function ruleContent(r: Rule): unknown[] {
+  const e = r.export;
+  return [e.entry_id, e.rule_id, e.type, e.family, withoutExtentWords(e.fields as Record<string, unknown>), e.dimension ?? null, e.binds ?? null,
+    e.not_yet_mapped ?? null, e.prov.rank, e.prov.region ?? null];
+}
+
+/** One rule for all of B.C.: its content (compared), the app's own sentence for it and its Synopsis page (said on /changes). */
+export interface EverywhereRule { readonly key: string; readonly says: string; readonly page: number | null }
+const everywhereOf = new WeakMap<RegsStore, Promise<ReadonlyMap<string, EverywhereRule>>>();
+
+/**
+ * (T2159) THE RULES FOR ALL OF B.C., by name: a provincial rule (`zp:`) whose only extent is every region, with nothing that
+ * narrows it (one for streams, for some regions or for some waters is none), and that the release holds once. Anything else is
+ * compared on every water it applies to.
+ */
+export function everywhereRules(store: RegsStore): Promise<ReadonlyMap<string, EverywhereRule>> {
+  let got = everywhereOf.get(store);
+  if (!got) everywhereOf.set(store, got = (async () => {
+    const out = new Map<string, EverywhereRule>(), seen = new Set<string>(), twice = new Set<string>();
+    for (const r of (await store.rules()).values()) {
+      const name = ruleName(r);
+      if (seen.has(name)) twice.add(name);   // whatever the other one's extent: `rulesKey` looks a rule up by its name
+      seen.add(name);
+      const x = (r.export.fields as { extents?: unknown }).extents;
+      if (!r.export.entry_id.startsWith("zp:") || canon(x) !== '[{"area_kind":"region","op":"within"}]') continue;
+      const f = r.facts as { plain?: string | null; title?: string | null; book?: readonly (readonly number[])[] | null };
+      out.set(name, { key: canon(ruleContent(r)), says: f.plain || f.title || r.export.label, page: f.book?.[0]?.[0] ?? null });
+    }
+    for (const name of twice) out.delete(name);
+    return out;
+  })());
+  return got;
 }
 
 /**

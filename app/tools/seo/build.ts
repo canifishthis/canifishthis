@@ -54,7 +54,7 @@ import { appSiteAssociationFile, assetLinksFile, headersFile, IOS_TEAM_ID_RE, ho
 import { descriptionHasFacts, type Site } from "./html";
 import { legacyRedirects, legacyWorker, type Crosswalk, type LegacyBuilt } from "./legacy";
 import { buildDayOf, type BuildDay } from "./model";
-import { buildSite, changesOf, rulesSha, type BuildOpts, type Snapshot, type SiteBuild, type WaterMade } from "./site";
+import { buildSite, changesOf, everywhereChanges, everywhereHtml, everywhereSnapshot, rulesSha, staleSnapshot, type BuildOpts, type Snapshot, type SiteBuild, type WaterMade } from "./site";
 import { listWaterOrds, rulesKey } from "./model";
 import { gzipSync } from "node:zlib";
 import { EMPTY_SLUG_MAP, type MovedSlugs, type SlugMap } from "./slug";
@@ -425,7 +425,8 @@ export async function main(args: readonly string[]): Promise<void> {
  * (T529, fast-fail) `--check-changes`: the /changes page's water list against the previous snapshot, from the rules keys alone
  * (seconds), measured as the page lists it (its rows, gzip) plus a page shell, and refused over the HTML budget — caught
  * 2026-11-09: T517's re-cut made /changes 180 KB gzip, found only after a 15 min SEO build. Never trimmed to fit: an honest
- * list that is too big is a question for the owner (how /changes summarises), not a silent cut.
+ * list that is too big is a question for the owner (how /changes summarises), not a silent cut. (T2159) A rule for all of B.C.
+ * that changed is one line of it, not every water.
  */
 const CHANGES_SHELL_GZIP = 6 * 1024;
 async function checkChanges(dir: string, prevArg: string | null): Promise<void> {
@@ -433,8 +434,8 @@ async function checkChanges(dir: string, prevArg: string | null): Promise<void> 
   const prevFile = prevArg ?? previousSnapshot(SNAPSHOT_DIR, loader.release);
   if (!prevFile) { console.log(`seo: --check-changes: no kept snapshot of another release; /changes is not built`); return; }
   const prev = JSON.parse(readFileSync(resolve(prevFile), "utf8")) as Snapshot;
-  if (Object.values(prev.waters).some((w) => typeof w.rules !== "string"))
-    throw new Error(`seo: the previous snapshot (${prev.release}) has no rules hash (made before T490); rewrite it with --snapshot-only --keep-pages`);
+  const stale = staleSnapshot(prev);
+  if (stale) throw new Error(stale);
   const ids: string[] = [], names = new Map<string, string>(), rules = new Map<string, string>();
   for (const ord of await listWaterOrds(store)) {
     const it = await store.item(ord);
@@ -442,10 +443,11 @@ async function checkChanges(dir: string, prevArg: string | null): Promise<void> 
   }
   const { added, changed, gone } = changesOf(prev.waters, ids, rules);
   const li = (id: string, name: string) => `<li><a href="/water/${id}">${name}</a></li>`;
-  const rows = [...changed].map((id) => li(id, names.get(id)!)).join("") + [...added].map((id) => li(id, names.get(id)!)).join("") +
+  const wide = everywhereChanges(prev.everywhere, await everywhereSnapshot(store));
+  const rows = everywhereHtml(wide) + [...changed].map((id) => li(id, names.get(id)!)).join("") + [...added].map((id) => li(id, names.get(id)!)).join("") +
     gone.map((id) => `<li>${prev.waters[id]!.name}</li>`).join("");
   const est = gzipSync(rows).length + CHANGES_SHELL_GZIP;
-  const said = `${changed.size} changed, ${added.size} new, ${gone.length} gone vs ${prev.release}; /changes ≈ ${est} B gzip (budget ${BUDGET.htmlGzipBytes})`;
+  const said = `${wide.length} for all of B.C., ${changed.size} waters changed, ${added.size} new, ${gone.length} gone vs ${prev.release}; /changes ≈ ${est} B gzip (budget ${BUDGET.htmlGzipBytes})`;
   if (est > BUDGET.htmlGzipBytes) {
     const sample = [...changed].slice(0, 8).map((id) => names.get(id)).join(", ");
     throw new Error(`seo: --check-changes: ${said} — over budget. The list is the honest one (rules key: what applies where); ` +
