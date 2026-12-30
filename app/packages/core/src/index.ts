@@ -30,6 +30,7 @@ export * from "./stockAlerts";
 export * from "./waterFacts";
 // (T1332 stage C) the Info card's facts in words: tiles, fish seen, reach (R3), along the river, runs (F5), access marks
 export * from "./infoWords";
+export * from "./borderLakes";
 export * from "./infoCard";
 export * from "./infoReach";
 export * from "./infoAlong";

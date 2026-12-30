@@ -20,6 +20,9 @@ function region(): HTMLElement {
   return el;
 }
 
+/** The page went before its timer (a test that ended; a browser stops a closed page's timers itself): nothing is left to say it on. */
+const gone = (): boolean => typeof document === "undefined";
+
 /** Lines said in one moment are one line. The same line again is cleared first, so it is a change. */
 export function say(text: string): void {
   waiting.push(text);
@@ -27,10 +30,12 @@ export function say(text: string): void {
   region().textContent = "";
   clearTimeout(clear);
   setTimeout(() => {
-    const all = waiting.join(". "), at = region();
+    const all = waiting.join(". ");
     waiting = [];
+    if (gone()) return;
+    const at = region();
     at.textContent = all;
-    clear = setTimeout(() => { for (const e of document.querySelectorAll("[data-said]")) e.textContent = ""; }, CLEAR_MS);   // a dialog has its own
+    clear = setTimeout(() => { if (!gone()) for (const e of document.querySelectorAll("[data-said]")) e.textContent = ""; }, CLEAR_MS);   // a dialog has its own
   }, REGION_MS);
 }
 

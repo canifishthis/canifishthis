@@ -398,7 +398,7 @@ def row_boxes_of(x: dict, doc: dict) -> List[dict]:
 PASSAGE_KINDS = frozenset({"zone", "province", "area"})
 
 
-def _passage_book():
+def passage_book():
     """(T1032) The synopsis PDF the passage boxes are located in: THE one the release ships (`book_files`), read once."""
     from pipeline.regs.extraction.passage_boxes import Book
     pdf = book_files()[0]
@@ -428,7 +428,7 @@ def book_boxes(x: dict, doc: dict) -> List[dict]:
         if q is None:
             raise AnswersError(f"display: printed page {p} ({x['entry_id']}) is not in the guide's pdf_pages")
         pages.append((int(p), int(q)))
-    _by, boxes, _why = rule_boxes(_passage_book(), pages, x.get("verbatim") or "", E.get("printed") or "")
+    _by, boxes, _why = rule_boxes(passage_book(), pages, x.get("verbatim") or "", E.get("printed") or "")
     return boxes
 
 

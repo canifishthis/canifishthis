@@ -60,6 +60,12 @@ describe("useItemFacts", () => {
     await waitFor(() => expect(result.current.state).toBe("ready"));
     expect(result.current.value).toEqual({ ...of(3), outsideKm: 44.8 });
   });
+  // MUTATION: never ask `lakeLeavesBc` -> Osoyoos Lake's B.C. part stands as the whole lake's size
+  it("(T2136) a lake that goes on outside B.C.: its facts say so", async () => {
+    const { result } = renderHook(() => useItemFacts(source(facts), store(3), "wbk:328961724"));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect(result.current.value).toEqual({ ...of(3), leavesBc: true });
+  });
   it("(T1682) Back from a named water to one with no name: no facts, never the last water's", async () => {
     const src = source(facts), st = store(3);
     const { result, rerender } = renderHook(({ item }) => useItemFacts(src, st, item), { initialProps: { item: "gnis:1" as string | null } });

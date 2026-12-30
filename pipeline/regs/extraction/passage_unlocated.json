@@ -32,8 +32,8 @@
     "zp:spear_fishing::spear_fishing.r4"
    ]
   },
-  "7f0c4ac71d80fb7b4db559460ab89eb375d0aba2b28da9aaf47f04de8dc8280f": {
-   "about": "the mini release's invented one-line-a-page synopsis (pipeline.tools.mini_release.tiny_pdf): no zone text printed",
+  "df1ce72064c0af6eb0bf36d224c37315d0ad9e140cbdcf48e8e4459959463df6": {
+   "about": "the mini release's invented synopsis (pipeline.tools.mini_release.tiny_pdf): one line a page, and the p.4 legend and p.80 definitions; no zone text printed",
    "unlocated": [
     "z1:daily_quotas::species_quotas.r1",
     "z1:daily_quotas::trout_char_quota.r1",

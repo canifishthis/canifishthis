@@ -366,8 +366,10 @@ export const CONDITIONS_WORDS = {
   /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
   changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
-  /** (T2082, owner 2026-12-28 "Say it plainly") a forecast runs, and it can't tell the way: said of a gauge and of a water alike */
-  changeUnknown: "The app cannot tell from the forecast if the river will rise or fall now.",
+  /** (T2082, owner 2026-12-28 "Say it plainly") a forecast runs, and it can't tell the way: said of a water, a river or a lake */
+  changeUnknown: "The app cannot tell from the forecast if the water will rise or fall now.",
+  /** (T2152, owner 2026-12-29) the same, said of one gauge: the water's own answer can rest on another */
+  changeUnknownGauge: "The app cannot tell from this gauge's forecast if the water will rise or fall now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
   changeExplainerShort: CHANGE_EXPLAINER_SHORT,
@@ -690,7 +692,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
     case "flow-only":
       return "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.";
     case "forecast-unranked": return "This gauge has a forecast for this day. There are no past years to compare the forecast with.";
-    case "change-unknown": return CONDITIONS_WORDS.changeUnknown;
+    case "change-unknown": return CONDITIONS_WORDS.changeUnknownGauge;
     case "no-forecast":
       return o.horizon === "change" ? "There is no forecast for this gauge now."
         : "There is no forecast for this gauge for this day.";
@@ -825,7 +827,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       case "not-realtime": return nothing("no live readings");
       case "flow-only": return nothing("a flow forecast only, no level to compare");
       case "forecast-unranked": return nothing("no past years to compare its forecast with");
-      case "change-unknown": return nothing(CONDITIONS_WORDS.changeUnknown.slice(0, -1));
+      case "change-unknown": return nothing(CONDITIONS_WORDS.changeUnknownGauge.slice(0, -1));
       case "no-forecast": return nothing("no forecast for this gauge");
       case "other-quantity": return nothing(OTHER_QUANTITY_WORDS[s.has].label);
       case "no-signal": return nothing(CONDITIONS_WORDS.noSignal.short);

@@ -73,6 +73,25 @@ def test_who_paths_exemptions_and_prices():
     assert metis == got                                             # decision L5
 
 
+def test_an_angler_the_first_way_frees_needs_no_licence_where_another_licence_would_do_too():
+    """(T1280) The Yukon border waters: a Yukon licence is valid beside the B.C. one. A status First Nations resident needs
+    neither. MUTATIONS: everyone else still needs one of the two; an under-16 visitor's adult or licence is still a need."""
+    yukon = {"kind": "alternative", "alternative_to": {"entry_id": "zp:b", "id": "basic"},
+             "satisfied_by": [{"hold": ["yukon_angling_licence"]}]}
+    C = corpus(**{"zp:b#basic": BASIC, "zp:f#annual": TERMS, "w:y#yukon": yukon,
+                  "zp:b#ibr": {"kind": "exemption", "who": {"status": ["indian_bc_resident"]}, "documents": ["basic_licence"]},
+                  "zp:b#visitor": {"doing": {"act": "fishing"}, "who": {"age": ["under_16"]},
+                                   "satisfied_by": [{"hold": ["basic_licence"], "accompanied_by": {"holding": "x"}},
+                                                    {"hold": ["basic_licence"], "as": {"age": ["16_plus"]}}]}})
+    ref, alts = C.index.__getitem__, [("w:y#yukon", yukon)]
+    ibr = L.documents(C, h("zp:b#basic"), alts, dict(P, status="indian_bc_resident"), ref)
+    assert ibr["none_needed"] and ibr["documents"] == [] and len(ibr["requirements"][0]["paths"]) == 2
+    other = L.documents(C, h("zp:b#basic"), alts, P, ref)
+    assert not other["none_needed"] and [o["need"] for o in other["documents"][0]["or"]] == [["yukon_angling_licence"]]
+    young = L.documents(C, h("zp:b#visitor"), [], dict(P, age="under_16", status="indian_bc_resident"), ref)
+    assert not young["none_needed"]
+
+
 def test_restates_reads_the_restated_obligation_and_its_water():
     C = corpus(**{"zp:c#cwl": {"doing": {"act": "fishing"}, "who": {"age": ["16_plus"]},
                                "water": "stream", "on": "classified_period",

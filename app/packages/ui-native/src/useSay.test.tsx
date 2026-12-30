@@ -155,3 +155,15 @@ it("a phone: an iPhone waits for what VoiceOver is saying, Android says it; the 
   native.readFrom("view"); native.readFrom(null);
   expect(calls).toEqual([["a", { queue: true }], "b", ["view", "focus"]]);
 });
+
+// MUTATION: either `gone()` taken out ("document is not defined" after the last test turned a whole run red though every test passed)
+it("a line whose page went before its timer throws nothing, before it is said and before it is cleared; the next page's lines are said", () => {
+  const without = (ms: number) => { vi.stubGlobal("document", undefined); try { vi.advanceTimersByTime(ms); } finally { vi.unstubAllGlobals(); } };
+  say("One");
+  expect(() => without(200)).not.toThrow();
+  say("Two");
+  expect(heard()).toBe("Two");
+  expect(() => without(6000)).not.toThrow();
+  say("Three");
+  expect(heard()).toBe("Three");
+});

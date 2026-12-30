@@ -6,7 +6,7 @@ from typing import Annotated, Literal, Optional, Tuple
 from pydantic import ConfigDict, Field, StrictBool, StrictInt, StrictStr, model_validator
 from pipeline.deliver import types as T
 from pipeline.deliver.calendar import WEEKDAYS
-from pipeline.deliver.answers.model.base import Count, Model, Positive, _enum
+from pipeline.deliver.answers.model.base import BookBox, Count, Model, Positive, _enum
 
 
 # --------------------------------------------------------------------------------------------
@@ -55,6 +55,8 @@ class GlossaryTerm(Model):
     pages: Tuple[Positive, ...] = Field(min_length=1)  # PRINTED book pages
     quote: StrictStr                                  # the book's own words, verbatim
     source: StrictStr                                 # the data it was generated from
+    #: (T1380) where its definitions stand on the PDF pages, for the page link's highlight; absent where none was located
+    boxes: Optional[Tuple[BookBox, ...]] = Field(default=None, min_length=1)
 
 
 class Glossary(Model):
