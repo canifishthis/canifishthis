@@ -64,8 +64,8 @@ const FIRST_ASK_FISH = 120;
  * taken back out. Everything else hangs below it, so what arrives late (the step, a download bar) never moves it. The
  * native splash is let go once the loader is laid out.
  */
-function BootScreen({ palette, line, words, saying = false, children }: {
-  palette: (typeof THEMES)[ThemeName]; line: string; words: string; saying?: boolean; children?: ReactNode;
+function BootScreen({ palette, line, words, children }: {
+  palette: (typeof THEMES)[ThemeName]; line: string; words: string; children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const onLayout = useCallback(() => {
@@ -81,9 +81,7 @@ function BootScreen({ palette, line, words, saying = false, children }: {
       <View style={{ position: "absolute", top: "50%", marginTop: BOOT_LOADER_H / 2 + 8, left: 0, right: 0, alignItems: "center", gap: 10 }}>
         {/* (T852) the line under the coho: the red rule, then the line small and muted */}
         <LoaderLine palette={palette}>
-          {saying
-            ? <SayingLine style={{ ...loaderLineText(palette), paddingHorizontal: 24 }} />
-            : <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-line" style={{ ...loaderLineText(palette), paddingHorizontal: 24 }}>{line}</Text>}
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-line" style={{ ...loaderLineText(palette), paddingHorizontal: 24 }}>{line}</Text>
         </LoaderLine>
         {/* (T852) the step beneath, a step quieter than the line above it (as in the owner's pick B) */}
         <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-words" style={{ ...TYPE.small, color: palette.sub, textAlign: "center", paddingHorizontal: 24 }}>{words}</Text>
@@ -97,6 +95,22 @@ type Loading = Extract<BootState, { state: "loading" }>;
 
 /** (T1109) the part's mark in the list, by how it stands */
 const PART_ICON = { done: "check", run: "download", held: "pause" } as const;
+
+/** (T1109) The frame of the first download, also while it waits for Wi-Fi: the coho, a saying and the step, all at one height, then what is under them. */
+function DownloadFrame({ palette, words, children }: { palette: (typeof THEMES)[ThemeName]; words: string; children: ReactNode }) {
+  return (
+    <View testID="boot-screen" style={{ flex: 1 }}>
+      {/* the space over the coho is the page's own, so it scrolls away. Never a sized view beside a ScrollView: React Native's
+          ScrollView has a `flexGrow` of 1 that wins over a `flex` given to it, and half of the screen stood empty */}
+      <ScrollView contentContainerStyle={{ paddingTop: "28%", alignSelf: "center", width: "100%", maxWidth: 480, alignItems: "center", gap: 10, paddingHorizontal: 24, paddingBottom: 24 }}>
+        <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
+        <LoaderLine palette={palette}><SayingLine style={loaderLineText(palette)} /></LoaderLine>
+        <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-words" style={{ ...TYPE.small, color: palette.sub, textAlign: "center" }}>{words}</Text>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
 
 /**
  * (T1109, owner 2026-12-29, his pick C) THE FIRST DOWNLOAD: the coho, how much is down and left, why nothing comes with the button that helps,
@@ -119,13 +133,7 @@ function DownloadScreen({ palette, words, progress, saved, controls }: {
   const act = (what: () => Promise<void>) => () => { setAsked((n) => n + 1); what().catch(reportFailure); };
   const small = { ...TYPE.small, color: palette.sub, textAlign: "center" } as const;
   return (
-    <View testID="boot-screen" style={{ flex: 1 }}>
-      {/* the space over the coho is the page's own, so it scrolls away. Never a sized view beside a ScrollView: React Native's
-          ScrollView has a `flexGrow` of 1 that wins over a `flex` given to it, and half of the screen stood empty */}
-      <ScrollView contentContainerStyle={{ paddingTop: "28%", alignSelf: "center", width: "100%", maxWidth: 480, alignItems: "center", gap: 10, paddingHorizontal: 24, paddingBottom: 24 }}>
-        <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
-        <LoaderLine palette={palette}><SayingLine style={loaderLineText(palette)} /></LoaderLine>
-        <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-words" style={small}>{words}</Text>
+    <DownloadFrame palette={palette} words={words}>
         {progress && progress.of > 0 && (
           <>
             <StageBar palette={palette} value={downloadFraction(progress)} testID="boot-download-bar" />
@@ -171,8 +179,7 @@ function DownloadScreen({ palette, words, progress, saved, controls }: {
             </Disclosure>
           </View>
         )}
-      </ScrollView>
-    </View>
+    </DownloadFrame>
   );
 }
 
@@ -189,17 +196,36 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
   const { firstAsk, mobileAsk, askingNotify, wifiWait, mobileSaved } = download;
   // (T272) a first install's second stage: everything is down, and it is being set up on the device
   const setup = progress?.setup ?? null;
+  /** a question of the start is open */
+  const asking = !!mobileAsk || askingNotify;
   if (firstAsk) return (
     <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer}
                    fish={<LoadingState palette={palette} size={FIRST_ASK_FISH} label="" immediate coho />} />
   );
   // never over a question the start waits on: a set that will not open is downloaded again after `setup` has been said
-  if (!mobileAsk && !askingNotify && (stage === "install" || (setup && stage !== "wifi"))) return <DownloadScreen palette={palette} words={words} progress={progress} saved={mobileSaved} controls={controls} />;
+  if (!asking && (stage === "install" || (setup && stage !== "wifi"))) return <DownloadScreen palette={palette} words={words} progress={progress} saved={mobileSaved} controls={controls} />;
+  const under = (
+    <>
+      {stage === "wifi" && (
+        <View testID="boot-wifi-wait" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13, textAlign: "center" }}>{
+            Platform.select({ ios: MOBILE_DATA_WORDS.waitingIos, default: MOBILE_DATA_WORDS.waiting })}</Text>
+          {wifiWait && <Button palette={palette} label={MOBILE_DATA_WORDS.now} kind="ghost" grow={false}
+                               testID="boot-wifi-now" onPress={wifiWait} />}
+        </View>
+      )}
+      {mobileSaved && (
+        <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-mobile-saved" style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>{MOBILE_DATA_WORDS.saved}</Text>
+      )}
+      {/* (T254) on a slow or missing line: said, and how far the map's first file has come */}
+      <BootNetLine net={net} colour={palette.faint} saved={!retry && !asking && (stage === "paint" || stage === "apply")} web={!!retry} />
+    </>
+  );
+  // (T298) the fish sayings take turns while the first install waits for Wi-Fi; (T1109) on the download's page, so nothing moves when it starts
+  if (stage === "wifi" && !asking) return <DownloadFrame palette={palette} words={words}>{under}</DownloadFrame>;
   return (
     // THE LOADING SCREEN: which step, and on a phone's first run its questions
-    <BootScreen palette={palette} line={line} words={words}
-                // (T298) the fish sayings take turns while the first install waits for Wi-Fi
-                saying={stage === "wifi"}>
+    <BootScreen palette={palette} line={line} words={words}>
       {/* (T298) on mobile data, asked once before the first download; the answer is kept as the setting */}
       {mobileAsk && (
         <View testID="boot-mobile-ask" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
@@ -216,19 +242,7 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
         <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-notify-why" style={{ color: palette.sub, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
           {DOWNLOAD_NOTE_WORDS.why}</Text>
       )}
-      {stage === "wifi" && (
-        <View testID="boot-wifi-wait" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
-          <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13, textAlign: "center" }}>{
-            Platform.select({ ios: MOBILE_DATA_WORDS.waitingIos, default: MOBILE_DATA_WORDS.waiting })}</Text>
-          {wifiWait && <Button palette={palette} label={MOBILE_DATA_WORDS.now} kind="ghost" grow={false}
-                               testID="boot-wifi-now" onPress={wifiWait} />}
-        </View>
-      )}
-      {mobileSaved && (
-        <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-mobile-saved" style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>{MOBILE_DATA_WORDS.saved}</Text>
-      )}
-      {/* (T254) on a slow or missing line: said, and how far the map's first file has come */}
-      <BootNetLine net={net} colour={palette.faint} saved={!retry && (stage === "paint" || stage === "apply")} web={!!retry} />
+      {under}
       {retry && <BootSlow palette={palette} net={net} retry={retry} />}
     </BootScreen>
   );

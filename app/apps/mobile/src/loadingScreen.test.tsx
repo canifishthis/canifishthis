@@ -66,6 +66,12 @@ describe("(T1795) the screen before the app", () => {
     cleanup();
     show({ stage: "wifi" });
     expect(screen.queryByTestId("boot-wifi-now")).toBeNull();
+    // (T1109) the download's own page, so the coho stands where it stands when the download starts
+    const page = () => screen.getByTestId("boot-words").parentElement!.className;
+    const waiting = page();
+    cleanup();
+    show({ stage: "install", progress: HALF });
+    expect(page()).toBe(waiting);
   });
   it("downloading: the bar, how much, and that the app may be closed; then setting up, its own bar under the full one", () => {
     show({}, { askingNotify: true });
@@ -153,6 +159,10 @@ describe("(T1795) the screen before the app", () => {
     expect(line()).toBeNull();
     show({ stage: "paint" }, {}, true);
     expect(line()).toBe("Offline. Showing data saved on this device.");
+    show({ stage: "apply" }, {}, false, true);
+    expect(line()).toBe("Slow connection. Showing saved data.");
+    show({ stage: "paint" }, { mobileAsk: { bytes: BYTES, answer: () => {} } }, false, true);   // the set would not open: it is asked for again
+    expect(line()).toBe("The connection is slow.");
     show({ stage: "paint", retry: () => {} }, {}, true);                   // the website's own files, not saved ones
     expect(line()).toBe("Offline. The page loads when you are back online.");
   });
