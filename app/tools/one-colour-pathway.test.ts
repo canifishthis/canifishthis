@@ -6,7 +6,7 @@
  * `tools/check-colours.mjs` (gate `pnpm colours`) already refuses a colour LITERAL anywhere outside the token files. This
  * holds the rest of the pathway, which a literal-scan cannot see:
  *
- *   one reader     the token readers (`colour(`, `translucent(`, `waterStatusColour(`, `tempBandColour(`,
+ *   one reader     the token readers (`colour(`, `translucent(`, `waterStatusColour(`, `tempStepColour(`,
  *                  `resolveTheme(`, `STYLE_META` colours) are called in `packages/ui-native/src/theme.ts` and nowhere
  *                  else in the UI — a component that read a token by name beside the palette would be a second palette
  *                  (that is how the gauge pill's border once read a token that did not exist);
@@ -26,7 +26,7 @@ import { APP, code, files, read } from "./consistency";
 
 const THEME = "packages/ui-native/src/theme.ts";
 /** A token read: the map package's colour API, by name. */
-const TOKEN_READ = /\b(?:colour|translucent|waterStatusColour|tempBandColour|resolveTheme)\s*\(|\bSTYLE_META\b/;
+const TOKEN_READ = /\b(?:colour|translucent|waterStatusColour|tempStepColour|resolveTheme)\s*\(|\bSTYLE_META\b/;
 /** A colour derived from a palette colour: a hex-alpha suffix on a template hole, or an rgb/hsl built from parts. */
 const DERIVED = /\$\{\s*palette\.[\w.[\]]+\s*\}[0-9A-Fa-f]{2}\b|\b(?:rgba?|hsla?)\(\s*\$\{/;
 

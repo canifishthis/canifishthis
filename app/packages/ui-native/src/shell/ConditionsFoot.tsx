@@ -43,7 +43,7 @@ export function ConditionsBar({ col, palette: drawnPalette, theme, keyOpen = fal
     <LegendStrip palette={palette} full card={card}>
       {/* NO QUANTITY SWITCH HERE (owner 2026-10-22): the picker is the floating line above (T1189) */}
       {temperature
-        ? <TemperatureRow palette={palette} keyOpen={keyOpen} />
+        ? <TemperatureRow palette={palette} sat={sat} keyOpen={keyOpen} />
         : <ForecastRow state={forecastRow!} palette={palette} onPick={col.pickDay} gaugeNote={null} />}
     </LegendStrip>
   );
@@ -69,7 +69,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   const ringColours = gaugeOnlyColours(theme);
   const ready = row !== null && row.state === "ready" ? row.vm : null;
   const f: ConditionsKeyFor = {
-    temperature,
+    temperature, sat,
     moves: ready !== null && ready.moveLine && ready.moves,
     change: changeKeyOn(col.horizon, col.flowParam),
     ring: !temperature && col.layers.effective.layers.gauges === true

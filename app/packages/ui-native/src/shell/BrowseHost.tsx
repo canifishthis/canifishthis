@@ -289,7 +289,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // (T1742) the open water, or the searched one, is read from the atlas file, so its line shows however far out it is framed
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
                        : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
-                     standing={cond.standing}
+                     standing={cond.standing} temps={col.temps}
                      lakes={lakeFeed} stocked={col.stockedMarks} charts={col.chartMarks}
                      salmon={salmonFeed}
                      method={methodFeed}

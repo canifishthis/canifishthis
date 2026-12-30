@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { readingDayOf, type LakeFacts, type StatusCode, type StatusIndex, type SurveyState } from "@app/core";
 import { baseAdapter, type MapHandle } from "./contract";
 import { paintFor } from "./paint";
-import { Colouring, standingInput, statusInput, stockedInput, surveyInput, type LabelTarget,
+import { Colouring, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, type LabelTarget,
          type StandingFeed,
          type TileRenderer, type TileSections } from "./colouring";
 import { resolveTheme, shadeHex, type StandingValues } from "./style";
@@ -356,6 +356,31 @@ describe("the standing channel: the same engine, the Conditions map's values", (
     r.adapter.setLayerMode(r.h, "stream", "standing", "light");
     r.adapter.setLayerMode(r.h, "stream", "plain", "light");
     expect(r.take().filter((x) => x.startsWith("dash"))).toEqual(["dash on", "dash off"]);
+  });
+});
+
+describe("(T2151) the temperature channel: a river's own reading, or nothing", () => {
+  const TEMP = { stream: "temperature", lake: "temperature" };
+  it("labels only the sections with a gauge of their own that reads one now", () => {
+    const r = rig(TEMP);
+    r.take();
+    r.setTiles([{ stream: [10, 12, 13], lake: [11] }]);
+    r.c.set(r.h, r.target, r.renderer, "temp", temperatureInput({ labels: CLASSES, steps: null }), "light");
+    expect(r.take()).toEqual([]);                                     // the feed has not answered
+    r.c.set(r.h, r.target, r.renderer, "temp", temperatureInput({ labels: CLASSES, steps: ["t2", "t6"] }), "light");
+    expect(r.take()).toEqual(['state stream 10 {"temp":"t2"}', 'state stream 12 {"temp":"t6"}', 'state lake 11 {"temp":"t2"}']);
+    // the next feed: class 0 warmer, class 1's gauge silent, so its colour is taken off
+    r.c.set(r.h, r.target, r.renderer, "temp", temperatureInput({ labels: CLASSES, steps: ["t3", null] }), "light");
+    expect(r.take()).toEqual(['state stream 10 {"temp":"t3"}', 'state stream 12 {"temp":""}', 'state lake 11 {"temp":"t3"}']);
+  });
+
+  it("a flow value still on a section is never read as a temperature: the two are different keys", () => {
+    const r = rig(TEMP);
+    r.setTiles([{ stream: [10] }]);
+    r.c.set(r.h, r.target, r.renderer, "standing", standingInput(standing(CLASSES, FEED1)), "light");
+    expect(r.take().filter((x) => x.startsWith("state"))).toEqual(['state stream 10 {"standing":42.5}']);
+    const line = JSON.stringify(paintFor("stream", "temperature", resolveTheme("light"))["line-color"]);
+    expect([line.includes('"temp"'), line.includes('"standing"')]).toEqual([true, false]);
   });
 });
 

@@ -18,7 +18,7 @@
  *   parked       a channel this tab does not draw keeps its labels on the map (`Colouring.park`, T2149).
  */
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Colouring, LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput,
+import { Colouring, LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput,
          type Channel, type ChannelInput, type LabelTarget, type TileRenderer } from "../colouring";
 import type { MapAdapter } from "../contract";
 import type { MapProps } from "../map-props";
@@ -41,7 +41,7 @@ export interface AtlasSource {
   nativeTag(): number;
 }
 
-type Channels = Pick<MapProps, "status" | "standing" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs" | "parked">;
+type Channels = Pick<MapProps, "status" | "standing" | "temps" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs" | "parked">;
 
 /**
  * (T369 D14) THE PHONE'S FEATURE-STATE QUEUE, per source-layer, in the order asked. A layer CLEARED is not sent as
@@ -290,7 +290,7 @@ export function useNativeColouring(o: {
    * old (or no) day profiles first and the values a render later — two style swaps, the first drawing the streams
    * without their colours (the flicker going to the Map tab).
    */
-  const { status, standing, lakes, salmon, method, issue, halves, runs } = o;
+  const { status, standing, temps, lakes, salmon, method, issue, halves, runs } = o;
   const statusDay = status ? readingDayOf(status.day) : 0;
   // (T796 A6) with the salmon handed over, the day's DFO finfish closures paint closed on Standard (`statusInput`)
   const statusIn = useMemo(() => (status ? statusInput(status, salmon) : null),
@@ -299,6 +299,9 @@ export function useNativeColouring(o: {
   const standingIn = useMemo(() => (standing ? standingInput(standing) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [standing?.labels, standing?.values, o.atlasUrl]);
+  const tempIn = useMemo(() => (temps ? temperatureInput(temps) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [temps?.labels, temps?.steps, o.atlasUrl]);
   const surveyIn = useMemo(() => (lakes ? surveyInput(lakes) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lakes?.facts, o.atlasUrl]);
@@ -336,6 +339,7 @@ export function useNativeColouring(o: {
       : engine.current!.set({} as never, target, renderer, channel, input, ref.current.theme)));
   useEffect(() => toChannel("status", statusIn), [statusIn]);        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("standing", standingIn), [standingIn]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => toChannel("temp", tempIn), [tempIn]);              // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("survey", surveyIn), [surveyIn]);        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("stocked", stockedIn), [stockedIn]);     // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("salmon", salmonIn), [salmonIn]);        // eslint-disable-line react-hooks/exhaustive-deps
@@ -351,6 +355,7 @@ export function useNativeColouring(o: {
   const values = useMemo<ChannelValues>(() => ({
     issue: null,   // (T759) the stripe is labels (`gi`) and a layer; the style reads no values
     bank: null,    // (T1029) the one-bank cue is labels (`bk`); its day is the salmon channel's
+    temp: null,    // (T2151) the temperatures are labels (`temp`); the style reads no values
     half: null,    // (T1029 Q6) the book's closed halves are labels (`bb`); the style reads no values
     status: (statusIn?.values() ?? null) as ChannelValues["status"],
     standing: (standingIn?.values() ?? null) as ChannelValues["standing"],

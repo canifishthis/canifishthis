@@ -9,7 +9,7 @@ import { readingDayOf, salmonDayIndex } from "@app/core";
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { WebRenderer } from "./renderer";
-import { LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput, withoutEngineKeys,
+import { LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, withoutEngineKeys,
          type Channel, type ChannelInput, type TileRenderer, type TileSections } from "../colouring";
 import type { MapProps } from "../map-props";
 import { sourceTiles, tileIds } from "./tileIds";
@@ -18,10 +18,10 @@ import { devCost, forcePublic, rebuilding, styledOnce, whenAtlas } from "./ready
 import type { WebMapRefs } from "./refs";
 import type { Lit } from "./useHighlight";
 
-type Channels = Pick<MapProps, "at" | "theme" | "data" | "status" | "standing" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs">;
+type Channels = Pick<MapProps, "at" | "theme" | "data" | "status" | "standing" | "temps" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs">;
 
 export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNear, wasInSeason }: Lit,
-                            { at, theme, data, status, standing, lakes, salmon, method, issue, halves, runs }: Channels) {
+                            { at, theme, data, status, standing, temps, lakes, salmon, method, issue, halves, runs }: Channels) {
   const { map, renderer, adapter, copy, colouring } = refs;
   const latestData = useRef(data);
   latestData.current = data;
@@ -82,6 +82,8 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
             [status?.index, statusDay, status?.only, salmon?.facts, at.atlas]);
   useEffect(() => toChannel("standing", standing ? standingInput(standing) : null, "standing"),
             [standing?.labels, standing?.values, at.atlas]);
+  // (T2151) the rivers' own water temperature: the step IS the label, a feed refresh relabels the loaded tiles
+  useEffect(() => toChannel("temp", temps ? temperatureInput(temps) : null, "temp"), [temps?.labels, temps?.steps, at.atlas]);
   // the lake modes (Depth, Stocked): the release's lake facts — a new release relabels both, a new day the stocked bands
   useEffect(() => toChannel("survey", lakes ? surveyInput(lakes) : null, "survey"), [lakes?.facts, at.atlas]);
   useEffect(() => toChannel("stocked", lakes ? stockedInput(lakes) : null, `stocked:${lakes?.day ?? ""}`),

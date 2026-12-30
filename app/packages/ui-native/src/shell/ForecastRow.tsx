@@ -29,7 +29,7 @@ import { PartPending } from "../regs/NetWaiting";
 import { hitProps, MIN_HIT } from "../regs/hit";
 import { Icon } from "../icons";
 import { LegendCount } from "../Chrome";
-import { FORECAST_PALE_ALPHA, inkOn, laid, round, SPACE, type Palette, type StandingBand } from "../theme";
+import { FORECAST_PALE_ALPHA, inkOn, laid, round, satelliteKeyEdge, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { useAreaWidth } from "../sidePanel";
@@ -223,15 +223,15 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
   );
 }
 
-/** Temperature's foot: no group sentence and no forecast, so its title, that there is none, and its three bands in words. */
-export function TemperatureRow({ palette, keyOpen = false, testID = "temperature-row" }: { palette: Palette; /** (T2123) the open Key says the three colours: here they would be said twice */ keyOpen?: boolean; testID?: string }) {
+/** Temperature's foot: no group sentence and no forecast, so its title, that there is none, and its six steps in words. */
+export function TemperatureRow({ palette, sat = false, keyOpen = false, testID = "temperature-row" }: { palette: Palette; /** (T2123) the open Key says the six colours: here they would be said twice */ keyOpen?: boolean; /** (T2151) over satellite: a pale swatch gets the key's outline */ sat?: boolean; testID?: string }) {
   const t = temperatureFootVM(useUnits());
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: 19, color: palette.ink }}>{t.title}</Text>
       <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{t.note}</Text>
       {!keyOpen && <View testID={`${testID}-colours`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18, rowGap: 4 }}>
-        {t.key.map((b) => <LegendCount key={b.band} palette={palette} colour={palette.temp[b.band]} label={b.label} />)}
+        {t.key.map((b) => <LegendCount key={b.band} palette={palette} colour={palette.temp[b.band]} outline={sat ? satelliteKeyEdge(palette, palette.temp[b.band]) : undefined} label={b.label} />)}
       </View>}
     </View>
   );

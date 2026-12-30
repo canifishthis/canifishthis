@@ -38,7 +38,7 @@
  */
 import { ageClosedLabels, readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
          salmonDayProfiles, salmonLabel, statuslessProfiles, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
-         type StatusIndex } from "@app/core";
+         type StatusIndex, type TempStep } from "@app/core";
 import type { ChannelValues, MapAdapter, MapHandle } from "./contract";
 import { SALMON_LABEL_KEY, type StandingValues, type StatusDay, type Tokens } from "./style";
 import { perSectionLayers, spreadSections, unsetValue, type PerSectionLayer } from "./sections";
@@ -62,6 +62,15 @@ export interface StandingFeed {
 }
 
 /**
+ * (T2151) The rivers' own water temperature as the map is told it, ONLY on a proven pair: each section's class (its own gauges, fixed for
+ * the release) and each class's step now, or null while the feed has not answered.
+ */
+export interface TemperatureFeed {
+  readonly labels: { classOf(section: number): number | null };
+  readonly steps: readonly (TempStep | null)[] | null;
+}
+
+/**
  * The lake modes' values as the map is told them — ONLY on a proven pair: the release's lake facts (per lake section,
  * surveyed and last stocked; @app/core `LakeFacts`) and TODAY as a day number (days since 1900-01-01, `dayNumber`), which
  * the stocked bands are counted from.
@@ -72,7 +81,7 @@ export interface LakeFeed {
 }
 
 /** The colourings that label sections: one per question a release's data answers on the map. */
-export type Channel = "status" | "standing" | "stocked" | "survey" | "salmon" | "method" | "runs" | "issue" | "bank" | "half";
+export type Channel = "status" | "standing" | "temp" | "stocked" | "survey" | "salmon" | "method" | "runs" | "issue" | "bank" | "half";
 
 /**
  * (T211) THE SALMON COLOURING as the map is told it — ONLY on a proven pair: the release's DFO salmon (each section's
@@ -299,6 +308,27 @@ export function standingInput(s: StandingFeed): ChannelInput {
     valuesKey: v,
     relabels: true,
     values: () => v,
+  };
+}
+
+/**
+ * (T2151) The temperature channel: a river section's step in feature-state `temp`, the key the `temperature` mode reads. ITS OWN KEY, never
+ * `standing`: a flow value still on a section while the temperatures are read would be painted as one. A section with no gauge on its water
+ * gets no key (`missing`, the ungauged grey); a gauge gone silent clears it.
+ */
+export function temperatureInput(s: TemperatureFeed): ChannelInput {
+  const classes = s.labels, steps = s.steps;
+  return {
+    labels: {
+      key: "temp", of: classes,
+      label: (id) => {
+        const k = steps === null ? null : classes.classOf(id);
+        return k === null ? undefined : steps![k] ?? null;
+      },
+    },
+    valuesKey: steps,
+    relabels: true,
+    values: () => null,
   };
 }
 
@@ -549,11 +579,11 @@ export class Colouring {
 
 /**
  * THE KEYS ONLY THE ENGINE WRITES on a section: the channels' labels (the day-profile `p`, the `standing` value, the
- * lake facts' `stocked` and `survey`, the salmon `sp`, the method `gm`, the run `rt`, the issue `gi`, the bank `bk`, the book's half `bb`) — and `status` / `salmon`, the keys of the pushed path T74 removed.
+ * lake facts' `stocked` and `survey`, the salmon `sp`, the method `gm`, the run `rt`, the temperature `temp`, the issue `gi`, the bank `bk`, the book's half `bb`) — and `status` / `salmon`, the keys of the pushed path T74 removed.
  * Pushed through `data` they would be a second pathway beside the engine (owner 2026-10-21: "it should be a single
  * pathway"): both maps refuse them, and report it (tools/one-colouring-engine.test.ts).
  */
-export const ENGINE_KEYS: readonly string[] = ["p", "standing", "status", "stocked", "survey", "sp", "salmon", "gm", "rt", "gi", "bk", "bb"];
+export const ENGINE_KEYS: readonly string[] = ["p", "standing", "temp", "status", "stocked", "survey", "sp", "salmon", "gm", "rt", "gi", "bk", "bb"];
 
 type Pushed = Record<string, Record<string, Record<string, unknown>>>;
 
@@ -575,7 +605,7 @@ export function withoutEngineKeys(data: Pushed, report: (e: Error) => void): Pus
       if (Object.keys(rest).length) kept[id] = rest;
     }
     if (refused) report(new Error(`pushed ${ENGINE_KEYS.join("/")} on "${layerId}" refused: the map colours `
-                                  + "sections through the colouring engine only (MapProps.status, MapProps.standing, MapProps.lakes, MapProps.salmon, MapProps.method, MapProps.runs)"));
+                                  + "sections through the colouring engine only (MapProps.status, MapProps.standing, MapProps.temps, MapProps.lakes, MapProps.salmon, MapProps.method, MapProps.runs)"));
     if (Object.keys(kept).length) out[layerId] = kept;
   }
   return spreadSections(out);

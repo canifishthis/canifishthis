@@ -18,6 +18,7 @@
  *                  the ids it has set per source-layer (and on the water copy) and removes each: what it set, it can
  *                  clear. (A style swap drops every state on the map; an id kept from before one is removed again
  *                  harmlessly.)
+ *   a new look     (T2151) while Temp's colours, written to the layers, are taken in, the atlas's feature-state waits (`lookWait.ts`).
  *   the tag        the atlas handle's `nativeTag()` is the atlas ARCHIVE's tag on the tile server (the tile events'
  *                  `tag`, `tiles.ts`), read from the url of the style's atlas source, not a view's.
  *   a gone map     a call after the map view is gone is dropped, as `../goneView.ts` drops a call to a view known
@@ -29,6 +30,7 @@ import type { ClusterSource, AtlasHandle, CameraHandle, CopySourceHandle, Querie
 import { burstProbe } from "../probe";
 import { panProbe } from "../panProbe";
 import { COPY_SOURCE } from "../../water-copy";
+import type { LookWait } from "./lookWait";
 import { tileServer } from "./tileServer";
 
 type Box = [[number, number], [number, number]];
@@ -90,6 +92,12 @@ export function cameraHandle(c: Camera): CameraHandle {
   };
 }
 
+/** Every call of a burst has been answered: the first refusal is the burst's, as `Promise.all` has it, but told after the last answer. */
+function refused(all: PromiseSettledResult<unknown>[]): void {
+  const no = all.find((r) => r.status === "rejected");
+  if (no) throw (no as PromiseRejectedResult).reason;
+}
+
 /** The ids a handle has set feature-state on, per source-layer ("" for a source with none), to clear them later. */
 class Worn {
   private by = new Map<string, Set<string>>();
@@ -133,11 +141,16 @@ export function copyHandle(view: () => MapView | null): CopySourceHandle {
  * The atlas source's handle (the shell's `atlasAttached`): feature-state one by one and per burst, the source's
  * features, the tile server's watch and tag. `atlasUrl()` is the style's atlas source url now (`View.tsx`).
  */
-export function atlasHandle(view: () => MapView | null, atlasUrl: () => string | undefined): AtlasHandle {
+export function atlasHandle(view: () => MapView | null, atlasUrl: () => string | undefined, look: LookWait): AtlasHandle {
   const worn = new Worn();
   const set = (v: MapView, layer: string, id: string, s: Record<string, unknown>) => {
     worn.add(layer, id);
     return v.setFeatureState(id, s as State, ATLAS, layer);
+  };
+  /** the map view to write feature-state to, once no written look is being taken in; null: not to be sent (the map is gone, or a load dropped it) */
+  const ready = async (): Promise<MapView | null> => {
+    while (look.waits) if (!await look.turn()) return null;
+    return view();
   };
   const tag = () => {
     const url = atlasUrl();
@@ -152,14 +165,17 @@ export function atlasHandle(view: () => MapView | null, atlasUrl: () => string |
   };
   return {
     setFeatureState: async (f, s) => {
-      const v = view();
-      if (v) await set(v, f.sourceLayer, String(f.id), s);
+      const v = look.waits ? await ready() : view();
+      if (!v) return;
+      // a tapped river's one label too; `finally`: one refused does not leave the others in the last look's colours
+      try { await set(v, f.sourceLayer, String(f.id), s); } finally { look.labelled(); }
     },
     removeFeatureState: async (f, key) => {
-      const v = view();
+      const v = look.waits ? await ready() : view();
       if (!v) return;
       const ids = f.id === undefined ? worn.take(f.sourceLayer) : [String(f.id)];
-      await Promise.all(ids.map((id) => v.removeFeatureState(id, key ?? null, ATLAS, f.sourceLayer)));
+      if (!ids.length) return;
+      try { await Promise.allSettled(ids.map((id) => v.removeFeatureState(id, key ?? null, ATLAS, f.sourceLayer))).then(refused); } finally { look.labelled(); }
     },
     getFeatureState: async (f) => {
       const v = view();
@@ -171,10 +187,10 @@ export function atlasHandle(view: () => MapView | null, atlasUrl: () => string |
     },
     // NO BATCH IN MAPBOX: one call per section, sent together, timed per burst for the probe
     setFeatureStates: async (layer, ids, states) => {
-      const v = view();
+      const v = look.waits ? await ready() : view();
       if (!v) return;
       const t0 = performance.now();          // a duration, not a time of day: the frame timer
-      await Promise.all(ids.map((id, i) => set(v, layer, id, states[i]!)));
+      try { await Promise.allSettled(ids.map((id, i) => set(v, layer, id, states[i]!))).then(refused); } finally { if (ids.length) look.labelled(); }
       burstProbe("mapbox", layer, ids.length, performance.now() - t0);
     },
     watchTiles: (layers) => tileServer.watch(tag(), layers),

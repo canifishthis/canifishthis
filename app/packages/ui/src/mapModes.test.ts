@@ -198,11 +198,11 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       .toEqual(["level", "level", false, "standing", "standing"]);
   });
 
-  it("Conditions under temperature: the water plain, the dots by band, today only, no field, no horizons", () => {
+  it("Conditions under temperature: the water and the dots by step (T2151), today only, no field, no horizons", () => {
     expect(at({ tab: "conditions", flowParam: "temperature", zoomedOut: true })).toEqual({
       onConditions: true, quantity: "temperature", standingParam: "discharge", standingHorizon: 0, fieldOn: false,
       horizonsShown: false, asksVisible: true,
-      modes: { stream: "plain", lake: "plain", under_lake: "plain", lake_flowing: "plain", wetland_flowing: "plain",
+      modes: { stream: "temperature", lake: "temperature", under_lake: "quiet", lake_flowing: "temperature", wetland_flowing: "temperature",
                gauges: "temperature", basin: "plain" },
       waterModes: { ...GAME_FISH, gauges: "temperature" },
       activeGroups: { depth: false, admin: true },

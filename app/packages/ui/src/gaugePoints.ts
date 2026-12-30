@@ -11,7 +11,7 @@
  * invites the reader to assume the map failed rather than that the station is quiet.
  */
 import { changeDotLabel, changeRatio, comparedDay, daysInTen, figureIn, readingIn, shownParameter,
-         gaugeTempText, zoomForMagnitude, type Units } from "@app/core";
+         gaugeTempText, tempStepOf, zoomForMagnitude, type Units } from "@app/core";
 import { otherOnly, reading, reportsLevel, type GaugeFeed, type Horizon, type Parameter } from "@app/data";
 import { toRamp } from "./routeColour";
 
@@ -134,8 +134,7 @@ export function gaugeGeoJSON(points: readonly GaugePoint[], index: Index,
                     // percentile x 100, or Change's own 200-300 domain) — the river's own scale, so a dot
                     // and the river under it cannot be coloured differently.
                     ramp: pct === null ? null : toRamp(pct, quantity === "temperature" ? 0 : horizon),
-                    ...(tC !== null ? { temperatureC: tC,
-                                        temperatureBand: row.temperatureBand ?? null } : {}),
+                    ...(tC !== null ? { temperatureC: tC, temperatureStep: tempStepOf(tC) } : {}),
                     minz: zoomForMagnitude(p.mag ?? null) },
     });
   }

@@ -6,18 +6,19 @@
  * the colours the palette's and the map's own ramps (`palette.band`, `palette.temp`, `changeRampStops`). The day tiles stay in the foot: they
  * are a control, and the lines about them ("Tap a day", the pale days) stay under them, once (T1401: the card no longer repeats them).
  */
-import { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, MOVE_KEY_WORDS, NO_ESTIMATE_KEY, TEMP_LEGEND } from "@app/core";
+import { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, MOVE_KEY_WORDS, NO_ESTIMATE_KEY, NO_TEMPERATURE_KEY, TEMP_LEGEND } from "@app/core";
 import { useUnits } from "@app/ui";
 import { View } from "react-native";
+import { Outlined } from "../Chrome";
 import { LegendRow, MarkSwatch, Swatch } from "../Legend";
 import { Text } from "../Text";
-import { changeRampStops, rampColour, SPACE, ungaugedColour, type Palette, type StandingBand } from "../theme";
+import { changeRampStops, rampColour, satelliteKeyEdge, SPACE, ungaugedColour, type Palette, type StandingBand } from "../theme";
 import { LEGEND_TEXT, typeAt } from "../type";
 import type { GaugeNote } from "./ForecastRow";
 
 /** the Conditions key card's rows are for this quantity and horizon */
 export interface ConditionsKeyFor {
-  /** "temperature": its three bands; else the five standing bands */
+  /** "temperature": its six steps; else the five standing bands */
   temperature: boolean;
   /** Flow shows each day's move from the day before */
   moves: boolean;
@@ -25,6 +26,8 @@ export interface ConditionsKeyFor {
   change: boolean;
   /** the gauge dots are drawn and report level: the ring's line */
   ring: GaugeNote | null;
+  /** (T2151) the map is over satellite: a pale temperature swatch gets the satellite key's outline (T940, `satelliteKeyEdge`) */
+  sat?: boolean;
 }
 
 const BANDS_HIGH_TO_LOW: readonly StandingBand[] = [...BAND_SHORT_ORDER].reverse();
@@ -44,14 +47,15 @@ export function ConditionsKeyGroups({ palette, theme, f }: { palette: Palette; t
       ) : (
         <View testID="conditions-key-bands" style={{ rowGap: SPACE.s1 }}>
           {f.temperature
-            ? TEMP_LEGEND[units].map((b) => <LegendRow key={b.band} palette={palette} swatch={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</LegendRow>)
+            ? TEMP_LEGEND[units].map((b) => <LegendRow key={b.band} palette={palette} swatch={
+                <Outlined outline={f.sat ? satelliteKeyEdge(palette, palette.temp[b.band]) : undefined}><Swatch kind="area" colour={palette.temp[b.band]} /></Outlined>}>{b.label}</LegendRow>)
             : BANDS_HIGH_TO_LOW.map((b) => (
                 <LegendRow key={b} palette={palette} swatch={<Swatch kind="area" colour={palette.band[b]} />}>{bandShort(b) ?? b}</LegendRow>
               ))}
         </View>
       )}
       {/* (T2001, owner 2026-10-21: "an uncovered feature draws neutral and the legend says so") under every quantity */}
-      <LegendRow testID="conditions-key-none" palette={palette} swatch={<Swatch kind="area" colour={ungaugedColour(theme)} />}>{NO_ESTIMATE_KEY}</LegendRow>
+      <LegendRow testID="conditions-key-none" palette={palette} swatch={<Swatch kind="area" colour={ungaugedColour(theme)} />}>{f.temperature ? NO_TEMPERATURE_KEY : NO_ESTIMATE_KEY}</LegendRow>
       {f.moves && !f.change && (
         <View testID="conditions-key-moves" style={{ rowGap: SPACE.s1 }}>
           <Text style={{ ...sentence, color: palette.sub }}>{MOVE_KEY_WORDS.lead}</Text>
