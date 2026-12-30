@@ -5,9 +5,9 @@
  * later (`fillDayFlow`), as for a visit saved with no signal. A visit saved before this is put right from the hour its table holds
  * (`settleHour`), and drawn right until then (`atItsHour`).
  */
-import { localDate, now as clockNow, percentileInBand, reported, shownParameter } from "@app/core";
+import { localDate, now as clockNow, percentileInBand, readingCurrentNow, reported, shownParameter } from "@app/core";
 import type { Panel, Parameter, Series, StationId, WaterSource } from "../index";
-import type { answerFrom, PanelAnswer } from "../panel";
+import { panelFor, type answerFrom, type PanelAnswer } from "../panel";
 import { livePanel, liveFillable, panelFilled, panelOfAnswer, readingIsTheDays, visitDay, type LiveIndex } from "./dayFlow";
 import { dayIn, declaredQuantity } from "./leadup";
 import type { SpotReading, VisitSpot } from "./model";
@@ -42,7 +42,7 @@ export function nearestTo(series: Pick<Series, "at" | "values" | "fineFrom"> | n
   return best && { at: (best as { at: string }).at, value: (best as { value: number }).value };
 }
 
-type HourValue = { at: string; value: number; rank: number | null };
+type HourValue = { at: string; value: number; rank: number | null; ice?: true };
 /** `unread`: the feed did not answer, so it is asked again; `none`: it answered, and holds nothing near the visit. */
 type HourRead = HourValue | "unread" | "none";
 
@@ -52,6 +52,14 @@ async function rankOn(source: WaterSource, station: string, q: Parameter, day: s
   return year ? percentileInBand(value, dayIn(year.value, day).band) : null;
 }
 
+/** (T2116) Does the feed mark the gauge with ice, on the visit's own day? Then no hour of that day is ranked, as today's reading is not (T1845).
+ *  "unread": it could not be asked, so nothing is ranked yet and it is asked again. */
+async function icy(source: WaterSource, station: string, visitedAt: number): Promise<boolean | "unread"> {
+  if (localDate(visitedAt) !== localDate(clockNow())) return false;
+  const got = await source.gaugeNow(station as StationId);
+  return got ? got.value.ice === true : "unread";
+}
+
 /** One gauge at the visit's hour, in one quantity. */
 function gaugeAt(source: WaterSource, station: string, q: Parameter, visitedAt: number): Promise<HourRead> {
   const read = async (): Promise<HourRead> => {
@@ -59,6 +67,9 @@ function gaugeAt(source: WaterSource, station: string, q: Parameter, visitedAt: 
     const got = await source.gaugeSeries(station as StationId, "72h", q);
     if (!got || got.fetchedAt === null) return "unread";          // no answer in time, or the feed not reached
     const near = got.value.parameter === q ? nearestTo(got.value, visitedAt) : null;
+    const ice = near ? await icy(source, station, visitedAt) : false;
+    if (ice === "unread") return ice;
+    if (near && ice) return { ...near, rank: null, ice: true };
     return near ? { ...near, rank: await rankOn(source, station, q, localDate(visitedAt), near.value) } : "none";
   };
   return read().catch(reported("unread" as const));
@@ -78,13 +89,15 @@ export async function readingAtHour(source: WaterSource, station: string, visite
  * `none`: all answered and not one has a reading near the hour.
  */
 export async function panelAtHour(panel: Panel, source: WaterSource, visitedAt: number): Promise<PanelAnswer | "unread" | "none"> {
+  panel = panelFor(panel, "discharge");
   const read = await Promise.all(panel.members.map((m) => gaugeAt(source, m.station, "discharge", visitedAt)));
   if (read.includes("unread")) return "unread";
   // the index ranks each quantity: `discharge` is the place of the flow, not the flow (as `dayIndex` has it)
-  const stations: Record<string, { percentile: number; discharge: number; parameter: "discharge" }> = {};
+  const stations: Record<string, { percentile: number | null; discharge?: number; parameter: "discharge"; ice?: true }> = {};
   panel.members.forEach((m, i) => {
     const r = read[i]!;
-    if (typeof r !== "string" && r.rank !== null) stations[m.station] = { percentile: r.rank, discharge: r.rank, parameter: "discharge" };
+    if (typeof r !== "string" && r.ice) stations[m.station] = { percentile: null, parameter: "discharge", ice: true };
+    else if (typeof r !== "string" && r.rank !== null) stations[m.station] = { percentile: r.rank, discharge: r.rank, parameter: "discharge" };
   });
   return read.every((r) => r === "none") ? "none" : livePanel(panel, { stations } as Parameters<typeof answerFrom>[1]) ?? "none";
 }
@@ -120,7 +133,8 @@ export function atItsHour(v: VisitSpot): VisitSpot {
 export async function settleHour(v: VisitSpot, source: WaterSource, now: number = clockNow()): Promise<VisitSpot> {
   const h = hourHeld(v);
   if (!h) return v;
-  const rank = await rankOn(source, v.reading!.station!, "discharge", visitDay(v), h.discharge).catch(reported(undefined));
+  const station = v.reading!.station!;
+  const rank = await icy(source, station, v.visitedAt).then((ice) => (ice === "unread" ? undefined : ice ? null : rankOn(source, station, "discharge", visitDay(v), h.discharge))).catch(reported(undefined));
   if (rank === undefined) return v;
   const next = withHour(v, h, rank);
   if (!v.panel) return next;
@@ -147,7 +161,8 @@ export async function fillLive(spot: VisitSpot, source: WaterSource, feed: LiveI
   if (station && !readingIsTheDays(spot)) {
     const live = async (): Promise<SpotReading | null> => {
       const got = (await source.gaugeNow(station as StationId).catch(() => null))?.value;
-      return got ? { station, discharge: got.discharge, level: got.level, parameter: got.parameter, percentile: got.percentile ?? null, at: got.at } : null;
+      // (T2116) as the save itself: a gauge silent for hours has no reading of this visit, and the day's mean fills it later
+      return got && readingCurrentNow(got.at, now) ? { station, discharge: got.discharge, level: got.level, parameter: got.parameter, percentile: got.percentile ?? null, at: got.at } : null;
     };
     const got = late ? await readingAtHour(source, station, spot.visitedAt) : await live();
     const t = got?.at ? Date.parse(got.at) : NaN;

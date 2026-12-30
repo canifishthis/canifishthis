@@ -6,7 +6,7 @@ Status: OPEN — found by the second review of T1720; not started.
 |---|---|---|---|---|
 | T1721 | Drinking water areas: close each creek exactly at the area's line | OPEN | — | a clean cut for the four areas, a line for the Sooke River from the bylaw's map, an atlas build, a second review |
 
-Release: future
+Release: next release
 Affects: data
 
 ## Why

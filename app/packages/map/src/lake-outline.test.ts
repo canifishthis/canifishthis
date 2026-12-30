@@ -40,8 +40,7 @@ const sh = (t: Record<string, unknown>, c: unknown) => shadeHex(String(c), t["sh
 const shadeAll = (t: Record<string, unknown>, e: unknown): unknown =>
   Array.isArray(e) ? e.map((x) => shadeAll(t, x)) : typeof e === "string" && /^#[0-9a-f]{6}$/i.test(e) ? sh(t, e) : e;
 
-/** The stocked colour, shaded (T467), with the lake's own plain fill ("never", missing) replaced by the outline's
- *  neutral blue (no shade: it is no colour of the fill's). */
+/** The stocked colour, shaded (T467); (T2144) a lake never stocked is the neutral grey, its edge that grey shaded like the others. */
 function stockedEdgeExpr(theme: string): unknown {
   const t = resolveTheme(theme);
   return ["match", ["feature-state", "stocked"],
@@ -50,8 +49,8 @@ function stockedEdgeExpr(theme: string): unknown {
           "recent", sh(t, t["color.stock.recent"]),
           "decade", sh(t, t["color.stock.decade"]),
           "old", sh(t, t["color.stock.old"]),
-          "never", t["color.water.mapped"],
-          t["color.water.mapped"]];
+          "never", sh(t, t["color.water.ungauged"]),
+          sh(t, t["color.water.ungauged"])];
 }
 
 function surveyedEdgeExpr(theme: string): unknown {

@@ -141,6 +141,10 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     const WEATHER = "No flow forecast for this day. The score uses weather only, so it gives 4 stars at most.";
     const ELF = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.";
     expect(notes(SPOT, some)).toEqual([null, null, WEATHER, ELF, WEATHER]);
+    // (T2117) the river page's sentence where the forecast starts far from the reading, before the low-water model's
+    const UNSURE = "The app is not sure of this forecast. It starts far from today's reading.";
+    expect(notes(SPOT, { ...some, flowModels: { "2026-10-23": { model: "CLEVER", far: true }, "2026-10-25": { model: "ELF", lowWater: true, far: true } } }))
+      .toEqual([null, UNSURE, WEATHER, `${UNSURE} ${ELF}`, WEATHER]);
     expect(likeVisitView(SPOT, some, false, NOW).days![2]!.spotDay!.factors.some((x) => x.startsWith("Flow"))).toBe(false);
     // no gauge: neither the visit nor the day has a flow
     const dry = { ...FIRST, visits: FIRST.visits.map((v) => ({ ...v, reading: null })) };

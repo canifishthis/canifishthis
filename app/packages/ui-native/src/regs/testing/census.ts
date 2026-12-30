@@ -60,8 +60,6 @@ export const ALLOW: readonly { testID: string; rule: "border" | "tint" | "filled
     reason: "T810, the trout table's picture tile (KeepBox `Tile`): the fish sits on a tint tile, owner 2026-11-17 23:29 (app "
       + "chat dialog, before/after pictures): \"Keep the tile (Recommended)\"; as signed off in the R picture pack (2026-11-17 "
       + "21:33). Only the tile itself; the picture and its parent paint nothing" },
-  { testID: "keep-tile-more", rule: "picture",
-    reason: "T810, the card patch under the tile's corner \"›\" (the picture opens its sheet), the same signed-off look" },
 ];
 
 const ROLE_OF_PREFIX: readonly [string, Role][] = [["st:", "status"], ["n:", "number"], ["chip:", "chip"], ["btn:", "button"]];

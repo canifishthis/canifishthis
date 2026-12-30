@@ -15,7 +15,7 @@
  * Pure: every function takes `now`, and a day is the reader's LOCAL calendar day (`day.ts`).
  */
 import { isIsoDay, shiftDay, wallIso } from "./day";
-import { MONTHS, WEEKDAY_NAMES, monthAbbr, weekdayAbbr } from "./flow";
+import { MONTHS, WEEKDAY_NAMES, fullDay, monthAbbr, weekdayAbbr } from "./flow";
 
 /** The picker's words: one table, so the map's button, the sheet and its cells say the same thing. */
 export const DAY_PICKER = {
@@ -52,7 +52,8 @@ export const DAY_PICKER = {
   beforeFrom: (day: string) => `You cannot choose days before ${day}.`,
   /** (T1026) the range stops at the end of next year though the release runs on: the answers recur, they are not read further */
   afterCap: (day: string) => `You cannot choose days after ${day} yet.`,
-  afterUntil: (day: string) => `You cannot choose days after ${day}. These regulations end on ${day}.`,
+  /** (T2144) the release's last day, said in every month from the start, and where the months after it are */
+  until: (day: string) => `You can choose days until ${day}. For later months, open a water and look at its year bar.`,
   /** (T1652) the regulations have already ended: today is the last day offered, as the map still draws it */
   afterEnded: (day: string) => `You cannot choose later days. These regulations ended on ${day}.`,
   /** the one month table (`MONTHS`, flow.ts) */
@@ -86,11 +87,6 @@ export const inRange = (r: DayRange, d: Date): boolean => { const i = isoOf(d); 
 export const afterRange = (r: DayRange, d: Date): boolean => isoOf(d) > r.last;
 /** The same local date, year included. */
 const sameDate = (a: Date, b: Date) => isoOf(a) === isoOf(b);
-
-/** "Saturday, June 15" */
-export function fullDay(d: Date): string {
-  return `${DAY_PICKER.weekdays[d.getDay()]![1]}, ${DAY_PICKER.months[d.getMonth()]} ${d.getDate()}`;
-}
 
 /** The map's calendar button: "Today", or the day it shows ("Sat, Jun 15"). */
 export function dayButtonVM(day: Date | null, now: Date): { text: string; label: string } {
@@ -187,10 +183,11 @@ function monthEdges(year: number, month: number, range: DayRange): { prev: boole
   const reasons: string[] = [];
   // (T1943) the regulations state their last day: the start is said as a date, "for one calendar year" would deny that day
   if (offBefore || !prev) reasons.push(range.until ? DAY_PICKER.beforeFrom(`${DAY_PICKER.months[0]} 1, ${range.year}`) : DAY_PICKER.outsideYear(range.year));
-  if (offAfter || !next) {
+  const ends = range.until !== null && !range.ended && !range.capped;
+  if (offAfter || !next || ends) {
     const [y, m, d] = (range.until ?? "").split("-").map(Number);
-    const said = `${DAY_PICKER.months[m! - 1]} ${d}${range.ended || y !== range.year ? `, ${y}` : ""}`;
-    const r = range.ended ? DAY_PICKER.afterEnded(said) : range.until ? (range.capped ? DAY_PICKER.afterCap(said) : DAY_PICKER.afterUntil(said)) : DAY_PICKER.outsideYear(range.year);
+    const said = `${DAY_PICKER.months[m! - 1]} ${d}${ends || range.ended || y !== range.year ? `, ${y}` : ""}`;
+    const r = range.ended ? DAY_PICKER.afterEnded(said) : range.until ? (range.capped ? DAY_PICKER.afterCap(said) : DAY_PICKER.until(said)) : DAY_PICKER.outsideYear(range.year);
     if (!reasons.includes(r)) reasons.push(r);
   }
   return { prev, next, reason: reasons.length ? reasons.join(" ") : null };

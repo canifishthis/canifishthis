@@ -330,12 +330,85 @@ describe("the settings file (T234, T527)", () => {
 });
 
 // (T554 item 1) an alert on a gauge that stopped reporting said nothing: the skip was computed and dropped.
+describe("our own gauge data stands still (T2138)", () => {
+  const three = ["08MH001", "08HA002", "08JB002"].map((station, i): GaugeAlertRule => ({ ...rule, id: `r${i + 1}`, station, stationName: `Gauge ${i + 1}` }));
+  const HOUR = 3_600_000;
+  /** the feed's rows, each gauge's one reading `minutes` after T0 */
+  const file = (at: Record<string, number>): ObsFile => ({ fetchedAt: "", stations: Object.fromEntries(Object.entries(at).map(([s, m]) => [s, [[stamp(m), 1, 20]]])) });
+  const standing = (told?: (n: Notice) => Promise<void>) => {
+    const at = { now: file({ "08MH001": 0, "08HA002": 30, "08JB002": 60 }) };
+    const h = harness({ on: true, rules: three }, { obs: async () => at.now, ...(told ? { notify: told } : {}) });
+    return { ...h, at, run: async (hours: number) => { for (let i = 0; i < hours; i++) { await runBackgroundCheck(h.deps); h.tick(HOUR); } } };
+  };
+
+  // MUTATION: leave `feedStoodSince` out of the check -> three notices, each that its gauge has not reported
+  it("one notice for all the alerts, a day after the newest reading of all, and no gauge is blamed", async () => {
+    const h = standing();
+    await h.run(25);                                                     // up to 24 h after T0: 23 after the newest reading
+    expect(h.told).toEqual([]);
+    await h.run(30);
+    const since = localStamp(T0 + HOUR);
+    expect(h.told.map((n) => [n.title, n.body])).toEqual([["No new gauge data", `The app has had no new gauge data since ${since}, so your alerts cannot be checked.`]]);
+    for (const r of three) expect(alertListLine(r, h.settings.read().ruleState[r.id])).toContain(`no new gauge data since ${since}`);
+  });
+
+  // MUTATION: keep `silentTold` when the data comes back -> the gauge that stays silent is never told
+  it("the data comes back: a gauge that stays silent is told in its own words", async () => {
+    const h = standing();
+    await h.run(30);
+    h.at.now = file({ "08MH001": 30 * 60, "08HA002": 30 * 60, "08JB002": 60 });
+    await runBackgroundCheck(h.deps);
+    expect(h.told.map((n) => n.title)).toEqual(["No new gauge data", "Chilliwack River: flow alert"]);
+    expect(h.told[1]!.body).toContain("Gauge 3 has not reported since");
+    expect(h.settings.read().ruleState.r1!.still).toBeUndefined();
+  });
+
+  it("a gauge told as silent before keeps its own words, and does not hide the one notice", async () => {
+    const h = standing();
+    for (let i = 0; i <= 26; i++) { h.at.now = file({ "08MH001": 0, "08HA002": i * 60, "08JB002": i * 60 }); await h.run(1); }
+    expect(h.told.map((n) => n.body.slice(0, 24))).toEqual(["Gauge 1 has not reported"]);
+    await h.run(30);
+    expect(h.told.map((n) => n.title)).toEqual(["Chilliwack River: flow alert", "No new gauge data"]);
+    expect(alertListLine(three[0]!, h.settings.read().ruleState.r1)).toContain("gauge not reporting since");
+  });
+
+  // MUTATION: count from the file alone -> three notices: a new file with no rows says of every gauge that it has not reported
+  it("a new file that holds no reading (the government's service stands): one notice too", async () => {
+    const h = standing();
+    await h.run(7);
+    h.at.now = file({});
+    await h.run(40);
+    expect(h.told.map((n) => n.body)).toEqual([`The app has had no new gauge data since ${localStamp(T0 + HOUR)}, so your alerts cannot be checked.`]);
+  });
+
+  // MUTATION: mark only the alert that spoke -> the next one speaks once it is gone
+  it("the alert that spoke is deleted, another switched off: not told again", async () => {
+    const h = standing();
+    await h.run(27);
+    expect(h.told).toHaveLength(1);
+    h.settings.update(removeRule("r1"));
+    await h.run(2);
+    h.settings.update(setRuleOn("r2", false));
+    await h.run(10);
+    expect(h.told).toHaveLength(1);
+  });
+
+  it("a notice that could not be raised is raised on the next run", async () => {
+    let fail = true;
+    const said: string[] = [];
+    const h = standing(async (n) => { if (fail) { fail = false; throw offline(); } said.push(n.title); });
+    await h.run(40);
+    expect(said).toEqual(["No new gauge data"]);
+  });
+});
+
 describe("an alert whose gauge is silent (T554 item 1)", () => {
   it("keeps why and since when, says so on its row and in the run line, tells once after a day, and clears", async () => {
     let rows: ObsFile = obs(40);
     const h = harness({ on: true, rules: [rule] }, { obs: async () => rows });
     await runBackgroundCheck(h.deps);                                    // a reading: evaluated
-    rows = { ...obs(40), stations: {} };                                 // the gauge goes quiet
+    const others = () => ({ ...obs(40), stations: { "08HA002": [[stamp((h.deps.now() - T0) / 60_000), 1, 1]] } }) as ObsFile;
+    rows = others();                                                     // the gauge goes quiet, another reports
     h.tick(60 * 60_000);
     const quiet = await runBackgroundCheck(h.deps);
     const since = T0 + 60 * 60_000;
@@ -343,7 +416,7 @@ describe("an alert whose gauge is silent (T554 item 1)", () => {
     expect(quiet.line).toBe("1 alert's gauge not reporting");
     expect(alertListLine(rule, h.settings.read().ruleState.r1))
       .toBe(`${rule.stationName} · ${alertLine(rule)} · not fired yet · gauge not reporting since ${localStamp(T0)}`);
-    h.tick(ALERT_SILENT_TELL_MS - 1);
+    h.tick(ALERT_SILENT_TELL_MS - 1); rows = others();
     await runBackgroundCheck(h.deps);
     expect(h.told).toEqual([]);                                          // a day not yet up
     h.tick(1);
@@ -486,9 +559,11 @@ describe("(T1694) a level on another zero than the gauge's record", () => {
 
 describe("(T1694) a silence is counted from the gauge's newest reading", () => {
   const H = 3_600_000;
+  /** (T2138) the alert's gauge, and another that reports: the feed itself does not stand still */
+  const beside = (at: number, now: number): ObsFile => { const f = obs(40, at); return { ...f, stations: { ...f.stations, "08HA002": [[stamp((now - T0) / 60_000), 1, 1]] } }; };
   it("two late readings a day apart are not one long silence; one late reading is told after 24 h, naming its own time", async () => {
     let at = -7 * 60;
-    const h = harness({ on: true, rules: [rule] }, { obs: async () => obs(40, at) });
+    const h = harness({ on: true, rules: [rule] }, { obs: async () => beside(at, h.deps.now()) });
     await runBackgroundCheck(h.deps);
     at = 18 * 60; h.tick(25 * H);
     await runBackgroundCheck(h.deps);
@@ -501,7 +576,7 @@ describe("(T1694) a silence is counted from the gauge's newest reading", () => {
 
   it("a gauge that always reports more than a day late is told once, not at each reading", async () => {
     let at = 0;
-    const h = harness({ on: true, rules: [rule] }, { obs: async () => obs(40, at) });
+    const h = harness({ on: true, rules: [rule] }, { obs: async () => beside(at, h.deps.now()) });
     await runBackgroundCheck(h.deps);
     for (let d = 1; d <= 12; d++) { h.tick(12 * H); if (d % 3 === 0) at = (d * 12 - 30) * 60; await runBackgroundCheck(h.deps); }
     expect(h.told).toHaveLength(1);                                      // MUTATION PIN: one per late reading
@@ -513,7 +588,7 @@ describe("(T1694) a silence is counted from the gauge's newest reading", () => {
   it("weeks with no line for the day, then a short pause: nothing is told until 24 h after the last reading", async () => {
     const p: GaugeAlertRule = { ...rule, threshold: { kind: "percentile", pct: 50, byDay: Array.from({ length: 366 }, () => null) } };
     let at = 0;
-    const h = harness({ on: true, rules: [p], ruleState: { r1: { past: false, at: stamp(-60), value: 30 } } }, { obs: async () => obs(40, at) });
+    const h = harness({ on: true, rules: [p], ruleState: { r1: { past: false, at: stamp(-60), value: 30 } } }, { obs: async () => beside(at, h.deps.now()) });
     for (let d = 0; d < 40; d++) { at = d * 24 * 60; await runBackgroundCheck(h.deps); h.tick(24 * H); }
     at = 40 * 24 * 60 - 7 * 60;
     await runBackgroundCheck(h.deps);

@@ -9,7 +9,7 @@ const matches: Row[] = [1, 2, 3, 4].map((sid) => ({ sid, station: FRASER, trust:
 /** section -> its panel; section 3 has none */
 const PANEL: Record<number, number> = { 1: 10, 2: 20, 4: 10 };
 
-function loader(): ReleaseLoader {
+function loader(near: { sids: number[]; list: number[]; lists: { station: string }[][] } | null = null, level = 0): ReleaseLoader {
   const db = async (): Promise<Db> => {
     const all = async (sql: string): Promise<Row[]> =>
       sql.includes("FROM section_gauge") ? matches
@@ -19,8 +19,8 @@ function loader(): ReleaseLoader {
             : [{ station: FRASER, name: "Fraser", item_id: "own", lat: 49, lon: -123 }, { station: OTHER, name: "Other", item_id: "", lat: 49, lon: -123 }];
     return { all, get: async (sql: string) => (await all(sql))[0], close: () => {} };
   };
-  const paint = async () => ({ members: [{ panel: 10, station: FRASER }, { panel: 10, station: OTHER }, { panel: 20, station: OTHER }], panelOf: (sid: number) => PANEL[sid] ?? null });
-  return { manifest: { files: { conditions: {} } }, db, paint } as unknown as ReleaseLoader;
+  const paint = async () => ({ members: [[10, FRASER], [10, OTHER], [20, OTHER]].map(([panel, station]) => ({ panel, station, years: { discharge: 30, level } })), panelOf: (sid: number) => PANEL[sid] ?? null });
+  return { manifest: { files: { conditions: {} } }, db, paint, flowNear: async () => near } as unknown as ReleaseLoader;
 }
 
 describe("readGaugeRows", () => {
@@ -31,5 +31,14 @@ describe("readGaugeRows", () => {
       { station: FRASER, item: "reads-it", trust: "good" },
       { station: FRASER, item: "one-part-reads-it", trust: "fair" },
     ]);
+  });
+
+  // MUTATION: `spokenBy` without its `near` rule -> the first list still holds FRASER's "reads-it"
+  it("(T2143) where gauges nearby answer the flow: only a gauge with a level, or one of those nearby", async () => {
+    const at = async (...a: Parameters<typeof loader>) => (await readGaugeRows(loader(...a)))!.serves.filter((r) => r.station === FRASER).map((r) => r.item);
+    const near = (...st: string[]) => ({ sids: [1], list: [0], lists: [st.map((station) => ({ station }))] });
+    expect(await at(near(OTHER))).toEqual(["own", "one-part-reads-it"]);
+    expect(await at(near(OTHER, FRASER))).toEqual(["own", "reads-it", "one-part-reads-it"]);
+    expect(await at(near(OTHER), 20)).toEqual(["own", "reads-it", "one-part-reads-it"]);
   });
 });

@@ -856,7 +856,9 @@ def build(bundle: str, export_dir: Path, *, workers: int = 0, items: Optional[It
         "bundle": data["about"]["bundle"],
     }
     from pipeline.deliver.answers import glossary as _glossary
-    gl = _glossary.build(doc, _glossary.Book.from_bundle(B.path))   # the book's words from the bundle (2.14)
+    from pipeline.deliver.answers.display.decided import passage_book
+    gl = _glossary.build(doc, _glossary.Book.from_bundle(B.path),   # the book's words from the bundle (2.14)
+                         _glossary.Pages(passage_book(), (doc.get("guide") or {}).get("pdf_pages") or {}))   # (T1380)
     log(f"answers: built in {time.time() - t0:.0f} s")
     from pipeline.deliver.answers.display import places_table
     return Model(about=about, keys=keys, parts=parts, segments=segs, sections=out,

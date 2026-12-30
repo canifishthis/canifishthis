@@ -20,11 +20,11 @@ import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
-import { kmFromMouth, reachTile, reachWords } from "./infoReach";
+import { kmFromMouth, reachTile, reachWords, runsDoubt } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
 import type { SheetKey } from "./regs/sheetKey";
 import type { SheetVM } from "./regs/model";
-import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type AccessRow, type LakeRow, type SpeciesRow,
+import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type AccessRow, type LakeRow, type ReachRow, type SpeciesRow,
          type StreamRow } from "./waterFacts.generated";
 
 const W = INFO_CARD_WORDS;
@@ -53,7 +53,8 @@ export interface InfoWater {
   readonly kind: string | null;
   readonly areaHa: number | null;
   /** `outsideKm` (T1869): the river's km below the B.C. border, when its mouth is outside B.C. */
-  readonly facts: (WaterFactsOf & { readonly outsideKm?: number }) | null;
+  /** `leavesBc` (T2136): the lake goes on outside B.C., so its size and shoreline are the part in B.C. */
+  readonly facts: (WaterFactsOf & { readonly outsideKm?: number; readonly leavesBc?: boolean }) | null;
 }
 
 /** The water's own noun for the card's words: "lake"; a stream's from its size word ("creek", "river"), else "stream". */
@@ -133,7 +134,7 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
 
 // ---- tiles -----------------------------------------------------------------------------------------------------------
 
-function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): InfoTile[] {
+function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit, leavesBc: boolean): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
   if (l?.max_depth) {
@@ -143,7 +144,7 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): I
   }
   if (areaHa) {
     const [ha, acres] = areaWords(areaHa).split(" · ");
-    out.push(tile("big", T.big, ha!, acres ?? null));
+    out.push(tile("big", T.big, ha!, join([leavesBc && T.inBc, acres])));
   }
   if (l?.secchi) {
     out.push(tile("clear", T.clear, depthText(l.secchi, unit),
@@ -188,7 +189,7 @@ export function infoTiles(w: InfoWater, units: Units = DEFAULT_UNITS): InfoTiles
   const captions: string[] = [];
   let tiles: InfoTile[];
   if (w.kind === "lake") {
-    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit), ...acc.tiles];
+    tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit, f?.leavesBc === true), ...acc.tiles];
   } else if (w.kind === "stream") {
     const noun = infoNoun(w.kind, f?.stream ?? null);
     const reach = reachTile(f?.reach ?? null, noun, f?.outsideKm);
@@ -216,6 +217,9 @@ export const FISH_SEEN_NAMES: Readonly<Record<Code, string>> = {
   BCB: "Black crappie", NP: "Northern pike", YP: "Yellow perch", WP: "Walleye", GE: "Goldeye", IN: "Inconnu",
   CRA: "Crayfish", CH: "Chinook salmon", CO: "Coho salmon", SK: "Sockeye salmon", PK: "Pink salmon", CM: "Chum salmon",
 };
+
+/** the fish the reach speaks of: never kokanee, which live in the lakes */
+const SEA_RUN: ReadonlySet<Code> = new Set<Code>(["CH", "CO", "SK", "PK", "CM", "ST"]);
 
 export interface FishSeenRow {
   /** the species code: the fish art's key (the regulations' `FISH` manifest) */
@@ -258,8 +262,9 @@ export function factsFishKey(sheet: (k: SheetKey) => SheetVM | null, code: strin
  * "FISH SEEN HERE": a row per species the observations hold, salmon included (owner 2026-11-30: "yes salmon should show
  * in fish seen here list"), IN THE CONTRACT'S SPECIES ORDER — the book's (p.80) then the five salmon, chinook first
  * (`schema.SPECIES`), the order the release sorts the table in and the looks page drew. Null: no fish listed (no section).
+ * (T2139, owner 2026-12-29) A fish that the reach says cannot swim up here: the caption starts with the runs' own "Not sure" (`runsDoubt`).
  */
-export function fishSeen(species: readonly SpeciesRow[] | null | undefined): FishSeen | null {
+export function fishSeen(species: readonly SpeciesRow[] | null | undefined, reach: ReachRow | null = null, noun = "stream"): FishSeen | null {
   if (!species || species.length === 0) return null;
   const order = WATER_FACTS_ENUMS.species as readonly string[];
   const rows = [...species].sort((a, b) => order.indexOf(a.sp) - order.indexOf(b.sp)).map((s): FishSeenRow => ({
@@ -267,8 +272,9 @@ export function fishSeen(species: readonly SpeciesRow[] | null | undefined): Fis
     label: W.fish.label(FISH_SEEN_NAMES[s.sp], s.last_year, s.spawn),
     open: null,
   }));
+  const doubt = runsDoubt(reach, species.filter((s) => SEA_RUN.has(s.sp)).map((s) => ({ code: s.sp })), noun);
   return { title: W.fish.title, head: W.fish.head, lastSeen: W.fish.lastSeen, spawningTag: W.fish.spawning, rows,
-           caption: W.fish.caption };
+           caption: doubt ? `${doubt.brief} ${W.fish.caption}` : W.fish.caption };
 }
 
 /** (T1557) the list with each row's `open` read from the page's sheets (`factsFishKey`); no sheets (not read yet): none opens */
@@ -336,7 +342,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       sum.push(S.elevation(height(l.elevation, units)));
     }
     if (l?.shoreline) {
-      const km = units === "imperial" ? kmFigure(l.shoreline, units) : kmText(l.shoreline), mark = kmMark(units);
+      const km = units === "imperial" ? kmFigure(l.shoreline, units) : kmText(l.shoreline), mark = `${kmMark(units)}${f.leavesBc ? ` ${W.tiles.inBc}` : ""}`;
       rows.push(row("shoreline", M.shoreline, `${km} ${mark}`));
       sum.push(S.shoreline(km, mark));
     }

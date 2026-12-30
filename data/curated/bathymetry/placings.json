@@ -17064,10 +17064,16 @@
     "saved_at": "2026-11-29T05:38:19.314Z",
     "note": ""
    },
-   "status": "accepted",
+   "status": "withdrawn",
    "draft_date": "1965-03-31",
    "accepted_on": "2026-11-29",
-   "accepted_by": "owner review page, placed-export/1 of 2026-11-28 23:27, Boy Lake held on his word 2026-11-29"
+   "accepted_by": "owner review page, placed-export/1 of 2026-11-28 23:27, Boy Lake held on his word 2026-11-29",
+   "withdrawn": {
+    "reason": "measured_before_a_dam",
+    "on": "2026-12-29",
+    "by": "owner (findings page, hunt2-sooke: yes)",
+    "note": "surveyed 1959 at 568 ft; Sooke Lake Dam 1971 made the lake 39 % bigger (T2131)"
+   }
   },
   {
    "sheet": "00215201",
@@ -23575,6 +23581,10 @@
     {
      "wbk": "wbk:329238136",
      "item": "wbk:329238136"
+    },
+    {
+     "wbk": "wbk:329238139",
+     "item": "wbk:329238139"
     }
    ],
    "placement": {

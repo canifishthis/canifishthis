@@ -22,6 +22,7 @@ import { Choice } from "../Sheet";
 import { CAPPED_SCALE, TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
+import { Fold } from "../regs/sheet/Fold";
 import { NoneLine } from "../EmptyState";
 import { linkTo, openLink } from "../openLink";
 import { errorTone } from "@app/core";
@@ -91,6 +92,45 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
     );
   }
 
+  // (T2144) UNDER SEND, ONE CLOSED ROW: how many details go with the report. It opens their switches and exactly what will be sent,
+  // which stay one press from the button (owner 2026-10-21: seen, and switched off, before anything leaves the device)
+  const details = (
+    <Fold summary={w.details(rows.filter((r) => on[r.k]).length)} palette={palette} testID="report-details">
+      <View style={{ gap: SPACE.s4 }}>
+        {rows.length > 0 && (
+          <View style={{ gap: SPACE.s1 }}>
+            <Text style={{ ...TYPE.small, color: palette.sub }}>{w.diagnosticsHint}</Text>
+            {rows.map((r) => (
+              <View key={r.k} testID={`report-diag-${r.k}`}
+                    style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: SPACE.s2,
+                             borderTopWidth: 1, borderTopColor: palette.line }}>
+                <View style={{ flex: 1, gap: 2, opacity: on[r.k] ? 1 : 0.45 }}>
+                  <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.label}</Text>
+                  {r.lines.map((l, i) => (
+                    <Text key={i} selectable style={{ ...TYPE.figureSmall, color: palette.sub, overflowWrap: "anywhere" } as never}>{l}</Text>
+                  ))}
+                </View>
+                <Switch value={!!on[r.k]} onValueChange={(v) => setOff((o) => ({ ...o, [r.k]: !v }))}
+                        accessibilityLabel={r.label} aria-checked={!!on[r.k]}
+                        trackColor={{ false: palette.line2, true: palette.accent }} thumbColor={palette.card} />
+              </View>
+            ))}
+          </View>
+        )}
+        {/* EXACTLY WHAT WILL BE SENT — selectable, so it can be copied when neither way out works */}
+        <View style={{ gap: SPACE.s2 }}>
+          <Text style={{ ...TYPE.section, color: palette.sub }}>{w.preview}</Text>
+          <View style={{ borderWidth: 1, borderColor: palette.line2, padding: SPACE.s3,
+                         backgroundColor: palette.wash }}>
+            <Text testID="report-preview" selectable style={{ ...TYPE.figureSmall, color: palette.ink }}>
+              {preview}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </Fold>
+  );
+
   return (
     <>
       <Text style={{ ...TYPE.body, color: palette.sub }}>{w.intro}</Text>
@@ -133,28 +173,7 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
               <Text style={{ ...TYPE.body, color: palette.ink, flex: 1 }}>{w.contact}</Text>
             </Pressable>
           )}
-        </View>
-      )}
-
-      {rows.length > 0 && (
-        <View style={{ gap: SPACE.s1 }}>
-          <Text style={{ ...TYPE.section, color: palette.sub }}>{w.diagnostics}</Text>
-          <Text style={{ ...TYPE.small, color: palette.sub }}>{w.diagnosticsHint}</Text>
-          {rows.map((r) => (
-            <View key={r.k} testID={`report-diag-${r.k}`}
-                  style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: SPACE.s2,
-                           borderTopWidth: 1, borderTopColor: palette.line }}>
-              <View style={{ flex: 1, gap: 2, opacity: on[r.k] ? 1 : 0.45 }}>
-                <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.label}</Text>
-                {r.lines.map((l, i) => (
-                  <Text key={i} selectable style={{ ...TYPE.figureSmall, color: palette.sub, overflowWrap: "anywhere" } as never}>{l}</Text>
-                ))}
-              </View>
-              <Switch value={!!on[r.k]} onValueChange={(v) => setOff((o) => ({ ...o, [r.k]: !v }))}
-                      accessibilityLabel={r.label} aria-checked={!!on[r.k]}
-                      trackColor={{ false: palette.line2, true: palette.accent }} thumbColor={palette.card} />
-            </View>
-          ))}
+          {contactShown && !mayContact && <Text testID="report-contact-off" style={{ ...TYPE.small, color: palette.sub }}>{w.contactOff}</Text>}
         </View>
       )}
 
@@ -165,6 +184,7 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
           {tx.state.kind === "refused" && (
             <ErrorState palette={palette} testID="report-refused" message={w.refused(tx.state.error)} />
           )}
+          {details}
           <Text testID="report-privacy" style={{ ...TYPE.small, color: palette.sub }}>{w.privacy}</Text>
           <Pressable {...hitProps({ w: 120, h: 44 })} testID="report-privacy-link" onPress={linkTo(PRIVACY_URL)}
                      accessibilityRole="link" accessibilityLabel={MENU_WORDS.about.privacy} style={{ minHeight: 44, justifyContent: "center" }}>
@@ -177,18 +197,8 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
         {to.kind === "email" && <Button palette={palette} kind={tx.send ? "ghost" : "solid"} label={w.send} onPress={mail} />}
         <Button palette={palette} kind={to.kind === "email" || tx.send ? "ghost" : "solid"} label={w.share} onPress={share} />
       </View>
+      {!tx.send && details}
       {shareFailed && <ErrorState palette={palette} testID="report-noshare" message={w.noShare} />}
-
-      {/* EXACTLY WHAT WILL BE SENT — selectable, so it can be copied when neither way out works */}
-      <View style={{ gap: SPACE.s2 }}>
-        <Text style={{ ...TYPE.section, color: palette.sub }}>{w.preview}</Text>
-        <View style={{ borderWidth: 1, borderColor: palette.line2, padding: SPACE.s3,
-                       backgroundColor: palette.wash }}>
-          <Text testID="report-preview" selectable style={{ ...TYPE.figureSmall, color: palette.ink }}>
-            {preview}
-          </Text>
-        </View>
-      </View>
     </>
   );
 }

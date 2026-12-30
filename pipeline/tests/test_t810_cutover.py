@@ -334,7 +334,7 @@ def _r8_elsewhere(monkeypatch):
     pool = _r8_pool()
     row = {"daily": 20, "pool": pool, "narrow": None, "members": ["EB"], "kind": "keep"}
     sc = {"of": "region", "share": False, "apart": False, "narrow_all": False}
-    model = {"R": {"EB": {"H": None, "W": {"status": "keep"}}}}
+    model = {"R": {"EB": {"H": None, "W": {"status": "keep", "roles": {}}}}}
     return G.elsewhere_of(None, model, row, sc, pool, None)
 
 
@@ -393,7 +393,7 @@ def test_a_scope_label_with_a_qualifier_is_never_spliced_mid_sentence(monkeypatc
         pool = types.SimpleNamespace(f=f, x={"entry_name": label}, key="z:r", entry_id="z")
         row = {"daily": 20, "pool": pool, "narrow": None, "members": ["EB"], "kind": "keep"}
         sc = {"of": "region", "share": False, "apart": False, "narrow_all": False}
-        got = G.elsewhere_of(None, {"R": {"EB": {"H": None, "W": {"status": "keep"}}}}, row, sc, pool, None)
+        got = G.elsewhere_of(None, {"R": {"EB": {"H": None, "W": {"status": "keep", "roles": {}}}}}, row, sc, pool, None)
         assert got["says"] == want
         scope = W.parse_elsewhere_says(W.elsewhere_says(got["says"]))[1]
         assert scope == want.split("counted across every ")[1].split(" you fish")[0]

@@ -18,9 +18,9 @@ export const DAY_SLOT = "{day}";
  *  function, a Map, a Date) is kept as it is. A part with no slot in it is returned as the same object. */
 export const sayDay = <T>(v: T, phrase: string): T => fill(v, (s) => (s.includes(DAY_SLOT) ? s.replaceAll(DAY_SLOT, phrase) : s));
 
-/** `sayDay` for the Regulations page and its sheets: a stored line's "today" is the page's day as well. */
+/** `sayDay` for the Regulations page and its sheets: a stored line's "today" is the page's day as well. "today’s" is today's (T2144: "see today’s prices", which no day changes). */
 export const sayPageDay = <T>(v: T, phrase: string): T =>
-  fill(v, (s) => (s.includes(DAY_SLOT) || s.includes("today") ? s.replaceAll(DAY_SLOT, phrase).replace(/\btoday\b/g, phrase) : s));
+  fill(v, (s) => (s.includes(DAY_SLOT) || s.includes("today") ? s.replaceAll(DAY_SLOT, phrase).replace(/\btoday\b(?!’s)/g, phrase) : s));
 
 function fill<T>(v: T, say: (s: string) => string): T {
   const walk = (x: unknown): unknown => {

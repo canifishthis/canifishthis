@@ -10,10 +10,20 @@ import { GAUGE_FEED_FORMAT, gaugeFeedRefusal } from "../../../packages/core/src/
 import { cardModel } from "../src/gauges/card/card";
 import { ageGate, levelOnRating, offRecordStations, runGauges } from "../src/gauges/publish";
 import { STATION_LIST } from "../src/gauges/liveness";
+import { temperatureHeld } from "../src/index";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 
 const FIX = join(__dirname, "fixtures/gauges");
 const HOUR = 3_600_000;
+
+describe("(T2153) a run with no water temperature at all", () => {
+  it("is said on /status; one that read some, or whose gauges never sent one, is not", () => {
+    const held = temperatureHeld({ read: 0, kept: 290, known: 297 });
+    expect(held).toEqual([{ where: "water temperature", why: expect.stringContaining("290 gauge(s) keep their last one, for up to 6 h") }]);
+    expect(temperatureHeld({ read: 0, kept: 0, known: 297 })).toHaveLength(1);
+    expect([temperatureHeld({ read: 80, kept: 217, known: 297 }), temperatureHeld({ read: 0, kept: 0, known: 0 })]).toEqual([[], []]);
+  });
+});
 
 describe("ageGate", () => {
   const entry = { percentile: 0.4, parameter: "discharge", discharge: 0.4, level: 0.6, observedAt: "2026-11-08T04:40:00-08:00", forecast: false };
@@ -172,6 +182,25 @@ describe("(T1699) a list that stays short", () => {
     expect(await run(49, "cut")).toEqual(["eccc", null, null]);
     expect(await run(50, "whole")).toEqual(["eccc", null, null]);
     expect(await run(51, "cut")).toEqual(["roster", 1, new Date(t0 + 51 * 3_600_000).toISOString()]);
+  });
+});
+
+describe("(T2113) a run without ECCC's list, or with one that is too short", () => {
+  it("still asks every gauge of the last good list: one that began to report since the roster was made stays in the app", async () => {
+    const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-last-list-"));
+    cpSync(join(FIX, "seed"), dir, { recursive: true });
+    const feed = dirStore(join(dir, "feed")), priv = dirStore(join(dir, "priv"));
+    const all = JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), base = fixtureFetch(rec).fetch, t0 = new Date(rec.now).getTime();
+    // 08MH002 reports and is on ECCC's list; our roster still calls it silent, as it did 08KE018, the Fraser at Prince George
+    const roster = all.map((r: any) => (r.station === "08MH002" ? { ...r, realtime: false } : r));
+    const run = async (h: number, list: Response | null) => {
+      const s = await runGauges({ fetch: async (u, i) => (u === STATION_LIST && list ? list.clone() : base(u, i)), feed, priv, now: new Date(t0 + h * 3_600_000), sleep: async () => {}, roster, noForecast: true });
+      return [s.listSource, Object.keys(JSON.parse((await feed.get("index.json"))!).stations).sort()] as const;
+    };
+    const [, whole] = await run(0, null);
+    expect(whole).toContain("08MH002");
+    expect(await run(1, new Response("no", { status: 503 }))).toEqual(["roster", whole]);
+    expect(await run(2, new Response("ID,Name,Lat,Lon,Prov/Terr,Timezone\n07EA004,A,1,1,BC,x\n"))).toEqual(["roster", whole]);
   });
 });
 

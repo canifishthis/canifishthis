@@ -3,7 +3,8 @@
  * `@rnmapbox/maps` 10.3's spelling. The phone map (`../PhoneMap.tsx`) decides every value and every handler (`MapboxViewProps`, `./types.ts`); this file
  * names the binding's elements and props and turns its events into the map's shapes, nothing else.
  *
- * THE STYLE is handed whole as `styleJSON` (a change is a style swap, as on MapLibre). A source the style declares is
+ * THE STYLE is loaded whole as `styleJSON` once; (T2149) a later look that differs only in layer values (a tab, the salmon
+ * toggle, a day) is written to the layers, and any other is loaded whole (`useStyleJson.ts`). A source the style declares is
  * ADOPTED (`existing`): never handed the data it was mounted with, only later changes (`RNMBXShapeSource.addToMap`: the
  * same rule as MapLibre's binding, T831). A source the style does not declare is made by its element. The label layers
  * the hold adopts are `existing` symbol layers that set only their visibility (`HeldLabels.tsx`). Runtime layers come as
@@ -39,6 +40,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM, now } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
 import { mapboxMapGestures } from "../gestures";
+import { CHART_SOURCE } from "../../chart-marks";
 import { STOCKED_GROUP_SOURCE, STOCKED_SOURCE } from "../../stocked-marks";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
 import { SPOT_SOURCE } from "../spot-marks";
@@ -56,6 +58,9 @@ import { atlasHandle, bindingRefs, cameraHandle, clusterHandle, copyHandle, mapH
 import { HeldLabels } from "./HeldLabels";
 import { SpecLayer, specStyle, type Spec } from "./SpecLayer";
 import { mapLoadingError, type MapLoadingError } from "./log";
+import { useStyleJson } from "./useStyleJson";
+import { LookWait } from "./lookWait";
+import { useLab } from "../../lab";
 
 type Pos = [number, number];
 /** `CAMERA_BOUNDS` (`[[w, s], [e, n]]`) as the binding's `{ ne, sw }`. */
@@ -99,16 +104,25 @@ function useFirstSteps(): (ev: string) => void {
 
 export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
-                             onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, logoAt, attributionAt,
+                             onFrame, onFrameFull, onStyleLoaded, labelling, onStylePatched, onStyleRefused, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
-                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked,
+                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked, charts,
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
                              info, lockTo, stretch, lit }: MapboxViewProps) {
   const binding = bindingRefs(refs);
   const step = useFirstSteps();
   useEffect(() => { step("map mounted"); }, [step]);
-  const styleJSON = useMemo(() => JSON.stringify(mapStyle), [mapStyle]);
+  const heldIds = useMemo(() => Object.values(adopted).flat(), [adopted]);
+  // (T2151) section labels wait while Temp's colours are taken in
+  const lab = useLab(), labNow = useRef(lab);
+  labNow.current = lab;
+  const look = useRef<LookWait | null>(null);
+  look.current ??= new LookWait(() => labNow.current.lookWait, () => labNow.current.lookAgain);
+  const wait = look.current;
+  useEffect(() => () => { wait.again = null; wait.drop(); }, [wait]);
+  const { json: styleJSON, loaded } = useStyleJson({ view: binding.view, wait, style: mapStyle as object, held: heldIds, labelling,
+                                                     onPatched: onStylePatched, report: onStyleRefused });
   const declared = useMemo(() => new Set(Object.keys((mapStyle as { sources?: object } | null)?.sources ?? {})), [mapStyle]);
   /** the style's atlas source url now: the archive whose tag the atlas handle answers (`handle.ts`) */
   const atlasUrl = useRef<string | undefined>(undefined);
@@ -120,8 +134,8 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
     binding.view.current = v;
     binding.map.current = v ? mapHandle(v) : null;
     binding.copy.current = v ? copyHandle(() => binding.view.current) : null;
-    attach.current(v ? atlasHandle(() => binding.view.current, () => atlasUrl.current) : null);
-  }, [binding]);
+    attach.current(v ? atlasHandle(() => binding.view.current, () => atlasUrl.current, wait) : null);
+  }, [binding, wait]);
   const onCamera = useCallback((c: Camera | null) => {
     binding.cam.current = c;
     binding.camera.current = c ? cameraHandle(c) : null;
@@ -155,10 +169,11 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
     if (g.__t1506Fit && g.__openProbe) { g.__t1506Fit = false; console.log(`[info] ${JSON.stringify({ at: now(), ev: "window idle" })}`); }
     onFrameFull?.();
     onRenderedFully();
+    wait.idle();                  // last: the labels it lets go keep their place before any sent from the next event on
   };
   // T508: frames cross the bridge only while someone waits for them, so the probe hears them only then too
   const frame = onFrame && (() => { step("map frame"); onFrame(); });
-  const styled = () => { step("map style"); onStyleLoaded?.(); };
+  const styled = () => { step("map style"); loaded(); onStyleLoaded?.(); };
   const onLoadingError = (e?: MapLoadingError) => {
     if (!e?.type || e.type === "style") onFail();
     else mapLoadingError(e);
@@ -241,6 +256,12 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                    shape={shape(STOCKED_GROUP_SOURCE, stocked.groups.data)} cluster={stocked.groups.cluster.cluster}
                    clusterRadius={stocked.groups.cluster.clusterRadius} clusterMaxZoomLevel={stocked.groups.cluster.clusterMaxZoom}>
         {stocked.groups.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
+      </ShapeSource>
+      {/* (T2125) and the lakes with a depth chart, on the Depth segment */}
+      <ShapeSource ref={clustered(charts.source)} id={CHART_SOURCE} existing={has(CHART_SOURCE)} shape={shape(CHART_SOURCE, charts.data)}
+                   cluster={charts.cluster.cluster} clusterRadius={charts.cluster.clusterRadius} clusterMaxZoomLevel={charts.cluster.clusterMaxZoom}
+                   clusterProperties={charts.cluster.clusterProperties as never}>
+        {charts.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       {/* (T303) your location: the accuracy circle, then the dot over it, above every map layer */}
       <ShapeSource id={ME_SOURCE} existing={has(ME_SOURCE)} shape={shape(ME_SOURCE, meJson)}>

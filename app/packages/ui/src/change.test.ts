@@ -39,7 +39,7 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
     expect(chips.map((c) => c.day)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(chips.map((c) => c.chip)).toEqual(["Now", "Wed 4", "Thu 5", "Fri 6", "Sat 7", "Sun 8", "Mon 9", "Tue 10"]);
     expect(chips.filter((c) => c.on).map((c) => c.day)).toEqual([3]);
-    expect(chips[3]).toEqual({ day: 3, chip: "Fri 6", label: "Forecast 3 days ahead, showing", on: true });
+    expect(chips[3]).toEqual({ day: 3, chip: "Fri 6", label: "Friday, November 6, forecast 3 days ahead, showing", on: true });
   });
 
   it("the map has no forecast of Level or Temperature: a held day paints Now there; Flow returns the day", () => {
@@ -52,6 +52,14 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
       return vm.horizons!.filter((c) => c.on).map((c) => c.day);
     };
     expect([at("discharge", "no-forecast"), at("level", "no-forecast"), at("level", "flow-forecast-only")]).toEqual([[5], [5], [5]]);
+  });
+
+  // (T2152) the Liard at Lower Crossing, rc 3. MUTATION: the reason in `rankedIn`'s words -> "... cannot show the water level here." under Flow
+  it("a refusal says flow under Flow, also where the level was tried after it; water level under Level", () => {
+    const at = (quantity: "discharge" | "level") => { const vm = donorView({ answer: { ok: false, why: "too-uncertain" }, rows: [], areaKm2: 50, routesReady: true } as never,
+      { horizon: 0, quantity, rankedIn: "level", day: new Date(2026, 11, 30) } as never); return vm.ok ? null : vm.reason; };
+    expect([at("discharge"), at("level")]).toEqual(["The app cannot show the flow here. The nearby gauges do not agree.",
+                                                    "The app cannot show the water level here. The nearby gauges do not agree."]);
   });
 
   it("NO CONTROL offers a day outside Now..+7 but the foot's Change cell: the panel header's chips, the water card's list and the foot's tiles are all within ROW_HORIZONS (the water card never lists Change)", () => {
@@ -162,7 +170,7 @@ describe("the Change block for the charted gauge", () => {
   it("(T2082) says that the forecast can't tell, never that there is none, where the feed marks the gauge so", () => {
     const run = [{ model: "COFFEE", change: null }];
     expect(changeView(run, TODAY, ATTRIBUTION, undefined, null, undefined, true)).toMatchObject({
-      runs: [], attribution: null, none: "The app cannot tell from the forecast if the river will rise or fall now." });
+      runs: [], attribution: null, none: "The app cannot tell from this gauge's forecast if the water will rise or fall now." });
     // a feed from before the mark
     expect(changeView(run, TODAY, ATTRIBUTION).none).toBe("There is no forecast for this gauge now.");
   });

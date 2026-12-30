@@ -38,8 +38,8 @@ import { parseRegion, siteNotices, textOutside } from "./parse";
 import { cmpStr, cmpTuple, formatFixed, pyRe, pyStrOf, pyTypeName, repr, search } from "./py";
 import { dumps, feedText, loads, PyFloat } from "./pyjson";
 import { headerAnswers, headerClosure, markShared, poolOf } from "./quota";
-import { inForce, Interner, locationCalendar, NOT_LISTED, SPECIES } from "./salmon";
-import { closingRule, inForceOn, isNoticePlace, noticeIssues, noticePlaces, noticeRows, noticesKept, noticeTold, readNotices } from "./notices";
+import { inForce, Interner, locationCalendar, maybeClosed, NOT_LISTED, SPECIES } from "./salmon";
+import { closingRule, ENDED_ID, inForceOn, isNoticePlace, noticeIssues, noticePlaces, noticeRows, noticesKept, noticeTold, readNotices } from "./notices";
 import { untangle, verify } from "./untangle";
 import { readRegistry, REGISTRY_PATH, template, type Registry } from "./wording";
 import { feedMap, readBaseline, rowChanges, rowsNotice, ROWS_KEY, type RowChange, type RowsBaseline } from "./rows";
@@ -526,6 +526,10 @@ function carryIssues(prev: Json, slug: string, prevUnplaced: Json[]): [Map<strin
   return [waters, ((iss.no_water || []) as Issue[]).filter((i) => fps.has(i.fingerprint))];
 }
 
+/** (T2114) a place's rows that did not type and say that something is closed (`feed.Locator.closing`) */
+const closingRows = (ef: EntryFile, typed: TypedFeed, lid: string, close: ReadonlyMap<string, EntryLocation>) =>
+  typed.locators.flatMap((l) => ((byFingerprint(ef).get(l.fingerprint) ?? close.get(l.fingerprint))?.location_id === lid ? l.closing ?? [] : []));
+
 /** live._carry: the last feed's answers for a region (or some of its places), re-indexed into this run's tables — with
  *  their rows in DFO's words (`x`) and (T870) as printed (`pr`). Exported for the vectors' `carry` case. */
 export function carry(prev: Json, slug: string, verdicts: Interner<unknown>, gears: Interner<unknown>, only: Set<string> | null = null): Record<string, Json> {
@@ -881,17 +885,25 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
         const h = rowHolds.get(lid)!;
         const carried = carry(prev, slug, verdicts, gears, new Set([lid]));
         let how: RowHold["kept"] = "carried";
-        if (carried[lid]) locs[lid] = carried[lid];
+        // (T2114) but where a row that is new since says that something is closed, its days read "check DFO", and the card shows its words
+        const was = carried[lid] as Json | undefined, shut = was ? closingRows(ef, typed, lid, close).filter((c) => !(was.pr as string[] | undefined)?.includes(c.row)) : [];
+        if (was) {
+          // (T2156) a new row that is no such closure may open the fish: then none of them gives way to a wider closure (no words to go by)
+          const alone = (printed.get(lid) ?? []).every((r) => (was.pr as string[] | undefined)?.includes(r) || shut.some((c) => c.row === r));
+          locs[lid] = !shut.length ? was : { ...was, sp: maybeClosed(was.sp, shut.map((c) => ({ ...c.may, verbatim: alone ? c.words.t : "" })), verdicts.add(ROW_HELD_VERDICT), verdicts, Number(at.slice(5, 7)) * 100 + Number(at.slice(8, 10))),
+            x: [...((was.x ?? []) as Json[]).filter((w) => !shut.some((c) => c.words.sp === w.sp && c.words.d === w.d && c.words.t === w.t)), ...shut.map((c) => c.words)] };
+        }
         else {
           how = "check";
           const v = verdicts.add(ROW_HELD_VERDICT);
           locs[lid] = { r: slug, sp: SPECIES_N.map(() => [0, v]), g: [0, -1] };
         }
         kept.push({ location_id: lid, fingerprint: h.fingerprint, why: h.why, kept: how });
+        const stands = how !== "carried" ? "it reads 'check DFO'" : shut.length ? `its last answers stand, but 'check DFO' on the days of ${shut.map((c) => repr(c.words.t)).join(", ")}` : "its last answers stand";
         notices.push({
           key: `dfo-row-held:${slug}:${h.fingerprint}:${sha.slice(0, 12)}`,
-          text: `DFO Region ${slug}: the row for ${lid} did not read (${[...h.why].slice(0, 160).join("")}); ${how === "carried" ? "its last answers stand" : "it reads 'check DFO'"}, the rest of the region is published`,
-          data: { region: slug, kind: "row-held", place: lid, affects: `its row did not read (${h.why.split("\n")[0]}); ${how === "carried" ? "its last answers stand" : "it reads 'check DFO'"}` },
+          text: `DFO Region ${slug}: the row for ${lid} did not read (${[...h.why].slice(0, 160).join("")}); ${stands}, the rest of the region is published`,
+          data: { region: slug, kind: "row-held", place: lid, affects: `its row did not read (${h.why.split("\n")[0]}); ${stands}` },
         });
       }
       reg.holds = kept.sort((x, y) => cmpStr(x.location_id, y.location_id));
@@ -925,7 +937,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
 
   notices.push(...siteLine(Object.fromEntries(Object.entries(regionOut).map(([s, r]) => [s, (r.site || []) as string[]]))));
   // (T1645) after every region, from the file alone: a region carried, held or unread never keeps or drops a notice
-  const [shown, told] = fishery ? [noticeIssues(inForceOn(fishery, at)), noticeTold(fishery, at)] : noticesKept(prev.issues?.waters || {}, Object.keys(prev.locs || {}).filter(isNoticePlace), at);
+  const [shown, told] = fishery ? [noticeIssues(inForceOn(fishery, at)), noticeTold(fishery, at)] : noticesKept(prev.issues?.waters || {}, Object.keys(prev.locs || {}).filter((l, _, all) => isNoticePlace(l) && !(l.endsWith(ENDED_ID) && all.includes(l.slice(0, -ENDED_ID.length)))), at);
   for (const [wid, w] of shown) issues.set(wid, w);
   notices.push(...told);
   // (T1645 step 2) the notices that ARE the answer on a place of the live release (`closes`), from the file on every run:
@@ -939,7 +951,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
       if (!(slug in regionOut)) { log(`dfo: ${n.fn} closes ${lid}, but the feed has no region ${slug} yet`); continue; }
       // the region header's closure of all salmon is said for this place too, as the bundle says it (`salmon.build`)
       const shut = headerClosure((regionOut[slug]!.notes || []) as Parameters<typeof headerClosure>[0], slug);
-      locs[lid] = { r: slug, ...locationCalendar(shut ?? [{ ...closingRule(n, at) }], verdicts, gears), ...(shut ? {} : { pr: noticeRows(n) }) };
+      locs[lid] = { r: slug, ...locationCalendar(shut ?? [{ ...closingRule(n, lid.endsWith(ENDED_ID)) }], verdicts, gears), ...(shut ? {} : { pr: noticeRows(n) }) };
     }
   }
   const sortedLocs: Record<string, Json> = {};

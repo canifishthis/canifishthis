@@ -1,6 +1,6 @@
-import { colour, salmonStatusColour, tempBandColour, translucent, waterStatusColour, STYLE_META } from "@app/map/colours";
-import { BAND_SHORT_ORDER, FORECAST_MODELS, SALMON_MAP_STATUSES, SEASON_TOKEN, SEASONS, TEMP_BANDS, WATER_STATUSES, type ForecastModel,
-         type SalmonMapStatus, type Season, type TempBand, type WaterStatus } from "@app/core";
+import { colour, salmonStatusColour, tempStepColour, translucent, waterStatusColour, STYLE_META } from "@app/map/colours";
+import { BAND_SHORT_ORDER, FORECAST_MODELS, SALMON_MAP_STATUSES, SEASON_TOKEN, SEASONS, TEMP_STEPS, WATER_STATUSES, type ForecastModel,
+         type SalmonMapStatus, type Season, type TempStep, type WaterStatus } from "@app/core";
 
 /** (T1189) the five bands a forecast tile can wear (a band with no record has no tile) */
 export type StandingBand = (typeof BAND_SHORT_ORDER)[number];
@@ -43,8 +43,8 @@ export interface Palette {
    * (`waterStatusColour`), so a search row wears the colour the map line beside it does.
    */
   waterStatus: Readonly<Record<WaterStatus, string>>;
-  /** A TEMPERATURE BAND's colour, as the map paints its gauge dot (`tempBandColour`): the Conditions legend's swatches. */
-  temp: Readonly<Record<TempBand, string>>;
+  /** A TEMPERATURE STEP's colour, as the map paints a river and its gauge's dot (`tempStepColour`): the Conditions legend's swatches. */
+  temp: Readonly<Record<TempStep, string>>;
   /**
    * (T1189) A STANDING BAND's TYPICAL colour, for the Conditions forecast row's key (`bandColours`: the flow ramp at the middle of
    * the band). A TILE is not painted with this: it takes the map's own ramp at its own percentile (`rampColour`).
@@ -314,8 +314,11 @@ export const laid = (fill: string, under: string, alpha: number): string => {
   return `#${f.map((c, i) => Math.round(c * alpha + u[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
 };
 
+const temps = (theme: string, satellite = false) =>
+  Object.fromEntries(TEMP_STEPS.map(([s]) => [s, tempStepColour(theme, s, satellite)])) as Record<TempStep, string>;
+
 /**
- * (T940) A PALETTE FOR A KEY DRAWN OVER SATELLITE: the water statuses and the salmon statuses in the satellite set the map
+ * (T940) A PALETTE FOR A KEY DRAWN OVER SATELLITE: the water statuses, the salmon statuses and the river temperatures (T2151) in the satellite set the map
  * paints them in there (the same in light and dark; cvd has its own), so the key's swatches are the lines they explain. Everything else is the
  * theme's own (a card colour is not map paint).
  */
@@ -327,6 +330,7 @@ export function onSatellite(p: Palette, theme: string): Palette {
               ...Object.fromEntries(SALMON_MAP_STATUSES.filter((s) => s !== "open").map((s) => [s, salmonStatusColour(theme, s, true)])) as
                 Partial<Record<SalmonMapStatus, string>>,
               open: salmonStatusColour(theme, "open", true) },
+    temp: temps(theme, true),
   };
 }
 
@@ -356,7 +360,7 @@ const statusColours = (theme: string) => ({
   open: colour(theme, "color.status.open"),
   waterStatus: Object.fromEntries(WATER_STATUSES.map((s) => [s, waterStatusColour(theme, s)])) as
     Record<WaterStatus, string>,
-  temp: Object.fromEntries(TEMP_BANDS.map(([b]) => [b, tempBandColour(theme, b)])) as Record<TempBand, string>,
+  temp: temps(theme),
   // (T887) keep on a card is `color.ui.salmon-keep`: the map's own keep, or (option B) the darker green that carries words
   salmon: { ...Object.fromEntries(SALMON_MAP_STATUSES.map((s) => [s, salmonStatusColour(theme, s)])) as Record<SalmonMapStatus, string>,
             open: colour(theme, "color.ui.salmon-keep") },
@@ -439,6 +443,8 @@ export const RANGE_FILL = { band: 0.12, middle: 0.26 } as const;
 
 export const THEMES = { light: LIGHT, dark: DARK, cvd: CVD } as const;
 export type ThemeName = keyof typeof THEMES;
+/** (T2144) what Settings offers: a palette, or "auto", the phone's own light or dark as it changes */
+export type ThemePick = ThemeName | "auto";
 
 /**
  * (refinement pass) THE RAMP AS THE MAP INTERPOLATES IT: each colour at the percentile its stop names (0, 10, 25, 50, 75,

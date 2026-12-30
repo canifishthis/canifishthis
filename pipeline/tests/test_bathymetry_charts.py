@@ -41,7 +41,7 @@ def test_the_committed_list_is_in_shape_and_written_one_chart_a_line():
 
 #: the lakes a dam raised and the year of the dam (T2094; the proof is in the ticket): WATERBODY_KEY -> (lake, year)
 RAISED = {"328961689": ("Upper Arrow Lake", 1968), "328961720": ("Lower Arrow Lake", 1968), "329645532": ("Whitesail Lake", 1952),
-          "329197060": ("Clowhom Lake", 1952)}
+          "329197060": ("Clowhom Lake", 1952), "329504245": ("Sooke Lake", 1971)}
 
 
 def test_a_lake_a_dam_raised_offers_no_chart_of_the_old_smaller_lake():
@@ -53,10 +53,20 @@ def test_a_lake_a_dam_raised_offers_no_chart_of_the_old_smaller_lake():
     assert {s: why for s, why in doc["left_out"].items() if "Dam" in why} == {
         "00098101": "Measured before a dam changed the lake: Clowhom Lake in 1950, Clowhom Dam 1952.",
         "00173101": "Measured before a dam changed the lake: Whitesail Lake in 1951, Kenney Dam 1952.",
+        "00214301": "Measured before a dam changed the lake: Sooke Lake in 1959, Sooke Lake Dam 1971.",
+        "00214302": "Measured before a dam changed the lake: Sooke Lake in 1959, Sooke Lake Dam 1971.",
         "00295001": "Measured before a dam changed the lake: Lower Arrow Lake in 1949, Keenleyside Dam 1968.",
         "00295002": "Measured before a dam changed the lake: Lower Arrow Lake in 1949, Keenleyside Dam 1968.",
         "00323701": "Measured before a dam changed the lake: Upper Arrow Lake in 1949, Keenleyside Dam 1968.",
         "00323702": "Measured before a dam changed the lake: Upper Arrow Lake in 1949, Keenleyside Dam 1968."}
+
+
+def test_sooke_has_no_old_depth_lines_and_both_knot_lakes_have_their_own():
+    """(T2131) The 1959 lines of Sooke Lake were still drawn though its charts were gone; one sheet draws both Knot Lakes, and every line went to the north one."""
+    from pipeline.bathymetry import placings as P
+    ships = {r["sheet"]: r for r in P.shipping(P.load(under_test.curated().bathymetry.placings))}
+    assert "00214301" not in ships
+    assert [lk["wbk"] for lk in ships["00258401"]["lakes"]] == ["wbk:329238136", "wbk:329238139"]
 
 
 def test_a_row_out_of_shape_is_refused_and_named():
@@ -320,7 +330,7 @@ def test_the_upload_takes_every_folder_the_maker_writes():
 
 #: drawn more than three years after the survey, each read by eye on the sheet (2026-12-26): old surveys drawn again
 DRAWN_LONG_AFTER = """00015001 00015501 00018101 00018601 00042001 00133001 00147701 00149801 00150101 00154201 00158801 00163901 00170001 00189601
-    00214301 00215801 00221701 00225401 00226301 00227101 00250601 00275401 00282501 00285201 00285801 00287201 00287301 00288101 00289001 00292701
+    00215801 00221701 00225401 00226301 00227101 00250601 00275401 00282501 00285201 00285801 00287201 00287301 00288101 00289001 00292701
     00351201""".split()
 
 

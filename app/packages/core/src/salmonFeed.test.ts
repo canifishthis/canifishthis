@@ -359,3 +359,33 @@ describe("(T770) under a live feed a chain's gear lines are every place's, narro
   });
 });
 
+describe("(T2147) an ended DFO notice says \"check DFO\" only where the page would read open", () => {
+  // MUTATION: `speakerOf` returning the ended place's verdict at once says "check" for the region's own closure
+  const V = [...G.feed.verdicts, { s: "check", t: "this DFO fishery notice has ended" }] as { s: string }[], ix = (s: string) => V.findIndex((v, i) => i > 0 && v.s === s);
+  const [open, closed, check] = [ix("open"), ix("closed"), ix("check")], g = [0, -1];
+  const ended = [[0, check], [0, check], [0, check], [0, check], [0, check]];
+  const feed = parseSalmonFeed({ ...G.feed, verdicts: V, locs: {
+    "6:x:notice": { r: "1", sp: five([0, closed, 91, -1, 135, closed]), g }, "6:x:notice-ended": { r: "1", sp: ended, g },
+    "6:a:region": { r: "1", sp: [[0, open], [0, open], [0, closed], [0, closed], [0, closed]], g } } })!;
+  const statuses = (lids: string[], day: number, groups?: number[][]) => {
+    const got = composeChain(lids, feed, [], false, groups, feedTables(feed), true);
+    const at = (runs: readonly number[]) => { let v = -1; for (let k = 0; k < runs.length; k += 2) if (runs[k]! <= day) v = runs[k + 1]!; return v; };
+    return [got.sp.map((r) => V[at(r)]!.s), got.a!.map((r) => at(r))];
+  };
+  it("a closure the region's page states stays closed, and names the region", () => {
+    expect([open > 0, closed > 0, check > 0]).toEqual([true, true, true]);
+    const lids = ["6:x:notice", "6:x:notice-ended", "6:a:region"];
+    expect(statuses(lids, 109)).toEqual([["check", "check", "closed", "closed", "closed"], [1, 1, 2, 2, 2]]);
+    expect(statuses(lids, 200)).toEqual([five("closed"), five(0)]);           // the notice in force
+    expect(statuses(lids.slice(0, 2), 109)).toEqual([five("check"), five(1)]); // nothing wider speaks
+  });
+  // MUTATION: `speakerOf` without `w` says "check" where the region is closed
+  it("(T2156) so does a row nobody could read that can only close; one that may open something does not", () => {
+    const W = [...V, { s: "check", t: "Closed to salmon fishing", w: 1 }], one = (v: number) => five([0, v]);
+    const own = (v: number) => parseSalmonFeed({ ...feed, verdicts: W, locs: { "6:x:river": { r: "1", sp: one(v), g }, "6:a:region": feed.locs["6:a:region"] } })!;
+    const says = (f: NonNullable<ReturnType<typeof parseSalmonFeed>>) => { const got = composeChain(["6:x:river", "6:a:region"], f, [], false, undefined, feedTables(f), true);
+      return [got.sp.map((r) => W[r[1]!]!.s), got.a!.map((r) => r[1])]; };
+    expect(says(own(W.length - 1))).toEqual([["check", "check", "closed", "closed", "closed"], [0, 0, 1, 1, 1]]);
+    expect(says(own(check))).toEqual([five("check"), five(0)]);
+  });
+});

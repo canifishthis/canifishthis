@@ -13,7 +13,7 @@ import { InkMark } from "../InkMark";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
-import { GAP, H, RunRect, useBarWidth } from "./YearStrip";
+import { barSaid, GAP, H, RunRect, useBarWidth } from "./YearStrip";
 import { InSeasonBand, InSeasonLegend } from "./InSeasonYear";
 
 /** a run's state as the strip's bits: the same fill as the page's game-fish bar (bit 1 closed, bit 2 release, 0 open) */
@@ -30,7 +30,7 @@ export function TroutYearBar({ year, palette, todayAt = null, months = [] }: {
     <View testID="trout-year" style={{ marginTop: 14 }}>
       <Text testID="trout-year-title" style={[TYPE.kicker, { color: palette.sub }]}>{year.title}</Text>
       <View testID="trout-year-bar" style={{ marginTop: todayAt === null ? 8 : 14, height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-            accessible accessibilityRole="image" accessibilityLabel={year.title}>
+            accessible accessibilityRole="image" accessibilityLabel={barSaid(year.title, year.runs.map(([state, days]) => ({ days, closed: state === "closed" })))}>
         {w > 0 && (
           <Svg {...bar.svg}>
             {rects.map((r) => r.state === "none"

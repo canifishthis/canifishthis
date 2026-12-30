@@ -81,8 +81,12 @@ export function mergeThemes(light: string, dark: string, vars: ThemeVars): strin
     const merged = x.replace(COLOUR, (c) => { const d = cy[j++]!; return c === d ? c : `var(${vars.name(c, d)})`; });
     out.push(paintToStyle(merged));
   }
-  return out.join("");
+  return out.join("").replaceAll(AUTO_DIR, "");
 }
+
+/** (T2140) react-native-web writes it on every text (some 200 on a page, 120 B gzip). It finds the way a text runs, which the
+ *  page's `lang="en-CA"` already says: every word of a built page runs left to right. The app draws its own tree over this one. */
+const AUTO_DIR = ' dir="auto"';
 
 /** `fill="var(--c3)"` → `style="fill:var(--c3)"` (a presentation attribute cannot read a variable everywhere; a style can). */
 function paintToStyle(tag: string): string {

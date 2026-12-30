@@ -12,7 +12,7 @@ import { surface } from "../surface";
 import { LicencesList } from "./Licences";
 import { NoticesList } from "./Notices";
 import { BREAK_ANYWHERE } from "../breakAnywhere";
-import { TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
@@ -69,11 +69,12 @@ export function AboutPage({ vm, palette, onSources, onReport, onChangelog, onDev
           // (T1434) the app's own row (aboutVM's first) is the way into the Developer card; its value is not selectable then, or a long press would select it
           const way = onDeveloper && v.label === MENU_WORDS.about.app ? onDeveloper : undefined;
           const row = (
-            <View style={{ flexDirection: "row", gap: SPACE.s3, paddingVertical: 6, borderTopWidth: 1, borderTopColor: palette.line }}>
-              {/* (T1201) 104 wide at the default size; a larger text size widens every row's alike so "Regulations" is never broken in two */}
+            <View style={{ ...(scale > LABEL_SCALE ? null : { flexDirection: "row", gap: SPACE.s3 }), paddingVertical: 6, borderTopWidth: 1, borderTopColor: palette.line }}>
+              {/* (T1201) 104 wide at the default size; a larger text size widens every row's alike so "Regulations" is never broken in two;
+                  (T2125) past a label's largest the value stands under it, or the book's name breaks inside its words */}
               <Text style={{ ...TYPE.small, color: palette.sub, width: 104 * scale, flexShrink: 0 }}>{v.label}</Text>
               <Text selectable={!way} testID={`about-version-${v.label}`}
-                    style={{ ...TYPE.figureMid, color: palette.ink, flex: 1, ...BREAK_ANYWHERE } as never}>{v.value}</Text>
+                    style={{ ...TYPE.figureMid, color: palette.ink, ...(scale > LABEL_SCALE ? null : { flex: 1 }), ...BREAK_ANYWHERE } as never}>{v.value}</Text>
             </View>
           );
           return way

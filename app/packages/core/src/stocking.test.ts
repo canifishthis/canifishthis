@@ -121,6 +121,9 @@ describe("(T200) the lakes for the Facts map", () => {
                     small: lake([10, "Yearling"], [20, "Fry"]), likely: { called: "X", ...lake([10, "Catchable 1yo"]) } } as unknown as StockingFeed["lakes"];
     expect(Object.fromEntries(stockedLakes({ ...feed, lakes }, TODAY).map((l) => [l.item, l.counted]))).toEqual({
       fryAfterBig: true, day365: true, day366: false, small: false, likely: false });
+    // (T2125) the big mark's colour is the catchable fish's own time, not the later fry's
+    expect(Object.fromEntries(stockedLakes({ ...feed, lakes }, TODAY).map((l) => [l.item, [l.band, l.bigBand]]))).toEqual({
+      fryAfterBig: ["season", "year"], day365: ["year", "year"], day366: ["recent", null], small: ["season", null], likely: ["season", null] });
   });
 });
 

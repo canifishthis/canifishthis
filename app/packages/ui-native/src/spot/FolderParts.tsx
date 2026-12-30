@@ -65,7 +65,7 @@ export function FolderNameForm({ palette, initial, onSave, onCancel }: {
         <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={name} onChangeText={(t) => { setName(t); setRefused(null); }} autoFocus onSubmitEditing={save}
                    returnKeyType="done" placeholder={W.form.placeholder} placeholderTextColor={palette.faint}
                    accessibilityLabel={W.form.nameLabel} testID="folder-name-input" maxLength={60}
-                   style={{ ...TYPE.body, color: palette.ink, minHeight: 48, borderWidth: 1, borderColor: palette.line,
+                   style={{ ...TYPE.body, color: palette.ink, minHeight: 48, borderWidth: 1.5, borderColor: palette.ink,
                             borderRadius: palette.r.box, paddingHorizontal: 12 }} />
         {refused !== null && <ErrorState palette={palette} message={refused} />}
         <View style={{ flexDirection: "row", gap: 10 }}>

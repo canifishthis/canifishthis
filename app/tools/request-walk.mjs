@@ -60,6 +60,7 @@ function kindOf(url) {
   if (/\/map-assets-[^/]+\//.test(p)) return { kind: 'map-assets', name: null };
   if (p.endsWith('bc_outside.geojson')) return { kind: 'mask', name: 'mask' };
   if ((m = /\/feeds\/live\/([\w-]+)\.json$/.exec(p))) return { kind: 'feed', name: m[1] === 'index' ? 'feed:index' : m[1] === 'obs' ? 'feed:obs' : 'feed:station' };   // obs: T347's observations
+  if (/\/tile-zstd-[0-9a-f]+\.wasm$/.test(p)) return { kind: 'app', name: null };   // the map tiles' unpacker, part of the app; the pinned one is the database engine
   if (p.endsWith('.wasm')) return { kind: 'wasm', name: 'wasm' };
   if (u.origin === new URL(URL0).origin) return { kind: 'app', name: null };
   return { kind: 'external', name: u.hostname };
@@ -88,8 +89,9 @@ async function session(url, { seedSpot = false, saveData = false } = {}) {
   /** quiet: no request started or finished for `quiet` ms, and none in flight */
   const idle = async (quiet = 3500, max = 90000) => {
     let sig = '', last = Date.now(); const t0 = Date.now();
-    // the failure reporter's POST (T368) is fire-and-forget and may never settle in a headless profile; it is no load
-    const web = () => b.requests.filter((r) => /^https?:/.test(r.url) && !/\/crash$/.test(r.url));
+    // the failure reporter's POST (T368) is fire-and-forget and may never settle in a headless profile; it is no load.
+    // (T2125) Chrome tells the end of the map's worker file to the worker's own session, never to the page's: this one never saw it finish
+    const web = () => b.requests.filter((r) => /^https?:/.test(r.url) && !/\/(crash|maplibre-gl-worker\.mjs)$/.test(r.url));
     while (Date.now() - t0 < max) {
       const all = web(), done = all.filter((r) => r.bytes !== null || r.failed).length, s = `${all.length}/${done}`;
       if (s !== sig) { sig = s; last = Date.now(); } else if (done === all.length && Date.now() - last > quiet) return;

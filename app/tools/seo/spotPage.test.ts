@@ -36,12 +36,16 @@ describe("the spot, drawn", () => {
     expect(root.textContent).not.toContain("null");
     expect(document.title).toBe("Bar, below the bridge · A shared spot");
   });
-  it("shows the visits read-only when the link has them: newest first, the day, the stars and the note; nothing to press", () => {
+  it("shows the visits read-only when the link has them: newest first, the day, the stars, the clarity and the note; nothing to press", () => {
     const root = draw(hash(mintSpotLink(ORIGIN, { ...BASE, waterName: "Vedder River", visits: VISITS })));
-    expect([...root.querySelectorAll("#spot-visits li")].map((l) => l.textContent)).toEqual(["10 Dec 2026", "3 Nov 2026 · 4★ · Low clear water, 3 fish"]);
+    expect([...root.querySelectorAll("#spot-visits li")].map((l) => l.textContent)).toEqual(["10 Dec 2026", "3 Nov 2026 · 4★ · water 3 of 5 (Stained) · Low clear water, 3 fish"]);
     expect(root.querySelector("#spot-water")!.textContent).toBe("Vedder River");
     expect(root.querySelector("#spot-visits")!.closest(".card")!.querySelector("h2")!.textContent).toBe("Visits (2)");
     expect(root.querySelectorAll("button, input, form")).toHaveLength(0);
+  });
+  it("(T2118) says where to park, before the reader has the app", () => {
+    expect(draw(hash(mintSpotLink(ORIGIN, { ...BASE, parking: { lat: 49.39, lon: -121.95 } }))).querySelector("#spot-parking")!.textContent).toBe("49.39000, -121.95000");
+    expect(draw(hash(mintSpotLink(ORIGIN, BASE))).querySelector("#spot-parking")).toBeNull();
   });
   it("a spot with no name, note or day says what it has", () => {
     const root = draw(raw({ la: 49.5, lo: -123.25, n: "", a: "" }));

@@ -6,10 +6,19 @@
  * and (T1925) said on screen (`onFail`).
  */
 import { Linking } from "react-native";
-import { holdLink, linkCanRetry, reportFailure, resolveAppLink, type AppLinkOpen, type LinkFail } from "@app/ui";
+import { requireOptionalNativeModule } from "expo";
+import { AppLinkGone, holdLink, linkCanRetry, reportFailure, resolveAppLink, type AppLinkOpen, type LinkFail } from "@app/ui";
 
 /** (T1694) the link that started the app, once opened: a screen made again (a new text size) reads the same one back */
 let started: string | null = null;
+/**
+ * (T2127) Android's own memory of it (`modules/start-link`): it outlives the app's code, and knows a new tap on the same link from the old
+ * link handed out again. Null on the iPhone, which hands a link out once.
+ */
+const kept = requireOptionalNativeModule<{ wasOpened(url: string): boolean; opened(url: string): void }>("StartLink");
+const wasOpened = (url: string): boolean => (kept ? kept.wasOpened(url) : url === started);
+
+const goneOf = (e: unknown): { gone?: true } => (e instanceof AppLinkGone ? { gone: true } : {});
 
 /**
  * (T605) a region page's `/?fit=` opens the map framed on its box, through the same request. (T1925) `onFail`: a link that did not open,
@@ -33,18 +42,18 @@ export function onAppLink(open: (r: AppLinkOpen) => void, o: { readonly resumed:
     });
     const drop = () => { if (!on()) return; turn++; free(); opened?.(); o.onFail?.(null); };
     // the first failure is reported; the tries after it say the same thing again
-    const again = () => ask().catch((e: unknown) => { if (on() && !linkCanRetry(e)) { free(); reportFailure(e); o.onFail?.({ again: null, drop }); } });
+    const again = () => ask().catch((e: unknown) => { if (on() && !linkCanRetry(e)) { free(); reportFailure(e); o.onFail?.({ again: null, drop, ...goneOf(e) }); } });
     o.onFail?.(null);
     ask().catch((e: unknown) => {
       reportFailure(e);
       if (!on()) return;
       if (!linkCanRetry(e)) free();
-      o.onFail?.({ again: linkCanRetry(e) ? again : null, drop });
+      o.onFail?.({ again: linkCanRetry(e) ? again : null, drop, ...goneOf(e) });
     });
   };
   // (T1698) a restart for an update keeps the phone's first link: it was opened before the restart, and the reader has
   // moved on since (the resume note says where)
-  if (!o.resumed) Linking.getInitialURL().then((url) => { if (live && url && url !== started) handle(url, () => { started = url; }); }, reportFailure);
-  const sub = Linking.addEventListener("url", (e) => handle(e.url));
+  if (!o.resumed) Linking.getInitialURL().then((url) => { if (live && url && !wasOpened(url)) handle(url, () => { started = url; kept?.opened(url); }); }, reportFailure);
+  const sub = Linking.addEventListener("url", (e) => handle(e.url, () => kept?.opened(e.url)));
   return () => { live = false; free(); sub.remove(); };
 }

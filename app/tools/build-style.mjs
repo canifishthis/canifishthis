@@ -172,8 +172,12 @@ const viewSets = (src.views ?? []).map((v) => {
 });
 /** (T940) A satellite status colour is on screen exactly where the status colour it replaces is: compared as that. */
 const SAT_NOT_BESIDE = (n) => n === "color.outside" || n === "color.gauge.dot" || n.startsWith("color.label.");
-const standIn = (n) => n.replace("color.imagery.status.", "color.status.");
+const standIn = (n) => n.replace("color.imagery.status.", "color.status.").replace("color.imagery.temp.", "color.temp.");
+/** (T2151) A river temperature's drawn colour and its satellite one: the second replaces the first, so the two sets are never in one picture. Each
+ *  set is held to itself and to everything else here, and as drawn by tools/temp-colours.test.ts. */
+const temperatureSwap = (a, b) => a.startsWith("color.temp.") && b.startsWith("color.imagery.temp.");
 const together = (a0, b0) => {
+  if (temperatureSwap(a0, b0) || temperatureSwap(b0, a0)) return false;
   const a = standIn(a0), b = standIn(b0);
   const chromeA = !inSomeMode.has(a), chromeB = !inSomeMode.has(b);
   if (chromeA || chromeB) return true;                 // chrome is on screen in every view
@@ -722,7 +726,21 @@ for (const l of src.layers ?? []) {
       if (target < 0) err(`${where}: outline.drawAfter names "${l.outline.drawAfter}", which is not a layer`);
       else if (target <= (src.layers ?? []).indexOf(l))
         err(`${where}: outline.drawAfter "${l.outline.drawAfter}" must come later in the source than the fill it outlines`);
-      else (deferredEdges.get(l.outline.drawAfter) ?? deferredEdges.set(l.outline.drawAfter, []).get(l.outline.drawAfter)).push(edge);
+      else {
+        const held = deferredEdges.get(l.outline.drawAfter) ?? deferredEdges.set(l.outline.drawAfter, []).get(l.outline.drawAfter);
+        // (T2125) `outline.backing`: a plain line of its own colour, width and opacity directly beneath a held-back edge, so a
+        // pale dotted edge can be seen on a pale fill (the depth chart's shore on the dark map)
+        const b = l.outline.backing;
+        if (b) {
+          const bid = `${l.id}__backing`;
+          tokenValue(b.color, `${where} outline.backing colour`);
+          tokenValue({ token: b.width?.token }, `${where} outline.backing width`);
+          tokenValue(b.opacity, `${where} outline.backing opacity`);
+          held.push({ ...edge, id: bid });
+          edges.set(bid, { ...l, id: bid, outline: { color: b.color, width: b.width, opacity: b.opacity } });
+        }
+        held.push(edge);
+      }
     } else if (l.outline.under === true) outLayers.splice(outLayers.length - 1, 0, edge);
     else outLayers.push(edge);
     edges.set(id, l);
@@ -963,7 +981,7 @@ for (const l of src.layers ?? []) {
 // THE GAUGES FEED HAS TWO SCALES (T52): `flow.*`, a percentile for the date, and `change.*`, the expected change over
 // the next ten days — both hydrological readings of the same feed, in disjoint ranges of the one `standing` channel
 // (0–100, 200–300), so a horizon switch is a relabel and never a second colour mode. Still never a status colour.
-const FAMILY_FOR_PROVIDER = { gauges: ["flow", "change"] };
+const FAMILY_FOR_PROVIDER = { gauges: ["flow", "change"], water_temp: ["temp"] };
 for (const l of src.layers ?? []) {
   for (const [mode, m] of Object.entries(l.colorModes ?? {})) {
     const provider = m.data?.provider;

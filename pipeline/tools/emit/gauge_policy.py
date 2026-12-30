@@ -61,6 +61,7 @@ from pathlib import Path
 
 from pipeline.gauges.consume.panel import MIN_TOTAL_WEIGHT, THROUGH_LAKE_FACTOR
 from pipeline.gauges.consume.shed import DIST_STEP, GAUGE_RELS, TRUST_BANDS
+from pipeline.gauges.consume import nearby as _nearby
 from pipeline.gauges.consume import small_water as _small
 from pipeline.gauges.feed import policy as _policy
 from pipeline.gauges.feed.climatology import PCTILES
@@ -232,6 +233,14 @@ export const SMALL_WATER_TEXT_KEY = "{_small.META_TEXT_KEY}";
 /** The conditions file's meta key holding the threshold the bits were decided at (the member drains at least this many
  *  times the section's target area). For audit; the app compares nothing. */
 export const SMALL_WATER_RATIO_KEY = "{_small.META_RATIO_KEY}";
+
+// (T2143) The gauges nearby, for a stream no gauge of its own fits, from pipeline/gauges/consume/nearby.py. Python picks them and
+// their shares; the app counts the best so many of those reporting.
+
+/** At most this many nearby gauges are counted at once. */
+export const NEAR_SPEAK = {_nearby.SPEAK};
+/** The share of the best gauge in its list, whole: a share is so many of these. */
+export const NEAR_STEPS = {_nearby.STEPS};
 '''
 
 

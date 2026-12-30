@@ -13,6 +13,11 @@ const C = (d: string) => `#${d.repeat(6)}`;
 const [A, B, G, W, K] = [C("1"), C("e"), C("c"), C("f"), C("0")];
 
 describe("mergeThemes", () => {
+  it("(T2140) leaves out the dir=\"auto\" that react-native-web writes on every text, and nothing else", () => {
+    const h = '<div dir="auto" class="a">Open<span dir="auto">now</span></div><p dir="rtl">x</p>';
+    expect(mergeThemes(h, h, new ThemeVars())).toBe('<div class="a">Open<span>now</span></div><p dir="rtl">x</p>');
+  });
+
   it("one markup: a colour the themes share stays, one they do not is a variable; paint attributes move into style", () => {
     const v = new ThemeVars();
     const light = `<div style="color:${A};border-color:${G}">Open</div><svg><rect fill="${W}"></rect></svg>`;
@@ -55,6 +60,13 @@ describe("mergeLayouts", () => {
   it("text only one layout draws is wrapped to be hidden; React's text separators are kept bare", () => {
     expect(mergeLayouts(new Map([["phone", "<p>a<!-- -->b</p>"], ["desktop", "<p>a<!-- -->c</p>"]]), new LayoutStyles()))
       .toBe('<p>a<!-- --><span class="vh-desktop">b</span><span class="vh-phone">c</span></p>');
+  });
+  it("(T2144) what is inside a hidden node is hidden with it: said once, on the outer one; a layout that differs inside is still said there", () => {
+    // MUTATION: every node inside marked again (a water page then went over its 16 KB)
+    const m = (html: readonly (readonly ["phone" | "tablet" | "desktop", string])[]) => mergeLayouts(new Map(html), new LayoutStyles());
+    expect(m([["phone", "<div></div>"], ["desktop", '<div><b data-testid="x"><i>a</i></b></div>']])).toBe('<div><b data-testid="x" class="vh-phone"><i>a</i></b></div>');
+    expect(m([["phone", "<div></div>"], ["tablet", '<div><b data-testid="x"><i>a</i></b></div>'], ["desktop", '<div><b data-testid="x"></b></div>']]))
+      .toBe('<div><b data-testid="x" class="vh-phone"><i class="vh-desktop">a</i></b></div>');
   });
   it("MUTATION: markup it cannot read is refused, not guessed", () => {
     expect(() => parse("<div><p>x</div>", "phone")).toThrow(/closes/);

@@ -490,6 +490,8 @@ REACH_FILES = {
     # (T1240) the rivers whose out-of-province feeders are their tributaries (RULINGS T22): a river added or removed
     # changes what the walk collects, so editing the list must rerun the reach step
     "border_tributaries": "waters.border_tributary_calls",
+    # (T2140) the canals the walk may climb through (RULINGS T29): the same reason
+    "canal_passes": "waters.canal_passes",
     # (T1259) the reach gate (`reach.build.line_owner_gate`) refuses on the owner's line assignments: an entry added
     # or changed must rerun the step, or a build would pass on the old list
     "line_owners": "waters.line_owners"}
@@ -584,11 +586,12 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
                 # (T1910) the charts' survey years (`lake_facts.survey_years`); a missing list raises there, when a lake needs it
                 "charts": hashlib.sha256(c.read_bytes()).hexdigest()[:16] if c.exists() else None}
     if stage == "facts":
-        # (T1332) the facts stage reads the atlas, the fetched sources and two curated files: the lake surveys put right by
-        # hand (T1648), and the corrected creeks (T1807), whose lengths and sizes it measures.
+        # (T1332) the facts stage reads the atlas, the fetched sources and three curated files: the lake surveys put right by
+        # hand (T1648), the corrected creeks (T1807), whose lengths and sizes it measures, and the lakes' added names (T2137).
         # `test_stage_content_keys.py` holds it to that: a curated read it adds must become a part here
         return {"lake_surveys": _bytes_digest("bathymetry.lake_surveys"),
-                "fwa_corrections": _bytes_digest("waters.fwa_corrections")}
+                "fwa_corrections": _bytes_digest("waters.fwa_corrections"),
+                "name_variants": _bytes_digest("waters.name_variants")}
     raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 

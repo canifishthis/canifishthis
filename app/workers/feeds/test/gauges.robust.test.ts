@@ -313,10 +313,12 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
 
   it("(T1685) a COFFEE run's days follow the gauge's own reading on a reuse run", async () => {
     const dir = seeded();
-    const edit = { v: 1 };
-    const first = await runOn(dir, withLayers(edit));
+    const base = withLayers({ v: 1 });
+    // no water temperature: some of these rivers are at the freezing point, and risen 4 times they would be in ice, with no days ahead (T1845)
+    const layers: Fetch = async (url, init) => (url.includes("wateroffice") ? new Response("") : base(url, init));
+    const first = await runOn(dir, layers);
     const idx1 = JSON.parse((await first.feed.get("index.json"))!);
-    const second = await runOn(dir, risenBy(withLayers(edit), 4), { now: later(1) });
+    const second = await runOn(dir, risenBy(layers, 4), { now: later(1) });
     expect(second.s.forecastReused).toBe(true);
     const idx2 = JSON.parse((await second.feed.get("index.json"))!);
     const said = (idx: any) => Object.entries<any>(idx.stations).flatMap(([st, s]) =>
@@ -324,6 +326,54 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     const before = said(idx1);
     expect(before.length).toBeGreaterThan(0);
     for (const [st, n, p] of before) expect(idx2.stations[st].ahead[n].discharge, `${st} day ${n}`).toBeGreaterThan(p);
+  });
+
+  it("(T2113) a silent gauge whose file holds the current forecast already is not asked for it again and again", async () => {
+    const dir = seeded(), edit = { v: 1 }, st = "08MH002", asked: string[] = [];
+    await runOn(dir, withLayers(edit));
+    edit.v = 2;   // the Centre touched its layer; this gauge's run is the same one
+    const down: Fetch = async (url, init) => {
+      if (url.includes(st) && /bcrfc/.test(url)) asked.push(url);
+      return url.includes(st) && url.includes("/hourly/") ? new Response("no", { status: 503 }) : withLayers(edit)(url, init);
+    };
+    const reused = [];
+    for (const h of [1, 2, 3]) reused.push((await runOn(dir, down, { now: later(h) })).s.forecastReused);
+    expect([reused, asked]).toEqual([[false, true, true], []]);
+  });
+  it("(T2113) the whole run: where COFFEE's change can't be told, tomorrow is no lower than the river now and has no arrow", async () => {
+    let seen = 0;
+    for (const low of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+      const river = risenBy(withLayers({ v: 1 }), low);
+      const { feed } = await runOn(seeded(), async (url, init) => (/clever/i.test(url) ? new Response("no", { status: 404 }) : river(url, init)));   // COFFEE alone
+      const idx = JSON.parse((await feed.get("index.json"))!);
+      for (const [st, s] of Object.entries<any>(idx.stations)) {
+        const next = s.ahead?.["1"];
+        if (!s.changeUnknown || next?.model !== "COFFEE") continue;
+        seen++;
+        expect([st, next.move, next.discharge >= s.discharge - 0.02, s.aheadDays.discharge[0] >= s.discharge - 0.02]).toEqual([st, undefined, true, true]);   // 0.02: the same flow, a day on
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it("(T2113) a gauge that had yesterday's forecast and does not answer in the run that reads the new one has the new one at the next run", async () => {
+    const dir = seeded(), edit = { v: 1 }, st = "08MH002";
+    // yesterday's file: the same forecasts with an older issue time
+    const older: Fetch = async (url, init) => {
+      const r = await withLayers(edit)(url, init);
+      return /FeatureServer\/0\/query/.test(url) && r.ok ? new Response((await r.text()).replace(/("Issued_at": ?"[^"]*2026-10-)28/g, (_m, d) => `${d}27`)) : r;
+    };
+    const first = await runOn(dir, older);
+    const file = async (feed: any) => JSON.parse((await readStation(feed, st))!);
+    const was = (await file(first.feed)).forecasts.COFFEE;
+    expect(was.series).toBeTruthy();
+    edit.v = 2;
+    const down: Fetch = async (url, init) => (url.includes(st) && url.includes("/hourly/") ? new Response("no", { status: 503 }) : withLayers(edit)(url, init));
+    const second = await runOn(dir, down, { now: later(1) });
+    expect([second.s.forecastReused, (await file(second.feed)).forecasts.COFFEE.issuedAt]).toEqual([false, was.issuedAt]);
+    const third = await runOn(dir, withLayers(edit), { now: later(2) });
+    expect(third.s.forecastReused).toBe(true);
+    const entry = JSON.parse((await third.feed.get("index.json"))!).stations[st], now = (await file(third.feed)).forecasts.COFFEE;
+    expect([entry.forecast, entry.floodLate, now.issuedAt !== was.issuedAt, !!now.series]).toEqual([true, undefined, true, true]);
   });
 
   it("(T1853) a gauge silent for over six hours has no days from the forecast put on its reading; the other forecast's days stay, and both are back when it reports", async () => {
@@ -450,13 +500,29 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const f of [STATION_CACHE, FORECAST_STATE]) rmSync(join(none, "priv", f));
     const late = await told((await runOn(none, noFlow, { now: later(1) })).feed);
     for (const st of on) expect([models(late[st]), late[st]!.entry.aheadDays?.model.filter((m: string | null) => m?.includes("CLEVER")) ?? [], late[st]!.entry.change && "percentile" in late[st]!.entry.change], st).toEqual([[], [], false]);
-    // its last file still knows the flow of July, far from the forecast (the Fraser at Mission), though the station cache went with a deploy in January
+    // its last file still knows the flow of July, far from the forecast (the Fraser at Mission): no flow ahead from it either (T2117), though the station cache went with a deploy in January
     const files = mkdtempSync(join(tmpdir(), "gauges-july-"));
     for (const f of ["priv/temp_history.json", "feed/clim.json"]) cpSync(join(none, f), join(files, f));
     for (const st of on) writeFileSync(join(files, "feed", `${st}.json`), JSON.stringify({ daily: [], lastFlow: ["2026-07-06", 99999] }));
     const july = await runOn(files, noFlow, { now: later(1) });
     const kept = await told(july.feed);
-    for (const st of on) expect([models(kept[st]).includes("CLEVER"), JSON.parse((await readStation(july.feed, st))!).lastFlow], st).toEqual([true, ["2026-07-06", 99999]]);
+    for (const st of on) expect([models(kept[st]).includes("CLEVER"), JSON.parse((await readStation(july.feed, st))!).lastFlow], st).toEqual([false, ["2026-07-06", 99999]]);
+  });
+
+  // MUTATION: `offStepModels` asked with the rank of an old reading -> a gauge silent since the morning says its forecast is far from a reading nobody sees
+  it("(T2117) a reading too old to compare with marks no forecast as unsure", async () => {
+    const layers = withLayers({ v: 1 }), marked = async (scale: number, hours: number) => {
+      const lower: Fetch = async (url, init) => {
+        const r = await layers(url, init);
+        if (!url.includes("_hourly_hydrometric.csv") || !r.ok) return r;
+        return new Response((await r.text()).split("\n").map((l, i) => (i === 0 || !l ? l : l.split(",").map((c, k) => (k === 6 && c ? String(Number(c) * scale) : c)).join(","))).join("\n"));
+      };
+      const all = await told((await runOn(seeded(), lower, { now: later(hours) })).feed);
+      return Object.keys(all).filter((st) => all[st]!.entry.ahead?.["1"]?.far);
+    };
+    const fresh = await marked(0.72, 0), old = await marked(0.72, 10);
+    expect(fresh.length).toBeGreaterThan(0);
+    expect(old).toEqual([]);
   });
 
   it("(T1904) a gauge with a level record alone has no days ahead by ELF, and is not said to have no past years", async () => {
@@ -519,6 +585,55 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     expect([silent.length > 5, silent.filter((st) => cold.said[st]!.entry.ice)]).toEqual([true, ["07EA007"]]);
     const warm = await run(warmer);
     expect([warm.said["07EA007"]!.entry.ice, warm.said["07EA007"]!.entry.percentile! > 0.75, warm.all]).toEqual([undefined, true, []]);
+  });
+
+  // MUTATION: the history's undated samples asked -> last winter's 4 °C speaks for a thermometer that died since, and the ice reads as high water
+  it("(T2128) a silent thermometer's own warm water counts for five days, not for a year", async () => {
+    const iceWith = async (last: unknown, hist?: number) => {
+      const dir = seeded(), at = join(dir, "feed/temp_history.json");
+      if (last) writeFileSync(join(dir, "priv/temp_last.json"), JSON.stringify(last));
+      if (hist !== undefined) {
+        const h = JSON.parse(readFileSync(at, "utf-8")) as Record<string, Record<string, number[]>>;
+        h["07EA007"] = Object.fromEntries(Array.from({ length: 73 }, (_, i) => [String(i), [hist]]));
+        writeFileSync(at, JSON.stringify(h));
+      }
+      return (await told((await runOn(dir, risenBy(withLayers({ v: 1 }), 20))).feed))["07EA007"]!.entry.ice;
+    };
+    const ago = (days: number) => ({ "07EA007": [later(-24 * days).toISOString(), 4] });
+    expect([await iceWith(ago(1)), await iceWith(ago(9)), await iceWith(ago(9), 4), await iceWith(null, 4)]).toEqual([undefined, true, true, undefined]);
+  });
+
+  // MUTATION: `temps` = what this run read alone -> a run Water Office answers with HTTP 522 takes every temperature out of the index
+  it("(T2153) a run Water Office sends no temperature to keeps each gauge's last one, with its own time, for six hours", async () => {
+    let answer: (() => Response) | null = null;
+    const base = withLayers({ v: 1 }), fetch: Fetch = async (url, init) => (answer && url.includes("wateroffice") ? answer() : base(url, init));
+    const dir = seeded();
+    const run = async (hours: number) => {
+      const { s, feed, priv } = await runOn(dir, fetch, { now: later(hours) });
+      const { stations } = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, any> };
+      const said = Object.fromEntries(Object.entries(stations).filter(([, e]) => "temperatureC" in e).map(([st, e]) => [st, [e.temperatureAt, e.temperatureC, e.temperatureBand]]));
+      return { said, sent: s.temperatures, hist: await priv.get("temp_history.json") };
+    };
+    const first = await run(0), n = Object.keys(first.said).length;
+    expect(n).toBeGreaterThan(5);
+    expect(first.sent).toMatchObject({ read: n, kept: 0 });
+    for (const [hours, how] of [[0.5, () => new Response("", { status: 522 })], [1, () => new Response("")], [1.5, () => new Response(" ID,Date,Parameter/Paramètre,Value/Valeur\n")]] as const) {
+      answer = how;
+      const next = await run(hours);
+      expect(next.said, String(hours)).toEqual(first.said);
+      expect(next.sent, String(hours)).toEqual({ read: 0, kept: n, known: n });
+      expect(next.hist, "a kept temperature is no second sample").toBe(first.hist);
+    }
+    const old = await run(7);
+    expect([old.said, old.sent]).toEqual([{}, { read: 0, kept: 0, known: n }]);
+  });
+  it("(T2153) the history's undated samples, which stand in on the first run, are never shown as a reading", async () => {
+    const dir = seeded(), base = withLayers({ v: 1 });
+    for (const hours of [0, 0.5]) {
+      const { s, feed } = await runOn(dir, async (url, init) => (url.includes("wateroffice") ? new Response("") : base(url, init)), { now: later(hours) });
+      expect(s.temperatures.known).toBeGreaterThan(0);
+      expect((await feed.get("index.json"))!).not.toContain("temperatureC");
+    }
   });
 
   it("(T1850) the tide's average stays in obs.json, for the alerts, through a run whose CSVs are the same", async () => {

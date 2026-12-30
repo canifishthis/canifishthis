@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { readingDayOf, type LakeFacts, type StatusCode, type StatusIndex, type SurveyState } from "@app/core";
 import { baseAdapter, type MapHandle } from "./contract";
 import { paintFor } from "./paint";
-import { Colouring, standingInput, statusInput, stockedInput, surveyInput, type LabelTarget,
+import { Colouring, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, type LabelTarget,
          type StandingFeed,
          type TileRenderer, type TileSections } from "./colouring";
 import { resolveTheme, shadeHex, type StandingValues } from "./style";
@@ -103,6 +103,57 @@ function rig(modes: Record<string, string> = { stream: "profile", lake: "profile
 /** The Conditions tab: every flow layer in the `standing` mode (the lake's edge follows). */
 const CONDITIONS = { stream: "standing", lake: "standing", lake_flowing: "standing", wetland_flowing: "standing",
                      basin: "standing" };
+
+describe("(T2149) a channel parked by a tab that does not draw it", () => {
+  const on = (r: ReturnType<typeof rig>, ch: "status" | "standing", input: ReturnType<typeof statusInput> | null) =>
+    r.c.set(r.h, r.target, r.renderer, ch, input, "light");
+  const states = (l: string[]) => l.filter((x) => !/^(paint|dash|basin) /.test(x));   // the web's basins aside: a phone's are in the style
+  const STATUS_IN = () => statusInput({ index: A, day: JUN1 }), STANDING_IN = (v = FEED1) => standingInput(standing(CLASSES_PARK, v));
+  const CLASSES_PARK = { classOf: (id: number) => (id === 10 ? 0 : id === 11 ? 1 : null) };
+  const two = () => { const r = rig(); r.setTiles([{ stream: [10, 11] }]); on(r, "status", STATUS_IN()); on(r, "standing", STANDING_IN()); r.take(); return r; };
+
+  it("away and back sets and clears NOTHING; only a tile that came meanwhile is labelled", () => {
+    const r = two();
+    r.c.park(r.h, "standing", "light");
+    r.setTiles([{ stream: [10, 11] }, { stream: [12] }]);
+    expect(r.c.label(r.target, { stream: [12] })).toBe(1);
+    expect(states(r.take())).toEqual(['state stream 12 {"p":"p2"}']);
+    r.c.unpark(r.target, r.renderer, ["standing"]);
+    r.c.park(r.h, "status", "light");
+    on(r, "standing", STANDING_IN());
+    on(r, "status", STATUS_IN());
+    expect(states(r.take())).toEqual([]);
+  });
+  it("back with another day: the tile that came meanwhile is labelled too", () => {
+    const r = two();
+    r.c.park(r.h, "status", "light");
+    r.setTiles([{ stream: [10, 11, 12] }]);
+    on(r, "status", statusInput({ index: A, day: JAN1 }));
+    expect(states(r.take())).toEqual(['state stream 12 {"p":"p2"}']);
+  });
+  it("back with other values in the labels (a feed refresh): relabelled, a value gone is cleared", () => {
+    const r = two();
+    r.c.park(r.h, "standing", "light");
+    on(r, "standing", STANDING_IN(FEED2));
+    expect(states(r.take())).toEqual(['state stream 10 {"standing":80}', expect.stringContaining("state stream 11")]);
+  });
+  it("back from another release: every label of the old one is cleared first", () => {
+    const r = two();
+    r.c.park(r.h, "status", "light");
+    on(r, "status", statusInput({ index: B, day: JUN1 }));
+    expect(states(r.take()).slice(0, 4)).toEqual(["clear stream", "clear lake", "clear wetland", "restore"]);
+  });
+  it("no longer allowed to be parked (its own tab, without data; the pair not proven): its labels go, the others' come back", () => {
+    const r = two();
+    r.c.park(r.h, "standing", "light");
+    r.take();
+    r.c.unpark(r.target, r.renderer, []);
+    expect(states(r.take())).toEqual(["clear stream", "clear lake", "clear wetland", "restore",
+                                      'state stream 10 {"p":"p0"}', 'state stream 11 {"p":"p1"}']);
+    r.c.unpark(r.target, r.renderer, []);
+    expect(r.take()).toEqual([]);
+  });
+});
 
 describe("the status channel: what each change does to the map", () => {
   it("(T2122) with no day the profile layers are grey, never the blue that says the region's rules only", () => {
@@ -305,6 +356,31 @@ describe("the standing channel: the same engine, the Conditions map's values", (
     r.adapter.setLayerMode(r.h, "stream", "standing", "light");
     r.adapter.setLayerMode(r.h, "stream", "plain", "light");
     expect(r.take().filter((x) => x.startsWith("dash"))).toEqual(["dash on", "dash off"]);
+  });
+});
+
+describe("(T2151) the temperature channel: a river's own reading, or nothing", () => {
+  const TEMP = { stream: "temperature", lake: "temperature" };
+  it("labels only the sections with a gauge of their own that reads one now", () => {
+    const r = rig(TEMP);
+    r.take();
+    r.setTiles([{ stream: [10, 12, 13], lake: [11] }]);
+    r.c.set(r.h, r.target, r.renderer, "temp", temperatureInput({ labels: CLASSES, steps: null }), "light");
+    expect(r.take()).toEqual([]);                                     // the feed has not answered
+    r.c.set(r.h, r.target, r.renderer, "temp", temperatureInput({ labels: CLASSES, steps: ["t2", "t6"] }), "light");
+    expect(r.take()).toEqual(['state stream 10 {"temp":"t2"}', 'state stream 12 {"temp":"t6"}', 'state lake 11 {"temp":"t2"}']);
+    // the next feed: class 0 warmer, class 1's gauge silent, so its colour is taken off
+    r.c.set(r.h, r.target, r.renderer, "temp", temperatureInput({ labels: CLASSES, steps: ["t3", null] }), "light");
+    expect(r.take()).toEqual(['state stream 10 {"temp":"t3"}', 'state stream 12 {"temp":""}', 'state lake 11 {"temp":"t3"}']);
+  });
+
+  it("a flow value still on a section is never read as a temperature: the two are different keys", () => {
+    const r = rig(TEMP);
+    r.setTiles([{ stream: [10] }]);
+    r.c.set(r.h, r.target, r.renderer, "standing", standingInput(standing(CLASSES, FEED1)), "light");
+    expect(r.take().filter((x) => x.startsWith("state"))).toEqual(['state stream 10 {"standing":42.5}']);
+    const line = JSON.stringify(paintFor("stream", "temperature", resolveTheme("light"))["line-color"]);
+    expect([line.includes('"temp"'), line.includes('"standing"')]).toEqual([true, false]);
   });
 });
 

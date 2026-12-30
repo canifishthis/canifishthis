@@ -459,6 +459,10 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
   check it but sure" (checked, it holds). T1662.
 - **The 42 river ponds he marked "stream":** "Yes, build them". T1659.
 
+### River temperatures, his pick from pictures (2026-12-29)
+- "make sure in rc4 that we have the colors for temperature in conditions too. (Only temperate for that river) Shows up as line colors", "other
+  streams should be grey". The colours: "C: 6 steps, weather map colours" (under 5, 5 to 10, 10 to 15, 15 to 18, 18 to 20, 20 °C and over). T2151.
+
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".
 - Waters whose rules bind nowhere (Squirrel Lake 6-1, Frog, Redfern) are the known unfound waters.

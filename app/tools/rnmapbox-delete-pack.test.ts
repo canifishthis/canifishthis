@@ -40,3 +40,16 @@ describe("(T1626) the rnmapbox patch's JSONObject.toGeometry", () => {
     expect(patch.filter((l) => l.startsWith("diff --git a/android/src/main/java/com/rnmapbox/rnmbx/utils/extensions/JSONObject.kt")).length).toBe(1);
   });
 });
+
+/**
+ * (T2149) ON AN IPHONE A LAYER ELEMENT OVER THE STYLE'S OWN LAYER KEEPS A COPY OF THE WHOLE LAYER, and writes all of it back when a
+ * property is handed. A tab's look is written to that layer with `setStyleLayerProperty`, so the flow arrows stood in the Rules colours
+ * on Conditions (seen on an iPhone simulator). Fabric hands EVERY property again with each change, so the options' path writes too, and
+ * first: the first try read the layer again only on the style's path, and read back what the options had just undone.
+ */
+it("(T2149) the iPhone's layer element reads the style's own layer again before each of its two writes", () => {
+  const at = patch.findIndex((l) => l.startsWith("+") && l.includes("func readExistingLayerAgain()"));
+  expect(patch.slice(at, at + 4).join("\n")).toMatch(/if existingLayer, .*let live = try\? findLayer\(style: style, id: id\).*\n\+\s*styleLayer = live\n/);
+  const calls = patch.flatMap((l, i) => (/^\+\s*(self\.)?readExistingLayerAgain\(\)$/.test(l) ? [patch[i + 1]!.trim()] : []));
+  expect(calls).toEqual(["addStyles()", "self.setOptions(&self.styleLayer!)"]);
+});

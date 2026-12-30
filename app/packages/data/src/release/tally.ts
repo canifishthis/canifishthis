@@ -48,7 +48,7 @@ export function lookHad(l: Look, size: number): Bytes {
 /**
  * One install's running figure. `set` a file's latest count (it replaces the last one); `real` is the sum as it is
  * (what decides the last byte is down); `shown` is what the bar says: never above `of`, and never back within the run
- * (a transfer that starts a file again holds the figure until it has caught up).
+ * by itself. (T1109, owner 2026-12-29) `back`: a file began again from zero and the screen says so, so the figure goes back with it.
  */
 export function downloadTally(total: number) {
   let of = total;
@@ -65,6 +65,8 @@ export function downloadTally(total: number) {
     real,
     /** (T1447) the sum to reach grew: a patch that failed is followed by its whole archive */
     grow(by: number): void { of += by; },
-    shown(): number { high = Math.max(high, real()); return high; },
+    shown(back = false): number { high = back ? real() : Math.max(high, real()); return high; },
+    /** (T1109) one file's bytes had (0: none counted yet) */
+    of(key: string): number { const f = files.get(key); return f ? had(f.n, f.size) : 0; },
   };
 }

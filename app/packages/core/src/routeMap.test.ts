@@ -76,6 +76,12 @@ describe("the route map's words", () => {
 });
 
 describe("donorRelation (owner 2026-10-28)", () => {
+  it("(T2143) a gauge nearby: how far, no direction where no water joins them, and never an adjusted number", () => {
+    const near = { station: "08AA001", name: null, role: "up" as const, reaches: 0, joined: false, km: 23.4, apart: "about the same size", near: true };
+    expect(donorRelation(near)).toBe("08AA001, about 23 km away.");
+    expect(donorRelation({ ...near, role: "down", reaches: 4, alongKm: 12 })).toMatch(/downstream/);
+    expect(donorRelation({ ...near, reaches: 4, alongKm: 12 })).not.toMatch(/adjusts/);
+  });
   const base = { station: "08MH006", name: "NORTH ALOUETTE RIVER AT 232ND STREET, MAPLE RIDGE", role: "up" as const,
                  reaches: 5, joined: true, km: 12.4, apart: "45 times different in size" };
   it("names the donor's water, says where it joins and that it is adjusted for river size", () => {

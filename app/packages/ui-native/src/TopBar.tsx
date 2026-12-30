@@ -30,6 +30,7 @@
  * The placeholder is ONE line per opening of the app (`placeholderFor`), never cycled while on screen; the field is
  * always called "Search waters and towns" aloud, whatever the line says.
  */
+import { useNarrowWindow } from "./NameValue";
 import { useCoachTarget } from "./CoachMarks";
 import { forwardRef, useState, type ForwardRefExoticComponent, type RefAttributes } from "react";
 import { TextInput, View, type TextInputInstance } from "react-native";
@@ -90,6 +91,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
   { palette, placeholder, sync, onSync, notices = null, open, query, onQuery, onOpen, onClose, onListKey, fieldA11y }, ref) {
   const width = useAreaWidth(), low = useLowWindow();
   const panel = searchPanelWidth(width);
+  const whole = useNarrowWindow() && open;   // (T2125) the map's buttons step away while it is open (`BrowseHost`): the typed letters need the row
   // the field holds the focus (open, or focused but closed): its edge turns accent either way — its one focus mark
   const [focused, setFocused] = useState(false);
   const textScale = useCappedScale();
@@ -99,7 +101,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
     // raised over the sheet and its dim so it still paints on top
     <View testID="top-bar" pointerEvents="box-none"
           style={{ position: "absolute", top: TOP_BAR.top, left: TOP_BAR.side, zIndex: 2,
-                   ...(panel === null ? { right: low ? RAIL_RIGHT + RAIL_ROW : TOP_BAR.side } : { width: panel }) }}>
+                   ...(panel === null ? { right: low && !whole ? RAIL_RIGHT + RAIL_ROW : TOP_BAR.side } : { width: panel }) }}>
       <View testID="search-field" ref={coach} collapsable={false}
             style={{ backgroundColor: palette.card, borderWidth: 1.5, borderRadius: palette.r.box,
                      borderColor: open || focused ? palette.accent : palette.ink, ...palette.lift }}>

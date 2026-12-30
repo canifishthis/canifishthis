@@ -74,7 +74,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                       onError, onWhole, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
                       gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, scan, onImageryError, lockTo,
-                      rail, zoomControls, zoomButtons = true, status, standing, lakes, stocked, salmon, method, issue, halves, closedParts, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      rail, zoomControls, zoomButtons = true, status, standing, temps, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   const refs = useWebMapRefs(onError);
@@ -133,10 +133,10 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   usePins(refs, marker, pins, furniture);
   const lit = useHighlight(refs, { highlight, water, selection, near, inSeason });
   useMarks(refs, marks, onPressMark, furniture, { insetTop, cornerHeight, rail });
-  useChannels(refs, lit, { at, theme, data, status, standing, lakes, salmon, method, issue, halves, runs });
+  useChannels(refs, lit, { at, theme, data, status, standing, temps, lakes, salmon, method, issue, halves, runs });
   // (T812) the closed-area circles, Salmon view only
   useSalmonCircles(refs, { salmon, parts: closedParts, status }, modes, theme);
-  useStockedMarks(refs, stocked, theme);
+  useStockedMarks(refs, stocked, charts, theme);
   useInsetLeft(refs, insetLeft, at);
   const traceBox = useFit(refs, fit, highlight);
   useGauges(refs, gauges);
@@ -215,21 +215,9 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
         </div>
       </div>
     ) : null}
-    {/* (T317) the boundary marks are map layers now; their buttons stay, for the keyboard and a screen reader only —
-        out of sight and never moved with the map (a tap on the map is the layer's: `useMarks`) */}
-    {marks?.length ? (
-      <div data-marks-a11y="" style={SR_ONLY}>
-        {marks.map((k, i) => (
-          <button key={i} type="button" aria-label={k.a11y} data-mark={k.on ? "on" : ""}
-                  onClick={() => onPressMark?.(i)}>{k.label ?? ""}</button>))}
-      </div>) : null}
     {/* (T424, T1431) THE CREDITS: our own chip and card, the phone's component, first in the row over the foot (Esri's "Powered
         by Esri" after the scale while its imagery is drawn); the renderer's own attribution control is off */}
     {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} mapWidth={mapWidth} words={printedCreditWeb()} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                          onLongPress={LAB_ON ? onOpenLab : undefined} />}
   </>;
 }
-
-/** Out of sight, still read and focused (the usual visually-hidden recipe). */
-const SR_ONLY = { position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden",
-                  clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 } as const;

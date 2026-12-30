@@ -142,6 +142,30 @@ DATES_UNPARSED = "dates unparsed — check DFO"
 #: did not type (`feed.ROW_UNREAD`)
 MIXED_BAN = "DFO's row for this place could not be read — check DFO"
 
+#: (T2114) words that say something is closed, or that nothing may be kept (the worker's `saysClosed`)
+_RE_CLOSES = re.compile(r"\bno\s+(?:\w+\s+)?(?:fishing|angling|retention)\b|\bnon[-\s]?retention\b|\bclos(?:ed|ure|es|ing)\b"
+                        r"|\bsuspend|\b(?:fishing|angling|retention)\s+(?:is\s+)?prohibited|\b(?:0|zero|nil)\s+(?:per\s+day|daily|retention)\b", re.I)
+
+
+#: (T2156) all the words a plain closing sentence is made of (the worker's `PLAIN`). Any other word may open something or leave something
+#: open ("rescinded", "no longer", "but", "except", "wild", "Monday", a limit, "closure" beside "no")
+_PLAIN = frozenset("a all any angling are chum chinook closed coho daily day fin finfish fish fisheries fishery fishing for "
+                   "further is no nil non notice of per pink prohibited recreational retention salmon sockeye species sport suspended the this to until zero 0".split())
+
+
+_RE_CLAUSE = re.compile(r"[^\w\s-]|(?<!non)-|\n|\band\b")
+
+
+def says_closed(text: Optional[str]) -> bool:
+    return bool(_RE_CLOSES.search(text or ""))
+
+
+def only_closes(text: Optional[str]) -> bool:
+    """(T2156) A plain closing sentence, of known words alone and closing in every clause: over a wider closure it changes nothing."""
+    clauses = [c for c in _RE_CLAUSE.split((text or "").lower()) if c.strip()]
+    return bool(clauses) and all(says_closed(c) and all(w in _PLAIN for w in re.findall(r"\w+", c)) for c in clauses)
+
+
 # --------------------------------------------------------------------------------------- #
 # The decode — limits text -> what it says
 #

@@ -104,9 +104,14 @@ export interface StockedLake {
   readonly likely: boolean;
   /** in the numbers far out (`STOCKED_NEAR_Z`): fish of catchable size in the last 12 months, and not a lake that is only likely */
   readonly counted: boolean;
+  /** (T2125, ui-water-6v2) a counted lake's own colour: how long ago fish of catchable size went in last; null on any other */
+  readonly bigBand: StockRecency | null;
 }
 /** (owner 2026-12-25, "C: Numbers far out") before this zoom the map draws how many lakes, from it every lake's own badge */
 export const STOCKED_NEAR_Z = 8;
+/** (T2125, owner 2026-12-29, "Small and big") between the two, the counted lakes alone have the big mark and their name, the others a small square; from here
+ *  every lake has its own badge */
+export const STOCKED_ALL_Z = 11;
 
 /** (PROPOSAL, T200: every word waits for the owner's yes) */
 export const STOCKING_WORDS = {
@@ -128,6 +133,12 @@ export const STOCKING_WORDS = {
   mapLikely: "Most likely this lake, not confirmed",
   mapCount: "Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.",
   mapFar: "Zoom in to see all stocked lakes.",
+  /** (T2144) no stocked lake on the part of the map in view, and the button to the nearest */
+  mapNone: "No stocked lakes on this screen.",
+  mapNearest: "Show the nearest",
+  /** (T2125) between: the big mark, and the small squares */
+  mapBig: "Catchable size, last 12 months",
+  mapOther: "Smaller or older fish",
   source: (newest: string) => `Source: GoFishBC (Freshwater Fisheries Society of BC). Records to ${newest}. The fish may be gone now.`,
   oldCheck: (day: string) => `Last checked on ${day}.`,
 } as const;
@@ -214,7 +225,8 @@ export function stockedLakes(feed: StockingFeed, on: Date): readonly StockedLake
     const rows = past(w.rows, today);
     if (!rows.length) return [];
     const newest = rows[0]![0], day = dayNumber(stockDate(newest)), likely = w.called !== undefined, big = rows.find((r) => sizeOf(r) === "big");
+    const bigDay = big ? dayNumber(stockDate(big[0])) : null, counted = !likely && bigDay !== null && today - bigDay <= YEAR_DAYS;
     return [{ item, day, band: stockRecency(day, today)!, size: biggest(rows.filter((r) => r[0] === newest)), likely,
-              counted: !likely && big !== undefined && today - dayNumber(stockDate(big[0])) <= YEAR_DAYS }];
+              counted, bigBand: counted ? stockRecency(bigDay, today)! : null }];
   }).sort((a, b) => b.day - a.day || (a.item < b.item ? -1 : 1));
 }

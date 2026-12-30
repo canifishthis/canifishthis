@@ -19,6 +19,7 @@
  * Both labels stay visible rather than showing only the alternative: which questions this water answers is itself
  * information, and a reader who does not know Conditions exists will never go looking for it.
  */
+import { useNarrowWindow } from "./NameValue";
 import { useContext, useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
@@ -40,11 +41,13 @@ export type Face = "conditions" | "regulations" | "info";
 
 const toView = (f: Face): WaterView => (f === "regulations" ? "regs" : f);
 
-export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
+export function FaceBar({ palette, face, onFace, onBack, backLabel, title }: {
   palette: Palette; face: Face; onFace: (f: Face) => void;
   onBack?: () => void;
   /** Where back goes, in the reader's words — "Conditions", "Map", "Search". */
   backLabel?: string;
+  /** (T2144, owner 2026-12-29, ui-late-top "B: Name beside Back") the water's name, in the place of back's word; absent: the word, and the name has a row of its own. */
+  title?: React.ReactNode;
 }) {
   const ctx = useContext(WaterViewsContext);
   const views = ctx?.views ?? (["regs", "conditions"] as const);
@@ -60,15 +63,17 @@ export function FaceBar({ palette, face, onFace, onBack, backLabel }: {
     <View style={{ gap: SPACE.s1 }}>
       {(back || close) && (
         // ‹ at the left, × at the right of the same 32-tall row: the row's height does not change
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32, ...(title ? { gap: SPACE.s2 } : {}) }}>
           {back ? (
             // (T40) 44 × 44 to the touch: the row is 32 tall and "‹  Map" (the shortest place back goes) about 36 wide
             <Pressable ref={backRef} onPress={back} accessibilityRole="button" accessibilityLabel={waterBackName(label)} testID="water-back"
                        {...hitProps({ w: 36, h: 32 })} style={{ minHeight: 32, justifyContent: "center", flexShrink: 1 }}>
               {/* (T2098) a spot's name can be long: one line that gives way to the row's other end */}
-              <IconText name="back" text={label} oneLine style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }} />
+              {title ? <Icon name="back" colour={palette.accent} size={20} />
+                : <IconText name="back" text={label} oneLine style={{ ...TYPE.metaBold, fontSize: 13, color: palette.accent }} />}
             </Pressable>
-          ) : <View />}
+          ) : !title && <View />}
+          {title}
           {/* (T385) the right end: what Share said, Share, and × */}
           <View style={{ flexDirection: "row", alignItems: "center", gap: ctx?.saveSpot ? 12 : 4, flexShrink: share?.said ? 1 : 0 }}>
             {share?.said && (
@@ -140,12 +145,13 @@ export function ViewTabs({ palette, views, on, onView, conditionsFit = "unknown"
   const roomNow = room !== null && room > 0 ? room : win > 0 ? win - 2 * VIEWS_GUTTER : 0;
   const needNow = need !== null && need > 0 ? need : estNeed;
   const short = roomNow > 0 && needNow > roomNow;
+  const tight = useNarrowWindow();   // (T2125) a phone's browser at 200 % zoom: the four short words fit only closer together
   const text = { ...TYPE.regsTab, fontSize: 14, lineHeight: 18, paddingBottom: 6 };
   return (
     <View testID="water-views-room" onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
     <View accessibilityRole="tablist" accessibilityLabel={WATER_VIEWS_LABEL}
           // (T1401) "Facts" is a letter longer than "Info": the shortened strip closes its gaps to 18 so the four words still fit the narrowest row
-          style={{ flexDirection: "row", gap: short ? 18 : 22, borderBottomWidth: 1, borderBottomColor: palette.line }}>
+          style={{ flexDirection: "row", gap: short ? (tight ? SPACE.s2 : 18) : 22, borderBottomWidth: 1, borderBottomColor: palette.line }}>
       {shown.map((v) => {
         const sel = v === on;
         const tab = viewTab(v, conditionsFit);   // (T1342) grey on a known no-gauge water: a look and a name, never aria-disabled (it opens)

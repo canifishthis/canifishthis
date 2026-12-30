@@ -6,8 +6,8 @@ shipped as answers per day, so the app decides nothing about a salmon rule (app/
     reach    <reach run>/dfo_salmon.jsonl.gz               each location's sections (`pipeline.atlas.reach.dfo_salmon`)
        └─ build() ─▶ the bundle's `salmon_doc` + `salmon_section` ─▶ the release file `salmon` (`salmon/4`, encode())
 
-THE UNIT IS A CHAIN: the DFO locations that hold on a section, NARROWEST FIRST (precedence: a fishery notice 4, an ended
-one 2.5 (T1645), a water 3, a tidal-area default 2, a section default or closure 1, the region default 0, a T349 page default -1; then, within a tier, the place covering FEWER sections —
+THE UNIT IS A CHAIN: the DFO locations that hold on a section, NARROWEST FIRST (precedence: a fishery notice 4, a water 3,
+an ended notice 3 too, after the water's own places and before those it inherits (T1645, T2147), a tidal-area default 2, a section default or closure 1, the region default 0, a T349 page default -1; then, within a tier, the place covering FEWER sections —
 T229, owner 2026-10-28: the more specific place wins; then location id — `chain_order`). Region 6 is a cascade — read flat,
 section A opens coho on the Kispiox while B(i) closes it and the water reopens a five-week window
 (`test_the_skeena_cascade_resolves_through_the_join`) — so per species and day the FIRST location of the chain with a
@@ -275,6 +275,38 @@ def unread_row(rule: dict) -> bool:
             and not str(rule.get("review_reason") or "").startswith(GEAR_PERMISSION))
 
 
+def _new_words(rule: dict) -> str:
+    """(T2114) The row's words that the registry does not hold (`wording.NEW_WORDING`), as its reason quotes them."""
+    from pipeline.regs.dfo_salmon.wording import NEW_WORDING
+    why = str(rule.get("review_reason") or "")
+    return why[len(NEW_WORDING):] if why.startswith(NEW_WORDING) else ""
+
+
+def _may_close(rule: dict) -> bool:
+    """(T2114) A row that may close its fish though nobody could read that in it: in words the registry does not hold, or
+    one that says so beside a number not read, or gear read from a row whose new words say it ("Closed to salmon
+    fishing. Bait ban"). Other new words on a gear row close nothing."""
+    from pipeline.regs.dfo_salmon.typed import says_closed
+    if rule.get("within"):
+        return False
+    if unread_row(rule):
+        return bool(_new_words(rule)) or says_closed(rule.get("verbatim"))
+    return _is_gear(rule) and says_closed(_new_words(rule))
+
+
+def _only_closes(rule: dict) -> bool:
+    """(T2156) A row whose words nobody could read, that names its fish and its days and can do nothing but close them."""
+    from pipeline.regs.dfo_salmon.typed import only_closes
+    when = rule.get("when") or {}
+    return (bool(_species_of(rule)) and bool(when.get("dates")) and not when.get("unparsed") and not rule.get("check")
+            and not _opens(rule) and only_closes(rule.get("verbatim")))
+
+
+def _said_whole(rule: dict) -> dict:
+    """Such a row in its own words: a gear rule quotes only its gear."""
+    return {**rule, "verbatim": re.sub(r"^'([^']*)'$", r"\1", _new_words(rule))} if _is_gear(rule) else rule
+
+
 def _reads_for(rule: dict, sp: str) -> bool:
     """A row speaks for the species its cell names; "All" for every salmon; a cell naming no fish the table knows for
     every salmon too (nothing says which — never for none)."""
@@ -287,8 +319,17 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
     `{s, t, n?}` — s one of open / release / closed / check; None when no location says anything that day.
     (T676) A rule whose date cell did not read (`check`) makes the species "check" on EVERY day at its place (it may
     open or close any of them — never a silently missing limit), and an "until further notice" rule speaks on a day
-    only where no dated rule of its place does (`_held`). The live feed's `salmon.ts` `verdictOn` reads the same."""
-    for rules in chain:
+    only where no dated rule of its place does (`_held`). The live feed's `salmon.ts` `verdictOn` reads the same.
+    (T2147) An ended DFO notice (`notices.ended_rule`: `ended`) gives way to a closure the next answering place states.
+    (T2156) So does a row nobody could read that can only close (`_only_closes`), where its place says nothing else of the fish that
+    day: `w: 1`, for the chain composed from the places' own years (`live.speaker`)."""
+
+
+    def or_wider(out: dict) -> dict:
+        wider = verdict_on(chain[i + 1:], sp, md)
+        return wider if wider and wider["s"] == "closed" else out
+
+    for i, rules in enumerate(chain):
         subs: Dict[str, List[dict]] = defaultdict(list)
         for r in rules:
             if r.get("within"):
@@ -302,7 +343,7 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
             n = _notice(checks)
             if n:
                 out["n"] = n
-            return out
+            return or_wider(out) if all(r.get("ended") for r in checks) else out
         limits = [r for r in rules if not r.get("within") and not _is_gear(r) and _covers(r, sp)
                   and ("take" in r or "may_target" in r)]
         held = _held(limits, md)
@@ -328,6 +369,13 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
                 s, why = "release", release
             else:
                 s, why = "closed", own
+            # (T2114, owner 2026-12-29) words DFO never used before may close it: "check DFO" on that row's days, never
+            # the known opening (one "until further notice" speaks before its start only where the opening is such too)
+            kinds = ("dated", "open") if holds_kind(held[0], md) == "open" else ("dated",)
+            if s in ("open", "release"):
+                strange = [r for r in rules if _may_close(r) and _reads_for(r, sp) and holds_kind(r, md) in kinds]
+                if strange:
+                    s, why = "check", [_said_whole(r) for r in strange]
             out = {"s": s, "t": _text(why, subs)}
             if s == "open":
                 # T320 / T332: the species' numbers under the region's bucket (`regs.dfo_salmon.quota`) — `tree`, a
@@ -349,7 +397,8 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
                 out["c"] = hc[0]
             return out
         if unread:
-            return {"s": "check", "t": _text(unread, subs)}
+            out = {"s": "check", "t": _text(unread, subs)}
+            return or_wider({**out, "w": 1}) if all(map(_only_closes, unread)) else out
     return None
 
 
@@ -455,7 +504,7 @@ def extent_sizes(placed: Iterable[dict]) -> Dict[str, int]:
 def chain_order(precedence: Mapping[str, int], size: Mapping[str, int],
                 rides: Iterable[str] = ()) -> Callable[[str], tuple]:
     """THE SORT KEY OF A CHAIN, NARROWEST FIRST (T229, owner 2026-10-28): the tier (precedence: a fishery notice 4,
-    an ended one 2.5 (T1645, `regs.dfo_salmon.notice_places`), a water 3, a tidal-area
+    an ended one and a water 3 (`own_first` orders the two), a tidal-area
     default 2, a section default or closure 1, the region default 0, a T349 page default -1), then WITHIN A TIER THE MORE SPECIFIC PLACE — the
     one covering fewer sections (a mouth closure before the reach around it, a reach before its whole river) — then the
     location id. It was the id alone within a tier, so "Skeena mainstem downstream of the CNR bridge" (123 sections)
@@ -481,14 +530,21 @@ def chain_order(precedence: Mapping[str, int], size: Mapping[str, int],
 THE_WATERS_OWN_PLACE_SPEAKS_FIRST = True
 
 
+def _ended(lid: str) -> bool:
+    from pipeline.regs.dfo_salmon.live import is_ended
+    return is_ended(lid)
+
+
 def own_first(key: Callable[[str], tuple], own: Callable[[str], bool], at: int = 1) -> Callable[[str], tuple]:
     """`key` (a `chain_order` key: the tier first) with the water's own places first within each tier
     (`THE_WATERS_OWN_PLACE_SPEAKS_FIRST`), the flag put at `at` (1: right after the tier; 2 after the bundle's
     region-first part, T668); `own(lid)`: is the section on that place's own water. The key unchanged with the policy
-    off."""
+    off. (T2147) AN ENDED NOTICE'S PLACE stands between: the page's own row for the water still speaks before it, but an
+    opening the water only inherits (the Taku River's, "including tributaries", on the Silver Salmon River) stood there while
+    the notice closed the water, so it is no sign that DFO reopened it."""
     if not THE_WATERS_OWN_PLACE_SPEAKS_FIRST:
         return key
-    return lambda lid: (lambda k: tuple(k[:at]) + (0 if own(lid) else 1,) + tuple(k[at:]))(key(lid))
+    return lambda lid: (lambda k: tuple(k[:at]) + (0 if own(lid) else 1 if _ended(lid) else 2,) + tuple(k[at:]))(key(lid))
 
 
 def rests_behind(placed: Iterable[dict], locs: Mapping[str, tuple], sid_of: Mapping[str, int],
@@ -587,7 +643,8 @@ def equal_place_conflicts(key: Sequence[str], at: Callable[[str], tuple], own_sp
             if (region_of(a) != region_of(b) or b in after.get(a, ()) or a in after.get(b, ())
                     or frozenset((a, b)) in EQUAL_PLACES_ACCEPTED):
                 continue
-            first = [l for l in key[:i] if region_of(l) == region_of(a)]
+            # (T2147) an ended notice is no first speaker: it gives way to a closure behind it (`live.speaker`), so a tie there matters
+            first = [l for l in key[:i] if region_of(l) == region_of(a) and not _ended(l)]
             for k, sp in enumerate(SPECIES):
                 for d in range(len(DAYS)):
                     va, vb = _at(own_sp(a)[k], d), _at(own_sp(b)[k], d)
@@ -1352,7 +1409,9 @@ def build(entry_files: Mapping[str, object], feeds: Mapping[str, dict], placed: 
             # (T668 fix 4, owner 2026-11-11) `a`: per species the place that answers (an index into `l`), so the card
             # names its region and its level of DFO's cascade (`salmon_who`; the places are payload `p`)
             who = {"a": answering_places(cal["sp"], [own_sp(l) for l in key], groups or None,
-                                         lambda c, o: verdicts.items[c] == (who_v.items[o] if o >= 0 else NOT_LISTED))
+                                         lambda c, o: verdicts.items[c] == (who_v.items[o] if o >= 0 else NOT_LISTED),
+                                         gives=lambda i, o: _live.gives_way(key[i], who_v.items[o]),
+                                         shut=lambda o: who_v.items[o]["s"] == "closed")
                    } if key else {}
             chains.append({"r": rs, "w": _label(first) if key else first.water,
                            "l": list(key), **({"u": list(uk)} if uk else {}),

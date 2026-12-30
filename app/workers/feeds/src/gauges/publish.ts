@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
+import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
@@ -219,6 +219,7 @@ const iceSeason = (now: number): boolean => { const m = new Date(now).getUTCMont
  * Chilcotin had no answer today and "Far higher than normal" tomorrow. Only a model that starts far from the reading (`far`, `farModels`) stands on its own.
  * (T2085) WITH NO TEMPERATURE OF ITS OWN, the nearest gauges that send one speak (`near`): all of them in water that cold mark it, one of them
  * measured warmer than `ICE_OUT_C` ends a mark, and with none known a mark stays. More than a third of the gauges send none.
+ * (T2117) A mark stays while the water is that cold, in the months of ice also when the rank falls: the lower Nechako stood in ice and was "Normal" as soon as it was under the line.
  * `before`: the gauge's entry in the last index.
  */
 export function iceGate<T extends Record<string, any>>(entry: T, before: Record<string, any> | null | undefined, now: number, far: readonly string[] = [], near: IceNear = { temps: [], speak: false }): T {
@@ -227,7 +228,7 @@ export function iceGate<T extends Record<string, any>>(entry: T, before: Record<
   const cold = typeof c === "number" ? c <= (marked ? ICE_OUT_C : ICE_MAX_C)
     : was !== null && now - (instant(was)?.ms ?? -Infinity) <= ICE_KEPT_MS ? true
     : iceSeason(now) && (marked ? !near.temps.some((t) => t > ICE_OUT_C) : near.speak && near.temps.every((t) => t <= ICE_MAX_C));
-  if (!cold || rank < ICE_MIN_RANK) return entry;
+  if (!cold || (!(marked && iceSeason(now)) && rank < ICE_MIN_RANK)) return entry;
   const { discharge: _d, level: _l, ...rest } = offReading(entry, (m) => !far.includes(m)) as Record<string, any>;
   // `iceAt`: when the water was last measured this cold here; absent: it never was, the gauges around say so
   const iceAt = typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was;
@@ -246,14 +247,13 @@ export function lastFlow(daily: readonly unknown[][]): readonly [string, number]
 
 /**
  * (T1903, Dawson 2026-12-24) THE MODELS THAT START FROM A FLOW THE GAUGE SENT LONG AGO. The Petitot sent its last flow on October 24, 27.4 m³/s, and CLEVER said
- * 27.2 for each day of late December: "Far higher than normal". Where no flow came for more than `FLOW_SILENT_DAYS`, a model that begins near that last flow
- * is built on it, and with no last flow known none can be shown to stand on its own. One that begins far from it does (the Fraser at Mission: no flow since the July high
- * water, and CLEVER follows the river above). `today`: the day of the run; the reading's own can be weeks old too.
+ * 27.2 for each day of late December: "Far higher than normal". Where no flow came for more than `FLOW_SILENT_DAYS`, or none is known, no model's flow can be
+ * held against the river, so none is shown. (T2117) Mission too: it was kept as one that stands on its own, and said 3,240 m³/s in late December where Hope
+ * and the rivers below it bring 1,100. `today`: the day of the run; the reading's own can be weeks old too.
  */
-export function oldFlowModels(starts: Starts, now: number, flowNow: Num, last: readonly [string, number] | null, today: string): string[] {
+export function oldFlowModels(starts: Starts, flowNow: Num, last: readonly [string, number] | null, today: string): string[] {
   if (flowNow !== null || (last !== null && (Date.parse(today) - Date.parse(last[0])) / (24 * HOUR) <= FLOW_SILENT_DAYS)) return [];
-  const far = last === null ? [] : farModels(starts, now, last[1]);
-  return Object.keys(starts.flow).filter((m) => !far.includes(m));
+  return Object.keys(starts.flow);
 }
 
 /** (T1903) the ranked days ahead (`forecastPercentiles`) without the flow of these models; the level of the day stays */
@@ -583,16 +583,16 @@ export function pentadOf(when: number): number {
 }
 
 /** publish.forecast_percentiles */
-export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Record<string, any> | null | undefined, now: number, observed: Record<string, Num> | null): Record<string, any> {
+export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Record<string, any> | null | undefined, now: number, observed: Record<string, Num> | null, silent?: ReadonlySet<string>): Record<string, any> {
   if (!runs || !Object.keys(runs).length || !envelopes || !Object.keys(envelopes).length) return {};
   const out: Record<string, any> = {};
   // THE DAY'S MEAN, NOT ONE STEP (T1278): day N is `dayPicks`' Centre day N after today, the same value as the ranked
   // days (`forecastDays`), ranked against the envelope at noon UTC of that day (the publisher's `rankDay`).
-  const [, values] = dayValues(runs, now, (observed || {}).discharge ?? null);
-  const picks = { discharge: dayPicks(runs, now, (observed || {}).discharge ?? null, "discharge"), level: dayPicks(runs, now, (observed || {}).level ?? null, "level") };
+  const [, values] = dayValues(runs, now, (observed || {}).discharge ?? null, "discharge", silent);
+  const picks = { discharge: dayPicks(runs, now, (observed || {}).discharge ?? null, "discharge", silent), level: dayPicks(runs, now, (observed || {}).level ?? null, "level") };
   // (T1299) the day's flow over the day before, beside a ranked flow only: an optional key, so an app from before it
   // reads the same feed (same format) and draws no arrows
-  const moves = dayMoves(runs, now, (observed || {}).discharge ?? null);
+  const moves = dayMoves(runs, now, (observed || {}).discharge ?? null, silent);
   for (const days of HORIZONS) {
     const got: Record<string, number> = {};
     const by: Record<string, string> = {};
@@ -821,6 +821,8 @@ export interface GaugeSummary {
   latestError: string | null;
   maintenance: Notice[];
   withPercentile: number;
+  /** (T2153) water temperatures: the gauges that sent one this run, those that keep an earlier one, and all of this run's that sent one in the last `TEMP_LAST_MS` */
+  temperatures: { read: number; kept: number; known: number };
   /** (T550) index entries whose reading is older than `READING_MAX_AGE_MS`: written unranked (`ageGate`) */
   oldReadings: number;
   /** (T1836) impossible numbers taken out of the gauges' files read this run (`withoutImpossible`) */
@@ -859,6 +861,11 @@ const JSON_CT = { contentType: "application/json" };
 export const CARRY_MAX_MS = 3 * DAY_MS;
 /** private (T225 follow-up; Python: in the published feed dir) */
 export const TEMP_HISTORY = "temp_history.json";
+/** (T2128) private: each station's newest water temperature with its time, `{station: [iso, c]}`. The history's samples have no date, so last
+ *  winter's warm water spoke for a thermometer that has died since, and New Year's first days had none */
+export const TEMP_LAST = "temp_last.json";
+/** (T2128) a silent thermometer's last word counts for this long */
+export const TEMP_LAST_MS = 5 * DAY_MS;
 
 /**
  * (T994 #5) STORED GAUGE STATE: `null` text (no file) is a first run; a body that does not parse, or is not an object,
@@ -929,7 +936,9 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   }
   const listText = await get(fetch, STATION_LIST);
   const listed = listedStations(listText);
-  let [ids, source] = stationsToAsk(roster ?? [], listed);
+  const kept = (deps.changeAware ?? true) && roster ? await readStored<BelievedList>(priv, LIST_BELIEVED) : null;
+  const lastList = Array.isArray(kept?.stations) ? kept!.stations : [];
+  let [ids, source] = stationsToAsk(roster ?? [], listed, lastList);
   const drift = roster ? rosterDrift(roster, listed) : null;
   if (!roster) log("  ⚠️  no roster (priv roster.json): no drift check this run");
   if (source === "roster") log(`  ⚠️  ECCC real-time station list unavailable; asking the roster's ${ids.length} realtime stations`);
@@ -948,9 +957,8 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   let drift_ = drift;
   let listed_ = listed;
   if ((deps.changeAware ?? true) && listed && roster) {
-    const kept = await readStored<BelievedList>(priv, LIST_BELIEVED);
     const prevIdx = kept ? null : await readStored<{ listed?: unknown }>(feed, "index.json");   // the first run with this file
-    const believed = Array.isArray(kept?.stations) ? kept!.stations : Array.isArray(prevIdx?.listed) ? (prevIdx!.listed as string[]) : [];
+    const believed = Array.isArray(kept?.stations) ? lastList : Array.isArray(prevIdx?.listed) ? (prevIdx!.listed as string[]) : [];
     const was = believed.length, short = !!was && listed.size < (1 - LIST_SHRINK_SHARE) * was;
     const since = short ? kept?.shortSince ?? new Date(now).toISOString() : null;
     const refused = since !== null && now - Date.parse(since) < LIST_SHORT_MS;
@@ -959,7 +967,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     if (short && !refused) log(`  ⚠️  ECCC's real-time list has stayed at ${listed.size} BC stations since ${since} (it was ${was}): believed from now on`);
     if (refused) {
       listShrunk = { was, now: listed.size, since: since!, until: new Date(Date.parse(since!) + LIST_SHORT_MS).toISOString() };
-      [ids, source] = stationsToAsk(roster, null);
+      [ids, source] = stationsToAsk(roster, null, believed);
       drift_ = null;
       listed_ = null;
       log(`  ⚠️  ECCC's real-time list has ${listed.size} BC stations, the last good list had ${was}: not believed; asking the roster's ${ids.length}`);
@@ -1102,9 +1110,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         const f = prevs[i];
         if (f && f.ok) have[st] = f.keep!;
       });
-      fcast = await withSeries(fetch, fcast, new Set(ids), have, now, log, undefined, lacking);
-      for (const [st, runs] of Object.entries(fcast))
-        for (const [m, run] of Object.entries(runs)) if (truthy(run.series) && !have[st]?.[m]?.series) fetchedPairs.push([st, m]);
+      fcast = await withSeries(fetch, fcast, new Set(ids), have, now, log, undefined, lacking, fetchedPairs);
       for (const f of prevs) if (f) delete f.keep; // carried series now live in `fcast`; the rest is garbage
       if (aware && sig && !deps.limit && Object.keys(fcast).length && !forecastFailed.length) // a partial answer is not saved for reuse
         saveState = async (missing) => { await priv.put(FORECAST_STATE, JSON.stringify({ rev: rev(GAUGE_REV), sig, day: dayOf(centreWall(now)), at: wallIso(now) + "Z", summary: stripSeries(fcast), missing })); };
@@ -1444,7 +1450,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   }
   const beyondWindow: Record<string, string[][]> = {};
 
-  const temps = await fetchTemperatures(fetch, got.map((r) => r.station), now, a.sleep);
+  const read = await fetchTemperatures(fetch, got.map((r) => r.station), now, a.sleep);
   // accumulate_temperatures
   // T225 follow-up: temp_history.json is STATE (the samples the envelope is built from; the app never reads it), so it
   // lives in the PRIVATE store now. Python publishes it in the feed dir; a legacy public copy is read once, then removed.
@@ -1455,16 +1461,32 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     t = await feed.get(TEMP_HISTORY);
     legacyPublic = t !== null;
   }
-  const hist = accumulateTemperatures(t, temps, pent);
+  const hist = accumulateTemperatures(t, read, pent);
+  const lastT = await priv.get(TEMP_LAST);
+  const ownLast: Record<string, [string, number]> = storedObject(TEMP_LAST, lastT, "{station: [time, celsius]}")
+    // the first run: the history's newest of these days. It has no date, so it is given one too old to be shown as a reading (T2153)
+    ?? Object.fromEntries(Object.entries(hist).flatMap(([st, b]) => { const v = (b[String(pent)] ?? b[String(pent - 1)])?.at(-1); return v === undefined ? [] : [[st, [new Date(now - READING_MAX_AGE_MS - 1).toISOString(), v]]]; }));
+  for (const [st, [at, c]] of read) ownLast[st] = [at, c];
+  for (const [st, [at]] of Object.entries(ownLast)) if (!(new Date(now).getTime() - Date.parse(at) <= TEMP_LAST_MS)) delete ownLast[st];
+  await priv.put(TEMP_LAST, JSON.stringify(ownLast), JSON_CT);
   await priv.put(TEMP_HISTORY, JSON.stringify(hist), JSON_CT);
   if (legacyPublic && (feed as DeletableStore).delete) await (feed as DeletableStore).delete!(TEMP_HISTORY);
   const tEnv = temperatureEnvelope(hist);
-  log(`  water temperature: ${temps.size} of ${got.length} stations  (${Object.keys(tEnv).length} now have enough history for an envelope)`);
+  // (T2153) WATER OFFICE DID NOT SEND IT: a gauge keeps its last temperature, with the time it was measured, for as long as any reading counts
+  // as today's (`readingCurrent`). One run in which Water Office answered HTTP 522 took all 297 off the map. The history above takes what this run
+  // read alone: a kept one is not a second measurement
+  const temps = new Map(read);
+  for (const { station } of got) {
+    const last = ownLast[station];
+    if (last && !temps.has(station) && readingCurrent(last[0], now)) temps.set(station, last);
+  }
+  const temperatures = { read: read.size, kept: temps.size - read.size, known: got.filter((r) => r.station in ownLast).length };
+  log(`  water temperature: ${read.size} of ${got.length} stations, ${temperatures.kept} more kept from an earlier run  (${Object.keys(tEnv).length} now have enough history for an envelope)`);
 
   // (T2085) for a gauge with no temperature now. One whose own water was warm in these days is not marked by the others: its thermometer is only silent
   const nearOf = (st: string): IceNear | undefined => {
     if (temps.has(st)) return undefined;
-    const near = iceNear(st, a.places, temps), own = (hist[st]?.[String(pent)] ?? hist[st]?.[String(pent - 1)])?.at(-1);
+    const near = iceNear(st, a.places, temps), own = ownLast[st]?.[1];
     return own !== undefined && own > ICE_OUT_C ? { ...near, speak: false } : near;
   };
 
@@ -1523,7 +1545,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // reading is too old), for the ranks of the change are the reading's too; nor from a file made in ice, whose change has no ranks
     // (T1903) the last flow it sent: from its record, else what its last file says, for the record starts again each January
     const sent = lastFlow([...prior.get(st)!.daily, ...[...seenBy.get(st)!].map(([d, [lv, q]]) => [d, lv, q])]) ?? prior.get(st)!.lastFlow;
-    const onOldOf = (s: Starts | undefined) => oldFlowModels(s ?? { from: 0, flow: {} }, now, flowNow, sent, nowDay);
+    const onOldOf = (s: Starts | undefined) => oldFlowModels(s ?? { from: 0, flow: {} }, flowNow, sent, nowDay);
     const reuseF = !!(cprev && cprev.fsig === fsigOf(runs, now) && prevFile?.ok && prevFile.forecastsText !== undefined
       && cprev.flow === flowNow && !cprev.iced && String(cprev.old ?? "") === String(onOldOf(cprev.starts)) && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
     const high = flowNow === null ? null : dayHigh(r.recent, now);   // (T2082) has today's forecast peak been?
@@ -1553,9 +1575,12 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const starts = reuseF ? cprev!.starts : forecastStarts(runsNow, now);
     const far = farModels(starts, now, flowNow);
     const onOld = onOldOf(starts);
-    const ahead = withoutFlowOf(markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }), far), onOld);
-    const ranked: Record<string, any> = { aheadDays: reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay),
-      change: markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], far) };
+    const silent = silentPeaks(runsNow, now, flowNow, rankDay, high);   // (T2113) none in a reused block: no peak model is in one
+    const daysRanked = reuseF ? ((cprev!.base.ahead as Record<string, any>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }, silent);
+    const doubted = [...far, ...offStepModels(daysRanked["1"], flowNow === null ? null : per.discharge ?? null).filter((m) => m in (starts?.flow ?? {}) && !far.includes(m))];
+    const ahead = withoutFlowOf(markDaysFar(daysRanked, doubted), onOld);
+    const ranked: Record<string, any> = { aheadDays: reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay, silent),
+      change: markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], doubted) };
     const { aheadDays: days, change: idxChange } = onOld.length ? offReading(ranked, (m) => onOld.includes(m)) : ranked;
     const hasRun = reuseF ? cprev!.base.forecast : Object.values(runsNow || {}).some((run) => truthy(run.series));
     const unknown = reuseF ? cprev!.base.changeUnknown === true : !changed[2] && changeUnknown(runsNow, now);
@@ -1598,7 +1623,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const run = runsNow![mdl]!;
       forecasts[mdl] = mdl in changed[0] ? { ...run, change: changed[0][mdl] } : run;
     }
-    const stChange0 = markFar(reuseF ? (prevFile!.change as Record<string, any> | undefined) : changed[1], far);
+    const stChange0 = markFar(reuseF ? (prevFile!.change as Record<string, any> | undefined) : changed[1], doubted);
     // (T1845) its ranks are worked out from the reading, as the index's are
     const stChange = stChange0 && (index[st].ice || onOld.length) ? withoutRanks(stChange0) : stChange0;
     const FC = "\u0000forecasts\u0000";
@@ -1730,6 +1755,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     withPercentile: Object.values(index).filter((v) => v.percentile !== null).length,
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     ...(refused.length ? { refused } : {}),
+    temperatures,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },
     runArchive: archived,
     stationFiles: made.sort(),

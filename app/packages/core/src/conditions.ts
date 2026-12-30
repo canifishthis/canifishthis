@@ -15,7 +15,7 @@ import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standin
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
 import { interval, type Estimate, type NoEstimate } from "./trust";
 import { isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
-import { monthAbbr, weekdayAbbr, type Standing } from "./flow";
+import { fullDay, monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
@@ -83,9 +83,13 @@ function horizonLabel(d: Horizon): HorizonLabel {
 export const HORIZON_LABELS: Readonly<Record<Horizon, HorizonLabel>> =
   Object.fromEntries(HORIZONS.map((d) => [d, horizonLabel(d)])) as Record<Horizon, HorizonLabel>;
 
-/** The chip's screen-reader name, saying which one is on. */
-export function horizonChipLabel(d: Horizon, on: boolean): string {
-  return HORIZON_LABELS[d].accessible + (on ? ", showing" : "");
+/** The chip's screen-reader name, saying which one is on. (T2125) A day ahead says its day and date first: "Friday, January 1, forecast 4 days ahead". */
+export function horizonChipLabel(d: "change", on: boolean): string;
+export function horizonChipLabel(d: Horizon, on: boolean, now: Date): string;
+export function horizonChipLabel(d: Horizon, on: boolean, now?: Date): string {
+  const said = HORIZON_LABELS[d].accessible;
+  const words = typeof d === "number" && d > 0 && now ? `${fullDay(horizonDay(now, d))}, ${said.charAt(0).toLowerCase()}${said.slice(1)}` : said;
+  return words + (on ? ", showing" : "");
 }
 
 /** (T1938) THE DAY PICKER'S NAME, for a screen reader: Now and the seven days stand in one row on the card. */
@@ -97,7 +101,7 @@ export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYe
 /**
  * (T367, owner 2026-11-03: "more control … to show more days") A DAY'S CHIP BY ITS DATE: "Wed 5", never "+1d" — the
  * reader plans by the day, and the strip can grow to every day the publisher forecasts without its words changing.
- * Now and Change keep their words; the screen-reader name stays how far ahead it is (`horizonChipLabel`).
+ * Now and Change keep their words; the screen-reader name says the whole date and how far ahead it is (`horizonChipLabel`).
  */
 export function horizonDateChip(d: Horizon, now: Date): string {
   if (typeof d !== "number" || d === 0) return HORIZON_LABELS[d].chip;
@@ -283,6 +287,10 @@ export const CONDITIONS_WORDS = {
    */
   noSignal: { since: (at: string) => `No signal since ${at}.`, cannotTell: (what: string) => `The app cannot tell the ${what} now.`, short: "no signal" },
   donorList: "Gauges used for this estimate",
+  /** (T2143, owner 2026-12-29 "A: A clear line") under the colour bar, where no gauge stands on the water and other rivers answer */
+  nearbyRivers: "This river has no gauge. The app uses nearby rivers.",
+  /** (T2143, owner 2026-12-29 "Both texts") the same line where the river has a gauge elsewhere, but none of a like size speaks here */
+  nearbyRiversUnfit: "No gauge here fits this part of the river. The app uses nearby rivers.",
   /**
    * (T920, a tester via the owner 2026-11-19: most people do not need it, so fold it away) the gauge legend's fold, closed by default: how many gauges stand behind the estimate
    */
@@ -349,9 +357,11 @@ export const CONDITIONS_WORDS = {
   /** (T367) the gauge card: its title opens the list of gauges */
   card: { pick: (name: string) => `${name}. Choose another gauge`, list: "Gauges used for this estimate",
           // (T920) the picker's count, beside the charted gauge's name
-          count: (n: number) => `${n} gauges` },
+          count: (n: number) => (n === 1 ? "1 gauge" : `${n} gauges`) },
   /** (T180) the hydrograph's name aloud; (T367) its caption is gone, the legend says what each mark is */
   hydrograph: { label: "River flow compared with normal" },
+  /** (T2144) under a gauge's line that it reports only its level: opens Level */
+  seeLevel: "See the water level",
   /** The ONE place the app decides what a quantity is measured in. */
   unit: { discharge: "m³/s", level: "m" },
   /** The marked day under a model's line: its peak, or its lowest day when the run falls. */
@@ -360,14 +370,19 @@ export const CONDITIONS_WORDS = {
   /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
   changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
-  /** (T2082, owner 2026-12-28 "Say it plainly") a forecast runs, and it can't tell the way: said of a gauge and of a water alike */
-  changeUnknown: "The app cannot tell from the forecast if the river will rise or fall now.",
+  /** (T2082, owner 2026-12-28 "Say it plainly") a forecast runs, and it can't tell the way: said of a water, a river or a lake */
+  changeUnknown: "The app cannot tell from the forecast if the water will rise or fall now.",
+  /** (T2152, owner 2026-12-29) the same, said of one gauge: the water's own answer can rest on another */
+  changeUnknownGauge: "The app cannot tell from this gauge's forecast if the water will rise or fall now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
   changeExplainerShort: CHANGE_EXPLAINER_SHORT,
   explainer: "This estimate comes from nearby gauges. A gauge counts more if its "
     + "river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of "
     + "data. The % beside each gauge shows how much of the estimate comes from that gauge.",
+  /** (T2143, owner 2026-12-29 "Both texts") the same for gauges nearby: there nearness counts, not upstream or years */
+  explainerNearby: "Nearby gauges give this estimate. Closer gauges, on rivers of about this size, count more. "
+    + "The % beside each gauge shows how much of the estimate comes from that gauge.",
 } as const;
 
 export type ChartSpan = keyof typeof CONDITIONS_WORDS.span;
@@ -472,6 +487,8 @@ export interface DonorFacts {
   years: number;
   regulated: boolean;
   factors: { share: number; role: number; record: number };
+  /** (T2143) A gauge nearby, on another river or far along this one (`DonorRow.near`): it is not said to be upstream or downstream. */
+  near?: number;
   /** `tidal`: the tide or a tidal river's backwater moves this station's level (`PanelRoute.tidal`, T78). */
   /** `backwater`: a lake below backs water up onto this station (`PanelRoute.backwater`, T160). */
   /** `diversion`: this station stands on a diversion canal (`PanelRoute.diversion`, T696). */
@@ -684,7 +701,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
     case "flow-only":
       return "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.";
     case "forecast-unranked": return "This gauge has a forecast for this day. There are no past years to compare the forecast with.";
-    case "change-unknown": return CONDITIONS_WORDS.changeUnknown;
+    case "change-unknown": return CONDITIONS_WORDS.changeUnknownGauge;
     case "no-forecast":
       return o.horizon === "change" ? "There is no forecast for this gauge now."
         : "There is no forecast for this gauge for this day.";
@@ -778,7 +795,7 @@ export function donorLastReport(observedAt: string | null | undefined, zone?: st
  */
 export function donorFacts(r: DonorFacts, units?: Units): string {
   const land = r.route?.landKm2;
-  const bits = [ROLE[r.role], ...(land != null ? [`${catchmentLabel(land, units)} of land drains to this gauge`] : []), sizeApart(r.areaRatio)];
+  const bits = [...(r.near === undefined ? [ROLE[r.role]] : []), ...(land != null ? [`${catchmentLabel(land, units)} of land drains to this gauge`] : []), sizeApart(r.areaRatio)];
   if (r.regulated) bits.push("dam-controlled");
   const n = r.route?.path.length ?? 0;
   const along = n > 0 && r.route?.alongM != null ? `${aboutWord(r.route.alongM)} along the river` : null;
@@ -819,7 +836,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       case "not-realtime": return nothing("no live readings");
       case "flow-only": return nothing("a flow forecast only, no level to compare");
       case "forecast-unranked": return nothing("no past years to compare its forecast with");
-      case "change-unknown": return nothing(CONDITIONS_WORDS.changeUnknown.slice(0, -1));
+      case "change-unknown": return nothing(CONDITIONS_WORDS.changeUnknownGauge.slice(0, -1));
       case "no-forecast": return nothing("no forecast for this gauge");
       case "other-quantity": return nothing(OTHER_QUANTITY_WORDS[s.has].label);
       case "no-signal": return nothing(CONDITIONS_WORDS.noSignal.short);
@@ -829,7 +846,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       default: return unreachable(s);
     }
   })();
-  const base = `${r.station}, ${ROLE[r.role]}, ${sizeApart(r.areaRatio)}, ${said}`;
+  const base = `${r.station}, ${r.near === undefined ? `${ROLE[r.role]}, ` : ""}${sizeApart(r.areaRatio)}, ${said}`;
   return pickable ? `${base}. ${on ? "Showing" : "Show"} this gauge's chart` : base;
 }
 

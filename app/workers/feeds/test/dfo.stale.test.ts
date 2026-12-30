@@ -183,7 +183,7 @@ describe('the "50 * * * *" cron', () => {
     async head(k: string) { return this.m.has(k) ? {} : null; }
     async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => v, etag: String(v.length) }; }
     async put(k: string, b: string) { this.m.set(k, b); return {}; }
-    async delete(k: string) { this.m.delete(k); }
+    async delete(k: string | string[]) { for (const x of [k].flat()) this.m.delete(x); }
     async list(o: { prefix: string }) { return { objects: [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).sort().map((key) => ({ key })), truncated: false }; }
   }
   const RETRY = `private/feeds/dfo/${DFO_RETRY_KEY}`;

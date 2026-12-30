@@ -54,6 +54,18 @@ describe("FORECAST_SURE_COVER (PROPOSAL 0.5) and the coverage", () => {
     expect(out.map((d) => d.cover)).toEqual([0.75, 0.75, 0.75, 1]);
     expect(out[3]!.percentile!).toBeCloseTo(basinStanding([NO, NO, NO, VH].map((percentile) => ({ percentile, areaKm2: 100, years: 60 })))!, 10);
   });
+  it("(T2117) a day is pale where half or more of its vote is from forecasts the feed is not sure of; Now never is", () => {
+    const at = (big: boolean, small: boolean) => {
+      const out = forecastGroup([{ ...g(500, [NO, LO, LO]), doubts: [big, big, false] }, { ...g(500, [NO, NO, NO]), doubts: [small, false, false] }, { ...g(100, [NO, NO, NO]), doubts: [false, false, false] }], 2);
+      return out.map((d) => d.doubt ?? false);
+    };
+    expect([at(true, false), at(false, false)]).toEqual([[false, false, false], [false, false, false]]);            // 500 of 1,100
+    const one = forecastGroup([{ ...g(500, [NO, LO, NO]), doubts: [true, true, false] }], 2);
+    expect(one.map((d) => d.doubt ?? false)).toEqual([false, true, false]);
+    expect(forecastGroup([{ ...g(500, [NO, LO]), doubts: [false, true] }, g(500, [NO, NO])], 1)[1]!.doubt).toBe(true);
+    const v = forecastRowVM("Chilliwack River", one, 0, "discharge", TODAY);
+    expect([v.sentence, v.tiles.map((t) => t.state), v.paleKey]).toEqual(["Chilliwack River: normal now, forecast unsure", ["now", "unsure", "sure", ...Array(v.tiles.length - 3).fill("missing")], FORECAST_PALE_KEY]);
+  });
   it("one gauge: sure when it forecasts, nothing when it does not", () => {
     expect(forecastGroup([g(50, [VH, HI])], 1).map((d) => d.cover)).toEqual([1, 1]);
     expect(forecastGroup([g(50, [VH, null])], 1)[1]).toEqual({ day: 1, percentile: null, cover: 0, unweighed: false, move: null });
@@ -263,10 +275,12 @@ describe("Level and Temp", () => {
     expect(row.paleKey).toBeNull();
   });
   it("a flow row with forecasts has no note", () => expect(vm([HI, HI]).note).toBeNull());
-  it("Temp: current bands only, no group sentence", () => {
+  it("Temp: the current steps only, no group sentence", () => {
     expect(temperatureFootVM()).toEqual({
       title: "Water temperature now", note: "No forecast for temperature",
-      key: [{ band: "cool", label: "under 18 °C" }, { band: "warm", label: "18–20 °C" }, { band: "critical", label: "20 °C and over" }],
+      key: [
+            { band: "t1", label: "under 5 °C" }, { band: "t2", label: "5–10 °C" }, { band: "t3", label: "10–15 °C" },
+            { band: "t4", label: "15–18 °C" }, { band: "t5", label: "18–20 °C" }, { band: "t6", label: "20 °C and over" }],
     });
   });
 });

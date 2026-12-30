@@ -37,16 +37,19 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { allHere, bigFiles, dataFiles, dropComing, dropSpentPack, heldFrom, heldManifest, heldManifestPath, heldPath, install, installBytes, keepComing, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readComing, readHeld, REFUSED, roomBytes, sameSet, soundPart, sweepMaps, sweepStore,
+import { allHere, bigFiles, dataFiles, dropComing, dropSpentPack, hasComing, heldFrom, heldManifest, heldManifestPath, heldPath, install, installBytes, keepComing, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readComing, readHeld, REFUSED, roomBytes, sameSet, soundPart, sweepMaps, sweepStore,
          synopsisPath, writeHeld, type Download, type DownloadTo, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { assetsDir, rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
-import type { BackgroundNative, BgItem, BgJob } from "./bgDownload";
+import type { Background, BackgroundNative, BgItem, BgJob } from "./bgDownload";
 import { withLiveSalmon, type SalmonFeedSource } from "../feed/salmon";
 import { releaseLoader, ReleaseError, type DbName, type Opener, type ReleaseLoader,
          type ReleaseSource } from "./loader";
 import { makeReleaseSource } from "./source";
 import type { Region } from "../pack.generated";
+
+/** (T1109) The download screen's two buttons: start what stopped over, and use mobile data for what waits for Wi-Fi (this time only). */
+export interface DownloadControls { tryNow(online: boolean): Promise<void>; useMobileData(): Promise<void> }
 
 /** What `@app/data/release/platform` exports (structurally; a test passes fakes). */
 export interface ReleasePlatform {
@@ -64,7 +67,8 @@ export interface ReleasePlatform {
              onBytes?: (n: number) => void) => Promise<void>;
     dirUri(path: string): string;
     fileUri(path: string): string;
-    background?: { queue(items: BgItem[], metered: boolean): Promise<void> };
+    background?: { queue(items: BgItem[], metered: boolean, fresh?: boolean): Promise<void>; forget?(): Promise<void>;
+                   state?: Background["state"]; tryNow?: Background["tryNow"] };
     /** (T2091) `download` and `toDisk` from what the system's downloader finished, and nothing else */
     finished?: { download: Download; toDisk: DownloadTo };
     /** (T738) what the device holds of each big file now: the bar counts them from the first moment (`tally.ts`) */
@@ -109,6 +113,8 @@ export interface BootOptions {
   /** `release`: (T746) with "apply", the id of the release being put in use (its line is picked by it, core `applyLine`) */
   onStage?: (s: BootStage, release?: string | null) => void;
   onProgress?: (p: Progress) => void;
+  /** (T1109) what the reader can do about the install before the map; null once it is over */
+  onControls?: (c: DownloadControls | null) => void;
   /** (T298) a phone's system downloader (Android's DownloadManager): the first install's big files go on with the app closed */
   background?: BackgroundNative | null;
   /**
@@ -200,6 +206,11 @@ export interface Booted {
    * is that answer, `ReleaseSpec.system`); a no-op with nothing in flight.
    */
   remeter?(metered: boolean): Promise<void>;
+  /**
+   * (T2119) The server names the release in use: a newer one whose files were on their way was taken back. Its kept manifest and its downloads
+   * go, or the next start with no signal would put it in use. Called at each check with that answer; nothing while a stage is on.
+   */
+  takenBack?(): Promise<void>;
   /** (T231) The manifest this launch read from the server (the web's is `manifest`), or null (offline): the update
    *  service's first check (`seedRelease`), so a launch asks for the manifest once. */
   latest: Manifest | null;
@@ -487,13 +498,21 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
    * downloads stop when the app is minimized or closed.
    */
   const handOver = async (m: Manifest, from: Held | null, metered: boolean) => {
+    // (T1109) read before `keepComing` writes it
+    const fresh = !!dev.background && !(await hasComing(dev.fs).catch((e: unknown) => { reportFailure(e); return true; }));
     // (T2091) before the first file is asked for; not kept, only a start with no signal cannot use the download
     if (dev.background) await keepComing(dev.fs, m).catch((e: unknown) => { reportFailure(e); });
-    try { await dev.background?.queue(queueItems(m, from, o.releaseBase), metered); }
+    try { await dev.background?.queue(queueItems(m, from, o.releaseBase), metered, fresh); }
     catch (e) {
       console.warn(`[download] queue failed: ${e instanceof Error ? e.message : String(e)}`);
       throw new Error(`the system's downloader would not take the download: ${e instanceof Error ? e.message : String(e)}`);
     }
+  };
+  /** (T1109) An install the reader waits for: `work`, with the screen's buttons for as long as it runs. */
+  const withControls = async (m: Manifest, from: Held | null, work: () => Promise<Held>): Promise<Held> => {
+    const bg = dev.background;
+    if (bg?.tryNow) o.onControls?.({ tryNow: (online) => bg.tryNow!(online), useMobileData: async () => { await handOver(m, from, true); await bg.tryNow!(true); } });
+    try { return await work(); } finally { o.onControls?.(null); }
   };
   /** (T272) A first run's last install progress, and its second stage's open steps (none on a later launch). */
   let last: Progress | null = null;
@@ -518,8 +537,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     }
     await handOver(m, old, metered);
     o.onStage?.("install");
-    return install(m, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk, beforeSwap,
-                   rawFetch(f), dev.look, dev.rebuild);
+    return withControls(m, old, () => install(m, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk, beforeSwap,
+                                              rawFetch(f), dev.look, dev.rebuild, dev.background?.state));
   };
   /**
    * (T2091) THE DOWNLOAD THAT FINISHED WITH THE APP CLOSED, installed beside `old` from the phone alone; null: none, or it is
@@ -596,11 +615,11 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     o.onStage?.("install");
     const t0 = clockNow();
     let downAt = 0;
-    held = await install(latest, dev.fs, dev.download, o.releaseBase, null, (p) => {
+    held = await withControls(latest, null, () => install(latest, dev.fs, dev.download, o.releaseBase, null, (p) => {
       if (!downAt && p.of > 0 && p.bytes >= p.of) { downAt = clockNow(); console.info(`[setup] downloaded in ${downAt - t0} ms`); }
       last = p;
       o.onProgress?.(p);
-    }, dev.toDisk, undefined, rawFetch(f), dev.look, dev.rebuild);
+    }, dev.toDisk, undefined, rawFetch(f), dev.look, dev.rebuild, dev.background?.state));
     console.info(`[setup] installed ${clockNow() - (downAt || t0)} ms after the last byte`);
     // (T272) THE SECOND STAGE goes on through opening the set: the manifest, paint, core (the steps below)
   }
@@ -771,6 +790,13 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     if (stagingOf) await handOver(stagingOf, now, metered);
     else if (staging) remetered = metered;           // its own hand-over has not run yet: it takes this rule
   };
+  const takenBack = async () => {
+    if (staging) return;
+    // one that will not read goes too; the downloads go whether or not a manifest is there (the boot drops it by itself once the server
+    // answered it, and a removal that failed is tried again here)
+    await dropComing(dev.fs);
+    await dev.background?.forget?.();
+  };
   /** the launch's own update: the set installed for the next launch; an unreadable release is its failure, as before */
   const heldOf = (r: StageOutcome): Held | null => {
     if (r.kind === "unreadable") throw new ReleaseError(r.reason);
@@ -783,7 +809,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   return { manifest: set.m, held: now, loader, paint: set.paint, tileKeys: set.keys,
            source: makeReleaseSource(loader, { feed: o.feed }),
            locate: (path) => dev.fileUri(`release/${path}`), update, rolledBack, applied, stage, kept: null,
-           ...(dev.background ? { remeter } : {}), latest };
+           ...(dev.background ? { remeter, takenBack } : {}), latest };
 }
 
 /**

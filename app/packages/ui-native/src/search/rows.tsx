@@ -66,7 +66,11 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
                                                 same: s.sameNames?.get(w.hit.item) ?? null });
       }
     }
-    if (s.none) rows.push({ t: "note", key: "none", text: SEARCH_BAR.none });
+    if (s.none) {
+      rows.push({ t: "note", key: "none", text: SEARCH_BAR.none });
+      SEARCH_BAR.noneTry.forEach((text, i) => rows.push({ t: "note", key: `try${i}`, text }));
+      rows.push({ t: "note", key: "start", text: SEARCH_BAR.start }, { t: "note", key: "start2", text: SEARCH_FIND.hint });
+    }
     if (s.failed) rows.push({ t: "failed", key: "fail", text: SEARCH_BAR.failed });
   } else {
     // (T730) the recents right under the start line, before the longer hint: the quick way back is the first thing seen

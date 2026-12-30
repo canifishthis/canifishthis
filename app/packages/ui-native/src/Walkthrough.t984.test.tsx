@@ -61,7 +61,8 @@ describe("(T984) the tour changes nothing", () => {
     await settle();
     for (let i = 0; i < GUIDE_STEPS.length; i++) {
       expect(screen.getByTestId(`guide-step-${GUIDE_STEPS[i]!.key}`)).toBeTruthy();
-      expect(app(), `step ${GUIDE_STEPS[i]!.key} changed the app`).toBe(before);
+      // (T2125) the app under the card is out of the keyboard's reach while it is up, and only then (`after the tour`)
+      expect(app().replaceAll(' inert=""', ""), `step ${GUIDE_STEPS[i]!.key} changed the app`).toBe(before);
       act(() => { fireEvent.click(screen.getByText(i === GUIDE_STEPS.length - 1 ? W.done : W.next)); });
       await settle(80);
     }

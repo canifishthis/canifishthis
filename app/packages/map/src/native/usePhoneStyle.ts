@@ -4,8 +4,9 @@
  * caller's look key said when that look is drawn.
  *
  * Keyed on what changes how the map LOOKS — never on `gauges` (read through a ref: a feed tick goes to the `gauges`
- * source, not into a 225 ms style swap) and never on a caller's new-but-equal objects. The Mapbox binding takes a whole
- * style, so every change here is a style swap, which drops every feature-state (`PhoneMap.tsx` `onStyle` re-applies).
+ * source, not into a 225 ms style swap) and never on a caller's new-but-equal objects. Every change
+ * here is a whole style handed over; `mapbox/useStyleJson.ts` writes the difference where it can, and only a style it cannot
+ * write is a swap, which drops every feature-state (`PhoneMap.tsx` `onStyle` re-applies).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMapDepthUnit } from "../depth-unit";
@@ -27,6 +28,7 @@ import { holdStore, useAdoptedIds } from "./labelHold";
 import type { RegionEvent } from "./mapbox/types";
 import { panProbe } from "./panProbe";
 import { tabProbe } from "./tabProbe";
+import { chartImages } from "../chart-marks";
 import { stockedImages } from "../stocked-marks";
 import { spotBoxImage, spotBoxName, spotImages } from "./spot-marks";
 import { nativeStyle } from "./style";
@@ -48,7 +50,7 @@ export const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
 
 type Data = NonNullable<MapProps["data"]>;
 type StyleProps = Pick<MapProps, "at" | "theme" | "view" | "modes" | "hide" | "show" | "groups" | "basemap" | "focus" | "veil" |
-  "gauges" | "trace" | "spots" | "info" | "scan" | "corridors" | "stocked" | "lookKey" | "onLookDrawn">;
+  "gauges" | "trace" | "spots" | "info" | "scan" | "corridors" | "stocked" | "charts" | "lookKey" | "onLookDrawn">;
 
 export function usePhoneStyle(p: StyleProps & {
   /** The colouring's style-borne values (`useNativeColouring`), and their content as text (`PhoneMap.tsx` `valuesKey`). */
@@ -60,7 +62,7 @@ export function usePhoneStyle(p: StyleProps & {
   furniture: MapChrome;
   report: (e: unknown) => void;
 }) {
-  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, lookKey,
+  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, charts, lookKey,
           onLookDrawn, values: cv, valuesKey, areaKey, traceLines, furniture, report } = p;
   const depthUnit = useMapDepthUnit();   // (T1403) the depth lines' numbers: a change is a style swap
   const gaugesNow = useRef(gauges);
@@ -102,7 +104,7 @@ export function usePhoneStyle(p: StyleProps & {
   // (T1401) the access marks' icons go to the binding only on a map that has marks of that kind (`access-icons.ts`)
   const hasAccess = !!info?.access?.length;
   // (T200) and the stocked lakes' badges, on a map that has them
-  const hasStocked = !!stocked?.length;
+  const hasStocked = !!stocked?.length, hasCharts = !!charts?.length;
   const images = useMemo(() => {
     const g = markBoxImage(furniture.card, furniture.ink);
     const spotImgs: Record<string, unknown> = {};
@@ -112,11 +114,11 @@ export function usePhoneStyle(p: StyleProps & {
       const b = spotBoxImage(spotColours);
       spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: bindingScale(b.pixelRatio) } };
     }
-    if (hasStocked) for (const f of stockedImages(theme))
+    for (const f of [...(hasStocked ? stockedImages(theme) : []), ...(hasCharts ? chartImages(theme) : [])])
       spotImgs[f.id] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: bindingScale(f.pixelRatio) } };
     return { ...nativeImages(theme, hasAccess), ...spotImgs,
              [markBoxName]: stretchBox(g) };
-  }, [theme, markBoxName, spotColourKey, hasAccess, hasStocked]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [theme, markBoxName, spotColourKey, hasAccess, hasStocked, hasCharts]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const e of look.errors) report(e); }, [look, report]);
   // (T420) a lab build's switches (`lab.ts`): today's style, the same object, unless one is flipped
   const lab = useLab();

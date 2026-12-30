@@ -293,3 +293,25 @@ describe("(T1852) the map's first line is about the place the map opens on", () 
     expect([result.current.zoomedOut, result.current.landFar, result.current.obstaclesFar]).toEqual([false, false, false]);
   });
 });
+
+/** (T2151) Labels sent just as a look is written left a phone's rivers in the flow's colour under Temp: the way in sends none. */
+const IDX = { stations: {} };
+describe("(T2151) Temp entered from Level", () => {
+  afterEach(cleanup);
+  it("labels nothing anew: the standings stay Level's, the temperatures were read when Conditions opened", async () => {
+    let asked = 0;
+    const src = { ...makeFixtureSource(), temperatureClasses: async () => { asked++; return makeFixtureSource().temperatureClasses(); } };
+    const { result } = renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "conditions", mapDay: null, epoch: 0,
+      feed: { index: async () => IDX } as never }));
+    await waitFor(() => expect([result.current.cond.standing?.values, result.current.temps?.steps].every((x) => x)).toBe(true));
+    const flow = result.current.cond.standing!.values;
+    act(() => result.current.setFlowParam("level"));
+    await waitFor(() => expect(result.current.cond.standing!.values).not.toBe(flow));
+    const level = result.current.cond.standing, temps = result.current.temps;
+    act(() => result.current.setFlowParam("temperature"));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect([result.current.mm.quantity, result.current.cond.standing === level, result.current.temps === temps, asked]).toEqual(["temperature", true, true, 1]);
+    act(() => result.current.setFlowParam("discharge"));
+    await waitFor(() => expect(result.current.cond.standing!.values).toBe(flow));
+  });
+});

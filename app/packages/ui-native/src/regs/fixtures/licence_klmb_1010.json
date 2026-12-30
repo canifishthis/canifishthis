@@ -45,6 +45,10 @@
     "items": [
      {
       "book": [],
+      "buy": {
+       "label": "Get a licence or see today’s prices ↗",
+       "url": "https://www.gov.bc.ca/fish-licence"
+      },
       "name": "Basic angling licence",
       "price": "$62.87 a year · $22.86 a day · $41.15 for 8 days",
       "terms": [],
@@ -75,7 +79,7 @@
      ],
      "label": "Also, only if…"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "paper",
@@ -156,6 +160,10 @@
     "items": [
      {
       "book": [],
+      "buy": {
+       "label": "Get a licence or see today’s prices ↗",
+       "url": "https://www.gov.bc.ca/fish-licence"
+      },
       "name": "Basic angling licence",
       "price": "$91.44 a year · $22.86 a day · $57.14 for 8 days",
       "terms": [],
@@ -186,7 +194,7 @@
      ],
      "label": "Also, only if…"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "paper",
@@ -268,8 +276,13 @@
      {
       "book": [
        "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
-       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."
+       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71.",
+       "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here."
       ],
+      "buy": {
+       "label": "Get a licence or see today’s prices ↗",
+       "url": "https://www.gov.bc.ca/fish-licence"
+      },
       "name": "Basic angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
       "terms": [],
@@ -300,7 +313,7 @@
      ],
      "label": "Also, only if…"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "paper",
@@ -416,6 +429,10 @@
       },
       {
        "book": [],
+       "buy": {
+        "label": "Get a licence or see today’s prices ↗",
+        "url": "https://www.gov.bc.ca/fish-licence"
+       },
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
        "terms": [
@@ -426,7 +443,7 @@
      ],
      "label": "For your own limit you also need:"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "nymbox",
@@ -536,6 +553,10 @@
       },
       {
        "book": [],
+       "buy": {
+        "label": "Get a licence or see today’s prices ↗",
+        "url": "https://www.gov.bc.ca/fish-licence"
+       },
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
        "terms": [
@@ -546,7 +567,7 @@
      ],
      "label": "For your own limit you also need:"
     },
-    "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
+    "priceNote": "Prices as printed in the B.C. Synopsis, before tax."
    },
    {
     "cls": "nymbox",

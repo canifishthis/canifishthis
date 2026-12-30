@@ -10,7 +10,7 @@ import type { Camera, TileEndpoints } from "@app/map";
 import type { MutableRefObject } from "react";
 import type { MenuInfo } from "../menu/MenuHost";
 import type { FishImages } from "../regs/types";
-import type { Palette, ThemeName } from "../theme";
+import type { Palette, ThemeName, ThemePick } from "../theme";
 
 export interface ShellProps {
   source: WaterSource; palette: Palette;
@@ -22,7 +22,9 @@ export interface ShellProps {
   pairing?: PairingInput | null;
   /** Passed straight to the map. Every theme the style defines is a real map theme,
    *  so nothing has to be laundered into light/dark on the way. */
-  theme: string; themeName: ThemeName; onTheme: (t: ThemeName) => void;
+  theme: string; themeName: ThemeName; onTheme: (t: ThemePick) => void;
+  /** (T2144) what Settings shows as chosen: "auto" while the app follows the phone; absent: `themeName` */
+  themePicked?: ThemePick;
   /** Where the two pmtiles archives are served from. */
   tiles: TileEndpoints;
   /** The user's pins. Empty is the normal first-run state, not a failure. */

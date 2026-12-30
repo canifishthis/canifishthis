@@ -290,6 +290,10 @@ export function dayTurn(at: Date, answered: number, failed: readonly string[], c
 }
 
 const HOURLY = (st: string) => `https://dd.weather.gc.ca/today/hydrometric/csv/BC/hourly/BC_${st}_hourly_hydrometric.csv`;
+/** (T2153) No gauge's water temperature came this run, though some of those asked sent one in the last days: one line on /status, and the run is degraded. */
+export const temperatureHeld = (t: { read: number; kept: number; known: number }): Held[] => t.read || !t.known ? []
+  : [{ where: "water temperature", why: `Water Office sent none this run; ${t.kept} gauge(s) keep their last one, for up to ${READING_MAX_AGE_HOURS} h after it was measured` }];
+
 /** share of asked stations that may fail before the gauge feed counts as degraded */
 export const GAUGE_DEGRADED_SHARE = 0.1;
 
@@ -338,7 +342,8 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
         log,
       });
       summary = { asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
-      counts = { stations: s.answered, asked: s.asked, withPercentile: s.withPercentile, oldReadings: s.oldReadings, forecastRuns: s.forecastRuns, unchanged: m.sourcesUnchanged, forecastReused: s.forecastReused ? 1 : 0 };
+      counts = { stations: s.answered, asked: s.asked, withPercentile: s.withPercentile, oldReadings: s.oldReadings, forecastRuns: s.forecastRuns, unchanged: m.sourcesUnchanged, forecastReused: s.forecastReused ? 1 : 0,
+                 temperatures: s.temperatures.read, temperaturesKept: s.temperatures.kept };
       // (T633 item 8) daily records with a gap whose refill waits for ECCC's daily files (before 03:00 UTC): shown on /status
       if (s.archive.deferred) counts.dailyRefillDeferred = s.archive.deferred;
       const gev = gaugeEvents(s.maintenance as any[], at);
@@ -413,6 +418,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       // share of the asked stations the feed is degraded (T513: 162 frozen CSVs counted as successes and nothing said so)
       if (s.oldReadings > GAUGE_DEGRADED_SHARE * s.asked)
         held.push({ where: "readings", why: `${s.oldReadings} of ${s.asked} stations' last reading is older than ${READING_MAX_AGE_HOURS} h: not ranked` });
+      held.push(...temperatureHeld(s.temperatures));
       // (T1836) an impossible number is out of the feed; the owner hears of it once for each gauge and day
       for (const { station, numbers } of s.refused ?? []) events.push(...refusedNumberEvents(station, numbers, at));
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
@@ -605,6 +611,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       const w = await wakePhones(env, (u, i) => fetch(u, i), new Date(), why || null, rel, logErr);
       push = w.push;
       pushStatusLost = w.statusLost;
+      await tell("push", env, new Date(), w.events);
     }
   }
   return { job, ok: error === null && !pushStatusLost, error, wallMs, meter: m, sources: health.sources, failingParts: Object.keys(health.parts).length, summary, notify, push, stepErrors, log: logs.slice(-40) };
@@ -709,8 +716,8 @@ const authed = (req: Request, env: Env) => bearerOk(req, env.RUN_TOKEN);
  * an outbox that cannot be read or written is LOGGED with the job's name (console.error: the worker's logs, `wrangler
  * tail`), never swallowed: it used to be a bare catch "logged below" with nothing below logging it.
  */
-async function tell(job: string, env: Env, now: Date, events: FeedEvent[]): Promise<{ failed: number; error?: string }> {
-  if (!events.length) return { failed: 0 };
+async function tell(job: string, env: Env, now: Date, events: FeedEvent[], open = false): Promise<{ failed: number; error?: string }> {
+  if (!events.length && !open) return { failed: 0 };
   try {
     const r = await deliver(events, { store: r2Store(env.BUCKET, STATUS_PREFIX), config: notifyConfig(env), fetch, now,
                                       log: (s) => console.log(JSON.stringify({ job, notify: s })) });
@@ -766,12 +773,12 @@ async function purge(env: Env, now = new Date()) {
   // report-retention.json and a failure is told, like the report purge's (the 90-day promise must not lapse unseen)
   const testReports = await purgeTestReports(env.BUCKET, now);
   const crashes = await purgeCrashes(env.BUCKET, now);
-  // (T559) the per-address counters, once their day is over (privacy page: "for a day's counting")
-  const limits = await purgeLimits(env.BUCKET, now);
   // (T1116) push tokens not registered again for PUSH_TOKEN_MAX_AGE_DAYS (privacy page)
   const pushTokens = await purgePushTokens(env.BUCKET, now);
   // (T1386) map-start markers older than 3 months and install ids not seen for 400 days (privacy page)
   const mapGuard = await purgeMapGuard(env.BUCKET, now);
+  // (T559) the per-address counters, once their day is over (privacy page: "for a day's counting"); (T2128) last: they are the many
+  const limits = await purgeLimits(env.BUCKET, now);
   const out = { ...r, ok: r.ok && limits.ok && crashes.ok && testReports.ok && pushTokens.ok && mapGuard.ok, limits, crashes, testReports, pushTokens, mapGuard };
   try {
     await env.BUCKET.put(RETENTION_STATUS_KEY, JSON.stringify(out), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
@@ -800,6 +807,9 @@ async function purge(env: Env, now = new Date()) {
 /** (T1386) the hourly Mapbox usage check: the month's distinct phone installs counted, a mark reached told once */
 async function mapGuard(env: Env, now = new Date()) {
   const r = await checkMapGuard(env.BUCKET, now, (events) => tell("mapguard", env, now, events));
+  // (T2128) every hour the outbox is opened, also with nothing new: from November to May the other jobs run before the daily email's hour, so
+  // with the gauge job dead its own "stale" waited there for good
+  await tell("mapguard", env, now, [], true);
   console.log(JSON.stringify({ job: "mapguard", ...r }));
   if (!r.ok) console.error(JSON.stringify({ job: "mapguard", error: r.error }));
   return r;
@@ -907,6 +917,7 @@ async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolea
   if (r.wake) {
     const w = await wakePhones(env, (u, i) => fetch(u, i), now, "stocking", null, logErr);
     push = w.push;
+    await tell("push", env, now, w.events);
   }
   const out = { ...r.status, ok: r.status.ok && !statusLost, events: r.events.map((e) => e.key), told, push, ...(errors.length ? { errors } : {}) };
   (out.ok ? console.log : console.error)(JSON.stringify({ job: "stocking", ...out }));

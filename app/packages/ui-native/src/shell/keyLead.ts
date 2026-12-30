@@ -16,7 +16,7 @@ export function rulesLead(palette: Palette, theme: string, salmon: boolean, sat:
 
 export function leadColours(palette: Palette, theme: string, f: ConditionsKeyFor): readonly string[] {
   if (f.change) { const st = changeRampStops(theme); return [rampColour(st, 1), rampColour(st, 0.5), rampColour(st, 0)]; }
-  if (f.temperature) return (["cool", "warm", "critical"] as const).map((b) => palette.temp[b]);
+  if (f.temperature) return (["t1", "t4", "t6"] as const).map((b) => palette.temp[b]);
   const high = [...BAND_SHORT_ORDER].reverse();
   return [high[0]!, high[Math.floor(high.length / 2)]!, high[high.length - 1]!].map((b) => palette.band[b]);
 }

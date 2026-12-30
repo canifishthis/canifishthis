@@ -97,7 +97,7 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
     const sep15 = new Date(2026, 8, 15), nov15 = new Date(2026, 10, 15);
     const noAccess = { waterCodeOn: () => "own", codeOn: () => "own", access: { mostly: () => true }, ...FRESH } as never;
     expect([await label([14], nov15, own, true), await label([11], sep15, noAccess, true), await label([11], nov15, noAccess, true)])
-      .toEqual(["Show Test Creek on the map. Keep salmon, Closed", "Show Test Creek on the map. Closed", "Show Test Creek on the map. No access"]);
+      .toEqual(["Show Test Creek on the map. Keep salmon, Closed", "Show Test Creek on the map. Closed", "Show Test Creek on the map. No public access"]);
   });
 
   // MUTATION: leave the statusless profiles in -> "Closed" beside water the Salmon map gives no colour
@@ -116,6 +116,6 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
     expect([await label([11, 12], jun1, own, false, sep15), await label([11, 13], jun1, own, false, sep15), await label([11, 13], jun1, own, true, nov15),
             await label([11], jun1, noAccess, true, nov15)])
       .toEqual(["Show Test Creek on the map. Closed Sep 15", "Show Test Creek on the map", "Show Test Creek on the map. Closed Nov 15",
-                "Show Test Creek on the map. No access"]);
+                "Show Test Creek on the map. No public access"]);
   });
 });

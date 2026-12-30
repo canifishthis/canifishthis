@@ -135,13 +135,15 @@ function termsOf(inp: RegsInputs, P: ProfileAnswer, doc: string): LicWords[] {
  *    (T1674, kinds-3) After it the price for people of 65 and over (p.5, $5.71 a year), read the same way from the stored
  *    answer of the resident adult of 65 and over (`oldP`), where it is not this angler's own price.
  */
-function bookTerms(inp: RegsInputs, P: ProfileAnswer, doc: string, feeP: ProfileAnswer | null, oldP: ProfileAnswer | null): readonly string[] {
+function bookTerms(inp: RegsInputs, P: ProfileAnswer, doc: string, feeP: ProfileAnswer | null, oldP: ProfileAnswer | null, indianP: ProfileAnswer | null = null): readonly string[] {
   const out: string[] = [];
   const add = (v: string) => { if (!out.includes(v)) out.push(v); };
   if (doc === CLASSIFIED_DOC) for (const l of termsOf(inp, P, doc)) add(l.verbatim);
   if (doc === BASIC_DOC && feeP) for (const l of [...termsOf(inp, P, doc), ...termsOf(inp, feeP, doc)]) if (l.fields.fee_cad != null) add(l.verbatim);
   const yearly = (a: ProfileAnswer | null) => a?.documents.find((b) => b.doc === doc)?.prices?.year ?? null, old = yearly(oldP);
   if (doc === BASIC_DOC && old !== null && old !== yearly(P)) add(LIC.SENIOR_FEE(old.toFixed(2)));
+  // (T2140, owner 2026-12-29) said where the stored answer for that status asks for no licence, stamp or permit here
+  if (doc === BASIC_DOC && indianP && !indianP.documents.length && indianP.none_needed) add(LIC.INDIAN_NONE);
   return out;
 }
 
@@ -198,7 +200,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const at = who.age === "adult" && who.residency === "resident" ? F.profiles[profileIndex(who, inp.statics.profileDims, inp.statics.profiles, { status })] : undefined;
     return isAnswer(at) ? at : null;
   };
-  const feeP = statusAnswer("disabled"), oldP = statusAnswer("aged_65_plus");
+  const feeP = statusAnswer("disabled"), oldP = statusAnswer("aged_65_plus"), indianP = statusAnswer("indian_bc_resident");
   const out: LicenceBlockVM[] = [];
   const des = (H.designations ?? []).map((d) => lx(inp, d));
   const datesOf = (w: unknown) => whenDates(w as RuleWhen).map(([a, b]) => rangeTxt(a, b)).join(LIC.SEP);
@@ -257,7 +259,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const alts = altsOf(b);
     return { name: cap([DOC(b.doc), ...alts].join(` ${LIC.OR} `)), docs: [b.doc], terms: docGi(b.doc),
       when: [whenTxt(b.when), ...(b.also_when ?? []).map(alsoTxt)].join(LIC.ALSO_SEP) + (alts.length ? LIC.EITHER : ""),
-      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, A, b.doc, feeP, oldP),
+      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, A, b.doc, feeP, oldP, indianP),
       ...(whyOnRow && b.doc === CLASSIFIED_DOC ? carried!.say : {}) };
   };
   const buy: Item[] = P.documents.map((b) => itemOf(b, P));
@@ -296,8 +298,11 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const bought = new Set([...own, ...toBuy.map((b) => b.doc)]);
     for (const b of asP?.documents ?? []) if (!bought.has(b.doc)) buy.push({ ...itemOf(b, asP!), own: true });
   }
+  // (T2144) where to buy, once, right under the basic licence (or under the last row, where that one is not in the list)
+  const priced = buy.some((b) => b.price) || inlinePrices, basic = buy.findIndex((b) => b.docs.includes(BASIC_DOC));
+  if (priced) { const i = basic < 0 ? buy.length - 1 : basic; buy[i] = { ...buy[i]!, buy: { label: LIC.BUY_LINK, url: LIC.BUY_URL } }; }
   if (buy.length) out.push({ cls: "needs", label: LIC.YOU_NEED, items: buy, onlyIf: null,
-    priceNote: buy.some((b) => b.price) || inlinePrices ? LIC.PRICE_NOTE : null });
+    priceNote: priced ? LIC.PRICE_NOTE : null });
 
   // the paper licence: the record duties that reach this part (answers display part paper_licence)
   const paperRules = (inp.item ? inp.item.parts[inp.partIx]?.paper_licence ?? [] : sectionPaperRules(inp)).map((r) => inp.rules.get(r));
@@ -444,7 +449,7 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   const notKokaneeIn = (A: unknown) => (it: Item): boolean => isAnswer(A) && it.docs.some((doc) => A.requirements.some((x) =>
     x.paths.some((p) => p.need?.includes(doc)) && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE)));
   const bare = (it: NeedItemVM): NeedItemVM => ({ name: it.name, terms: it.terms, when: it.when, price: it.price, book: it.book,
-                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}) });
+                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}), ...(it.buy ? { buy: it.buy } : {}) });
   const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps, ctx.anglerClosed), adult).map((b): LicenceBlockVM => {
     if (b.cls !== "needs") return b;
     const items = b.items as readonly Item[], mine = items.filter((it) => it.own);
@@ -461,7 +466,7 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
 
 const marks = (terms: readonly string[]): string[] => terms.map(() => WORDS.TERM_ONE);
 /** One need as the golden's li text: name, ⓘ per term, when, price. */
-export const needLine = (it: NeedItemVM): string => [it.name, ...marks(it.terms), it.when, it.price, ...(it.book.length ? [LIC.BOOK_TERMS, ...it.book] : [])].filter(Boolean).join(" ");
+export const needLine = (it: NeedItemVM): string => [it.name, ...marks(it.terms), it.when, it.price, it.buy?.label ?? null, ...(it.book.length ? [LIC.BOOK_TERMS, ...it.book] : [])].filter(Boolean).join(" ");
 
 /** A block's plain lines, one per drawn element — the golden's `blocks[].lines`. */
 export function licenceBlockLines(b: LicenceBlockVM): readonly string[] {

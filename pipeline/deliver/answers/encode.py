@@ -144,7 +144,7 @@ SPEC = {
                            "inside). A key whose slot is null holds every segment at every "
                            "moment",
         "sections": "{name: section} — see `sections`",
-        "glossary": "{version, terms: [{id, term, says, example?, pages, quote, source}]} — the "
+        "glossary": "{version, terms: [{id, term, says, example?, pages, quote, source, boxes?}]} — the "
                     "plain-language GLOSSARY (answers 2.2): every piece of jargon the page shows "
                     "(classified waters, the regions, daily and possession quota, catch and "
                     "release, single barbless hook, bait ban, tributaries, hatchery and wild, "
@@ -153,7 +153,7 @@ SPEC = {
                     "(`pipeline/deliver/answers/glossary.py`), never written per water. `says` the "
                     "plain words, `example` a worked case from the data, `pages` the PRINTED book "
                     "pages, `quote` the book's words verbatim, `source` what it was generated "
-                    "from. A term is linked by its `id` (regions: `region_<code>`, e.g. "
+                    "from, `boxes` where its p.80 definitions and p.4 legend lines stand on the PDF (T1380). A term is linked by its `id` (regions: `region_<code>`, e.g. "
                     "`region_4`, `region_7a`). Model: `schemas[\"top.glossary\"]`",
     },
     "sections": {

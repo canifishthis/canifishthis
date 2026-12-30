@@ -51,7 +51,7 @@ describe("donorView", () => {
     expect(vm).toEqual({
       ok: false, elsewhere: [], heading: "NO ESTIMATE",
       reason: "The app cannot show the flow for this day. The gauges here have no forecast that far ahead.",
-      horizons: ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 7), on: d === 7 })),
+      horizons: ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 7, bcNow()), on: d === 7 })),
       silent: null, map: null,
     });
   });
@@ -76,7 +76,7 @@ describe("donorView", () => {
     expect(vm.headlineSuffix).toBeNull();
     // (T1189) Now .. +7, the foot row's days; Change is dropped for now
     expect(vm.horizons).toEqual(ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()),
-      label: horizonChipLabel(d, d === 0), on: d === 0 })));
+      label: horizonChipLabel(d, d === 0, bcNow()), on: d === 0 })));
   });
 
   it("builds the map's chips and the panel's from one function, so they cannot disagree", () => {

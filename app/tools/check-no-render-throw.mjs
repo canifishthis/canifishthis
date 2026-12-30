@@ -141,7 +141,7 @@ export const CALLED = {
   "packages/map/src/style.ts::runStateColour": { count: 1, why: THEME },
   "packages/map/src/style.ts::salmonStatusColour": { count: 1, why: THEME },
   "packages/map/src/style.ts::shadeHex": { count: 2, why: BUILT },
-  "packages/map/src/style.ts::tempBandColour": { count: 1, why: THEME },
+  "packages/map/src/style.ts::tempStepColour": { count: 1, why: THEME },
   "packages/map/src/style.ts::tidalColours": { count: 1, why: THEME },
   "packages/map/src/style.ts::waterStatusColour": { count: 1, why: THEME },
   "packages/ui-native/src/coho.ts::cohoSheet": { count: 1, why: BUILT },

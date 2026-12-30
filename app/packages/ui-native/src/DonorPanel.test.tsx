@@ -176,7 +176,7 @@ describe("the donor panel", () => {
     draw({ value: { answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
                     routesReady: true }, horizon: 7, onHorizon });
     expect(screen.getByText("The app cannot show the flow for this day. The gauges here have no forecast that far ahead.")).toBeTruthy();
-    expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBeTruthy();
+    expect(screen.getByLabelText(/, forecast 7 days ahead, showing$/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
   });
@@ -199,7 +199,7 @@ describe("the donor panel", () => {
     const level = said({ quantity: "level", rankedIn: "discharge", horizon: 3 });
     expect(level.out).toEqual(["No level forecast", false]);
     expect(screen.getByText("The forecast here is for flow, not water level.")).toBeTruthy();
-    expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();   // the picked day stays lit
+    expect(screen.getByLabelText(/, forecast 3 days ahead, showing$/)).toBeTruthy();   // the picked day stays lit
     fireEvent.click(screen.getByRole("button", { name: "See the flow forecast" }));
     expect([level.onQuantity.mock.calls, level.onHorizon.mock.calls]).toEqual([[["discharge"]], []]);
     cleanup();
@@ -223,7 +223,7 @@ describe("the donor panel", () => {
                     routesReady: true }, horizon: 3, onHorizon });
     expect(screen.getByText("The app cannot show the water level for this day. The gauges here have no level forecast to compare with past years. Choose Flow to see their flow forecast.")).toBeTruthy();
     expect(screen.queryByText(/No forecast this far ahead/)).toBeNull();
-    expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();
+    expect(screen.getByLabelText(/, forecast 3 days ahead, showing$/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
   });
@@ -419,14 +419,14 @@ describe("the donor panel", () => {
     const row = screen.getByTestId("panel-horizons-list");
     expect([...row.children].map((e) => [...e.firstElementChild!.children].map((t) => t.textContent).join(" ")))
       .toEqual(["Now", ...[1, 2, 3, 4, 5, 6, 7].map((d) => horizonDateChip(d as Horizon, bcNow()))]);
-    expect(row.children[3]!.getAttribute("aria-label")).toBe("Forecast 3 days ahead, showing");
+    expect(row.children[3]!.getAttribute("aria-label")).toMatch(/^[A-Z][a-z]+day, [A-Z][a-z]+ \d+, forecast 3 days ahead, showing$/);
     expect(row.compareDocumentPosition(screen.getByText("FORECAST · 3 DAYS AHEAD")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("hands back the horizon that was tapped", () => {
     const onHorizon = vi.fn();
     draw({ value: answer(), horizon: 0, onHorizon });
-    fireEvent.click(screen.getByLabelText("Forecast 5 days ahead"));
+    fireEvent.click(screen.getByLabelText(/, forecast 5 days ahead$/));
     expect(onHorizon).toHaveBeenCalledWith(5);
   });
 
@@ -484,4 +484,38 @@ describe("(T991 round 3) the fold's head: the tab's Source row", () => {
       fireEvent.click(toggle);
       expect(screen.getByText("the verbatim credits")).toBeTruthy();
     });
+});
+
+describe("the gauges nearby (T2143)", () => {
+  const far = (over: Partial<PanelAnswer> = {}): PanelAnswer => ({ ...answer(), rows: [row("08MH001", { near: 1, sameRiver: false }), row("08MH024", { near: 0.5, sameRiver: false, weight: 0.4 })], ...over });
+  it("a river without a gauge says so under the bar; one whose own gauges do not fit says that; one its own gauge answers says nothing", () => {
+    const r = draw({ value: far({ alone: true }), horizon: 0 });
+    expect(screen.getByTestId("nearby-rivers").textContent).toBe("This river has no gauge. The app uses nearby rivers.");
+    r.unmount();
+    const unfit = draw({ value: far(), horizon: 0 });
+    expect(screen.getByTestId("nearby-rivers").textContent).toBe("No gauge here fits this part of the river. The app uses nearby rivers.");
+    unfit.unmount();
+    const own = draw({ value: far({ rows: [row("08MH001", { near: 1, sameRiver: true })] }), horizon: 0 });
+    expect(screen.queryByTestId("nearby-rivers")).toBeNull();
+    own.unmount();
+    const silent = draw({ value: far({ rows: [row("08MH024", { near: 0.5, sameRiver: false }), row("08MH001", { near: 1, sameRiver: true, weight: 0, percentile: null })] }), horizon: 0 });
+    expect(screen.queryByTestId("nearby-rivers")).toBeNull();
+    silent.unmount();
+    draw({ value: answer(), horizon: 0 });
+    expect(screen.queryByTestId("nearby-rivers")).toBeNull();
+  });
+  it("the help says that nearness and size count, not upstream or years; a panel keeps its own", () => {
+    const said = (value: PanelAnswer) => { const vm = donorView(value, { day: DAY, horizon: 0, from: null, size: { width: 360, height: 210 }, selected: null, pickable: false });
+      if (!vm.ok) throw new Error("expected an estimate"); return vm.explainer; };
+    expect(said(far())).toBe("Nearby gauges give this estimate. Closer gauges, on rivers of about this size, count more. The % beside each gauge shows how much of the estimate comes from that gauge.");
+    expect(said(answer())).toBe(CONDITIONS_WORDS.explainer);
+  });
+  it("its gauges are not called upstream or downstream", () => {
+    draw({ value: far({ alone: true }), horizon: 0 });
+    openFold();
+    expect(text()).not.toMatch(/08MH001[^.]*\b(up|down)stream/);
+    const vm = donorView(far({ alone: true }), { day: DAY, horizon: 0, from: null, size: { width: 360, height: 210 }, selected: null, pickable: false });
+    if (!vm.ok) throw new Error("expected an estimate");
+    expect(JSON.stringify(vm.rows)).not.toMatch(/upstream|downstream/i);
+  });
 });

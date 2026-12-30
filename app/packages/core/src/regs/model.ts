@@ -165,7 +165,7 @@ export interface PossessionVM { readonly label: string; readonly value: string; 
 /** page v36 waterStrip0 + prototype flagBar / flagLegend / snap runsOf */
 export interface StripVM {
   readonly status: "open" | "closed";        // golden keep.strip.statusClass (tidal/outside → StripVM null)
-  readonly line: readonly { kind: "status" | "when" | "soon" | "soonOpen"; text: string }[];
+  readonly line: readonly { kind: "status" | "when" | "soon" | "soonOpen" | "later"; text: string }[];
   /** (T1944) "No ice fishing", on an open winter day where the book bans it (`ice.ts`); absent: not said at the top */
   readonly ice?: string;
   readonly runs: readonly { bits: number | null; days: number }[];   // per-day display_frame.strip over the VIEWED year, run-length (golden bar[].flex)
@@ -366,7 +366,7 @@ export interface DecidedStepVM {
 }
 export interface CaveatVM {                                           // page v36 inPartHtml / sideHtml / anglerClosures / timedHtml / uncertainHtml (T15b)
   /** (T796) `note`: a section's note from the release (core `section_note`), Python's own sentence as `title`, no items */
-  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed" | "place"; readonly hot: boolean;
+  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed" | "place" | "soon"; readonly hot: boolean;
   readonly title: string; readonly calm: string | null;
   readonly items: readonly CaveatItemVM[]; readonly later: readonly CaveatItemVM[] | null;
   /** (T208, inpart) the distinct area tags of its items ("Outlet area only (see map 1)"), drawn on the folded head; `areaNow`:
@@ -471,7 +471,9 @@ export interface NeedItemVM { readonly name: string; readonly terms: readonly st
   readonly why?: string;
   /** (T1940, owner 2026-12-24, q-words-97) where the class comes from, when the law says it and the water's own book line
    *  does not: the words behind a closed line, the law's page under them (`tabSources.classLawSourcesOf`) */
-  readonly law?: string }
+  readonly law?: string;
+  /** (T2144) the link that sells it and says today's price, on its own line: the basic licence's row (else the last priced one) */
+  readonly buy?: { readonly label: string; readonly url: string } }
 export type LicenceBlockVM =
   | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string; law?: string }
   | { cls: "classbox youth"; head: string; terms: readonly string[]; body: string }

@@ -22,7 +22,7 @@ export type FlowParam = Parameter | "temperature";
 
 /** A layer's colouring, as the map's `modes` prop takes it. */
 export type MapModes = {
-  stream: string; lake: string; lake_flowing: string; wetland_flowing: string; gauges: string; basin: string;
+  stream: string; lake: string; lake_flowing: string; wetland_flowing: string; under_lake: string; gauges: string; basin: string;
 };
 
 export interface MapModeInput {
@@ -82,13 +82,15 @@ export interface MapModeInput {
    */
   runs?: boolean;
   runsField?: boolean;
+  /** (T2125) the runs are on their way: the waters wait in grey, as under the regulations, never in a blue the key does not have */
+  runsWaiting?: boolean;
 }
 
 export interface MapModesVM {
   onConditions: boolean;
   /** Which gauge roster the dots show. */
   quantity: GaugeQuantity;
-  /** The percentile the panel is asked for — a real one even under temperature, where the rivers stay plain. */
+  /** The percentile the panel is asked for — a real one even under temperature, which the map reads elsewhere. */
   standingParam: Parameter;
   /** Temperature has no forecast (the models publish flow and stage), so it stays on today. */
   standingHorizon: Horizon;
@@ -123,7 +125,7 @@ export interface MapModesVM {
 
 /**
  * IS THE CATCHMENT FIELD THE ANSWER IN THIS VIEW (below the handover)? On Conditions, under Flow or Level — never under
- * temperature, where the models publish no field and the rivers stay drawn (plain) at every zoom — and (T261) on Runs,
+ * temperature, where the models publish no field and the rivers stay drawn at every zoom — and (T261) on Runs,
  * where each watershed group wears its runs. The ONE predicate the
  * field's drawing (`fieldOn`) and the map's taps (`tapOpensWater`) both read.
  */
@@ -154,10 +156,10 @@ export function mapModes(i: MapModeInput): MapModesVM {
    */
   const lakeMeasure = i.water === "stocked" ? "stocked" : null;
   /*
-   * COLOURED FOR FLOW AND FOR LEVEL; PLAIN ONLY UNDER TEMPERATURE. A level question is answered from level donors or
+   * COLOURED FOR FLOW, FOR LEVEL AND (T2151) FOR TEMPERATURE. A level question is answered from level donors or
    * not at all (see `Quantity` in @app/data), so a reach with nothing to say arrives with no standing and draws as
-   * unmeasured. Temperature stays plain: nothing carries a temperature between waters, so colouring a river from a
-   * gauge 40 km away would invent a reading. On the Map tab: the day's status once the index has loaded and matched —
+   * unmeasured. Nothing carries a temperature between waters: a river wears its OWN gauge's, and every other
+   * water, lakes too, the ungauged grey (`temperatureClasses`). On the Map tab: the day's status once the index has loaded and matched —
    * through the `profile` mode (colour-latency AP): the map labels each section with its profile as its tile arrives
    * and carries the day in the style, so a new tile is coloured on its first frame instead of after `idle`.
    * A STREAM'S POLYGON IS A STREAM — `lake_flowing` / `wetland_flowing` wear the rivers' colouring in every view.
@@ -185,9 +187,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
   const unread = i.waiting ? "waiting" : "plain";
   const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : unread;
   const river = !i.paired ? unread
-    : onRuns ? (runsOn ? "runs" : "plain")
-    : onConditions ? (temperature ? "plain" : "standing")
-    : lakeMeasure ? "plain"
+    // (T2144, owner 2026-12-29, ui-late-grey A) Stocked and Depth are about lakes: every river, and a lake with nothing to say, is grey
+    : infoDepth || infoStocked ? "quiet"
+    : onRuns ? (runsOn ? "runs" : i.runsWaiting ? "waiting" : "plain")
+    : onConditions ? (temperature ? "temperature" : "standing")
+    : lakeMeasure ? "quiet"
     : regsMode;
   const modes: MapModes = {
     stream: river,
@@ -195,10 +199,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
     // under a lake measure the lakes wear it and the rivers go neutral
     lake: !i.paired ? unread
       : infoDepth ? "surveyed"
-      : infoStocked ? (i.stockedFar ? "plain" : "stocked")
+      : infoStocked ? (i.stockedFar ? "quiet" : "stocked")
       : onRuns ? river
-      : onConditions ? (temperature ? "plain" : "standing")
+      : onConditions ? (temperature ? "temperature" : "standing")
       : lakeMeasure ?? regsMode,
+    under_lake: river === "quiet" || river === "temperature" ? "quiet" : "plain",   // the river's line through a lake; (T2151) grey under Temp, where its own blue would read as a temperature
     lake_flowing: river,
     wetland_flowing: river,
     gauges: temperature ? "temperature" : "standing",
@@ -239,11 +244,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
  */
 export function useMapModes(i: MapModeInput): MapModesVM {
   const { tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs,
-          runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff } = i;
+          runsField, runsWaiting, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff } = i;
   const vm = useMemo(
     () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp,
-                     salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff }),
-    [tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff]);
+                     salmon, runs, runsField, runsWaiting, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff }),
+    [tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs, runsField, runsWaiting, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff]);
   const modes = useSameContent(vm.modes);
   const waterModes = useSameContent(vm.waterModes);
   const activeGroups = useSameContent(vm.activeGroups);

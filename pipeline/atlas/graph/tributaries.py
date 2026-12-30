@@ -360,8 +360,9 @@ CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT = True
 #:     Schedule A), so a creek with no row keeps the river's class at a class boundary;
 #:   * a cut at SIGNS near a confluence (the Lardeau's, 53 m below Mobbs Creek): the rule ends at the signs, not at the
 #:     creek;
-#:   * a row whose own pointer hands the rest of its water to another row AT that creek ("Downstream of Sitkatapa Creek:
-#:     see Atnarko/Bella Coola Rivers"): the two rows share the whole water, so the creek is in one of them.
+#: (T2140, owner 2026-12-29, hunt3-end-creeks: "Change both") A row whose pointer hands the rest of its water to another row
+#: AT that creek (Burnt Bridge Creek at Sitkatapa Creek) no longer keeps the creek: it is the end of that rule too, and it
+#: goes to the row whose carve-out starts there (`reach.build.A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`).
 #: The rule's own words decide first, as before ("including Kirkup Creek" closes it). False = the mutation pin.
 A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT = True
 
@@ -902,6 +903,15 @@ BIGGER_RIVER = "bigger_river"          # the order guard, where the code cannot 
 #: NOT a refusal: a lake mid-reach (`_lake_mid_reach`) is entered as the river passing through it —
 #: walked, never collected.
 PASSING_THROUGH = "river_passing_through"
+#: NOT a refusal either: a canal of the curated list (`canal_passes`), walked and never collected. Only the flow walk
+#: takes it (`tributaries_of_reach`); a subtree and the picker still stop at every canal.
+THROUGH_A_CANAL = "through_a_listed_canal"
+
+#: POLICY (T2140, RULINGS T29; owner 2026-12-29, findings page hunt3-side-creeks: "Yes, fix it"): A LISTED CANAL IS WALKED
+#: THROUGH. Fleetwood Creek reaches the Serpentine only through a ditch (FWA 2300), and the walk stops at every ditch, so
+#: the creek missed the Serpentine's closures. The canals of `data/curated/waters/canal_passes.json`
+#: (`reach.canal_passes.load`) are passed and stay out themselves; no other canal moves. False = the mutation pin.
+A_LISTED_CANAL_IS_WALKED_THROUGH = True
 
 #: Every refusal, in the order `may_enter` asks.
 REFUSALS = (CARVED_OUT, CODE_DIVIDE, RIVER_CONTINUING, OWN_WATER, NOT_IN_GRAPH, BARRIER,
@@ -991,7 +1001,8 @@ def reach_context(graph: StreamGraph, reach, *, blocked=frozenset(), own=frozens
 def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> str | None:
     """May a walk carrying `ctx` step from `dst` up into `src` (which flows into it, by `edge`)?
     None: yes, and `src` is collected. Otherwise the reason, one of `REFUSALS` — or
-    `PASSING_THROUGH`: entered as the river passing through a lake mid-reach, never collected.
+    `PASSING_THROUGH`: entered as the river passing through a lake mid-reach, never collected — or
+    `THROUGH_A_CANAL`: a canal of the curated list, never collected.
 
     THE ONE PLACE the walk's entry rules live, asked in this order:
       `CARVED_OUT`        `src` is blocked;
@@ -1020,9 +1031,22 @@ def may_enter(ctx: Reach, src: str, dst: str, edge=None, *, via: str = FLOW) -> 
     n = g.nodes.get(src)
     if n is None:
         return NOT_IN_GRAPH
+    why = _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN, old=ctx.old)
     if ctx.guarded and n.is_barrier:
+        if why is None and A_LISTED_CANAL_IS_WALKED_THROUGH and n.blk in _listed_canals():
+            return THROUGH_A_CANAL
         return BARRIER                          # the canal, and everything above it
-    return _refusal(g, src, dst, ctx.codes, guarded=ctx.guarded, by_order=via != RUN, old=ctx.old)
+    return why
+
+
+def _listed_canals() -> frozenset[str]:
+    from pipeline.atlas.reach.canal_passes import load
+    return load()                               # cached by the file's path and mtime
+
+
+def _listed_side_channels() -> frozenset[str]:
+    from pipeline.atlas.reach.canal_passes import load_side_channels
+    return load_side_channels()
 
 
 def _continuing(ctx: Reach, src: str, dst: str, edge) -> str | None:
@@ -1298,6 +1322,8 @@ def tributaries_of_reach(
                 if src not in seen:
                     ctx.online[src] = ctx.online.get(node, node)
                 push(src, st, False)          # walked as the river, never collected
+            elif why == THROUGH_A_CANAL:
+                push(src, st, False)          # the ditch is not its river: only what joins above it is
             elif why is None:
                 push(src, st, True)
             elif src not in seen:
@@ -1365,6 +1391,14 @@ A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER = True
 #: False = the mutation pin (every channel T1146 takes, as before).
 A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT = True
 
+#: POLICY (T2140, RULINGS T30; owner 2026-12-29, findings page hunt3-side-creeks: "Yes, fix it"): A LISTED SIDE CHANNEL
+#: GOES WITH ITS WATER THROUGH A LAKE. Robertson Creek's channel leaves Boot Lagoon and ends in Great Central Lake, so it
+#: touches no piece of its creek and the rule above never takes it. For the blue lines under `side_channels` in
+#: `data/curated/waters/canal_passes.json` (`reach.canal_passes.load_side_channels`) the pieces of the creek across a lake
+#: count as touching, and the line type is not asked. All that flows into it must be walked already, so the channel opens
+#: no way up; every other guard holds. False = the mutation pin.
+A_LISTED_SIDE_CHANNEL_GOES_WITH_ITS_WATER_THROUGH_A_LAKE = True
+
 #: ONE SLOT, keyed by the registry object itself (held, so its id stays unique): {section: (stream items owning it)}
 _STREAM_OWNERS: list = [None, None]
 
@@ -1403,6 +1437,7 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
     (`held_of`) is no seed."""
     g = ctx.graph
     owners = _stream_owners(registry)
+    listed = _listed_side_channels() if A_LISTED_SIDE_CHANNEL_GOES_WITH_ITS_WATER_THROUGH_A_LAKE else frozenset()
     out: dict[str, frozenset] = {}
     for iid in sorted({i for s in kept for i in owners.get(s, ())}):
         mine = frozenset(registry[iid].section_ids)
@@ -1411,17 +1446,17 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
         side = {s for s in mine if s not in kept and s not in seen and s not in ctx.blocked and s not in held
                 and s not in ctx.own
                 and (n := g.nodes.get(s)) is not None and n.kind == NodeKind.stream
-                and not fwa_edge_types.is_main_flow(n)
+                and (n.blk in listed or not fwa_edge_types.is_main_flow(n))
                 and (not n.is_barrier or (A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER
                                           and not fwa_edge_types.is_ditch_lines(n.edge_types)))}
         done: set[str] = set()
         for s0 in sorted(side):
             if s0 in done:
                 continue
-            comp, todo = {s0}, [s0]
+            comp, todo, by_hand = {s0}, [s0], g.nodes[s0].blk in listed
             while todo:
                 for y in _touching(g, todo.pop()):
-                    if y in side and y not in comp:
+                    if y in side and y not in comp and (g.nodes[y].blk in listed) == by_hand:
                         comp.add(y)
                         todo.append(y)
             done |= comp
@@ -1429,10 +1464,15 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
             # Pitt into Widgeon Slough, the Williamson into a Fraser slough): the walk climbs on from what it adds,
             # and a channel refused as `bigger_river` must not lower the bar for a different water feeding it
             codes = {g.nodes[x].wsc for x in comp if g.nodes[x].wsc}
-            if any(not _same_water(g, g.edges[ei].from_node, codes)
-                   for x in comp for ei in g.up_adj.get(x, ()) if g.edges[ei].from_node not in comp):
+            above = {y for x in comp for ei in g.up_adj.get(x, ()) if (y := g.edges[ei].from_node) not in comp}
+            if by_hand and not above <= seen:
+                continue                          # something flows into it that was not walked: the walk would climb there
+            if any(not (by_hand and g.nodes[y].kind != NodeKind.stream) and not _same_water(g, y, codes) for y in above):
                 continue
-            touch = {y for x in comp for y in _touching(g, x) if y in mine and y not in comp}
+            beside = {y for x in comp for y in _touching(g, x)}
+            if by_hand:
+                beside |= {y for lake in sorted(beside) if g.nodes[lake].kind != NodeKind.stream for y in _touching(g, lake)}
+            touch = {y for y in beside if y in mine and y not in comp}
             if A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT and _drains_out_of_basin(
                     ctx, comp, kept, ctx.codes | {g.nodes[y].wsc for y in mine & kept if g.nodes[y].wsc}):
                 continue

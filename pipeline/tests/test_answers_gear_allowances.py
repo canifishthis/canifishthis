@@ -94,6 +94,27 @@ def test_the_lakes_own_ban_is_known_by_its_row_when_rules_are_numbered(name, own
     assert (b["ok"], [a["says"] for a in b.get("allowances", [])]) == (False, says)
 
 
+@pytest.mark.parametrize("numbered", [False, True], ids=["text keys", "numbered, as a build keys them"])
+def test_an_exemption_from_the_bait_ban_does_not_allow_fish(numbered, monkeypatch):
+    """hunt3-fish-bait (owner yes, 2026-12-29; RULINGS G14): "EXEMPT from bait ban" on six stretches of Region 7A lifts the
+    region's ban, not the province's "use of fin fish … is prohibited throughout the province"."""
+    region = _named(G.Rule("z7a:bait::bait.r1", 3, {"gear": [{"ban": ["any_bait"], "slot": "bait"}], "water": "stream"}))
+    exempt = _own("r7a:mugaha_creek@7-30", {"allow": ["any_bait"], "slot": "bait"})
+    rules = [BAN, region, exempt]
+    keys = list(range(3)) if numbered else [r.key for r in rules]
+    rules = _by_number(rules) if numbered else rules
+
+    def picks():
+        a = G.resolve(rules, "stream", list(G.METHODS))
+        return a["bait_ban"], {b["element"]: b for b in a["bait"]}
+    ban, b = picks()
+    assert ban is False and {k: v["ok"] for k, v in b.items()} == {"worms": True, "roe": True, "invertebrate": True,
+                                                                      "fin_fish": False}
+    assert b["fin_fish"]["why"] != "bait_ban" and b["fin_fish"]["by"][0] == keys[0]
+    monkeypatch.setattr(G, "A_LIFTED_BAIT_BAN_LEAVES_A_BAITS_OWN_BAN", False)     # the mutation pin
+    assert picks()[1]["fin_fish"]["ok"] is True
+
+
 def test_a_water_with_its_own_bait_ban_keeps_the_sturgeon_allowance():
     """RULINGS G1: dead fin fish for sturgeon is the printed exemption from a bait ban."""
     ban = _own("r2:x_river@2-4", {"ban": ["any_bait"], "slot": "bait"})

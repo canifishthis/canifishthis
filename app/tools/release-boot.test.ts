@@ -29,13 +29,13 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { unzlibSync, zlibSync } from "fflate";
 import { fetchVerified, sha256Hex, type ItemId, type Manifest } from "@app/data";
-import { AppTooOldError, assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type ReleaseFs, type ReleasePlatform }
+import { AppTooOldError, assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type DownloadControls, type ReleaseFs, type ReleasePlatform }
   from "@app/data/release";
 import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
 import { partDownload, type PartFs } from "../packages/data/src/release/install";
 import { PACK_FILES } from "../packages/data/src/pack.generated";
-import { releaseMoved } from "../packages/data/src/update/service";
+import { createUpdateService, releaseMoved } from "../packages/data/src/update/service";
 import { releaseCache } from "../packages/data/src/release/drivers/cache.web";
 import { releaseSource } from "../packages/data/src/release/drivers/source.web";
 import { releaseStatus, statusOf } from "../packages/ui/src/release";
@@ -438,7 +438,7 @@ function phoneBg(fs: ReturnType<typeof memFs>, bg: BackgroundNative): ReleasePla
       return {
         fs, download: (url, e) => sys.fetch(url, e),
         toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, sys.fill),
-        background: { queue: sys.queue },
+        background: { queue: sys.queue, forget: sys.forget, state: sys.state, tryNow: sys.tryNow },
         finished: { download: (url, e) => sys.finished.fetch(url, e),
                     toDisk: partDownload({ ...part, hash: async (p) => sha256Hex(await fs.read(p)) }, (...a) => sys.finished.fill(...a)) },
         look: async (files) => { const jobs = await bg.jobs(); return Promise.all(files.map(async (f) => ({
@@ -519,6 +519,61 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(dm.log.slice(names.length).sort()).toEqual(names.map((n) => `claim ${m.files[n]!.url}`).sort());
       expect(dm.jobs.size).toBe(0);
       expect(await b.source.water("gnis:8634" as ItemId)).not.toBeNull();
+    });
+
+  it("(T1109) the first download's buttons: a stopped file is queued again, a Wi-Fi-only one to use mobile data; the parts say why; the buttons go when it ends",
+    async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const r1 = fixtureRelease("plain"), at1 = withTiles(r1, tileVersion(r1, "aaaaaaaaaaaa"));
+      const fs = memFs(), dm = systemDm(fs, releaseFetch(BASE, at1, []));
+      const said: (DownloadControls | null)[] = [], waits: (string | null)[] = [];
+      const booting = bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
+        platform: phoneBg(fs, dm.native), fetch: releaseFetch(BASE, at1, []), background: dm.native,
+        onControls: (c) => said.push(c), onProgress: (p) => { for (const x of p.parts ?? []) if (x.kind === "data") waits.push(x.wait); } });
+      try {
+        await settle(() => said.length === 1 && dm.jobs.size > 1);
+        const n = dm.jobs.size, stop = (o: Partial<BgJob>) => { for (const j of dm.jobs.values()) Object.assign(j, { status: "paused", bytes: 0, ...o }); };
+        const again = () => dm.log.slice(n).filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[2]);
+        stop({ reason: 1 });
+        await vi.waitFor(() => expect(waits.at(-1)).toBe("stopped"), 3000);   // the data's own part, as its job stands (`state`)
+        await said[0]!.tryNow(true);
+        await settle(() => again().length === 1);
+        expect(again()).toEqual(["metered"]);                          // the file whose turn it is; the rest in their turn
+        stop({ reason: 3, metered: false });
+        await vi.waitFor(() => expect(waits.at(-1)).toBe("wifi"), 3000);
+        await said[0]!.useMobileData();
+        await settle(() => dm.jobs.size === n && [...dm.jobs.values()].every((j) => j.metered));
+        expect(again()).toEqual(Array<string>(n + 1).fill("metered"));  // each once, and none left waiting for Wi-Fi
+      } finally {                                                      // also when a line above fails: never an install left waiting
+        await dm.run();
+        await booting;
+      }
+      expect([said.length, said[1], dm.jobs.size]).toEqual([2, null, 0]);
+    });
+
+  it("(T1109) the app's storage cleared during the first download: the next start queues every leftover again; closed and opened as usual, it keeps them all",
+    async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const r1 = fixtureRelease("plain"), disk = memFs(), dm = systemDm(disk, releaseFetch(BASE, r1.dir, []));
+      const start = () => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
+        platform: phoneBg(disk, dm.native), fetch: releaseFetch(BASE, r1.dir, []), background: dm.native });
+      const close = async (was: Promise<unknown>) => { dm.st.closed = true; await expect(was).rejects.toThrow("the app was closed"); dm.st.closed = false; };
+      const first = start();
+      await settle(() => dm.jobs.size > 1 && dm.log.length === dm.jobs.size);
+      const n = dm.jobs.size, half = () => { let i = 0; for (const j of dm.jobs.values()) Object.assign(j, i++ ? { bytes: 0, present: false } : { status: "running", bytes: 1, present: false }); };
+      await settle(() => disk.files.has("release/coming"));
+      await close(first);
+      half();
+      const second = start();                                          // opened as usual: whatever the phone says of the files
+      await settle(() => false);
+      expect(dm.log.length).toBe(n);
+      await close(second);
+      disk.files.clear();                                              // Android's "Clear storage"
+      const third = start();
+      await settle(() => dm.log.length === 3 * n);
+      expect([dm.log.slice(n).filter((l) => l.startsWith("remove")).length, dm.log.slice(n).filter((l) => l.startsWith("enqueue")).length, dm.jobs.size]).toEqual([n, n, n]);
+      await dm.run();
+      await third;
     });
 
   it("(T912) an update hands EVERY file it downloads to the system's downloader before the app fetches any: closed mid-update, they go on downloading, and the next open claims them (none fetched in the app) and applies the set",
@@ -636,6 +691,46 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       await u.boot(releaseFetch(BASE, u.at1, []));
       expect(u.fs.files.has(COMING)).toBe(false);
       expect((await u.boot(offline)).manifest.data_release).toBe(u.id1);
+    });
+
+    // MUTATION: `takenBack` not asked -> the withdrawn release opens in the last line
+    it("(T2119) taken back and learned only after the start: its manifest and downloads go, and no later start uses it", async () => {
+      const u = await closedUpdate();
+      u.reopen();                                                    // files still coming; the start gets no answer in time
+      const b = await u.boot(offline);
+      const s = createUpdateService({ feeds: [], fetch: releaseFetch(BASE, u.at1, []), store: { read: () => null, write: () => {} },
+        release: { manifestUrl: `${BASE}manifest.json`, held: () => b.held, stage: async () => { throw new Error("nothing to stage"); }, takenBack: b.takenBack! } });
+      await s.check({ manual: true });
+      expect([s.snapshot().release!.newest, s.snapshot().release!.error, u.fs.files.has(COMING), u.dm.jobs.size]).toEqual([true, null, false, 0]);
+      await u.dm.run();
+      expect((await u.boot(offline)).manifest.data_release).toBe(u.id1);
+      await b.takenBack!();                                          // nothing on its way: nothing is touched
+    });
+
+    // MUTATION: `forget` only where a manifest was kept -> the boot dropped it, and 4 downloads go on for nobody
+    it("(T2119) taken back and learned by the start itself: its downloads go with the first check", async () => {
+      const u = await closedUpdate();
+      u.reopen();
+      const at1 = releaseFetch(BASE, u.at1, []);
+      const b = await u.boot(at1);
+      expect([u.fs.files.has(COMING), u.dm.jobs.size > 0]).toEqual([false, true]);
+      await b.takenBack!();
+      expect(u.dm.jobs.size).toBe(0);
+    });
+
+    // the Mac saw it once: Android ended the app while it put new rules in place, and one small file was gone
+    it("(T2119) the app ended between a file's claim and its place: the next start with no signal still puts the new rules in use", async () => {
+      const u = await closedUpdate();
+      await u.dm.run();
+      u.reopen();
+      const write = u.fs.write.bind(u.fs);
+      u.fs.write = async (p, bytes) => { if (/^release\/data\/[0-9a-f]{64}\.part$/.test(p)) throw new Error("the app was ended"); await write(p, bytes); };
+      setFailureSink(() => {});
+      try { expect((await u.boot(offline)).manifest.data_release).toBe(u.id1); } finally { setFailureSink(null); }
+      expect([...u.fs.files.keys()].filter((p) => p.endsWith(".dl"))).toHaveLength(1);
+      u.fs.write = write;
+      expect((await u.boot(offline)).manifest.data_release).toBe(u.id2);
+      expect([...u.fs.files.keys()].filter((p) => p.endsWith(".dl"))).toEqual([]);
     });
 
     it("a FIRST INSTALL is set up and opens; with a file missing it still says it needs a connection", async () => {

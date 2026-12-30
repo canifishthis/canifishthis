@@ -44,6 +44,8 @@ export { openRunTimingStore } from "./spots/runTimingStore";
 export * from "./panel";
 // The Conditions map's standings, per class of section (the static half) and per feed (the changing half) — ./standing.ts.
 export * from "./standing";
+// (T2151) The rivers' own water temperature, per class of section and per feed.
+export * from "./temperature";
 // (T376) the watershed groups by name and by place (the release's `basin_grid`)
 export type { Basin } from "./basinGrid";
 export { downstreamWater } from "./downstream";

@@ -175,6 +175,7 @@
         "hazard_area__edge": "plain",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -212,9 +213,9 @@
       "id": "temperature",
       "label": "Water temperature",
       "modes": {
-        "stream": "plain",
+        "stream": "temperature",
         "under_lake": "plain",
-        "lake": "plain",
+        "lake": "temperature",
         "wetland": "plain",
         "lake_uncharted": "plain",
         "depth_band": "plain",
@@ -232,8 +233,8 @@
         "no_access_permit": "plain",
         "gauges": "temperature",
         "basin": "plain",
-        "lake_flowing": "plain",
-        "wetland_flowing": "plain",
+        "lake_flowing": "temperature",
+        "wetland_flowing": "temperature",
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
@@ -252,8 +253,9 @@
         "tidal_water__edge": "plain",
         "basin__edge": "plain",
         "hazard_area__edge": "plain",
-        "lake__edge": "plain",
+        "lake__edge": "temperature",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -271,9 +273,9 @@
         "contour_index__label": "plain",
         "mu__label": "plain",
         "stream__label": "plain",
-        "stream__arrows": "plain"
+        "stream__arrows": "temperature"
       },
-      "$comment": "THE WATER IS DRAWN PLAIN AND THE ANSWER IS ON THE DOTS. Every other view colours the river, because a flow percentile can be carried from a gauge to the water around it. Temperature cannot yet — that needs the donor panel — and colouring a river from a station 40 km away would be inventing a number for water nobody measured. So the stations say what they read and the rivers say nothing, which is the truth today.\\n\\nIt is also a different SET of stations: 274 of the 439 publish a temperature against 361 that publish a discharge, and they are not the same 274."
+      "$comment": "A RIVER IS COLOURED BY THE GAUGE ON IT, and every other water is grey (T2151, owner 2026-12-29: \"Only temperate for that river ... other streams should be grey\"). Until then the water was plain and the answer was on the dots alone, because a temperature cannot be carried to water nobody measured: that still holds, so no donor from another river ever colours one.\n\nIt is a different SET of stations from the flow's: 274 of the 439 publish a temperature against 361 that publish a discharge, and they are not the same 274."
     },
     {
       "id": "stocked",
@@ -321,6 +323,7 @@
         "hazard_area__edge": "plain",
         "lake__edge": "stocked",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -388,6 +391,7 @@
         "hazard_area__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
+        "lake_uncharted__backing": "plain",
         "lake_uncharted__edge": "plain",
         "region__edge": "plain",
         "mu__edge": "plain",
@@ -421,6 +425,14 @@
       "freshness": "live",
       "staleAfterMs": 5400000,
       "$comment": "450 stations, 30-min refresh. Keyed by SECTION, bridged to a station by the build's `section_gauge` precompute — and only where the magnitude ratio says that station can speak for the reach. Below the floor the section has no link at all and reports no gauge rather than borrowing a big river's number. It was declared `item_id`/`item_to_sections`, which is how stocking works, not this."
+    },
+    "water_temp": {
+      "kind": "feed",
+      "key": "section_id",
+      "fanout": "section_to_station",
+      "freshness": "live",
+      "staleAfterMs": 5400000,
+      "$comment": "The same gauge feed's water temperatures (`temperatureC`), for the river each gauge stands on and no other water."
     },
     "stocking": {
       "kind": "feed",
@@ -513,6 +525,7 @@
     "hazard_area__edge": "access",
     "lake__edge": "water",
     "not_fishing_water__edge": "water",
+    "lake_uncharted__backing": "depth",
     "lake_uncharted__edge": "depth",
     "region__edge": "admin",
     "mu__edge": "admin",
@@ -815,6 +828,46 @@
           "token": "color.water.ungauged"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
+      "temperature": {
+        "label": "Water temperature now",
+        "scale": "categorical",
+        "property": "temp",
+        "enum": "temp_step",
+        "categories": {
+          "t1": {
+            "token": "color.temp.t1"
+          },
+          "t2": {
+            "token": "color.temp.t2"
+          },
+          "t3": {
+            "token": "color.temp.t3"
+          },
+          "t4": {
+            "token": "color.temp.t4"
+          },
+          "t5": {
+            "token": "color.temp.t5"
+          },
+          "t6": {
+            "token": "color.temp.t6"
+          }
+        },
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "data": {
+          "provider": "water_temp",
+          "field": "step"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -1024,6 +1077,46 @@
           "token": "color.water.ungauged"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
+      "temperature": {
+        "label": "Water temperature now",
+        "scale": "categorical",
+        "property": "temp",
+        "enum": "temp_step",
+        "categories": {
+          "t1": {
+            "token": "color.temp.t1"
+          },
+          "t2": {
+            "token": "color.temp.t2"
+          },
+          "t3": {
+            "token": "color.temp.t3"
+          },
+          "t4": {
+            "token": "color.temp.t4"
+          },
+          "t5": {
+            "token": "color.temp.t5"
+          },
+          "t6": {
+            "token": "color.temp.t6"
+          }
+        },
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "data": {
+          "provider": "water_temp",
+          "field": "step"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -1157,11 +1250,11 @@
             "token": "color.stock.old"
           },
           "never": {
-            "token": "color.lake.fill"
+            "token": "color.water.ungauged"
           }
         },
         "missing": {
-          "token": "color.lake.fill"
+          "token": "color.water.ungauged"
         },
         "data": {
           "provider": "stocking",
@@ -1287,6 +1380,46 @@
         "scale": "static",
         "color": {
           "token": "color.water.ungauged"
+        }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
+        }
+      },
+      "temperature": {
+        "label": "Water temperature now",
+        "scale": "categorical",
+        "property": "temp",
+        "enum": "temp_step",
+        "categories": {
+          "t1": {
+            "token": "color.temp.t1"
+          },
+          "t2": {
+            "token": "color.temp.t2"
+          },
+          "t3": {
+            "token": "color.temp.t3"
+          },
+          "t4": {
+            "token": "color.temp.t4"
+          },
+          "t5": {
+            "token": "color.temp.t5"
+          },
+          "t6": {
+            "token": "color.temp.t6"
+          }
+        },
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "data": {
+          "provider": "water_temp",
+          "field": "step"
         }
       },
       "standing": {
@@ -1664,6 +1797,13 @@
         "color": {
           "token": "color.water.route"
         }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
+        }
       }
     },
     "region": {
@@ -1707,6 +1847,47 @@
         "color": {
           "token": "color.water.ungauged"
         }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
+        }
+      },
+      "temperature": {
+        "label": "Water temperature now",
+        "scale": "categorical",
+        "property": "temp",
+        "enum": "temp_step",
+        "categories": {
+          "t1": {
+            "token": "color.temp.t1"
+          },
+          "t2": {
+            "token": "color.temp.t2"
+          },
+          "t3": {
+            "token": "color.temp.t3"
+          },
+          "t4": {
+            "token": "color.temp.t4"
+          },
+          "t5": {
+            "token": "color.temp.t5"
+          },
+          "t6": {
+            "token": "color.temp.t6"
+          }
+        },
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "data": {
+          "provider": "water_temp",
+          "field": "step"
+        },
+        "$comment": "(T2151, owner 2026-12-29) THE RIVER'S OWN WATER TEMPERATURE, from the nearest gauge standing on that same river (`temperatureClasses`, @app/data; the release's `flow-own` flag: a named lake ends it). Never carried to another water. `missing` (no gauge on this water measures it) is the ungauged grey. Label `temp`, a key of its own: a flow value left from the standing channel can never be painted as a temperature."
       },
       "standing": {
         "label": "Flow for the date",
@@ -2165,6 +2346,54 @@
           "shade": "shade.lake.edge"
         }
       },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
+        }
+      },
+      "temperature": {
+        "label": "Water temperature now",
+        "scale": "categorical",
+        "property": "temp",
+        "enum": "temp_step",
+        "categories": {
+          "t1": {
+            "token": "color.temp.t1",
+            "shade": "shade.lake.edge"
+          },
+          "t2": {
+            "token": "color.temp.t2",
+            "shade": "shade.lake.edge"
+          },
+          "t3": {
+            "token": "color.temp.t3",
+            "shade": "shade.lake.edge"
+          },
+          "t4": {
+            "token": "color.temp.t4",
+            "shade": "shade.lake.edge"
+          },
+          "t5": {
+            "token": "color.temp.t5",
+            "shade": "shade.lake.edge"
+          },
+          "t6": {
+            "token": "color.temp.t6",
+            "shade": "shade.lake.edge"
+          }
+        },
+        "missing": {
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
+        },
+        "data": {
+          "provider": "water_temp",
+          "field": "step"
+        }
+      },
       "standing": {
         "label": "Flow for the date",
         "scale": "continuous",
@@ -2320,11 +2549,13 @@
             "shade": "shade.lake.edge"
           },
           "never": {
-            "token": "color.water.mapped"
+            "token": "color.water.ungauged",
+            "shade": "shade.lake.edge"
           }
         },
         "missing": {
-          "token": "color.water.mapped"
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
         },
         "data": {
           "provider": "stocking",
@@ -2460,6 +2691,15 @@
         "scale": "static",
         "color": {
           "token": "color.notfishing.edge"
+        }
+      }
+    },
+    "lake_uncharted__backing": {
+      "plain": {
+        "label": "lake_uncharted__backing outline",
+        "scale": "static",
+        "color": {
+          "token": "color.chartshore.backing"
         }
       }
     },
@@ -2630,6 +2870,47 @@
         "color": {
           "token": "color.water.ungauged"
         }
+      },
+      "quiet": {
+        "label": "Not what this map is about",
+        "scale": "static",
+        "color": {
+          "token": "color.water.quiet"
+        }
+      },
+      "temperature": {
+        "label": "Water temperature now",
+        "scale": "categorical",
+        "property": "temp",
+        "enum": "temp_step",
+        "categories": {
+          "t1": {
+            "token": "color.temp.t1"
+          },
+          "t2": {
+            "token": "color.temp.t2"
+          },
+          "t3": {
+            "token": "color.temp.t3"
+          },
+          "t4": {
+            "token": "color.temp.t4"
+          },
+          "t5": {
+            "token": "color.temp.t5"
+          },
+          "t6": {
+            "token": "color.temp.t6"
+          }
+        },
+        "missing": {
+          "token": "color.water.ungauged"
+        },
+        "data": {
+          "provider": "water_temp",
+          "field": "step"
+        },
+        "$comment": "(T2151, owner 2026-12-29) THE RIVER'S OWN WATER TEMPERATURE, from the nearest gauge standing on that same river (`temperatureClasses`, @app/data; the release's `flow-own` flag: a named lake ends it). Never carried to another water. `missing` (no gauge on this water measures it) is the ungauged grey. Label `temp`, a key of its own: a flow value left from the standing channel can never be painted as a temperature."
       },
       "standing": {
         "label": "Flow for the date",
@@ -3209,6 +3490,24 @@
         ]
       ]
     },
+    "lake_uncharted__backing": {
+      "token": "width.chartshore",
+      "mode": "zoom",
+      "ramp": [
+        [
+          11,
+          1.6
+        ],
+        [
+          14,
+          2.6
+        ],
+        [
+          18,
+          3.4
+        ]
+      ]
+    },
     "lake_uncharted__edge": {
       "token": "width.chartshore",
       "mode": "zoom",
@@ -3596,6 +3895,7 @@
     "park__edge": "opacity.park.edge",
     "park_closed__edge": "opacity.closure.edge",
     "hazard_area__edge": "opacity.closure.edge",
+    "lake_uncharted__backing": "opacity.chartshore.backing",
     "region__edge": "opacity.region.edge",
     "mu__edge": "opacity.mu.edge",
     "sign_zone__edge": "opacity.closure.edge"
@@ -3837,6 +4137,7 @@
       "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#A3AEB4",
+      "color.water.quiet": "#9AA1A6",
       "color.lake.fill": "#94C9E0",
       "color.lake.edge": "#4E88A6",
       "color.wetland.fill": "#75AE8C",
@@ -3862,6 +4163,8 @@
       "width.contour": 1,
       "width.contour.index": 1,
       "color.chartshore": "#002823",
+      "color.chartshore.backing": "#002823",
+      "opacity.chartshore.backing": 0,
       "width.chartshore": 1,
       "color.uncharted": "#002823",
       "opacity.uncharted": 1,
@@ -3925,7 +4228,12 @@
       "color.change.rise2": "#101E4D",
       "color.gauge.only": "#0A1116",
       "color.gauge.dot": "#0A1116",
-      "color.temp.warm": "#BC7864",
+      "color.temp.t1": "#1B1464",
+      "color.temp.t2": "#0E7FC2",
+      "color.temp.t3": "#7CC4EA",
+      "color.temp.t4": "#F2D64B",
+      "color.temp.t5": "#D9820A",
+      "color.temp.t6": "#82240C",
       "color.water.ungauged": "#D5D5D5",
       "color.mask": "#505950",
       "opacity.route": 0.35,
@@ -3956,6 +4264,12 @@
       "color.imagery.status.own": "#98AA08",
       "color.imagery.status.base": "#21AAF5",
       "color.imagery.status.no_access": "#DAFFFF",
+      "color.imagery.temp.t1": "#4448EE",
+      "color.imagery.temp.t2": "#5384F0",
+      "color.imagery.temp.t3": "#ABCFFB",
+      "color.imagery.temp.t4": "#FFDB24",
+      "color.imagery.temp.t5": "#E97B32",
+      "color.imagery.temp.t6": "#C8342A",
       "width.land.edge.imagery": 1,
       "width.land.casing.imagery": 2.5,
       "opacity.land.edge.imagery": 1,
@@ -4126,6 +4440,7 @@
       "color.status.base": "#4C70FC",
       "color.status.no_access": "#9C9A98",
       "color.water.route": "#3F5C6B",
+      "color.water.quiet": "#66727B",
       "color.lake.fill": "#205579",
       "color.lake.edge": "#6FA8C4",
       "color.wetland.fill": "#3F7759",
@@ -4151,6 +4466,8 @@
       "width.contour": 1,
       "width.contour.index": 1,
       "color.chartshore": "#D2C8FA",
+      "color.chartshore.backing": "#0A0B0D",
+      "opacity.chartshore.backing": 1,
       "width.chartshore": 1,
       "color.uncharted": "#D2C8FA",
       "opacity.uncharted": 1,
@@ -4210,15 +4527,20 @@
       "color.change.fall2": "#8A5524",
       "color.change.fall1": "#D8C27C",
       "color.change.steady": "#948F7A",
-      "color.change.rise1": "#63ACF2",
-      "color.change.rise2": "#2A44D0",
+      "color.change.rise1": "#8FC5FF",
+      "color.change.rise2": "#8488FF",
       "color.gauge.only": "#F4F8F5",
       "color.gauge.dot": "#F4F8F5",
-      "color.temp.warm": "#FC9C28",
+      "color.temp.t1": "#7354FE",
+      "color.temp.t2": "#67A2F0",
+      "color.temp.t3": "#46E6DA",
+      "color.temp.t4": "#A4E38C",
+      "color.temp.t5": "#FCAA2E",
+      "color.temp.t6": "#FB3133",
       "color.water.ungauged": "#39434B",
       "color.mask": "#595956",
       "opacity.route": 0.4,
-      "color.label.water": "#2498FC",
+      "color.label.water": "#50C2FF",
       "color.parcel.private": "#C49377",
       "opacity.parcel": 0.08,
       "width.parcel.edge": 0.8,
@@ -4245,6 +4567,12 @@
       "color.imagery.status.own": "#FFD307",
       "color.imagery.status.base": "#8CC3FF",
       "color.imagery.status.no_access": "#E6E4E2",
+      "color.imagery.temp.t1": "#7354FE",
+      "color.imagery.temp.t2": "#67A2F0",
+      "color.imagery.temp.t3": "#46E6DA",
+      "color.imagery.temp.t4": "#A4E38C",
+      "color.imagery.temp.t5": "#FCAA2E",
+      "color.imagery.temp.t6": "#FB3133",
       "width.land.edge.imagery": 1,
       "width.land.casing.imagery": 2.5,
       "opacity.land.edge.imagery": 1,
@@ -4415,6 +4743,7 @@
       "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#2E62A8",
+      "color.water.quiet": "#9AA1A6",
       "color.lake.fill": "#64B5F6",
       "color.lake.edge": "#4E88A6",
       "color.wetland.fill": "#81C784",
@@ -4440,6 +4769,8 @@
       "width.contour": 1,
       "width.contour.index": 1,
       "color.chartshore": "#002823",
+      "color.chartshore.backing": "#002823",
+      "opacity.chartshore.backing": 0,
       "width.chartshore": 1,
       "color.uncharted": "#002823",
       "opacity.uncharted": 1,
@@ -4503,7 +4834,12 @@
       "color.change.rise2": "#122A8F",
       "color.gauge.only": "#0A1116",
       "color.gauge.dot": "#0A1116",
-      "color.temp.warm": "#E86C48",
+      "color.temp.t1": "#3F296F",
+      "color.temp.t2": "#1C58D6",
+      "color.temp.t3": "#219E95",
+      "color.temp.t4": "#6E9332",
+      "color.temp.t5": "#F2AF0A",
+      "color.temp.t6": "#A3202E",
       "color.water.ungauged": "#D5D5D5",
       "color.mask": "#505950",
       "opacity.route": 0.35,
@@ -4534,6 +4870,12 @@
       "color.imagery.status.own": "#FFD307",
       "color.imagery.status.base": "#8CC3FF",
       "color.imagery.status.no_access": "#E6E4E2",
+      "color.imagery.temp.t1": "#7F17F3",
+      "color.imagery.temp.t2": "#0DB6FE",
+      "color.imagery.temp.t3": "#0A7A72",
+      "color.imagery.temp.t4": "#72A470",
+      "color.imagery.temp.t5": "#FFB212",
+      "color.imagery.temp.t6": "#C01608",
       "width.land.edge.imagery": 1,
       "width.land.casing.imagery": 2.5,
       "opacity.land.edge.imagery": 1,
@@ -4678,7 +5020,7 @@
     "color.status.restricted": {
       "type": "color",
       "themeable": true,
-      "$comment": "RESTRICTED — land you may enter only with permission (the permit-only hatch). Never the same colour as a closure. It was also the middle temperature band's dot until T83, which gave that band `color.temp.warm`: a warm river's dot read as a permit area."
+      "$comment": "RESTRICTED — land you may enter only with permission (the permit-only hatch). Never the same colour as a closure."
     },
     "color.status.closed": {
       "type": "color",
@@ -4831,6 +5173,11 @@
       "themeable": true,
       "$comment": "the under-lake route a river takes through a lake — drawn, never fishable"
     },
+    "color.water.quiet": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T2144, owner 2026-12-29, ui-late-grey A) A stream on the Stocked and Depth maps, which are about lakes: a grey that shows where the water runs and asks for nothing. Lakes with nothing to say there take color.water.ungauged."
+    },
     "color.lake.fill": {
       "type": "color",
       "themeable": true,
@@ -4915,6 +5262,16 @@
       "type": "number",
       "themeable": true,
       "$comment": "(T1289) the uncharted hatch's opacity (the hatch image carries its own stripe alpha)"
+    },
+    "color.chartshore.backing": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "the plain line under a charted lake's dotted shore, so the pale dots can be seen on the pale shallow colours of the dark map"
+    },
+    "opacity.chartshore.backing": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "the backing line's opacity: 0 on the light maps, whose dots are near black already"
     },
     "width.chartshore": {
       "type": "number",
@@ -5167,10 +5524,30 @@
       "themeable": true,
       "$comment": "(T636, owner 2026-11-11: 'the level only tag in the conditions map is a lot it should be a border color or something instead') THE RING of a gauge dot that reports only the OTHER quantity today (grey fill, `muted`): no words on the map, one legend line. A proposal; the owner picks from T636-shots. Held off the flow and change ramps and over satellite by tools/gauge-ring-cvd.test.ts."
     },
-    "color.temp.warm": {
+    "color.temp.t1": {
       "type": "color",
       "themeable": true,
-      "$comment": "WARM WATER — the middle temperature band's gauge dot and legend swatch (@app/core `TEMP_BAND_TOKEN`; 18–20 °C today). Cool and critical wear open and closed, the map's 'fishable' and 'don't'; warm was `status.restricted` and read as a permit area, so it has a hue of its own (T83): a coral / orange in every theme, searched to stand off open and closed as dots for every reader, off every status in normal vision and off body ink (tools/status-colours-distinct.test.ts)."
+      "$comment": "RIVER WATER TEMPERATURE, coldest (t1) to warmest (t6): under 5, 5-10, 10-15, 15-18, 18-20, 20 °C and over (@app/core `TEMP_STEPS`). The line of a river with a gauge that measures it, the gauge's dot and the key's swatch (T2151, owner 2026-12-29: \"C: 6 steps, weather map colours\"). Never a status: cool and critical wore open and closed until then. Shades searched so that every two steps stay apart for every reader (tools/temp-colours.test.ts)."
+    },
+    "color.temp.t2": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.temp.t3": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.temp.t4": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.temp.t5": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.temp.t6": {
+      "type": "color",
+      "themeable": true
     },
     "color.water.ungauged": {
       "type": "color",
@@ -5291,6 +5668,31 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T940) satellite colour of `color.status.no_access`: see `color.imagery.status.open`."
+    },
+    "color.imagery.temp.t1": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "(T2151) THE RIVER TEMPERATURES OVER SATELLITE IMAGERY (t1 to t6, as `color.temp.t1`): the drawn map's dark purple and dark red are as dark as a forest in a photograph. Dark keeps its drawn set, made for a dark ground; light and the colour-blind theme each have their own, searched to stay apart from one another and from their pale ungauged grey for every reader. `onImageryTokens` (src/style.ts) swaps them for the river's line; the gauge's dot and the key read the same swap (tools/temp-colours.test.ts)."
+    },
+    "color.imagery.temp.t2": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.imagery.temp.t3": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.imagery.temp.t4": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.imagery.temp.t5": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.imagery.temp.t6": {
+      "type": "color",
+      "themeable": true
     },
     "color.imagery.casing": {
       "type": "color",
@@ -5890,6 +6292,14 @@
       "spawn",
       "pass",
       "off"
+    ],
+    "temp_step": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6"
     ]
   }
 }

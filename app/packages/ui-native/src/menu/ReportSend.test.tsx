@@ -38,6 +38,8 @@ const settle = () => act(() => {
     for (const t of ["animationend", "webkitAnimationEnd"]) el.dispatchEvent(new Event(t, { bubbles: true }));
 });
 const click = (id: string) => { act(() => { fireEvent.click(screen.getByTestId(id)); }); settle(); };
+/** (T2144) what goes with the words is folded under Send */
+const details = () => { act(() => { fireEvent.click(screen.getByText(/^Details sent with your report/)); }); };
 const type = (id: string, v: string) => act(() => { fireEvent.change(screen.getByTestId(id), { target: { value: v } }); });
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
@@ -53,8 +55,8 @@ describe("Send report (T237)", () => {
     render(<Host map={MAP} info={{ appBuild: "0.1.0", contact: null, report: s, install: "0a1b2c3d4e5f6789",
                          env: { about: { env: "staging", built: "staging", origin: "x", switchable: false }, pending: null,
                                 pick: () => {} } }} />);
-    click("open");
-    // (T352) everything that will be sent is listed, ABOVE the Send button: the section handle, the map, the install id
+    click("open"); details();
+    // (T352) everything that will be sent is listed (T2144: folded under Send): the section handle, the map, the install id
     expect(screen.getByTestId("report-diag-where").textContent).toMatch(/Section: 812345/);
     expect(screen.getByTestId("report-diag-where").textContent).toMatch(/Map colours: Salmon/);
     expect(screen.getByTestId("report-diag-map").textContent)
@@ -62,7 +64,7 @@ describe("Send report (T237)", () => {
     expect(screen.getByTestId("report-diag-install").textContent).toBe("Install id0a1b2c3d4e5f6789 (random, made on this device)");
     const sendBtn = screen.getByLabelText("Send report");
     for (const k of ["where", "map", "install"])
-      expect(screen.getByTestId(`report-diag-${k}`).compareDocumentPosition(sendBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByTestId(`report-diag-${k}`).compareDocumentPosition(sendBtn) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(screen.getByTestId("report-privacy").textContent).toMatch(/only to reply/);
     act(() => { fireEvent.click(screen.getByLabelText("Wrong place on the map")); });
     type("report-what", "The closure ends at the bridge, not the forks.");
@@ -74,8 +76,10 @@ describe("Send report (T237)", () => {
     expect(sent).toEqual([]);
     type("report-email", "angler@example.org");
     expect(screen.getByTestId("report-contact").getAttribute("aria-checked")).toBe("false");   // off by default
+    expect(screen.getByTestId("report-contact-off").textContent).toBe("Tick this box if you want a reply. No tick, no reply.");   // (T2144) and what that means, said
     act(() => { fireEvent.click(screen.getByTestId("report-contact")); });
     expect(screen.getByTestId("report-contact").getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByTestId("report-contact-off")).toBeNull();
     act(() => { fireEvent.click(screen.getByLabelText("Platform")); });      // switched off: not sent
     act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
     await flush();
@@ -113,7 +117,7 @@ describe("Send report (T237)", () => {
   it("switching Where you were off sends no water, part, section or day", async () => {
     const { s, sent } = sender({ kind: "sent" });
     render(<Host info={{ appBuild: null, contact: null, report: s }} />);
-    click("open");
+    click("open"); details();
     type("report-what", "x");
     act(() => { fireEvent.click(screen.getByLabelText("Where you were")); });
     act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
@@ -168,7 +172,7 @@ describe("Send report (T237)", () => {
   it("(T1707) the preview shows the kind of problem and the email that Send sends beside the words", () => {
     const { s } = sender({ kind: "sent" });
     render(<Host info={{ appBuild: null, contact: null, report: s }} />);
-    click("open");
+    click("open"); details();
     act(() => { fireEvent.click(screen.getByLabelText("Missing water")); });
     type("report-what", "No lake here.");
     type("report-email", "angler@example.org");
@@ -187,13 +191,14 @@ describe("Send report (T237)", () => {
     click("open");
     act(() => { fireEvent.click(screen.getByLabelText("Wrong name")); });
     type("report-what", "Rule is wrong here"); type("report-email", "angler@example.org");
+    details();
     act(() => { fireEvent.click(screen.getByLabelText("Platform")); });
     escape();
     expect(screen.queryByTestId("report-what")).toBeNull();
     click("open-other");
     const elsewhere = shown();
-    escape(); click("open");
-    expect([elsewhere, shown(), screen.getByLabelText("Wrong name").getAttribute("aria-checked"),
+    escape(); click("open"); const again = shown(); details();
+    expect([elsewhere, again, screen.getByLabelText("Wrong name").getAttribute("aria-checked"),
             (screen.getByLabelText("Platform") as HTMLInputElement).checked]).toEqual([
       ["", ""], ["Rule is wrong here", "angler@example.org"], "true", false]);
     act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
@@ -227,7 +232,7 @@ describe("Send report (T237)", () => {
     const escape = () => { act(() => { fireEvent.keyUp(document, { key: "Escape" }); }); settle(); };
     click("open"); type("report-what", "First creek"); escape();
     click("open-other"); const second = what(); escape();
-    click("open");
+    click("open"); details();
     expect([second, what(), screen.getByTestId("report-preview").textContent!.includes("tapped")]).toEqual(["", "First creek", false]);
   });
 

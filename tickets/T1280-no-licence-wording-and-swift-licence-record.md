@@ -1,10 +1,10 @@
 # T1280 — "No document listed" where no licence is needed; the Swift River's main line lacks its licence record
 
-Status: OPEN — not started; whether it fits 0.10.0 is the open question below
+Status: PARTIAL (left (Claude): rc 4's data build and its answers diff, under ## Built) — built (688e8b826); the Swift River has its record already
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1280 | "No document listed" where no licence is needed; the Swift River's main line lacks its licence record | OPEN | — | trace the composer wording and the six profiles; decide small fix (0.10.0) or more |
+| T1280 | "No document listed" where no licence is needed; the Swift River's main line lacks its licence record | PARTIAL | 688e8b826 | left (Claude): rc 4's data build and its answers diff |
 
 Release: this release
 Affects: data, both apps
@@ -41,4 +41,29 @@ An angler who needs no licence reads "no licence needed" on the Rancheria tribut
 alternative record applies; the Swift River main line carries its record; an answers diff shows exactly which lines
 changed (none in open / closed or limits).
 
-Depends: none. Size: S. Owner: none.
+Depends: none. Size: S. Owner: the yes under ## Owner.
+
+## Trace (2026-12-29, on staging's r-afcbbb3fdac8)
+- Item 2 is no longer so: both parts of the Swift River's main line (`gnis:2728`) carry the Yukon licence as an alternative, as its
+  tributaries do. Read per part, not section by section.
+- Item 1 is real. `documents()` in `pipeline/deliver/answers/licence.py` says a licence is needed as soon as ANY of the ways to be
+  licensed needs one, so an angler whom the first way already frees (status First Nations, for one) is not told "No licence needed to
+  fish here": the app shows no such line at all. "No document listed" is the audit tool's word (`answers_diff.py`), not the app's.
+- 6 of the 60 profiles (1, 6, 21, 26, 41, 46), on the seven border waters with a Yukon licence as an alternative: Swift, Rancheria, Morley,
+  Bennett, Laidlaw, Tagish and Teslin. No answer on open, closed or limits reads it.
+- The fix: a licence is needed only where no way is already met. Existing words, a data build, a second review.
+
+## Owner
+- [x] 2026-12-29 — Fix it for rc 4: an angler who needs no licence reads "No licence needed to fish here" on the seven border waters too? → "Fix it for rc 4" (2026-12-29)
+
+## Built (2026-12-29, 688e8b826)
+- `documents()`: a requirement whose first way holds only documents an exemption frees is met, whatever another way asks for. A way that also asks
+  for an adult beside the angler, or for a licence as an adult, is still a need.
+- Measured on staging's data (r-afcbbb3fdac8), from the ways each stored answer lists: the old rule gives all 623 stored answers back; the new one changes
+  6 of the 60 profiles, all status First Nations and 16 or older, on 27 named waters: the seven border waters and their side creeks
+  (Swift, Logjam, Screw, Smart and others). None of them has a document to buy.
+- No angler sees it yet: the app asks age and where one lives, never status (`tap.ts`, `profileIndex`), so none of the six profiles is ever drawn.
+  Only the stored answers are right now. The card the owner answered said people would see the line; that was wrong, and they were told on 2026-12-29.
+  A choice of status in the app is new UI, theirs to ask for.
+- Second review 2026-12-29: safe to merge; nobody is newly told "no licence" wrongly. The exemption is the book's (p.6, non-tidal waters).
+- On the Mac: the answers diff of rc 4's build shows only these licence lines from this ticket. Nothing to look at in the app.

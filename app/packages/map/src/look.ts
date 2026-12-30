@@ -57,13 +57,14 @@ export function applyLook(adapter: MapAdapter, h: MapHandle, has: (layerId: stri
   // that a reader can still find the town they launched from.
   // (T1362) the same sheet is the lake Facts map's veil: white (the theme's card) at `opacity.veil` over the ground, never both at once
   if (has("basemap-wash")) {
-    const veil = look.veil === true && modes.stream !== "standing";
-    h.setPaint("basemap-wash", "background-opacity", modes.stream === "standing" ? 0.42 : veil ? Number(resolveTheme(theme)["opacity.veil"]) : 0);
+    const quiet = modes.stream === "standing" || modes.stream === "temperature";   // (T2151) coloured lines on both
+    const veil = look.veil === true && !quiet;
+    h.setPaint("basemap-wash", "background-opacity", quiet ? 0.42 : veil ? Number(resolveTheme(theme)["opacity.veil"]) : 0);
     if (look.veil !== undefined) h.setPaint("basemap-wash", "background-color", resolveTheme(theme)[veil ? "color.veil" : "color.outside"]);
   }
   // The gauge dots are a runtime layer, so the adapter cannot find them by id (`gaugeDotColour`). Repainted explicitly,
   // or a switch to temperature leaves the stations painted on the flow scale.
-  if (has("gauge-dot")) h.setPaint("gauge-dot", "circle-color", gaugeDotColour(theme, modes.gauges));
+  if (has("gauge-dot")) h.setPaint("gauge-dot", "circle-color", gaugeDotColour(theme, modes.gauges, (look.waterGround ?? look.basemap) === "satellite"));
   for (const [id, mode] of Object.entries(modes)) {
     if (!has(id)) continue;
     try { adapter.setLayerMode(h, id, mode, theme); } catch (e) { report(asError(e)); }

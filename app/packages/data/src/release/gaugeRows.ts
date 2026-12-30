@@ -30,10 +30,13 @@ export async function readGaugeRows(loader: ReleaseLoader, station?: string): Pr
    * list can't say "uses this gauge" of a creek whose own page says "This water has no gauge."
    */
   const paint = sections.length ? await loader.paint() : null;
-  const reads = new Set((paint?.members ?? []).map((m) => `${m.panel} ${m.station}`));
+  const reads = new Map((paint?.members ?? []).map((m) => [`${m.panel} ${m.station}`, m.years.level]));
+  // (T2143) where gauges nearby answer the flow, the panel's own gauge is read for its level alone: without one it is not used here. A
+  // creek that only borrows from the gauge is not listed at it (one gauge can lend to hundreds)
+  const near = sections.length ? await loader.flowNear() : null, rowOf = new Map(Array.from(near?.sids ?? [], (s, i) => [s, i]));
   const spokenBy = (sid: number, st: string): boolean => {
-    const panel = paint!.panelOf(sid);
-    return panel !== null && reads.has(`${panel} ${st}`);
+    const panel = paint!.panelOf(sid), level = panel === null ? undefined : reads.get(`${panel} ${st}`), i = rowOf.get(sid);
+    return level !== undefined && (i === undefined || level > 0 || near!.lists[near!.list[i]!]!.some((m) => m.station === st));
   };
   const itemOfSid = new Map<number, string[]>();
   if (sections.length) {

@@ -25,7 +25,9 @@ import { Confirm } from "./Confirm";
 import { DayFlowBlock } from "./DayFlow";
 import { Fold } from "./Fold";
 import { PageFrame } from "./PageFrame";
+import { useBarId } from "../useBarId";
 import { Block, Meta } from "./parts";
+import { usePageName } from "../useSay";
 import { WaterRecord } from "./Record";
 import { Drops, Stars } from "./Rating";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
@@ -35,8 +37,6 @@ import { VisitTableView } from "./VisitTableView";
 
 /** a visit's edit: what is the person's own on it */
 export interface VisitDraft { visitedAt: number; rating: number | null; clarity: number | null; notes: string }
-
-const BARS = { notes: "visit-save-bar-notes" } as const;
 
 export interface VisitPageProps {
   palette: Palette; theme: string;
@@ -70,6 +70,7 @@ export interface VisitPageProps {
 export function VisitPage(p: VisitPageProps) {
   const { palette, vm, record } = p;
   const editing = p.edit !== null;
+  const notesBar = useBarId("visit-save-bar-notes", editing);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState<"visit" | "discard" | null>(null);
   const shown = confirm ?? (p.askToDiscard ? "discard" : null);
@@ -102,26 +103,27 @@ export function VisitPage(p: VisitPageProps) {
   const lead = leadUpView(record.leadUp, record.reading, p.names, useUnits());
   const traceLine = spotTraceLine(record.trace, p.names);
   const df = p.dayFlow?.view ?? null;
-  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
-                       borderColor: palette.line, borderRadius: palette.r.box, padding: 12 };
+  const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1.5,
+                       borderColor: palette.ink, borderRadius: palette.r.box, padding: 12 };
   // the stars and drops as the edit has them while editing (the page's own are the saved ones)
   const stars = p.edit ? starsOf(p.edit.rating) : vm.stars;
   const clarity = p.edit ? clarityOf(p.edit.clarity) : vm.clarity;
   const title = p.edit ? visitTitle(p.edit.visitedAt, now()) : vm.title;
+  const heading = usePageName(title);
   return (
     <PageFrame palette={palette} back={{ text: p.back, onPress: p.onBack }} editing={editing}
                onEdit={p.onEdit} editLabel={W.visit.editVisit} onCancel={leaveEdit}
                onMore={rows.length ? () => setMenu(true) : undefined} moreLabel={W.moreVisit}
-               error={p.error} onSave={p.onSave} saving={busy} saveLabel={W.visit.saveChanges} bars={Object.values(BARS)}
+               error={p.error} onSave={p.onSave} saving={busy} saveLabel={W.visit.saveChanges} bars={[notesBar]}
                ask={shown && (
                  <Confirm palette={palette} kind={shown} onCancel={keep}
                           onConfirm={() => { setConfirm(null); if (shown === "visit") p.onRemove?.(); else p.onDiscard(); }}
                           saving={busy}
                           onSaveInstead={shown === "discard" && p.onSave ? () => { setConfirm(null); p.onSave!(); } : undefined} />
                )}
-               overlay={menu ? <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} /> : null}>
+               covered={menu} overlay={menu ? <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} /> : null}>
       <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" testID="visit-title" style={{ ...TYPE.title, color: palette.ink }}>{title}</Text>
+        <Text ref={heading} accessibilityRole="header" testID="visit-title" style={{ ...TYPE.title, color: palette.ink }}>{title}</Text>
         <Text testID="visit-subtitle" style={{ ...TYPE.small, color: palette.sub }}>{vm.subtitle}</Text>
       </View>
 
@@ -167,7 +169,7 @@ export function VisitPage(p: VisitPageProps) {
 
       <Block palette={palette} title={W.visit.notes}>
         {editing && p.onNotes ? (
-          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit!.notes} onChangeText={p.onNotes} editable={!p.saving} multiline inputAccessoryViewID={BARS.notes} placeholder={W.visit.notesHint}
+          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit!.notes} onChangeText={p.onNotes} editable={!p.saving} multiline inputAccessoryViewID={notesBar} placeholder={W.visit.notesHint}
                      placeholderTextColor={palette.faint} accessibilityLabel={W.visit.notes} testID="visit-notes-field" style={inputStyle} />
         ) : vm.notes.trim() !== "" ? (
           <Text selectable testID="visit-notes" style={{ ...TYPE.body, color: palette.ink }}>{vm.notes}</Text>

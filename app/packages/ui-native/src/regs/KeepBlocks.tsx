@@ -148,6 +148,7 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
       <Text selectable testID="kicker:note" style={[caveat.hot ? TYPE.regsBody : TYPE.meta, { color: palette.ink }]}>{caveat.title}</Text>
     </View>
   );
+  if (caveat.kind === "soon") return <StartsSoon soon={caveat} palette={palette} actions={actions} />;
   const body = (
     <>
       {caveat.calm && <Text style={[TYPE.meta, { color: palette.sub, marginBottom: 4 }]}>{caveat.calm}</Text>}
@@ -219,6 +220,27 @@ export function TimedLines({ caveat, palette, actions, hoursSaid = false, daylig
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/**
+ * (T2148, owner 2026-12-29: "B: one list at the top") THE RULES THAT START SOON, above the year bars: the bars' own title, then a
+ * line a rule in the timed lines' look (its words open its sheet, the book link after them). Core `soonOf` picks and words them.
+ */
+function StartsSoon({ soon, palette, actions }: { soon: CaveatVM; palette: Palette; actions: KeepActions }) {
+  return (
+    <View testID="keep-soon" style={{ marginHorizontal: GUTTER, paddingTop: SPACE.s2, rowGap: SPACE.s1 }}>
+      <Text testID="kicker:soon" accessibilityRole="header" style={[TYPE.sectionHead, { color: palette.ink }]}>{soon.title}</Text>
+      {soon.items.map((x) => (
+        <View key={x.rule} testID="keep-soon-item" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s2 }}>
+          <RegsPress copies accessibilityRole="button" onPress={() => actions.onSheet(OPEN.rule(x.rule!))} box={ROW} style={{ flexShrink: 1, minHeight: 32, justifyContent: "center" }}>
+            <LineText line={x.what} style={TYPE.metaSemi} color={palette.ink} palette={palette} actions={actions} />
+            {x.where && <Text style={[TYPE.meta, { color: palette.sub }]}>{x.where}</Text>}
+          </RegsPress>
+          {x.book.length > 0 && <LineText line={x.book} style={TYPE.metaBold} color={palette.accent} palette={palette} actions={actions} />}
+        </View>
+      ))}
     </View>
   );
 }

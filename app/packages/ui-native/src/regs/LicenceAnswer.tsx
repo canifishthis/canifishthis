@@ -11,6 +11,8 @@ import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { TermText, type KeepActions } from "./LineText";
 import { Fold } from "./sheet/Fold";
+import { RegsPress } from "./RegsPress";
+import { linkTo } from "../openLink";
 import { SourceRow } from "../SourceRow";
 
 type Acts = Pick<KeepActions, "onSheet">;
@@ -33,6 +35,12 @@ function NeedItem({ it, palette, actions }: { it: NeedItemVM; palette: Palette; 
         {it.when !== "" && <Text testID="need-when" style={[TYPE.meta, { color: palette.sub }]}>{"\n"}{it.when}</Text>}
         {it.price !== null && <Text testID="need-price" style={[TYPE.metaSemi, { color: palette.ink, fontVariant: ["tabular-nums"] }]}>{"\n"}{it.price}</Text>}
       </Text>
+      {it.buy && (
+        <RegsPress testID="need-buy" accessibilityRole="link" onPress={linkTo(it.buy.url)} box={{ w: 44, h: 44 }}
+                   style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+          <Text style={[TYPE.metaBold, { color: palette.accent }]}>{it.buy.label}</Text>
+        </RegsPress>
+      )}
       {/* (T670 G7, RULINGS Li13) the p.7 terms that apply here, in the book's words, under their heading */}
       {it.book.length > 0 && (
         <View testID="need-book" style={{ marginTop: SPACE.s1 }}>

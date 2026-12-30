@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
@@ -36,6 +36,7 @@ import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, Na
 import type { DbName, ReleaseLoader } from "./loader";
 import type { SalmonOnDevice } from "../feed/salmon";
 import { buildStandingClasses, type StandingClasses } from "../standing";
+import { buildTemperatureClasses, type OwnGaugedSection, type TemperatureClasses } from "../temperature";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
 import { parseItemPoint } from "../regs/placeFacts";
 import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName } from "./queries";
@@ -166,16 +167,21 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     return r ? sid(r[0].down[r[1]]!) : null;
   };
   /** (T252) a route's facts beyond its path: reach lengths and lakes (down) and water names (core). */
-  const routeFacts = async (): Promise<RouteFacts> => ({
-    // (T686) down/2 always carries both (a NULL len is packed as such)
-    lenOf: async (s: SectionId) => { const r = await downRow(s); return r ? decodeLen(r[0].len[r[1]]) : null; },
-    lakeOf: async (s: SectionId) => { const r = await downRow(s); return r ? r[0].lake[r[1]] === 1 : false; },
-    nameOf: async (s: SectionId) => {
-      const r = await get(R.ITEM_FOR_SECTION!, s);
-      const item = r ? await get(R.ITEM!, str(r.item_id)) : null;
-      return item ? { name: str(item.name), kind: str(item.kind) } : null;
-    },
-  });
+  const routeFacts = async (): Promise<RouteFacts> => {
+    // (T2149) the reaches of these ways are on few waters: each water is read once per question
+    const items = loadOnceBy<string, Row | undefined>();
+    return {
+      // (T686) down/2 always carries both (a NULL len is packed as such)
+      lenOf: async (s: SectionId) => { const r = await downRow(s); return r ? decodeLen(r[0].len[r[1]]) : null; },
+      lakeOf: async (s: SectionId) => { const r = await downRow(s); return r ? r[0].lake[r[1]] === 1 : false; },
+      nameOf: async (s: SectionId) => {
+        const r = await get(R.ITEM_FOR_SECTION!, s);
+        const id = r ? str(r.item_id) : null;
+        const item = id === null ? null : await items.get(id, () => get(R.ITEM!, id));
+        return item ? { name: str(item.name), kind: str(item.kind) } : null;
+      },
+    };
+  };
   const live = async () => (await opts.feed?.live?.()) ?? null;
 
   /** The sections of a water (core), in the water's own order. */
@@ -367,24 +373,101 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     return lakes;
   }
 
+  /**
+   * (T2143) THE GAUGES NEARBY BY SECTION: `at` its row or -1, `near` the row's list as a panel holds it (one object per list, so the map's
+   * classes can key on it), `small` the row's gauges much bigger than the water. Null: the release has none.
+   */
+  const nearOf = loadOnce(() => loader.flowNear().then((f) => {
+    if (!f) return null;
+    const kept = new Map<number, NonNullable<Panel["near"]>>(), flags = new Map<number, readonly StationId[]>();
+    return {
+      ...f,
+      at(s: number): number {
+        let lo = 0, hi = f.sids.length - 1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1, v = f.sids[mid]!;
+          if (v < s) lo = mid + 1; else if (v > s) hi = mid - 1; else return mid;
+        }
+        return -1;
+      },
+      near(i: number): NonNullable<Panel["near"]> {
+        const key = f.list[i]! * 2 + f.alone[i]!;
+        let got = kept.get(key);
+        if (!got) kept.set(key, (got = {
+          members: f.lists[f.list[i]!]!.map((m) => ({ station: m.station as StationId, role: "up" as const, areaKm2: m.areaKm2,
+                                                      years: { discharge: m.years, level: 0 }, regulated: m.regulated, sameRiver: m.sameRiver, near: m.share / NEAR_STEPS })),
+          ...(f.alone[i] ? { alone: true as const } : {}) }));
+        return got;
+      },
+      bigger(i: number): readonly StationId[] {
+        const mask = f.small[i]!;
+        if (!mask) return [];
+        const key = f.list[i]! * 2 ** 20 + mask;
+        let got = flags.get(key);
+        if (!got) flags.set(key, (got = f.lists[f.list[i]!]!.filter((_, k) => (mask >>> k) & 1).map((m) => m.station as StationId)));
+        return got;
+      },
+    };
+  }));
+  /** (T2143) The small-water warning of a panel with gauges nearby: the panel's own and theirs, one object per pair (it keys a class). */
+  const smallWith = (() => {
+    const kept = new Map<Panel["small"], Map<readonly StationId[], NonNullable<Panel["small"]>>>();
+    return (own: Panel["small"], more: readonly StationId[], text: string): Panel["small"] => {
+      if (!more.length) return own;
+      let of = kept.get(own);
+      if (!of) kept.set(own, (of = new Map()));
+      let got = of.get(more);
+      if (!got) of.set(more, (got = { stations: [...new Set([...(own?.stations ?? []), ...more])], text }));
+      return got;
+    };
+  })();
+
   /** The Conditions map's classes, built once per source (`standingClasses`). */
   const classesOnce = loadOnce(async (): Promise<StandingClasses> => {
-    const [paint, members, area, small, basins, lakes] = await Promise.all([
-      loader.paint(), membersOf(), loader.flowArea(), loader.flowSmall(), basinsOf(), wholeLakeRoad()]);
+    const [paint, members, area, small, basins, lakes, near] = await Promise.all([
+      loader.paint(), membersOf(), loader.flowArea(), loader.flowSmall(), basinsOf(), wholeLakeRoad(), nearOf()]);
     // (T823) the class's speaker carries the sheet's small-water warning too (`panelsFor`): the same speaker, both ways
-    const text = small && small.some((m) => m !== 0) ? await smallSentence() : "";
+    const text = small?.some((m) => m !== 0) || near?.small.some((m) => m !== 0) ? await smallSentence() : "";
     // paint's runs, in its section order — the order flow-area's target areas and flow-small's masks follow
     const { starts, counts, panels } = paint.runs;
     function* sections() {
+      let i = 0, n = 0;
+      const nears = near?.sids.length ?? 0;
+      // (T2143) the sections with gauges nearby and no panel of their own, in their place among the others: the ids stay in order
+      const alone = (j: number) => ({ sid: near!.sids[j]!, panel: -1, areaKm2: near!.areaKm2[j]!, near: near!.near(j), small: smallWith(undefined, near!.bigger(j), text) });
+      for (let r = 0; r < starts.length; r++) {
+        const list = members.get(panels[r]!) ?? [];
+        for (let k = 0; k < counts[r]!; k++, i++) {
+          const sid = starts[r]! + k, own = small ? smallFor(panels[r]!, list, small[i]!, text) : undefined;
+          while (n < nears && near!.sids[n]! < sid) yield alone(n++);
+          const j = n < nears && near!.sids[n] === sid ? n++ : -1;
+          yield { sid, panel: panels[r]!, areaKm2: area[i]!, small: j < 0 ? own : smallWith(own, near!.bigger(j), text),
+                  ...(j < 0 ? {} : { near: near!.near(j) }) };
+        }
+      }
+      while (n < nears) yield alone(n++);
+    }
+    return buildStandingClasses(loader.release, sections(), members, lakes, basins);
+  });
+
+  /** (T2151) The temperature's classes, built once per source (`temperatureClasses`). A release with no `flow-own` says of no gauge whose water it is on: none. */
+  const temperaturesOnce = loadOnce(async (): Promise<TemperatureClasses> => {
+    const [paint, members, area, own, points] = await Promise.all([loader.paint(), membersOf(), loader.flowArea(), loader.flowOwn(), all(R.GAUGE_POINTS!)]);
+    const { starts, counts, panels } = paint.runs;
+    function* sections(): Generator<OwnGaugedSection> {
+      if (!own) return;
       let i = 0;
       for (let r = 0; r < starts.length; r++) {
         const list = members.get(panels[r]!) ?? [];
-        for (let k = 0; k < counts[r]!; k++, i++)
-          yield { sid: starts[r]! + k, panel: panels[r]!, areaKm2: area[i]!,
-                  small: small ? smallFor(panels[r]!, list, small[i]!, text) : undefined };
+        for (let k = 0; k < counts[r]!; k++, i++) {
+          if (!own[i]) continue;
+          if (own[i]! >>> list.length)
+            throw new Error(`release ${loader.release}: flow-own flags member ${31 - Math.clz32(own[i]!)} of panel ${panels[r]!}, which has ${list.length}`);
+          yield { sid: starts[r]! + k, areaKm2: area[i]!, own: list.filter((_, m) => (own[i]! >>> m) & 1) };
+        }
       }
     }
-    return buildStandingClasses(loader.release, sections(), members, lakes, basins);
+    return buildTemperatureClasses(loader.release, sections(), new Map(points.map((r) => [str(r.station) as StationId, { lat: Number(r.lat), lon: Number(r.lon) }])));
   });
 
   /**
@@ -547,11 +630,14 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       };
       // no geometry file (a release cut without it, as in `waterBox`): the sections alone
       const hasGeo = !!loader.manifest.files[at(CROSS.PART_GEO_FOR_ORDS(1))];
-      const [sections, geo] = await Promise.all([chunked(ords, (c) => all(CROSS.SECTIONS_FOR_ORDS(c.length), ...c)).then(byItem),
+      const [names, sections, geo] = await Promise.all([chunked([...held, ...asked.keys()], (c) => all(CROSS.NAMES_FOR_ITEMS(c.length), ...c))
+                                                          .then((rs) => new Map(rs.map((r) => [asked.get(str(r.of)) ?? str(r.of), str(r.name)]))),
+                                                        chunked(ords, (c) => all(CROSS.SECTIONS_FOR_ORDS(c.length), ...c)).then(byItem),
                                                  (hasGeo ? chunked(ords, (c) => all(CROSS.GEO_FOR_ORDS(c.length), ...c)) : Promise.resolve([])).then(byItem)]);
       return new Map([...sections].map(([item, rs]) => {
         const p = pointOfGeoRows(geo.get(item) ?? [], 1_000_000);
-        return [item, { sections: [...new Set(rs.map((r) => sid(r.sid)))],
+        const name = names.get(item);
+        return [item, { ...(name ? { name } : {}), sections: [...new Set(rs.map((r) => sid(r.sid)))],
                         at: p?.sid === undefined ? null : { lat: p.lat, lon: p.lon, sid: sid(p.sid) } }] as const;
       }));
     },
@@ -639,8 +725,8 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     async panelsFor(sections) {
       const out = new Map<SectionId, Panel>();
       if (!sections.length) return out;
-      const [paint, members, at, area, small] = await Promise.all([loader.paint(), membersOf(), indexOf(), loader.flowArea(),
-                                                                   loader.flowSmall()]);
+      const [paint, members, at, area, small, near] = await Promise.all([loader.paint(), membersOf(), indexOf(), loader.flowArea(),
+                                                                         loader.flowSmall(), nearOf()]);
       const flagged: [SectionId, number, readonly PanelMember[], number][] = [];
       for (const s of sections) {
         const panel = paint.panelOf(s);
@@ -656,8 +742,18 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
         const text = await smallSentence();
         for (const [s, panel, list, mask] of flagged) out.set(s, { ...out.get(s)!, small: smallFor(panel, list, mask, text) });
       }
+      // (T2143) the gauges nearby, on the panel the section has or on one with no gauge of its own
+      for (const s of near ? sections : []) {
+        const i = near!.at(Number(s));
+        if (i < 0) continue;
+        const had = out.get(s) ?? { areaKm2: near!.areaKm2[i]!, members: [], ...(paint.lakes ? { lakeKnown: true as const } : {}) };
+        const more = near!.bigger(i), flags = more.length ? smallWith(had.small, more, await smallSentence()) : had.small;
+        out.set(s, { ...had, near: near!.near(i), ...(flags ? { small: flags } : {}) });
+      }
       return out;
     },
+
+    smallWaterSentence: () => smallSentence(),
 
     async basinMembers() {
       return basinsOf();
@@ -695,6 +791,8 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       return loader.method();
     },
 
+    temperatureClasses() { return temperaturesOnce(); },
+
     standingClasses() {
       return classesOnce();
     },
@@ -721,9 +819,11 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     },
 
     async panelRoutes(section) {
-      const [paint, members] = await Promise.all([loader.paint(), membersOf()]);
+      const [paint, members, near] = await Promise.all([loader.paint(), membersOf(), nearOf()]);
       const panel = paint.panelOf(section);
-      const list = panel === null ? [] : members.get(panel) ?? [];
+      const own = panel === null ? [] : members.get(panel) ?? [], i = near ? near.at(Number(section)) : -1;
+      // (T2143) and the gauges nearby: placed, with a way along the water only to one on the same river
+      const list = i < 0 ? own : [...own, ...near!.near(i).members.filter((m) => !own.some((o) => o.station === m.station))];
       if (!list.length) return [];
       const stations = list.map((m) => m.station);
       return routesOf(section, list, placesOf(await all(CROSS.GAUGE_PLACES(stations.length), ...stations)), down,

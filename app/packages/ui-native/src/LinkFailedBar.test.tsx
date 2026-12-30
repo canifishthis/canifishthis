@@ -21,6 +21,8 @@ describe("<LinkFailedBar>", () => {
     expect(drop).toHaveBeenCalledTimes(1);
     rerender(bar({ again: null, drop }));
     expect([screen.getByTestId("link-failed").textContent, screen.queryByTestId("link-failed-retry")]).toEqual(["The app could not open this link", null]);
+    rerender(bar({ again: null, drop, gone: true }));
+    expect(screen.getByTestId("link-failed").textContent, "(T2126)").toBe("The app does not have this water");
     rerender(bar(null));
     expect(screen.queryByTestId("link-failed")).toBeNull();
   });

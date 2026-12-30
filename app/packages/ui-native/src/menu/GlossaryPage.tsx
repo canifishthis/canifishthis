@@ -26,7 +26,8 @@ import { SheetBlockView } from "../regs/SheetBody";
 import { openBook } from "../regs/openBook";
 import { hitProps } from "../regs/hit";
 import { Icon } from "../icons";
-import { CAPPED_SCALE, TYPE } from "../type";
+import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
+import { useScaleUpTo } from "../textScale";
 import { GUTTER, SPACE, type Palette } from "../theme";
 
 /** the rail's width: the strip a thumb lands on */
@@ -187,7 +188,8 @@ function Rail({ rail, palette, onLetter, onEnd }: {
 }) {
   const box = useRef({ top: 0, height: 1 });
   const [room, setRoom] = useState<number | null>(null);
-  const drawn = railLetters(rail, room);
+  const scale = useScaleUpTo(LABEL_SCALE);   // (T2125) a letter grows as a label does, and takes that much more room
+  const drawn = railLetters(rail, room === null ? null : room / scale);
   const strip = useRef<ViewInstance>(null);
   const last = useRef<string | null>(null);
   const pick = (e: GestureResponderEvent) => {
@@ -213,7 +215,7 @@ function Rail({ rail, palette, onLetter, onEnd }: {
                    aria-disabled={!r.has} disabled={!r.has}
                    onPress={() => { onLetter(r.letter); onEnd(); }}
                    style={{ height: h, minHeight: RAIL_LETTER_MIN, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ ...TYPE.micro, color: r.has ? palette.accent : palette.faint,
+          <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, color: r.has ? palette.accent : palette.faint,
                          opacity: r.has ? 1 : 0.55 }}>{r.letter}</Text>
         </Pressable>
       ))}

@@ -31,14 +31,14 @@ def _places(tmp_path, *places, fmt=NP.FORMAT):
     return NP.load(p)
 
 
-def _bundle(monkeypatch, places, notices):
+def _bundle(monkeypatch, places, notices, own=(10, 11, 12, 13), rules=OPEN):
     ef = _ef(_place(excludes=(), text="Whole river"))
     placed = _reach(monkeypatch, ef, [])
     g, reg = _river()
     placed += D.resolve_notice_places(places, reg, g, outside=frozenset())
-    feeds = {"3": {"date_modified": "2026-11-15", "locators": [{"fingerprint": "fa", "rules": OPEN}]}}
+    feeds = {"3": {"date_modified": "2026-11-15", "locators": [{"fingerprint": "fa", "rules": rules}]}}
     files = NP.with_notices({"3": ef}, places, notices, placed)
-    return S.build(files, feeds, placed, SID, {"gnis:1": [10, 11, 12, 13]}, section_regions=None)
+    return S.build(files, feeds, placed, SID, {"gnis:1": list(own)}, section_regions=None)
 
 
 def _says(payload, sections, sid, fish, day):
@@ -77,7 +77,29 @@ def test_an_ended_notice_stands_behind_a_named_water_and_before_the_defaults(mon
     payload, sections = _bundle(monkeypatch, _places(tmp_path, PLACE), [NOTICE])
     chain = payload["chains"][dict(sections)[11]]["l"]
     assert chain == ["3:x-drainage:notice", "3:x-river:whole", "3:x-drainage:notice-ended"]
-    assert 2 < NP.ENDED_PRECEDENCE < 3 < NP.PRECEDENCE
+    assert 2 < NP.ENDED_PRECEDENCE <= 3 < NP.PRECEDENCE
+
+
+def test_an_opening_a_water_only_inherits_is_no_answer_when_the_notice_runs_out(monkeypatch, tmp_path):
+    """(T2147) The Silver Salmon River has no row of its own: the Taku River's, "including tributaries", opened its coho from
+    April 1 to May 14 while DFO's notice still ran. On such a water (section 11, not the page place's own) the ended notice
+    stands before that row: "check DFO"; on the water the page names itself, its opening stands; a closure it inherits
+    stays. MUTATION: `own_first` without `_ended` reads "open" on section 11."""
+    places = _places(tmp_path, PLACE)
+    n = {**NOTICE, "closes": {**NOTICE["closes"], "species": ["SA"]}}
+    payload, sections = _bundle(monkeypatch, places, [n], own=(10, 12, 13))
+    assert payload["chains"][dict(sections)[11]]["l"] == ["3:x-drainage:notice", "3:x-drainage:notice-ended", "3:x-river:whole"]
+    assert [_says(payload, sections, 11, "CH", d)["s"] for d in (331, 401, 514, 515)] == ["closed", "check", "check", "closed"]
+    assert _says(payload, sections, 10, "CH", 401)["s"] == "open"          # no notice there
+    # not by size: Kuthai's place can hold more sections than the wider row
+    order = S.chain_order({"w": 3, "n-ended": 3}, {"w": 1, "n-ended": 9})
+    assert sorted(["w", "n-ended"], key=S.own_first(order, lambda lid: False)) == ["n-ended", "w"]
+    assert sorted(["w", "n-ended"], key=S.own_first(order, lambda lid: lid == "w")) == ["w", "n-ended"]
+    own, at = _bundle(monkeypatch, places, [n])
+    assert _says(own, at, 11, "CH", 401)["s"] == "open"
+    shut = [{**r, "take": 0, "may_target": False} for r in OPEN]
+    payload, sections = _bundle(monkeypatch, places, [n], own=(10, 12, 13), rules=shut)
+    assert _says(payload, sections, 11, "CH", 401)["s"] == "closed"
 
 
 def test_a_dead_extent_beside_a_good_one_stops_the_reach_run(tmp_path):
@@ -216,3 +238,50 @@ def test_an_unnamed_line_gets_its_stream_sections_only_and_a_named_water_keeps_i
     streams = {n.node_id for n in g.nodes.values() if n.blk == blk and n.kind.value == "stream"}
     assert (set(got) - set(reg), set(got[f"blk:{blk}"].section_ids)) == ({f"blk:{blk}"}, streams)
     assert got["gnis:1"] is reg["gnis:1"]
+
+
+def test_the_days_a_notice_leaves_out_read_check_dfo_at_the_second_place(tmp_path):
+    """(T2147) They are the days after it runs out: "Opens Apr 1" on Kuthai Lake was the end of FN0780, no opening of DFO's."""
+    places = _places(tmp_path, PLACE)
+    bound = [{"location_id": p.location_id, "mapped": True} for p in places]
+    rules = lambda n: [x.notice_rules for x in NP.with_notices({"3": _ef(_place())}, places, [n], bound)["3"].locations[-2:]]
+    (shut,), (over,) = rules(NOTICE)
+    assert "check" not in shut
+    assert over == {**shut, "ended": True, "check": "this DFO fishery notice has ended and the app has no new one yet (it ended 2027-03-31)"}
+    assert rules({**NOTICE, "from": "2026-04-01"})[1] is None              # a whole year: no day reaches it
+
+
+def test_a_known_closure_stays_closed_behind_an_ended_notice(tmp_path):
+    """(T2147) On the days a notice leaves out, its fish read "check DFO" only where the page would open them: the region's own
+    closure of sockeye, pink and chum stays "closed" (Kuthai Lake, April 1 to May 14). The release's build (`verdict_on`), the
+    live feed (`live.compose`) and the answering place agree. MUTATION: `speaker` or `verdict_on` without the wider closure."""
+    from pipeline.deliver.salmon_who import answering_places
+    from pipeline.regs.dfo_salmon import live as L
+    places = _places(tmp_path, PLACE)
+    bound = [{"location_id": p.location_id, "mapped": True} for p in places]
+    n = {**NOTICE, "from": "2026-05-15", "to": "2027-03-31", "closes": {**NOTICE["closes"], "species": ["SA"]}}
+    main, over = NP.with_notices({"3": _ef(_place())}, places, [n], bound)["3"].locations[-2:]
+    row = lambda sp, **kw: {"rule_id": f"r{sp}", "type": "retention_limit", "species": sp, "verbatim": f"row {sp}", **kw}
+    region = [row(["CH", "CO"], take=4, may_target=True), row(["SK", "PK", "CM"], take=0, may_target=False)]
+    lids = ["3:x-drainage:notice", "3:x-drainage:notice-ended", "3:a:region"]
+    chain = [main.notice_rules, over.notice_rules, region]
+    day = S.DAYS.index(419)
+    want = {"CH": "check", "CO": "check", "SK": "closed", "PK": "closed", "CM": "closed"}
+    assert {sp: S.verdict_on(chain, sp, S.DAYS[day])["s"] for sp in S.SPECIES} == want
+    verdicts, gears = S._Interner(), S._Interner()
+    verdicts(S.NOT_LISTED)
+    locs = {lid: L.location_calendar(rules, verdicts, gears) for lid, rules in zip(lids, chain)}
+    got = L.compose(lids, locs, verdicts.items, gears=gears.items, gear_intern=gears)
+    assert {sp: verdicts.items[L._at(got["sp"][k], day)]["s"] for k, sp in enumerate(S.SPECIES)} == want
+    assert got["sp"] == S.chain_calendar(chain, verdicts, gears)["sp"]
+    who = answering_places(got["sp"], [locs[l]["sp"] for l in lids], None, lambda c, o: c == max(o, 0), gives=lambda i, _v: L.is_ended(lids[i]),
+                            shut=lambda v: verdicts.items[v]["s"] == "closed")
+    assert {sp: lids[L._at(who[k], day)] for k, sp in enumerate(S.SPECIES)} == {
+        sp: lids[1] if s == "check" else lids[2] for sp, s in want.items()}
+    # two notices over on one water: the closure behind both still stands, in the build and in the feed
+    two, tl = [over.notice_rules, *chain[1:]], ["3:y-drainage:notice-ended", *lids[1:]]
+    twice = L.compose(tl, {**locs, tl[0]: locs[lids[1]]}, verdicts.items, gears=gears.items, gear_intern=gears)
+    assert twice["sp"] == S.chain_calendar(two, verdicts, gears)["sp"]
+    assert verdicts.items[L._at(twice["sp"][S.SPECIES.index("SK")], day)]["s"] == "closed"
+    # nothing wider says anything: the notice's own "check DFO" stands
+    assert S.verdict_on(chain[:2], "SK", S.DAYS[day])["s"] == "check"

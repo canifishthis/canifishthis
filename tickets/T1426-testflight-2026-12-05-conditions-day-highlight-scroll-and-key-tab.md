@@ -1,10 +1,10 @@
 # T1426 — TestFlight 2026-12-05: five iPhone items (day buttons not highlighted, a table cell to highlight, endless scroll, a late key tab)
 
-Status: PARTIAL (left (Claude): item 4, the endless scroll, after 0.12.0; its lead is under ## Result) — 0.12.0 carries 1, 2, 5; 3 declined
+Status: PARTIAL (left (Claude): item 4, the endless scroll: not reproduced on the simulator 2026-12-30, under ## Item 4) — 0.12.0 carries 1, 2, 5; 3 declined
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | PARTIAL | c37703d40, e84b6d49f | left (Claude): item 4 (endless scroll), after 0.12.0 |
+| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | PARTIAL | c37703d40, e84b6d49f | left (Claude): item 4 (endless scroll): not reproduced on the simulator; open until it is seen again |
 
 Release: this release
 Affects: mobile app
@@ -57,3 +57,16 @@ selected one and stay tappable; emulator and iPhone proof on both engines. Size:
 - Item 4 is NOT fixed in 0.12.0 (the owner merged the batch without more phone runs, 2026-12-08). The iPhone run saw
   the visit page scroll on into blank space; the lead is the ScrollView's keyboard inset
   (`automaticallyAdjustKeyboardInsets` in `PageFrame.tsx`) left after the keyboard closes. Feedback F82 stays open.
+
+## Item 4, read again in the cloud (2026-12-29)
+Owner 2026-12-29: "Build them now for rc 4". Not built: the cause is not proven, and a fix could not be checked without an iPhone.
+- The lead (React Native keeping the keyboard's room on a reused scroll view) does not hold for the version the app is on: in 0.88.0
+  `RCTScrollViewComponentView.mm` clears `contentInset` when a view is reused, and the keyboard's close sets it to 0. 0.12.0 had 0.88.0 too.
+- Not ruled out: the page stays scrolled to where the longer edit page ended, when Save puts the shorter saved page in its place.
+- On the Mac: `run-ios.mjs t1426` with `T1426_ITEMS=4` on rc 3's build (software keyboard on). It types a note, saves from the bar on the keyboard,
+  and scrolls to the end, three ways. If a page ends blank: note which of the three, the scroll's `contentInset.bottom` and
+  `contentOffset.y`, then fix. If none does, by script and by hand, the item closes.
+- Tried on the Mac 2026-12-30 (rc 3's code, e44050cf8, iPhone 17 simulator, iOS 26.5, software keyboard): it did not appear in any try. Add a visit and Save, Edit and
+  Save on the keyboard bar, Edit with the keyboard dragged away, long notes, folds opened, the last fold closed at the end.
+  Not tested: a real iPhone, and going to the search or the problem report and back. It stays open.
+- Found on the way: no "Save visit" bar above the keyboard right after a new spot is saved (T2155).

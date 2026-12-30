@@ -132,3 +132,11 @@ export const SMALL_WATER_TEXT_KEY = "small_water_text";
 /** The conditions file's meta key holding the threshold the bits were decided at (the member drains at least this many
  *  times the section's target area). For audit; the app compares nothing. */
 export const SMALL_WATER_RATIO_KEY = "small_water_ratio";
+
+// (T2143) The gauges nearby, for a stream no gauge of its own fits, from pipeline/gauges/consume/nearby.py. Python picks them and
+// their shares; the app counts the best so many of those reporting.
+
+/** At most this many nearby gauges are counted at once. */
+export const NEAR_SPEAK = 8;
+/** The share of the best gauge in its list, whole: a share is so many of these. */
+export const NEAR_STEPS = 15;

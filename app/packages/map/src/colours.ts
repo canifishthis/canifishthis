@@ -5,7 +5,7 @@
  * loads with `@app/ui-native`'s later chunk). Same objects as `index.ts` (re-exported, not copied).
  */
 export { imageryTiles } from "./endpoints";
-export { hiddenLayers, shownLayers, STYLE_META, FIELD_HANDOVER_Z, waterStatusColour, tempBandColour,
+export { hiddenLayers, shownLayers, STYLE_META, FIELD_HANDOVER_Z, waterStatusColour, tempStepColour,
          salmonStatusColour, salmonCasingColour, gearEdgeColour, closedCueColour, regionEdgeStyle, issueStripeColours, gaugeOnlyColours, runStateColour, tidalColours, notFishingColours } from "./style";
 export { colour, translucent } from "./chrome";
 // (T1332) the Info card's map key: the reach shades and the marks, as the map draws them

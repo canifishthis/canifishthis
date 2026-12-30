@@ -16,7 +16,7 @@
 //                  that words the standing (T511). No open / closed status: the card is conditions only.
 //   climatology    feeds/live/clim.json, read ONCE per run (and only when a card is to be drawn), kept for the listed
 //                  stations; a run without it draws cards without the band and says so (an event).
-import { changeShort, runOffered, type SourceChange } from "../../../../../packages/core/src/change";
+import { changeShortSure, runOffered, type SourceChange } from "../../../../../packages/core/src/change";
 import { CONDITIONS_WORDS } from "../../../../../packages/core/src/conditions";
 import { PERCENTILE_KNOTS } from "../../../../../packages/core/src/gauge-policy.generated";
 import { localDate, localStamp } from "../../../../../packages/core/src/day";
@@ -37,7 +37,7 @@ import type { FaceKey } from "./glyphs.generated";
 
 export const CARD_W = 1200, CARD_H = 630;
 /** bumped when the drawing changes without its inputs changing (every card is redrawn once) */
-export const CARD_REV = 6;
+export const CARD_REV = 7;
 export const CARDS_PREFIX = "feeds/cards/";
 export const MISSING_PREFIX = "private/cards-missing/";
 export const CARD_STATE = "private/feeds/cards/state.json";
@@ -193,7 +193,8 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
     stale: !Number.isFinite(t) || freshness(copyAt, now).state !== "live",
     week, weekReadings, forecast, forecasts, forecastOld,
     percentile: v === null || !readingCurrent(nowRow?.at, now) ? null : (nowRow?.percentile ?? null),
-    change: forecast && f?.change ? changeShort(f.change, localDate(now)) : null,
+    // (T2118) where the app says that it is not sure of the forecast, the picture gives no "rises to 3×" either
+    change: forecast && f?.change ? changeShortSure(f.change, localDate(now)) : null,
     normal: parameter && clim ? normalRange(clim[parameter], now - WEEK, Math.max(now, last)) : null,
   };
 }
@@ -353,7 +354,7 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   await text(cv, "body", "7 days ago", cx0, below, ink);
   const right = m.forecast ? "Forecast" : "Now";
   await text(cv, "body", right, cx1 - measure("body", right), below, ink);
-  // the forecast in one line across the card's foot (its words are core's `changeShort` of the publisher's change); none / out of date said plainly
+  // the forecast in one line across the card's foot (its words are core's `changeShortSure` of the publisher's change); none / out of date said plainly
   const fw = m.change ? `Forecast: ${m.change}` : m.forecast ? "Forecast: the dashed line" : m.forecastOld ? `Forecast ${CONDITIONS_WORDS.runOld}` : "No forecast";
   if (m.value) await text(cv, "body", fit("body", fw, R - L), L, CARD_H - 24, m.forecast ? ink : soft);
   return { png: await png(cv), missing: [...cv.missing] };

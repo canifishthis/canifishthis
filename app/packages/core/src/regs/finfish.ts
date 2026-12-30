@@ -23,7 +23,7 @@ import type { BannerVM, Day, RegsPage, SheetVM, StripVM } from "./model";
 import type { SheetKey } from "./sheetKey";
 import { WORDS } from "./words";
 import { SALMON_WORDS, type FinfishYear } from "../salmon";
-import { BOOK_DAYS, fmtDay, soonWords } from "./strip";
+import { BOOK_DAYS, fmtDay, laterWords, soonWords } from "./strip";
 
 const BOOK_YEAR = 365;
 
@@ -88,9 +88,11 @@ function finfishYearOver(page: RegsPage, finfish: readonly string[], year: Finfi
   const openNow = strip.status === "open" && !finfish.length;
   const opens = openNow ? null : nextFrom(today, (i) => !closed(i));
   const next = openNow ? soonWords(today, closed) : null;
+  const later = openNow ? laterWords(today, closed) : null;
   const line: StripVM["line"] = [...strip.line.filter((l) => l.kind === "status" || l.kind === "when"),
     ...(opens !== null ? [{ kind: "soonOpen" as const, text: WORDS.OPENS(fmtDay(BOOK_DAYS[opens]!)) }] : []),
-    ...(next !== null ? [{ kind: "soon" as const, text: next }] : [])];
+    ...(next !== null ? [{ kind: "soon" as const, text: next }] : []),
+    ...(later !== null ? [{ kind: "later" as const, text: later }] : [])];
   const runs: { bits: number | null; days: number }[] = [];
   for (const b of bits) { const l = runs[runs.length - 1]; if (l && l.bits === b) l.days++; else runs.push({ bits: b, days: 1 }); }
   const keep = { ...page.keep, strip: { ...strip, line, runs, legend: withClosedKey(strip.legend, bits) },

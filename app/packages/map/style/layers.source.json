@@ -1310,6 +1310,16 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
+        "temperature": {
+          "label": "Water temperature now",
+          "scale": "categorical",
+          "property": "temp",
+          "enum": "temp_step",
+          "categories": {"t1": {"token": "color.temp.t1"}, "t2": {"token": "color.temp.t2"}, "t3": {"token": "color.temp.t3"}, "t4": {"token": "color.temp.t4"}, "t5": {"token": "color.temp.t5"}, "t6": {"token": "color.temp.t6"}},
+          "missing": {"token": "color.water.ungauged"},
+          "data": {"provider": "water_temp", "field": "step"}
+        },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -1532,6 +1542,16 @@
             "token": "color.water.ungauged"
           }
         },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
+        "temperature": {
+          "label": "Water temperature now",
+          "scale": "categorical",
+          "property": "temp",
+          "enum": "temp_step",
+          "categories": {"t1": {"token": "color.temp.t1"}, "t2": {"token": "color.temp.t2"}, "t3": {"token": "color.temp.t3"}, "t4": {"token": "color.temp.t4"}, "t5": {"token": "color.temp.t5"}, "t6": {"token": "color.temp.t6"}},
+          "missing": {"token": "color.water.ungauged"},
+          "data": {"provider": "water_temp", "field": "step"}
+        },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -1665,11 +1685,11 @@
               "token": "color.stock.old"
             },
             "never": {
-              "token": "color.lake.fill"
+              "token": "color.water.ungauged"
             }
           },
           "missing": {
-            "token": "color.lake.fill"
+            "token": "color.water.ungauged"
           },
           "data": {
             "provider": "stocking",
@@ -1934,6 +1954,16 @@
           "color": {
             "token": "color.water.ungauged"
           }
+        },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.ungauged" } },
+        "temperature": {
+          "label": "Water temperature now",
+          "scale": "categorical",
+          "property": "temp",
+          "enum": "temp_step",
+          "categories": {"t1": {"token": "color.temp.t1"}, "t2": {"token": "color.temp.t2"}, "t3": {"token": "color.temp.t3"}, "t4": {"token": "color.temp.t4"}, "t5": {"token": "color.temp.t5"}, "t6": {"token": "color.temp.t6"}},
+          "missing": {"token": "color.water.ungauged"},
+          "data": {"provider": "water_temp", "field": "step"}
         },
         "standing": {
           "label": "Flow for the date",
@@ -2204,6 +2234,7 @@
         "color": { "token": "color.chartshore" },
         "width": { "token": "width.chartshore", "mode": "zoom", "ramp": [[11, 0.6], [14, 0.9], [18, 1.2]] },
         "dash": { "token": "dash.chartshore" },
+        "backing": { "color": { "token": "color.chartshore.backing" }, "width": { "token": "width.chartshore", "mode": "zoom", "ramp": [[11, 1.6], [14, 2.6], [18, 3.4]] }, "opacity": { "token": "opacity.chartshore.backing" } },
         "drawAfter": "contour_index",
         "$comment": "(T1289, owner 2026-11-29 01:21: \"maybe only a dotted line for the fwa lake outline?\") A CHARTED lake's FWA shore, dotted and quiet, OVER its depth bands (`drawAfter`): where the map's outline and the chart's own shore disagree the reader sees both, and neither is drawn as water. Only on charted lakes (the fill's `onlyWhere` holds for its edge too); every other lake keeps its solid shore."
       },
@@ -2406,7 +2437,8 @@
           "color": {
             "token": "color.water.route"
           }
-        }
+        },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.quiet" } }
       },
       "$comment": "The route a river takes THROUGH a lake — connectivity, not water you can fish. A lake with several inflows has a route from each, so at full weight the layer reads as a spider web over every lake in the province. It has to be the thinnest, faintest thing on the map: a dotted hairline that says 'the river continues' and nothing more.\n\nIT HAS NO featureIdProperty, deliberately. It is decoration: a person tapping the dotted thread means the LAKE, so the route is out of the tap query, out of `highlightable`, and its tile carries no attributes at all (pipeline layers.py marks it `decorative`). Promoting an id it does not ship would leave every feature with id `undefined` and a tap resolving to nothing.",
       "dash": {
@@ -2805,6 +2837,17 @@
           "color": {
             "token": "color.water.ungauged"
           }
+        },
+        "quiet": { "label": "Not what this map is about", "scale": "static", "color": { "token": "color.water.quiet" } },
+        "temperature": {
+          "label": "Water temperature now",
+          "scale": "categorical",
+          "property": "temp",
+          "enum": "temp_step",
+          "categories": {"t1": {"token": "color.temp.t1"}, "t2": {"token": "color.temp.t2"}, "t3": {"token": "color.temp.t3"}, "t4": {"token": "color.temp.t4"}, "t5": {"token": "color.temp.t5"}, "t6": {"token": "color.temp.t6"}},
+          "missing": {"token": "color.water.ungauged"},
+          "data": {"provider": "water_temp", "field": "step"},
+          "$comment": "(T2151, owner 2026-12-29) THE RIVER'S OWN WATER TEMPERATURE, from the nearest gauge standing on that same river (`temperatureClasses`, @app/data; the release's `flow-own` flag: a named lake ends it). Never carried to another water. `missing` (no gauge on this water measures it) is the ungauged grey. Label `temp`, a key of its own: a flow value left from the standing channel can never be painted as a temperature."
         },
         "standing": {
           "label": "Flow for the date",
@@ -3239,9 +3282,9 @@
       "id": "temperature",
       "label": "Water temperature",
       "modes": {
-        "stream": "plain",
+        "stream": "temperature",
         "under_lake": "plain",
-        "lake": "plain",
+        "lake": "temperature",
         "wetland": "plain",
         "lake_uncharted": "plain",
         "depth_band": "plain", "depth_band_fine": "plain", "contour": "plain",
@@ -3257,8 +3300,8 @@
         "no_access_permit": "plain",
         "gauges": "temperature",
         "basin": "plain",
-        "lake_flowing": "plain",
-        "wetland_flowing": "plain",
+        "lake_flowing": "temperature",
+        "wetland_flowing": "temperature",
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
@@ -3266,7 +3309,7 @@
         "obstacle": "plain",
         "tidal_water": "plain"
       },
-      "$comment": "THE WATER IS DRAWN PLAIN AND THE ANSWER IS ON THE DOTS. Every other view colours the river, because a flow percentile can be carried from a gauge to the water around it. Temperature cannot yet — that needs the donor panel — and colouring a river from a station 40 km away would be inventing a number for water nobody measured. So the stations say what they read and the rivers say nothing, which is the truth today.\\n\\nIt is also a different SET of stations: 274 of the 439 publish a temperature against 361 that publish a discharge, and they are not the same 274."
+      "$comment": "A RIVER IS COLOURED BY THE GAUGE ON IT, and every other water is grey (T2151, owner 2026-12-29: \"Only temperate for that river ... other streams should be grey\"). Until then the water was plain and the answer was on the dots alone, because a temperature cannot be carried to water nobody measured: that still holds, so no donor from another river ever colours one.\n\nIt is a different SET of stations from the flow's: 274 of the 439 publish a temperature against 361 that publish a discharge, and they are not the same 274."
     },
     {
       "id": "stocked",
@@ -3344,6 +3387,14 @@
       "freshness": "live",
       "staleAfterMs": 5400000,
       "$comment": "450 stations, 30-min refresh. Keyed by SECTION, bridged to a station by the build's `section_gauge` precompute — and only where the magnitude ratio says that station can speak for the reach. Below the floor the section has no link at all and reports no gauge rather than borrowing a big river's number. It was declared `item_id`/`item_to_sections`, which is how stocking works, not this."
+    },
+    "water_temp": {
+      "kind": "feed",
+      "key": "section_id",
+      "fanout": "section_to_station",
+      "freshness": "live",
+      "staleAfterMs": 5400000,
+      "$comment": "The same gauge feed's water temperatures (`temperatureC`), for the river each gauge stands on and no other water."
     },
     "stocking": {
       "kind": "feed",

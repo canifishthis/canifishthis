@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { STYLE_META } from "../packages/map/src/style";
-import { ENGINE_KEYS, bankInput, halfInput, issueInput, methodInput, runsInput, salmonInput, standingInput, statusInput, stockedInput, surveyInput, withoutEngineKeys,
+import { ENGINE_KEYS, bankInput, halfInput, issueInput, methodInput, runsInput, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, withoutEngineKeys,
          type Channel } from "../packages/map/src/colouring";
 import { statusFeed } from "../packages/ui/src/mapModes";
 
@@ -38,6 +38,8 @@ const lakes = { facts: { survey: () => null, stockedDay: () => null, sections: 0
 const KEYS: Record<Channel, string> = {
   status: statusInput({ index, day: new Date(2026, 0, 1) }).labels.key,
   standing: standingInput({ labels: { classOf: () => null }, values: null }).labels.key,
+  // (T2151) the rivers' own water temperature, never on the standing's key
+  temp: temperatureInput({ labels: { classOf: () => null }, steps: null }).labels.key,
   stocked: stockedInput(lakes).labels.key,
   survey: surveyInput(lakes).labels.key,
   // (T211) the Salmon colouring: each section's DFO chain label
@@ -65,8 +67,8 @@ describe("one colouring engine", () => {
         if (section.has(layer) && m.scale !== "static") read.push(`${name}:${(m as { property: string }).property}`);
     expect([...new Set(read)].sort()).toEqual(
       [`profile:${KEYS.status}`, `runs:${KEYS.runs}`, `salmon:${KEYS.salmon}`, `standing:${KEYS.standing}`,
-       `stocked:${KEYS.stocked}`, `surveyed:${KEYS.survey}`]);
-    expect(KEYS).toEqual({ status: "p", standing: "standing", stocked: "stocked", survey: "survey", salmon: "sp", method: "gm",
+       `stocked:${KEYS.stocked}`, `surveyed:${KEYS.survey}`, `temperature:${KEYS.temp}`]);
+    expect(KEYS).toEqual({ status: "p", standing: "standing", temp: "temp", stocked: "stocked", survey: "survey", salmon: "sp", method: "gm",
                          runs: "rt", issue: "gi", bank: "bk", half: "bb" });
   });
 
@@ -75,7 +77,7 @@ describe("one colouring engine", () => {
     expect(src.match(/new Colouring\(/g)?.length).toBe(1);
     expect(src.match(/\bc\.set\(/g)?.length).toBe(1);
     expect(src.match(/toChannel\("(\w+)"/g)).toEqual(
-      ['toChannel("status"', 'toChannel("standing"', 'toChannel("survey"', 'toChannel("stocked"', 'toChannel("salmon"',
+      ['toChannel("status"', 'toChannel("standing"', 'toChannel("temp"', 'toChannel("survey"', 'toChannel("stocked"', 'toChannel("salmon"',
        'toChannel("bank"', 'toChannel("half"', 'toChannel("method"', 'toChannel("issue"', 'toChannel("runs"']);
     expect(src).toContain('toChannel("runs", runs ? runsInput(runs) : null');
     expect(src).toContain('toChannel("method", method ? methodInput(method) : null');
@@ -84,6 +86,7 @@ describe("one colouring engine", () => {
     expect(src).toContain('toChannel("half", halves ? halfInput(halves) : null');   // (T1029 Q6) the book's halves: the head alone
     expect(src).toContain('toChannel("status", status ? statusInput(status, salmon) : null');   // (T796 A6) the finfish closures over it
     expect(src).toContain('toChannel("standing", standing ? standingInput(standing) : null');
+    expect(src).toContain('toChannel("temp", temps ? temperatureInput(temps) : null');
     expect(src).toContain('toChannel("survey", lakes ? surveyInput(lakes) : null');
     expect(src).toContain('toChannel("stocked", lakes ? stockedInput(lakes) : null');
     // no label set past the engine: the only label writes are the engine's target
@@ -107,7 +110,7 @@ describe("one colouring engine", () => {
     // the refused keys are the channels' own, plus the removed pushed path's `status` — never restated
     // — the lake facts' `stocked` / `survey` included: a pushed lake value would be a second path to the same labels
     // (T211) and the salmon's: its chain label, and the removed pushed `salmon`
-    expect(ENGINE_KEYS).toEqual([KEYS.status, KEYS.standing, "status", KEYS.stocked, KEYS.survey, KEYS.salmon, "salmon", KEYS.method, KEYS.runs, KEYS.issue, KEYS.bank, KEYS.half]);
+    expect(ENGINE_KEYS).toEqual([KEYS.status, KEYS.standing, KEYS.temp, "status", KEYS.stocked, KEYS.survey, KEYS.salmon, "salmon", KEYS.method, KEYS.runs, KEYS.issue, KEYS.bank, KEYS.half]);
     const why: string[] = [];
     expect(withoutEngineKeys({ stream: { 1: { p: "p0", standing: 3, status: "open", other: 2 }, 2: { standing: 4 } },
                                basin: { CHWK: { standing: 5 } },

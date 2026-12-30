@@ -48,8 +48,8 @@ describe("the horizons", () => {
   it("names ten days ahead in full (owner 2026-10-20)", () => {
     expect(HORIZON_LABELS[10]).toEqual({ chip: "+10d", heading: "FORECAST · 10 DAYS AHEAD",
                                          accessible: "Forecast 10 days ahead" });
-    expect(horizonChipLabel(10, true)).toBe("Forecast 10 days ahead, showing");
-    expect(horizonChipLabel(10, false)).toBe("Forecast 10 days ahead");
+    expect(horizonChipLabel(10, true, new Date(2026, 11, 28, 9))).toBe("Thursday, January 7, forecast 10 days ahead, showing");
+    expect(horizonChipLabel(4, false, new Date(2026, 11, 28, 9))).toBe("Friday, January 1, forecast 4 days ahead");
   });
 
   it("names now and each forecast day in full", () => {
@@ -64,8 +64,8 @@ describe("the horizons", () => {
   });
 
   it("says which chip is the one showing", () => {
-    expect(horizonChipLabel(3, true)).toBe("Forecast 3 days ahead, showing");
-    expect(horizonChipLabel(0, false)).toBe("Conditions now");
+    expect(horizonChipLabel(3, true, new Date(2026, 5, 1, 9))).toBe("Thursday, June 4, forecast 3 days ahead, showing");
+    expect(horizonChipLabel(0, false, new Date(2026, 5, 1, 9))).toBe("Conditions now");
   });
 });
 
@@ -85,7 +85,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     // (T1952) Dawson's pick of the new words, q-words-117
     "flood-late": "The app cannot show an expected change now. The flood forecast is late or missing.",
     // (T2082, owner 2026-12-28 "Say it plainly")
-    "change-unknown": "The app cannot tell from the forecast if the river will rise or fall now.",
+    "change-unknown": "The app cannot tell from the forecast if the water will rise or fall now.",
     "forecast-old": "The app cannot show an expected change now. The forecast is too old.",
     // (T1866) Only small waters that flow into this one have a forecast: the Chehalis, for the Harrison.
     "forecast-elsewhere": "No forecast for this water. The gauges with a forecast measure only a small part of its land.",

@@ -246,7 +246,8 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
   });
   it("(T1658) an open day says the DFO closure that comes in the next weeks, as it says the book's; a closed one the day it opens", () => {
     expect(line(closeForFinfish(yearPage(day(5, 20), null), [], JUN_AUG))).toEqual(["Open", "today", "Closed Jun 1–Aug 31"]);
-    expect(line(closeForFinfish(yearPage(day(3, 1), null), [], JUN_AUG))).toEqual(["Open", "today"]);
+    const far = closeForFinfish(yearPage(day(3, 1), null), [], JUN_AUG);
+    expect([line(far), far.keep.strip!.line.at(-1)!.kind]).toEqual([["Open", "today", "Closed Jun 1–Aug 31"], "later"]);   // (T2144) further off: the quiet line
     expect(line(closeForFinfish(yearPage(day(7, 1), null), JUN_AUG[1]!.words, JUN_AUG))).toEqual(["Closed", "today", "Opens Sep 1"]);
   });
   it("(T1658) DFO's closure ends before the book's: the book's day stands, and nothing is added", () => {
@@ -509,7 +510,7 @@ const REGION_4 = {
 };
 /** (T820) a page closed every day: one bar, every day closed; its strip (no provincial bar: no when, no marker) */
 const ALL_CLOSED_BAR = { label: null, unmapped: false, today: "closed", todayWord: "closed", runs: [{ status: "closed", days: 365 }] };
-const STRIP_ALL_CLOSED = (title: string, by: "dfo" | "both" | "book") => ({ title, by, status: "closed", mark: "✕", word: "Closed", when: null, soon: null,
+const STRIP_ALL_CLOSED = (title: string, by: "dfo" | "both" | "book") => ({ title, by, status: "closed", mark: "✕", word: "Closed", when: null, soon: null, later: null,
   runs: [{ drawn: "closed", days: 365, gear: 0 }], generalTitle: "Game fish (B.C. rules)", legend: [{ drawn: "closed", label: "✕ Closed" }] });
 const r4Facts = (): SalmonFacts => ({ ...facts(REGION_4), chains: 4, chainOf: (sid) => (sid >= 1 && sid <= 3 ? sid : 0) });
 /** Region 4's page today: the header's closure every day, its own verdict table (other indices) */

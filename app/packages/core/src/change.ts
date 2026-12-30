@@ -229,6 +229,8 @@ export interface ChangeEnd {
    * not the river coming back; the words say the move is still on where that model stops.
    */
   until?: string;
+  /** (T2113) `true` only: this end is on the forecast's last day, and by that day's end the water has turned: it is not "still falling" (or rising). */
+  turned?: true;
 }
 
 /** A run's expected change (`forecasts[model].change`). */
@@ -307,6 +309,11 @@ export const FORECAST_APART = FORECAST_UNSURE;
 export const forecastDoubt = (m: { readonly far?: boolean; readonly apart?: boolean }, than: string | null = null): string | null =>
   m.far ? (than ? forecastFar(`the reading ${than}`) : FORECAST_FAR) : m.apart ? FORECAST_APART : null;
 
+/** (T2118) The shared picture of a gauge, whose one line has no room for the doubt: "not sure" where the app doubts the forecast (`forecastDoubt`)
+ *  or a rise is ELF's alone (it cannot predict one), else `changeShort`. */
+export const changeShortSure = (c: SourceChange, today: string): string =>
+  forecastDoubt(c) || (c.lowWater && /rise|both/.test(saidDir(c))) ? "not sure" : changeShort(c, today);
+
 /**
  * THE SECTION'S LOW-WATER CAVEAT (T157; T144 said it only on the charted gauge's Change block): the gauges whose change
  * is ELF's alone among those COUNTED in this spot's answer, named, then `CHANGE_LOW_WATER`. "This change" when every
@@ -366,6 +373,7 @@ function riseWords(e: ChangeEnd, today: string, last: string | undefined, tail =
   const head = `rises to ${ratioWords(e.ratio, than)} ${by(e.day, today)}${forTheDate(e)}`;
   if (!tail) return head;
   if (e.until && stops) return `${head}, ${stillOn(true, e.until, stops)}`;
+  if (e.turned) return head;
   return e.day === last ? `${head}, ${LAST_SHOWN.rise}` : `${head} and stays up`;
 }
 
@@ -373,7 +381,7 @@ function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail =
   if (e.back) return `falls to ${ratioWords(e.ratio, than)} ${on(e.day, today)}${forTheDate(e)}, back up ${by(e.back, today)}`;
   const head = `falls to ${ratioWords(e.ratio, than)} ${by(e.day, today)}${forTheDate(e)}`;
   if (tail && e.until && stops) return `${head}, ${stillOn(false, e.until, stops)}`;
-  return tail && e.day === last ? `${head}, ${LAST_SHOWN.fall}` : head;
+  return tail && e.day === last && !e.turned ? `${head}, ${LAST_SHOWN.fall}` : head;
 }
 
 /**

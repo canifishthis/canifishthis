@@ -274,16 +274,77 @@ def test_including_takes_in_a_creek_with_no_row(world):
     assert not got & X_WATER
 
 
-def test_a_row_that_hands_the_rest_over_at_the_creek_keeps_it(world):
-    """BURNT BRIDGE CREEK (upstream of Sitkatapa Creek): "Downstream of Sitkatapa Creek: see Atnarko/Bella Coola Rivers".
-    Two rows share the whole water at that creek, so it is in one of them, not under the region's rules alone."""
+def test_a_pointer_at_the_creek_no_longer_keeps_it_in_the_row_that_ends_there(world):
+    """BURNT BRIDGE CREEK (upstream of Sitkatapa Creek), T2140 (owner 2026-12-29, "Change both"): its pointer "Downstream of
+    Sitkatapa Creek: see Atnarko/Bella Coola Rivers" gives the creek to the other row, not to this one."""
     entry = {**ENTRY, "see": [{"verbatim": "Downstream of X Creek: see Other River", "entry_ids": ["r9:other@9-1"]}]}
     got, d = _bind(world, "No Fishing for steelhead", UP, entry=entry, owned={})
-    assert X_WATER <= got and d[0].payload["with_cut"] is True
-    # MUTATION: a pointer about some other creek does not speak for this one.
-    entry = {**ENTRY, "see": [{"verbatim": "Downstream of Q Creek: see Other River", "entry_ids": ["r9:other@9-1"]}]}
-    got, _ = _bind(world, "No Fishing for steelhead", UP, entry=entry, owned={})
-    assert not got & X_WATER
+    assert not got & X_WATER and d[0].payload["only_the_end"] is True
+    # a licensing record is not asked: its class stays
+    got, _ = _bind(world, "Class II water", UP, entry=entry, owned={}, type="designation")
+    assert X_WATER <= got
+
+
+CARVED = {"rule_id": "big.r1", "verbatim": "Trout daily quota = 1", "extents": [{"op": "whole"}], "tributary_excludes": [{**UP, "item_id": "gnis:1"}]}
+
+
+@pytest.fixture(params=[False, True], ids=["mouth on the piece below", "mouth on the piece above"])
+def big(world, request):
+    g, reg = _hung_above(world) if request.param else world
+    return g, reg, _downstream_row(g, reg)
+
+
+def test_a_creek_where_a_carve_out_starts_stays_in_the_rule(big):
+    """ATNARKO/BELLA COOLA, "EXCEPT: Burnt Bridge Creek upstream of Sitkatapa Creek" (T2140): the carve-out starts at the
+    creek, which drains into the part the rule keeps, whichever piece FWA hung its mouth on."""
+    g, reg, row = big
+    b, d = build_reach(row, CARVED, reg, g, owned={})
+    assert set(b.sections) == {"B", "M:0", "Y"} | X_WATER
+    assert [x.payload["water"] for x in d if x.kind == B.CARVE_OUT_START] == ["X Creek"]
+
+
+def test_a_creek_with_its_own_row_or_a_licence_is_not_asked_at_a_carve_outs_start(big):
+    g, reg, row = big
+    for rule, owned in ((CARVED, OWNED), ({**CARVED, "type": "designation"}, {}), (CARVED, None)):
+        _b, d = build_reach(row, rule, reg, g, owned=owned)
+        assert not [x for x in d if x.kind == B.CARVE_OUT_START]
+
+
+def test_a_dfo_place_is_not_asked_and_the_rules_own_end_still_keeps_the_creek_out(world):
+    g, reg = world
+    row = _downstream_row(g, reg)
+    _b, d = build_reach(row, {**CARVED, B.JOINING_WATER_STAYS_OUT_KEY: True}, reg, g, owned={})
+    assert not [x for x in d if x.kind == B.CARVE_OUT_START]
+    # a rule that itself ends at the creek ("downstream of X Creek") keeps it out (T28), carve-out or not
+    b, _ = build_reach(ENTRY, {**CARVED, "extents": [DOWN]}, reg, g, owned={})
+    assert set(b.sections) == {"M:0", "Y"}
+
+
+def test_the_creek_is_taken_only_where_the_walk_reached_the_river_below_the_cut(big):
+    """The Atnarko's stretch rules carry the same EXCEPT and never reach Burnt Bridge Creek."""
+    g, reg, row = big
+    e = next(x for x in g.edges if (x.from_node, x.to_node) == ("M:0", "B"))
+    g.up_adj["B"].remove(g.edges.index(e))
+    b, _ = build_reach(row, CARVED, reg, g, owned={})
+    assert set(b.sections) == {"B"}
+
+
+def test_mutation_without_the_switch_the_carve_out_takes_a_creek_hung_above(world, monkeypatch):
+    g, reg = _hung_above(world)
+    row = _downstream_row(g, reg)
+    monkeypatch.setattr(B, "A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN", False)
+    b, _ = build_reach(row, CARVED, reg, g, owned={})
+    assert not X_WATER & set(b.sections)
+
+
+def _downstream_row(g, reg):
+    """A Big River B that the Main River flows into, with the row under test."""
+    g.nodes["B"] = _node("B", "B", 0, 5000, name="Big River", wsc="100", order=6)
+    g.edges.append(FlowEdge(from_node="M:0", to_node="B", kind="confluence", at_measure=2000))
+    g.up_adj.setdefault("B", []).append(len(g.edges) - 1)
+    g.down_adj.setdefault("M:0", []).append(len(g.edges) - 1)
+    reg["gnis:9"] = RegistryItem(id="gnis:9", name="Big River", kind="stream", section_ids=("B",))
+    return {"entry_id": "r9:big@9-1", "matched": ["gnis:9"], "includes_tributaries": True}
 
 
 def test_mutation_without_the_switch_the_creek_at_the_end_goes_with_both_sides(world, monkeypatch):

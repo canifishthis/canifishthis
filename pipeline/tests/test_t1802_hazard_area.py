@@ -128,8 +128,31 @@ def test_a_warning_in_a_waters_own_row_is_said_on_that_water_alone(tmp_path):
     assert N.write(db, [_def()], tmp_path, {}, hazards=[(KEY, RULE, [30, 50])])[50] == f"{said} {NOTE}"
     with pytest.raises(SystemExit) as stop:
         N.row_hazard_notes(_with_a_lakes_own_warning(_bundle(), bound=False))
-    assert str(stop.value) == ("outside_note: warnings of water rows that bind no section: "
+    assert str(stop.value) == ("outside_note: warnings that bind no section: "
                                "['r3:bleeker_lake@3-20::bleeker_lake.r1']")
+
+
+def test_a_tables_warning_about_named_waters_is_said_in_the_approved_words():
+    """T2140 (owner 2026-12-29): the Peace River and the two aerated lakes, from Region 7B's tables; the thin ice sentence
+    beside the aerator's stays off (the lakes' own rows say it). MUTATIONS: skip every table; say the book's paragraph."""
+    from pipeline.common.entry_id import is_water_row
+    docs = [json.loads(f.read_text()) for f in under_test.curated().regulations.synopsis.glob("region-*.json")]
+    book = {(e["entry_id"], r["rule_id"]): (r, e) for d in docs for e in d["entries"] for r in e.get("rules", ())}
+    for (e_id, r_id), (approved, words) in N.TABLE_ROWS.items():
+        rule, entry = book[e_id, r_id]
+        assert (rule["type"], rule["verbatim"], is_water_row(e_id)) == ("hazard", words, False)
+        db = _bundle()
+        db.execute("INSERT INTO entry VALUES (?, '[]', ?)", (e_id, json.dumps(entry["source_pages"])))
+        db.execute("INSERT INTO rule VALUES (?, ?, 'hazard', ?, NULL, NULL)", (e_id, r_id, words))
+        db.execute("INSERT INTO section_ruleset VALUES (70, 3)")
+        db.execute("INSERT INTO ruleset VALUES (3, ?, ?, 'reach')", (e_id, r_id))
+        assert N.row_hazard_notes(db) == {70: f"⚠ {approved} (B.C. Synopsis p.{entry['source_pages'][0]})"}
+        db.execute("UPDATE rule SET verbatim = 'Other words' WHERE rule_id = ?", (r_id,))
+        with pytest.raises(SystemExit) as stop:
+            N.row_hazard_notes(db)
+        assert "read the words of `TABLE_ROWS` again" in str(stop.value)
+    assert [x["item_ids"] for x in book["z7b:thin_ice", "thin_ice.r2"][0]["extents"]] == [
+        ["wbk:329657335", "wbk:329473810", "wbk:329473885"]]          # Inga Lake and both pieces of the Sundance Lakes
 
 
 def test_the_warnings_of_the_books_own_rows():

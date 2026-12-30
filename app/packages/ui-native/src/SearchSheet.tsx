@@ -64,6 +64,7 @@ import { resultsProps, revealStop } from "./search/listKeys";
 import { useKeyboardTop } from "./keyboardTop";
 import { footRoom } from "./guideLayout";
 import { windowRect } from "./windowRect";
+import { useSay } from "./useSay";
 
 /** How far down the sheet sits at HALF: this share of its full height goes below the screen's edge. */
 export const HALF_DROP = 0.45;
@@ -86,6 +87,8 @@ export const searchStaysTall = (screen: number, height: number): boolean =>
   DESK_SPLIT_ON && searchPanelWidth(screen) !== null && (screen >= DESK_FROM || screen > height);
 /** The panel's ✕, the room right of it and the panel's edge. */
 const CLOSE_COLUMN = MIN_HIT + 8;
+/** (T2125) How long the typing rests before the count is said, ms. */
+const FOUND_MS = 800;
 /** The transition's length, ms (F2–F3 of the approved frames: the dim and the rise together). */
 export const SHEET_MS = 240;
 /** (T2100) A tap on the same place this soon after a pick is the second tap of a quick "tap twice", wherever the row has moved to, ms. */
@@ -221,6 +224,12 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   useEscapeCloses(open && panel !== null, onClose);
 
   const rows = open ? sheetRows(pick, session, recents) : [];
+  // (T2125) aloud: what was found once the typing rests, and what a tap showed on the map behind
+  const found = open && session.typed && !pick.town && !pick.selected && !session.busy && !session.failed ? session.results : null;
+  const to = pick.selected, chosen = !to || to.kind === "point" ? null : to.kind === "water" ? to.name : to.kind === "place" ? to.place.name : to.cut.words;
+  useSay(!found ? null : session.none ? SEARCH_BAR.none : found.waters.length ? SEARCH_BAR.found(found.waters.length) : found.places[0]?.name ?? null,
+         { again: `${found?.query}`, after: FOUND_MS, first: true });
+  useSay(open && chosen !== null ? SEARCH_BAR.shown(chosen) : open && pick.town ? SEARCH_BAR.near(pick.town.name) : null, { first: true });
   // (T858) the highlighted stop kept in view: scrolled to where it is drawn, or (not drawn yet) to its row
   const rowsNow = useRef(rows);
   rowsNow.current = rows;

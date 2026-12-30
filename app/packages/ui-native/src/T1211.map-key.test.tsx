@@ -62,14 +62,14 @@ describe("(T1211) the floating Map key", () => {
     expect(words()).toEqual([]);
   });
 
-  it("a press opens the whole key in a card (the bar's seven in its two rows, then the region boundary and the land under them); a second press closes it", () => {
+  it("a press opens the whole key in a card (the bar's seven in its three rows, then the region boundary and the land under them); a second press closes it", () => {
     show();
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-expanded")).toBe("true");
     // (T1408) open is aria-expanded alone (the label stays "Key"), and a 3 px accent frame in the pictures
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key");
-    expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No access", "Fly only", "Bait ban", "Not fishable"]);
-    expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
+    expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No public access", "Not fishable", "Fly fishing only", "Bait ban"]);
+    expect(screen.getAllByTestId("legend-row")).toHaveLength(3);
     expect(screen.getByTestId("map-key-lines").textContent).toBe("Region boundaryLandParkIndigenous landNo entry or no fishingPermission needed");
     // (T1208) the boundary's swatch is the map's dash-dot: a dash, a gap, a dot, a gap
     const parts = [...screen.getByTestId("swatch-boundary").children].map((e) => [parseFloat((e as HTMLElement).style.width), (e as HTMLElement).style.backgroundColor !== ""]);
@@ -100,7 +100,7 @@ describe("(T1211) the floating Map key", () => {
   const DAY = new Date(2026, 9, 10, 12);
   for (const [mode, day, label] of [
     ["standard", null, "Closed"], ["standard", null, "Its own rules"], ["standard", null, "Region rules only"],
-    ["standard", null, "No access"], ["standard", DAY, closedKey(DAY)],
+    ["standard", null, "No public access"], ["standard", DAY, closedKey(DAY)],
     ["salmon", null, MAP_KEY.salmon.open], ["salmon", null, MAP_KEY.salmon.release], ["salmon", null, MAP_KEY.salmon.closed],
     ["salmon", null, MAP_KEY.salmon.check],
   ] as const) {

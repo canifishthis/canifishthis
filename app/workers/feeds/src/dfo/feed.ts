@@ -5,8 +5,8 @@
 // last good answers carried forward, flagged in the region's `holds`) and publishes the rest of the region.
 import { statementLocators } from "./cascade";
 import type { RuleRecord } from "./locations";
-import { pyStrOf, pyTypeName } from "./py";
-import { rowText, typedRules, type TypedRule } from "./typed";
+import { pyStrOf, pyTypeName, strip } from "./py";
+import { rowText, typedRules, unreadClosure, type TypedRule } from "./typed";
 import { rowWords, type Registry, type RowWords } from "./wording";
 
 export interface Locator {
@@ -15,6 +15,8 @@ export interface Locator {
   rules: TypedRule[];
   /** robust mode: the row(s) that did not type — "ValidationError: …" (first 200 characters) */
   error?: string;
+  /** (T2114) with `error`: its rows whose words close something, and the days and salmon they may close (`typed.unreadClosure`) */
+  closing?: { row: string; words: RowWords; may: Pick<TypedRule, "species" | "when"> }[];
   /** (T321) the rows the card shows in DFO's words — new wording (unparsed), an unread number, or a note; never a hidden
    *  row's (T787: the page does not show it) */
   words?: RowWords[];
@@ -57,7 +59,11 @@ export function build(
       recs.forEach((rec, i) => rules.push(...typedRules(rec, fp.slice(0, 8), i, reg)));
       locators.push({ fingerprint: fp, rows, rules, ...w });
     } catch (e) {
-      locators.push({ fingerprint: fp, rows, rules: [], ...w, error: `${pyTypeName(e)}: ${[...pyStrOf(e)].slice(0, 200).join("")}` });
+      const closing = recs.flatMap((r) => {
+        const may = r.hidden ? null : unreadClosure(r);
+        return may ? [{ row: rowText(r), words: { k: "new" as const, sp: strip(r.species || ""), d: strip(r.dates || ""), t: strip(r.limits_gear || ""), new: [strip(r.limits_gear || "")] }, may }] : [];
+      });
+      locators.push({ fingerprint: fp, rows, rules: [], ...w, ...(closing.length ? { closing } : {}), error: `${pyTypeName(e)}: ${[...pyStrOf(e)].slice(0, 200).join("")}` });
     }
   }
   // T349 / T758: the page's default sentences ("There is no fishing for salmon in Region 3 except …"), each the one rule

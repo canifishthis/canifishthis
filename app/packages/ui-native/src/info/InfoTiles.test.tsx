@@ -5,7 +5,7 @@
  * inside the tile and never cut (no tile text is set to one line or clipped).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PixelRatio } from "react-native";
 import { infoTiles, type InfoWater, type WaterFactsOf } from "@app/core";
 import { LIGHT } from "../theme";
@@ -51,6 +51,16 @@ describe("the answer tiles", () => {
     expect([screen.getByTestId("info-tile-august").textContent, screen.getByTestId("info-tile-seaRun").textContent]).toEqual(["Water in August17 °Cat the mouthEstimate", "Steelhead go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
     expect(screen.queryByTestId("info-tile-big-modelled")).toBeNull();
     expect(screen.getByTestId("tiles-caption").textContent).toBe("The app's fish map comes from known barriers. The fish map is not a count of fish.");
+  });
+  it("(T2144) a tile with a link: the answer is read whole and the link is a button of its own after it", () => {
+    // MUTATION: the whole tile left one accessible thing (the button inside it can then not be reached)
+    const press = vi.fn(), t = infoTiles(LAKE)!;
+    render(<InfoTileGrid testID="tiles" caption={null} palette={LIGHT} tiles={t.tiles.map((x) => (x.key === "deep" ? { ...x, link: { words: "Depth charts", testID: "go", onPress: press } } : x))} />);
+    const tile = screen.getByTestId("info-tile-deep"), link = screen.getByTestId("go");
+    expect([tile.getAttribute("aria-label"), tile.querySelector("[aria-label]")!.getAttribute("aria-label"), link.closest("[aria-label^=Deepest]"), link.getAttribute("role"), link.textContent])
+      .toEqual([null, t.tiles.find((x) => x.key === "deep")!.label, null, "button", "Depth charts"]);
+    fireEvent.click(link);
+    expect(press).toHaveBeenCalledTimes(1);
   });
   it("each tile is read whole by a screen reader (core's line)", () => {
     draw(RIVER);

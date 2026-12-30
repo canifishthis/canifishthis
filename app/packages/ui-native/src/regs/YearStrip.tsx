@@ -13,7 +13,7 @@ import { InkMark } from "../InkMark";
 import { SourceTag } from "./SourceTag";
 import Svg, { Polygon, Rect } from "react-native-svg";
 import { CLOSED_STRIPES, FLIES_STRIPES, UPRIGHT_STRIPES, stripes, type StripeSet } from "./stripes";
-import { answerMark, salmonStripAria, legendText, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
+import { answerMark, salmonStripAria, legendText, yearClosed, type SalmonDrawn, type SalmonStripVM, type StripVM } from "@app/core";
 import { useCappedScale } from "../textScale";
 import { TYPE } from "../type";
 import { GUTTER, SPACE, type Palette } from "../theme";
@@ -23,6 +23,12 @@ import { stripTone, soonTone, salmonTone, salmonSoonTone } from "@app/core";
 import { toneColour } from "../tone";
 
 export const GAP = 2, H = 10;
+
+/** (T2125) a year bar's spoken name: what it said, then its closed dates ("Open today. Closed Jun 1–30.") */
+export const barSaid = (words: string, runs: Parameters<typeof yearClosed>[0]): string => {
+  const closed = yearClosed(runs);
+  return closed ? `${words}. ${closed}.` : words;
+};
 
 
 /** The bar's drawing: measured (the app), else the hint scaled to the box (the prerender). */
@@ -217,7 +223,7 @@ export function YearStrip({ strip, palette, title = null, hours = null, tag = nu
   const tone = toneColour(palette, stripTone(strip.status));
   const [status, ...rest] = strip.line;
   const coach = useCoachTarget("regs:answer");   // (T293) the walkthrough: today's answer and the year
-  const soon = rest.find((l) => l.kind !== "when");
+  const soon = rest.find((l) => l.kind === "soon" || l.kind === "soonOpen");
   return (
     <View ref={coach} collapsable={false} style={{ paddingTop: dated ? 10 : 14, paddingHorizontal: GUTTER, paddingBottom: 2 }} testID="keep-strip">
       {/* (T1514) the pill sits above the answer, so its own id: the first `st:open|closed` on the page stays the answer (seo T193) */}
@@ -233,7 +239,7 @@ export function YearStrip({ strip, palette, title = null, hours = null, tag = nu
                  under={strip.ice ? <IceBan words={strip.ice} palette={palette} /> : null}
                  bar={(
         <View testID="strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-              accessible accessibilityRole="image" accessibilityLabel={strip.line.map((l) => l.text).join(" ")}>
+              accessible accessibilityRole="image" accessibilityLabel={barSaid(strip.line.filter((l) => l.kind !== "later").map((l) => l.text).join(" "), strip.runs.map((r) => ({ days: r.days, closed: ((r.bits ?? 0) & 1) === 1 })))}>
           {w > 0 && (
             <Svg {...bar.svg}>
               {rects.map((r) => <RunRect key={r.i} x={r.at} w={r.rw} bits={r.bits} palette={palette} />)}
@@ -292,7 +298,7 @@ export function SalmonYearStrip({ strip, todayAt, palette, head = null, dated = 
       <AnswerRow answer={<Answer id="salmon" mark={strip.mark} word={strip.word} tone={tone} testID={`salmon-strip-st:${strip.status}`} />}
                  bar={strip.runs.length > 0 ? (
         <View testID="salmon-strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
-              accessible accessibilityRole="image" accessibilityLabel={salmonStripAria(strip.title, strip.word, strip.when)}>
+              accessible accessibilityRole="image" accessibilityLabel={barSaid(salmonStripAria(strip.title, strip.word, strip.when), strip.runs.map((r) => ({ days: r.days, closed: r.drawn === "closed" })))}>
           {w > 0 && (
             <Svg {...bar.svg}>
               {rects.map((r) => <SalmonRect key={r.i} x={r.at} w={r.rw} drawn={r.drawn} gear={r.gear} palette={palette} />)}
@@ -302,7 +308,16 @@ export function SalmonYearStrip({ strip, todayAt, palette, head = null, dated = 
           {w > 0 && <Tick bar={bar} todayAt={todayAt} palette={palette} />}
         </View>
       ) : null} />
+      <LaterLine text={strip.later} palette={palette} testID="salmon-strip-later" />
     </View>
+  );
+}
+
+/** (T2144) The next closure under its bar all year, quiet; the red box says it in its last 21 days. */
+function LaterLine({ text, palette, testID, inset = true }: { text: string | null; palette: Palette; testID: string; inset?: boolean }) {
+  const ctx = useContext(AnswerColumn);
+  return text === null ? null : (
+    <Text testID={testID} style={[TYPE.meta, { color: palette.sub, marginTop: 4, ...(inset && ctx?.beside ? { marginLeft: ctx.col + SPACE.s3 } : {}) }]}>{text}</Text>
   );
 }
 
@@ -314,7 +329,9 @@ const KEY_ORDER = ["open", "closed", "release", "unknown", "gear:4", "gear:8", "
  * bar (an entry the two bars share, same look and same words, is listed once; two different words for one look are both listed, so no
  * wording is lost), then the in-season band's entry. Nothing here decides anything: the entries are the two bars' own legends.
  */
-export function CalendarAxis({ months, game, salmon, palette }: {
+export function CalendarAxis({ months, game, salmon, later = null, palette }: {
+  /** (T2144) the game fish's next closure, further off than its red box says: under the months of its bar */
+  later?: string | null;
   months: readonly string[]; palette: Palette;
   /** the game-fish bar's legend (core `StripVM.legend`); null: no such bar */
   game: StripVM["legend"] | null;
@@ -340,9 +357,11 @@ export function CalendarAxis({ months, game, salmon, palette }: {
   const keyed = items.length > 1;
   return (
     <View testID="calendar-axis" style={{ paddingHorizontal: GUTTER, ...(ctx?.beside ? { paddingLeft: GUTTER + ctx.col + SPACE.s3 } : {}) }}>
-      <View testID="strip-months" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 5 }}>
+      {/* (T2125) twelve single letters say nothing aloud: the bar's own name has the closed dates */}
+      <View testID="strip-months" aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 5 }}>
         {months.map((m, i) => <Text key={i} style={[TYPE.month, { color: palette.sub }]}>{m}</Text>)}
       </View>
+      <LaterLine text={later} palette={palette} testID="keep-strip-later" inset={false} />
       <View testID="strip-legend" style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 2, columnGap: 14, marginTop: 8 }}>
         {keyed && items.map((l) => (
           <View key={`${l.sig}|${l.text}`} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>

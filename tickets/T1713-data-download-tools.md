@@ -1,12 +1,12 @@
 # T1713 — The download, atlas and gauge tools never take less than they asked for as whole
 
-Status: OPEN — built, waiting to merge.
+Status: IN PROGRESS — merged, in v1.1.0-rc.2; closes when 1.1.0 is out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1713 | The download, atlas and gauge tools never take less than they asked for as whole | OPEN | — | the pull request; the first real source refresh on the Mac |
+| T1713 | The download, atlas and gauge tools never take less than they asked for as whole | IN PROGRESS — merged, in v1.1.0-rc.2 | 2124cb2b3 | the first real source refresh on the Mac |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Twelve bugs the bug hunt found and the owner answered "Yes, a bug" to on the All findings page (2026-12-22). Proofs:
