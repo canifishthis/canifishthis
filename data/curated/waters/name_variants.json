@@ -77611,24 +77611,6 @@
  {
   "target": {
    "wbks": [
-    "329321059"
-   ]
-  },
-  "names": [
-   {
-    "name": "Silent Lake",
-    "source": "stocking",
-    "display": true,
-    "note": "T2132: the name GoFishBC stocks this lake under (SILENT, PRITCHARD; stocking number 01674LNTH). The Freshwater Atlas leaves the lake unnamed, so it had no page. Which lake it is and the proof: data/curated/stocking/matches.json, 01674LNTH. Owner 2026-12-29 (findings page, hunt2-lake-names): yes.",
-    "source_label": "Freshwater Fisheries Society stocking records",
-    "reviewed_by": "owner",
-    "reviewed_at": "2026-12-29"
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329321082"
    ]
   },

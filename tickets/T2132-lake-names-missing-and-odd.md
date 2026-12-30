@@ -1,10 +1,10 @@
-# T2132 — 34 stocked lakes get their name, and odd names are put right
+# T2132 — 33 stocked lakes get their name, and odd names are put right
 
 Status: IN PROGRESS — built, in its pull request; it shows after the Mac's data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2132 | 34 stocked lakes get their name, and odd names are put right | IN PROGRESS | — | the Mac's data build; merge |
+| T2132 | 33 stocked lakes get their name, and odd names are put right | IN PROGRESS | — | the Mac's data build; merge |
 
 Release: this release
 Affects: data
@@ -13,8 +13,23 @@ Source: the second bug hunt of 1.1.0 (n4-1, n4-4, n6-2, n6-3). Owner 2026-12-29,
 lakes do everything then double check wrong lakes with me. Give data on why you think that". The two wrong lakes are T2133.
 
 ## What changes
-- **34 lakes** that GoFishBC stocks had no page and no name. They get the GoFishBC name with "Lake" after it (Lookout Lake in Colwood). Which
-  lake each is stands with its proof in `data/curated/stocking/matches.json`. Diamond, Silent, Deep and Barton are "likely" there, not proven.
+- **33 lakes** that GoFishBC stocks had no page and no name. They get the GoFishBC name with "Lake" after it (Lookout Lake in Colwood). Which
+  lake each is stands with its proof in `data/curated/stocking/matches.json`. Diamond, Deep and Barton are "likely" there,
+  not proven. **Silent Lake** (329321059) is "likely" too and is left out: a name would lift its spring closure (below), and only the lake code
+  and a map pin say which lake it is.
+- **Six of them change rules.** A nameless lake that a stream runs through counts as part of that stream (`flowing.fold_widening_ponds`,
+  T679, owner D1), so it had the stream's closure. With a name it is a lake again. The book closes "any stream" and defines streams as
+  "flowing waters (rivers, sloughs and creeks)" (page 80). Measured by the Mac's trial build of 2026-12-29 against rc 3:
+
+  | lake | closed before | book |
+  |---|---|---|
+  | Club, Cougar, Hudson Bay (Region 3) | January 1 to June 30 | page 28, "any stream in Region 3" |
+  | Burns (Region 8) | April 1 to June 30; July 30 to September 15, noon to midnight (Granby River's tributaries) | pages 68 and 69 |
+  | Norman (Region 8) | April 1 to June 30 | page 68 |
+  | Seven Mile (Region 4) | April 1 to June 14 | page 34 |
+
+  None is closed now. The limits, sizes, hook and bait rules of a stream become those of a lake; Cougar and Hudson Bay Lake also stop being
+  Class II water of the Thompson River. The owner looks at it on the findings page (`chk-lakes`) before this is merged.
 - **Spelling**, by rule in the one caser (`place_names.mend_mixed`): a lost space ("HelenaLake"), a capital after an apostrophe ("Cat'S Eye"),
   compass letters ("Sw Denison") and Mc ("Mccrae").
 - **Odd names**: the lake shown as "3296" is "Unnamed lake" and still found by its number; the pond by Vaseux Lake is "Vaseux Lake lagoon";
@@ -28,4 +43,4 @@ L. & No. 9", "Bleeker L. No.3 L. Roche Lake Group"): which lake is which has to 
 ## For the Mac
 1. Search after the build: "lookout lake" (one in Colwood), "helena lake", "maydoe lake", "3296".
 2. `python -m pipeline.stocking.matches` names the `absent` marks that can come off now.
-3. The binding diff shows no rule that moved: more lakes are called Bear, Long, Loon or Summit Lake now.
+3. The binding diff: the six lakes above change and nothing else does by name: more lakes are called Bear, Long, Loon or Summit Lake now.
