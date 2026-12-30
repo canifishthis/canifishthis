@@ -47,5 +47,9 @@ touches no piece of its creek and the side channel rule (T1146) never took it. I
 its end is about 240 m from the Ash Main Bridge, past the part of the lake that page 16 closes (to 50 m past the bridge). Dawson sees this on
 the check card; if he says no, the row comes out and nothing else changes.
 
+## The release check crashed on a size clause (the Mac's trial build, 2026-12-29)
+`trout.check.page_possession_expected` read the four lakes' new possession lines with a stand-in rule that had no `x`, and stopped the build.
+Only real data has such a count. Now one helper makes the stand-in, and a test runs the four lakes' curated rows through the check.
+
 ## Checks
 The tests use small made-up graphs. How many stretches move is only known after the Mac's reach run (line 71).

@@ -625,14 +625,19 @@ def test_a_water_with_no_possession_rule_nitinat_lake(live):
 
 # ---------------------------------------------------------------------------- T2140: a possession count says its sizes
 
+def _region_6() -> List[tuple]:
+    """(entry, its rules as the reader holds them) of every row of Region 6, from the curated rows."""
+    doc = json.loads((under_test.curated().regulations.synopsis / "region-6.json").read_text())
+    return [(e, [RW.R(f"{e['entry_id']}::{r['rule_id']}", {**r, "entry": e["entry_id"], "rule": r["rule_id"],
+                                                          "entry_id": e["entry_id"], "_rank": 1}, "reach")
+                 for r in e.get("rules", ())]) for e in doc["entries"]]
+
+
 def _counts() -> dict:
     """{entry: {count rule: its page line}} of Region 6's possession counts of pike and grayling, from the curated rows."""
     from pipeline.deliver.answers.display.rule import rule_facts
-    doc = json.loads((under_test.curated().regulations.synopsis / "region-6.json").read_text())
     out: dict = {}
-    for e in doc["entries"]:
-        rs = [RW.R(f"{e['entry_id']}::{r['rule_id']}", {**r, "entry": e["entry_id"], "rule": r["rule_id"], "entry_id": e["entry_id"],
-                                                       "_rank": 1}, "reach") for r in e.get("rules", ())]
+    for e, rs in _region_6():
         for r in rs:
             if r.f.get("period") == "possession" and not r.f.get("within") and r.f["species"][0] in ("NP", "GR"):
                 says = CD.possession_count_says(r, rule_facts(r.f)["plain"], [c for c in rs if CD.is_clause_of(c, r)])
@@ -650,6 +655,37 @@ def test_a_possession_count_says_its_size_clause(monkeypatch):
     assert {k: sorted(v) for k, v in _counts().items()} == dict.fromkeys(["bennett", "teslin", "tagish", "morley"], said)
     monkeypatch.setattr(CD, "A_PAGE_POSSESSION_COUNT_SAYS_ITS_SIZES", False)
     assert sorted(_counts()["bennett"])[1] == "Have no more than 4 northern pike in possession." + home
+
+
+def _shipped(lake: str):
+    """(frame, ids, rule) as the release check reads them, for a day `lake`'s pike and grayling may be kept: the counts are the
+    frame's roles, and the page's row is the one `card` writes (its words: `_counts`)."""
+    e, rs = next((e, rs) for e, rs in _region_6() if e["entry_id"].startswith(f"r6:{lake}_lake@"))
+    ids = ["r6:another_lake@6-1::x.r1", *(r.key for r in rs)]
+    docs = [{}, *(r.x for r in rs)]
+    caps = [(ids.index(r.key), r) for r in rs
+            if r.f.get("period") == "possession" and not r.f.get("within") and r.f["species"][0] in ("NP", "GR")]
+    frame = {"fish": {r.f["species"][0]: {"hatchery": None, "wild": {"status": next(iter(sorted(C.KEEPS))),
+                                                                    "roles": [[ix, "possession_cap", None]]}}
+                      for ix, r in caps},
+             "page_possession": {"lead": None, "also": [{"says": w, "src": ix} for (ix, _r), w in zip(caps, _counts()[lake])]}}
+    return frame, ids, docs.__getitem__
+
+
+@pytest.mark.parametrize("lake", ["bennett", "teslin", "tagish", "morley"])
+def test_the_release_check_reads_a_counts_size_clause(lake):
+    """T2140: the check derives the four lakes' lines from the shipped rules, size clause and all (the Mac's trial build of
+    2026-12-29 stopped here: only real data has such a count). MUTATION: a line without its size, or with another, fails."""
+    from pipeline.deliver.answers.trout import check as J
+    frame, ids, rule = _shipped(lake)
+    also = frame["page_possession"]["also"]
+    assert len(also) == 2 and all(", only 1 over " in a["says"] for a in also)
+    assert J.page_possession_problems(frame, ids, rule) == []
+    for old, new in ((", only 1 over 100 cm (39.4 in)", ""), ("only 1 over 44 cm", "only 2 over 44 cm")):
+        bad = copy.deepcopy(frame)
+        for a in bad["page_possession"]["also"]:
+            a["says"] = a["says"].replace(old, new)
+        assert bad != frame and len(J.page_possession_problems(bad, ids, rule)) == 1
 
 
 def test_a_count_with_no_place_for_its_sizes_is_refused(monkeypatch):

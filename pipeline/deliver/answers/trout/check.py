@@ -1910,6 +1910,11 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
     import types
     from pipeline.deliver.answers.card import is_clause_of, may_be_held, possession_count_says, possession_lead, trout_only
     from pipeline.deliver.answers.display.rule import possession_value, rule_facts
+
+    def held(ix: int):
+        """a rule as `card` reads it (`rows.R`: its fields under `x` and `f`, one dict)"""
+        doc = rule(ix)
+        return types.SimpleNamespace(key=ids[ix], x=doc, f=doc, ix=ix)
     per: Dict[int, object] = {}
     caps: Dict[int, object] = {}
     for fa in (frame.get("fish") or {}).values():
@@ -1917,8 +1922,7 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
             d = fa.get(o)
             for ix, role, _by in (d or {}).get("roles") or ():
                 if role in ("possession", "possession_cap"):
-                    (per if role == "possession" else caps).setdefault(
-                        ix, types.SimpleNamespace(key=ids[ix], f=rule(ix), ix=ix))
+                    (per if role == "possession" else caps).setdefault(ix, held(ix))
     lead = possession_lead(list(per.values()))
     if lead is None and not caps:
         return None
@@ -1928,8 +1932,8 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
         if not w:
             raise _Fail(f"the possession rule {r.key} has no sentence")
         row = r.key.split("::", 1)[0] + "::"
-        return possession_count_says(r, w, [c for c in (types.SimpleNamespace(key=k, f=rule(i))
-                                                        for i, k in enumerate(ids) if k.startswith(row)) if is_clause_of(c, r)])
+        return possession_count_says(r, w, [c for c in (held(i) for i, k in enumerate(ids) if k.startswith(row))
+                                            if is_clause_of(c, r)])
     also = [r for r in per.values() if r is not lead and float(r.f.get("per_daily") or 0) != float(lead.f["per_daily"])] \
         if lead is not None else []
     def status_of(S):
