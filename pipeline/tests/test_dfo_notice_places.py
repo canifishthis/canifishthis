@@ -31,14 +31,14 @@ def _places(tmp_path, *places, fmt=NP.FORMAT):
     return NP.load(p)
 
 
-def _bundle(monkeypatch, places, notices):
+def _bundle(monkeypatch, places, notices, own=(10, 11, 12, 13), rules=OPEN):
     ef = _ef(_place(excludes=(), text="Whole river"))
     placed = _reach(monkeypatch, ef, [])
     g, reg = _river()
     placed += D.resolve_notice_places(places, reg, g, outside=frozenset())
-    feeds = {"3": {"date_modified": "2026-11-15", "locators": [{"fingerprint": "fa", "rules": OPEN}]}}
+    feeds = {"3": {"date_modified": "2026-11-15", "locators": [{"fingerprint": "fa", "rules": rules}]}}
     files = NP.with_notices({"3": ef}, places, notices, placed)
-    return S.build(files, feeds, placed, SID, {"gnis:1": [10, 11, 12, 13]}, section_regions=None)
+    return S.build(files, feeds, placed, SID, {"gnis:1": list(own)}, section_regions=None)
 
 
 def _says(payload, sections, sid, fish, day):
@@ -77,7 +77,25 @@ def test_an_ended_notice_stands_behind_a_named_water_and_before_the_defaults(mon
     payload, sections = _bundle(monkeypatch, _places(tmp_path, PLACE), [NOTICE])
     chain = payload["chains"][dict(sections)[11]]["l"]
     assert chain == ["3:x-drainage:notice", "3:x-river:whole", "3:x-drainage:notice-ended"]
-    assert 2 < NP.ENDED_PRECEDENCE < 3 < NP.PRECEDENCE
+    assert 2 < NP.ENDED_PRECEDENCE <= 3 < NP.PRECEDENCE
+
+
+def test_an_opening_a_water_only_inherits_is_no_answer_when_the_notice_runs_out(monkeypatch, tmp_path):
+    """(T2147) The Silver Salmon River has no row of its own: the Taku River's, "including tributaries", opened its coho from
+    April 1 to May 14 while DFO's notice still ran. On such a water (section 11, not the page place's own) the ended notice
+    stands before that row: "check DFO"; on the water the page names itself, its opening stands; a closure it inherits
+    stays. MUTATION: `own_first` without `_ended` reads "open" on section 11."""
+    places = _places(tmp_path, PLACE)
+    n = {**NOTICE, "closes": {**NOTICE["closes"], "species": ["SA"]}}
+    payload, sections = _bundle(monkeypatch, places, [n], own=(10, 12, 13))
+    assert payload["chains"][dict(sections)[11]]["l"] == ["3:x-drainage:notice", "3:x-drainage:notice-ended", "3:x-river:whole"]
+    assert [_says(payload, sections, 11, "CH", d)["s"] for d in (331, 401, 514, 515)] == ["closed", "check", "check", "closed"]
+    assert _says(payload, sections, 10, "CH", 401)["s"] == "open"          # no notice there
+    own, at = _bundle(monkeypatch, places, [n])
+    assert _says(own, at, 11, "CH", 401)["s"] == "open"
+    shut = [{**r, "take": 0, "may_target": False} for r in OPEN]
+    payload, sections = _bundle(monkeypatch, places, [n], own=(10, 12, 13), rules=shut)
+    assert _says(payload, sections, 11, "CH", 401)["s"] == "closed"
 
 
 def test_a_dead_extent_beside_a_good_one_stops_the_reach_run(tmp_path):

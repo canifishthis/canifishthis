@@ -38,3 +38,8 @@ def test_the_liard_rules_name_the_two_rivers_that_cross_its_line(n):
     """Pieces of the Petitot River and Sleigh Creek lie just past the drawn watershed: "from all lakes and streams"."""
     rule = CR.rule("r7:liard_river_watershed_see_map_on_page_63@7-53", f"liard_river_watershed.r{n}")
     assert [x["item_id"] for x in rule.extents if x["op"] == "whole"] == ["gnis:20973", "gnis:36937"]
+    # still the watershed's row: ranked as a water's own it took page 65 "(this water)" to 181,182 stretches (RULINGS Z13)
+    from pipeline.deliver.bundle import read as R
+    src = R.source_of({"entry": "r7:liard_river_watershed_see_map_on_page_63@7-53", "rule": f"liard_river_watershed.r{n}",
+                       "extents": rule.extents})
+    assert src.scope is R.Scope.area

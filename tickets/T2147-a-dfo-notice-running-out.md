@@ -24,6 +24,9 @@ DFO closed these waters in 2025 and 2026, and sent both notices in July.
 - A closure the region's own page states stays "Closed": sockeye, pink and chum read closed from April 1 to May 14, and only chinook and coho,
   which that page would open, read "Check DFO". The ended place gives way to a closure of the next answering place (`live.speaker`,
   `deliver.salmon.verdict_on`, core `speakerOf`). Before this, a notice that had already ended hid that closure too.
+- A water that the page does not name itself, but only covers as a side stream of a wider river, reads "Check DFO" too: the Taku River's
+  row ("including tributaries") opened coho on the Silver Salmon River from April 1 to May 14. The ended place now stands before such a row
+  (`deliver.salmon.own_first`), after the page's own row for the water. The order is part of the data build. Seen on the Mac's trial pictures.
 - No new words. A season that DFO itself prints (Lina Creek coho, closed November 1 to December 31) still says "Opens Jan 1".
 
 ## Seen on the real app

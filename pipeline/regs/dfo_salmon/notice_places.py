@@ -9,12 +9,12 @@ A notice closes water no region page names (the B.C. part of the Yukon River dra
              opening
     order    `PRECEDENCE`: before every place of the pages, for the fish it names; the pages answer for the others
 
-A SECOND PLACE on the same water, `<id>-ended` (`ENDED_PRECEDENCE`: after the pages' named waters, before their area,
-section and region defaults), says "check DFO" for the notice's fish. While the notice is in force only the days it leaves
+A SECOND PLACE on the same water, `<id>-ended` (`ENDED_PRECEDENCE`: after the pages' own rows for the water, before the
+rows it inherits from a wider river's tributaries (`deliver.salmon.own_first`) and the area, section and region defaults), says "check DFO" for the notice's fish. While the notice is in force only the days it leaves
 out reach it (T2147: those after it runs out, never the page's opening); once it is over and no new one was approved, the
 live feed (the worker's `dfo/notices.ts`) speaks through it alone. A notice of a whole year leaves none, and its twin says
 nothing.
-So an ended notice never hides what a page says of a named water, a closure least of all.
+So an ended notice never hides what a page says of that water by name, and never a closure of any page (`live.speaker`).
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ FIELDS = ("location_id", "region", "name", "where", "extents", "note", "approved
 #: the tier of a notice's place: above a named water's (3), `deliver.salmon.chain_order`
 PRECEDENCE = 4
 ENDED = "-ended"
-ENDED_PRECEDENCE = 2.5
+ENDED_PRECEDENCE = 3
 
 
 @dataclass
