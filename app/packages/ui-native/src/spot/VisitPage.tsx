@@ -25,6 +25,7 @@ import { Confirm } from "./Confirm";
 import { DayFlowBlock } from "./DayFlow";
 import { Fold } from "./Fold";
 import { PageFrame } from "./PageFrame";
+import { useBarId } from "../useBarId";
 import { Block, Meta } from "./parts";
 import { usePageName } from "../useSay";
 import { WaterRecord } from "./Record";
@@ -36,8 +37,6 @@ import { VisitTableView } from "./VisitTableView";
 
 /** a visit's edit: what is the person's own on it */
 export interface VisitDraft { visitedAt: number; rating: number | null; clarity: number | null; notes: string }
-
-const BARS = { notes: "visit-save-bar-notes" } as const;
 
 export interface VisitPageProps {
   palette: Palette; theme: string;
@@ -71,6 +70,7 @@ export interface VisitPageProps {
 export function VisitPage(p: VisitPageProps) {
   const { palette, vm, record } = p;
   const editing = p.edit !== null;
+  const notesBar = useBarId("visit-save-bar-notes", editing);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState<"visit" | "discard" | null>(null);
   const shown = confirm ?? (p.askToDiscard ? "discard" : null);
@@ -114,7 +114,7 @@ export function VisitPage(p: VisitPageProps) {
     <PageFrame palette={palette} back={{ text: p.back, onPress: p.onBack }} editing={editing}
                onEdit={p.onEdit} editLabel={W.visit.editVisit} onCancel={leaveEdit}
                onMore={rows.length ? () => setMenu(true) : undefined} moreLabel={W.moreVisit}
-               error={p.error} onSave={p.onSave} saving={busy} saveLabel={W.visit.saveChanges} bars={Object.values(BARS)}
+               error={p.error} onSave={p.onSave} saving={busy} saveLabel={W.visit.saveChanges} bars={[notesBar]}
                ask={shown && (
                  <Confirm palette={palette} kind={shown} onCancel={keep}
                           onConfirm={() => { setConfirm(null); if (shown === "visit") p.onRemove?.(); else p.onDiscard(); }}
@@ -169,7 +169,7 @@ export function VisitPage(p: VisitPageProps) {
 
       <Block palette={palette} title={W.visit.notes}>
         {editing && p.onNotes ? (
-          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit!.notes} onChangeText={p.onNotes} editable={!p.saving} multiline inputAccessoryViewID={BARS.notes} placeholder={W.visit.notesHint}
+          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit!.notes} onChangeText={p.onNotes} editable={!p.saving} multiline inputAccessoryViewID={notesBar} placeholder={W.visit.notesHint}
                      placeholderTextColor={palette.faint} accessibilityLabel={W.visit.notes} testID="visit-notes-field" style={inputStyle} />
         ) : vm.notes.trim() !== "" ? (
           <Text selectable testID="visit-notes" style={{ ...TYPE.body, color: palette.ink }}>{vm.notes}</Text>

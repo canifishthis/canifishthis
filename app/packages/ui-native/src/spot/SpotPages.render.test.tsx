@@ -14,6 +14,7 @@ import { NOTHING_FETCHED } from "@app/data/spots";
 import { visitSpot } from "@app/data/spots";
 import { DARK, LIGHT, type Palette } from "../theme";
 
+import { barName } from "../useBarId";
 vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
 const scrollers: { scrollToEnd: ReturnType<typeof vi.fn>; props: Record<string, unknown> }[] = [];
 const fields: Record<string, unknown>[] = [];
@@ -244,9 +245,24 @@ describe("Save rides above the iPhone keyboard (T723) in every text field of the
     render(spotPage(spot([visit(1)]), LIGHT, { edit: { title: "x", about: "y", parking: null, folder: null }, onSave: save, onTitle: () => {}, onAbout: () => {} }));
     const named = fields.map((f) => f.inputAccessoryViewID).filter(Boolean);
     expect(new Set(named).size).toBe(2);
-    for (const id of new Set(named)) expect(screen.getByTestId(`${id}-save`).textContent).toBe(SPOT_WORDS.saveChanges);
-    fireEvent.click(screen.getByTestId(`${named[0]}-save`));
+    for (const id of new Set(named)) expect(screen.getByTestId(`${barName(id as string)}-save`).textContent).toBe(SPOT_WORDS.saveChanges);
+    fireEvent.click(screen.getByTestId(`${barName(named[0] as string)}-save`));
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("(T2155) a second edit of the same page has bars of its own; typing keeps them", () => {
+    as("ios");
+    const draw = (title: string | null) => spotPage(spot([visit(1)]), LIGHT, { edit: title === null ? null : { title, about: "y", parking: null, folder: null },
+      onSave: () => {}, onTitle: () => {}, onAbout: () => {} });
+    const ids = () => { const got = [...new Set(fields.map((f) => f.inputAccessoryViewID).filter(Boolean))]; fields.length = 0; return got; };
+    fields.length = 0;
+    const r = render(draw("x"));
+    r.rerender(draw("xy"));
+    const first = ids();
+    r.rerender(draw(null));
+    r.rerender(draw("x"));
+    const second = ids();
+    expect([first.length, second.length, new Set([...first, ...second]).size]).toEqual([2, 2, 4]);
   });
 
   it("the visit's edit: the notes field names a bar that saves", () => {
@@ -257,7 +273,7 @@ describe("Save rides above the iPhone keyboard (T723) in every text field of the
                       error={null} edit={{ visitedAt: NOW, rating: null, clarity: null, notes: "" }} dirty onDiscard={() => {}} askToDiscard={false}
                       onKeepEditing={() => {}} onNotes={() => {}} onSave={save} />);
     const id = fields.map((f) => f.inputAccessoryViewID).find(Boolean) as string;
-    fireEvent.click(screen.getByTestId(`${id}-save`));
+    fireEvent.click(screen.getByTestId(`${barName(id)}-save`));
     expect(save).toHaveBeenCalledTimes(1);
   });
 });

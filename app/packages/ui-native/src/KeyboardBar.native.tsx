@@ -11,6 +11,7 @@
  */
 import type { ReactNode } from "react";
 import { InputAccessoryView, Platform, View } from "react-native";
+import { barName } from "./useBarId";
 import { GUTTER, SPACE, type Palette } from "./theme";
 
 /** where the bar sits in the page: nowhere a finger can reach */
@@ -21,7 +22,7 @@ export function KeyboardBar({ id, palette, children }: { id: string; palette: Pa
   return (
     <View pointerEvents="none" style={HOLDER}>
       <InputAccessoryView nativeID={id}>
-        <View testID={id} style={{ flexDirection: "row", gap: SPACE.s2, paddingHorizontal: GUTTER, paddingVertical: SPACE.s2,
+        <View testID={barName(id)} style={{ flexDirection: "row", gap: SPACE.s2, paddingHorizontal: GUTTER, paddingVertical: SPACE.s2,
                                    backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line }}>
           {children}
         </View>
