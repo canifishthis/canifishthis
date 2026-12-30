@@ -572,7 +572,11 @@ def documents(C: Corpus, h: dict, alts: Sequence[Tuple[str, dict]], p: Dict[str,
         if terms:
             row["terms"] = terms
         mine.append(row)
-        if act == "fishing" and not presumes_freed and not displaced and any(
+        # (T1280) the first way holds only documents an exemption frees: met as they stand, whatever another way asks for
+        # ("or a Yukon angling licence" beside the basic licence a status First Nations resident does not need)
+        met = bool(out_paths) and out_paths[0].get("need") == [] and not (
+            out_paths[0].get("accompanied_by") or out_paths[0].get("as"))
+        if act == "fishing" and not presumes_freed and not displaced and not met and any(
                 q.get("need") or q.get("accompanied_by") or q.get("as") for q in out_paths):
             fish_needs_any = True
         if displaced:
