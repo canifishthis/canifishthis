@@ -17,7 +17,7 @@ from pipeline.atlas.registry import flowing
 from pipeline.atlas.registry.build import build_registry
 from pipeline.atlas.splits import pfma_drainage
 from pipeline.atlas.waters.added_lakes import ingest
-from pipeline.common.curated import CURATED
+from pipeline.tests.under_test import curated
 
 NILKITKWA, BABINE_LAKE, BABINE, TSEZAKWA, PIECE = "329026685", "329026676", "gnis:17687", "gnis:29241", "lake:-37"
 
@@ -35,7 +35,7 @@ def _rows(measured: dict) -> list[FidRow]:
 def built(tmp_path, monkeypatch):
     monkeypatch.setattr(pfma_drainage, "basin_areas", lambda *a, **k: {})      # the DFO Areas need source layers; not asked here
     wbk, river, creek = NILKITKWA, ("R", "400-536025", "17687", "Babine River"), ("C", "400-536025-700000", "29241", "Tsezakwa Creek")
-    ids = {f["properties"]["id"]: f for f in json.loads(CURATED.waters.added_lakes.read_text(encoding="utf-8"))["features"]}
+    ids = {f["properties"]["id"]: f for f in json.loads(curated().waters.added_lakes.read_text(encoding="utf-8"))["features"]}
     ring = max(ingest_polygons(ids[37]), key=lambda p: p.area)
     x, y = ring.representative_point().coords[0]
     north = max(ingest_polygons(ids[36]), key=lambda p: p.area).representative_point().coords[0]
