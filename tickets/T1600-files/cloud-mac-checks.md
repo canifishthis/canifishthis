@@ -495,6 +495,16 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     d. Robertson Creek's side channel (RULINGS T30; added after the trial build): `stamp_river.r2` gains the one piece `354088911:164` and nothing
        else, no lake and no creek above one. Any other rule, DFO place, licence or steelhead water that gains it: stop, tell the cloud.
        The page: March 1, both parts of Robertson Creek say closed until May 1.
+72. T2158, before rc 4 goes out, on an Android phone (emulator if none) and an iPhone or simulator, on staging's data:
+    a. Fraser River, any part, the download button on the map, "Save satellite": the map frames the whole river, "Whole river: 0 km to 1308 km" (about), Standard is
+       chosen. Note the seconds until the rings show, and until the size shows. The app answers meanwhile (Cancel works).
+    b. Slide each end on the bar, also up and down a little: the window does not scroll, the ring on the map moves with it. Drag a ring on the map: the bar follows.
+    c. Choose Close-up: 5.3 GB. On a phone with less free: the red box says how much over, Download is grey; closer ends turn it on.
+    d. Save about 100 km of it in Standard to the end. The tick shows on a part the stretch runs into, not on one far from it. "Save another part" opens the ends on it.
+    e. Columbia River: no line is drawn across the Arrow Lakes. A creek of one part (Mamquam River) starts on Close-up, as before.
+    f. A screen reader: each end is read with its km and moves 1 km with the adjust gesture.
+    g. The Back swipe (Android, gestures on, also with the Back area at its widest): slides from each end of the bar, and from a ring moved to the map's edge, slide and never
+       close the window; a swipe from the edge above or below the bar still goes back. iPhone: the same from the left end.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

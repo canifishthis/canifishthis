@@ -13,6 +13,7 @@
     "./corridor-packs": "./src/native/mapbox/corridorPacks.ts",
     "./map-cache": "./src/native/mapbox/mapCache.ts",
     "./imagery-status": "./src/native/mapbox/imageryStatus.ts",
+    "./back-exclusion": "./src/native/mapbox/BackExclusion.tsx",
     "./corridor-picture": "./src/native/mapbox/CorridorPicture.tsx",
     "./geometry": "./src/geometry.ts"
   },

@@ -1,6 +1,6 @@
 /** (T1502, T1503, T1505) The satellite place's whole sentences (rule 33), and the figures they say. */
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_FIT_WORDS, PICK_SAVE_WORDS, corridorBlockVM, corridorComingBytes, corridorCovered, corridorEstimate, corridorSavedVM, corridorFit, corridorOf, corridorPartWords, corridorPiece, corridorRoom, corridorSaveVM, corridorRoomWords, 
+import { CORRIDOR_FIT_WORDS, PACK_LIMIT, PICK_SAVE_WORDS, corridorBlockVM, corridorComingBytes, corridorCovered, corridorEstimate, corridorSavedVM, corridorFit, corridorOf, corridorPartWords, corridorPiece, corridorRoom, corridorSaveVM, corridorRoomWords, 
          SATELLITE_HOME_WORDS,
          sizeWords } from "./corridorSave";
 import { corridorDownloadVM } from "./corridorDownload";
@@ -117,18 +117,46 @@ describe("(T1505) the Space card: whether a save fits", () => {
   it("fits on the phone and in the limit; the phone bar has its own key words", () => {
     const close = corridorEstimate(river(), []);
     const ok = corridorFit({ held: [], adding: close, bytes: 219_000_000, free: 12_300_000_000 });
-    expect([ok.thisSave, ok.fits, ok.line, ok.phone, ok.phoneKey]).toEqual(
-      ["This save: 219.0 MB", true, "It fits.", "Free on this phone: 12.3 GB", "This save takes 2% of it."]);
+    expect([ok.thisSave, ok.fits, ok.over, ok.phone, ok.phoneKey]).toEqual(
+      ["This save: 219.0 MB", true, null, "Free on this phone: 12.3 GB", "This save takes 2% of it."]);
+  });
+
+  it("(T2158, owner: \"how much over their storage or there tile quota they are\") each limit it is over by itself, and what helps", () => {
+    const over = (o: { packs: number; bytes: number; free?: number | null; lake?: boolean; detail?: "standard" | "closeup" }) =>
+      corridorFit({ held: [], adding: { packs: o.packs, bytes: o.bytes, full: o.packs > PACK_LIMIT }, bytes: o.bytes, free: o.free ?? null, lake: o.lake, detail: o.detail }).over;
+    expect(over({ packs: 840, bytes: 14e9, free: 12e9, detail: "closeup" })).toEqual({ head: "It does not fit", help: "Slide the ends closer together, or choose Standard.",
+      lines: ["2.0 GB more than the free space on this phone.", "12% over the satellite limit."] });
+    // a pack over is never "0% over", a byte over never "0.0 MB more"; the limit itself fits
+    expect(over({ packs: 751, bytes: 1e6, free: 1e6 - 1 })!.lines).toEqual(["0.1 MB more than the free space on this phone.", "1% over the satellite limit."]);
+    expect(over({ packs: 750, bytes: 1e6, free: 1e6 })).toBeNull();
+    // what the phone has free is not known: nothing is said of it
+    expect(over({ packs: 900, bytes: 14e9 })!.lines).toEqual(["20% over the satellite limit."]);
+    // a lake has no ends to slide
+    expect([over({ packs: 900, bytes: 2e6, lake: true, detail: "closeup" })!.help, over({ packs: 900, bytes: 2e6, free: 1e6, lake: true, detail: "standard" })!.help])
+      .toEqual(["Choose Standard.", "Free some space on this phone. Remove some satellite first."]);
+  });
+
+  it("(T2158) nothing left at all: sliding cannot help, so it says what does", () => {
+    const close = corridorEstimate(river(), []);
+    const f = (free: number | null, held: Corridor[] = []) => corridorFit({ held, adding: close, bytes: close.bytes, free, detail: "closeup" }).over?.help;
+    expect([f(0), f(5_000_000), f(6_000_000)]).toEqual(["Free some space on this phone.", "Free some space on this phone.", "Slide the ends closer together, or choose Standard."]);
+    const full = [river({ detail: "closeup", ...corridorShape([[[-130, 52], [-122, 52], [-122, 54], [-130, 54], [-130, 52]]], { filled: true })! })];
+    expect(corridorEstimate(full[0]!, []).packs).toBeGreaterThan(PACK_LIMIT);
+    expect(f(null, full)).toBe("Remove some satellite first.");
+  });
+
+  it("(T2158) what is saved already counts to the limit", () => {
+    const held = [river()], had = corridorEstimate(river(), []).packs;
+    expect(corridorFit({ held, adding: { packs: PACK_LIMIT - had, bytes: 1, full: false }, bytes: 1, free: null }).fits).toBe(true);
+    expect(corridorFit({ held, adding: { packs: PACK_LIMIT - had + 1, bytes: 1, full: true }, bytes: 1, free: null }).fits).toBe(false);
   });
 
   it("too big for the phone; no room in the limit; not known yet", () => {
     const close = corridorEstimate(river(), []);
     const big = corridorFit({ held: [], adding: close, bytes: 219_000_000, free: 100_000_000 });
-    expect([big.fits, big.line, big.phoneKey]).toEqual([false, "It does not fit: free some space on this phone.", "This save takes 100% of it."]);
-    const full = corridorFit({ held: [], adding: { ...close, full: true }, bytes: 1_000_000, free: 12_300_000_000 });
-    expect([full.fits, full.line]).toEqual([false, "It does not fit: remove some saved satellite first."]);
+    expect([big.fits, big.over, big.phoneKey]).toEqual([false, { head: "It does not fit", lines: ["119.0 MB more than the free space on this phone."], help: "Slide the ends closer together." }, "This save takes 100% of it."]);
     const wait = corridorFit({ held: [], adding: null, bytes: null, free: 12_300_000_000 });
-    expect([wait.fits, wait.line, wait.thisSave, wait.phoneKey]).toEqual([null, null, null, null]);
+    expect([wait.fits, wait.over, wait.thisSave, wait.phoneKey]).toEqual([null, null, null, null]);
     expect(CORRIDOR_FIT_WORDS.head).toBe("Space");
     expect(sizeWords(1_250_000_000)).toBe("1.3 GB");
     expect(sizeWords(95_000_000)).toBe("95.0 MB");

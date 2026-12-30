@@ -23,7 +23,7 @@ export function stretchShape(d: StretchDraw) {
     type: "FeatureCollection" as const,
     features: [
       ...d.outside.filter((l) => l.length > 1).map((l) => line("outside", l)),
-      ...(d.inside.length > 1 ? [line("inside", d.inside)] : []),
+      ...d.inside.filter((l) => l.length > 1).map((l) => line("inside", l)),
       ...d.rings.map((c, i) => ({ type: "Feature" as const, properties: { kind: "ring", ring: i },
                                   geometry: { type: "Point" as const, coordinates: c } })),
     ],
