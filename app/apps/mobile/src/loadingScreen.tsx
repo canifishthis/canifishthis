@@ -10,6 +10,7 @@ import type { Net } from "@app/data";
 import { Button, CAPPED_SCALE, COHO_WIDTH, cohoHeight, FirstDownload, LoaderLine, loaderLineText, LoadingState, SayingLine, StageBar, THEMES, TYPE, type ThemeName } from "@app/ui-native";
 import { useDownloadStill, useNet, useNetActivity, type BootState } from "@app/ui";
 import { backgroundDownloads } from "./bgDownload";
+import { DownloadProto, PROTO } from "./downloadProto";
 import { releaseSplash } from "./splash";
 import type { FirstDownloadState } from "./useFirstDownload";
 
@@ -87,11 +88,11 @@ function BootScreen({ palette, line, words, saying = false, children }: {
   }, []);
   return (
     <View testID="boot-screen" style={{ flex: 1, transform: [{ translateY: (insets.bottom - insets.top) / 2 }] }}>
-      <View style={{ position: "absolute", top: "50%", marginTop: -BOOT_LOADER_H / 2, left: 0, right: 0, alignItems: "center" }}
+      <View style={{ position: "absolute", top: PROTO?.look === "b" || PROTO?.look === "c" ? "26%" : "50%", marginTop: -BOOT_LOADER_H / 2, left: 0, right: 0, alignItems: "center" }}
             onLayout={onLayout}>
         <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
       </View>
-      <View style={{ position: "absolute", top: "50%", marginTop: BOOT_LOADER_H / 2 + 8, left: 0, right: 0, alignItems: "center", gap: 10 }}>
+      <View style={{ position: "absolute", top: PROTO?.look === "b" || PROTO?.look === "c" ? "26%" : "50%", marginTop: BOOT_LOADER_H / 2 + 8, left: 0, right: 0, alignItems: "center", gap: 10 }}>
         {/* (T852) the line under the coho: the red rule, then the line small and muted */}
         <LoaderLine palette={palette}>
           {saying
@@ -171,6 +172,7 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
         </>
       )}
       {/* (T760) the download not moving for a minute: said (a start that never reported counts from 0 bytes) */}
+      {PROTO && <DownloadProto palette={palette} look={PROTO.look} state={PROTO.state} />}
       <BootStillLine bytes={stage === "install" && !setup ? progress?.had ?? progress?.bytes ?? 0 : null} colour={palette.sub} />
       {setup && (
         <>

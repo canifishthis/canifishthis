@@ -34,6 +34,7 @@ import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus,
          feedMoved, useAppUpdate, createAddressHold, createLastPlace } from "@app/ui";
 import { keepTheme, readTheme } from "./themeChoice";
 import { useLinks } from "./useLinks";
+import { PROTO } from "./downloadProto";
 import { useFirstDownload } from "./useFirstDownload";
 import { LoadingScreen } from "./loadingScreen";
 import { useUpdates } from "./useUpdates";
@@ -441,7 +442,7 @@ export default function App() {
             </Text>
           )}
         </View>
-      ) : ready && data && start !== undefined ? (
+      ) : !PROTO && ready && data && start !== undefined ? (
         <View style={{ flex: 1 }}>
         {/* (T369) a start that opened less than its link named says so (a place this release does not hold) */}
         {links.notice && (
@@ -501,8 +502,8 @@ export default function App() {
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
       ) : (
-        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download}
-                       retry={WEB ? reloadPage : null} />
+        <LoadingScreen palette={palette} net={NET} line={splashLine} words={PROTO ? startStage("install") : bootWords} stage={PROTO ? "install" : stage} progress={PROTO ? null : progress} download={download}
+                       retry={WEB && !PROTO ? reloadPage : null} />
       )}
     </SafeAreaView>
     </NotifyRoot>
