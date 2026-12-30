@@ -46,7 +46,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, Optional
 
 from pipeline.atlas.water_facts import schema as S
-from pipeline.atlas.water_facts.access_geo import Pt, match_points, private_distance
+from pipeline.atlas.water_facts.access_geo import Pt, added_names, match_points, private_distance
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
 
@@ -288,7 +288,9 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         osm.append(dict(sid=sid, kind=k, x=x, y=y, lon=lon, lat=lat, name=t.get("name", ""), tags=t))
     rep["osm: features"] = len(osm)
     pts = [Pt(p["sid"], p["x"], p["y"], p["name"]) for p in rec + osm]
-    items, why = match_points(pts, ix, src)
+    from pipeline.atlas.graph.names import load_name_variants
+    from pipeline.common.curated import CURATED
+    items, why = match_points(pts, ix, src, added_names(load_name_variants(CURATED.waters.name_variants)))
     for p, iid, w in zip(rec + osm, items, why):
         p["item"] = iid
         rep[f"{p['sid'].split(':')[0]}: {w or 'matched'}"] += 1
