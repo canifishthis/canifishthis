@@ -1020,6 +1020,25 @@ CREATE TABLE section_panel (sid INTEGER PRIMARY KEY,
 CREATE TABLE section_own (sid INTEGER PRIMARY KEY,
                           bits INTEGER NOT NULL CHECK (bits > 0));
 
+-- (T2143, owner q-donors-1 "Wide") THE GAUGES NEARBY, for a stream section no gauge of its own panel fits (pipeline/gauges/consume/nearby.py):
+-- its flow today is the mean of the best of them that report. Panel 0 has no gauge: a river below a big dam. `alone`: no gauge stands on the
+-- water at all, so the app may say "This river has no gauge". A section may be in `section_panel` too: that panel then answers Level only.
+CREATE TABLE near_panel (sid INTEGER PRIMARY KEY,
+                         panel_id INTEGER NOT NULL,
+                         area_km2 REAL NOT NULL,
+                         alone INTEGER NOT NULL CHECK (alone IN (0, 1)));
+CREATE TABLE near_member (panel_id INTEGER NOT NULL,
+                          ord INTEGER NOT NULL,
+                          station TEXT NOT NULL,
+                          same_river INTEGER NOT NULL CHECK (same_river IN (0, 1)),
+                          share INTEGER NOT NULL CHECK (share > 0),  -- of `nearby.STEPS`, the best in its list
+                          PRIMARY KEY (panel_id, ord));
+-- the facts of every gauge `near_member` names: its land as published, else as modelled, its record of flow, and what HYDAT calls it
+CREATE TABLE near_gauge (station TEXT PRIMARY KEY,
+                         area_km2 REAL NOT NULL,
+                         years INTEGER NOT NULL,
+                         regulated INTEGER NOT NULL);  -- as HYDAT says; it speaks for its own river only
+
 CREATE TABLE panel_member (panel_id INTEGER NOT NULL,
                            ord INTEGER NOT NULL,
                            station TEXT NOT NULL,

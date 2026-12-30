@@ -350,6 +350,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           ) : null}
         </Headline>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
+        {/* (T2143, owner "A: A clear line") under the colour bar */}
+        {vm.alone ? <Text testID="nearby-rivers" style={{ ...TYPE.meta, color: palette.ink, paddingBottom: SPACE.s2 }}>{vm.alone}</Text> : null}
         {vm.change ? <>
           <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>
           <About palette={palette} label={CHANGE_WORDS.more} testID="spot-change-more">

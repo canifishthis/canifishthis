@@ -866,6 +866,11 @@ export const PACK_FILES: Record<string, PackFile> = {
     "kind": "bin",
     "tables": {}
   },
+  "flow-near": {
+    "format": "flow-near/1",
+    "kind": "bin",
+    "tables": {}
+  },
   "flow-own": {
     "format": "flow-own/1",
     "kind": "bin",
@@ -2941,7 +2946,7 @@ export const PACK_FILES: Record<string, PackFile> = {
 };
 
 /** (T403) The files a release may omit (contract OPTIONAL); every other file is in every published release. */
-export const PACK_OPTIONAL: readonly string[] = ["access-tags", "age-closed", "cw-through", "flow-own", "flow-small", "lake-facts", "tile-keys", "water-facts", "water-parks"];
+export const PACK_OPTIONAL: readonly string[] = ["access-tags", "age-closed", "cw-through", "flow-near", "flow-own", "flow-small", "lake-facts", "tile-keys", "water-facts", "water-parks"];
 
 /**
  * (T810 ticket I, trout table contract 2.1) THE OPTIONAL ANSWERS SECTIONS: per section, the `cell` columns and the tables
@@ -3032,6 +3037,7 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
   "conditions_open": {
     "files": [
       "flow-area",
+      "flow-near",
       "flow-small",
       "conditions"
     ],
@@ -3060,6 +3066,7 @@ export const PACK_UNITS: Record<string, string> = {
   "climate.gauge_clim.rest": "clim/3, the same pentads as bands: what float16 took off a level (level = bands + rest); NULL: nothing to see (pipeline/deliver/release/build.py clim_rest)",
   "down.section_down.b": "down/2: per block of 4096 sids, LEB128 N, N x sid gap (from block<<12 - 1), N x zz(down_sid delta, from block<<12), N x (len + 1, 0 NULL), L, L x lake slot gap (from -1) (pipeline/deliver/release/packed.py)",
   "flow-area": "flow-area/1: 'BCFA', u8 1, one LEB128 varint per paint section (sid order) = round(km2 x 1000)",
+  "flow-near": "flow-near/1: 'BCFN', u8 1, 8 bytes section_handles, then LEB128: the much-bigger ratio, gauges, lists, sections in sid order (pipeline/deliver/release/paint.py encode_near); km2 = 0.01 x 1.05^step, list 0 = no gauge may speak",
   "flow-own": "flow-own/1: 'BCFO', u8 1, one LEB128 varint per paint section (sid order) = bitmask over its panel's members by ord: bit i set where member i stands on the section's own water (along the water, across a water_continue, a lake on the way ends it: the bundle's section_own)",
   "flow-small": "flow-small/1: 'BCFS', u8 1, one LEB128 varint per paint section (sid order) = bitmask over its panel's members by ord: bit i set where member i drains at least the conditions meta's small_water_ratio times the section's target area (show small_water_text beside that member's reading)",
   "geo.part_geo.e": "microdegrees",

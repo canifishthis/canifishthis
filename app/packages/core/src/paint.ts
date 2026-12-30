@@ -215,6 +215,65 @@ export function decodeAccessFile(bytes: Uint8Array, expectHandles: string | null
   return access;
 }
 
+/**
+ * (T2143) `flow-near/1` ("BCFN", u8 1, 8 bytes section_handles; paint.py `encode_near`): the gauges nearby, for each stream section no gauge
+ * of its own fits. Per section, in sid order: its list, its km² (kept to 5 %), whether no gauge stands on the water at all, and the bits of
+ * the list's gauges that are much bigger than it (as `flow-small`; the file gives the ratio, so that no column of them is sent). List 0 is empty: no gauge may speak here (a river below a big dam).
+ */
+export interface FlowNear {
+  lists: readonly (readonly { station: string; areaKm2: number; years: number; regulated: boolean; sameRiver: boolean; share: number }[])[];
+  sids: Uint32Array; list: Uint32Array; areaKm2: Float64Array; alone: Uint8Array; small: Uint32Array;
+}
+export function decodeFlowNear(bytes: Uint8Array, expectHandles: string | null): FlowNear {
+  if (bytes[0] !== 0x42 || bytes[1] !== 0x43 || bytes[2] !== 0x46 || bytes[3] !== 0x4e || bytes[4] !== 1)
+    throw new PaintError("flow-near: not a flow-near/1 file");
+  const r = new Reader(bytes, 5);
+  let handles = "";
+  for (const b of r.bytes(8)) handles += hex2(b);
+  if (expectHandles !== null && handles !== expectHandles)
+    throw new PaintError(`flow-near: cut for section handles ${handles}, not ${expectHandles}`);
+  const ratio = r.uv() / 1000;
+  const gauges = Array.from({ length: r.uv() }, () => {
+    const station = utf8(r.bytes(r.uv())), areaKm2 = r.uv() / 1000, y = r.uv();
+    return { station, areaKm2, years: y >>> 1, regulated: (y & 1) === 1 };
+  });
+  const sizes = Array.from({ length: r.uv() }, () => r.uv());
+  const who = sizes.map((k) => {
+    let g = 0;
+    return Array.from({ length: k }, () => {
+      const v = r.uv();
+      g += v >>> 1;
+      return { ...(gauges[g] ?? r.fail(`flow-near gauge ${g}`)), sameRiver: (v & 1) === 1 };
+    });
+  });
+  const lists = [[], ...who.map((ms) => ms.map((m) => ({ ...m, share: r.byte() })))];
+  const n = r.uv();
+  const sids = new Uint32Array(n), list = new Uint32Array(n), areaKm2 = new Float64Array(n), alone = new Uint8Array(n), small = new Uint32Array(n);
+  for (let i = 0, s = 0; i < n; i++) { s += r.uv(); sids[i] = s; }
+  // the lists by last use, the latest first: 0 names the next new one
+  const recent = new Uint32Array(lists.length);
+  for (let i = 0, held = 1; i < n; i++) {
+    const k = r.uv();
+    if (k > held || (k === 0 && held === lists.length)) r.fail(`flow-near: section ${sids[i]} names a list that is not there`);
+    const l = k === 0 ? held : recent[k - 1]!;
+    recent.copyWithin(1, 0, k === 0 ? held++ : k - 1);
+    recent[0] = list[i] = l;
+  }
+  // each of a list's gauges is much bigger than a section of this size or less
+  const under = lists.map((ms) => ms.map((m) => m.areaKm2 / ratio)), step = new Int32Array(lists.length);
+  for (let i = 0; i < n; i++) {
+    const v = r.uv(), l = list[i]!, u = under[l]!;
+    step[l]! += v & 1 ? -((v + 1) >>> 1) : v >>> 1;
+    const km2 = (areaKm2[i] = 0.01 * 1.05 ** step[l]!);
+    let bits = 0;
+    for (let k = 0; k < u.length; k++) if (km2 <= u[k]!) bits |= 1 << k;
+    small[i] = bits;
+  }
+  for (let i = 0; i < n; i++) if ((alone[i] = r.byte()) > 1) r.fail("flow-near: a no-gauge mark that is neither 0 nor 1");
+  if (r.i !== bytes.length) throw new PaintError(`flow-near: ${bytes.length - r.i} trailing bytes`);
+  return { lists, sids, list, areaKm2, alone, small };
+}
+
 /** `flow-area/1`: the panel target area (km²) of each paint section, in sid order; `n` = paint.sectionCount. */
 export function decodeFlowArea(bytes: Uint8Array, n: number): Float64Array {
   if (bytes[0] !== 0x42 || bytes[1] !== 0x43 || bytes[2] !== 0x46 || bytes[3] !== 0x41 || bytes[4] !== 1)
@@ -226,7 +285,7 @@ export function decodeFlowArea(bytes: Uint8Array, n: number): Float64Array {
 }
 
 /** (T823) The conditions meta key holding the sentence a flagged member's reading carries (Python's words, never TS's). */
-export { SMALL_WATER_TEXT_KEY } from "./gauge-policy.generated";
+export { SMALL_WATER_TEXT_KEY, NEAR_STEPS } from "./gauge-policy.generated";
 
 /**
  * (T823) `flow-small/1` ("BCFS", u8 1, written by paint.py `encode_small`): per paint section in sid order (flow-area's

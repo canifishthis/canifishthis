@@ -38,6 +38,8 @@ export interface DonorRow {
   sameRiver: boolean;
   /** (T296) `true` only: its route crosses a lake (`PanelMember.throughLake`) — so a frozen answer keeps it. */
   throughLake?: true;
+  /** (T2143) A gauge nearby: its share before the others are counted (`PanelMember.near`). Absent: a donor of the panel. */
+  near?: number;
   /** (T2146) In a SAVED answer only, and only where its shares do not show it: this gauge's `PanelMember.lead`, for the next visit. */
   lead?: number;
   /**
@@ -110,6 +112,8 @@ export interface PanelAnswer {
    * and at the change's extreme (the members' `change.percentile`, through the same pathway), 0–1.
    */
   changeEnds?: { from: number; to: number };
+  /** (T2143) `true` only: this water has no gauge at all, and the answer comes from other rivers (`Panel.alone`). */
+  alone?: true;
 }
 
 /** (T380) What a member is asked: a horizon, or under Change the percentile at its extreme (never a chip or a map). (T2022) `changeWhole`: the change, one whose day is past too. */
@@ -271,18 +275,39 @@ export function dayMove(row: NonNullable<Index>["stations"][string] | null | und
   return typeof m === "number" && Number.isFinite(m) && m > 0 ? m : null;
 }
 
+/** (T2143) THE PANEL AS ONE QUANTITY ASKS IT: under flow the gauges nearby where the panel has a list of them, else its own members. */
+export function panelFor(panel: Panel, quantity: Quantity): Panel {
+  const { near } = panel;
+  if (!near) return panel;
+  let got = asked.get(panel);
+  if (!got) {
+    const { near: _near, ...level } = panel;
+    asked.set(panel, (got = { level, discharge: { ...level, members: near.members, ...(near.alone ? { alone: true as const } : {}) } }));
+  }
+  return got[quantity];
+}
+const asked = new WeakMap<Panel, Record<Quantity, Panel>>();
+
+/** (T2143) Every station that may speak here, in flow or in level. */
+export const panelStations = (panel: Panel): readonly StationId[] =>
+  [...new Set([...(panel.near?.members ?? []), ...panel.members].map((m) => m.station))];
+
+/** (T2143) Does the panel's answer in this quantity come from gauges nearby? They speak for today only: no test was made of a forecast. */
+const nearby = (panel: Panel): boolean => panel.members.some((m) => m.near !== undefined);
+
 /**
  * Build the answer and its working from a panel and today's index.
  *
  * Exported and pure so it can be tested without a database or a network — the hook below
  * is only the fetching around it.
  */
-export function answerFrom(panel: Panel | undefined, index: Index,
+export function answerFrom(whole: Panel | undefined, index: Index,
                            quantity: Quantity = "discharge",
                            horizon: Horizon = 0): PanelAnswer {
-  if (!panel)
+  if (!whole)
     return { answer: { ok: false, why: "no-station" }, rows: [], areaKm2: null,
              routesReady: false };
+  const panel = panelFor(whole, quantity);
   if (!index)
     return { answer: { ok: false, why: "offline" }, rows: [], areaKm2: panel.areaKm2,
              routesReady: false };
@@ -331,7 +356,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
       ? Math.max(panel.areaKm2, m.areaKm2) / Math.min(panel.areaKm2, m.areaKm2) : Infinity;
     const share = Number.isFinite(ratio) ? 1 / ratio : 0;
     const years = recordYears(m.years, chosen);    // the record of the quantity asked (T110)
-    const f = weightFactors(share, m.role, years, m.sameRiver);
+    const f = m.near !== undefined ? { share: m.near, role: 1, record: 1 } : weightFactors(share, m.role, years, m.sameRiver);
     // A donor that is not reporting weighs NOTHING, but its factors are still real and are
     // still shown: "this gauge would have carried 60% of the answer and is quiet today" is
     // the most useful thing the table can say on a bad day.
@@ -341,6 +366,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                areaRatio: ratio, areaKm2: m.areaKm2, trust: trustFor(ratio).klass,
                years, regulated: m.regulated, sameRiver: m.sameRiver,
                ...(m.throughLake ? { throughLake: true as const } : {}),
+               ...(m.near !== undefined ? { near: m.near } : {}),
                factors: f, _w: w,
                ...(row?.observedAt ? { observedAt: row.observedAt } : {}),
                ...(listed && !listed.has(m.station) ? { realtime: false as const } : {}),
@@ -372,7 +398,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
   if (!contributions.length && panel.areaKm2 && panel.members.length) {
     const why = silentWhy(panel, index, chosen, horizon), rows: DonorRow[] = raw.map(({ _w, ...r }) => ({ ...r, weight: 0 }));
     return { answer: { ok: false, why }, rows: why === "no-signal" ? asLastAnswered(panel, index, chosen, rows) : rows,
-             areaKm2: panel.areaKm2, routesReady: false };
+             areaKm2: panel.areaKm2, routesReady: false, ...(panel.alone ? { alone: true as const } : {}) };
   }
   // THE SAME SHARES `estimate` USES: the usual weights of the members REPORTING now (a quiet one weighs 0, so the rest
   // re-normalise among themselves), with the leading own gauge — the best-ranked own one reporting — raised to its
@@ -388,7 +414,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
     .sort((a, b) => b.weight - a.weight);
   const ends = horizon === "change" && answer.ok ? changeEnds(panel, index) : null;
   return { answer, rows,
-           areaKm2: panel.areaKm2, routesReady: false, ...(ends ? { changeEnds: ends } : {}) };
+           areaKm2: panel.areaKm2, routesReady: false, ...(ends ? { changeEnds: ends } : {}), ...(panel.alone ? { alone: true as const } : {}) };
 }
 
 /**
@@ -399,7 +425,14 @@ export function answerFrom(panel: Panel | undefined, index: Index,
  * leading share). A member whose weight is 0 (a record too short, no catchment area to compare) is not in the map. The same
  * numbers `answerFrom` gives when every core member reports; for the offline card, which has no readings.
  */
-export function usualShares(panel: Panel): ReadonlyMap<StationId, number> {
+export function usualShares(whole: Panel): ReadonlyMap<StationId, number> {
+  const panel = panelFor(whole, "discharge");
+  if (nearby(panel)) {
+    const all = panel.members.map((m) => ({ percentile: 0.5, role: m.role, areaKm2: m.areaKm2, years: m.years.discharge, sameRiver: m.sameRiver, near: m.near ?? 0 }));
+    const back = answering(1, all).stoodBack, used = panel.members.filter((_, i) => !back.has(i));
+    const total = used.reduce((a, m) => a + m.near!, 0);
+    return new Map(used.map((m) => [m.station, m.near! / total]));
+  }
   const core = panel.members.slice(0, CORE_MEMBERS);
   const ws = core.map((m) => {
     const ratio = panel.areaKm2 && m.areaKm2 ? Math.max(panel.areaKm2, m.areaKm2) / Math.min(panel.areaKm2, m.areaKm2) : Infinity;
@@ -537,6 +570,7 @@ export const doubted = (row: Parameters<typeof marked>[1], quantity: Quantity, h
  */
 export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantity: Quantity,
                                 horizon: Asked): Contribution[] {
+  panel = panelFor(panel, quantity);
   const out: Contribution[] = [];
   if (!panel.areaKm2) return out;
   panel.members.forEach((m, i) => {
@@ -547,7 +581,7 @@ export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantit
       out.push({ percentile: own, role: m.role, areaKm2: m.areaKm2, years: recordYears(m.years, quantity),
                  sameRiver: m.sameRiver,
                  ...(m.lead ? { lead: m.lead } : {}), ...(i >= CORE_MEMBERS ? { reserve: true } : {}),
-                 ...(m.throughLake ? { throughLake: true } : {}) });
+                 ...(m.throughLake ? { throughLake: true } : {}), ...(m.near !== undefined ? { near: m.near } : {}) });
   });
   return out;
 }
@@ -571,7 +605,7 @@ function asLastAnswered(panel: Panel, index: NonNullable<Index>, quantity: Quant
 function answerAt(panel: Panel, index: NonNullable<Index>, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
   const got = answering(panel.areaKm2, contributions);
   if (!got.answer.ok || !isAhead(horizon)) return got;
-  if (!forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
+  if (contributions.some((c) => c.near !== undefined) || !forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
   if (horizon === "change" && turnedByPast(panel.members, index, got.answer.value.percentile, () => {
     const whole = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeWhole")).answer;
     return whole.ok ? whole.value.percentile : null;
@@ -593,7 +627,11 @@ const way = (coded: number): string => changeKind(changeRatio(coded)).replace("b
  * or horizon, and the rows were most of that cost). Held to `answerFrom` on every section of the fixture release
  * (`conformance/src/release.test.ts`).
  */
-export function panelStanding(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon): number {
+export function panelStanding(whole: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon): number | null {
+  const panel = panelFor(whole, quantity);
+  // (T2143) the gauges nearby say nothing of level or of a day ahead, and a river below a big dam has none: uncoloured, as it always was,
+  // and never the mark of a water with a gauge that is silent
+  if (whole !== panel && (!panel.members.length || (nearby(panel) && isAhead(horizon)))) return null;
   // `answerFrom`'s "no-forecast" (a horizon no donor reaches) is a reason for the sheet; on the map it is the same
   // -0.01 any refusal is, which `estimate` gives for no contributions anyway
   const a = answerAt(panel, index, contributionsOf(panel, index, quantity, horizon), horizon).answer;

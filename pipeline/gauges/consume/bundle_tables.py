@@ -77,6 +77,70 @@ def _report(what: str, lost: list[str], live: set[str]) -> None:
         print(f"       … and {rest:,} more (all in the run log)")
 
 
+def _near(db, sid, graph, geoms, model, panels, source, *, stations, at_river, matched, years_by_station, regulated, diverted, owner,
+          kind_of, continues, cov) -> None:
+    """(T2143) `near_panel`, `near_member`, `near_gauge` (nearby.py), and what the build's reader has to look at: the big dams."""
+    from pyproj import Transformer
+    from pipeline.gauges.consume import nearby
+    from pipeline.gauges.consume.main_river import midpoint
+
+    area_of = lambda n: model.area_km2(getattr(n, "stream_magnitude", None), getattr(n, "wsc", ""))  # noqa: E731
+    crests, silent = nearby.big_dams(source.dams)
+    on, lost = nearby.dam_sections(graph, geoms, area_of, crests)
+    dammed = nearby.below_dams(graph, area_of, on)
+    tf = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True)
+    gauges = []
+    for s in stations:
+        st, sec = s["station"], at_river.get(s["station"])
+        years = (years_by_station.get(st) or {}).get("discharge", 0)
+        # one HYDAT calls regulated speaks for nothing here where a big dam stands above it, else for its own river
+        if sec is None or st in diverted or years < nearby.YEARS or s.get("lon") is None or (st in regulated and sec in dammed):
+            continue
+        area = s.get("area_km2") or area_of(graph.nodes[sec])
+        if area and area > 0:
+            gauges.append(nearby.Gauge(st, *tf.transform(s["lon"], s["lat"]), float(area), int(years), graph.nodes[sec].wsc or "", st in regulated,
+                                       owner.get(sec) or ""))
+    near = nearby.build(graph, area_of, panels, gauges, xy=_Middles(geoms, midpoint), water_of=owner, kind_of=kind_of,
+                        gauged={owner[n] for n in matched.values() if n in owner}, follows=panels.follows, dammed=dammed, continues=continues)
+    db.executemany("INSERT INTO near_panel (sid, panel_id, area_km2, alone) VALUES (?,?,?,?)",
+                   [(sid[s], p, round(a, 3), int(alone)) for s, (p, a, alone) in sorted(near.by_section.items())])
+    db.executemany("INSERT INTO near_member (panel_id, ord, station, same_river, share) VALUES (?,?,?,?,?)",
+                   [(p, i, m.station, int(m.same_river), m.share) for p, ms in sorted(near.members.items()) for i, m in enumerate(ms)])
+    used = {m.station for ms in near.members.values() for m in ms}
+    db.executemany("INSERT INTO near_gauge (station, area_km2, years, regulated) VALUES (?,?,?,?)",
+                   [(g.station, round(g.area_km2, 3), g.years, int(g.own_river_only)) for g in gauges if g.station in used])
+    cov.filled("near_panel", len(near.by_section))
+    cov.filled("near_member", sum(len(ms) for ms in near.members.values()))
+    cov.filled("near_gauge", len(used))
+    streams = {w for w, k in kind_of.items() if k == "stream"}
+    before = {owner[s] for s in panels.by_section if owner.get(s) in streams}
+    speaks = {owner[s] for s, (p, _a, _n) in near.by_section.items() if p}
+    print(f"     nearby gauges (T2143): {len(streams):,} streams, {len(before):,} with a panel, {len(before | speaks):,} with one or with gauges "
+          f"nearby; {len(near.by_section):,} sections share {len(near.members):,} lists of {len(used):,} gauges (of {len(gauges):,} that may speak); "
+          f"{sum(1 for s in near.by_section if s in panels.by_section):,} sections had a panel that does not fit, "
+          f"{sum(1 for p, _a, _n in near.by_section.values() if not p):,} now have no flow")
+    print(f"     big dams: {len(crests)} of {nearby.BIG_DAM_M:g} m or more in WRIS, {silent} standing dams give no height; {len(dammed):,} sections "
+          f"below one{'; no section found for ' + ', '.join(lost) if lost else ''}")
+    rivers = sorted(((area_of(graph.nodes[s]) or 0, n, s) for s, n in on.items()), reverse=True)
+    for a, n, s in rivers[:60]:
+        print(f"       {n}: {a:,.0f} km², on {owner.get(s, s)}")
+
+
+class _Middles(dict):
+    """section -> the middle of its shape (x, y), worked out when asked."""
+
+    def __init__(self, geoms, midpoint):
+        super().__init__()
+        self._geoms, self._mid = geoms, midpoint
+
+    def get(self, sec, default=None):
+        if sec not in self:
+            g = self._geoms.get(sec)
+            p = None if g is None or g.is_empty else self._mid(g)
+            self[sec] = None if p is None else (p.x, p.y)
+        return self[sec] or default
+
+
 def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_items: list[dict],
           graph, geoms, cov, *, kinds: dict, continues=(), clim_path: Path | None = None) -> None:
     """Which water has a gauge, and how well that gauge speaks for it.
@@ -436,6 +500,11 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
               f"{len(panels.members):,} donor sets "
               f"({len(panels.by_section)/max(len(panels.members),1):.0f}x), "
               f"from {len(donors):,} eligible stations")
+
+        # THE GAUGES NEARBY, for the streams no gauge of their panel fits (T2143, q-donors-1 "Wide"); every other panel stays as it is
+        _near(db, sid, graph, geoms, model, panels, SOURCE.under(data_dir), stations=stations, at_river=at_river, matched=matched,
+              years_by_station=years_by_station, regulated=regulated, diverted=diverted, owner=owner,
+              kind_of={i["id"]: i.get("kind") for i in registry_items if is_water(i)}, continues=continues, cov=cov)
 
         # A WATER READS A GAUGE ABOUT ITS OWN SIZE, ON ITS OWN MAIN RIVER (T825, owner 2026-11-17 15:04): where the walk's
         # gauge drains under a tenth of the section's water (the panels' area: a side channel is sized by its river), the

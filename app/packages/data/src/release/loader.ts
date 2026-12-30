@@ -13,7 +13,7 @@
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
 import { decodeTileKeys, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
-import { decodeAccessFile, decodeAgeClosed, withAgeClosed, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
+import { decodeAccessFile, decodeAgeClosed, withAgeClosed, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn, decodeFlowNear, type FlowNear,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
          type SectionAccess, now, reportFailure, environmentError, loadOnce, loadOnceBy } from "@app/core";
 import { NetError } from "../net/fetch";
@@ -27,11 +27,11 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
 type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "water-parks" | "access-tags" | "tile-keys" | "age-closed";
 
-export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
+export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "flow-near" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
   | BinName
   | "conditions" | "down" | "climate" | "geo" | "lines";
-export type DbName = Exclude<FileName, "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | BinName>;
+export type DbName = Exclude<FileName, "paint" | "flow-area" | "flow-small" | "flow-own" | "flow-near" | "lake-facts" | "access" | BinName>;
 
 export interface ReleaseSource {
   /**
@@ -79,6 +79,8 @@ export interface ReleaseLoader {
    * (`flow-own`). Null when the manifest names no such file (the heading then decides as before, said by the manifest).
    */
   flowOwn(): Promise<Uint32Array | null>;
+  /** (T2143) The gauges nearby, for the streams no gauge of their own fits (`flow-near`). Null when the manifest names no such file. */
+  flowNear(): Promise<FlowNear | null>;
   /** The lake modes' values (`lakes`), checked against the release's handles; null when the manifest names none. */
   lakes(): Promise<LakeFacts | null>;
   /**
@@ -323,6 +325,7 @@ const WATER_SHARED: DbName = "water-shared";
   const area = perSection("flow-area", decodeFlowArea);
   const small = perSection("flow-small", decodeFlowSmall);
   const own = perSection("flow-own", decodeFlowOwn);
+  const near = whole("flow-near", () => source.bytes("flow-near").then((b) => openProbe.work("decode flow-near", () => decodeFlowNear(b, handles))));
   const lakes = whole("lake-facts", () => source.bytes("lake-facts").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles))));
   // (T1939) a read of its own, so an update of the web app warms it with the facts
   const parkBytes = whole(WATER_PARKS_FILE, () => source.bytes(WATER_PARKS_FILE));
@@ -377,6 +380,7 @@ const WATER_SHARED: DbName = "water-shared";
     flowArea: () => area(),
     flowSmall: () => ifHeld("flow-small", small),
     flowOwn: () => ifHeld("flow-own", own),
+    flowNear: () => ifHeld("flow-near", near),
     // (T1269) the file is `lake-facts`, never `lakes`: apps up to 0.9.0 read `lakes` and carry no depth credit
     lakes: () => ifHeld("lake-facts", lakes),
     waterFacts: () => ifHeld(WATER_FACTS_FILE, facts),

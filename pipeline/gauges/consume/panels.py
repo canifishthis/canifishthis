@@ -86,6 +86,9 @@ class Panels:
     #: ITS WATER by the ranking's rule (`own_distances`: along the water, through a `water_continue`, a lake on the way
     #: ends it) — the one answer the app's "ON THIS WATER" heading reads (`own_rows`). Absent: none of them.
     own: dict[str, frozenset] = field(default_factory=dict)
+    #: (T2143) a side channel's section -> the river section whose answer it takes (`side_channel_waters`, `mainstem_of`), for the pass
+    #: that gives a stream the gauges nearby (`nearby.py`): the channel follows its river there too.
+    follows: dict[str, str] = field(default_factory=dict)
 
     def section_rows(self):
         """`(section_id, panel_id, area_km2)`."""
@@ -1216,7 +1219,9 @@ def build(graph, model: AreaModel,
     # section, as the ranking does)
     own_of = {sec: frozenset(m.station for m in members[pid] if m.station in own.get(sec, {}))
               for sec, (pid, _a) in by_section.items()}
-    return Panels(by_section=by_section, members=members, own={k: v for k, v in own_of.items() if v})
+    follows = {**{sec: p for sec, p in adopted.items() if (water_of or {}).get(sec) not in waters},
+               **{sec: waters[w] for w, secs in by_water.items() for sec in secs}}
+    return Panels(by_section=by_section, members=members, own={k: v for k, v in own_of.items() if v}, follows=follows)
 
 
 #: (T931 C, 2026-11-20) a line a LAKE or WETLAND item owns takes the lake's answer (`lake_gauge`), never a flow panel.
@@ -1310,7 +1315,7 @@ def through_lake_panels(panels: Panels, down: dict[str, str], lakes, gauge_secti
         by_section[sec] = (new, area)
     used = {pid for pid, _a in by_section.values()}
     return Panels(by_section=by_section, members={pid: ms for pid, ms in members.items() if pid in used},
-                  own=panels.own)
+                  own=panels.own, follows=panels.follows)
 
 
 def _panel_key(ms) -> tuple:

@@ -32,6 +32,7 @@ writes paint, derives three per-water flags for search, converts the climatology
   geo            part_geo (T182: "show on the map" without the whole water file), bundle
   flow-area      the panel target areas, one varint per paint section (paint.py)  bundle
   flow-small     (T823) per paint section, the panel members much bigger than it  bundle
+  flow-near      (T2143) the gauges nearby, for streams no gauge of their own fits  bundle
   lake-facts     per lake section, survey / chart / stocked — the Depth and        lakes/2, from `deliver all`'s
                  Stocked modes' values (lakes/2; T1269: not `lakes`, which        lake_facts step (lake_facts.py:
                  apps up to 0.9.0 read)                                           the tiles' placed depth lines)
@@ -139,6 +140,8 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               "flow-small": 32_000,
               # (T679 #8) `flow-own`: one bitmask varint per paint section, as flow-small (measured below when built)
               "flow-own": 40_000,
+              # (T2143) `flow-near`: the gauges nearby. rc 4's trial, 60,489 sections and 5,971 lists: 170,000
+              "flow-near": 220_000,
               # (T973) `cw-through`: the carried units and (owner 13:22) each one's licence year as if the unit held:
               # 7,080 sections, 21 notes, 15 years, measured 76,015 B gz on the 2026-11-20 side bundle
               # (T1493, owner 2026-12-28: "Yes it can go over size likit", asked 120 to 150 KB) 132,740 B gz on
@@ -1074,6 +1077,9 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
         p = work / "flow-own.bin"
         p.write_bytes(PAINT.encode_own(b))
         files["flow-own"] = p
+    p = work / "flow-near.bin"
+    p.write_bytes(PAINT.encode_near(b, ratio_for(), handles=base["section_handles"]))   # (T2143) the gauges nearby
+    files["flow-near"] = p
     # (T973) the Classified Waters units carried through a rowed no-unit water: app 0.8.4's "may need" note (OPTIONAL in
     # the contract: an older app knows no such file and reads nothing new)
     files["cw-through"] = copy_file(work / "cw-through.sqlite", {"b": bundle}, [],

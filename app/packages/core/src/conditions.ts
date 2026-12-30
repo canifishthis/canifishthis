@@ -287,6 +287,10 @@ export const CONDITIONS_WORDS = {
    */
   noSignal: { since: (at: string) => `No signal since ${at}.`, cannotTell: (what: string) => `The app cannot tell the ${what} now.`, short: "no signal" },
   donorList: "Gauges used for this estimate",
+  /** (T2143, owner 2026-12-29 "A: A clear line") under the colour bar, where no gauge stands on the water and other rivers answer */
+  nearbyRivers: "This river has no gauge. The app uses nearby rivers.",
+  /** (T2143, owner 2026-12-29 "Both texts") the same line where the river has a gauge elsewhere, but none of a like size speaks here */
+  nearbyRiversUnfit: "No gauge here fits this part of the river. The app uses nearby rivers.",
   /**
    * (T920, a tester via the owner 2026-11-19: most people do not need it, so fold it away) the gauge legend's fold, closed by default: how many gauges stand behind the estimate
    */
@@ -376,6 +380,9 @@ export const CONDITIONS_WORDS = {
   explainer: "This estimate comes from nearby gauges. A gauge counts more if its "
     + "river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of "
     + "data. The % beside each gauge shows how much of the estimate comes from that gauge.",
+  /** (T2143, owner 2026-12-29 "Both texts") the same for gauges nearby: there nearness counts, not upstream or years */
+  explainerNearby: "Nearby gauges give this estimate. Closer gauges, on rivers of about this size, count more. "
+    + "The % beside each gauge shows how much of the estimate comes from that gauge.",
 } as const;
 
 export type ChartSpan = keyof typeof CONDITIONS_WORDS.span;
@@ -480,6 +487,8 @@ export interface DonorFacts {
   years: number;
   regulated: boolean;
   factors: { share: number; role: number; record: number };
+  /** (T2143) A gauge nearby, on another river or far along this one (`DonorRow.near`): it is not said to be upstream or downstream. */
+  near?: number;
   /** `tidal`: the tide or a tidal river's backwater moves this station's level (`PanelRoute.tidal`, T78). */
   /** `backwater`: a lake below backs water up onto this station (`PanelRoute.backwater`, T160). */
   /** `diversion`: this station stands on a diversion canal (`PanelRoute.diversion`, T696). */
@@ -786,7 +795,7 @@ export function donorLastReport(observedAt: string | null | undefined, zone?: st
  */
 export function donorFacts(r: DonorFacts, units?: Units): string {
   const land = r.route?.landKm2;
-  const bits = [ROLE[r.role], ...(land != null ? [`${catchmentLabel(land, units)} of land drains to this gauge`] : []), sizeApart(r.areaRatio)];
+  const bits = [...(r.near === undefined ? [ROLE[r.role]] : []), ...(land != null ? [`${catchmentLabel(land, units)} of land drains to this gauge`] : []), sizeApart(r.areaRatio)];
   if (r.regulated) bits.push("dam-controlled");
   const n = r.route?.path.length ?? 0;
   const along = n > 0 && r.route?.alongM != null ? `${aboutWord(r.route.alongM)} along the river` : null;
@@ -837,7 +846,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       default: return unreachable(s);
     }
   })();
-  const base = `${r.station}, ${ROLE[r.role]}, ${sizeApart(r.areaRatio)}, ${said}`;
+  const base = `${r.station}, ${r.near === undefined ? `${ROLE[r.role]}, ` : ""}${sizeApart(r.areaRatio)}, ${said}`;
   return pickable ? `${base}. ${on ? "Showing" : "Show"} this gauge's chart` : base;
 }
 
