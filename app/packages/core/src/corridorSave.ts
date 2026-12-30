@@ -224,7 +224,8 @@ export const wholeStart = (saved: CorridorStretch | null): CorridorStretch | nul
  */
 export function corridorReplaces(old: Corridor, next: { readonly detail: CorridorDetail; readonly at: Stretch; readonly total: number; readonly stem: readonly (readonly LonLat[])[] }): boolean {
   if (old.detail === "closeup" && next.detail === "standard") return false;
-  if (old.part === "whole") return true;
+  // the whole river holds any part of it
+  if (old.part === "whole" || (next.at[0] === 0 && next.at[1] === next.total)) return true;
   // the km of both run along the same river: no need to look at the outline
   const was = wholeStart(old.stretch ?? null);
   if (was && Math.abs(was.total - next.total) < 1) return Math.min(was.to, next.at[1]) - Math.max(was.from, next.at[0]) >= Math.min(was.to - was.from, next.at[1] - next.at[0]) / 2;

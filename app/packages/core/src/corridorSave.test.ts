@@ -344,6 +344,8 @@ describe("(T2158) the whole of a long river", () => {
     const old = cutOf(10, 20), part = cutOf(10, 20, { stretch: { from: 0, to: 10, total: 10, of: "part:2" } });   // `part`: saved by an older app, its km the part's own
     const does = (c: Corridor) => [[14, 30], [0, 60], [12, 14], [20, 30], [19, 40], [0, 10], [40, 50]].map(([f, t]) => corridorReplaces(c, next(f!, t!)));
     expect([does(old), does(part)]).toEqual([[true, true, true, false, false, false, false], [true, true, false, false, false, false, false]]);
+    // (review 3) the whole river, over a part whose km are mostly side channels
+    expect([corridorReplaces({ ...part, km: 40 }, next(0, 60)), corridorReplaces({ ...part, km: 40 }, next(1, 60))]).toEqual([true, false]);
     // (review 2) one short km beside an old part, whose outline reaches into it
     expect([corridorReplaces(part, next(19.4, 20.2)), corridorReplaces(part, next(9.6, 10.4))]).toEqual([false, false]);
     expect([corridorReplaces({ ...old, detail: "closeup" }, next(0, 60)), corridorReplaces({ ...old, detail: "closeup" }, next(0, 60, "closeup"))]).toEqual([false, true]);

@@ -293,7 +293,8 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     where: partWhere(g, at),
     shown: nameUnder(partWhere(g, at), current.name),
     partNames: g.parts.map((_, i) => nameUnder(partWhere(g, i), partVM(g, i).name)),
-    partSides: g.parts.map((p) => !!p.side),
+    // by the place facts: most side parts do have km, so `side` (no km) misses them; it stands in where a release ships no place facts
+    partSides: g.parts.map((p) => (p.place ? p.place.shape === "side" : !!p.side)),
     down: step("down", down, crossDown(g, at)),
     up: step("up", up, crossUp(g, at)),
     steps: partKind(g, at) === "stream" || down !== null || up !== null || crossDown(g, at) !== null || crossUp(g, at) !== null,
