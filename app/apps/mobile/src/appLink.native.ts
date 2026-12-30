@@ -6,10 +6,17 @@
  * and (T1925) said on screen (`onFail`).
  */
 import { Linking } from "react-native";
+import { requireOptionalNativeModule } from "expo";
 import { AppLinkGone, holdLink, linkCanRetry, reportFailure, resolveAppLink, type AppLinkOpen, type LinkFail } from "@app/ui";
 
 /** (T1694) the link that started the app, once opened: a screen made again (a new text size) reads the same one back */
 let started: string | null = null;
+/**
+ * (T2127) Android's own memory of it (`modules/start-link`): it outlives the app's code, and knows a new tap on the same link from the old
+ * link handed out again. Null on the iPhone, which hands a link out once.
+ */
+const kept = requireOptionalNativeModule<{ wasOpened(url: string): boolean; opened(url: string): void }>("StartLink");
+const wasOpened = (url: string): boolean => (kept ? kept.wasOpened(url) : url === started);
 
 const goneOf = (e: unknown): { gone?: true } => (e instanceof AppLinkGone ? { gone: true } : {});
 
@@ -46,7 +53,7 @@ export function onAppLink(open: (r: AppLinkOpen) => void, o: { readonly resumed:
   };
   // (T1698) a restart for an update keeps the phone's first link: it was opened before the restart, and the reader has
   // moved on since (the resume note says where)
-  if (!o.resumed) Linking.getInitialURL().then((url) => { if (live && url && url !== started) handle(url, () => { started = url; }); }, reportFailure);
-  const sub = Linking.addEventListener("url", (e) => handle(e.url));
+  if (!o.resumed) Linking.getInitialURL().then((url) => { if (live && url && !wasOpened(url)) handle(url, () => { started = url; kept?.opened(url); }); }, reportFailure);
+  const sub = Linking.addEventListener("url", (e) => handle(e.url, () => kept?.opened(e.url)));
   return () => { live = false; free(); sub.remove(); };
 }

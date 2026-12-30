@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppLinkOpen } from "@app/ui";
 
 const phone = vi.hoisted(() => ({ first: "https://canifishthis.ca/?regs=gnis:5", heard: null as ((e: { url: string }) => void) | null }));
+vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
 vi.mock("react-native", () => ({ Linking: {
   getInitialURL: async () => phone.first,
   addEventListener: (_: string, f: (e: { url: string }) => void) => { phone.heard = f; return { remove() { phone.heard = null; } }; },
