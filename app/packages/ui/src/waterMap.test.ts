@@ -543,7 +543,8 @@ describe("(mini) ▼ / ▲ through a water's parts, the ends disabled, the mouth
   it("(T2158) a part of side channels is known by its place facts, also where the release gives it km; with no place facts, by having none", async () => {
     const g = await loadWaterGroup(mini, FIXTURE), p = g.parts[1]!;
     const sides = (over: Partial<typeof p>) => view({ ...g, parts: [g.parts[0]!, { ...p, ...over }] }, waterMapStart(0)).partSides;
-    expect([sides({}), sides({ place: { ...p.place!, shape: "side", ch: 1 } }), sides({ side: true }), sides({ place: undefined, side: true })])
+    const old = view({ ...g, areas: undefined, parts: [g.parts[0]!, { ...p, side: true }].map(({ place: _, ...q }) => q) }, waterMapStart(0));   // cut before the facts
+    expect([sides({}), sides({ place: { ...p.place!, shape: "side", ch: 1 } }), sides({ side: true }), old.partSides])
       .toEqual([[false, false], [false, true], [false, false], [false, true]]);
   });
 
