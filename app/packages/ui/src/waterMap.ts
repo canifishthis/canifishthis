@@ -142,6 +142,10 @@ export interface WaterMapVM {
   /** (T1140, owner "Drop the repeat") the current part's name as the bar shows it under `where` (`nameUnder`); its full
    *  name (`current.name`) is the label a screen reader says */
   readonly shown: string;
+  /** (T2158) each part's `shown`, in the parts' order */
+  readonly partNames: readonly string[];
+  /** (T2158) which parts are side channels only, in the parts' order */
+  readonly partSides: readonly boolean[];
   /** The water line above the part's name: the water's own name ("Chilliwack River"), never a part count (T1140). */
   readonly where: string;
   /** ▼ / ▲: the label, its words for a screen reader (`aria`), whether it is an end, and — where it
@@ -170,12 +174,10 @@ export interface WaterMapVM {
   readonly bounds: Bbox | null;
   /** (T1411) the whole water's box, whatever the camera frames: where its satellite corridor's lines are read */
   readonly wholeBounds: Bbox | null;
-  /** (T1531) the open part's own box (no room for labels): a satellite corridor of a long water is of this part */
+  /** (T1531) the open part's own box (no room for labels): what is saved of a long water is told of this part */
   readonly partBox: Bbox | null;
-  /** (T1531) the lowest part's own box: a long water's mouth end, when the release does not place its mouth */
-  readonly lowBox: Bbox | null;
-  /** (T1531 review) the next part up's own box: when the lowest part is open, its km run away from it */
-  readonly upBox: Bbox | null;
+  /** each part's own box, in `partSids`' order: a satellite save of the whole water is read part by part */
+  readonly partBoxes: readonly (Bbox | null)[];
   /** (T1411) where the water's mouth is, [lon, lat] (`NavExit.at`): its satellite corridor's km are counted from it. Null:
    *  the release does not place it (a headwater, a lake, a release cut before T985) */
   readonly mouthAt: readonly [number, number] | null;
@@ -290,6 +292,9 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     current,
     where: partWhere(g, at),
     shown: nameUnder(partWhere(g, at), current.name),
+    partNames: g.parts.map((_, i) => nameUnder(partWhere(g, i), partVM(g, i).name)),
+    // by the place facts: most side parts do have km, so `side` (no km) misses them; it stands in where a release ships no place facts
+    partSides: g.parts.map((p) => (p.place ? p.place.shape === "side" : !!p.side)),
     down: step("down", down, crossDown(g, at)),
     up: step("up", up, crossUp(g, at)),
     steps: partKind(g, at) === "stream" || down !== null || up !== null || crossDown(g, at) !== null || crossUp(g, at) !== null,
@@ -306,8 +311,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     bounds: withLabelRoom(s.whole ? groupBounds(g) : partBounds(g, at), words.size > 0),
     wholeBounds: groupBounds(g),
     partBox: partBounds(g, at),
-    lowBox: partBounds(g, 0),
-    upBox: g.parts.length > 1 ? partBounds(g, 1) : null,
+    partBoxes: g.parts.map((_, i) => partBounds(g, i)),
     mouthAt: g.exit?.at ?? null,
     partSids: g.parts.map((p) => p.sids),
     partPieces: g.parts.map((p) => p.pieces),
