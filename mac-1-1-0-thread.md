@@ -1,23 +1,5 @@
 # mac-1-1-0-thread: the Mac's 1.1.0 log from 2026-12-27 on (goes on from mac-1-1-0.md, which is over the 60-line limit of --note)
 (older lines: this note's history on the notes branch)
-- Step 5's check against main (14d7d95a5): prints nothing, so main needs no merge now. NOT done yet: step 4 of the build steps.
-- GitHub code scanning: C/C++ taken off on Dawson's word (12-27), the other languages kept, read back.
-- NEXT: Dawson's yes for the build, then mac-build-steps.md from step 4.
-
-## 2026-12-27, about 21:25 MST: ON HOLD, four data fixes join first (Dawson picked "wait for all"; his yes to the build stands on that)
-- [x] Hall Road Pond (T200, #1453): 0562e98c9, f41ff1fd6, ebcd5d2f0 cherry-picked; `data/1-1-0` = backup = 4bb762237. 47 tests, `mini_release --check`, `check_curated --waters` (0 errors) pass.
-  After the build: `.venv/bin/python -m pipeline.stocking.matches --check --release`; search "Hall Road Pond" must open Children's Fishing Pond. #1453 stays unqueued until the build's PR merges.
-- [x] T1628 Shannon Lake joined: `data/1-1-0` = backup = b3d7d4942 (8 tests, `mini_release --check`, `check_curated` pass). [ ] T1665 upper creeks above a head lake (reach run and count on the Mac; Dawson reads the list). [ ] T1656 Creston edge (Dawson sees the pictures).
-- Then: step 5's check against main again, step 4 (full tests), the build.
-
-## 2026-12-27, about 22:40 MST: Creston and the upper creeks measured on trial copies, NOTHING JOINED
-- **T1656 Creston: the trial build (small box) stops at the area-cut gate, G1 on 356515219:0** (159 m creek, 46 m inside at its lake end; the floor closes all of it).
-  Its fix is with the bug-fix thread and Dawson. Rule km: Goat River 24.0 to 0.15, Corn Creek 26.3 to 2.9, all creeks 294 to 86. Pictures are in the project thread.
-- **T1665 upper creeks, reach step on the live atlas, switch off against on: 5 rules and 1 licence gain water, none lose any.** Cowichan r4 closure all year +1,239 km
-  (every creek above Cowichan Lake); Stamp bait ban +821 km above Great Central Lake; Alouette r2 and North Alouette r1 (May 1 to June 30) +15 km above Jacobs Lake;
-  Puntledge fly only +0.8 km (closed already); Chilko Class II licence +3,594 km above Chilko Lake. Alouette Lake's creeks were already closed all year (r1).
-  The scratch corpus lacked 14 lakes that only the new map has, and both runs stopped at the DFO salmon places for that kind of reason, after the rule and licence
-  tables were written: the DFO places are NOT compared.
 
 ## 2026-12-28, 01:50 MST: ALL JOINED, TESTS READ, THE BUILD IS NOT STARTED: the Mac had no power (battery 5 %)
 - `data/1-1-0` = backup `claude/project-thread-g7wpiy` = **6badebac7**: Creston (4 commits) and the upper creeks (4) joined on Dawson's words (12-28 05:30Z). Main (66011235e) had nothing to merge.
@@ -57,3 +39,12 @@
 - HELD: speed test, for rc.3 (coordinator). `make rc` was stopped by me at its speed step; nothing half done.
 - rc.3: all bug hunt fixes + his UI picks. Cut and merge NOTHING into release/1.1.0 until the coordinator says the set is complete.
 - Waiting for his yes: the seven items in the rc 2 summary (review tool old lines, visit table foot, request-walk pin, reserve p.10, Shaw/Morgan, border label, What's new).
+
+## 2026-12-29: rc.3 IS OUT (staging, Play internal, TestFlight internal; build 65), rc.4 on trial
+- rc.3: r-afcbbb3fdac8, tag v1.1.0-rc.3 = 681a6ac7c, release/1.1.0 = e44050cf8, merged back to main (#1547).
+- rc.4 trial data (not published, not pushed): r-3ef70a6e3790, built in the side copy mac-data from main f5e3f61d4 + 1518, 1526, 1531, 1532's check, 1533, 1534, 1535, 1539, 1545.
+- Answers against rc.3: 1545 changes six First Nations profiles on 7,028 Yukon border stretches; 1534 turns seven stream-closed lakes into open lakes (Silent since taken out) and
+  brings back 22 small creeks the leaf prune had left out. Both told to the coordinator; the owner gets a card. No rule moves for any other reason.
+- 1534 open point: two Norman Lakes 1 km apart (wbk:329461379 official, wbk:329459481 stocked). 1535 contains 1534, so it waits too.
+- Passed: 1518, 1526, 1531 (Low Data Mode not testable), 1532, 1533, 1535, 1539. Merges wait for the owner's one answer.
+- NEXT: the next trial with 1515 (new atlas) and 1551 (nearby gauges), then the final rc.4 data; STOP before publishing rc.4.
