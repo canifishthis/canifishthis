@@ -29,6 +29,7 @@ import { downLine } from "./flow";
 import type { RegsPlace } from "./place";
 import { isPlainRow, plainRowOf, yearWindowOf, type PlainRowSeams } from "./plainrow";
 import { settleAt, type Settled } from "./settle";
+import { soonOf } from "./soon";
 import { inheritedOf, possessionOf, whereNotOf } from "./standing";
 import { bookIndex, BOOK_DAYS, runOf, stripOf } from "./strip";
 import { bannerOf } from "./banner";
@@ -97,9 +98,10 @@ export function keepOrder(has: {
 }): KeepBlock[] {
   const order: KeepBlock[] = [];
   // (T796) a section's note, then (T623 F4) the part-closed warning, lead the tab, above the year strip
-  const lead = (k: CaveatVM["kind"]) => k === "note" || k === "partclosed";
+  const lead = (k: CaveatVM["kind"]) => k === "note" || k === "partclosed" || k === "soon";
   has.caveats.forEach((c, i) => { if (c.kind === "note") order.push({ caveat: i }); });
   has.caveats.forEach((c, i) => { if (c.kind === "partclosed") order.push({ caveat: i }); });
+  has.caveats.forEach((c, i) => { if (c.kind === "soon") order.push({ caveat: i }); });   // (T2148)
   if (has.strip) order.push("strip");
   if (has.inherited) order.push("inherited");
   if (has.banner) order.push("banner");
@@ -183,7 +185,8 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   if (!open && inp.trout) reportFailure(new TroutRefused("a table on a day the store calls closed (Q-D3)"));
   const trout = open ? troutOf(inp, settled.day, env.today) : null;
   const foldFrom = troutFromOf(trout, inp, card), troutAway = troutAwayOf(trout, inp);
-  const caveats = [...sectionNotesOf(inp), ...(partClosed ? [partClosed] : []),
+  const soon = soonOf(inp, settled, env.place);
+  const caveats = [...sectionNotesOf(inp), ...(partClosed ? [partClosed] : []), ...(soon ? [soon] : []),
                    ...(open ? caveatsOf(inp, settled, (j) => settleAt(inp, env.place, j, settled.day), covered) : []),
                    ...(settled.status && settled.status.status !== "tidal" ? placeRulesOf(inp) : [])];
 

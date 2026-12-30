@@ -130,6 +130,12 @@ def test_a_water_tables_area_row_ranks_as_an_area():
     assert R.source_of(cvwma).scope is R.Scope.area and R.source_of(cvwma).rank == 2
     lake = {"entry": "r4:duck@4-6", "rule": "d.r1", "extents": [{"op": "whole"}]}
     assert R.source_of(lake).rank == 0
+    # (T2140) whole waters named beside the area only fill in its outline (the Liard); a stretch beside it does not
+    beside = [*cvwma["extents"], {"op": "whole", "item_id": "gnis:20973"}]
+    assert R.source_of({**cvwma, "extents": beside}).scope is R.Scope.area
+    for x in ({"op": "whole"}, {"op": "between", "item_id": "gnis:1", "splits": ["a", "b"]}):
+        assert R.source_of({**cvwma, "extents": [*cvwma["extents"], x]}).rank == 0
+    assert R.source_of({**cvwma, "extents": beside[1:]}).rank == 0
     # a `within` naming no area (an unbound place) is not an area row
     assert R.source_of({"entry": "r4:wood@4-40", "rule": "w.r1",
                         "extents": [{"op": "within"}]}).rank == 0

@@ -369,6 +369,32 @@ def test_placement_strip_band_and_row(monkeypatch):
                                            "row": {"0:2": "rule changes Apr 1"}}
 
 
+def test_the_card_line_is_the_kept_fishs_end(monkeypatch):
+    """T2140 (owner 2026-12-29, more-headline-date). The Stellako, Sep 15 (book p.49 "1 trout from streams July 1-Oct 31",
+    p.53 "No Fishing Nov 15-May 14"): four released fish close Nov 15, three kept ones go back from Nov 1. The Kitimat
+    (p.51): its hatchery rainbow go on after the others end, so no one date stands over both. MUTATION: the flag off."""
+    kept, let_go = "until Oct 31, then release", "until Nov 14, then closed to all fishing"
+    boxes = [T.BoxRows("keep", ("RB", "CT", "EB"), ((0, 2, "shared"),)), T.BoxRows("release", ("DV", "LT", "ST", "GB"))]
+    stellako = {**dict.fromkeys(("RB", "CT", "EB"), kept), **dict.fromkeys(("DV", "LT", "ST", "GB"), let_go)}
+    got = T.place_dates(boxes, stellako)
+    assert got["card"] == "Until Oct 31, then release"
+    assert got["box"] | got["row"] == {f"1:{i}": let_go for i in range(4)}     # too long for the column: under each name
+    on, over = "until Mar 15, then closed to all fishing", [T.BoxRows("keep", ("RB+H", "RB", "CT"), ()), T.BoxRows("release", ("DV",))]
+    kitimat = {"RB+H": on, "RB": kept, "CT": kept, "DV": kept}
+    got = T.place_dates(over, kitimat)
+    assert (got["card"], got["box"], got["row"]) == (None, {"0": kept, "1": kept}, {"0:0": on})
+    # one end in other words ("closed for steelhead"), or a kept fish that never ends, moves nothing
+    same = {**kitimat, "RB+H": "until Oct 31, then closed to all fishing"}
+    assert T.place_dates(over, same)["card"] == "Until Oct 31, then release"
+    # the review's cases: the kept fish turn hatchery only, or their rules change, before the released ones close
+    for first in ("until Sep 30, then hatchery only", "rule changes Nov 1"):
+        dates = {**stellako, **dict.fromkeys(("RB", "CT", "EB"), first)}
+        assert T.place_dates(boxes, dates)["card"] == first[:1].upper() + first[1:]
+    monkeypatch.setattr(T, "THE_CARD_LINE_IS_THE_KEPT_FISHS", False)
+    assert T.place_dates(boxes, stellako)["card"] == "Until Nov 14, then closed to all fishing"
+    assert T.place_dates(over, kitimat)["card"] == "Until Oct 31, then release"
+
+
 def test_a_box_says_its_common_date_and_a_row_without_one_keeps_the_level_off():
     """A box whose rows mostly share a date says it once, the others their own; a row with no change keeps every level
     above it silent (a level's date would read as its change)."""
@@ -451,3 +477,36 @@ def test_mutation_column_rule_off(monkeypatch):
     monkeypatch.setattr(W, "COLUMN_MAX", 1000)
     with pytest.raises(AssertionError):
         test_a_column_date_over_30_characters_goes_under_the_name()
+
+
+def test_a_closure_that_leaves_some_trout_open_names_the_fish_it_closes():
+    """Owner 2026-12-29: "New words are okay yes". January 1 on the Nicola: the spring closure names every trout and char, the
+    river's own row keeps its trout open to release, so only bull trout closes; on the Little River only brown and cutthroat
+    trout do. A closure of them all says "trout and char" as before. MUTATION: `answer_of` without `shut` says it for each."""
+    nicola = year([1, D(3, 1), D(10, 1)], [fr(RB=REL, LT=REL, DV=CLOSED), fr(RB=CLOSED, LT=CLOSED, DV=CLOSED), fr(RB=keep(4), LT=REL, DV=REL)])
+    assert said(nicola, 2, "DV") == "until Dec 31, then closed for bull trout"
+    assert W.sheet_sentence(nicola.next_change(2, "DV")) == "From Jan 1 it is closed for bull trout."
+    assert said(nicola, 0, "RB") == "until Feb 28, then closed to trout and char"
+    little = year([1, D(7, 1)], [fr(RB=REL, CT=CLOSED, GB=CLOSED), fr(RB=REL, CT=keep(4), GB=keep(4))])
+    assert [said(little, 1, S) for S in ("CT", "GB", "RB")] == ["until Dec 31, then closed for brown trout and cutthroat trout"] * 2 + [None]
+    # one origin open is not closed
+    assert said(year([1, D(7, 1)], [fr(RB=(REL, CLOSED), DV=CLOSED), fr(RB=REL, DV=REL)]), 1, "DV") == "until Dec 31, then closed for bull trout"
+    # a fish closed for one origin only: the rule's own words, never a blank or another fish's name
+    split = year([1, D(7, 1)], [fr(RB=(REL, CLOSED), DV=CLOSED), fr(RB=REL, DV=REL)])
+    assert said(split, 1, "RB/wild") == "until Dec 31, then closed to trout and char"
+
+
+@pytest.mark.parametrize("fish", [dict(RB=REL, LT=REL, DV=CLOSED), dict(RB=REL, CT=CLOSED, GB=CLOSED), dict(RB=CLOSED, DV=CLOSED),
+                                  dict(RB=(REL, CLOSED), DV=CLOSED), dict(RB=(CLOSED, REL), DV=CLOSED), dict(RB=REL, ST=ST_CLOSED)])
+def test_the_proof_works_out_the_same_closed_fish(fish):
+    """The proof (`trout/check.py`) reads the closed fish apart from the builder, and refuses a line that names others: both must
+    say the same, or the data build stops on the Nicola. MUTATION: `_closing` returning `scope` fails the first two."""
+    from pipeline.deliver.answers.trout import check as J
+    frame = fr(**fish)
+    for S in fish:
+        for row in (S, f"{S}/hatchery", f"{S}/wild"):
+            mine = T.answer_of(frame, row, scope_of=lambda w: RULE_FISH[w])
+            proof = J.answer(frame, {"status": "open"}, row, lambda w: {"species": RULE_FISH[w]}, None)
+            assert proof[0] == mine.state
+            if mine.state == "closed":
+                assert proof[1] == mine.scope, row

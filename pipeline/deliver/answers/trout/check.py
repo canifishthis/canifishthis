@@ -1541,10 +1541,23 @@ def answer(frame: dict, display: dict, key: str, rule: Callable, poss: Optional[
         return ("closed", "water")
     st = _STATE[dec["status"]]
     if st == "closed":
-        return ("closed", _scope(rule(dec["win"]).get("species") or ()))
+        return ("closed", _closing(frame["fish"], S, _scope(rule(dec["win"]).get("species") or ())))
     if st == "release":
         return ("release",)
     return ("keep", laws, poss)
+
+
+def _closing(fish: dict, S: str, scope) -> object:
+    """(owner 2026-12-29, "then closed for bull trout") a rule that closes every trout and char, on a day other rules keep some of
+    them open: what closes is the fish with no origin open. Worked out here from the stored statuses, apart from the
+    builder (`timeline.answer_of`). A row whose fish is open for one origin says the rule's own words."""
+    if scope != "trout_char":
+        return scope
+    still = {f for f, fa in fish.items() for o in common.ORIGINS
+             if f in TC and fa and fa.get(o) is not None and _STATE[fa[o]["status"]] != "closed"}
+    if not still or S in still:
+        return scope
+    return tuple(sorted(f for f, fa in fish.items() if f in TC and fa and f not in still and any(fa.get(o) for o in common.ORIGINS)))
 
 
 def _scope(species) -> object:
@@ -1895,8 +1908,13 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
     also-lines (every other multiplier of another number of days, then every count, less the trout- and char-only ones,
     `card.trout_only`). The same choice functions; the inputs are the shipped bytes and the bundle."""
     import types
-    from pipeline.deliver.answers.card import may_be_held, possession_lead, trout_only
+    from pipeline.deliver.answers.card import is_clause_of, may_be_held, possession_count_says, possession_lead, trout_only
     from pipeline.deliver.answers.display.rule import possession_value, rule_facts
+
+    def held(ix: int):
+        """a rule as `card` reads it (`rows.R`: its fields under `x` and `f`, one dict)"""
+        doc = rule(ix)
+        return types.SimpleNamespace(key=ids[ix], x=doc, f=doc, ix=ix)
     per: Dict[int, object] = {}
     caps: Dict[int, object] = {}
     for fa in (frame.get("fish") or {}).values():
@@ -1904,8 +1922,7 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
             d = fa.get(o)
             for ix, role, _by in (d or {}).get("roles") or ():
                 if role in ("possession", "possession_cap"):
-                    (per if role == "possession" else caps).setdefault(
-                        ix, types.SimpleNamespace(key=ids[ix], f=rule(ix), ix=ix))
+                    (per if role == "possession" else caps).setdefault(ix, held(ix))
     lead = possession_lead(list(per.values()))
     if lead is None and not caps:
         return None
@@ -1914,7 +1931,9 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
         w = rule_facts(r.f).get("plain")
         if not w:
             raise _Fail(f"the possession rule {r.key} has no sentence")
-        return w
+        row = r.key.split("::", 1)[0] + "::"
+        return possession_count_says(r, w, [c for c in (held(i) for i, k in enumerate(ids) if k.startswith(row))
+                                            if is_clause_of(c, r)])
     also = [r for r in per.values() if r is not lead and float(r.f.get("per_daily") or 0) != float(lead.f["per_daily"])] \
         if lead is not None else []
     def status_of(S):

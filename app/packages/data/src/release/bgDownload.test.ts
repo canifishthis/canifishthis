@@ -643,3 +643,177 @@ describe("background (T912): an update's data files go to the system's downloade
     expect(f.log.slice(1).map((l) => l.split(" ")[0])).toEqual(["remove", "enqueue", "claim"]);
   });
 });
+
+describe("(T1109) what the download screen is told, and \"Try again now\"", () => {
+  const quiet = () => { vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "warn").mockImplementation(() => {}); };
+  afterEach(() => vi.restoreAllMocks());
+  const until = async (ok: () => boolean) => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 2)); expect(ok()).toBe(true); };
+
+  it("a stopped file says so; the press queues it again from zero, it is \"again\" until it has caught up, and it is verified as ever", async () => {
+    quiet();
+    const fs = memFs();
+    let held = true;
+    const { dm, jobs, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => { if (held && j.id === 1) { j.reason = 1; j.bytes = 20; return true; } return false; } });
+    const bg = background(dm, fs, { pollMs: 1 });
+    await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], true);
+    expect(bg.state(URL)).toBeNull();
+    const seen: string[] = [];
+    const done = partDownload({ ...fs, hash: (p) => dm.sha256(fs.uri(p)) }, bg.fill)(URL, "release/b", want, () => { const s = bg.state(URL); if (s) seen.push(`${s.bytes} ${s.wait} ${s.again}`); });
+    await until(() => bg.state(URL)?.wait === "stopped");
+    expect(bg.state(URL)).toEqual({ bytes: 20, wait: "stopped", again: false });
+    await bg.tryNow(true);
+    await done;
+    held = false;
+    expect(log.filter((l) => /^(enqueue|remove|claim)/.test(l)).map((l) => l.split(" ")[0])).toEqual(["enqueue", "remove", "enqueue", "claim"]);
+    expect(seen).toContain(`${BODY.length >> 1} null true`);                       // 13 of the 20 it had
+    expect([jobs.size, bg.state(URL)]).toEqual([0, null]);
+    expect(fs.files.get("release/b")).toEqual(BODY);
+  });
+
+  it("no signal, or Wi-Fi asked for: the press takes nothing away", async () => {
+    quiet();
+    for (const [reason, metered, wait, online] of [[2, true, "offline", false], [3, false, "wifi", true]] as const) {
+      const fs = memFs();
+      let held = true;
+      const { dm, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => { if (held) { j.reason = reason; j.bytes = 20; } return held; } });
+      const bg = background(dm, fs, { pollMs: 1 });
+      await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], metered);
+      const done = bg.fill(URL, "release/b.part", 0, BODY.length);
+      await until(() => bg.state(URL)?.wait === wait);
+      await bg.tryNow(online);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(log.filter((l) => l.startsWith("remove"))).toEqual([]);
+      held = false;
+      await done;
+    }
+  });
+
+  it("the small data files the system parked before their turn go again too; a big one keeps its bytes", async () => {
+    quiet();
+    const fs = memFs(), A = "https://r2.test/a.gz", B = "https://r2.test/b.gz";
+    const { dm, log } = fakeDm(fs, { [A]: BODY, [B]: BODY, [URL]: BODY }, { hold: (j) => { if (j.id > 3) return false; j.reason = 1; j.bytes = 5; return true; } });
+    const bg = background(dm, fs, { pollMs: 1 });
+    await bg.queue([A, B].map((url) => ({ url, file: "data", bytes: BODY.length, path: storePath(`${url}`), whole: true })), true);
+    await bg.queue([A, B].map((url) => ({ url, file: "data", bytes: BODY.length, path: storePath(`${url}`), whole: true }))
+      .concat([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b", whole: false }]), true);
+    const done = bg.fetch(A, want);
+    await until(() => bg.state(A)?.wait === "stopped");
+    await bg.tryNow(true);
+    expect(await done).toEqual(BODY);
+    expect(await bg.fetch(B, want)).toEqual(BODY);                                  // when its turn comes, without another press
+    const queued = log.filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[1]);
+    expect([A, B, URL].map((u) => queued.filter((q) => q === u).length)).toEqual([2, 2, 1]);
+  });
+
+  it("the phone has a network and the system still says it has none: the press queues it again", async () => {
+    quiet();
+    const fs = memFs();
+    let held = true;
+    const { dm, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => { if (held && j.id === 1) { j.reason = 2; j.bytes = 20; return true; } return false; } });
+    const bg = background(dm, fs, { pollMs: 1 });
+    const done = bg.fill(URL, "release/b.part", 0, BODY.length);
+    await until(() => bg.state(URL)?.wait === "offline");
+    await bg.tryNow(true);
+    await done;
+    held = false;
+    expect(log.map((l) => l.split(" ")[0])).toEqual(["enqueue", "remove", "enqueue", "claim"]);
+  });
+
+  it("jobs that finish, start or are claimed around the press are never removed nor queued twice (each native call takes a while)", async () => {
+    quiet();
+    const fs = memFs(), urls = Array.from({ length: 8 }, (_, i) => `https://r2.test/${i}.gz`);
+    let held = true;
+    const { dm, log } = fakeDm(fs, Object.fromEntries(urls.map((u) => [u, BODY])), { hold: (j) => { if (held) { j.reason = 1; j.bytes = 5; } return held; } });
+    const slow = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => async (...a: A) => { await new Promise((r) => setTimeout(r, 3)); return f(...a); };
+    const bg = background({ ...dm, jobs: slow(dm.jobs), enqueue: slow(dm.enqueue), remove: slow(dm.remove), claim: slow(dm.claim) }, fs, { pollMs: 1 });
+    await bg.queue(urls.map((url, i) => ({ url, file: "data", bytes: BODY.length, path: storePath(`${i}`.repeat(64)), whole: true })), true);
+    const done = (async () => { for (const u of urls) expect(await bg.fetch(u, want)).toEqual(BODY); })();
+    await until(() => bg.state(urls[0]!)?.wait === "stopped");
+    const press = bg.tryNow(true);
+    held = false;                                                                    // the signal is back as the reader presses
+    await press; await done;
+    expect(log.filter((l) => l.startsWith("remove"))).toEqual([]);
+    expect(log.filter((l) => l.startsWith("enqueue")).length).toBe(urls.length);
+    expect(await dm.jobs()).toEqual([]);
+  });
+
+  it("a file that has only just begun to run again keeps its bytes; one that runs and brings nothing for the quiet time goes again", async () => {
+    quiet();
+    const fs = memFs();
+    let stand = true;
+    const { dm, jobs, log } = fakeDm(fs, { [URL]: BODY }, { still: () => stand });
+    const bg = background(dm, fs, { pollMs: 1, quietMs: 60 });
+    const done = bg.fill(URL, "release/b.part", 0, BODY.length);
+    await until(() => jobs.has(1));
+    Object.assign(jobs.get(1)!, { status: "paused", reason: 1, bytes: 20 });
+    await until(() => bg.state(URL)?.wait === "stopped");
+    await new Promise((r) => setTimeout(r, 80));                                    // paused for longer than the quiet time
+    Object.assign(jobs.get(1)!, { status: "running", reason: 0 });
+    await until(() => bg.state(URL)?.wait === null);
+    await bg.tryNow(true);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(log.filter((l) => l.startsWith("remove"))).toEqual([]);
+    await new Promise((r) => setTimeout(r, 80));
+    await bg.tryNow(true);
+    await until(() => log.includes("remove 1"));
+    stand = false;
+    await done;
+  });
+
+  it("a file queued and not begun is not said to have stopped", async () => {
+    quiet();
+    const fs = memFs();
+    let stand = true;
+    const { dm } = fakeDm(fs, { [URL]: BODY }, { still: () => stand });
+    const bg = background(dm, fs, { pollMs: 1 });
+    const done = bg.fill(URL, "release/b.part", 0, BODY.length);
+    await until(() => bg.state(URL) !== null);
+    expect(bg.state(URL)).toEqual({ bytes: 0, wait: null, again: false });
+    stand = false;
+    await done;
+  });
+});
+
+describe("(T1109) the app's storage cleared while files download: Android keeps the jobs, their files are gone", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const left = (o: Partial<BgJob>): BgJob => ({ id: 99, url: URL, status: "running", reason: 0, bytes: 13, total: BODY.length, metered: true, present: false, ...o });
+  const queued = async (o: Partial<BgJob>, fresh = true) => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const fs = memFs(), { dm, jobs, log } = fakeDm(fs, { [URL]: BODY }, { still: () => true });
+    jobs.set(99, left(o));
+    await background(dm, fs, { pollMs: 1 }).queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], true, fresh);
+    return { did: log.map((l) => l.split(" ")[0]), said: info.mock.calls.flat().join("\n") };
+  };
+
+  it("one running, stopped, waiting for a network or not begun is queued again, and the log says why", async () => {
+    for (const o of [{}, { status: "paused", reason: 1 }, { status: "paused", reason: 2 }, { status: "pending", bytes: 0 }] as const) {
+      const { did, said } = await queued(o);
+      expect(did).toEqual(["remove", "enqueue"]);
+      expect(said).toContain("its file is gone (the app's data was cleared)");
+    }
+  });
+
+  it("kept: its file there, or the phone did not say", async () => {
+    for (const o of [{ present: true }, { present: undefined }, { status: "paused", reason: 1, present: true }] as const)
+      expect((await queued(o)).did).toEqual([]);
+  });
+
+  it("at any start that knows of a download under way, no unfinished job is judged by its file", async () => {
+    for (const o of [{}, { status: "paused", reason: 1 }, { status: "pending", bytes: 0 }] as const) expect((await queued(o, false)).did).toEqual([]);
+  });
+
+  it("the install is on the file already (mobile data allowed meanwhile): its own loop keeps it", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const fs = memFs();
+    let stand = true;
+    const { dm, jobs, log } = fakeDm(fs, { [URL]: BODY }, { still: () => stand });
+    const bg = background(dm, fs, { pollMs: 1 });
+    jobs.set(99, left({}));
+    const done = bg.fill(URL, "release/b.part", 0, BODY.length);
+    for (let i = 0; i < 400 && !bg.state(URL); i++) await new Promise((r) => setTimeout(r, 2));
+    await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], true, true);
+    expect(log).toEqual([]);
+    jobs.get(99)!.present = true; stand = false;
+    await done;
+  });
+});

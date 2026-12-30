@@ -12,7 +12,7 @@
  * `mergedHtml` (the reads only); `pipeline/deliver/answers/encode.py` `tap` / `tap_key`; `store/decode.py` `unnamed_name`.
  */
 import {
-  broadOf, ruleIndex, segmentIndex, tapDay, viaOf, yearSegments,
+  broadOf, ruleIndex, segmentIndex, tapDay, viaOf, soonStarts, yearSegments,
   type AkeyRow, type ByLaw, type CellSection, type Day, type MayNeed, type DisplayFrame, type LadderFrameWire, type MergedPart, type Moment, type Picker,
   type RegsInputs, type RegsTarget, type RegsYear, type RowsValue, type RuleIndex, type Statics, type Weekday,
 } from "@app/core";
@@ -66,7 +66,12 @@ async function keyed(store: InputsStore, key: AkeyRow, day: Day, weekday: Weekda
   const frames = { ladder: ladderBySeg[s]!, rows: rowsBySeg[s]!, gear, licence, display: displayBySeg[s]! };
   // (T810 M, S) today's trout table (the section is required from rows 34): a NULL cell is null, never read
   const trout = { trout: cell.trout === null ? null : await store.trout(a, cell.trout) };
-  return { s, cell, year, frames, ruleset: { reach: ruleset.reach, trib: ruleset.trib }, trout };
+  // (T2148) the gear of the days that begin soon: a rule is said ahead only where its first day's frame holds it
+  const soon = [...new Set(soonStarts(segStarts, day).flatMap((x) => x.segs))];
+  const ids = [...new Set(soon.map((j) => cells[j]!.gear))]; // each distinct frame read once, today's not again
+  const read = new Map(await Promise.all(ids.map(async (id) => [id, id === cell.gear ? gear : await store.gear(a, id)] as const)));
+  const gearSoon = new Map(soon.map((j) => [j, read.get(cells[j]!.gear)!] as const));
+  return { s, cell, year, frames, ruleset: { reach: ruleset.reach, trib: ruleset.trib }, trout, gearSoon };
 }
 
 /**
@@ -108,7 +113,7 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
     const k = await keyed(store, key, day, weekday, calendarYear);
     return { ...base, notes, mayNeed, byLaw, item: null, partIx: 0, place: { label: placeRow.label, name }, key, s: k.s, cell: k.cell,
              frames: k.frames, year: k.year, ruleset: k.ruleset, rules: ruleIndex(stored, viaOf(k.ruleset), sp), mergedParts: null,
-             ...k.trout };
+             ...k.trout, gearSoon: k.gearSoon };
   }
 
   const ord = await store.itemOrd(target.item);
@@ -137,7 +142,7 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
   const fact = places?.parts.get(partIx) ?? null;
   if (places && !fact) throw new RegsInputsError(`regs: ${target.item} part ${partIx} has no place facts in a release that ships them`);
   return { ...base, notes, mayNeed, byLaw, item, partIx, place: null, partPlace: places && fact ? { fact, areas: places.areas, parts: places.parts } : null, key, s: k.s, cell: k.cell, frames: k.frames, year: k.year, ruleset: k.ruleset,
-           ...k.trout, rules: ruleIndex(stored, viaOf(k.ruleset), sp),
+           ...k.trout, gearSoon: k.gearSoon, rules: ruleIndex(stored, viaOf(k.ruleset), sp),
            mergedParts: await mergedParts(store, stored, sp, parts, picker, partIx, day, weekday, calendarYear) };
 }
 

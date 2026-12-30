@@ -11,7 +11,8 @@ THE DATE LINES (spec 3.3; owner 15:36; one example each):
   reopens   "reopens Nov 1"                                   ONLY on something closed today (`is_reopening`)
   card      "Until Oct 31, then closed to all fishing"        the same line, standing alone above the table
 THE "THEN" WORDS (`then_words`, joined with ", "): "release", "closed to all fishing", "closed to trout and char",
-  "closed for steelhead", "hatchery only", "50 cm (20 in) or longer", "50 cm (20 in) or less", "only 1",
+  "closed for steelhead", "closed for bull trout" (the others stay open to release), "hatchery only",
+  "50 cm (20 in) or longer", "50 cm (20 in) or less", "only 1",
   "only 1 measuring 50 cm (20 in) or longer", "none between 60 cm (24 in) and 90 cm (35 in)",
   "only 2 in your possession", and F's box form "1 in all".
 THE SHEET SENTENCES (`sheet_sentence`, DateSet.sheet): "From Nov 1 every wild one goes back.", "The rule changes on
@@ -92,7 +93,8 @@ def _scope_words(scope) -> str:
         return "closed to all fishing"
     if scope == "trout_char":
         return f"closed to {common.lc_names(sorted(common.trout_char()))}"
-    return f"closed for {common.each_name(list(scope))}"
+    # (owner 2026-12-29) "then closed for bull trout", the book's name for the fish the app's row calls "Dolly Varden/bull trout"
+    return f"closed for {common.join(sorted('bull trout' if c == 'DV' else common.each_name([c]) for c in scope))}"
 
 
 def part_words(p: tuple) -> str:
@@ -207,9 +209,9 @@ def sheet_sentence(change) -> str:
         if p[0] == "closed":
             if p[1] == "water":
                 return _checked(f"From {day} the water is closed to all fishing.")
-            if p[1] == "trout_char":
-                return _checked(f"From {day} it is {_scope_words(p[1])}.")
-            return _checked(f"From {day} it is closed.")
+            if p[1] == ("ST",):        # on its own sheet a fish that a rule names alone needs no name
+                return _checked(f"From {day} it is closed.")
+            return _checked(f"From {day} it is {_scope_words(p[1])}.")
     return _checked(f"From {day}: {then_words(then)}.")
 
 
@@ -331,6 +333,8 @@ def parse_sheet_sentence(text: str) -> Parsed:
                  f"it is {_scope_words('trout_char')}": (("closed", "trout_char"),)}
         if rest in fixed and not text[len(f"From {m[1]} {m[2]}"):].startswith(":"):
             return Parsed("tighter", day, None, fixed[rest])
+        if rest.removeprefix("it is ") in _closed_fish():
+            return Parsed("tighter", day, None, (("closed", _closed_fish()[rest.removeprefix("it is ")]),))
         if rest == "it is closed":
             return Parsed("tighter", day, None, (("closed", None),))
         if text[len(f"From {m[1]} {m[2]}"):].startswith(":"):

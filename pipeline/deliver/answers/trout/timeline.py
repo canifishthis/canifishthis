@@ -182,6 +182,12 @@ def closure_scope(species: Iterable[str]) -> Scope:
     return fish
 
 
+def _shut(fa: Optional[dict]) -> bool:
+    """A fish of a rows frame that is closed that day, whichever its origin."""
+    got = [_STATE[d["status"]] for d in ((fa or {}).get("hatchery"), (fa or {}).get("wild")) if d]
+    return bool(got) and set(got) == {"closed"}
+
+
 def answer_of(frame: dict, row: str, *, water_closed: bool = False,
               scope_of: Optional[Callable[[int], Iterable[str]]] = None,
               possession: Optional[Mapping[str, float]] = None) -> Optional[Answer]:
@@ -216,6 +222,12 @@ def answer_of(frame: dict, row: str, *, water_closed: bool = False,
         if scope_of is None:
             raise TimelineError(f"answers: trout timeline: {row} is closed and no rule's fish were given")
         scope = closure_scope(scope_of(dec["win"]))
+        # (owner 2026-12-29, "New words are okay yes") the rule closes them all, but another rule holds some of them open that
+        # day (the Nicola's trout, January 1): the line names the fish that are closed
+        # (a fish closed for one origin only keeps the rule's words: no name says "wild rainbow trout" here)
+        shut = tuple(sorted(f for f, x in frame["fish"].items() if f in TC and _shut(x)))
+        if scope == "trout_char" and S in shut and any(f in TC and f not in shut for f, x in frame["fish"].items() if x):
+            scope = shut
     poss = (possession or {}).get(S) if state == "keep" else None
     return Answer(state, lead, laws, poss, scope)
 
@@ -529,10 +541,33 @@ def _common(got: Sequence[Optional[str]]) -> Optional[str]:
     return counts[0][1] if counts[0][0] >= 2 and counts[0][0] > counts[1][0] else None
 
 
+#: T2140 (owner 2026-12-29, more-headline-date "Yes, fix it"): THE CARD LINE NEVER SAYS ANOTHER END OF KEEPING THAN A FISH
+#: YOU MAY KEEP. It stands under "Keep 1 trout and char today", so where the date most rows share is not the day a kept
+#: fish's keeping ends — the Stellako's released fish close Nov 15, its kept ones go back from Nov 1 — it is the date the
+#: kept fish share; where they end on several days (the Kitimat's 5 hatchery rainbow go on after Oct 31) no line stands
+#: there and the boxes and rows say each. False = the date of most rows, kept or not (the mutation pin).
+THE_CARD_LINE_IS_THE_KEPT_FISHS = True
+
+
+def _ends(text: Optional[str]) -> Optional[int]:
+    """The last day a fish may be kept, by its date line ("until Oct 31, then release"); None: the line ends no keeping."""
+    from pipeline.deliver.answers.trout import words as W
+    p = W.parse_date_line(text) if text is not None else None
+    return p.last if p is not None and p.form == "tighter" and any(x[0] in ("release", "closed", "hatchery_only") for x in p.then) else None
+
+
+def _misdates(line: Optional[str], kept: Sequence[Optional[str]]) -> bool:
+    """`line` over the table says keeping ends on another day than one of the `kept` rows' own lines, or on a day that is
+    no kept row's at all (their rules change first)."""
+    end = _ends(line)
+    ends = {_ends(x) for x in kept}
+    return end is not None and bool(kept) and (bool(ends - {None, end}) or end not in ends)
+
+
 def place_dates(boxes: Sequence[BoxRows], dates: Mapping[str, Optional[str]], form: Optional[str] = None) -> dict:
     """Spec 3.3 rule 7: each row's date text (`words.date_line`; None: no change) placed ONCE. `form` "closed" or
     "release" for a closed or release-every-one table (its shared date goes under the top line). The card line (or a
-    box) says the date most of its rows share (`_common`); a band or a row says only what differs from the level above
+    box) says the date most of its rows share (`_common`; the kept fish's, `THE_CARD_LINE_IS_THE_KEPT_FISHS`); a band or a row says only what differs from the level above
     it. Returns the `DateSet` placement fields {top, card, box {"b"}, band {"b:k"}, row {"b:r"}}."""
     from pipeline.deliver.answers.trout import words as W
     out: dict = {"top": None, "card": None, "box": {}, "band": {}, "row": {}}
@@ -541,6 +576,11 @@ def place_dates(boxes: Sequence[BoxRows], dates: Mapping[str, Optional[str]], fo
         out["top"] = every[0]
         return out
     above = _common(every) if form not in ("closed", "release") else None
+    kept = [dates.get(r) for b in boxes if b.kind == "keep" for r in b.rows]
+    if THE_CARD_LINE_IS_THE_KEPT_FISHS and _misdates(above, kept):
+        above = _common(kept)
+        if _misdates(above, kept):
+            above = None
     if above is not None and W.is_reopening(above):
         if len(set(every)) == 1:
             raise TimelineError("answers: trout timeline: a reopening date on an open table's card line")

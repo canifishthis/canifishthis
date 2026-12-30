@@ -474,6 +474,27 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Open that gauge in the local app, Year, flow: the 2025 line is there, half as high again as this year's. Then `cp /tmp/08MH001.json .` puts it back.
 70. T2112, at the release pass, on an Android phone or emulator and an iPhone or simulator: More > Offline maps > Depth charts by region, save region 4: it
     reaches the end and is saved. Save region 2, close the app half way, open it and go on: it ends. Airplane mode: a chart of a lake there opens.
+71. T2140, rules of side creeks and fish as bait. AFTER rc 3 is built, BEFORE MERGE, on the Mac: a NEW ATLAS beside the live one first (two
+       Bull River cuts change kind, which the reach run reads from the atlas), then `reach`, then `deliver`; the tiles should not change.
+    a. The binding diff against the live reach run. Only these may move: `serpentine_river` gains Fleetwood Creek and two unnamed creeks (blue
+       lines 356161149, 356287600, 356261871) and no ditch; `kootenay_lake_tributaries.r1` loses the East Branch (`gnis:39068`) and what
+       drains into it; `liard_river_watershed.r1` to `r3` gain the border pieces of Petitot River (`gnis:20973`) and Sleigh Creek
+       (`gnis:36937`); `bull_river.r1` loses Galbraith and Van creeks and what is above them and `bull_river.r2` gains the same;
+       `burnt_bridge_creek` loses Sitkatapa Creek and what is above it and the Atnarko/Bella Coola rules on tributaries gain it;
+       `thin_ice.r1` and `r2` (page 64, "Inga and Sundance lakes", a warning, no closure) gain the west Sundance lake (`lake:329473885`), which
+       page 66's own thin ice row is on already. No licence
+       moves, no DFO place, no steelhead water, and Mahood Creek stays as it was. Anything else: stop, tell the cloud.
+    b. The answers diff: "Fish" as bait turns to not allowed on six stretches (two of the Fraser, the lowest Nechako, McMillan,
+       Chichouyenily and Mugaha creeks) and nowhere else. (On a lake where a bait ban is lifted, insects could turn too: tell the cloud.)
+       And two waters get new words: Nicola River (`gnis:39400`, bull trout: "then closed for bull trout") and Little River (`gnis:33426`,
+       "then closed for brown trout and cutthroat trout"). No other line may change from "closed to trout and char". On Kuthai Lake chinook
+       and coho read "check DFO" from April 1 to May 14, and on the Silver Salmon River below it coho does; the other salmon stay closed
+       (T2147; the river needs the final build). Muskwa River and the Liard's other waters keep page 63 as their source (T2140): the trial
+       build moved about 181,000 stretches to "p.65 (this water)"; that line of the diff must be gone.
+    c. The list of changed stretches with their section numbers, as for PR 1498, for the owner's maps.
+    d. Robertson Creek's side channel (RULINGS T30; added after the trial build): `stamp_river.r2` gains the one piece `354088911:164` and nothing
+       else, no lake and no creek above one. Any other rule, DFO place, licence or steelhead water that gains it: stop, tell the cloud.
+       The page: March 1, both parts of Robertson Creek say closed until May 1.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

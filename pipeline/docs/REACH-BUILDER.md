@@ -27,6 +27,7 @@ pipeline/atlas/reach/
   classify.py      a resolved reach -> bound | unresolved(reason)        (every policy constant, one table)
   covered.py       the items an entry regulates                          (shared with the review app, AGENTS 16)
   outside.py       region limits, outside B.C., tidal, rowed waters
+  canal_passes.py  the canals the walk may climb through, and side channels taken through a lake (T30)             (the curated list, RULINGS T29)
   border_rivers.py the rivers whose feeders past the border are theirs  (the curated list, RULINGS T22)
   licensing.py     licensing records and designations                    (place_record, first classified downstream)
   steelhead.py     book-known steelhead water and presence               (AGENTS 54)

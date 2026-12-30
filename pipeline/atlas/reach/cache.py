@@ -302,5 +302,13 @@ from __future__ import annotations
 #:     Jacobs Lake (the creeks above Alouette Lake were in the Alouette's closures before). The words
 #:     are general, so every "upstream of X, including tributaries" row of the book moves with them, licences too. Counted on
 #:     the live atlas (Mac, 2026-12-28): five rules and one licence gain water, none loses any (the ticket). On top of 62.
-POLICY_VERSION = "63"
+#: 64: (T2140, owner 2026-12-29, findings page hunt3-side-creeks and hunt3-end-creeks) the canals of
+#:     `waters/canal_passes.json` are walked through (`tributaries.A_LISTED_CANAL_IS_WALKED_THROUGH`: Fleetwood Creek and two
+#:     unnamed creeks get the Serpentine's rules); a creek that only marks where a carve-out starts is not carved out
+#:     (`build.A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`) and a pointer no longer keeps it in the row that ends there: Sitkatapa
+#:     Creek moves from Burnt Bridge Creek's rules to the Atnarko and Bella Coola's. Its licence does not move. On top of 63.
+#: 65: (T2140, RULINGS T30, the same owner answer) a side channel listed in `waters/canal_passes.json` goes with its creek through
+#:     a lake (`tributaries.A_LISTED_SIDE_CHANNEL_GOES_WITH_ITS_WATER_THROUGH_A_LAKE`): Robertson Creek's channel (354088911) gets
+#:     the Stamp River's January to April closure. Built in the cloud: the binding diff is not yet read. On top of 64.
+POLICY_VERSION = "65"
 

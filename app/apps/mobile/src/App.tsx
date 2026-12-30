@@ -23,7 +23,7 @@ import "./highContrast";
 import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
 import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
          type UpdateService, type WaterSource } from "@app/data";
-import { AppTooOldError, type ReleaseLoader } from "@app/data/release";
+import { AppTooOldError, type DownloadControls, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, type ThemePick, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
@@ -258,11 +258,13 @@ export default function App() {
   const tries = useBootTries();
   const [autoTries, setAutoTries] = useState(0);
   const updatesRef = useRef<UpdateService | null>(null);
+  // (T1109) the download screen's buttons, while an install before the map runs
+  const [controls, setControls] = useState<DownloadControls | null>(null);
   const download = useFirstDownload({ phone: !WEB, firstStart, updates: updatesRef });
   useEffect(() => { firstStart.reportLoadFailure(); }, []);
   const boot = useReleaseBoot(useMemo(() => ({
     manifestUrl: ENDPOINTS.manifest, releaseBase: ENDPOINTS.release, wasmBase: ENDPOINTS.sqlWasm, platform, feed,
-    salmonFeed, deferUpdate: true, net: NET, background: backgroundDownloads, mobileData: download.gate, beforeBackground: download.beforeBackground,
+    salmonFeed, deferUpdate: true, net: NET, background: backgroundDownloads, mobileData: download.gate, beforeBackground: download.beforeBackground, onControls: setControls,
     // (T722 F6) iOS: the release is kept out of the device's backup (null on Android and the web)
     noBackup: excludeFromBackup,
     // (T251) a phone's requests name the app; the first install, and the web's boot (T1465: the data can be ahead of the
@@ -501,7 +503,7 @@ export default function App() {
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
       ) : (
-        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download}
+        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download} controls={controls}
                        retry={WEB ? reloadPage : null} />
       )}
     </SafeAreaView>

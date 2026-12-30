@@ -27,7 +27,8 @@ import { utf8 } from "../regs/blob";
 import { Sha256, sha256Hex, sha256HexAsync } from "../sha256";
 import { VerifyError } from "../fetchVerified";
 import { assetsDir, installAssets, unpackAssets, type RawFetch } from "./assets";
-import { now as clockNow, reportFailure, reportOnce } from "@app/core";
+import { now as clockNow, reportFailure, reportOnce, type DownloadPart } from "@app/core";
+import { waitOf, type FileState } from "./bgDownload";
 import { downloadTally, lookHad, type Look } from "./tally";
 import type { Rebuild } from "./patch";
 
@@ -220,11 +221,16 @@ export interface SetupProgress { step: "verify" | "assets" | "open"; done: numbe
  * had of EVERY file being downloaded, the big files' too before their turn (`tally.ts`), never above `of` and never back
  * within one install. `setup`: set once everything is downloaded and what is left is setting it up on the device (T272).
  */
+/** (T1109) One of the four parts of a download the reader is shown (core `DownloadPart`): the map's outline and icons count with the map. */
+const PART_OF = { tiles: "tiles", mask: "tiles", assets: "tiles", basemap: "basemap", synopsis: "synopsis" } as const;
+
 export interface Progress { done: number; total: number; file: string; bytes: number; of: number; setup?: SetupProgress;
   /** (T738 with T760) the bytes had as they are now: `bytes` is held up for the bar, this is not, so it goes back when a
    *  stuck file is queued again from zero (T760). What the "not moving" line watches (`useDownloadStill`): a re-download
    *  catching up moves this while the bar's figure holds. Absent: `bytes` is the same thing. */
-  had?: number }
+  had?: number;
+  /** (T1109) the same bytes by part, each with why it waits or that it began again (`had` is their sum) */
+  parts?: DownloadPart[] }
 
 export const POINTER = "release/current";
 
@@ -305,6 +311,8 @@ const COMING = "release/coming";
 export const keepComing = (fs: ReleaseFs, m: Manifest): Promise<void> => place(fs, COMING, new TextEncoder().encode(JSON.stringify(m)));
 export const readComing = async (fs: ReleaseFs): Promise<Manifest | null> =>
   await fs.exists(COMING) ? parseManifestText(utf8(await fs.read(COMING))) : null;
+/** (T1109) Does this phone's storage know of a download handed over? None: the first one, or the app's storage was cleared. */
+export const hasComing = (fs: ReleaseFs): Promise<boolean> => fs.exists(COMING);
 export const dropComing = (fs: ReleaseFs): Promise<void> => fs.remove(COMING);
 
 /**
@@ -537,8 +545,8 @@ export function dropSpentPack(fs: ReleaseFs, h: Held, m: Manifest): Promise<void
 export function install(m: Manifest, fs: ReleaseFs, dl: Download, base: string, held: Held | null = null,
                         onProgress: (p: Progress) => void = () => {}, toDisk?: DownloadTo,
                         beforeSwap?: () => Promise<void>, raw?: RawFetch, look?: LookBytes,
-                        rebuild?: Rebuild): Promise<Held> {
-  return exclusively(() => installNow(m, fs, dl, base, held, onProgress, toDisk, beforeSwap, raw, look, rebuild));
+                        rebuild?: Rebuild, state?: (url: string) => FileState | null): Promise<Held> {
+  return exclusively(() => installNow(m, fs, dl, base, held, onProgress, toDisk, beforeSwap, raw, look, rebuild, state));
 }
 
 /**
@@ -560,7 +568,8 @@ async function exclusively<T>(work: () => Promise<T>): Promise<T> {
 async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string, held: Held | null,
                           onProgress: (p: Progress) => void, toDisk: DownloadTo | undefined,
                           beforeSwap: (() => Promise<void>) | undefined, raw: RawFetch | undefined,
-                          look: LookBytes | undefined, rebuild: Rebuild | undefined): Promise<Held> {
+                          look: LookBytes | undefined, rebuild: Rebuild | undefined,
+                          state: ((url: string) => FileState | null) | undefined): Promise<Held> {
   m = withoutSlices(m);                          // (T256) the answer slices are the web's: a phone holds the whole files
   const d = held ? diff(held, m) : { files: Object.keys(m.files).sort(), tiles: true, basemap: true, assets: true,
                                      synopsis: true };
@@ -568,7 +577,9 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   const big = bigFiles(m, held);
   // (T1447) what each big file downloads: its patch when the device can rebuild from one, else the file itself
   const byPatch = (b: BigFile) => !!(b.patch && toDisk && rebuild && held);
-  const got = (b: BigFile) => (byPatch(b) ? b.patch! : b);
+  /** (T1109) the big files whose patch could not be used: their whole archive is what downloads */
+  const whole = new Set<BigFile>();
+  const got = (b: BigFile) => (byPatch(b) && !whole.has(b) ? b.patch! : b);
   let of = d.files.reduce((n, k) => n + (m.files[k]?.bytes ?? 0), 0) + big.reduce((n, b) => n + got(b).e.bytes, 0);
   let done = 0;
   const total = names.length + big.length;
@@ -578,9 +589,32 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   // transfers report — never counted only from their turn, which read low by all of them (T722's proof).
   const tally = downloadTally(of);
   const bigKey = (i: number) => `big:${i}`;
+  // (T1109) THE PARTS: `state` is what the system says of a file whose turn it is; a big file before its turn is as the last look found it
+  const looked = new Map<number, FileState>();
+  let fetching: { name: string; url: string; bytes: number } | null = null;
+  const parts = (): DownloadPart[] => {
+    const out = new Map<DownloadPart["kind"], DownloadPart>();
+    const add = (kind: DownloadPart["kind"], had: number, size: number, s: FileState | null) => {
+      const p = out.get(kind) ?? { kind, had: 0, of: 0, wait: null, again: false };
+      out.set(kind, { kind, had: p.had + had, of: p.of + size, wait: p.wait ?? (had < size ? s?.wait ?? null : null), again: p.again || !!s?.again });
+    };
+    big.forEach((b, i) => add(PART_OF[b.file], tally.of(bigKey(i)), got(b).e.bytes, state?.(`${base}${got(b).url}`) ?? looked.get(i) ?? null));
+    for (const k of d.files) if (m.files[k]) add("data", tally.of(`data:${k}`), m.files[k]!.bytes, fetching?.name === k ? state?.(fetching.url) ?? null : null);
+    return [...out.values()];
+  };
+  const figures = () => {
+    // (T1109) a data file on its way counts what came of it (its gzip body: never more than the file)
+    const s = fetching && state?.(fetching.url);
+    if (fetching && s) tally.set(`data:${fetching.name}`, s.bytes, fetching.bytes);
+    const ps = parts();
+    return { bytes: tally.shown(ps.some((p) => p.again)), of, had: tally.real(), parts: ps };
+  };
   const stopLooking = lookAt(look, big.map((b) => ({ url: `${base}${got(b).url}`, path: got(b).path, bytes: got(b).e.bytes })), (ls) => {
-    ls.forEach((l, i) => tally.set(bigKey(i), lookHad(l, got(big[i]!).e.bytes), got(big[i]!).e.bytes));
-    onProgress({ done, total, file: "download", bytes: tally.shown(), of, had: tally.real() });
+    ls.forEach((l, i) => {
+      tally.set(bigKey(i), lookHad(l, got(big[i]!).e.bytes), got(big[i]!).e.bytes);
+      looked.set(i, { bytes: 0, wait: l.job ? waitOf(l.job) : null, again: false });
+    });
+    onProgress({ done, total, file: "download", ...figures() });
   });
   const dataFiles = async () => {
     for (const name of names) {
@@ -599,8 +633,12 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
       }
       // (T1590) a changed file may be in the store already (another set holds those bytes, or a stage stopped after it):
       // `fetchInto` keeps it when its sha is the manifest's
-      if (!had) { await fetchInto(fs, dl, `${base}${e.url}`, path, e); tally.set(`data:${name}`, e.bytes, e.bytes); }
-      onProgress({ done: ++done, total, file: name, bytes: tally.shown(), of, had: tally.real() });
+      if (!had) {
+        fetching = { name, url: `${base}${e.url}`, bytes: e.bytes };
+        try { await fetchInto(fs, dl, fetching.url, path, e); } finally { fetching = null; }
+        tally.set(`data:${name}`, e.bytes, e.bytes);
+      }
+      onProgress({ done: ++done, total, file: name, ...figures() });
     }
     // every file of the new set, re-verified on disk before anything points at it
     for (const name of names) {
@@ -625,7 +663,7 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   if (a && !packed && !raw) throw new VerifyError(`assets ${a.id ?? a.url}: no way to fetch them`);
   let bigDone = false, assetsFailed: unknown = null;
   const assetsAt: { n: number; all: number } = { n: 0, all: 0 };
-  const assetsStep = () => assetsAt.all > 0 && onProgress({ done, total, file: "assets", bytes: tally.shown(), of, had: tally.real(),
+  const assetsStep = () => assetsAt.all > 0 && onProgress({ done, total, file: "assets", ...figures(),
                                                     setup: { step: "assets", done: assetsAt.n, of: assetsAt.all } });
   const assetsRun = a && raw && !packed ? (async () => {
     const heldA = held ? (await heldManifest(fs, held).catch(() => null))?.tiles.assets ?? null : null;
@@ -648,15 +686,15 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
     // (T272) the last byte down: the second stage (the hashes' catch-up) stays on screen, never back to the download line
     // (T738) decided on the sum as it is (`real`), never on the held-up figure the bar shows
     onProgress(tally.real() >= of && toDisk && patchesOpen === 0
-      ? { done, total, file, bytes: of, of, setup: { step: "verify", done: sum(hashed), of: verifyOf } }
-      : { done, total, file, bytes: tally.shown(), of, had: tally.real() });
+      ? { done, total, file, bytes: of, of, parts: parts(), setup: { step: "verify", done: sum(hashed), of: verifyOf } }
+      : { done, total, file, ...figures() });
   };
   const runs = await Promise.allSettled(big.map(async (b, i) => {
     const patched = byPatch(b) && await tilesByPatch(fs, held!, b, b.patch!, base, toDisk!, rebuild!,
                                                      (n) => { tally.set(bigKey(i), n, b.patch!.e.bytes); report(b.file); });
     // (T1447) a patch that could not be used: the whole archive follows under the same count, so the figure to reach
     // becomes the archive's instead of the patch's (the bar never runs past 100%, nor stops short of it)
-    if (!patched && byPatch(b)) { const by = b.e.bytes - b.patch!.e.bytes; of += by; tally.grow(by); }
+    if (!patched && byPatch(b)) { const by = b.e.bytes - b.patch!.e.bytes; of += by; tally.grow(by); whole.add(b); }
     if (byPatch(b)) patchesOpen--;
     if (patched) { /* rebuilt from the held archive and verified (`patch.ts`) */ }
     else if (toDisk) await toDisk(`${base}${b.url}`, b.path, b.e, (n) => { tally.set(bigKey(i), n, b.e.bytes); report(b.file); },

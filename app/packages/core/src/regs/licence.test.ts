@@ -355,6 +355,16 @@ describe("T670 (owner 2026-11-12, 'Show the fee only'): the basic licence shows 
     expect(basicOf(WHO.adult!, LICS_B, old(41.15)).book).toEqual([FEE]);
     expect(basicOf(WHO.adult_non!, LICS_B, { ...old(5.71), [slot("non_resident/16_plus/non_guided/none")]: { ...ADULT_NON, requirements: [basicReq([13])] } }).book).toEqual([]);
   });
+  // MUTATION: say it without reading the stored answer -> a release that asks a permit of that status says "needs no licence"
+  it("(T2140) a person registered under the Indian Act needs none: said from their own stored answer, last; not where it asks for a document, nor to a non-resident", () => {
+    const SAYS = "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here.";
+    const with_ = (a: ProfileAnswer): Record<number, ProfileAnswer> => ({ [slot("resident/16_plus/non_guided/none")]: PLAIN, [slot("resident/16_plus/non_guided/disabled")]: DISABLED,
+      [slot("resident/16_plus/non_guided/indian_bc_resident")]: a });
+    expect(basicOf(WHO.adult!, LICS_B, with_({ documents: [], none_needed: true, requirements: [] })).book).toEqual([FEE, SAYS]);
+    expect(basicOf(WHO.adult!, LICS_B, with_(PLAIN)).book).toEqual([FEE]);
+    expect(basicOf(WHO.adult!, LICS_B, with_({ documents: [], none_needed: false, requirements: [] })).book).toEqual([FEE]);
+    expect(basicOf(WHO.adult_non!, LICS_B, { ...with_({ documents: [], none_needed: true, requirements: [] }), [slot("non_resident/16_plus/non_guided/none")]: { ...ADULT_NON, requirements: [basicReq([13])] } }).book).toEqual([]);
+  });
   it("a non-resident has no fee line (the sentence is for B.C. residents)", () => {
     expect(basicOf(WHO.adult_non!, LICS_B, { [slot("non_resident/16_plus/non_guided/none")]: { ...ADULT_NON, requirements: [basicReq([13])] } }).book).toEqual([]);
   });

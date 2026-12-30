@@ -155,6 +155,9 @@ export const WORDS = Object.freeze({
   SIDE_TITLE: "⚠ On one side of the channel only",
   HALF_ONLY: (side: string) => side + " half only",
   TIMED_TITLE: "⚠ At certain times",
+  // (T2148, owner 2026-12-29: "B: one list at the top", as pictured)
+  SOON_TITLE: "Starts soon",
+  SOON_FROM: (dates: string, says: string) => `${dates}: ${says}`,
   /** (T1674, proposed words for the owner) the book's closed hours, said in the salmon part too (`salmonBookHours`) */
   SALMON_BOOK_HOURS: (hours: string) => `No fishing ${hours}, salmon too`,
   /** (T318) a closure of some hours of every day, said under the year bar: "Open in daylight only. Closed from 1 h after sunset to 1 h
@@ -167,6 +170,8 @@ export const WORDS = Object.freeze({
   DAYLIGHT_HOURS: (range: string) => `Daylight only · fishing ${range}`,
   TIMED_H: (min: number) => (min % 60 === 0 ? `${min / 60} h` : `${min} min`),
   ANGLER_TITLE: `⚠ ${SOME_ANGLERS}`, ANGLER_SAID: SOME_ANGLERS,   // (T2088) ANGLER_SAID: the same, for a screen reader
+  /** (T2140, owner 2026-12-29, hunt3-who-words) who "an authorized angler" is on a Youth/Disabled Accompanied Water (book p.4) */
+  AUTHORIZED_ANGLER: "An authorized angler is someone under 16 or a disabled B.C. resident. Each may have up to two companions.",
   /** (T1722, proposal) the head over an area's own rules, each listed under it: "Rules in Widgeon Valley National Wildlife Area" */
   PLACE_TITLE: (area: string) => `Rules in ${area}`,
   TODAY_PAREN: (m: string) => "{day} (" + m + ")",
@@ -664,6 +669,8 @@ export const LIC = Object.freeze({
   BOOK_TERMS: `From the ${RULE_BOOK}:`,
   /** (T1674, proposed words for the owner) p.5's price for people of 65 and over, said as the book says the one for disabled people */
   SENIOR_FEE: (p: string) => `If you are a resident of B.C. and 65 or over: You may buy the annual licence for $${p}.`,
+  /** (T2140, owner 2026-12-29, hunt3-who-words) the book's p.5 on people registered under the Indian Act, beside the lines for others */
+  INDIAN_NONE: "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here.",
   NOT_KOKANEE: "(not kokanee)",
   // the paper licence
   PAPER_LEAD: (a: string, fish: string) => `Keep ${a} ${fish}? `, A: "a", AN: "an", PAPER_STRONG: "Carry your paper licence",

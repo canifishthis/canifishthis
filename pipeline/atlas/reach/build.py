@@ -585,6 +585,10 @@ def build_reach(entry: dict, rule: dict, registry, graph, *, covered=None,
     for row in getattr(expander, "own_climbed", None) or ():
         # REPORTED, never silent (T1177, Whiteswan): the row's own stream flowing into the rule's lake, walked past
         diags.append(Diagnostic(entry["entry_id"], rule["rule_id"], OWN_STREAM_CLIMBED, dict(row)))
+    for row in getattr(expander, "carve_starts", None) or ():
+        # REPORTED, never silent (T2140): the creek at a carve-out's start, and how much of it the walk took
+        diags.append(Diagnostic(entry["entry_id"], rule["rule_id"], CARVE_OUT_START,
+                                {"split": row["split"], "water": row["water"], "joined": row["joined"]}))
     if getattr(expander, "stopped", None):
         # REPORTED, never silent (T1177): the lake rows' printed exceptions that stopped this walk in their lake
         diags.append(Diagnostic(entry["entry_id"], rule["rule_id"], LAKE_STOP,
@@ -823,6 +827,9 @@ def resolve_carve_outs(entry: dict, rule: dict, registry, graph,
             # THE CARVE-OUT'S WALK SEEDS FROM THE CUTS ITS EXTENT USED (T141, owner Q100), as the
             # rule's own walk does (`seeding_cuts`) — never re-derived from node bounds.
             row["cuts"] = [list(c) for c in carve_out_cuts(graph, got)]
+            starts = [c for c in got.get("cuts") or () if c["end"] == "lower" and c["kind"] == "confluence"]
+            if starts:
+                row["starts"] = starts               # `carve_out_starts`
             if not past:
                 walked = carve_out_walk(graph, row)
                 blocked |= walked
@@ -856,6 +863,36 @@ def carve_out_walk(graph, row: dict) -> frozenset[str]:
         return secs
     return secs | _tribs.tributaries_of_reach(
         graph, secs, cuts=[tuple(c) for c in row.get("cuts") or ()])
+
+
+#: POLICY (T2140, RULINGS T28; owner 2026-12-29, findings page hunt3-end-creeks: "Change both"): A CREEK THAT ONLY MARKS WHERE A
+#: CARVE-OUT STARTS IS NOT CARVED OUT. "Atnarko/Bella Coola Rivers, EXCEPT: Burnt Bridge Creek upstream of Sitkatapa Creek":
+#: Sitkatapa Creek names the place, it is not Burnt Bridge Creek, and it drains into the river below the line. The
+#: carve-out's walk took it (its mouth sits on the cut), so it was under neither row. A fishing rule's walk that collected
+#: the river just below the cut takes the creek and what is above it, unless the creek has a row of its own. A licensing
+#: record is not asked (T1676 set that creek's class), nor a DFO place (`DFO_JOINING_WATER_STAYS_OUT`). False = the mutation
+#: pin.
+A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN = True
+
+
+def carve_out_starts(graph, registry, owned, entry: dict, rule: dict, detail: list[dict]) -> list[dict]:
+    """The creeks of `A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`: one row per water joining at the confluence cut a carve-out
+    starts from, as `_joiners_at` gives it."""
+    if not A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN or owned is None or is_licensing(rule) \
+            or rule.get(JOINING_WATER_STAYS_OUT_KEY):
+        return []
+    rows: list[dict] = []
+    done: set[tuple[str, str]] = set()
+    carved = frozenset(s for d in detail for s in d["sections"])
+    for d in detail:
+        if d.get("walk_past"):
+            continue
+        for cut in d.get("starts") or ():
+            rows += [{**r, "carved": carved}
+                     for r in _joiners_at(graph, registry, owned, entry, "", cut["split"], cut["kind"], cut["label"],
+                                          cut["blk"], cut["m"], done)
+                     if not r["own_row"]]
+    return rows
 
 
 def carve_out_passed(detail: list[dict]) -> set[str]:
@@ -908,8 +945,7 @@ def confluence_excludes(entry: dict, rule: dict, registry, graph, covered,
          any table row but this one) is kept out, it and everything above it;
       4. one with none, at a curated `confluence` cut, is only the rule's END and is kept out too
          (`tributaries.A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT`, T1752, P5);
-      5. where 4 does not speak (a licensing record, a cut at signs, a row that hands the rest of its
-         water to another row at that creek) it GOES WITH THE CUT, on both sides
+      5. where 4 does not speak (a licensing record, a cut at signs) it GOES WITH THE CUT, on both sides
          (`tributaries.CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT`): its subtree is added to
          the walk of a rule on either side (`_expander`).
     For a licensing record: a joining water with no row inherits the designation. One with a row of its own is
@@ -955,17 +991,6 @@ def is_licensing(rule: dict) -> bool:
     """Is this a LICENSING record (`licensing.PLACED_KINDS`: a class of water, a stamp), not a fishing rule?"""
     # `licensing.as_rule` hands the record's kind over as `type`; a raw record carries it as `kind`
     return rule.get("kind") in PLACED_KINDS or rule.get("type") in PLACED_KINDS
-
-
-def _hands_the_rest_over_at(entry: dict, water: str) -> bool:
-    """Does the row's own pointer send the rest of its water to another row at `water` ("Downstream of Sitkatapa
-    Creek: see Atnarko/Bella Coola Rivers")? Matched on the water's first word, as `_rule_includes`."""
-    import re
-    first = (water or "").split(" ")[0]
-    return bool(first) and any(
-        re.search(r"\b(?:up|down)stream\s+of\s+(?:the\s+)?" + re.escape(first) + r"\b", str(s.get("verbatim") or ""),
-                  re.IGNORECASE)
-        for s in entry.get("see") or [] if isinstance(s, dict))
 
 
 #: POLICY (T679 D5, owner 2026-11-12): AT A DFO PLACE'S CONFLUENCE CUT THE JOINING WATER STAYS OUT unless DFO's words
@@ -1054,8 +1079,7 @@ def _joiners_at(graph, registry, owned, entry, words, sid, kind, label, blk, m, 
         own = own_rows(registry, owned, mouths, entry.get("entry_id"))
         only_the_end = bool(
             _tribs.A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT and kind == "confluence"
-            and not included and not negated and not own and not licensing
-            and not _hands_the_rest_over_at(entry, water))
+            and not included and not negated and not own and not licensing)
         with_cut = bool(
             not included and not negated and not own and not only_the_end
             and not (stays_out and DFO_JOINING_WATER_STAYS_OUT)
@@ -1280,6 +1304,7 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
     """
     detail, excluded = resolve_carve_outs(entry, rule, registry, graph, covered)
     passed = carve_out_passed(detail)
+    starts = carve_out_starts(graph, registry, owned, entry, rule, detail)
     # THE ENTRY'S OWN WATER is the extent's, never the walk's
     # (`tributaries.THE_WALK_NEVER_ENTERS_THE_ENTRYS_OWN_WATER`): every section of every water item
     # the entry matches. An AREA item is not a water — a zone row's walk starts inside it.
@@ -1375,6 +1400,18 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
                 with_cut |= add
             elif row.get("with_cut"):
                 row["joined"] = len(set(row["subtree"]) & got)
+        # A CREEK THAT ONLY MARKS WHERE A CARVE-OUT STARTS (`A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`): the river it joins is
+        # collected up to the cut, so the creek is too
+        for row in starts:
+            row["joined"] = 0
+            if any((n := graph.nodes.get(s)) is not None and n.blk == row["blk"] and abs(n.up_m - row["m"]) <= 1.0
+                   for s in got | set(reach)):
+                add = {s for s in row["subtree"] if s not in row["carved"] and s not in joining and s not in own_water
+                       and s not in walk_passed
+                       and (not _tribs.STREAMS_ONLY or _resolve._kind_of(graph, s, registry) == "stream")}
+                row["joined"] = len(add - got)
+                with_cut |= add
+        expand.carve_starts = starts
         got = frozenset((got | with_cut) - (drop - set(reach) - own_water))
         for row in expand.through:
             if row["inlet"] in inflows:
@@ -1395,6 +1432,7 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
     expand.confluence = None
     expand.through = []
     expand.own_climbed = []
+    expand.carve_starts = []
     expand.heads = []
     expand.stopped = []
     return expand
@@ -1545,6 +1583,8 @@ A_LAKE_AT_A_STRETCHS_TOP_IS_NO_LAKE_THE_RULE_BINDS = True
 WATER_JOINING_THE_ROWS_OWN_STREAM_ABOVE_ITS_LAKE_IS_THE_LAKES_TRIBUTARY = True
 #: (T1177) the diagnostic: `{lake, inlet, water, joined}` per own-stream inflow the walk climbed through
 OWN_STREAM_CLIMBED = "own_stream_climbed"
+#: (T2140) the diagnostic of `A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`: `{split, water, joined}`
+CARVE_OUT_START = "carve_out_start"
 
 
 def _rule_words(rule) -> str:

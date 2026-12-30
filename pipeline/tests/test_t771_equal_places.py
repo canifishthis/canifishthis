@@ -84,6 +84,11 @@ def test_an_accepted_pair_and_a_rest_with_its_listed_place_pass(monkeypatch):
     assert S.equal_place_conflicts(["6:river:a-open", "6:river:b-shut"], lambda l: (0, 1, l),
                                    lambda l: [[0, 1 if l.endswith("open") else 2]] * 5, {}, lambda l: 6)[0][:4] == \
         ("6:river:a-open", "6:river:b-shut", "CH", 0)
+    # (T2147) an ended notice before the two hides no tie: it gives way to a closure, so the id would pick "check" or "closed"
+    for lid, n in (("6:x:notice-ended", 1), ("6:x:notice", 0)):
+        assert bool(S.equal_place_conflicts([lid, "6:river:a-open", "6:river:b-shut"], lambda l: (0, 0 if "notice" in l else 1, l),
+                                            lambda l: [[0, 3 if "notice" in l else 1 if l.endswith("open") else 2]] * 5, {},
+                                            lambda l: 6)) == n
     # two regions' places cascade apart (T668): never a tie between them
     assert S.equal_place_conflicts(["6:a", "7:b"], lambda l: (0, 1, l), lambda l: [[0, 1 if l == "6:a" else 2]] * 5,
                                    {}, lambda l: int(l[0])) == []
