@@ -310,7 +310,7 @@ def decode_own(b: bytes, n: int) -> List[int]:
 
 NEAR_MAGIC, NEAR_FORMAT, NEAR_VERSION = b"BCFN", "flow-near/1", 1
 #: an area is kept as a step of 2 %, from 0.01 km²: it is shown as "45 times different in size", never as a figure
-NEAR_AREA_STEP, NEAR_AREA_FROM = 1.02, 0.01
+NEAR_AREA_STEP, NEAR_AREA_FROM = 1.05, 0.01
 
 
 def _near_area(km2: float) -> int:
@@ -319,11 +319,13 @@ def _near_area(km2: float) -> int:
 
 def encode_near(bundle: sqlite3.Connection, ratio: float, *, handles: str) -> bytes:
     """(T2143) `flow-near/1`, the gauges nearby (the bundle's `near_*` tables, pipeline/gauges/consume/nearby.py): "BCFN", u8 1, 8 bytes
-    section_handles; then LEB128: the gauges (count, each: name length + name, km² x 1000, years of flow x 2 + 1 where HYDAT calls it regulated), the lists from 1 up (count; every
-    list's length; every member's gauge as the gap from the one before it in its list, x 2 + 1 on the same river; every member's share), and
-    the sections in sid order (count, then four columns: gap from the sid before, list, area step x 2 + 1 where no gauge stands on the
-    water, the small-water bits as in flow-small at `ratio`). List 0 is empty: no gauge may speak here."""
-    from pipeline.gauges.consume.small_water import member_mask
+    section_handles; then LEB128: `ratio` x 1000 (a gauge of so many times a section's km² is much bigger than it, as in flow-small); the gauges
+    (count, each: name length + name, km² x 1000, years of flow x 2 + 1 where HYDAT calls it regulated); the lists from 1 up, in the order the
+    sections first name them, one that none names left out (count; every list's length; every member's gauge as the gap from the one before it in its list, x 2 + 1 on the
+    same river; every member's share); and the sections in sid order: count, then four columns. The gap from the sid before. The list, as its
+    place among the lists by last use (1 the latest; before the first section that is list 0), 0 for the next new one. The area step, as the
+    zigzag difference from the last section of its list (from 0 for the first). 1 where no gauge stands on the water. List 0 is empty: no gauge
+    may speak here. Measured on rc 4's trial: 60,489 sections and 5,971 lists in 170,000 B gz."""
     if not bundle.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'near_panel'").fetchone():
         raise ValueError("flow-near: the bundle has no near_panel table (T2143); rebuild it: python -m pipeline.deliver bundle")
     gauges = bundle.execute("SELECT station, area_km2, years, regulated FROM near_gauge ORDER BY station").fetchall()
@@ -331,70 +333,98 @@ def encode_near(bundle: sqlite3.Connection, ratio: float, *, handles: str) -> by
     lists: Dict[int, List[Tuple[int, int, int]]] = {}
     for pid, st, same, share in bundle.execute("SELECT panel_id, station, same_river, share FROM near_member ORDER BY panel_id, station"):
         lists.setdefault(pid, []).append((at[st], same, share))
-    if sorted(lists) != list(range(1, len(lists) + 1)):
-        raise ValueError("flow-near: the lists are not numbered 1..n")
+    rows = bundle.execute("SELECT sid, panel_id, area_km2, alone FROM near_panel ORDER BY sid").fetchall()
+    used = dict.fromkeys(p for _s, p, _a, _n in rows if p)
+    for p in used:
+        if p not in lists:
+            raise ValueError(f"flow-near: a section names list {p}, which has no gauges")
     out = bytearray(NEAR_MAGIC)
     out.append(NEAR_VERSION)
     out += bytes.fromhex(handles)
+    _uv(out, _milli(ratio))
     _uv(out, len(gauges))
     for st, a, y, reg in gauges:
         _uv(out, len(st))
         out += st.encode("ascii")
         _uv(out, _milli(a))
         _uv(out, y * 2 + reg)
-    _uv(out, len(lists))
-    for _p, ms in sorted(lists.items()):
-        _uv(out, len(ms))
-    for _p, ms in sorted(lists.items()):
+    _uv(out, len(used))
+    for p in used:
+        _uv(out, len(lists[p]))
+    for p in used:
         prev = 0
-        for i, same, _s in ms:
+        for i, same, _s in lists[p]:
             _uv(out, (i - prev) * 2 + same)
             prev = i
-    for _p, ms in sorted(lists.items()):
-        out += bytes(s for _i, _same, s in ms)
-    rows = bundle.execute("SELECT sid, panel_id, area_km2, alone FROM near_panel ORDER BY sid").fetchall()
+    for p in used:
+        out += bytes(s for _i, _same, s in lists[p])
     _uv(out, len(rows))
     prev = 0
     for sid, *_r in rows:
         _uv(out, sid - prev)
         prev = sid
-    for _sid, pid, *_r in rows:
-        if pid and pid not in lists:
-            raise ValueError(f"flow-near: a section names list {pid}, which has no gauges")
-        _uv(out, pid)
-    for _sid, _p, a, alone in rows:
-        _uv(out, _near_area(a) * 2 + alone)
-    for _sid, pid, a, _n in rows:
-        _uv(out, member_mask(a, [gauges[i][1] for i, _same, _s in lists.get(pid, [])], ratio))
+    recent = [0]
+    for _sid, p, *_r in rows:
+        k = recent.index(p) if p in recent else -1
+        _uv(out, k + 1)
+        if k >= 0:
+            del recent[k]
+        recent.insert(0, p)
+    last: Dict[int, int] = {}
+    for _sid, p, a, _n in rows:
+        step = _near_area(a)
+        d = step - last.get(p, 0)
+        _uv(out, d * 2 if d >= 0 else -d * 2 - 1)
+        last[p] = step
+    out += bytes(alone for *_r, alone in rows)
     return bytes(out)
 
 
 def decode_near(b: bytes) -> Dict[str, object]:
-    """{handles, gauges: [(station, km², years, regulated)], lists: {n: [(station, same_river, share)]}, sections: [(sid, list, km², alone, small bits)]}"""
+    """{handles, ratio, gauges: [(station, km², years, regulated)], lists: {n: [(station, same_river, share)]}, sections: [(sid, list, km², alone, small bits)]}"""
+    from pipeline.gauges.consume.small_water import member_mask
     if b[:4] != NEAR_MAGIC or b[4] != NEAR_VERSION:
         raise ValueError(f"flow-near: not a {NEAR_FORMAT} file")
     r = _Reader(b, 13)
+    ratio = r.uv() / 1000
     gauges = [(r.raw(r.uv()).decode("ascii"), r.uv() / 1000, *divmod(r.uv(), 2)) for _ in range(r.uv())]
     sizes = [r.uv() for _ in range(r.uv())]
-    named = []
+    named: List[List[Tuple[int, int]]] = []
     for n in sizes:
         i, ms = 0, []
         for _ in range(n):
             v = r.uv()
             i += v >> 1
-            ms.append((gauges[i][0], v & 1))
+            ms.append((i, v & 1))
         named.append(ms)
-    lists = {0: [], **{k + 1: [(st, same, r.uv()) for st, same in ms] for k, ms in enumerate(named)}}
+    lists = {0: [], **{k + 1: [(gauges[i][0], same, r.uv()) for i, same in ms] for k, ms in enumerate(named)}}
+    areas = {0: [], **{k + 1: [gauges[i][1] for i, _same in ms] for k, ms in enumerate(named)}}
     n = r.uv()
     sids, prev = [], 0
     for _ in range(n):
         prev += r.uv()
         sids.append(prev)
-    pids, areas, small = [r.uv() for _ in range(n)], [r.uv() for _ in range(n)], [r.uv() for _ in range(n)]
+    recent, pids, new = [0], [], 0
+    for _ in range(n):
+        k = r.uv()
+        if k:
+            p = recent.pop(k - 1)
+        else:
+            new += 1
+            p = new
+        recent.insert(0, p)
+        pids.append(p)
+    last: Dict[int, int] = {}
+    km2 = []
+    for p in pids:
+        v = r.uv()
+        last[p] = last.get(p, 0) + (-(v + 1) // 2 if v & 1 else v >> 1)
+        km2.append(NEAR_AREA_FROM * NEAR_AREA_STEP ** last[p])
+    alone = list(r.raw(n))
     if r.i != len(b):
         raise ValueError(f"flow-near: {len(b) - r.i} trailing bytes")
-    return {"handles": b[5:13].hex(), "gauges": gauges, "lists": lists,
-            "sections": [(s, p, NEAR_AREA_FROM * NEAR_AREA_STEP ** (a >> 1), a & 1, m) for s, p, a, m in zip(sids, pids, areas, small)]}
+    return {"handles": b[5:13].hex(), "ratio": ratio, "gauges": gauges, "lists": lists,
+            "sections": [(s, p, a, o, member_mask(a, areas[p], ratio)) for s, p, a, o in zip(sids, pids, km2, alone)]}
 
 
 def decode(b: bytes) -> Dict[str, object]:

@@ -349,8 +349,8 @@ UNITS = {
     "flow-own": "flow-own/1: 'BCFO', u8 1, one LEB128 varint per paint section (sid order) = bitmask over its panel's "
                 "members by ord: bit i set where member i stands on the section's own water (along the water, across a "
                 "water_continue, a lake on the way ends it: the bundle's section_own)",
-    "flow-near": "flow-near/1: 'BCFN', u8 1, 8 bytes section_handles, then LEB128: gauges, lists, sections in sid order "
-                 "(pipeline/deliver/release/paint.py encode_near); km2 = 0.01 x 1.02^step, list 0 = no gauge may speak",
+    "flow-near": "flow-near/1: 'BCFN', u8 1, 8 bytes section_handles, then LEB128: the much-bigger ratio, gauges, lists, "
+                 "sections in sid order (pipeline/deliver/release/paint.py encode_near); km2 = 0.01 x 1.05^step, list 0 = no gauge may speak",
     "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",
     ACCESS_TAGS.FILE: f"{ACCESS_TAGS.FORMAT}: 'BCAT', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, then "
                       "LEB128 frames (count, then each its byte length + UTF-8 JSON {tags: [{tier, tag, warn, areas}], "
@@ -502,6 +502,6 @@ WEB_BUDGET = {
     # (T1136, 2026-12-07; shown to the owner) 1,150,000 → 1,250,000: r-cb33c6f1a341 measures 1,112,908 (3.2 % under; 0.9.0's
     # r-0aec88ed3edb 1,118,086, so nothing grew since 0.9.0: gauges' `conditions` 965,768 + flow-area 126,535 + flow-small
     # 20,605 is the whole page's data and has no slack to cut without dropping a gauge field). 1,250,000 = 11.0 % headroom.
-    # (T2143) + `flow-near`, about 170,000 by a trial on made-up streams and the real gauges; the gate is not raised for it
+    # (T2143) + `flow-near`, 170,000 on rc 4's trial; the gate is not raised for it
     "conditions_open": {"files": ["flow-area", "flow-near", "flow-small", "conditions"], "gate": 1_250_000},
 }

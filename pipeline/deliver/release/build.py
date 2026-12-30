@@ -140,7 +140,7 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               "flow-small": 32_000,
               # (T679 #8) `flow-own`: one bitmask varint per paint section, as flow-small (measured below when built)
               "flow-own": 40_000,
-              # (T2143) `flow-near`: the gauges nearby. A trial with 270 real gauges and 11,000 made-up streams of 5 sections: ~170,000
+              # (T2143) `flow-near`: the gauges nearby. rc 4's trial, 60,489 sections and 5,971 lists: 170,000
               "flow-near": 220_000,
               # (T973) `cw-through`: the carried units and (owner 13:22) each one's licence year as if the unit held:
               # 7,080 sections, 21 notes, 15 years, measured 76,015 B gz on the 2026-11-20 side bundle

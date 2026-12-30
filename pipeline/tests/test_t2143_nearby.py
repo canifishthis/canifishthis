@@ -179,7 +179,19 @@ def test_the_file_says_back_what_the_bundle_holds():
     assert got["lists"] == {0: [], 1: [("08AA001", 0, 15), ("08AA003", 1, 7)], 2: [("08AA002", 0, 15)]}
     assert [(s, p, alone, small) for s, p, _a, alone, small in got["sections"]] == [(3, 1, 1, 0b10), (900, 2, 0, 0), (901, 0, 0, 0)]
     for (_s, _p, a, _n, _m), want in zip(got["sections"], (12.5, 700.0, 70000.0)):
-        assert a == pytest.approx(want, rel=0.0101)
+        assert a == pytest.approx(want, rel=0.0251)
+
+
+def test_the_file_says_back_lists_used_again_and_leaves_out_one_nobody_names():
+    rows = [(5, 3, 900.0, 0), (6, 1, 0.004, 1), (7, 0, 3.0, 0), (9, 3, 30.0, 0), (400, 3, 95000.0, 1), (401, 1, 40.0, 0), (402, 0, 5.0, 0), (403, 3, 901.0, 0)]
+    db = bundle(rows, [(1, 0, "A", 0, 15), (2, 0, "C", 0, 15), (3, 0, "B", 1, 9), (3, 1, "C", 0, 15)],
+                [("A", 10.0, 12, 0), ("B", 650.5, 60, 1), ("C", 5000.0, 33, 0)])
+    got = paint.decode_near(paint.encode_near(db, 50.0, handles="0123456789abcdef"))
+    assert got["lists"] == {0: [], 1: [("B", 1, 9), ("C", 0, 15)], 2: [("A", 0, 15)]}
+    assert [(s, p, alone) for s, p, _a, alone, _m in got["sections"]] == [(s, {3: 1, 1: 2, 0: 0}[p], alone) for s, p, _a, alone in rows]
+    assert [m for *_r, m in got["sections"]] == [0, 1, 0, 0b10, 0, 0, 0, 0]
+    for (_s, _p, a, _n, _m), (_s2, _p2, want, _n2) in zip(got["sections"], rows):
+        assert a == pytest.approx(max(want, 0.01), rel=0.0251)
 
 
 def test_a_section_with_a_list_that_is_not_there_is_refused():

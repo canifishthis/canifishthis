@@ -52,7 +52,7 @@ describe("flow-near (T2143)", () => {
     const one = (b: Uint8Array) => {
       const uv = (v: number) => { const o: number[] = []; do { let x = v & 0x7f; v >>>= 7; if (v) x |= 0x80; o.push(x); } while (v); return o; };
       const name = [...new TextEncoder().encode("99ZZ999")];
-      return Uint8Array.from([...b.slice(0, 13), 1, name.length, ...name, ...uv(5_000_000), ...uv(61), 1, 1, 0, 15, 1, ...uv(sid), 1, ...uv(2 * 200), 1]);
+      return Uint8Array.from([...b.slice(0, 13), ...uv(50_000), 1, name.length, ...name, ...uv(5_000_000), ...uv(61), 1, 1, 0, 15, 1, ...uv(sid), 0, ...uv(2 * 100), 0]);
     };
     const s = makeReleaseSource(openMiniRelease({ bytes: (n, b) => (n === "flow-near" ? one(b) : b) }));
     const p = (await s.panelsFor([sid as SectionId])).get(sid as SectionId)!, c = await s.standingClasses(), k = c.classes[c.classOf(sid as SectionId)!]!;

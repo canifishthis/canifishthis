@@ -36,6 +36,13 @@ Best setting: within 200 km, a gauge counts about a third at 25 km, and about a 
 **Not covered:** how many streams get an answer (the data build says it), and small creeks no gauge ever stood on: gauges stand on bigger water, so
 the guess there may be worse. A day ahead was not tested.
 
+**Far from any gauge** (the Mac, 2026-12-29, 539 gauges; "always normal" 48.7 %): with every gauge nearer than 50 km hidden 68.5 % right, 100 km 64.2 %,
+150 km 61.5 %; off by two groups 1 % or less. In rc 4's trial 7.8 % of the sections with a list have their nearest gauge over 100 km away.
+The reach stays 200 km: a guess from there is still far better than "always normal".
+
+**The file.** rc 4's first trial made it 243,647 bytes, over its limit of 220,000. Packed better it is 170,359, with every list and share the same:
+the much-bigger flags are worked out by the app from the ratio in the file, lists are named by last use, and a size is kept to 5 % (it was 2 %).
+
 ## How it works
 - `pipeline/gauges/consume/nearby.py` (its docstring has the rules) picks the gauges; the release file `flow-near` carries them; older apps skip it.
 - **Who gets it:** named streams with no gauge panel, or whose panel has no gauge of a like size (within 10 times) and none on their own water. That
