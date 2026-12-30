@@ -9,20 +9,8 @@
 - `test-full.sh` (strict, --with-data) was run by mistake and stopped at chunk 41 of 121: about 290 red with the old bundle, not all traced. They are step 7's to clear.
 - NEXT, once on power: step 5 from its first line (check main again, the two clim lines, then the build line). Nothing of step 5 has run.
 
-## Build tries, 12-28 (local time)
-- Power came 01:50. Try 1 (6badebac7) stopped 02:07 at the area-cut gate: Great Blue Heron, Peach Creek (Chilliwack). Two `whole` rows, reviewed, to be confirmed by the owner before production (08f67013f).
-- Try 2 (02:14, 08f67013f): map, parity, clim, facts ok. Reach stopped 02:38: 5 Morice side channel pieces straddle the Lamprey Creek cut.
-- Cause: T1686 atlas-5 (8ac157cda) `_nearest_exit` by the junction's point, also for a river's own side channels: 360213358 lost its join to the main river at 57,623 m. Proof: scratch `morice/probe.py`, `probe2.py` (trial fix: same watershed code keeps the old distance).
-- Owner said yes to the Morice fix (02:51) and "Fix any small issues like this" (02:52), both in the project chat. Fix is commit 9e87a26f5 on local branch test-local/morice-side-channel; review running.
-- Review OK for staging. Joined: data/1-1-0 = ec9162d4a (backed up). Try 3 started 03:06. Reviewer's follow-up for a later ticket, already live: `_nearest_exit` ranks exits by distance, never by whether the removed channel flows there.
-- After the build: compare braid_sweep.json with live. Expected changes (explained): Zymoetz and Thompson lines moved (T1805), Pend d'Oreille split gone (reservoir is a lake), Campbell line moved.
-- Stocking on staging: feeds.sh and sync-inputs done from mac-feeds at 7898bced1; /run/stocking ok false (stocking.ts:95 wants incomplete 0, GoFishBC sends []). Told the coordinator.
-- 04:10 try 3: atlas/reach/tiles OK from ec9162d4a; deliver stopped (T1858 lake parts read geometries.pkl). Fixed 779f1387d, reviewed OK, pushed. Try 4 running without --atlas (log $S/build4.log); tiles rebuild too.
-- Step 6 DONE: all moves explained. Licence above head lakes 8,745 km (Chilko 3,594 not on the ticket's list). Marshes 49. Kootenay Canal lines posted to him; Rover/Bird unchanged. Staging stocking read OK (762 lakes).
-- Next: step 5 rest (core size etc.), step 7, then 9-12.
-- 12-28 morning: build 4 stopped only at deliver's own gates. HELD for Dawson (asked in the thread 05:1x): (a) four side channel names in `part.REVIEWED_INSIDE` + test_t1199; (b) cw-through size 132,740 B against 120,000 (`SIZE_GATES`). (c) test_water_facts_species allows 5 % undated, the build has 8.3 % (T1939).
-- data/1-1-0 = a8c04103c: four release-step fixes, classified pins, border fix (T1869/T1858), 14 test expectations; all reviewed OK. Everything else measured on a scratch trial copy, never promoted.
-- Next after his yes: apply (a)(b), review, `rtk proxy scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next` (no --atlas), goldens re-cut, trout-refresh, app suites, then steps 9-12. The trial's in-season resolve reds clear with the release's `follows` stage.
+## Build tries, 12-28: four tries, all causes fixed and reviewed (detail: this note's history on the notes branch)
+- Later ticket, already live: `_nearest_exit` ranks exits by distance, never by whether the removed channel flows there.
 
 ## 2026-12-28, after 09:00 MST
 - Pushed `data/1-1-0` (46f749f6a) to claude/project-thread-g7wpiy: base rules check (2f6774c1a) and the last five test files, both reviewed.
@@ -48,3 +36,18 @@
 - 1534 open point: two Norman Lakes 1 km apart (wbk:329461379 official, wbk:329459481 stocked). 1535 contains 1534, so it waits too.
 - Passed: 1518, 1526, 1531 (Low Data Mode not testable), 1532, 1533, 1535, 1539. Merges wait for the owner's one answer.
 - NEXT: the next trial with 1515 (new atlas) and 1551 (nearby gauges), then the final rc.4 data; STOP before publishing rc.4.
+
+## 2026-12-30, 01:05 MST: FINAL rc.4 DATA BUILDING in the main checkout (release/1.1.0, not pushed yet)
+- Owner 07:02Z: "make sure rc4 with everything is on by morning"; 07:08Z: merge 1515, 1560, 1551 and release rc 4 to staging, Play internal, TestFlight. All three merged (main dcf0f1533). Whole-river satellite saving goes in too: nothing is released until it is merged and tested on a phone.
+- The release tool cannot put data out apart from the site (its rc tag starts staging-deploy), so all of it goes in one go.
+- FOR THE rc 4 NOTES, two lists read and accepted at the atlas promote (coordinator agreed, not the owner's words):
+  1. seven authored cuts not placed: Atnarko/Tweedsmuir boundary, Burton Creek Hwy 6, Dutch Creek, Okanagan oxbows, Pennask Creek, Pitt/Garibaldi, Wood River/Hamber. Same list as rc.3's base.
+  2. lake id 329650506 (nameless, west of Blue River) is gone: the McCormick Lake fix (T2133) took the wrong name off it; its row in lake_surveys.json does nothing now.
+- Test expectations for rc.4: commits on release/1.1.0, reviewed OK; pins to re-cut with the goldens are in scratch pins.patch.
+
+## 2026-12-30, 03:12 MST: rc.4 READY UP TO THE UPLOAD, WAITS FOR ONE YES (T2159, /changes)
+- Candidate r-320ad7c78d1a. Rehearsal (69addd134): fresh copy green; five stops, all read: /changes 160 KB of 30 (T2159, his yes needed; then 617 waters, 12 KB; against the public release 2,709 waters, 30,270 B of 30,720, tight for production);
+  classified pins (Cougar Lake, Hudson Bay Lake named, T2132; 0e851e516); bindings diff; 10 golden pages; tests: 3 app pins (scratch pins.patch, with the re-cut), T57 sweep (listed canals named, 751fb9b85). Both commits reviewed OK by an independent agent.
+- Its follow-up, not done: the sweep does not see creeks above a canal (true of every canal); the three Serpentine creeks were checked by hand and carry the rules.
+- 1562 (5b86bb51d) tested: Android minified release build and iPhone 17 simulator, all steps; saved photos seen at 200 m and 50 m scale in airplane mode on Android. NOT tested: iPhone with no internet (the simulator cannot; the app's "Simulate offline" does not stop the map), TalkBack, VoiceOver.
+- NEXT: merge main with 1562 (and T2159 after his yes), app tests, `release --staging` with the accepts and --push, then feeds worker, site, Android gate, Play internal, TestFlight.
