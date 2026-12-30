@@ -78,7 +78,7 @@ describe("(T2114) a new DFO row that may be a closure", () => {
   // MUTATION: without `w` the app says "check DFO" where a wider place is closed
   it("(T2154) where the last answers say nothing of the fish, it gives way to a wider closure; not over an opening, nor in words that may open", () => {
     const verdicts = new Interner<unknown>(), open = verdicts.add({ s: "open", t: "1 per day" }), check = verdicts.add({ s: "check", t: "check DFO" });
-    const row = (verbatim: string) => ({ verbatim, when: { dates: [{ from_month: 1, from_day: 1, to_month: 12, to_day: 31 }] } }) as any;
+    const row = (verbatim: string) => ({ verbatim, species: ["CO", "CH", "SK", "PK", "CM"], when: { dates: [{ from_month: 1, from_day: 1, to_month: 12, to_day: 31 }] } }) as any;
     const half = [0, open, DAYS.indexOf(701), -1], shut = row("No fishing for all species");
     const got = maybeClosed([half], [shut], check, verdicts, 105)[0]!;
     expect([got.length, got[1], verdicts.items[got[3]!]]).toEqual([4, check, { s: "check", t: "check DFO", w: 1 }]);

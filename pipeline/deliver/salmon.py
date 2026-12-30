@@ -295,9 +295,11 @@ def _may_close(rule: dict) -> bool:
 
 
 def _only_closes(rule: dict) -> bool:
-    """(T2154) A row nobody could read that opens nothing and says in DFO's words that something is closed."""
+    """(T2154) A row whose words nobody could read, that names its fish and its days and can do nothing but close them."""
     from pipeline.regs.dfo_salmon.typed import only_closes
-    return not _opens(rule) and only_closes(rule.get("verbatim"))
+    when = rule.get("when") or {}
+    return (bool(_species_of(rule)) and bool(when.get("dates")) and not when.get("unparsed") and not rule.get("check")
+            and not _opens(rule) and only_closes(rule.get("verbatim")))
 
 
 def _said_whole(rule: dict) -> dict:
@@ -322,7 +324,6 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
     (T2154) So does a row nobody could read that can only close (`_only_closes`), where its place says nothing else of the fish that
     day: `w: 1`, for the chain composed from the places' own years (`live.speaker`)."""
 
-    from pipeline.regs.dfo_salmon.typed import DATES_UNPARSED
 
     def or_wider(out: dict) -> dict:
         wider = verdict_on(chain[i + 1:], sp, md)
@@ -342,13 +343,7 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
             n = _notice(checks)
             if n:
                 out["n"] = n
-            # the place says something else of the fish that day: a known row, or one nobody could read that may open it
-            other = [r for r in rules if not r.get("within") and not r.get("check") and holds_kind(r, md) is not False and (
-                (not _is_gear(r) and _covers(r, sp) and ("take" in r or "may_target" in r))
-                or (unread_row(r) and _reads_for(r, sp) and not _only_closes(r)))]
-            if not other and all(r["check"] == DATES_UNPARSED and _only_closes(r) for r in checks):
-                out["w"] = 1
-            return or_wider(out) if out.get("w") or all(r.get("ended") for r in checks) else out
+            return or_wider(out) if all(r.get("ended") for r in checks) else out
         limits = [r for r in rules if not r.get("within") and not _is_gear(r) and _covers(r, sp)
                   and ("take" in r or "may_target" in r)]
         held = _held(limits, md)

@@ -149,8 +149,11 @@ _RE_CLOSES = re.compile(r"\bno\s+(?:\w+\s+)?(?:fishing|angling|retention)\b|\bno
 
 #: (T2154) all the words a plain closing sentence is made of (the worker's `PLAIN`). Any other word may open something or leave something
 #: open ("rescinded", "no longer", "but", "except", "wild", "Monday", a limit, "closure" beside "no")
-_PLAIN = frozenset("a all any and angling are chum chinook closed coho daily day fin finfish fish fisheries fishery fishing for "
+_PLAIN = frozenset("a all any angling are chum chinook closed coho daily day fin finfish fish fisheries fishery fishing for "
                    "further is no nil non notice of per pink prohibited recreational retention salmon sockeye species sport suspended the there this to until zero 0".split())
+
+
+_RE_CLAUSE = re.compile(r"[^\w\s-]|\s-|-\s|\n|\band\b")
 
 
 def says_closed(text: Optional[str]) -> bool:
@@ -158,8 +161,9 @@ def says_closed(text: Optional[str]) -> bool:
 
 
 def only_closes(text: Optional[str]) -> bool:
-    """(T2154) A plain closing sentence, of known words alone: over a wider closure it changes nothing."""
-    return says_closed(text) and all(w in _PLAIN for w in re.findall(r"\w+", (text or "").lower()))
+    """(T2154) A plain closing sentence, of known words alone and closing in every clause: over a wider closure it changes nothing."""
+    clauses = [c for c in _RE_CLAUSE.split((text or "").lower()) if c.strip()]
+    return bool(clauses) and all(says_closed(c) and all(w in _PLAIN for w in re.findall(r"\w+", c)) for c in clauses)
 
 
 # --------------------------------------------------------------------------------------- #

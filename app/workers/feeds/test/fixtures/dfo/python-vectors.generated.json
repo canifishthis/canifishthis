@@ -171288,6 +171288,10 @@
      [
       0,
       -1,
+      121,
+      1,
+      126,
+      -1,
       283,
       3,
       294,
@@ -171311,10 +171315,16 @@
       352,
       12,
       354,
+      13,
+      356,
       -1
      ],
      [
       0,
+      -1,
+      121,
+      1,
+      126,
       -1,
       244,
       2,
@@ -171334,6 +171344,10 @@
      [
       0,
       -1,
+      121,
+      1,
+      126,
+      -1,
       283,
       3,
       294,
@@ -171349,6 +171363,10 @@
      ],
      [
       0,
+      -1,
+      121,
+      1,
+      126,
       -1,
       283,
       3,
@@ -171369,30 +171387,17 @@
      ],
      [
       0,
-      0,
-      182,
-      1,
-      187,
-      0,
-      305,
-      1,
-      310,
-      0,
-      314,
-      1,
-      320,
       0
      ]
     ],
     "verdicts": [
      {
       "s": "check",
-      "t": "Dates unparsed — check DFO: No fishing for chum (as printed: the second week of June)",
-      "w": 1
+      "t": "Dates unparsed — check DFO: No fishing for chum (as printed: the second week of June)"
      },
      {
       "s": "check",
-      "t": "Dates unparsed — check DFO: No fishing for chum (as printed: the second week of June)"
+      "t": "Closed to salmon fishing (May 1–5)"
      },
      {
       "s": "open",
@@ -171451,6 +171456,10 @@
       "s": "check",
       "t": "Salmon fishing closed until further notice (Dec 18–19)",
       "w": 1
+     },
+     {
+      "s": "check",
+      "t": "Closed to chum, fishing for chinook (Dec 20–21)"
      }
     ]
    },
@@ -171662,8 +171671,43 @@
      }
     },
     {
-     "review_reason": "new wording: 'Salmon fishing closed until further notice'",
+     "review_reason": "new wording: 'Closed to chum'; 'fishing for chinook'",
      "rule_id": "rows.r11",
+     "species": [
+      "CH"
+     ],
+     "type": "advisory",
+     "verbatim": "Closed to chum, fishing for chinook",
+     "when": {
+      "dates": [
+       {
+        "from_day": 20,
+        "from_month": 12,
+        "to_day": 21,
+        "to_month": 12
+       }
+      ]
+     }
+    },
+    {
+     "review_reason": "unmapped species cell 'All except coho'",
+     "rule_id": "rows.r12",
+     "type": "advisory",
+     "verbatim": "Closed to salmon fishing",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 5,
+        "to_day": 5,
+        "to_month": 5
+       }
+      ]
+     }
+    },
+    {
+     "review_reason": "new wording: 'Salmon fishing closed until further notice'",
+     "rule_id": "rows.r13",
      "species": [
       "CH"
      ],

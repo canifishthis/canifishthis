@@ -23,7 +23,8 @@ nothing of the fish that day, a wider place answers (the region). It may say "Cl
 - Such a "check DFO" carries `w: 1`. In the release's build, in the feed's composition and in the app it gives way to a closure of the next
   answering place, as an ended DFO notice does (T2147). Everything else a wider place says stays hidden behind "check DFO".
 - Only where the river says nothing else of the fish that day: a river's own opening beats a wider closure, so there "check DFO" stays.
-- Only where the row is a plain closing sentence, of a short list of words (`only_closes`). Any other word ("rescinded", "but", "Monday", a limit)
+- Only where the row names its fish and its days, and is a plain closing sentence, of a short list of words (`only_closes`), in every clause.
+  Any other word ("rescinded", "but", "Monday", a limit)
   keeps "check DFO"; so does another new row at the place.
 - A place the feed holds with no last answers keeps "check DFO" all year, as before (T549).
 

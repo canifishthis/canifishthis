@@ -91,7 +91,7 @@ def test_a_row_that_can_only_close_leaves_a_wider_closure_closed():
     from pipeline.deliver.salmon_who import answering_places
     from pipeline.regs.dfo_salmon import live as L
     chain, lids = [_rules("new words that can only close, where the place says nothing else (T2154)"), REGION_SHUT], ["2:a", "2:region"]
-    want = {("CO", 1015): "check", ("SK", 1015): "closed", ("SK", 1103): "check", ("SK", 1112): "check", ("CM", 801): "closed"}
+    want = {("CO", 1015): "check", ("SK", 1015): "closed", ("SK", 1103): "check", ("SK", 1112): "check", ("CM", 801): "check"}
     assert {k: _status(chain, *k) for k in want} == want
     assert _status(chain[:1], "SK", 1015) == "check"                       # nothing wider speaks
     verdicts, gears = S._Interner(), S._Interner()

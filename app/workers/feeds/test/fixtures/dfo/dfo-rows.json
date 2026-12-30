@@ -2274,10 +2274,12 @@
     ["Chinook", "Dec 12 to Dec 13", "No longer closed"],
     ["Chinook", "Dec 14 to Dec 15", "Closed to all but hatchery chinook"],
     ["Chinook", "Dec 16 to Dec 17", "Closed Monday to Thursday"],
+    ["Chinook", "Dec 20 to Dec 21", "Closed to chum, fishing for chinook"],
+    ["All except coho", "May 1 to May 5", "Closed to salmon fishing"],
     ["Chinook", "Dec 18 to Dec 19", "Salmon fishing closed until further notice"]
    ],
    "own": [["CO", 1015, "check"], ["SK", 1015, "check"], ["SK", 1103, "check"], ["SK", 1112, "check"], ["PK", 1203, "check"], ["CM", 801, "check"]],
-   "gives": [["CO", 1015, 0], ["SK", 1015, 1], ["SK", 1103, 0], ["SK", 1112, 0], ["PK", 1203, 0], ["CM", 801, 1], ["CM", 702, 0], ["CH", 1210, 0], ["CH", 1212, 0], ["CH", 1214, 0], ["CH", 1216, 0], ["CH", 1218, 1]]
+   "gives": [["CO", 1015, 0], ["SK", 1015, 1], ["SK", 1103, 0], ["SK", 1112, 0], ["PK", 1203, 0], ["CM", 801, 0], ["CH", 1220, 0], ["CO", 502, 0], ["SK", 502, 0], ["CH", 1210, 0], ["CH", 1212, 0], ["CH", 1214, 0], ["CH", 1216, 0], ["CH", 1218, 1]]
   }
  ]
 }

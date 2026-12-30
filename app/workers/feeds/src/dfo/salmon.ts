@@ -3,7 +3,7 @@
 import { dumps } from "./pyjson";
 import { speciesTree, type QuotaTier } from "./quota";
 import type { TypedRule } from "./typed";
-import { DATES_UNPARSED, GEAR_PERMISSION, MONTHS, monthDay, OTHER_FISH, onlyCloses as onlyClosesWords, saysClosed, YEAR } from "./typed";
+import { GEAR_PERMISSION, MONTHS, monthDay, OTHER_FISH, onlyCloses as onlyClosesWords, saysClosed, YEAR } from "./typed";
 import { NEW_WORDING } from "./wording";
 
 export const SPECIES = ["CH", "CO", "SK", "PK", "CM"] as const;
@@ -74,8 +74,11 @@ const unreadRow = (r: R): boolean =>
  * words say it ("Closed to salmon fishing. Bait ban"). Other new words on a gear row close nothing. */
 const newWordsOf = (r: R): string => { const why = String(r.review_reason ?? ""); return why.startsWith(NEW_WORDING) ? why.slice(NEW_WORDING.length) : ""; };
 const mayClose = (r: R): boolean => !r.within && (unreadRow(r) ? !!newWordsOf(r) || saysClosed(r.verbatim) : isGear(r) && saysClosed(newWordsOf(r)));
-/** (T2154, salmon.py `_only_closes`) a row nobody could read that opens nothing and says in DFO's words that something is closed */
-const onlyCloses = (r: R): boolean => !(((r.take as number | undefined) || 0) > 0) && onlyClosesWords(r.verbatim);
+/** (T2154, salmon.py `_only_closes`) a row whose words nobody could read, that names its fish and its days and can do nothing but close them */
+const onlyCloses = (r: R): boolean => {
+  const w = (r.when ?? {}) as { dates?: unknown[]; unparsed?: unknown[] };
+  return !!speciesOf(r).length && !!w.dates?.length && !w.unparsed?.length && !r.check && !(((r.take as number | undefined) || 0) > 0) && onlyClosesWords(r.verbatim);
+};
 /** such a row in its own words: a gear rule quotes only its gear */
 const saidWhole = (r: R): R => (isGear(r) ? { ...r, verbatim: newWordsOf(r).replace(/^'([^']*)'$/, "$1") } : r);
 
@@ -237,12 +240,7 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
   for (const loc of chain) {
     if (loc.checks[k]!.length) {
       const why = loc.checks[k]!;
-      // (T2154) rows that can only close, where the place says nothing else of the fish that day (a known row, or one nobody could read that may
-      // open it): a wider closure stands before them
-      const gives = why.every((r) => r.check === DATES_UNPARSED && onlyCloses(r))
-        && !loc.limits[k]!.some((r) => !r.check && holdsKind(r, md) !== false)
-        && !loc.unreadable.some((r) => !r.check && unreadRow(r) && (!speciesOf(r).length || covers(r, sp)) && holdsKind(r, md) !== false && !onlyCloses(r));
-      const key = `unparsed${gives ? ":w" : ""}:` + why.map((r) => loc.rules.indexOf(r)).join(",");
+      const key = "unparsed:" + why.map((r) => loc.rules.indexOf(r)).join(",");
       let out = loc.verdicts.get(key);
       if (!out) {
         // each rule's own `check` leads its words (salmon.verdict_on): T676 `DATES_UNPARSED`, or (T679 D6) a row that did not type
@@ -250,7 +248,6 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
         out = { s: "check", t: `${said[0]!.toUpperCase()}${said.slice(1)}: ${loc.text(why)}` };
         const n = notice(why);
         if (n) out.n = n;
-        if (gives) out.w = 1;
         loc.verdicts.set(key, out);
       }
       return out;
