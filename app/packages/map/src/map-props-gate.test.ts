@@ -47,6 +47,7 @@ const NATIVE_NOT: Record<string, string> = {
 };
 /** Keys the web does not honour, and why. */
 const WEB_NOT: Record<string, string> = {
+  parked: "phone only (T2149): it saves the phone one bridge call per section on a tab switch; the web writes feature-state in the page",
   creditsWindow: "phone only (T1506): the browse map seen through the Facts window; the web has no such window",
   corridors: "phones only by design (T1411, owner 2026-12-05: \"remove corridors from web\"): the web map never draws one",
   litLine: "phones only by design (T1545): an unnamed reach's own read line, which comes from the corridor read the web never does",

@@ -4,8 +4,9 @@
  * caller's look key said when that look is drawn.
  *
  * Keyed on what changes how the map LOOKS — never on `gauges` (read through a ref: a feed tick goes to the `gauges`
- * source, not into a 225 ms style swap) and never on a caller's new-but-equal objects. The Mapbox binding takes a whole
- * style, so every change here is a style swap, which drops every feature-state (`PhoneMap.tsx` `onStyle` re-applies).
+ * source, not into a 225 ms style swap) and never on a caller's new-but-equal objects. Every change
+ * here is a whole style handed over; `mapbox/useStyleJson.ts` writes the difference where it can, and only a style it cannot
+ * write is a swap, which drops every feature-state (`PhoneMap.tsx` `onStyle` re-applies).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMapDepthUnit } from "../depth-unit";

@@ -182,6 +182,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     today: it says "Here, today".
 
 ### Mobile app
+- T2149 (tab switching), an Android phone, before the merge: `run.mjs tab-times` and `switch` on rc.3 and on the branch's build. Map,
+    Conditions, Facts and back, after panning a while: faster than rc.3, no flash of grey, and each tab in its own colours. Then the same after
+    a change of light or dark, and after satellite on and off. Then `cond-open`: Norrish Creek back near rc.1's 383 ms, and far fewer than 600 reads.
+    An iPhone too (the binding patch is new Swift, not compiled in the cloud): start on Rules, open Conditions, zoom in and out twice. The
+    flow arrows keep the colours of the flow, never the red of a closed river, and river names show at the same zooms as on rc.3.
 - T1822 (land in the key), any phone, once: the Rules, Conditions and Facts maps, Key open: the "Land" group's four squares look like the land
     on the map (red hatching crossed, purple hatching one way), at the largest text and in dark mode.
 - T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom

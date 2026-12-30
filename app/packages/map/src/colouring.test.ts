@@ -104,6 +104,57 @@ function rig(modes: Record<string, string> = { stream: "profile", lake: "profile
 const CONDITIONS = { stream: "standing", lake: "standing", lake_flowing: "standing", wetland_flowing: "standing",
                      basin: "standing" };
 
+describe("(T2149) a channel parked by a tab that does not draw it", () => {
+  const on = (r: ReturnType<typeof rig>, ch: "status" | "standing", input: ReturnType<typeof statusInput> | null) =>
+    r.c.set(r.h, r.target, r.renderer, ch, input, "light");
+  const states = (l: string[]) => l.filter((x) => !/^(paint|dash|basin) /.test(x));   // the web's basins aside: a phone's are in the style
+  const STATUS_IN = () => statusInput({ index: A, day: JUN1 }), STANDING_IN = (v = FEED1) => standingInput(standing(CLASSES_PARK, v));
+  const CLASSES_PARK = { classOf: (id: number) => (id === 10 ? 0 : id === 11 ? 1 : null) };
+  const two = () => { const r = rig(); r.setTiles([{ stream: [10, 11] }]); on(r, "status", STATUS_IN()); on(r, "standing", STANDING_IN()); r.take(); return r; };
+
+  it("away and back sets and clears NOTHING; only a tile that came meanwhile is labelled", () => {
+    const r = two();
+    r.c.park(r.h, "standing", "light");
+    r.setTiles([{ stream: [10, 11] }, { stream: [12] }]);
+    expect(r.c.label(r.target, { stream: [12] })).toBe(1);
+    expect(states(r.take())).toEqual(['state stream 12 {"p":"p2"}']);
+    r.c.unpark(r.target, r.renderer, ["standing"]);
+    r.c.park(r.h, "status", "light");
+    on(r, "standing", STANDING_IN());
+    on(r, "status", STATUS_IN());
+    expect(states(r.take())).toEqual([]);
+  });
+  it("back with another day: the tile that came meanwhile is labelled too", () => {
+    const r = two();
+    r.c.park(r.h, "status", "light");
+    r.setTiles([{ stream: [10, 11, 12] }]);
+    on(r, "status", statusInput({ index: A, day: JAN1 }));
+    expect(states(r.take())).toEqual(['state stream 12 {"p":"p2"}']);
+  });
+  it("back with other values in the labels (a feed refresh): relabelled, a value gone is cleared", () => {
+    const r = two();
+    r.c.park(r.h, "standing", "light");
+    on(r, "standing", STANDING_IN(FEED2));
+    expect(states(r.take())).toEqual(['state stream 10 {"standing":80}', expect.stringContaining("state stream 11")]);
+  });
+  it("back from another release: every label of the old one is cleared first", () => {
+    const r = two();
+    r.c.park(r.h, "status", "light");
+    on(r, "status", statusInput({ index: B, day: JUN1 }));
+    expect(states(r.take()).slice(0, 4)).toEqual(["clear stream", "clear lake", "clear wetland", "restore"]);
+  });
+  it("no longer allowed to be parked (its own tab, without data; the pair not proven): its labels go, the others' come back", () => {
+    const r = two();
+    r.c.park(r.h, "standing", "light");
+    r.take();
+    r.c.unpark(r.target, r.renderer, []);
+    expect(states(r.take())).toEqual(["clear stream", "clear lake", "clear wetland", "restore",
+                                      'state stream 10 {"p":"p0"}', 'state stream 11 {"p":"p1"}']);
+    r.c.unpark(r.target, r.renderer, []);
+    expect(r.take()).toEqual([]);
+  });
+});
+
 describe("the status channel: what each change does to the map", () => {
   it("(T2122) with no day the profile layers are grey, never the blue that says the region's rules only", () => {
     const r = rig();

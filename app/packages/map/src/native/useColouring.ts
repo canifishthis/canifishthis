@@ -11,9 +11,11 @@
  *                nothing is sent before the map has drawn once (MapLibre Native (before T1433) dereferenced a renderer that does not
  *                exist yet: N2's SIGSEGV), and what was asked for before is sent then.
  *   the values   a channel's values that live in the STYLE (the day's profiles, the salmon day, the basins' standings)
- *                come back as `values`, which the map writes into the style it hands the binding (`nativeStyle`) — a
- *                style swap, as every look change is on a phone, and a swap drops every feature-state: `swapped()`
- *                makes the engine forget what it labelled and labels the tiles it holds again.
+ *                come back as `values`, which the map writes into the style it hands the binding (`nativeStyle`).
+ *                Most such changes are layer writes and keep every label (`stylePatch.ts`, T2149); a style swap (theme,
+ *                view) drops every feature-state: `swapped()` makes the engine forget what it labelled and labels the
+ *                tiles it holds again.
+ *   parked       a channel this tab does not draw keeps its labels on the map (`Colouring.park`, T2149).
  */
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Colouring, LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput,
@@ -39,7 +41,7 @@ export interface AtlasSource {
   nativeTag(): number;
 }
 
-type Channels = Pick<MapProps, "status" | "standing" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs">;
+type Channels = Pick<MapProps, "status" | "standing" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs" | "parked">;
 
 /**
  * (T369 D14) THE PHONE'S FEATURE-STATE QUEUE, per source-layer, in the order asked. A layer CLEARED is not sent as
@@ -92,6 +94,8 @@ export class StateQueue {
 export interface NativeColouring {
   /** The channels' style-borne values, for `nativeStyle`. */
   values: ChannelValues;
+  /** (T2149) Another number when the labels the style's values speak of are of another feed or index. */
+  labelling: number;
   /** The atlas source attached (or re-attached): ask it for its tiles. */
   attached(): void;
   /** A style finished loading: every feature-state is gone. */
@@ -327,8 +331,9 @@ export function useNativeColouring(o: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [runs?.facts, runsKey, o.atlasUrl]);
   const toChannel = (channel: Channel, input: ChannelInput | null) =>
-    tabProbe.work(`colour channel ${channel}${input ? "" : " off"}`, () =>
-      engine.current!.set({} as never, target, renderer, channel, input, ref.current.theme));
+    tabProbe.work(`colour channel ${channel}${input ? "" : " off"}`, () => (!input && ref.current.parked?.includes(channel)
+      ? engine.current!.park({} as never, channel, ref.current.theme)
+      : engine.current!.set({} as never, target, renderer, channel, input, ref.current.theme)));
   useEffect(() => toChannel("status", statusIn), [statusIn]);        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("standing", standingIn), [standingIn]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("survey", surveyIn), [surveyIn]);        // eslint-disable-line react-hooks/exhaustive-deps
@@ -339,6 +344,9 @@ export function useNativeColouring(o: {
   useEffect(() => toChannel("method", methodIn), [methodIn]);        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("issue", issueIn), [issueIn]);          // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("runs", runsIn), [runsIn]);              // eslint-disable-line react-hooks/exhaustive-deps
+  // (T2149) after the channels: one this look draws (or any, once the pair is not proven) keeps no labels without its data
+  const parkedKey = (o.parked ?? []).join();
+  useEffect(() => engine.current!.unpark(target, renderer, ref.current.parked ?? []), [parkedKey]);  // eslint-disable-line react-hooks/exhaustive-deps
   /** What the engine's `setChannel` would write for each channel (`Colouring.set`: `input.values()`, or null). */
   const values = useMemo<ChannelValues>(() => ({
     issue: null,   // (T759) the stripe is labels (`gi`) and a layer; the style reads no values
@@ -353,7 +361,16 @@ export function useNativeColouring(o: {
     runs: (runsIn?.values() ?? null) as ChannelValues["runs"],
   }), [statusIn, standingIn, surveyIn, stockedIn, salmonIn, methodIn, runsIn]);
 
+  // (T2149) THE LABELS THE STYLE'S VALUES SPEAK OF (a profile, a chain: an index into one file). The labels come a moment after the
+  // style: written over labels of the last file, new values would colour an open river closed. A tab that hands none changes nothing.
+  const labelsOf = useRef<{ n: number; of: Map<Channel, object> }>({ n: 0, of: new Map() }).current;
+  for (const [ch, input] of [["status", statusIn], ["salmon", salmonIn], ["method", methodIn]] as const) {
+    if (!input || labelsOf.of.get(ch) === input.labels.of) continue;
+    if (labelsOf.of.has(ch)) labelsOf.n += 1;
+    labelsOf.of.set(ch, input.labels.of);
+  }
+
   const coloured = useCallback((id: number) =>
     (id >> 3) < acked.current.length && (acked.current[id >> 3]! & (1 << (id & 7))) !== 0, []);
-  return { values, attached, swapped, water, coloured };
+  return { values, labelling: labelsOf.n, attached, swapped, water, coloured };
 }
