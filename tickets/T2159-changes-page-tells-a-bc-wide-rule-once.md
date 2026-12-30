@@ -18,6 +18,9 @@ to every water, so every water counted as changed: about 160 KB against the page
 - Rules for streams, for some regions or for one region are compared on each water, as before.
 - The 30 KB limit stays. The snapshot holds these rules; an older one is refused with the command that rewrites it.
 
+Measured on the Mac: rc 4 against rc 3 is 1 rule and 617 waters, 12 KB; against the public release 1 rule and 2,709 waters, 30,270 of
+30,720 B.
+
 ## What the check no longer notices
 A mistake that changes the content of a rule for all of B.C. no longer stops the build by its size: it shows as one line on /changes.
 A rule for all of B.C. that is added, dropped or narrowed still moves every water, so the check still stops there.
@@ -25,6 +28,3 @@ A rule for all of B.C. that is added, dropped or narrowed still moves every wate
 ## Owner
 - [x] 2026-12-30 — How does /changes tell a changed rule for all of B.C., and may the check compare it once? Asked with pictures, "Before and
   now" recommended: "This is good"
-
-Measured on the Mac: rc 4 against rc 3 is 1 rule and 617 waters, 12 KB; against the public release 1 rule and 2,709 waters, 30,270 of
-30,720 B.
