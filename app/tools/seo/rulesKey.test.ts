@@ -4,20 +4,21 @@
  */
 import { describe, expect, it } from "vitest";
 import type { RegsStore } from "@app/data/regs";
-import { mergeSpans, rulesKey } from "./model";
+import { everywhereRules, mergeSpans, rulesKey } from "./model";
+import { everywhereChanges, everywhereHtml, everywhereSnapshot } from "./site";
 
 type Part = { partIx: number; ruleset: number; grp?: number; label?: string };
 type Line = { partIx: number; blk: number; m0: number; m1: number };
 
 /** a one-water store: parts (each keyed to a rule set), their stream lines, and rule sets of rule ids with a field value */
-function store(parts: Part[], lines: Line[], sets: Record<number, { rule: string; value: number; fields?: Record<string, unknown> }[]>): RegsStore {
+function store(parts: Part[], lines: Line[], sets: Record<number, { rule: string; value: number; entry?: string; fields?: Record<string, unknown> }[]>): RegsStore {
   const rules = new Map<number, unknown>();
   const rix = new Map<string, number>();
   for (const s of Object.values(sets)) for (const r of s) {
     const key = `${r.rule}|${r.value}`;
     if (rix.has(key)) continue;
     const ix = rix.size; rix.set(key, ix);
-    rules.set(ix, { rix: ix, facts: {}, export: { entry_id: "e1", rule_id: r.rule, type: "quota", family: "trout", fields: { n: r.value, ...r.fields },
+    rules.set(ix, { rix: ix, facts: { plain: `rule ${r.value}`, book: [[9, 11]] }, export: { entry_id: r.entry ?? "e1", rule_id: r.rule, type: "quota", family: "trout", fields: { n: r.value, ...r.fields },
                                                    prov: { rank: 1 } } });
   }
   const fake = {
@@ -93,6 +94,50 @@ describe("rulesKey (T529): what applies where, however the water is cut", () => 
     it("a rule with no extents keeps its words", async () => {
       expect(await key({ extent_text: "below the dam" })).not.toBe(await key({ extent_text: "below the bridge" }));
       expect(await key({ extents: [], extent_text: "below the dam" })).not.toBe(await key({ extents: [], extent_text: "below the bridge" }));
+    });
+  });
+
+  describe("(T2159) a rule for all of B.C. is compared once, never on every water", () => {
+    const all = [{ op: "within", area_kind: "region" }];
+    const of = (fields: Record<string, unknown>, value = 0, entry = "zp:buffers") =>
+      store([{ partIx: 0, ruleset: 1 }], [], { 1: [{ rule: "r1", value, entry, fields }, { rule: "r9", value: 1 }] });
+    const wide = async (a: RegsStore, b: RegsStore) => everywhereChanges(await everywhereSnapshot(a), await everywhereSnapshot(b));
+
+    it("its new words or value move no water and are said once, with what it said before", async () => {
+      const was = of({ standing: true, extents: all, extent_text: "within 100 m" });
+      for (const now of [of({ standing: true, extents: all, extent_text: "within 100 m, unless otherwise designated" }), of({ standing: true, extents: all, extent_text: "within 100 m" }, 1)]) {
+        expect(await rulesKey(now, 1)).toBe(await rulesKey(was, 1));
+        expect(await wide(was, now)).toHaveLength(1);
+      }
+      expect(await wide(was, of({ standing: true, extents: all, extent_text: "within 100 m" }, 1))).toEqual([{ says: "rule 1", was: "rule 0", page: 9 }]);
+      expect(await wide(was, was)).toEqual([]);
+    });
+
+    it("a rule for some regions, for streams, or of a region is still compared on each water", async () => {
+      for (const [extents, entry] of [[[{ op: "within", area_id: "area:region:6" }], "zp:x"], [[{ ...all[0], feature_types: ["stream"] }], "zp:x"],
+        [[...all, { op: "whole" }], "zp:x"], [all, "z6:x"]] as const) {
+        expect((await everywhereRules(of({ extents }, 0, entry))).size).toBe(0);
+        expect(await rulesKey(of({ extents }, 1, entry), 1)).not.toBe(await rulesKey(of({ extents }, 0, entry), 1));
+      }
+    });
+
+    it("a name two rules share is compared on each water, whichever of them is for all of B.C.", async () => {
+      const two = (value: number) => store([{ partIx: 0, ruleset: 1 }], [], { 1: [{ rule: "r1", value: 5, entry: "zp:x", fields: { extents: all } },
+        { rule: "r1", value, entry: "zp:x", fields: { extents: [{ op: "whole" }] } }] });
+      expect((await everywhereRules(two(0))).size).toBe(0);
+      expect(await rulesKey(two(1), 1)).not.toBe(await rulesKey(two(0), 1));
+    });
+
+    it("a change its sentence does not show is said so, never as two equal sentences", () => {
+      expect(everywhereHtml([{ says: "One line.", was: "One line.", page: null }])).toContain("<p>Now: One line.</p><p>This sentence is the same as before. A detail of the rule changed.</p>");
+      expect(everywhereHtml([])).toBe("");
+    });
+
+    it("one that starts, stops or narrows is a change on the water itself", async () => {
+      const has = of({ extents: all }), none = store([{ partIx: 0, ruleset: 1 }], [], { 1: [{ rule: "r9", value: 1 }] });
+      expect(await rulesKey(none, 1)).not.toBe(await rulesKey(has, 1));
+      expect(await rulesKey(of({ extents: [{ op: "within", area_id: "area:region:6" }] }), 1)).not.toBe(await rulesKey(has, 1));
+      expect(await wide(none, has)).toEqual([]); expect(await wide(has, none)).toEqual([]);
     });
   });
 

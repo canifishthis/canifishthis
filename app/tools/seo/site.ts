@@ -13,7 +13,7 @@ import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@ap
 import { spotPageHtml, spotPageScript } from "./spotPageBuild";
 import { accessOfWater, aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, descriptionProblem, esc, headOf, NOT_LEGAL, branded, notFoundBody, regionLabel, shell, titleOf, waterRegion, waterRegions, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
-import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type SalmonOf, type WaterModel } from "./model";
+import { appPage, everywhereRules, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type SalmonOf, type WaterModel } from "./model";
 import { TOPICS, topicReader, type TopicKey } from "./topics";
 import { assignSlugs, type MovedSlugs, type SlugMap, type Steps } from "./slug";
 import { hasRules } from "./prerender";
@@ -49,6 +49,32 @@ export interface Snapshot {
   readonly pages: Readonly<Record<string, { readonly hash: string; readonly lastmod: string }>>;
   /** `hash`: the water's page words (lastmod); `rules`: what an angler must do there (`rulesKey`, T490: /changes) */
   readonly waters: Readonly<Record<string, { readonly slug: string; readonly name: string; readonly hash: string; readonly rules: string }>>;
+  /** (T2159) the rules for all of B.C. by name, once: `rules` its content's hash, and the words /changes says of it */
+  readonly everywhere: Readonly<Record<string, { readonly rules: string; readonly says: string; readonly page: number | null }>>;
+}
+/** (T2159) the snapshot's rules for all of B.C. */
+export const everywhereSnapshot = async (store: RegsStore): Promise<Snapshot["everywhere"]> =>
+  Object.fromEntries([...await everywhereRules(store)].map(([name, r]) => [name, { rules: rulesSha(r.key), says: r.says, page: r.page }]));
+
+/** What makes a kept snapshot unfit to compare with, or null. (T490, T2159) Refused, never read as "every water changed". */
+export function staleSnapshot(prev: Snapshot): string | null {
+  const why = Object.values(prev.waters).some((w) => typeof w.rules !== "string") ? "has no rules hash (made before T490)"
+    : !prev.everywhere ? "has no rules for all of B.C. (made before T2159)" : null;
+  return why && `seo: the previous snapshot (${prev.release}) ${why}; rewrite it, keeping its pages: ` +
+    `node tools/build-seo.mjs --release-dir <${prev.release} folder> --snapshot-only --keep-pages`;
+}
+
+/** (T2159) A rule for all of B.C. whose content moved. One that is new, gone, or no longer for all of B.C. moves every water's own key instead. */
+export interface EverywhereChange { readonly says: string; readonly was: string; readonly page: number | null }
+export function everywhereChanges(was: Snapshot["everywhere"], now: Snapshot["everywhere"]): EverywhereChange[] {
+  return Object.keys(now).sort().filter((n) => n in was && was[n]!.rules !== now[n]!.rules)
+    .map((n) => ({ says: now[n]!.says, was: was[n]!.says, page: now[n]!.page }));
+}
+/** The lines /changes says them with, above the list of waters; nothing when none changed. */
+export function everywhereHtml(xs: readonly EverywhereChange[]): string {
+  if (!xs.length) return "";
+  return `<h2>Rules for all of B.C. changed (${xs.length})</h2><ul>${xs.map((x) => `<li><p>Now: ${esc(x.says)}${x.page === null ? "" : ` (Synopsis page ${x.page})`}</p>` +
+    `<p>${x.was === x.says ? "This sentence is the same as before. A detail of the rule changed." : `Before: ${esc(x.was)}`}</p></li>`).join("")}</ul>`;
 }
 /**
  * (T529) The /changes split, one function for the page and for the cheap pre-check (`build-seo.mjs --check-changes`): a water
@@ -410,29 +436,29 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   }
 
   // ── what changed since the last release (only with a previous snapshot to compare) ────────────────────────────────────
-  const prev = o.previous;
+  const prev = o.previous, everywhere = await everywhereSnapshot(store);
   if (prev && prev.release !== release.id) {
     const was = prev.waters;
-    // (T490) a snapshot from before the rules hash cannot say which waters' RULES moved: refused, never read as "all changed"
-    const old = Object.values(was).find((w) => typeof w.rules !== "string");
-    if (old) throw new Error(`seo: the previous snapshot (${prev.release}) has no rules hash (made before T490); rewrite it, keeping its pages: ` +
-      `node tools/build-seo.mjs --release-dir <${prev.release} folder> --snapshot-only --keep-pages`);
+    const stale = staleSnapshot(prev);
+    if (stale) throw new Error(stale);
+    const wide = everywhereChanges(prev.everywhere, everywhere);
     const split = changesOf(was, models.map((m) => m.id), waterRules);
     const added = models.filter((m) => split.added.has(m.id)), changed = models.filter((m) => split.changed.has(m.id));
     // the words moved, the rules did not (a wording release): one line, never a list of every water as "changed"
     const reworded = models.filter((m) => m.id in was && was[m.id]!.rules === waterRules.get(m.id) && was[m.id]!.hash !== waterHash.get(m.id)).length;
     const gone = split.gone.map((id) => was[id]!.name).sort();
     // nothing differs (two cuts of the same rules): no page — an empty "changes" page is thin content, not news
-    if (changed.length + added.length + gone.length + reworded > 0) {
+    if (changed.length + added.length + gone.length + reworded + wide.length > 0) {
     const ul = (xs: readonly WaterModel[]) => `<ul class="cols">${xs.map((m) => `<li><a href="${waterPath(m)}">${esc(m.name)}</a></li>`).join("")}</ul>`;
     const path = "/changes", title = branded(`BC fishing regulation changes this release`, site);
     const body = `<nav class="crumbs"><a href="/">Home</a> › Changes</nav><h1>Fishing regulation changes in this release</h1>` +
       `<p class="asof">As of <time datetime="${asOf}">${asOf}</time>: release ${esc(release.id)} compared with release ${esc(prev.release)} (<time datetime="${prev.asOf}">${prev.asOf}</time>).</p>` +
+      everywhereHtml(wide) +
       `<h2>Rules changed (${changed.length})</h2>${ul(changed)}<h2>New waters (${added.length})</h2>${ul(added)}` +
       `<h2>Waters no longer listed (${gone.length})</h2><ul class="cols">${gone.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` +
-      (reworded ? `<p>Wording updated on ${reworded} ${reworded === 1 ? "water" : "waters"}: the rules there are the same.</p>` : "") +
+      (reworded ? `<p>Wording updated on ${reworded} ${reworded === 1 ? "water" : "waters"}: ${wide.length ? "apart from the rules for all of B.C., " : ""}the rules there are the same.</p>` : "") +
       `<div class="legal" data-nosnippet><p>This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
-    const description = clip(`${watersOf(changed.length)} with changed rules, ${added.length} new and ${gone.length} removed since release ${prev.release}.`);
+    const description = clip(`${wide.length ? `${wide.length} ${wide.length === 1 ? "rule" : "rules"} for all of B.C. changed. ` : ""}${watersOf(changed.length)} with changed rules, ${added.length} new and ${gone.length} removed since release ${prev.release}.`);
     unique(titles, title, path); unique(descriptions, description, path);
     add("changes", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], ["Changes", path]])));
     }
@@ -541,7 +567,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   for (const m of models) shards[slugShard(m.id)]![m.id] = slugOf(m.id);
   shards.forEach((sh, i) => files.set(`water-slugs/${i}.json`, JSON.stringify(sh)));
   const snapshot: Snapshot = {
-    release: release.id, asOf, pages: snapPages,
+    release: release.id, asOf, pages: snapPages, everywhere,
     waters: Object.fromEntries(models.map((m) => [m.id, { slug: slugOf(m.id), name: m.name, hash: waterHash.get(m.id)!, rules: waterRules.get(m.id)! }])),
   };
   files.set("snapshot.json", `${JSON.stringify(snapshot, null, 1)}\n`);
