@@ -6,6 +6,7 @@
  *   did change    the camera at rest: the hold ends, the caller is told (`onMoved`), the scale and the spot buttons
  *                 follow, and the next full render asks what is on screen — or (T348) the settle asks itself
  *   style loaded  a new style dropped every feature-state: all sent again (`gen`)
+ *   style written (T2149) a new look on the same style: nothing was dropped, nothing is sent again
  *   layout        the map's size, for the fit (T443: a fit framed in the old size is framed again)
  */
 import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
@@ -121,6 +122,13 @@ export function useCameraEvents(live: Live, p: {
     setStyled(true);
     setGen((g) => g + 1);
   }, [renderer, colouringSwapped]);
+  // (T2149) a new look written to the layers: every feature-state stands, only what is drawn may differ
+  const onStylePatched = useCallback(() => {
+    looks.styleLoaded();
+    tabProbe.ev("style loaded", { written: true });
+    live.stale.current = true;
+    live.copyStale.current = true;
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const was = live.size.current;
     live.box.current = e.currentTarget;
@@ -135,5 +143,5 @@ export function useCameraEvents(live: Live, p: {
     }
   }, []);
 
-  return { camMoving, onCameraFrame, onRegionWillChange, onRegionDidChange, onStyle, onLayout };
+  return { camMoving, onCameraFrame, onRegionWillChange, onRegionDidChange, onStyle, onStylePatched, onLayout };
 }

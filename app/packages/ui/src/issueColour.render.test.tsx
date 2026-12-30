@@ -16,3 +16,29 @@ it("no water is read until it is wanted; then its sections are the stripe's", as
   rerender({ wanted: true });
   await waitFor(() => expect([...result.current!.sections]).toEqual([7, 8]));
 });
+
+it("(T2149) another tab and back reads no water again, and hands the map the same sections", async () => {
+  const water = vi.fn(async () => ({ sections: ["7", "8"] }));
+  const source = { water } as unknown as WaterSource, facts = { payload: {} } as unknown as SalmonFacts;
+  const { result, rerender } = renderHook(({ mapTab }) => useIssueColour({ source, facts, mapTab }), { initialProps: { mapTab: true } });
+  await waitFor(() => expect(result.current).not.toBeNull());
+  const first = result.current;
+  rerender({ mapTab: false });
+  expect(result.current).toBeNull();
+  rerender({ mapTab: true });
+  expect(result.current).toBe(first);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(water.mock.calls.length).toBe(1);
+});
+
+it("(T2149) a read that failed is asked again by itself: the stripe is not lost for the session", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const water = vi.fn(async () => ({ sections: ["7"] })).mockRejectedValueOnce(new Error("lost"));
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const source = { water } as unknown as WaterSource, facts = { payload: {} } as unknown as SalmonFacts;
+  const { result } = renderHook(() => useIssueColour({ source, facts, mapTab: true }));
+  await waitFor(() => expect(water).toHaveBeenCalledTimes(1));
+  await vi.advanceTimersByTimeAsync(16_000);
+  await waitFor(() => expect([...result.current!.sections]).toEqual([7]));
+  said.mockRestore(); vi.useRealTimers();
+});

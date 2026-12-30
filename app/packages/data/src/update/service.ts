@@ -68,6 +68,8 @@ export interface ReleaseSpec {
    * downloader again with `metered` (a phone's `Booted.remeter`). Absent: nothing was queued (the web).
    */
   remeter?(metered: boolean): Promise<void>;
+  /** (T2119) The server names the release in use: one that was on its way is forgotten (a phone's `Booted.takenBack`). Absent: the web. */
+  takenBack?(): Promise<void>;
   /**
    * (T1310) Are this stage's downloads the system's (a phone with the system downloader: Wi-Fi-only jobs wait for Wi-Fi by
    * themselves)? Only then is a big update on mobile data staged at once; otherwise it is held, as before (an in-app
@@ -682,6 +684,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       return true;
     }
     if (!pending) {
+      if (release.newest && !staging) await spec.takenBack?.().catch((e: unknown) => { reportFailure(e); });
       if (release.phase === "waiting-wifi" || (release.phase === "app-too-old" && r.kind === "changed"))
         release = { ...release, phase: "current", target: null, targetDate: null, progress: null, needsApp: null };
       return true;

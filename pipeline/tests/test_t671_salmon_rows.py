@@ -217,6 +217,17 @@ def test_5b_mutation_no_pool_reads_the_aggregate_row_as_per_water(monkeypatch):
     assert Q.words(S.verdict_on([rules], "CH", 715)["tree"]) == "4 a day"
 
 
+@pytest.mark.parametrize("words", ["No fishing for adult chinook", "No fishing on the west half of the river"])
+def test_t2130_a_row_whose_words_the_model_refuses_twice_reads_check_too(words):
+    """(T2130) the replacement rule carried the refused words, so it was refused as well and the whole step stopped."""
+    from pipeline.regs.dfo_salmon import feed as F
+    row = {"fingerprint": "a" * 16, "species": "Chinook", "dates": "Oct 10 to Oct 20", "limits_gear": words}
+    (a,) = F.build({"region": "2", "rules": [row]})["locators"]
+    assert a["error"].startswith("ValidationError")
+    assert [r["check"] for r in a["rules"]] == [F.ROW_UNREAD] and words in a["rules"][0]["review_reason"]
+    assert [_status([a["rules"]], sp, 1015) for sp in S.SPECIES] == ["check"] * 5
+
+
 def test_t679_d6_a_row_that_does_not_type_reads_check_and_is_reported_never_stops_the_page(capsys):
     """(T679 D6, owner 2026-11-12: "Python reads DFO rows tolerantly too") the feeds worker's robust mode, in Python: a
     locator whose rows the catalogue refuses carries `error` and reads "check DFO" for every salmon on every day; the

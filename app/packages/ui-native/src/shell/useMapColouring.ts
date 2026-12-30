@@ -13,6 +13,7 @@ import { viewBasinAsk, useForecastRow, type ForecastRowState, useViewBasin, useC
          type StatusSource } from "@app/ui";
 import { useMapGuard, type Camera, type TileEndpoints } from "@app/map";
 import { FIELD_HANDOVER_Z, imageryTiles } from "@app/map/colours";
+import { NONE_PARKED, PARKED } from "./parked";
 import { connectivity } from "../connectivity";
 import { imageryProbe } from "../imageryProbe";
 import { usePrewarmRuns } from "./prewarm";
@@ -383,7 +384,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, fieldOn: mm.fieldOn, landFar, setLandFar, obstaclesFar, setObstaclesFar, stockedFar, setStockedFar, stockedAll, setStockedAll, chartsFar, setChartsFar, chartMarks, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks, noStocked: inView.none, noteStocked: inView.note, showNearest, stockedGo, dropStockedGo: useCallback(() => setStockedGo(null), []), chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
-           mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, closedPartsFeed, gearMarked,
+           mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked: paired ? PARKED[mapTab] : NONE_PARKED, gearMarked,
            // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing
            standing,
            regsLayer: keyLayer,

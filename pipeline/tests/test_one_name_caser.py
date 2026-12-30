@@ -160,3 +160,27 @@ def test_no_second_area_name_cleaner():
     offenders = [f"{p.relative_to(DELIVER)}:{n}" for p in sorted(DELIVER.rglob("*.py")) if p != CASER
                  for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if pat.search(line)]
     assert not offenders, f"a second area-name cleaner: {offenders} — use place_names.area_display"
+
+
+@pytest.mark.parametrize("raw, shown", [
+    ("HelenaLake", "Helena Lake"), ("CoxCreek", "Cox Creek"), ("OgLake", "Og Lake"), ("FourteenMileLake", "Fourteen Mile Lake"),
+    ("MacKenzieLake", "MacKenzie Lake"), ("McLake", "McLake"), ("MacLake", "MacLake"), ("Beaver Creek BioPond North", "Beaver Creek BioPond North"),
+    ("Cat'S Eye", "Cat's Eye"), ("Kentucky Ne Pothole", "Kentucky NE Pothole"), ("Collier Lower (Nw)", "Collier Lower (NW)"),
+    ("SW DENISON (UPPER)", "SW Denison (Upper)"), ("CLARK 2 (SE) LOWER LAKE", "Clark 2 (SE) Lower Lake"),
+    ("Mccrae", "McCrae"), ("Mckay Creek", "McKay Creek"),
+    ("SE-AISH", "Se-Aish"), ("Se-Aish", "Se-Aish"), ("McArthur Lake", "McArthur Lake"),       # no compass, nothing to mend
+])
+def test_a_name_its_source_spoiled_is_mended(raw, shown):
+    """(T2132) About 20 waters were shown as "HelenaLake", "Cat'S Eye", "Sw Denison"."""
+    assert display_case(raw) == shown == display(raw)
+    assert display_case(shown) == shown
+
+
+def test_a_mended_name_is_found_as_it_reads():
+    """(T2132) The search key moves with the space put back, and with nothing else."""
+    import sqlite3
+    from pipeline.deliver.bundle import place_names as P
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE item (item_id TEXT, name TEXT, name_key TEXT)")
+    con.executemany("INSERT INTO item VALUES (?, ?, NULL)", [("a", "HelenaLake"), ("b", "Mccrae"), ("c", "Mabel Lake")])
+    assert P.case_core_names(con) == [("a", "HelenaLake", "Helena Lake"), ("b", "Mccrae", "McCrae")]

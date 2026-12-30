@@ -4,7 +4,7 @@
  * from any SQLite with the pipeline bundle's columns. (Its second reader, the dev bundle's, was retired in T61.)
  */
 import { bandAt, boxOfParts, CHANGE_POLICY, calendarDayOfYear, localDate, describeBy, metresOfBucket, rankPointers, rankWaters, relOfCode, shownParameter, type Band,
-         type Bbox, gaugeSide, type ChartSpan, type NearPlace, now as clockNow } from "@app/core";
+         type Bbox, gaugeSide, type ChartSpan, type NearPlace, loadOnceBy, now as clockNow } from "@app/core";
 import { centreIso, forecastFor, type Observations } from "../feed/http";
 import type { Aged, GaugeLink, GaugeWaters, ItemId, NameHit, NearHit, Parameter, PanelRoute, PointerHit, SectionId,
               Series, StationId } from "../index";
@@ -416,7 +416,10 @@ export async function routesOf(section: SectionId,
                                                              lon: number | null; lat: number | null;
                                                              tidal?: boolean; backwater?: boolean;
                                                              diversion?: boolean; landKm2?: number | null }>,
-                               down: DownOf, along: RouteFacts = {}): Promise<PanelRoute[]> {
+                               down: DownOf, facts: RouteFacts = {}): Promise<PanelRoute[]> {
+  // (T2149) the ways to a panel's gauges share most of their reaches: each one's water is asked for once
+  const { nameOf } = facts, names = loadOnceBy<SectionId, { name: string; kind: string } | null>();
+  const along: RouteFacts = nameOf ? { ...facts, nameOf: (s) => names.get(s, () => nameOf(s)) } : facts;
   const walk = async (from: SectionId, stop: SectionId): Promise<SectionId[] | null> => {
     const path: SectionId[] = [from];
     const seen = new Set<SectionId>([from]);
