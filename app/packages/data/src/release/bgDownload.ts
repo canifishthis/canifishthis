@@ -61,11 +61,12 @@ export interface BgJob {
 /** A finished job whose file is gone (see `BgJob.present`). */
 const stale = (j: BgJob) => j.status === "done" && j.present === false;
 /**
- * (T1109) An unfinished job with bytes down whose file is gone: the app's storage was cleared while it downloaded (Android keeps the job).
- * It cannot end well: paused, it stands until `stuckMs`; running, it writes a file nobody can open. One with no byte yet has no file to miss;
- * the iPhone's module says "present" of every unfinished job.
+ * (T1109) An unfinished job with no file, at a start that knows of no download (`fresh`): the app's storage was cleared while it downloaded
+ * and Android kept the job. It cannot end well: paused, it stands until `stuckMs`; running, it writes a file nobody can open; not begun, the
+ * app no longer knows that it waits for Wi-Fi only. Asked only at such a start: at any other an unfinished job is never judged by its file.
+ * The iPhone's module says "present" of every unfinished job.
  */
-const orphaned = (j: BgJob) => (j.status === "running" || j.status === "paused") && j.bytes > 0 && j.present === false;
+const orphaned = (j: BgJob) => j.status !== "done" && j.status !== "failed" && j.present === false;
 
 /** The platform's downloader (Android: `BgDownload`, the system's DownloadManager). */
 export interface BackgroundNative {
@@ -127,8 +128,9 @@ export interface Background {
    *  the system had paused before its turn is, if it still is when its turn comes (a big one keeps its bytes). `online`: the phone has a
    *  network, so a job the system still says has none (Android's 2) is one of them; with none, such a job is left as it is. */
   tryNow(online: boolean): Promise<void>;
-  /** Enqueue every file not yet in place; `metered`: may they use mobile data (false: they wait for Wi-Fi). */
-  queue(items: BgItem[], metered: boolean): Promise<void>;
+  /** Enqueue every file not yet in place; `metered`: may they use mobile data (false: they wait for Wi-Fi). `fresh`: this phone's storage
+   *  knows of no download under way, so a job whose file is missing was left by a cleared app (`orphaned`). */
+  queue(items: BgItem[], metered: boolean, fresh?: boolean): Promise<void>;
   /** The `PartFill` that waits on (or starts) a file's job and claims it onto the `.part`. */
   fill: PartFill;
   /** (T912) A data file's verified bytes, from its system job (queued now when it was not); (T1310) never in the app. */
@@ -411,7 +413,7 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
       }
     },
 
-    async queue(items, allowMetered) {
+    async queue(items, allowMetered, fresh = false) {
       const jobs = await bg.jobs();
       // (T1697) a download no file of this set asks for is of a release that was skipped (the app was closed while it came
       // down, and a newer one is out): removed with its file. Only a release's files are this downloader's
@@ -443,7 +445,7 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
         if (partBytes > 0)
           console.info(`[download] ${it.url}: a .part of ${partBytes} bytes with no system download (an older app's); queued in the system download manager from zero`);
         // (T1109) only before the install is on it: a job `follow` waits on is `follow`'s
-        const lost = !!job && orphaned(job) && !active.has(it.url);
+        const lost = fresh && !!job && orphaned(job) && !active.has(it.url);
         if (job && job.status !== "failed" && !stale(job) && !lost && serves(job, allowMetered)) continue;
         if (job) {
           // (T756 / T760, W46) never a silent restart: what is thrown away, and why (the bench reads this line)

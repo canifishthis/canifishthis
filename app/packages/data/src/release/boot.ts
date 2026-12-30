@@ -37,7 +37,7 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { allHere, bigFiles, dataFiles, dropComing, dropSpentPack, heldFrom, heldManifest, heldManifestPath, heldPath, install, installBytes, keepComing, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readComing, readHeld, REFUSED, roomBytes, sameSet, soundPart, sweepMaps, sweepStore,
+import { allHere, bigFiles, dataFiles, dropComing, dropSpentPack, hasComing, heldFrom, heldManifest, heldManifestPath, heldPath, install, installBytes, keepComing, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readComing, readHeld, REFUSED, roomBytes, sameSet, soundPart, sweepMaps, sweepStore,
          synopsisPath, writeHeld, type Download, type DownloadTo, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { assetsDir, rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
@@ -67,7 +67,7 @@ export interface ReleasePlatform {
              onBytes?: (n: number) => void) => Promise<void>;
     dirUri(path: string): string;
     fileUri(path: string): string;
-    background?: { queue(items: BgItem[], metered: boolean): Promise<void>; forget?(): Promise<void>;
+    background?: { queue(items: BgItem[], metered: boolean, fresh?: boolean): Promise<void>; forget?(): Promise<void>;
                    state?: Background["state"]; tryNow?: Background["tryNow"] };
     /** (T2091) `download` and `toDisk` from what the system's downloader finished, and nothing else */
     finished?: { download: Download; toDisk: DownloadTo };
@@ -498,9 +498,11 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
    * downloads stop when the app is minimized or closed.
    */
   const handOver = async (m: Manifest, from: Held | null, metered: boolean) => {
+    // (T1109) read before `keepComing` writes it
+    const fresh = !!dev.background && !(await hasComing(dev.fs).catch((e: unknown) => { reportFailure(e); return true; }));
     // (T2091) before the first file is asked for; not kept, only a start with no signal cannot use the download
     if (dev.background) await keepComing(dev.fs, m).catch((e: unknown) => { reportFailure(e); });
-    try { await dev.background?.queue(queueItems(m, from, o.releaseBase), metered); }
+    try { await dev.background?.queue(queueItems(m, from, o.releaseBase), metered, fresh); }
     catch (e) {
       console.warn(`[download] queue failed: ${e instanceof Error ? e.message : String(e)}`);
       throw new Error(`the system's downloader would not take the download: ${e instanceof Error ? e.message : String(e)}`);

@@ -551,6 +551,31 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect([said.length, said[1], dm.jobs.size]).toEqual([2, null, 0]);
     });
 
+  it("(T1109) the app's storage cleared during the first download: the next start queues every leftover again; closed and opened as usual, it keeps them all",
+    async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const r1 = fixtureRelease("plain"), disk = memFs(), dm = systemDm(disk, releaseFetch(BASE, r1.dir, []));
+      const start = () => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
+        platform: phoneBg(disk, dm.native), fetch: releaseFetch(BASE, r1.dir, []), background: dm.native });
+      const close = async (was: Promise<unknown>) => { dm.st.closed = true; await expect(was).rejects.toThrow("the app was closed"); dm.st.closed = false; };
+      const first = start();
+      await settle(() => dm.jobs.size > 1 && dm.log.length === dm.jobs.size);
+      const n = dm.jobs.size, half = () => { let i = 0; for (const j of dm.jobs.values()) Object.assign(j, i++ ? { bytes: 0, present: false } : { status: "running", bytes: 1, present: false }); };
+      await settle(() => disk.files.has("release/coming"));
+      await close(first);
+      half();
+      const second = start();                                          // opened as usual: whatever the phone says of the files
+      await settle(() => false);
+      expect(dm.log.length).toBe(n);
+      await close(second);
+      disk.files.clear();                                              // Android's "Clear storage"
+      const third = start();
+      await settle(() => dm.log.length === 3 * n);
+      expect([dm.log.slice(n).filter((l) => l.startsWith("remove")).length, dm.log.slice(n).filter((l) => l.startsWith("enqueue")).length, dm.jobs.size]).toEqual([n, n, n]);
+      await dm.run();
+      await third;
+    });
+
   it("(T912) an update hands EVERY file it downloads to the system's downloader before the app fetches any: closed mid-update, they go on downloading, and the next open claims them (none fetched in the app) and applies the set",
     async () => {
       const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");

@@ -311,6 +311,8 @@ const COMING = "release/coming";
 export const keepComing = (fs: ReleaseFs, m: Manifest): Promise<void> => place(fs, COMING, new TextEncoder().encode(JSON.stringify(m)));
 export const readComing = async (fs: ReleaseFs): Promise<Manifest | null> =>
   await fs.exists(COMING) ? parseManifestText(utf8(await fs.read(COMING))) : null;
+/** (T1109) Does this phone's storage know of a download handed over? None: the first one, or the app's storage was cleared. */
+export const hasComing = (fs: ReleaseFs): Promise<boolean> => fs.exists(COMING);
 export const dropComing = (fs: ReleaseFs): Promise<void> => fs.remove(COMING);
 
 /**

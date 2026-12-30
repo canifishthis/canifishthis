@@ -777,25 +777,29 @@ describe("(T1109) what the download screen is told, and \"Try again now\"", () =
 describe("(T1109) the app's storage cleared while files download: Android keeps the jobs, their files are gone", () => {
   afterEach(() => vi.restoreAllMocks());
   const left = (o: Partial<BgJob>): BgJob => ({ id: 99, url: URL, status: "running", reason: 0, bytes: 13, total: BODY.length, metered: true, present: false, ...o });
-  const queued = async (o: Partial<BgJob>, metered = true) => {
+  const queued = async (o: Partial<BgJob>, fresh = true) => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const fs = memFs(), { dm, jobs, log } = fakeDm(fs, { [URL]: BODY }, { still: () => true });
     jobs.set(99, left(o));
-    await background(dm, fs, { pollMs: 1 }).queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], metered);
+    await background(dm, fs, { pollMs: 1 }).queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], true, fresh);
     return { did: log.map((l) => l.split(" ")[0]), said: info.mock.calls.flat().join("\n") };
   };
 
-  it("one with bytes down, running, stopped or waiting for a network, is queued again, and the log says why", async () => {
-    for (const o of [{}, { status: "paused", reason: 1 }, { status: "paused", reason: 2 }] as const) {
+  it("one running, stopped, waiting for a network or not begun is queued again, and the log says why", async () => {
+    for (const o of [{}, { status: "paused", reason: 1 }, { status: "paused", reason: 2 }, { status: "pending", bytes: 0 }] as const) {
       const { did, said } = await queued(o);
       expect(did).toEqual(["remove", "enqueue"]);
       expect(said).toContain("its file is gone (the app's data was cleared)");
     }
   });
 
-  it("every other leftover is kept: its file there, not said, or no byte down yet", async () => {
-    for (const o of [{ present: true }, { present: undefined }, { bytes: 0 }, { status: "pending", bytes: 0 }, { status: "paused", reason: 1, present: true }] as const)
+  it("kept: its file there, or the phone did not say", async () => {
+    for (const o of [{ present: true }, { present: undefined }, { status: "paused", reason: 1, present: true }] as const)
       expect((await queued(o)).did).toEqual([]);
+  });
+
+  it("at any start that knows of a download under way, no unfinished job is judged by its file", async () => {
+    for (const o of [{}, { status: "paused", reason: 1 }, { status: "pending", bytes: 0 }] as const) expect((await queued(o, false)).did).toEqual([]);
   });
 
   it("the install is on the file already (mobile data allowed meanwhile): its own loop keeps it", async () => {
@@ -807,7 +811,7 @@ describe("(T1109) the app's storage cleared while files download: Android keeps 
     jobs.set(99, left({}));
     const done = bg.fill(URL, "release/b.part", 0, BODY.length);
     for (let i = 0; i < 400 && !bg.state(URL); i++) await new Promise((r) => setTimeout(r, 2));
-    await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], true);
+    await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], true, true);
     expect(log).toEqual([]);
     jobs.get(99)!.present = true; stand = false;
     await done;
