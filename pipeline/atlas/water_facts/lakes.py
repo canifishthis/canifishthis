@@ -56,6 +56,8 @@ SECCHI_MAX_M = 40.0              # no B.C. lake reads clearer
 #: average may be before its share is wrong: 5 % and 0.2 m, for numbers rounded on paper
 SHOAL_M = 6.0
 SHARE_SLACK, SHARE_SLACK_M = 0.05, 0.2
+#: (T2131) the least share a lake 6 m deep or less can have: all of it is shallow, with room for a survey's rounding
+SHALLOW_ALL_OVER_PCT = 95.0
 #: the share of a survey's overlap area one item must hold to win among several overlapping items
 SHARE_MIN = 0.8
 #: (T1340) a survey whose own area is off the lake's by more than this factor, either way, and whose own perimeter
@@ -318,7 +320,7 @@ def say(p: Dict[str, tuple], row: Optional[dict], drops: Counter) -> Dict[str, t
         if v is not None:
             out[k] = (float(v[0]), v[1])
     if "max_depth" not in said or "max_depth" not in out:
-        return out
+        return _together(out, said, drops)
     # the chart's bottom is not the survey's: what the survey still says must fit it, as `pick_latest` asks of its own. A value the
     # row itself says stands
     deepest = out["max_depth"][0]
@@ -330,6 +332,22 @@ def say(p: Dict[str, tuple], row: Optional[dict], drops: Counter) -> Dict[str, t
             out["shoal"][0], out["mean_depth"][0], deepest):
         drops["shoal share the chart's depth rules out"] += 1
         del out["shoal"]
+    return _together(out, said, drops)
+
+
+def _together(out: Dict[str, tuple], said: dict, drops: Counter) -> Dict[str, tuple]:
+    """(T2131) The values shown side by side can come from two surveys, so they are judged once more together. A lake whose deepest place
+    is 6 m is shallow all over (Upper Ketcham Lake, 5.8 m deep: "Shallow shoal 0 %"), and no lake deeper than that has its deepest depth
+    as its average (Tuwartz Lake: 54 and 54 m). A value the row itself says stands."""
+    if "max_depth" not in out:
+        return out
+    deepest = out["max_depth"][0]
+    if "shoal" in out and "shoal" not in said and deepest <= SHOAL_M and out["shoal"][0] < SHALLOW_ALL_OVER_PCT:
+        drops["shoal share of a lake that is shallow all over"] += 1
+        del out["shoal"]
+    if "mean_depth" in out and "mean_depth" not in said and deepest > SHOAL_M and out["mean_depth"][0] >= deepest:
+        drops["mean_depth = the lake's max"] += 1
+        del out["mean_depth"]
     return out
 
 

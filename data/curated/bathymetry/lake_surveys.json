@@ -266,6 +266,8 @@
   {"water": "wbk:329467733", "name": "Colliery #2", "say": {"max_depth": [7.6, 1960]}, "chart": "00072101", "why": "The chart says Harewood Pond (survey 5455: Harewood Pond #2, 1960). The outline fits this lake 91 %, not Harewood Lake. No greatest depth is printed; the deepest spot numbers are 25 feet."},
   {"water": "wbk:329069418", "name": "Darling Lake", "say": {"max_depth": [8.8, 1955]}, "chart": "00143101", "why": "The chart says Rock Lake (near Jaffray) and prints a greatest depth of 29 feet, November 1955. The outline fits 87 %, and Rock Lake Road and Rock Lake Camp Road lead to this lake."},
   {"water": "wbk:329676763", "name": "Kingswood Pond", "say": {"max_depth": [5.0, 1979], "mean_depth": [2.2, 1979]}, "chart": "00091101", "why": "No survey of this pond is in the table. Its own chart prints the greatest depth: 5 m, mean 2.2 m. T1913 names the pond."},
-  {"water": "wbk:329676604", "name": "Shaw Lake", "say": {"max_depth": [5.0, 1984], "mean_depth": [3.2, 1984]}, "chart": "00265001", "why": "No survey of this lake is in the table under its number. Its own chart prints the greatest depth: 5 m, mean 3.2 m. T1913 names the lake."}
+  {"water": "wbk:329676604", "name": "Shaw Lake", "say": {"max_depth": [5.0, 1984], "mean_depth": [3.2, 1984]}, "chart": "00265001", "why": "No survey of this lake is in the table under its number. Its own chart prints the greatest depth: 5 m, mean 3.2 m. T1913 names the lake."},
+  {"water": "wbk:329504245", "name": "Sooke Lake", "say": {"max_depth": null, "mean_depth": null, "secchi": null, "shoal": null}, "why": "Its survey is of 1959, 173 m above the sea and 428 ha. The dam of 1971 raised it to 184 m and 594 ha, so none of its numbers is this lake's (T2131)."},
+  {"water": "wbk:329320920", "name": "Isobel Lake", "say": {"mean_depth": null}, "why": "An average of 0.3 m in a lake 9.5 m deep cannot be right, and no right number is known (T2131)."}
  ]
 }
