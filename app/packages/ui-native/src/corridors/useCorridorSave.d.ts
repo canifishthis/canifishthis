@@ -31,6 +31,8 @@ export interface CorridorWater {
   readonly partBox: readonly [number, number, number, number] | null;
   /** (T1958) the open part's name as the page gives it (`WaterMapVM.shown`): a saved part is told by it */
   readonly partName?: string;
+  /** (T2158) every part's name, in `partSids`' order (`WaterMapVM.partNames`): a stretch of the whole river keeps those it is of */
+  readonly partNames?: readonly string[];
   /** where its mouth is (`WaterMapVM.mouthAt`): the km are counted from it; null: not placed */
   readonly mouth: readonly [number, number] | null;
   readonly at: TileEndpoints;

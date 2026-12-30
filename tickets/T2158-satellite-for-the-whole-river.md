@@ -28,11 +28,22 @@ On a river of several parts the save window worked on the part open on the Map t
 - A river of several parts starts on Standard, the smaller size. One of one part still starts on Close-up.
 - Too big: a box over the pictures says by how much, for the phone's free space and for the satellite limit (750 packs), each on its own line. It replaces the two old lines.
 - A lake the river runs through (over 2 km with no river line: the Arrow Lakes on the Columbia) adds no km, and nothing is saved across it.
-- A new save takes the old one's place only where they share more than 1 km of river, and never a Close-up for a Standard. On a river of one part it always does, as before.
+- Across such a lake the river's next part follows, in the release's order. The same order says which end is km 0 where the release places no mouth; the rings then
+  say "8 km", not "from the mouth".
+- A saved stretch keeps the names of the parts it is of, so only those show the tick (T1958).
+- A new save takes the old one's place only where they share at least half of the shorter one, and never a Close-up for a Standard. On a river of one part it always
+  does, as before.
 - A part saved by an older app stays, and is still told of its own part. "Save another part" from it opens the whole river.
+- A lake of several parts (Kootenay, Williston, Babine, Shannon) is saved by its open part, as before: a lake has no ends to make it smaller by.
 
 Beyond the owner's list, made of the same words: with Standard chosen the box says only "Slide the ends closer together."; a lake, which has no ends, says "Choose
-Standard.", and in Standard "Free some space on this phone." or "Remove some satellite first."
+Standard.", and in Standard "Free some space on this phone." or "Remove some satellite first." A river says these two as well when nothing at all is left to fit into.
+
+## Review (one independent, 2026-12-30)
+Five faults found and fixed before the merge: the tick on parts whose box a stretch only lay in, the Columbia joined from Castlegar to its headwaters, km 0 at the top of
+Jordan River and Moyie River, an older part save removed by the stretch next to it, and lakes of several parts saved whole.
+Seen, on main already, not fixed (needs the owner's yes): the save to be replaced is left out of the 750 packs, though it stays until the new one is kept, so a save that
+"fits" could be refused near the limit.
 
 ## Measured (staging r-afcbbb3fdac8, on a computer; `node --jitless` stands in for a phone's slower engine)
 | river | km | Standard | Close-up |

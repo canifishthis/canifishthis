@@ -142,6 +142,8 @@ export interface WaterMapVM {
   /** (T1140, owner "Drop the repeat") the current part's name as the bar shows it under `where` (`nameUnder`); its full
    *  name (`current.name`) is the label a screen reader says */
   readonly shown: string;
+  /** (T2158) each part's `shown`, in the parts' order */
+  readonly partNames: readonly string[];
   /** The water line above the part's name: the water's own name ("Chilliwack River"), never a part count (T1140). */
   readonly where: string;
   /** ▼ / ▲: the label, its words for a screen reader (`aria`), whether it is an end, and — where it
@@ -288,6 +290,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     current,
     where: partWhere(g, at),
     shown: nameUnder(partWhere(g, at), current.name),
+    partNames: g.parts.map((_, i) => nameUnder(partWhere(g, i), partVM(g, i).name)),
     down: step("down", down, crossDown(g, at)),
     up: step("up", up, crossUp(g, at)),
     steps: partKind(g, at) === "stream" || down !== null || up !== null || crossDown(g, at) !== null || crossUp(g, at) !== null,

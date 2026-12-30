@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutLines, isWhole, kmText, moveRing, pointAtKm, riverLine, snapKm, startStretch, stepRing, stretchDraw, stretchKm, stretchLines,
+import { cutLines, isWhole, kmText, moveRing, pointAtKm, riverLine, snapKm, startStretch, stepRing, stretchDraw, stretchParts, stretchKm, stretchLines,
          stretchPart, stretchStep, stretchWords, type RiverLine } from "./corridorStretch";
 import type { LonLat } from "./corridors";
 
@@ -150,6 +150,29 @@ describe("(T1411 pick A) the cut: what is saved is the river cut at the km, neve
     }
     // the mouth at the other end: the lake is still where it was
     expect(cutLines(riverLine([run(0, 5), run(35, 45)], at(45))!, 9, 11)).toHaveLength(2);
+  });
+
+  it("(T2158) no mouth placed on a river of several parts: km 0 is the lowest part's end, also where that part is most of the river", () => {
+    // the lowest part is 40 km of the 50, handed in from its top; its middle is nearer the top end
+    for (const lines of [[run(10, 50), run(0, 10)], [[...run(10, 50)].reverse(), [...run(0, 10)].reverse()]]) {
+      const l = riverLine(lines, null, [0, 1])!;
+      expect([l.pts[0]![0], l.fromMouth]).toEqual([expect.closeTo(at(50)[0], 4), false]);
+      expect([stretchParts(l, [0, 30]), stretchParts(l, [0, 40.4]), stretchParts(l, [38, 45]), stretchParts(l, [41, 50])]).toEqual([[0], [0], [0, 1], [1]]);
+    }
+  });
+
+  it("(T2158) across a lake the next part in order follows, not the nearest piece (the Columbia: its headwaters lie nearer Castlegar than Revelstoke does)", () => {
+    // part 0 ends at 10 km; part 1 begins 60 km off to the north-east, part 2 comes back to 5 km from part 0's end
+    const north = (km: number, up: number): LonLat => [at(km)[0], 49 + up / 110.54];
+    const p1 = Array.from({ length: 21 }, (_, k) => north(40 + k, 60)), p2 = Array.from({ length: 51 }, (_, k) => north(60 - k * 0.86, 60 - k));
+    const l = riverLine([run(0, 10), p1, p2], at(0), [0, 1, 2])!;
+    expect(l.gaps).toHaveLength(1);
+    expect([1, 11, 28, 40, 90].map((km) => stretchParts(l, [km, km + 1.5])[0])).toEqual([0, 1, 1, 2, 2]);
+  });
+
+  it("(T2158) a part with side channels alone is of the stretch that has them", () => {
+    const l = riverLine([run(0, 20), [at(5), [at(6)[0], 49.004], at(7)]], at(0), [0, 1])!;
+    expect([stretchParts(l, [3, 9]), stretchParts(l, [9, 15])]).toEqual([[0, 1], [0]]);
   });
 
   it("(T2158) a side channel's km is the stem's point nearest it, on a long river too", () => {

@@ -3,7 +3,7 @@
  * menu under map") THE RIVER AS A BAR under the map, its two ends slid: the same stretch the map's two rings hold (`MapStretch`), so either moves both.
  * A finger takes the end nearer to it and holds it to its release. Decides nothing: the km are core's (`moveRing`, `stepRing`).
  */
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { PanResponder, View } from "react-native";
 import type { Stretch } from "@app/core/corridor-save";
 import { MIN_HIT } from "../../regs/hit";
@@ -13,10 +13,10 @@ const THUMB = 26, CORE = 9, TRACK = 8;
 /** Two ends nearer than this on the bar cannot be told apart by a finger: which one it slides is told by the way it goes, px. */
 const TOGETHER = 12;
 
-/** One end: the map's ring, on the bar. A control of its own to a screen reader; a finger's touch is the whole bar's. */
+/** One end: the map's ring, on the bar. A control of its own to a screen reader; a finger on it slides the bar. */
 function Thumb({ i, left, label, value, palette, step }: { i: 0 | 1; left: number; label: string; value: string; palette: Palette; step: (i: 0 | 1, dir: 1 | -1) => void }) {
   return (
-    <View pointerEvents="none" testID={`corridor-slider-${i}`} accessible accessibilityRole="adjustable" accessibilityLabel={label}
+    <View testID={`corridor-slider-${i}`} accessible accessibilityRole="adjustable" accessibilityLabel={label}
           accessibilityValue={{ text: value }} accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => step(i, e.nativeEvent.actionName === "increment" ? 1 : -1)}
           style={{ position: "absolute", left, width: THUMB, height: THUMB, borderRadius: round(THUMB), borderWidth: 3, borderColor: palette.ink,
@@ -38,6 +38,8 @@ export function StretchSlider({ at, total, labels, values, palette, move, step, 
 }) {
   const [width, setWidth] = useState(0);
   const span = Math.max(1, width - THUMB);
+  /** where the bar begins on the screen: a touch is told by the screen, for it can land on an end, which is a view of its own */
+  const bar = useRef<ComponentRef<typeof View>>(null), begins = useRef(0);
   const now = useRef({ at, total, span, move, hold });
   now.current = { at, total, span, move, hold };
   const pan = useRef<ReturnType<typeof PanResponder.create> | null>(null);
@@ -51,7 +53,7 @@ export function StretchSlider({ at, total, labels, values, palette, move, step, 
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
         from = now.current.at;
-        i = endTaken(from, now.current.total, now.current.span, e.nativeEvent.locationX - THUMB / 2);
+        i = endTaken(from, now.current.total, now.current.span, e.nativeEvent.pageX - begins.current - THUMB / 2);
         now.current.hold(true);
       },
       onPanResponderMove: (_e, g) => {
@@ -65,7 +67,8 @@ export function StretchSlider({ at, total, labels, values, palette, move, step, 
   })();
   const x = at.map((km) => (km / total) * span);
   return (
-    <View testID="corridor-slider" style={{ height: MIN_HIT, justifyContent: "center" }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...pan.current.panHandlers}>
+    <View testID="corridor-slider" style={{ height: MIN_HIT, justifyContent: "center" }} ref={bar}
+          onLayout={(e) => { setWidth(e.nativeEvent.layout.width); bar.current?.measureInWindow((x: number) => { begins.current = x; }); }} {...pan.current.panHandlers}>
       <View pointerEvents="none" style={{ position: "absolute", left: THUMB / 2, right: THUMB / 2, height: TRACK, backgroundColor: palette.line2 }} />
       <View pointerEvents="none" style={{ position: "absolute", left: THUMB / 2 + x[0]!, width: x[1]! - x[0]!, height: TRACK, backgroundColor: palette.accent }} />
       {([0, 1] as const).map((i) => <Thumb key={i} i={i} left={x[i]!} label={labels[i]} value={values[i]} palette={palette} step={step} />)}

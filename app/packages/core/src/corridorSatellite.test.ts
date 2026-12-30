@@ -136,6 +136,15 @@ describe("(T1505) the Space card: whether a save fits", () => {
       .toEqual(["Choose Standard.", "Free some space on this phone. Remove some satellite first."]);
   });
 
+  it("(T2158) nothing left at all: sliding cannot help, so it says what does", () => {
+    const close = corridorEstimate(river(), []);
+    const f = (free: number | null, held: Corridor[] = []) => corridorFit({ held, adding: close, bytes: close.bytes, free, detail: "closeup" }).over?.help;
+    expect([f(0), f(5_000_000), f(6_000_000)]).toEqual(["Free some space on this phone.", "Free some space on this phone.", "Slide the ends closer together, or choose Standard."]);
+    const full = [river({ detail: "closeup", ...corridorShape([[[-130, 52], [-122, 52], [-122, 54], [-130, 54], [-130, 52]]], { filled: true })! })];
+    expect(corridorEstimate(full[0]!, []).packs).toBeGreaterThan(PACK_LIMIT);
+    expect(f(null, full)).toBe("Remove some satellite first.");
+  });
+
   it("(T2158) what is saved already counts to the limit", () => {
     const held = [river()], had = corridorEstimate(river(), []).packs;
     expect(corridorFit({ held, adding: { packs: PACK_LIMIT - had, bytes: 1, full: false }, bytes: 1, free: null }).fits).toBe(true);

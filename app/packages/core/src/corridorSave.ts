@@ -159,10 +159,10 @@ export const corridorNoun = (kind: string): string => waterNoun(kind, "page");
 // ---- what the window works on ---------------------------------------------------------------------------------------
 
 /**
- * (T2158, owner 2026-12-30: "can't it always just be the full river and you slide the ends") THE SAVE WINDOW WORKS ON THE WHOLE WATER, of one part or
- * of many; one of many is read part by part, each in its own box (`useCorridorSave.native.tsx`: read in one, the Fraser's read never ended, T1531).
- * The part open on the Map tab is still told apart, so the satellite place says what is saved of it (`corridorIsHere`): the open part of a water of
- * several parts, or the whole water. App 1.0.0 to 1.1.0's test builds saved the open part alone: `key` names it in what they saved.
+ * (T2158, owner 2026-12-30: "can't it always just be the full river and you slide the ends") THE SAVE WINDOW WORKS ON THE WHOLE RIVER, of one part or of
+ * many; one of many is read part by part, each in its own box (`useCorridorSave.native.tsx`: read in one, the Fraser's read never ended, T1531). A LAKE of
+ * several parts (Kootenay, Williston: each arm a water of its own) is saved by the part open, as before: it has no ends to make it smaller by.
+ * The part open on the Map tab: what is saved is told by it (`corridorIsHere`). `key` names it in what an app before T2158 saved.
  */
 export interface CorridorScope {
   /** "whole", or "part:<its sections>" */
@@ -173,13 +173,16 @@ export interface CorridorScope {
   readonly part: boolean;
 }
 
+/** A part's key in what is saved of it: its sections. */
+export const corridorPartKey = (sids: readonly number[]): string => `part:${[...sids].sort((a, b) => a - b).join(".")}`;
+
 export function corridorScope(w: { readonly sections: readonly number[]; readonly box: Bbox;
                                    readonly partSids: readonly (readonly number[])[];
                                    readonly selected: readonly number[]; readonly partBox: Bbox | null }): CorridorScope {
   if (w.partSids.length <= 1 || !w.partBox || !w.selected.length)
     return { key: "whole", sections: w.sections, box: w.box, part: false };
   const sections = [...w.selected].sort((a, b) => a - b);
-  return { key: `part:${sections.join(".")}`, sections, box: w.partBox, part: true };
+  return { key: corridorPartKey(sections), sections, box: w.partBox, part: true };
 }
 
 /** The part open on the page: its scope and the name the page gives it ("" where it has none). */
@@ -199,8 +202,9 @@ export function corridorIsHere(c: Corridor, here: CorridorHere | null): boolean 
   if (key !== undefined && key !== "whole" && key !== here.key) return false;
   if (key === undefined || key === "whole") {
     if (c.part === "whole") return true;
-    // (T2158) a stretch of the whole river is of every part it runs into; what only touches a part's end (the outline is wider than the river) is not
-    if (c.stretch) return corridorOnScreen(c, insideOf(here.box));
+    // (T2158) a stretch of the whole river is of the parts it was saved with, by name, as below; its outline must lie in the part's box too
+    // (another part can bear the name). A box alone never tells: other parts of a bending river run through it
+    if (c.stretch) return !!c.parts?.some((p) => (p.name && here.name ? p.name === here.name : p.key === here.key)) && corridorOnScreen(c, here.box);
   }
   const [w, s, e, n] = here.box, x = M_LON * Math.cos((s * Math.PI) / 180);
   const room = Math.max(30, Math.min(600, Math.hypot((e - w) * x, (n - s) * M_LAT) / 10));
@@ -210,38 +214,31 @@ export function corridorIsHere(c: Corridor, here: CorridorHere | null): boolean 
   return over.every((m) => Math.abs(m) <= room);
 }
 
-/** A part's box less a rim each side: twice an outline's half width, or a quarter of a small box. */
-function insideOf([w, s, e, n]: Bbox): Bbox {
-  const x = Math.min((e - w) / 4, (2 * CORRIDOR_HALF_WIDTH_M) / (M_LON * Math.cos((s * Math.PI) / 180))), y = Math.min((n - s) / 4, (2 * CORRIDOR_HALF_WIDTH_M) / M_LAT);
-  return [w + x, s + y, e - x, n - y];
-}
-
 /** Where the ends open: the saved stretch where its km run along the whole water, else (cut from one part alone, before T2158) the whole of it (null). */
 export const wholeStart = (saved: CorridorStretch | null): CorridorStretch | null => (saved && (saved.of ?? "whole") === "whole" ? saved : null);
 
-/** (T2158) Less than this of the river in common is two stretches end to end, km: the outline is a little longer than its river. */
-const MEET_KM = 1;
-
 /**
- * (T2158) DOES A NEW SAVE TAKE THE PLACE OF THE ONE IT WAS OPENED FROM? Asked of a water of several parts (on one of one part it always does): the old goes
- * only where the new one has river in common with it (T1958: another part of a river never took the first one's place), and never a Close-up for a Standard.
+ * (T2158) DOES A NEW SAVE TAKE THE PLACE OF THE ONE IT WAS OPENED FROM? Asked of a river of several parts (elsewhere it always does): the old goes only
+ * where the two have at least half of the shorter one in common (T1958: another part of a river never took the first one's place; the one next to it
+ * shares a km at most), and never a Close-up for a Standard. `stem`: the new one's river without its side channels, which can lie beside the old one.
  */
-export function corridorReplaces(old: Corridor, next: { readonly detail: CorridorDetail; readonly at: Stretch | null; readonly total: number; readonly lines: readonly (readonly LonLat[])[] }): boolean {
+export function corridorReplaces(old: Corridor, next: { readonly detail: CorridorDetail; readonly at: Stretch; readonly total: number; readonly stem: readonly (readonly LonLat[])[] }): boolean {
   if (old.detail === "closeup" && next.detail === "standard") return false;
-  if (old.part === "whole" || !next.at) return true;
+  if (old.part === "whole") return true;
+  const enough = Math.min(old.km ?? Infinity, next.at[1] - next.at[0]) / 2;
   // the km of both run along the same river: no need to look at the outline
   const was = wholeStart(old.stretch ?? null);
-  if (was && Math.abs(was.total - next.total) < MEET_KM) return Math.min(was.to, next.at[1]) - Math.max(was.from, next.at[0]) > MEET_KM;
+  if (was && Math.abs(was.total - next.total) < 1) return Math.min(was.to, next.at[1]) - Math.max(was.from, next.at[0]) >= enough;
   let km = 0;
-  for (const l of next.lines) {
+  for (const l of next.stem) {
     let had = false;
     for (let i = 0; i < l.length; i++) {
       const has = corridorHolds(old, l[i]!);
-      if (has && had && (km += linesKm([[l[i - 1]!, l[i]!]])) > MEET_KM) return true;
+      if (has && had) km += linesKm([[l[i - 1]!, l[i]!]]);
       had = has;
     }
   }
-  return false;
+  return km >= enough;
 }
 
 /** A corridor's outline and length, from its lines (`@app/map/corridors` `corridorLines`); null: no line to widen.
@@ -302,10 +299,11 @@ export const corridorPictureTiles = (d: CorridorDetail): number => CORRIDOR_ZOOM
  *  piece's own lines' length. A lake has none. */
 export function corridorOf(p: CorridorPiece, i: { readonly id: string; readonly item: string; readonly name: string;
     readonly kind: string; readonly part: CorridorPart; readonly detail: CorridorDetail; readonly km?: number;
-    readonly stretch?: CorridorStretch | null; readonly replaces?: string | null; readonly area?: Corridor["area"] }): Corridor {
+    readonly stretch?: CorridorStretch | null; readonly replaces?: string | null; readonly area?: Corridor["area"]; readonly parts?: Corridor["parts"] }): Corridor {
   const c: Corridor = { id: i.id, item: i.item, name: i.name, detail: i.detail, noun: corridorNoun(i.kind), part: i.part,
                         km: i.kind === "stream" ? wholeKm(i.km ?? p.km) : null, state: "downloading", bytes: 0, of: null, progress: 0,
-                        shape: p.shape, box: p.box, stretch: i.stretch ?? null, replaces: i.replaces ?? null, area: i.area ?? null };
+                        shape: p.shape, box: p.box, stretch: i.stretch ?? null, replaces: i.replaces ?? null, area: i.area ?? null,
+                        ...(i.parts?.length ? { parts: i.parts } : {}) };
   return { ...c, of: corridorEstimate(c, []).bytes };
 }
 
@@ -540,7 +538,7 @@ const RECORD_V = 1;
  *  which the engine itself says. */
 export function corridorRecord(c: Corridor): Record<string, unknown> {
   return { v: RECORD_V, item: c.item, name: c.name, detail: c.detail, noun: c.noun, part: c.part, km: c.km, of: c.of,
-           box: c.box, shape: c.shape, stretch: c.stretch ?? null, replaces: c.replaces ?? null, area: c.area ?? null };
+           box: c.box, shape: c.shape, stretch: c.stretch ?? null, replaces: c.replaces ?? null, area: c.area ?? null, ...(c.parts ? { parts: c.parts } : {}) };
 }
 
 const PARTS: readonly CorridorPart[] = ["whole", "lowest", "highest", "middle"];
@@ -554,7 +552,7 @@ export function corridorFromRecord(id: string, rec: unknown,
   if (typeof rec !== "object" || rec === null) throw bad("is missing");
   const r = rec as Record<string, unknown>;
   if (r.v !== RECORD_V) throw bad(`is version ${String(r.v)}, not ${RECORD_V}`);
-  const { item, name, detail, noun, part, km, of, box, shape, stretch, replaces, area } = r;
+  const { item, name, detail, noun, part, km, of, box, shape, stretch, replaces, area, parts } = r;
   if (typeof item !== "string" || typeof name !== "string" || typeof noun !== "string") throw bad("has no water");
   if (detail !== "standard" && detail !== "closeup") throw bad(`has detail ${String(detail)}`);
   if (!PARTS.includes(part as CorridorPart)) throw bad(`has part ${String(part)}`);
@@ -571,11 +569,14 @@ export function corridorFromRecord(id: string, rec: unknown,
   // (T1958) added to version 1: absent in a record written before
   const ar = area as Partial<NonNullable<Corridor["area"]>> | null | undefined;
   if (ar != null && !(typeof ar.key === "string" && typeof ar.name === "string")) throw bad(`has area ${JSON.stringify(area)}`);
+  // (T2158) added to version 1: absent in a record written before, and where it is of one part or of all
+  if (parts != null && !(Array.isArray(parts) && parts.every((p: Partial<NonNullable<Corridor["area"]>> | null) => typeof p?.key === "string" && typeof p.name === "string")))
+    throw bad(`has parts ${JSON.stringify(parts)}`);
   // (T1749) a lake (no length) saved by app 1.0.0 left its middle out, though its pictures are on the phone
   const outline = km === null ? filledOutline(shape as MultiPolygonCoords) : shape as MultiPolygonCoords;
   return { id, item, name, detail, noun, part: part as CorridorPart, km: km as number | null, of: of as number | null,
            box: box as unknown as Bbox, shape: outline, stretch: (st as CorridorStretch | null) ?? null,
-           replaces: (replaces as string | null) ?? null, area: (ar as Corridor["area"]) ?? null, ...now };
+           replaces: (replaces as string | null) ?? null, area: (ar as Corridor["area"]) ?? null, ...(parts ? { parts: parts as NonNullable<Corridor["parts"]> } : {}), ...now };
 }
 
 /** (W46) A region whose record does not read: listed as a failed row, named plainly, so the reader can remove it (it
@@ -794,7 +795,7 @@ export const CORRIDOR_FIT_WORDS = {
     ends: "Slide the ends closer together.",
     standard: "Choose Standard.",
     both: "Slide the ends closer together, or choose Standard.",
-    /** a lake in Standard: neither helps */
+    /** neither helps: a lake in Standard, or nothing is left to fit into */
     freePhone: "Free some space on this phone.",
     freePacks: "Remove some satellite first.",
   },
@@ -840,8 +841,12 @@ export function corridorFit(o: { held: readonly Corridor[]; adding: CorridorEsti
   if (o.bytes === null) return { thisSave, fits: null, over: null, phone, phoneShare: null, phoneKey: null, room };
   const left = o.free === null ? null : Math.max(0, o.free - corridorComingBytes(o.held));
   const O = W.over, noPhone = left !== null && o.bytes > left, packs = packsHeld(o.held).size + (o.adding?.packs ?? 0), noRoom = packs > PACK_LIMIT;
+  // no stretch is small enough: not one more pack fits
+  const fullPhone = noPhone && left! < PACK_BANDS[0].bytes, fullPacks = noRoom && packsHeld(o.held).size >= PACK_LIMIT;
   const closeup = o.detail === "closeup";
-  const help = !o.lake ? (closeup ? O.both : O.ends) : closeup ? O.standard : [...(noPhone ? [O.freePhone] : []), ...(noRoom ? [O.freePacks] : [])].join(" ");
+  const stuck = fullPhone || fullPacks || (o.lake === true && !closeup);
+  const help = !stuck ? (o.lake ? O.standard : closeup ? O.both : O.ends)
+    : [...(fullPhone || (o.lake && noPhone) ? [O.freePhone] : []), ...(fullPacks || (o.lake && noRoom) ? [O.freePacks] : [])].join(" ");
   const over = !noPhone && !noRoom ? null : { head: O.head, help, lines: [
     ...(noPhone ? [O.phone(sizeWords(Math.max(100_000, o.bytes - left!)))] : []),   // never "0.0 MB more"
     ...(noRoom ? [O.packs(Math.ceil(((packs - PACK_LIMIT) * 100) / PACK_LIMIT))] : [])] };

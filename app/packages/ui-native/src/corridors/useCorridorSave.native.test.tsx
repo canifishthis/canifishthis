@@ -284,10 +284,10 @@ describe("(T1411, pick A) the save window under the map", () => {
   });
 
   it("(T1997) a save that does not fit says so as the app's error line", () => {
-    const fit = corridorFit({ held: [], adding: null, bytes: 43_000_000, free: 1_000_000 });
+    const fit = corridorFit({ held: [], adding: null, bytes: 43_000_000, free: 10_000_000 });
     render(<OverBox over={fit.over!} palette={LIGHT} />);
     expect(screen.getByRole("alert").textContent).toBe("It does not fit");
-    expect(text("corridor-over")).toBe("It does not fit42.0 MB more than the free space on this phone.Slide the ends closer together.");
+    expect(text("corridor-over")).toBe("It does not fit33.0 MB more than the free space on this phone.Slide the ends closer together.");
   });
 
   it("(T1696) Try again on a failed save goes on with that same area: no window, no new one", async () => {
@@ -345,6 +345,43 @@ describe("(T2158) a river of several parts: always the whole river", () => {
     render(<Harness w={{ ...long, mouth: null }} />);
     await open();
     expect(map!.draw.rings[0][0]).toBeCloseTo(lon(0), 3);
+    expect(map!.values).toEqual(["0 km", "60 km"]);
+  });
+
+  it("a stretch keeps the names of the parts it is of; the open part, which it is not of, says it is saved on another", async () => {
+    render(<Harness w={{ ...long, partNames: ["Mouth to Hope", "Hope to Yale", "Yale to top"] }} />);
+    await open();
+    for (let k = 0; k < 40; k++) act(() => map!.step(0, 1));
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    expect((saved.list[0] as Corridor).parts).toEqual([{ key: "part:9", name: "Yale to top" }]);
+    cleanup();
+    act(() => CORRIDORS.set([{ ...(saved.list[0] as Corridor), state: "kept" }]));
+    render(<Harness w={long} />);
+    fireEvent.click(screen.getByTestId("satellite-home-rail"));
+    expect(text("satellite-block-line")).toBe("Nothing saved for this part.");
+  });
+
+  it("Download pressed before the size is found: the ends stand still, and that stretch is saved", async () => {
+    render(<Harness w={long} />);
+    await open();
+    await waitFor(() => expect(enabled()).toBe(true));
+    act(() => map!.step(0, 1));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    act(() => map!.step(0, 1));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    expect((saved.list[0] as Corridor).stretch).toMatchObject({ from: 1 });
+  });
+
+  it("(T1531) a lake of several parts: the open one alone is read, framed and saved, as its own area", async () => {
+    render(<Harness w={{ ...long, name: "Kootenay Lake", kind: "lake" }} />);
+    openWindow();
+    await waitFor(() => expect(enabled()).toBe(true));
+    expect([reads.asked, frame, screen.getByTestId("option-closeup").getAttribute("aria-checked")]).toEqual([[{ sections: [5, 6], box: boxes[1] }], boxes[1], "true"]);
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    expect(saved.list[0]).toMatchObject({ part: "middle", km: null, area: { key: "part:5.6", name: "Hope to Yale" } });
   });
 
   it("the open part's box is framed under the satellite place alone", () => {
@@ -383,7 +420,7 @@ describe("(T2158) a river of several parts: always the whole river", () => {
   const again = async (from: number, to: number, over: Partial<Corridor> = {}) => {
     const p = corridorPiece([cut(from, to)])!;
     CORRIDORS.set([{ id: "old", item: "item-f", name: "Fraser River", noun: "river", detail: "closeup", part: "middle", km: to - from, state: "kept", bytes: 1, of: 1, progress: 1,
-                     shape: p.shape, box: p.box, stretch: { from, to, total: 60 }, ...over }]);
+                     shape: p.shape, box: p.box, stretch: { from, to, total: 60 }, parts: [{ key: "part:5.6", name: "Hope to Yale" }], ...over }]);
     render(<Harness w={long} />);
     await open();
   };
@@ -401,7 +438,7 @@ describe("(T2158) a river of several parts: always the whole river", () => {
   });
 
   it("a part saved by an older app opens the whole river, on Standard; its Close-up is not taken for the river's Standard", async () => {
-    await again(20, 30, { stretch: { from: 0, to: 10, total: 20, of: "part:5.6" }, area: { key: "part:5.6", name: "Hope to Yale" } });
+    await again(20, 30, { stretch: { from: 0, to: 10, total: 20, of: "part:5.6" }, area: { key: "part:5.6", name: "Hope to Yale" }, parts: null });
     expect([range(), screen.getByTestId("option-standard").getAttribute("aria-checked")]).toEqual(["Whole river: 0 km to 60 km", "true"]);
     await waitFor(() => expect(enabled()).toBe(true));
     expect(screen.queryByTestId("corridor-save-replaces")).toBeNull();

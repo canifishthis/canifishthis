@@ -17,7 +17,7 @@ const TOTAL = 100;
 const moved: [number, number][] = [], held: boolean[] = [];
 const draw = (at: Stretch) => render(<StretchSlider at={at} total={TOTAL} labels={["Start of the part", "End of the part"]} values={["a", "b"]} palette={LIGHT}
   move={(i, km) => { moved.push([i, km]); }} step={() => {}} hold={(on) => { held.push(on); }} />);
-const down = (px: number) => asked!.onPanResponderGrant!({ nativeEvent: { locationX: px } } as never, {} as never);
+const down = (px: number) => asked!.onPanResponderGrant!({ nativeEvent: { pageX: px } } as never, {} as never);
 const go = (dx: number) => asked!.onPanResponderMove!({} as never, { dx } as never);
 afterEach(() => { cleanup(); asked = null; moved.length = 0; held.length = 0; });
 

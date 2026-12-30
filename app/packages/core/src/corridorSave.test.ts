@@ -338,22 +338,30 @@ describe("(T2158) the whole of a long river", () => {
   // a straight river east along 49° N, `from` to `to` km from its mouth
   const run = (from: number, to: number): LonLat[] => Array.from({ length: Math.round((to - from) * 2) + 1 }, (_, k) => [-123 + ((from + k / 2) * 0.01) / 0.7303, 49]);
   const cutOf = (from: number, to: number, over: Partial<Corridor> = {}) => river({ ...corridorShape([run(from, to)])!, part: "middle", km: to - from, stretch: { from, to, total: 60 }, ...over });
-  const next = (from: number, to: number, detail: "standard" | "closeup" = "standard") => ({ detail, at: [from, to] as const, total: 60, lines: [run(from, to)] });
+  const next = (from: number, to: number, detail: "standard" | "closeup" = "standard") => ({ detail, at: [from, to] as const, total: 60, stem: [run(from, to)] });
 
   it("a new save takes the old one's place only where the two have river in common, and never a Close-up for a Standard", () => {
     const old = cutOf(10, 20), part = cutOf(10, 20, { stretch: { from: 0, to: 10, total: 10, of: "part:2" } });   // `part`: saved by an older app, its km the part's own
     for (const c of [old, part])
-      expect([[15, 30], [0, 60], [20, 30], [0, 10], [40, 50]].map(([f, t]) => corridorReplaces(c, next(f!, t!)))).toEqual([true, true, false, false, false]);
+      expect([[14, 30], [0, 60], [12, 14], [20, 30], [19, 40], [0, 10], [40, 50]].map(([f, t]) => corridorReplaces(c, next(f!, t!)))).toEqual([true, true, true, false, false, false, false]);
     expect([corridorReplaces({ ...old, detail: "closeup" }, next(0, 60)), corridorReplaces({ ...old, detail: "closeup" }, next(0, 60, "closeup"))]).toEqual([false, true]);
     expect(corridorReplaces(river({ part: "whole", stretch: null }), next(5, 9))).toBe(true);
   });
 
-  it("a stretch of the whole river is told of every part it runs into, not of the part it only ends at", () => {
-    const part = (from: number, to: number) => ({ key: `part:${from}`, part: true, name: `Part ${from}`,
-                                                  box: [run(from, to)[0]![0], 48.99, run(from, to).at(-1)![0], 49.01] as [number, number, number, number] });
-    const parts = [part(0, 20), part(20, 40), part(40, 60)];
-    expect([cutOf(5, 20), cutOf(15, 25), cutOf(0, 60, { stretch: null, part: "whole" })].map((c) => parts.map((p) => corridorIsHere(c, p))))
-      .toEqual([[true, false, false], [true, true, false], [true, true, true]]);
+  it("a stretch of the whole river is told of the parts it was saved with, never of another whose box it lies in", () => {
+    const part = (n: number, from: number, to: number, name = `Part ${n}`) => ({ key: `part:${n}`, part: true, name,
+                                                                                box: [run(from, to)[0]![0], 48.99, run(from, to).at(-1)![0], 49.01] as [number, number, number, number] });
+    // part 3 bends back past part 1: its box holds the stretch too
+    const here = [part(1, 0, 20), part(2, 20, 40), part(3, 0, 60)];
+    const c = cutOf(5, 20, { parts: [{ key: "part:1", name: "Part 1" }] });
+    expect(here.map((p) => corridorIsHere(c, p))).toEqual([true, false, false]);
+    // a later release numbers the parts anew: the name tells; a part of the same name elsewhere is another
+    expect([corridorIsHere(c, { ...here[0]!, key: "part:9" }), corridorIsHere(c, { ...here[1]!, key: "part:1" }), corridorIsHere(c, part(5, 40, 60, "Part 1"))]).toEqual([true, false, false]);
+    expect(here.map((p) => corridorIsHere(cutOf(0, 60, { stretch: null, part: "whole" }), p))).toEqual([true, true, true]);
+    // kept on the device with it
+    const now = { state: "kept" as const, bytes: 1, progress: 1 };
+    expect(corridorFromRecord("a", corridorRecord(c), now).parts).toEqual(c.parts);
+    expect(() => corridorFromRecord("a", { ...corridorRecord(c), parts: [{ key: 1 }] }, now)).toThrow(/has parts/);
   });
 
   it("a big size is said in GB", () => {

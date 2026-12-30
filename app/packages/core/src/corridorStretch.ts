@@ -36,7 +36,9 @@ export interface RiverLine {
   /** (T2158) where the stem steps over a lake: the points (`pts`' index) that no line joins to the one before (`GAP_M`) */
   readonly gaps: readonly number[];
   /** the pieces not on the stem (side channels), each with the km of the stem it sits beside */
-  readonly rest: readonly { readonly line: readonly LonLat[]; readonly at: number }[];
+  readonly rest: readonly { readonly line: readonly LonLat[]; readonly at: number; readonly part: number }[];
+  /** (T2158) the water's part each point of the stem was read with (`partOf`; 0 where none was handed in) */
+  readonly owner: readonly number[];
   /** every line handed in: the whole river's corridor is made of these, exactly as before the rings */
   readonly all: readonly (readonly LonLat[])[];
   /** km 0 is the mouth (a mouth was handed in); false: km 0 is one end, which may be the top (the words then never say
@@ -93,9 +95,12 @@ class Heap {
  * The river's pieces joined into its stem, mouth first. `mouth`: a point at or near the mouth (the release's mouth, or a
  * point of the lowest part); the stem's end nearer it is km 0. Null: the river's own order is not known, and the stem runs
  * the way its pieces were found (said in the caller's report, never guessed at here). Null back: no line.
+ *
+ * (T2158) `partOf`: the part each line was read with, on a water of several parts, which the release lists mouth first. It says which end is the lower one
+ * where no mouth is placed, and which pieces follow each other across a lake: from Castlegar the Columbia's own headwaters are nearer than Revelstoke.
  */
-export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat | null): RiverLine | null {
-  const pieces = lines.filter((l) => l.length > 1);
+export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat | null, partOf?: readonly number[]): RiverLine | null {
+  const pieces = lines.filter((l) => l.length > 1), part = lines.flatMap((l, i) => (l.length > 1 ? [partOf?.[i] ?? 0] : []));
   if (!pieces.length) return null;
   const lat0 = pieces.reduce((n, l) => n + l[0]![1], 0) / pieces.length;
   const { xy } = frame(lat0);
@@ -143,7 +148,7 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
       if (u !== v) { adj[u]!.push([v, m, q, false]); adj[v]!.push([u, m, q, true]); }   // a closed ring has no way along it
     });
     bridges.forEach(([a, b], q) => {
-      const u = node(2 * runs.length + 2 * q), v = node(2 * runs.length + 2 * q + 1), m = dist(a, b);
+      const u = node(2 * runs.length + 2 * q), v = node(2 * runs.length + 2 * q + 1), d = dist(a, b), m = d > GAP_M ? 0 : d;   // a lake is no length of the river's
       adj[u]!.push([v, m, -1, false]); adj[v]!.push([u, m, -1, false]);
     });
     const comp = new Array<number>(n).fill(-1);
@@ -166,14 +171,22 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
         for (let x = r.i; x <= r.j; x++) { const [a, c] = l[x]!; b.w = Math.min(b.w, a); b.e = Math.max(b.e, a); b.s = Math.min(b.s, c); b.n = Math.max(b.n, c); }
         main.push(b);
       });
-      let best = Infinity, from: XY | null = null, to: [number, number] = [0, 0];
-      ends.forEach((e, i) => {
+      let best = Infinity, step = Infinity, from: XY | null = null, to: [number, number] = [0, 0];
+      const look = (inOrder: boolean) => ends.forEach((e, i) => {
         if (comp[placeOf(i)] === 0) return;
+        const own = i < 2 * runs.length ? part[runs[i >> 1]!.k]! : null;
+        if (inOrder && own === null) return;                 // a bridge's end is a piece's own place, looked at with the piece
         for (const b of main) {
+          const apart = inOrder ? Math.abs(own! - part[b.k]!) : 0;
+          if (apart > step) continue;
+          if (apart < step) { step = apart; best = Infinity; }
           if (Math.hypot(Math.max(b.w - e[0], 0, e[0] - b.e), Math.max(b.s - e[1], 0, e[1] - b.n)) >= best) continue;
           for (let x = b.i; x <= b.j; x++) { const d = dist(e, P[b.k]![x]!); if (d < best) { best = d; from = e; to = [b.k, x]; } }
         }
       });
+      look(false);
+      // (T2158) over a lake the nearest piece can be the wrong one: there the next part in order is joined, at its nearest place
+      if (best > GAP_M && partOf) { best = step = Infinity; look(true); }
       const [k, x] = to;
       if (x > 0 && x < P[k]!.length - 1) cuts[k]!.add(x);
       bridges.push([from!, P[k]![x]!]);
@@ -201,7 +214,7 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
     for (let v = b; v !== a;) { const [u, q, rev] = via[v]!; steps.push([q, rev]); v = u; }
     steps.reverse();
     const runPts = (r: (typeof runs)[number]) => pieces[r.k]!.slice(r.i, r.j + 1);
-    let pts: LonLat[] = [], gaps: number[] = [], bridged = false;
+    let pts: LonLat[] = [], owner: number[] = [], gaps: number[] = [], bridged = false;
     const used = new Set<number>();
     for (const [q, rev] of steps) {
       if (q < 0) { bridged = true; continue; }
@@ -211,26 +224,60 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
       if (over) gaps.push(pts.length);
       // the next run's first point is the last one's end, or (a short bridge) follows straight on
       pts.push(...(pts.length && !over ? l.slice(1) : l));
+      while (owner.length < pts.length) owner.push(part[runs[q]!.k]!);
       bridged = false;
     }
     if (pts.length < 2) {                                  // closed rings alone: no way along any (a shore, not a river)
       const longest = runs.reduce((x, y) => (runLen(y) > runLen(x) ? y : x));
       pts = runPts(longest);
       gaps = [];
+      owner = pts.map(() => part[longest.k]!);
       used.add(runs.indexOf(longest));
     }
-    if (mouth) {
-      const m = xy(mouth);
-      if (dist(xy(pts[pts.length - 1]!), m) < dist(xy(pts[0]!), m)) { gaps = gaps.map((i) => pts.length - i).reverse(); pts.reverse(); }
+    const measure = () => {
+      const cum = [0], cut = new Set(gaps);
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + (cut.has(i) ? 0 : metres(pts[i - 1]!, pts[i]!) / 1000));
+      const stem = { pts, cum, km: cum[cum.length - 1]!, gaps, owner }, beside = kmBeside(stem);
+      const rest = runs.filter((_, q) => !used.has(q)).map((r) => ({ line: runPts(r), part: part[r.k]! })).map((p) => ({ ...p, at: beside(p.line[Math.floor(p.line.length / 2)]!) }));
+      return { stem, rest };
+    };
+    let got = measure();
+    const m = mouth && xy(mouth);
+    if (m ? dist(xy(pts[pts.length - 1]!), m) < dist(xy(pts[0]!), m) : partOf !== undefined && runsDown(got.stem, got.rest)) {
+      gaps = gaps.map((i) => pts.length - i).reverse();
+      pts.reverse();
+      // a point's part is that of the piece that ends in it: turned round, the piece on its other side
+      owner = pts.map((_, i) => owner[Math.min(pts.length - i, pts.length - 1)]!);
+      got = measure();
     }
-    const cum = [0];
-    const over = new Set(gaps);
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + (over.has(i) ? 0 : metres(pts[i - 1]!, pts[i]!) / 1000));
-    const stem = { pts, cum, km: cum[cum.length - 1]!, gaps };
-    const beside = kmBeside(stem);
-    const rest = runs.filter((_, q) => !used.has(q)).map(runPts).map((line) => ({ line, at: beside(line[Math.floor(line.length / 2)]!) }));
+    const { stem, rest } = got;
     return { ...stem, rest, all: lines, fromMouth: mouth !== null };
   }
+}
+
+/** (T2158) The parts' numbers, lowest part first, fall along the line: it runs from the river's top down. Each km counts, a side channel's beside the stem too. */
+function runsDown(r: Pick<RiverLine, "cum" | "km" | "owner">, rest: RiverLine["rest"]): boolean {
+  const seen: [km: number, part: number, weight: number][] = r.cum.slice(1).map((c, i) => [(c + r.cum[i]!) / 2, r.owner[i + 1]!, c - r.cum[i]!]);
+  for (const p of rest) seen.push([p.at, p.part, p.line.slice(1).reduce((n, q, i) => n + metres(p.line[i]!, q), 0) / 1000]);
+  const w = seen.reduce((n, x) => n + x[2], 0), mid = seen.reduce((n, x) => n + x[1] * x[2], 0) / w;
+  return seen.reduce((n, x) => n + (x[0] - r.km / 2) * (x[1] - mid) * x[2], 0) < 0;
+}
+
+/**
+ * (T2158) The parts of the water a stretch is of (`partOf`'s numbers): 1 km of the part's own stem in it, or half of a shorter one; a part with only side
+ * channels, half of them. What only ends at a part's edge is not of that part.
+ */
+export function stretchParts(r: RiverLine, s: Stretch): number[] {
+  const stem = new Map<number, [all: number, mine: number]>(), side = new Map<number, [all: number, mine: number]>();
+  const add = (m: typeof stem, part: number, all: number, mine: number) => { const had = m.get(part) ?? [0, 0]; m.set(part, [had[0] + all, had[1] + mine]); };
+  for (let i = 1; i < r.cum.length; i++) {
+    const a = r.cum[i - 1]!, b = r.cum[i]!;
+    add(stem, r.owner[i]!, b - a, Math.max(0, Math.min(b, s[1]) - Math.max(a, s[0])));
+  }
+  for (const p of r.rest) add(side, p.part, 1, p.at >= s[0] && p.at <= s[1] ? 1 : 0);
+  const mine = [...stem].filter(([, [all, got]]) => got > 0 && got >= Math.min(1, all / 2)).map(([k]) => k);
+  const only = [...side].filter(([k, [all, got]]) => !(stem.get(k)?.[0]) && got >= all / 2).map(([k]) => k);
+  return [...mine, ...only].sort((a, b) => a - b);
 }
 
 /** How far a dragged ring may go along the river from where it is, at one move, km: at least three steps. A finger near a

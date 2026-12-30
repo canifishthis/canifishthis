@@ -104,6 +104,8 @@ export interface Corridor {
   /** (T1958) of a river of several parts, the part it was saved from: its scope's key and the name the page gives it. Absent: the whole water, or
    *  saved before it was kept */
   readonly area?: { readonly key: string; readonly name: string } | null;
+  /** (T2158) a stretch of a whole river of several parts: the parts it is of, each by its key and its name; absent: one part, all of it, or saved before */
+  readonly parts?: readonly { readonly key: string; readonly name: string }[] | null;
 }
 
 /** A saved stretch: from and to, km from the mouth (or from one end, `RiverLine.fromMouth`), and the river's km then. */
