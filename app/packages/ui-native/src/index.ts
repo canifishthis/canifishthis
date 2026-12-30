@@ -41,6 +41,7 @@ export { LoadingState, useDelayedShow, SPINNER_TIMING } from "./LoadingState";
 export { COHO_WIDTH, cohoHeight } from "./coho";
 export { StageBar } from "./StageBar";
 export { FirstDownload } from "./FirstDownload";
+export { Disclosure } from "./Disclosure";
 export { ErrorState } from "./ErrorState";
 export { ScreenBoundary } from "./ScreenBoundary";
 // (T746) the curtain over the app while a downloaded data release is put in use

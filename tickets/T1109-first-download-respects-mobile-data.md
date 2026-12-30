@@ -41,3 +41,7 @@ Owner: yes (the words of the question).
 - [ ] 2026-11-25 — Pick the words of the question that asks before the first download uses mobile data (and again if Wi-Fi drops), from pictures. Proposed for 0.10.1.
 - [x] 2026-12-25 — isbug-r64-two-1, a new install that waits for Wi-Fi said "Downloading" after a moment without signal: "The app stops waiting only
   when the phone has Wi-Fi. No new words." Yes. Done in the pull request of T1968 (`meteredNext`, netInfoConnectivity.ts); the rest is open.
+- [x] 2026-12-29 — "Can we make the download more transparent" (a download stood still at 305 of 317 MB on 1.0.0). From pictures of three
+  options, his pick: C, in rc 4 ("No do c"): how much is left, why it stopped, "Try again now", a file that began again is named and the bar
+  goes back with it, and the four parts in a list that opens. Its words are in core `DOWNLOAD_WORDS`. Built in its own pull request; the
+  Android test is on the Mac. Work item 3 is part done by it: Wi-Fi lost during a Wi-Fi-only download is said, with "Download now".

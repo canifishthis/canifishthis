@@ -643,3 +643,66 @@ describe("background (T912): an update's data files go to the system's downloade
     expect(f.log.slice(1).map((l) => l.split(" ")[0])).toEqual(["remove", "enqueue", "claim"]);
   });
 });
+
+describe("(T1109) what the download screen is told, and \"Try again now\"", () => {
+  const quiet = () => { vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "warn").mockImplementation(() => {}); };
+  afterEach(() => vi.restoreAllMocks());
+  const until = async (ok: () => boolean) => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 2)); expect(ok()).toBe(true); };
+
+  it("a stopped file says so; the press queues it again from zero, it is \"again\" until it has caught up, and it is verified as ever", async () => {
+    quiet();
+    const fs = memFs();
+    let held = true;
+    const { dm, jobs, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => { if (held && j.id === 1) { j.reason = 1; j.bytes = 20; return true; } return false; } });
+    const bg = background(dm, fs, { pollMs: 1 });
+    await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], true);
+    expect(bg.state(URL)).toBeNull();
+    const seen: string[] = [];
+    const done = partDownload({ ...fs, hash: (p) => dm.sha256(fs.uri(p)) }, bg.fill)(URL, "release/b", want, () => { const s = bg.state(URL); if (s) seen.push(`${s.bytes} ${s.wait} ${s.again}`); });
+    await until(() => bg.state(URL)?.wait === "stopped");
+    expect(bg.state(URL)).toEqual({ bytes: 20, wait: "stopped", again: false });
+    await bg.tryNow();
+    await done;
+    held = false;
+    expect(log.filter((l) => /^(enqueue|remove|claim)/.test(l)).map((l) => l.split(" ")[0])).toEqual(["enqueue", "remove", "enqueue", "claim"]);
+    expect(seen).toContain(`${BODY.length >> 1} null true`);                       // 13 of the 20 it had
+    expect([jobs.size, bg.state(URL)]).toEqual([0, null]);
+    expect(fs.files.get("release/b")).toEqual(BODY);
+  });
+
+  it("no signal, or Wi-Fi asked for: the press takes nothing away", async () => {
+    quiet();
+    for (const [reason, metered, wait] of [[2, true, "offline"], [3, false, "wifi"]] as const) {
+      const fs = memFs();
+      let held = true;
+      const { dm, log } = fakeDm(fs, { [URL]: BODY }, { hold: (j) => { if (held) { j.reason = reason; j.bytes = 20; } return held; } });
+      const bg = background(dm, fs, { pollMs: 1 });
+      await bg.queue([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b" }], metered);
+      const done = bg.fill(URL, "release/b.part", 0, BODY.length);
+      await until(() => bg.state(URL)?.wait === wait);
+      await bg.tryNow();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(log.filter((l) => l.startsWith("remove"))).toEqual([]);
+      held = false;
+      await done;
+    }
+  });
+
+  it("the small data files the system parked before their turn go again too; a big one keeps its bytes", async () => {
+    quiet();
+    const fs = memFs(), A = "https://r2.test/a.gz", B = "https://r2.test/b.gz";
+    let held = true;
+    const { dm, log } = fakeDm(fs, { [A]: BODY, [B]: BODY, [URL]: BODY }, { hold: (j) => { if (held) { j.reason = 1; j.bytes = 5; } return held; } });
+    const bg = background(dm, fs, { pollMs: 1 });
+    await bg.queue([A, B].map((url) => ({ url, file: "data", bytes: BODY.length, path: storePath(`${url}`), whole: true })), true);
+    await bg.queue([A, B].map((url) => ({ url, file: "data", bytes: BODY.length, path: storePath(`${url}`), whole: true }))
+      .concat([{ url: URL, file: "basemap", bytes: BODY.length, path: "release/b", whole: false }]), true);
+    const done = bg.fetch(A, want);
+    await until(() => bg.state(A)?.wait === "stopped");
+    await bg.tryNow();
+    held = false;
+    expect(await done).toEqual(BODY);
+    const queued = log.filter((l) => l.startsWith("enqueue")).map((l) => l.split(" ")[1]);
+    expect([A, B, URL].map((u) => queued.filter((q) => q === u).length)).toEqual([2, 2, 1]);
+  });
+});

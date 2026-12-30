@@ -2,7 +2,7 @@
 import type { ComponentProps } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DOWNLOAD_NOTE_WORDS, installLine, MOBILE_DATA_WORDS, setupLine } from "@app/core";
+import { DOWNLOAD_NOTE_WORDS, downloadLine, MOBILE_DATA_WORDS, setupLine } from "@app/core";
 import { createNet } from "@app/data";
 import { THEMES } from "@app/ui-native";
 import type { FirstDownloadState } from "./useFirstDownload";
@@ -67,14 +67,71 @@ describe("(T1795) the screen before the app", () => {
     expect(screen.queryByTestId("boot-wifi-now")).toBeNull();
   });
   it("downloading: the bar, how much, and that the app may be closed; then setting up, its own bar under the full one", () => {
-    show({ stage: "install", progress: HALF }, { askingNotify: true });
+    show({}, { askingNotify: true });
     expect(screen.getByTestId("boot-notify-why").textContent).toBe(DOWNLOAD_NOTE_WORDS.why);
+    cleanup();
+    show({ stage: "install", progress: HALF });
     expect([!!screen.queryByTestId("boot-download-bar"), screen.getByTestId("boot-close-ok").textContent, screen.queryByTestId("boot-setup-bar")]).toEqual([true, MOBILE_DATA_WORDS.closeOk, null]);
-    expect(document.body.textContent).toContain(installLine(HALF));
+    expect(document.body.textContent).toContain(downloadLine(HALF));
     cleanup();
     const setup = { step: "open", done: 1, of: 4 } as const;
     show({ stage: "install", progress: { ...HALF, bytes: BYTES, setup } }, { mobileSaved: true });
     expect([!!screen.queryByTestId("boot-download-bar"), !!screen.queryByTestId("boot-setup-bar"), screen.queryByTestId("boot-close-ok"), screen.queryByTestId("boot-mobile-saved")]).toEqual([true, true, null, null]);
     expect(document.body.textContent).toContain(setupLine(setup));
+  });
+
+  describe("(T1109) the download screen", () => {
+    type Part = NonNullable<NonNullable<P["progress"]>["parts"]>[number];
+    const part = (kind: Part["kind"], had: number, of: number, wait: Part["wait"] = null, again = false): Part => ({ kind, had: had * 1e6, of: of * 1e6, wait, again });
+    const at = (wait: Part["wait"], again = false): P["progress"] => {
+      const parts = [part("tiles", 138, 138), part("basemap", again ? 22.6 : 118.5, 118.5, null, again), part("synopsis", 10.6, 10.6), part("data", 37.9, 50.2, wait)];
+      const bytes = parts.reduce((n, p) => n + p.had, 0);
+      return { done: 1, total: 4, file: "data", bytes, had: bytes, of: 317.3e6, parts };
+    };
+    const press = () => ({ tryNow: vi.fn(async () => {}), useMobileData: vi.fn(async () => {}) });
+    it("the list is folded until it is opened", () => {
+      show({ stage: "install", progress: at(null) });
+      expect(screen.queryByTestId("boot-part-data")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "What is downloading" }));
+      expect(["tiles", "basemap", "synopsis", "data"].map((k) => screen.getByTestId(`boot-part-${k}`).textContent)).toEqual([
+        "Map of the watersDone · 138.0 MB", "Base mapDone · 118.5 MB", "B.C. Synopsis (PDF)Done · 10.6 MB", "Regulations dataDownloading · 37.9 of 50.2 MB"]);
+    });
+    it("stopped: said after 15 seconds with Try again now; a press asks once and the clock starts over", () => {
+      vi.useFakeTimers();
+      try {
+        const controls = press();
+        show({ stage: "install", progress: at("stopped"), controls });
+        act(() => vi.advanceTimersByTime(14_999));
+        expect([screen.queryByTestId("boot-why"), screen.queryByTestId("boot-try-now")]).toEqual([null, null]);
+        act(() => vi.advanceTimersByTime(1));
+        expect(screen.getByTestId("boot-why").textContent).toBe("The download stopped. The app will try again by itself.");
+        expect(screen.queryByTestId("boot-close-ok")).toBeNull();
+        fireEvent.click(screen.getByTestId("boot-try-now"));
+        expect([controls.tryNow.mock.calls.length, controls.useMobileData.mock.calls.length]).toEqual([1, 0]);
+        expect(screen.queryByTestId("boot-try-now")).toBeNull();
+        act(() => vi.advanceTimersByTime(15_000));
+        expect(screen.queryByTestId("boot-try-now")).not.toBeNull();
+      } finally { vi.useRealTimers(); }
+    });
+    it("waiting for Wi-Fi: Download now uses mobile data; no signal: no button", () => {
+      vi.useFakeTimers();
+      try {
+        const controls = press();
+        show({ stage: "install", progress: at("wifi"), controls });
+        act(() => vi.advanceTimersByTime(15_000));
+        expect(screen.getByTestId("boot-why").textContent).toBe(MOBILE_DATA_WORDS.waiting);
+        fireEvent.click(screen.getByTestId("boot-use-mobile"));
+        expect([controls.tryNow.mock.calls.length, controls.useMobileData.mock.calls.length]).toEqual([0, 1]);
+        cleanup();
+        show({ stage: "install", progress: at("offline"), controls });
+        act(() => vi.advanceTimersByTime(15_000));
+        expect(screen.getByTestId("boot-why").textContent).toBe("No signal. The download continues when the signal is back.");
+        expect([screen.queryByTestId("boot-try-now"), screen.queryByTestId("boot-use-mobile")]).toEqual([null, null]);
+      } finally { vi.useRealTimers(); }
+    });
+    it("a file that began again is named at once", () => {
+      show({ stage: "install", progress: at(null, true) });
+      expect(screen.getByTestId("boot-why").textContent).toBe("The base map did not finish. It is downloading again.");
+    });
   });
 });

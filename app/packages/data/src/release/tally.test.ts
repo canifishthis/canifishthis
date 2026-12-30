@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installLine, setFailureSink } from "@app/core";
 import { sha256Hex } from "../sha256";
 import { parseManifest, type Manifest } from "../manifest";
-import type { BgJob } from "./bgDownload";
+import type { BgJob, FileState } from "./bgDownload";
 import { install, type DownloadTo, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { bytesHad, downloadTally, had, lookHad, type Look } from "./tally";
 
@@ -227,5 +227,36 @@ describe("install: the bar counts every file being downloaded (T738)", () => {
     d.core.open(); d.bigs.open();
     await run;
     expect(lines(seen).slice(0, 2)).toEqual(["2.0 of 482.0 MB downloaded", "72.0 of 482.0 MB downloaded"]);
+  });
+});
+
+describe("install: the four parts, and a file that began again (T1109)", () => {
+  beforeEach(() => { vi.spyOn(console, "info").mockImplementation(() => {}); });
+  afterEach(() => vi.restoreAllMocks());
+  it("each part has its bytes and why it waits; the figure goes back only when the system's downloader says a file began again", async () => {
+    const said = new Map<string, FileState>();
+    const p = phone({ looks: [[{ file: 0, part: 0, job: job(TILES, 60 * MB, { status: "paused", reason: 1 }) }, { file: 0, part: 0, job: job(BASEMAP, 44 * MB) }]], steps: { [BASEMAP]: [100 * MB] } });
+    const seen: Progress[] = [];
+    const fs = memFs();
+    const toDisk: DownloadTo = async (url, path, e, onBytes) => {
+      if (url === BASEMAP) { await p.toDisk(url, path, e, onBytes); return; }
+      await p.bigs.p;
+      onBytes?.(150 * MB);
+      said.set(TILES, { bytes: 10 * MB, wait: null, again: true });
+      onBytes?.(10 * MB);
+      said.delete(TILES);
+      onBytes?.(e.bytes);
+    };
+    const all = install(M, fs, p.dl, BASE, null, (x) => seen.push(x), toDisk, undefined, undefined, p.look, undefined, (u) => said.get(u) ?? null);
+    await until(() => seen.length > 0);
+    const at = (x: Progress) => x.parts!.map((q) => `${q.kind} ${q.had / MB} ${q.wait} ${q.again}`);
+    expect(at(seen[0]!)).toEqual(["tiles 60 stopped false", "basemap 44 null false", "data 0 null false"]);
+    p.core.open(); p.bigs.open();
+    await all;
+    const back = seen.findIndex((x) => x.parts!.some((q) => q.again));
+    expect(back).toBeGreaterThan(0);
+    expect(seen[back]!.bytes).toBeLessThan(seen[back - 1]!.bytes);
+    expect(seen[back]!.bytes).toBe(seen[back]!.had);
+    for (const x of seen) expect(x.parts!.reduce((n, q) => n + q.of, 0)).toBe(x.of);
   });
 });

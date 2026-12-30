@@ -2,15 +2,15 @@
  * WHAT IS ON SCREEN BEFORE THE APP (T1795, moved out of App.tsx as it was): the first download's page on a new install, else the loading
  * screen with its step, its questions (`useFirstDownload.ts`) and its bars.
  */
-import { useCallback, type ReactNode } from "react";
-import { Platform, Text, View } from "react-native";
+import { useCallback, useState, type ReactNode } from "react";
+import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DOWNLOAD_NOTE_WORDS, downloadFraction, INSTALL_WORDS, installLine, MOBILE_DATA_WORDS, netBanner, progressWords, setupFraction, setupLine, stillLine } from "@app/core";
+import { DOWNLOAD_NOTE_WORDS, DOWNLOAD_WORDS, downloadFraction, downloadLine, downloadNow, downloadRows, INSTALL_WORDS, installLine, MOBILE_DATA_WORDS, netBanner, progressWords, reportFailure, setupFraction, setupLine } from "@app/core";
 import type { Net } from "@app/data";
-import { Button, CAPPED_SCALE, COHO_WIDTH, cohoHeight, FirstDownload, LoaderLine, loaderLineText, LoadingState, SayingLine, StageBar, THEMES, TYPE, type ThemeName } from "@app/ui-native";
-import { useDownloadStill, useNet, useNetActivity, type BootState } from "@app/ui";
+import type { DownloadControls } from "@app/data/release";
+import { Button, CAPPED_SCALE, COHO_WIDTH, cohoHeight, Disclosure, FirstDownload, Icon, LoaderLine, loaderLineText, LoadingState, SayingLine, SPACE, StageBar, THEMES, TYPE, type ThemeName } from "@app/ui-native";
+import { STILL_KNOWN_MS, STILL_MS, useDownloadStill, useNet, useNetActivity, type BootState } from "@app/ui";
 import { backgroundDownloads } from "./bgDownload";
-import { DownloadProto, PROTO } from "./downloadProto";
 import { releaseSplash } from "./splash";
 import type { FirstDownloadState } from "./useFirstDownload";
 
@@ -50,21 +50,6 @@ function BootSlow({ palette, net, retry }: { palette: (typeof THEMES)[ThemeName]
   );
 }
 
-/**
- * (T760) Under the first install's bar: said once the byte count has not moved for a minute (`useDownloadStill`), gone
- * when it moves. `bytes` null: not downloading (no line). (T738) The count is the bytes had as they are (`Progress.had`),
- * not the bar's held-up figure: a file queued again from zero is moving while the bar holds.
- */
-function BootStillLine({ bytes, colour }: { bytes: number | null; colour: string }) {
-  const { mode } = useNet();
-  if (!useDownloadStill(bytes)) return null;
-  return (
-    <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-still" style={{ color: colour, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
-      {stillLine(mode.offline)}
-    </Text>
-  );
-}
-
 /** The loader's height (its width is `COHO_WIDTH`): what the words hang below. */
 const BOOT_LOADER_H = cohoHeight(COHO_WIDTH);
 /** (T1603) the coho over the first download's page: smaller, so the page fits a small phone */
@@ -88,11 +73,11 @@ function BootScreen({ palette, line, words, saying = false, children }: {
   }, []);
   return (
     <View testID="boot-screen" style={{ flex: 1, transform: [{ translateY: (insets.bottom - insets.top) / 2 }] }}>
-      <View style={{ position: "absolute", top: PROTO?.look === "b" || PROTO?.look === "c" ? "26%" : "50%", marginTop: -BOOT_LOADER_H / 2, left: 0, right: 0, alignItems: "center" }}
+      <View style={{ position: "absolute", top: "50%", marginTop: -BOOT_LOADER_H / 2, left: 0, right: 0, alignItems: "center" }}
             onLayout={onLayout}>
         <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
       </View>
-      <View style={{ position: "absolute", top: PROTO?.look === "b" || PROTO?.look === "c" ? "26%" : "50%", marginTop: BOOT_LOADER_H / 2 + 8, left: 0, right: 0, alignItems: "center", gap: 10 }}>
+      <View style={{ position: "absolute", top: "50%", marginTop: BOOT_LOADER_H / 2 + 8, left: 0, right: 0, alignItems: "center", gap: 10 }}>
         {/* (T852) the line under the coho: the red rule, then the line small and muted */}
         <LoaderLine palette={palette}>
           {saying
@@ -109,11 +94,93 @@ function BootScreen({ palette, line, words, saying = false, children }: {
 
 type Loading = Extract<BootState, { state: "loading" }>;
 
-export function LoadingScreen({ palette, net, line, words, stage, progress, download, retry }: {
+/** (T1109) the part's mark in the list, by how it stands */
+const PART_ICON = { done: "check", run: "download", held: "pause" } as const;
+
+/**
+ * (T1109, owner 2026-12-29, his pick C) THE FIRST DOWNLOAD: the coho, how much is down and left, why nothing comes with the button that helps,
+ * and the four parts in a list that opens. It scrolls (a small phone, large text), so the coho stands higher than on the plain loading screen.
+ * Still for `STILL_KNOWN_MS` when the system says why, for `STILL_MS` when it does not (`downloadNow`, core). (T738) What is watched is the
+ * bytes had as they are, so a file coming again counts as moving.
+ */
+function DownloadScreen({ palette, words, progress, saved, controls }: {
+  palette: (typeof THEMES)[ThemeName]; words: string; progress: Loading["progress"] | null; saved: boolean; controls: DownloadControls | null;
+}) {
+  const setup = progress?.setup ?? null;
+  const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState(0);
+  const { mode } = useNet();
+  const watched = setup ? null : progress?.had ?? progress?.bytes ?? 0;
+  const still = useDownloadStill(watched, STILL_KNOWN_MS, asked), stillLong = useDownloadStill(watched, STILL_MS, asked);
+  const parts = progress?.parts ?? [];
+  const now = downloadNow(parts, { offline: mode.offline, still, stillLong });
+  const line = now.kind === "wifi" ? Platform.select({ ios: MOBILE_DATA_WORDS.waitingIos, default: MOBILE_DATA_WORDS.waiting }) : now.line;
+  const act = (what: () => Promise<void>) => () => { setAsked((n) => n + 1); what().catch(reportFailure); };
+  const small = { ...TYPE.small, color: palette.sub, textAlign: "center" } as const;
+  return (
+    <View testID="boot-screen" style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} />
+      <ScrollView style={{ flex: 5 }} contentContainerStyle={{ alignSelf: "center", width: "100%", maxWidth: 480, alignItems: "center", gap: 10, paddingHorizontal: 24, paddingBottom: 24 }}>
+        <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
+        <LoaderLine palette={palette}><SayingLine style={loaderLineText(palette)} /></LoaderLine>
+        <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-words" style={small}>{words}</Text>
+        {progress && progress.of > 0 && (
+          <>
+            <StageBar palette={palette} value={downloadFraction(progress)} testID="boot-download-bar" />
+            <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-download-line" style={small}>{setup ? installLine(progress) : downloadLine(progress)}</Text>
+          </>
+        )}
+        {setup && (
+          <>
+            <StageBar palette={palette} value={setupFraction(setup)} testID="boot-setup-bar" />
+            <Text maxFontSizeMultiplier={CAPPED_SCALE} style={small}>{setupLine(setup)}</Text>
+          </>
+        )}
+        {/* (T298) with the system's downloader the download carries on with the app closed: said; (T722) iOS
+            says what its background session does not survive (a swipe away in the app switcher) */}
+        {!setup && !line && <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-close-ok" style={small}>
+          {backgroundDownloads ? Platform.select({ ios: MOBILE_DATA_WORDS.closeOkIos, default: MOBILE_DATA_WORDS.closeOk })
+            : INSTALL_WORDS.wifi}</Text>}
+        {!setup && line && (
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-why" accessibilityLiveRegion="polite"
+                style={{ ...TYPE.bodyStrong, color: palette.ink, textAlign: "center" }}>{line}</Text>
+        )}
+        {!setup && controls && now.kind === "stopped" && (
+          <Button palette={palette} label={DOWNLOAD_WORDS.tryNow} testID="boot-try-now" grow={false} onPress={act(controls.tryNow)} />
+        )}
+        {!setup && controls && now.kind === "wifi" && (
+          <Button palette={palette} label={MOBILE_DATA_WORDS.now} kind="ghost" testID="boot-use-mobile" grow={false} onPress={act(controls.useMobileData)} />
+        )}
+        {saved && !setup && <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-mobile-saved" style={small}>{MOBILE_DATA_WORDS.saved}</Text>}
+        {parts.length > 0 && (
+          <View style={{ alignSelf: "stretch" }}>
+            <Disclosure palette={palette} title={DOWNLOAD_WORDS.details} look="strong" open={open} onToggle={() => setOpen(!open)} testID="boot-parts">
+              <View style={{ gap: SPACE.s2 }}>
+                {downloadRows(parts, setup ? "run" : now.kind).map((r) => (
+                  <View key={r.kind} testID={`boot-part-${r.kind}`} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+                    <View aria-hidden><Icon name={PART_ICON[r.state]} size={20} colour={r.state === "done" ? palette.accent : palette.sub} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.name}</Text>
+                      <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ ...TYPE.small, color: palette.sub }}>{r.line}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </Disclosure>
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function LoadingScreen({ palette, net, line, words, stage, progress, download, controls = null, retry }: {
   palette: (typeof THEMES)[ThemeName]; net: Net;
   /** the pun under the coho, and the step beneath it */
   line: string; words: string;
   stage: Loading["stage"]; progress: Loading["progress"] | null; download: FirstDownloadState;
+  /** (T1109) what the reader can do about the download while it runs */
+  controls?: DownloadControls | null;
   /** (T1928) the website: load the page again (null: a phone, whose first download has its own words) */
   retry: (() => void) | null;
 }) {
@@ -124,11 +191,12 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
     <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer}
                    fish={<LoadingState palette={palette} size={FIRST_ASK_FISH} label="" immediate coho />} />
   );
+  if (stage === "install" || setup) return <DownloadScreen palette={palette} words={words} progress={progress} saved={mobileSaved} controls={controls} />;
   return (
-    // THE LOADING SCREEN, and on a phone's first run the download screen: which step, and how much is down
+    // THE LOADING SCREEN: which step, and on a phone's first run its questions
     <BootScreen palette={palette} line={line} words={words}
-                // (T298) the fish sayings take turns while the first install downloads or waits
-                saying={(stage === "install" || stage === "wifi") && !setup}>
+                // (T298) the fish sayings take turns while the first install waits for Wi-Fi
+                saying={stage === "wifi"}>
       {/* (T298) on mobile data, asked once before the first download; the answer is kept as the setting */}
       {mobileAsk && (
         <View testID="boot-mobile-ask" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
@@ -153,33 +221,12 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
                                testID="boot-wifi-now" onPress={wifiWait} />}
         </View>
       )}
-      {mobileSaved && !setup && (
+      {mobileSaved && (
         <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-mobile-saved" style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>{MOBILE_DATA_WORDS.saved}</Text>
       )}
       {/* (T254) on a slow or missing line: said, and how far the map's first file has come */}
-      {stage !== "install" && !setup && <BootNetLine net={net} colour={palette.faint} />}
+      <BootNetLine net={net} colour={palette.faint} />
       {retry && <BootSlow palette={palette} net={net} retry={retry} />}
-      {/* (T272) the first bar: the download; it stays (full) under the second stage's bar */}
-      {(stage === "install" || setup) && progress && progress.of > 0 && (
-        <>
-          <StageBar palette={palette} value={downloadFraction(progress)} testID="boot-download-bar" />
-          <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13 }}>{installLine(progress)}</Text>
-          {/* (T298) with the system's downloader the download carries on with the app closed: said; (T722) iOS
-              says what its background session does not survive (a swipe away in the app switcher) */}
-          {!setup && <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-close-ok" style={{ color: palette.faint, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
-            {backgroundDownloads ? Platform.select({ ios: MOBILE_DATA_WORDS.closeOkIos, default: MOBILE_DATA_WORDS.closeOk })
-              : INSTALL_WORDS.wifi}</Text>}
-        </>
-      )}
-      {/* (T760) the download not moving for a minute: said (a start that never reported counts from 0 bytes) */}
-      {PROTO && <DownloadProto palette={palette} look={PROTO.look} state={PROTO.state} />}
-      <BootStillLine bytes={stage === "install" && !setup ? progress?.had ?? progress?.bytes ?? 0 : null} colour={palette.sub} />
-      {setup && (
-        <>
-          <StageBar palette={palette} value={setupFraction(setup)} testID="boot-setup-bar" />
-          <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13 }}>{setupLine(setup)}</Text>
-        </>
-      )}
     </BootScreen>
   );
 }

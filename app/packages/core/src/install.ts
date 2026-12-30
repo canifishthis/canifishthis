@@ -3,7 +3,6 @@
  * run) and decodes paint. Composed here so a test pins the finished string (AGENTS 33) and no screen types its own.
  */
 import { isEnvironment } from "./failure";
-import { NET_WORDS } from "./net";
 import { RULE_BOOK } from "./sourceNames";
 
 export const INSTALL_WORDS = {
@@ -17,8 +16,6 @@ export const INSTALL_WORDS = {
   slow: "The connection is slow.",
   /** (T180) under a failed start, for a developer: the local tile server serves the release */
   serve: "Run `pnpm tiles` to serve the release.",
-  /** (T760) the first install's download has not moved for a minute, a network up (under the bar, gone when bytes move) */
-  still: "The download has stopped for a minute. The download will continue by itself. If the download stays stopped, the app starts that file again.",
   /**
    * (T760) a big file the system's downloader would not move, queued again and again: the first start fails with this
    * (the error's message, so the failed screen says it with its Retry)
@@ -30,14 +27,6 @@ export const INSTALL_WORDS = {
    */
   unreadable: "This version of the app can't read the data on the server yet. Try again later, or check for an app update.",
 } as const;
-
-/**
- * (T760) The line under the first install's bar once nothing has moved for a minute: offline, the waiting words a page
- * says when the line is gone (`NET_WORDS.waiting.offline`); otherwise that the download carries on by itself.
- */
-export function stillLine(offline: boolean): string {
-  return offline ? NET_WORDS.waiting.offline : INSTALL_WORDS.still;
-}
 
 /**
  * (T262 / T760) What a failed first start says above its Retry: the stuck download's own sentence, the first-run-offline
@@ -186,6 +175,54 @@ export function installLine(p: { bytes: number; of: number }): string {
 }
 
 /**
+ * (T1109, owner 2026-12-29 "Can we make the download more transparent", his pick C) THE FIRST DOWNLOAD, SAID: how much is left, why it
+ * does not move, that a file began again, and the four parts in a list that opens.
+ */
+export const DOWNLOAD_WORDS = {
+  left: (bytes: number) => `${megabytes(bytes)} left`,
+  stopped: "The download stopped. The app will try again by itself.",
+  offline: "No signal. The download continues when the signal is back.",
+  again: (what: string) => `${what} did not finish. It is downloading again.`,
+  tryNow: "Try again now",
+  details: "What is downloading",
+  part: { done: "Done", run: "Downloading", again: "Downloading again", stopped: "Stopped", wifi: "Waiting for Wi-Fi" },
+} as const;
+
+/** One of the four parts (`DOWNLOAD_NOTE_WORDS.files` names it). `wait`: why it has no new bytes, as the system says it. */
+export interface DownloadPart {
+  kind: "tiles" | "basemap" | "synopsis" | "data"; had: number; of: number; wait: "stopped" | "offline" | "wifi" | null; again: boolean;
+}
+/** `still`: nothing came for a while and the system says why; `stillLong`: for a minute, whatever it says. */
+interface DownloadMoving { offline: boolean; still: boolean; stillLong: boolean }
+
+/** What the whole download does now. "wifi" and "stopped" have a button; "run" says nothing. */
+export function downloadNow(parts: readonly DownloadPart[], m: DownloadMoving): { kind: "run" | "again" | "stopped" | "offline" | "wifi"; line: string | null } {
+  const waits = new Set(parts.map((p) => p.wait));
+  if ((m.still || m.stillLong) && (m.offline || waits.has("offline"))) return { kind: "offline", line: DOWNLOAD_WORDS.offline };
+  // a part that waits for Wi-Fi beside one that stopped: the button for mobile data starts both again
+  if (m.still && waits.has("wifi")) return { kind: "wifi", line: null };
+  if ((m.still && waits.has("stopped")) || m.stillLong) return { kind: "stopped", line: DOWNLOAD_WORDS.stopped };
+  const again = parts.find((p) => p.again);
+  return again ? { kind: "again", line: DOWNLOAD_WORDS.again(AGAIN_NAME[again.kind]) } : { kind: "run", line: null };
+}
+
+/** The list's rows. A part is said to have stopped only while the whole download has: one part waiting its turn is no news. */
+export function downloadRows(parts: readonly DownloadPart[], now: ReturnType<typeof downloadNow>["kind"]): { kind: DownloadPart["kind"]; name: string; state: "done" | "run" | "held"; line: string }[] {
+  const W = DOWNLOAD_WORDS.part;
+  return parts.map((p) => {
+    const held = now === "stopped" || now === "offline" || now === "wifi";
+    const state = p.had >= p.of ? "done" : held ? "held" : "run";
+    const word = state === "done" ? W.done : held ? (p.wait === "wifi" ? W.wifi : W.stopped) : p.again ? W.again : W.run;
+    return { kind: p.kind, name: DOWNLOAD_NOTE_WORDS.files[p.kind], state, line: `${word} · ${state === "done" ? "" : `${mb(p.had)} of `}${megabytes(p.of)}` };
+  });
+}
+
+/** The figure under the bar: "305.0 of 317.3 MB downloaded · 12.3 MB left". */
+export function downloadLine(p: { bytes: number; of: number }): string {
+  return p.of > 0 ? `${installLine(p)} · ${DOWNLOAD_WORDS.left(Math.max(0, p.of - p.bytes))}` : "";
+}
+
+/**
  * Said on a phone when the newest set would not open at launch and the app went back to the set it replaced (boot's
  * `rolledBack`): which release was refused and which one is in use. A name it does not have is left out, not invented.
  */
@@ -209,6 +246,8 @@ export const DOWNLOAD_NOTE_WORDS = {
   why: "Allow notifications to see the download's progress after you close the app.",
   text: (what: string, bytes: number) => `${what} · ${megabytes(bytes)}`,
 } as const;
+/** (T1109) the parts at the start of a sentence (`DOWNLOAD_WORDS.again`) */
+const AGAIN_NAME = { tiles: "The map of the waters", basemap: "The base map", synopsis: `The ${RULE_BOOK} (PDF)`, data: "The regulations data" } as const;
 
 /**
  * (T298, owner 2026-10-29) THE MOBILE-DATA SETTING: a large download (the first install, a big update) on a metered

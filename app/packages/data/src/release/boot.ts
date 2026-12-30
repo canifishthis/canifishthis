@@ -41,12 +41,15 @@ import { allHere, bigFiles, dataFiles, dropComing, dropSpentPack, heldFrom, held
          synopsisPath, writeHeld, type Download, type DownloadTo, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { assetsDir, rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
-import type { BackgroundNative, BgItem, BgJob } from "./bgDownload";
+import type { Background, BackgroundNative, BgItem, BgJob } from "./bgDownload";
 import { withLiveSalmon, type SalmonFeedSource } from "../feed/salmon";
 import { releaseLoader, ReleaseError, type DbName, type Opener, type ReleaseLoader,
          type ReleaseSource } from "./loader";
 import { makeReleaseSource } from "./source";
 import type { Region } from "../pack.generated";
+
+/** (T1109) The download screen's two buttons: start what stopped over, and use mobile data for what waits for Wi-Fi (this time only). */
+export interface DownloadControls { tryNow(): Promise<void>; useMobileData(): Promise<void> }
 
 /** What `@app/data/release/platform` exports (structurally; a test passes fakes). */
 export interface ReleasePlatform {
@@ -64,7 +67,8 @@ export interface ReleasePlatform {
              onBytes?: (n: number) => void) => Promise<void>;
     dirUri(path: string): string;
     fileUri(path: string): string;
-    background?: { queue(items: BgItem[], metered: boolean): Promise<void>; forget?(): Promise<void> };
+    background?: { queue(items: BgItem[], metered: boolean): Promise<void>; forget?(): Promise<void>;
+                   state?: Background["state"]; tryNow?: Background["tryNow"] };
     /** (T2091) `download` and `toDisk` from what the system's downloader finished, and nothing else */
     finished?: { download: Download; toDisk: DownloadTo };
     /** (T738) what the device holds of each big file now: the bar counts them from the first moment (`tally.ts`) */
@@ -109,6 +113,8 @@ export interface BootOptions {
   /** `release`: (T746) with "apply", the id of the release being put in use (its line is picked by it, core `applyLine`) */
   onStage?: (s: BootStage, release?: string | null) => void;
   onProgress?: (p: Progress) => void;
+  /** (T1109) what the reader can do about the install before the map; null once it is over */
+  onControls?: (c: DownloadControls | null) => void;
   /** (T298) a phone's system downloader (Android's DownloadManager): the first install's big files go on with the app closed */
   background?: BackgroundNative | null;
   /**
@@ -500,6 +506,12 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       throw new Error(`the system's downloader would not take the download: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
+  /** (T1109) An install the reader waits for: `work`, with the screen's buttons for as long as it runs. */
+  const withControls = async (m: Manifest, from: Held | null, work: () => Promise<Held>): Promise<Held> => {
+    const bg = dev.background;
+    if (bg?.tryNow) o.onControls?.({ tryNow: () => bg.tryNow!(), useMobileData: async () => { await handOver(m, from, true); await bg.tryNow!(); } });
+    try { return await work(); } finally { o.onControls?.(null); }
+  };
   /** (T272) A first run's last install progress, and its second stage's open steps (none on a later launch). */
   let last: Progress | null = null;
   let openStep: (done: number) => void = () => {};
@@ -523,8 +535,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     }
     await handOver(m, old, metered);
     o.onStage?.("install");
-    return install(m, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk, beforeSwap,
-                   rawFetch(f), dev.look, dev.rebuild);
+    return withControls(m, old, () => install(m, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk, beforeSwap,
+                                              rawFetch(f), dev.look, dev.rebuild, dev.background?.state));
   };
   /**
    * (T2091) THE DOWNLOAD THAT FINISHED WITH THE APP CLOSED, installed beside `old` from the phone alone; null: none, or it is
@@ -601,11 +613,11 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     o.onStage?.("install");
     const t0 = clockNow();
     let downAt = 0;
-    held = await install(latest, dev.fs, dev.download, o.releaseBase, null, (p) => {
+    held = await withControls(latest, null, () => install(latest, dev.fs, dev.download, o.releaseBase, null, (p) => {
       if (!downAt && p.of > 0 && p.bytes >= p.of) { downAt = clockNow(); console.info(`[setup] downloaded in ${downAt - t0} ms`); }
       last = p;
       o.onProgress?.(p);
-    }, dev.toDisk, undefined, rawFetch(f), dev.look, dev.rebuild);
+    }, dev.toDisk, undefined, rawFetch(f), dev.look, dev.rebuild, dev.background?.state));
     console.info(`[setup] installed ${clockNow() - (downAt || t0)} ms after the last byte`);
     // (T272) THE SECOND STAGE goes on through opening the set: the manifest, paint, core (the steps below)
   }
