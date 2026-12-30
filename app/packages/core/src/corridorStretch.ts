@@ -21,6 +21,9 @@ import type { CorridorPart, LonLat } from "./corridors";
 const M_LAT = 110_540, M_LON = 111_320;
 /** Two pieces' ends nearer than this are one place (a tile edge cuts a line into two pieces that meet there). */
 const JOIN_M = 30;
+/** (T2158) A straight step over a hole in the river longer than this is no river: a lake the river runs through (the Arrow Lakes on the Columbia, 200 km).
+ *  It adds no km, and no satellite is saved along it. A shorter one is a gap in the map's tiles, and counts. */
+const GAP_M = 2_000;
 
 /** The river as one line, mouth first, with the km along it at each point. */
 export interface RiverLine {
@@ -30,6 +33,8 @@ export interface RiverLine {
   readonly cum: readonly number[];
   /** the stem's length, km */
   readonly km: number;
+  /** (T2158) where the stem steps over a lake: the points (`pts`' index) that no line joins to the one before (`GAP_M`) */
+  readonly gaps: readonly number[];
   /** the pieces not on the stem (side channels), each with the km of the stem it sits beside */
   readonly rest: readonly { readonly line: readonly LonLat[]; readonly at: number }[];
   /** every line handed in: the whole river's corridor is made of these, exactly as before the rings */
@@ -46,6 +51,9 @@ function frame(lat0: number) {
   const kx = M_LON * Math.cos((lat0 * Math.PI) / 180);
   return { xy: ([lon, lat]: LonLat): XY => [lon * kx, lat * M_LAT], kx };
 }
+
+/** Metres between two places, flat at their own latitude (a long river's north and south ends are not one frame's: 5% on the Fraser). */
+const metres = (a: LonLat, b: LonLat) => Math.hypot((b[0] - a[0]) * M_LON * Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180), (b[1] - a[1]) * M_LAT);
 
 const dist = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -150,12 +158,21 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
     if (comp.some((c) => c !== 0)) {
       // A GAP IN THE TILES: the nearest end of a piece apart to any point of the river so far, bridged straight there (and
       // that point cut), until the river is one; never a river cut in two
-      const mainPts: [number, number][] = [];
-      runs.forEach((r, q) => { if (comp[placeOf(2 * q)] === 0) for (let x = r.i; x <= r.j; x++) mainPts.push([r.k, x]); });
+      // (T2158) a run whose box is farther off than the nearest yet is not looked at (the Stikine: 12 s of a slow machine's time, now 1)
+      const main: { k: number; i: number; j: number; w: number; s: number; e: number; n: number }[] = [];
+      runs.forEach((r, q) => {
+        if (comp[placeOf(2 * q)] !== 0) return;
+        const l = P[r.k]!, b = { ...r, w: Infinity, s: Infinity, e: -Infinity, n: -Infinity };
+        for (let x = r.i; x <= r.j; x++) { const [a, c] = l[x]!; b.w = Math.min(b.w, a); b.e = Math.max(b.e, a); b.s = Math.min(b.s, c); b.n = Math.max(b.n, c); }
+        main.push(b);
+      });
       let best = Infinity, from: XY | null = null, to: [number, number] = [0, 0];
       ends.forEach((e, i) => {
         if (comp[placeOf(i)] === 0) return;
-        for (const [k, x] of mainPts) { const d = dist(e, P[k]![x]!); if (d < best) { best = d; from = e; to = [k, x]; } }
+        for (const b of main) {
+          if (Math.hypot(Math.max(b.w - e[0], 0, e[0] - b.e), Math.max(b.s - e[1], 0, e[1] - b.n)) >= best) continue;
+          for (let x = b.i; x <= b.j; x++) { const d = dist(e, P[b.k]![x]!); if (d < best) { best = d; from = e; to = [b.k, x]; } }
+        }
       });
       const [k, x] = to;
       if (x > 0 && x < P[k]!.length - 1) cuts[k]!.add(x);
@@ -184,28 +201,34 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
     for (let v = b; v !== a;) { const [u, q, rev] = via[v]!; steps.push([q, rev]); v = u; }
     steps.reverse();
     const runPts = (r: (typeof runs)[number]) => pieces[r.k]!.slice(r.i, r.j + 1);
-    let pts: LonLat[] = [];
+    let pts: LonLat[] = [], gaps: number[] = [], bridged = false;
     const used = new Set<number>();
     for (const [q, rev] of steps) {
-      if (q < 0) continue;                                // a bridge: the next run's first point follows straight on
+      if (q < 0) { bridged = true; continue; }
       used.add(q);
       const l = rev ? runPts(runs[q]!).reverse() : runPts(runs[q]!);
-      pts.push(...(pts.length ? l.slice(1) : l));
+      const over = bridged && pts.length > 0 && metres(pts[pts.length - 1]!, l[0]!) > GAP_M;
+      if (over) gaps.push(pts.length);
+      // the next run's first point is the last one's end, or (a short bridge) follows straight on
+      pts.push(...(pts.length && !over ? l.slice(1) : l));
+      bridged = false;
     }
     if (pts.length < 2) {                                  // closed rings alone: no way along any (a shore, not a river)
       const longest = runs.reduce((x, y) => (runLen(y) > runLen(x) ? y : x));
       pts = runPts(longest);
+      gaps = [];
       used.add(runs.indexOf(longest));
     }
     if (mouth) {
       const m = xy(mouth);
-      if (dist(xy(pts[pts.length - 1]!), m) < dist(xy(pts[0]!), m)) pts.reverse();
+      if (dist(xy(pts[pts.length - 1]!), m) < dist(xy(pts[0]!), m)) { gaps = gaps.map((i) => pts.length - i).reverse(); pts.reverse(); }
     }
     const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + dist(xy(pts[i - 1]!), xy(pts[i]!)) / 1000);
-    const stem = { pts, cum, km: cum[cum.length - 1]! };
-    const rest = runs.filter((_, q) => !used.has(q)).map(runPts)
-      .map((line) => ({ line, at: snapKm(stem, line[Math.floor(line.length / 2)]!) }));
+    const over = new Set(gaps);
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + (over.has(i) ? 0 : metres(pts[i - 1]!, pts[i]!) / 1000));
+    const stem = { pts, cum, km: cum[cum.length - 1]!, gaps };
+    const beside = kmBeside(stem);
+    const rest = runs.filter((_, q) => !used.has(q)).map(runPts).map((line) => ({ line, at: beside(line[Math.floor(line.length / 2)]!) }));
     return { ...stem, rest, all: lines, fromMouth: mouth !== null };
   }
 }
@@ -241,6 +264,37 @@ export function snapKm(r: Pick<RiverLine, "pts" | "cum">, p: LonLat, near?: numb
   return km;
 }
 
+/** (T2158) `snapKm` over the whole stem, for many places: the stem in runs of `BESIDE` points with their boxes, so a place is measured against the runs
+ *  that can be nearest alone (the Fraser has 978 side pieces and 11,000 points: 5 s of a phone's time when each met all). */
+function kmBeside(r: Pick<RiverLine, "pts" | "cum">): (p: LonLat) => number {
+  const boxes: { from: number; to: number; w: number; s: number; e: number; n: number }[] = [];
+  for (let from = 0; from < r.pts.length - 1; from += BESIDE) {
+    const to = Math.min(r.pts.length - 1, from + BESIDE), b = { from, to, w: Infinity, s: Infinity, e: -Infinity, n: -Infinity };
+    for (let i = from; i <= to; i++) {
+      const [x, y] = r.pts[i]!;
+      if (x < b.w) b.w = x;
+      if (x > b.e) b.e = x;
+      if (y < b.s) b.s = y;
+      if (y > b.n) b.n = y;
+    }
+    boxes.push(b);
+  }
+  return (p) => {
+    const kx = M_LON * Math.cos((p[1] * Math.PI) / 180);
+    let best = Infinity, km = 0;
+    const away = boxes.map((b) => Math.hypot(Math.max(b.w - p[0], 0, p[0] - b.e) * kx, Math.max(b.s - p[1], 0, p[1] - b.n) * M_LAT));
+    for (const k of away.map((_, i) => i).sort((a, b) => away[a]! - away[b]!)) {
+      if (away[k]! >= best) break;
+      const { from, to } = boxes[k]!;
+      const part = { pts: r.pts.slice(from, to + 1), cum: r.cum.slice(from, to + 1) };
+      const at = snapKm(part, p), q = pointAtKm(part, at), d = Math.hypot((q[0] - p[0]) * kx, (q[1] - p[1]) * M_LAT);
+      if (d < best) { best = d; km = at; }
+    }
+    return km;
+  };
+}
+const BESIDE = 64;
+
 /** The point `km` along the stem (held to its ends). */
 export function pointAtKm(r: Pick<RiverLine, "pts" | "cum">, km: number): LonLat {
   const { pts, cum } = r;
@@ -253,12 +307,16 @@ export function pointAtKm(r: Pick<RiverLine, "pts" | "cum">, km: number): LonLat
   return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
 }
 
-/** The stem from `from` to `to` km, cut at both. */
-export function cutLine(r: Pick<RiverLine, "pts" | "cum">, from: number, to: number): LonLat[] {
-  const out: LonLat[] = [pointAtKm(r, from)];
-  r.pts.forEach((p, i) => { if (r.cum[i]! > from && r.cum[i]! < to) out.push(p); });
-  out.push(pointAtKm(r, to));
-  return out;
+/** The stem from `from` to `to` km, cut at both, and where it steps over a lake (`RiverLine.gaps`). */
+export function cutLines(r: Pick<RiverLine, "pts" | "cum" | "gaps">, from: number, to: number): LonLat[][] {
+  const over = new Set(r.gaps), out: LonLat[][] = [[pointAtKm(r, from)]];
+  r.pts.forEach((p, i) => {
+    const km = r.cum[i]!;
+    if (over.has(i) && km >= from && km < to) out.push([p]);
+    else if (km > from && km < to) out[out.length - 1]!.push(p);
+  });
+  out[out.length - 1]!.push(pointAtKm(r, to));
+  return out.filter((l) => l.length > 1);
 }
 
 /** A ring's step, km: 1, or 0.1 on a river under 10 km. */
@@ -320,7 +378,7 @@ export function startStretch(r: Pick<RiverLine, "km">, saved: { readonly from: n
  *  channels beside the part between. */
 export function stretchLines(r: RiverLine, s: Stretch): (readonly LonLat[])[] {
   if (isWhole(s, r.km)) return [...r.all];
-  return [cutLine(r, s[0], s[1]), ...r.rest.filter((p) => p.at >= s[0] && p.at <= s[1]).map((p) => p.line)];
+  return [...cutLines(r, s[0], s[1]), ...r.rest.filter((p) => p.at >= s[0] && p.at <= s[1]).map((p) => p.line)];
 }
 
 /** Which of the river the stretch is, as a saved corridor's row says it ("lowest 12 km", "13 km part"). */
@@ -330,16 +388,15 @@ export function stretchPart(s: Stretch, total: number): CorridorPart {
 
 /** What the map draws: the stretch (bold), the river outside it (grey), and the two rings. */
 export interface StretchDraw {
-  readonly inside: readonly LonLat[];
+  /** more than one line where the river runs through a lake */
+  readonly inside: readonly (readonly LonLat[])[];
   readonly outside: readonly (readonly LonLat[])[];
   readonly rings: readonly [LonLat, LonLat];
 }
 
 export function stretchDraw(r: RiverLine, s: Stretch): StretchDraw {
-  const outside: LonLat[][] = [];
-  if (s[0] > 0) outside.push(cutLine(r, 0, s[0]));
-  if (s[1] < r.km) outside.push(cutLine(r, s[1], r.km));
-  return { inside: cutLine(r, s[0], s[1]), outside, rings: [pointAtKm(r, s[0]), pointAtKm(r, s[1])] };
+  const outside = [...(s[0] > 0 ? cutLines(r, 0, s[0]) : []), ...(s[1] < r.km ? cutLines(r, s[1], r.km) : [])];
+  return { inside: cutLines(r, s[0], s[1]), outside, rings: [pointAtKm(r, s[0]), pointAtKm(r, s[1])] };
 }
 
 // ---- the words ------------------------------------------------------------------------------------------------------
@@ -347,12 +404,10 @@ export function stretchDraw(r: RiverLine, s: Stretch): StretchDraw {
 /** All proposals (owner's pick A drew them; the ring labels are new): plain and short for an English-second-language reader. */
 export const STRETCH_WORDS = {
   whole: (noun: string, total: string) => `Whole ${noun}: 0 km to ${total} km`,
-  /** (T1531, NEW: a proposal for the owner) the rings on the whole of the open part of a long river: its km run from the
-   *  part's lower end */
-  wholePart: (total: string) => `This part: 0 km to ${total} km`,
   range: (from: string, to: string) => `From ${from} km to ${to} km`,
   length: (n: string, total: string) => `${n} km of ${total} km`,
-  hint: "Drag the two rings along the river on the map.",
+  /** (T2158) the bar under the map, and the rings on it */
+  hint: "Slide the two ends to save less. You can also drag the rings on the map.",
   /** the rings, to a screen reader (each moves a step with the adjust gestures): its name, and its value (said again after
    *  each step) */
   ring: {
@@ -380,11 +435,11 @@ export interface StretchWords {
   readonly values: readonly [string, string];
 }
 
-export function stretchWords(s: Stretch, total: number, noun: string, fromMouth = true, part = false): StretchWords {
+export function stretchWords(s: Stretch, total: number, noun: string, fromMouth = true): StretchWords {
   const W = STRETCH_WORDS, t = (km: number) => kmText(km, total), v = fromMouth ? W.ring.fromMouth : W.ring.at;
   const n = Math.max(stretchStep(total), s[1] - s[0]);
   return {
-    range: isWhole(s, total) ? (part ? W.wholePart(t(total)) : W.whole(noun, t(total))) : W.range(t(s[0]), t(s[1])),
+    range: isWhole(s, total) ? W.whole(noun, t(total)) : W.range(t(s[0]), t(s[1])),
     length: W.length(t(n), t(total)),
     hint: W.hint,
     rings: [W.ring.start, W.ring.end],

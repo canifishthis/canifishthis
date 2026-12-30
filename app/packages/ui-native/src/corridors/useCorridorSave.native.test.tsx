@@ -5,7 +5,7 @@
  * size is worked out for the stretch. The map's tile reader is a stub that hands a straight river back.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapStretch } from "@app/map";
 import { LIGHT } from "../theme";
 
@@ -14,19 +14,20 @@ const KM = 0.01 / 0.7303;
 const at = (km: number): [number, number] => [-123 + km * KM, 49];
 // (T1531) what each read asked for, and a read that fails
 const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false,
-                                  lines: null as [number, number][][] | null }));
+                                  lines: null as [number, number][][] | null, of: null as ((box: readonly number[]) => [number, number][][]) | null }));
 vi.mock("@app/map/corridors", () => ({
   corridorLines: async (_at: unknown, sections: readonly number[], box: readonly number[]) => {
     reads.asked.push({ sections, box });
     if (reads.fail) throw new Error("corridor: test read refused");
-    return reads.lines ?? [Array.from({ length: 21 }, (_, k) => at(k))];
+    return reads.of?.(box) ?? reads.lines ?? [Array.from({ length: 21 }, (_, k) => at(k))];
   },
 }));
 const reported = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: unknown) => { reported.list.push(e); } }));
 vi.mock("../announce", () => ({ announce: vi.fn(), announceAppeared: vi.fn() }));
 vi.mock("@app/map/corridor-picture", () => ({ CorridorPicture: () => null }));
-vi.mock("expo-file-system", () => ({ Paths: { availableDiskSpace: 12_300_000_000, totalDiskSpace: 128_000_000_000 } }));
+const phone = vi.hoisted(() => ({ free: 12_300_000_000 }));
+vi.mock("expo-file-system", () => ({ Paths: { get availableDiskSpace() { return phone.free; }, totalDiskSpace: 128_000_000_000 } }));
 // the phone's store, a real one; its saver a spy (Download hands it the corridor)
 const retried = vi.hoisted(() => ({ list: [] as string[] }));
 const saved = vi.hoisted(() => ({ list: [] as unknown[] }));
@@ -41,10 +42,9 @@ import { corridorFit, corridorOf, corridorPiece, riverLine, stretchLines } from 
 import type { Corridor } from "@app/core/corridors";
 import { CORRIDORS } from "./native/store";
 import { useCorridorSave } from "./useCorridorSave.native";
-import { corridorSpaceVM } from "@app/core/corridor-download";
 import { announce } from "../announce";
 import { detailMinWidth } from "./detailMinWidth";
-import { SpaceCard } from "./native/SpaceCard";
+import { OverBox } from "./native/SpaceCard";
 import { SPACE } from "../theme";
 import type { CorridorWater } from "./useCorridorSave";
 
@@ -67,7 +67,7 @@ const openWindow = () => {
 };
 const text = (id: string) => screen.getByTestId(id).textContent;
 
-afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reads.lines = null; retried.list = []; reported.list = []; vi.mocked(announce).mockClear(); });
+afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reads.lines = null; reads.of = null; phone.free = 12_300_000_000; retried.list = []; reported.list = []; vi.mocked(announce).mockClear(); });
 const open = async () => {
   openWindow();
   await waitFor(() => expect(map).not.toBeNull());
@@ -285,8 +285,9 @@ describe("(T1411, pick A) the save window under the map", () => {
 
   it("(T1997) a save that does not fit says so as the app's error line", () => {
     const fit = corridorFit({ held: [], adding: null, bytes: 43_000_000, free: 1_000_000 });
-    render(<SpaceCard vm={corridorSpaceVM({ total: null, free: null, held: [], adding: null })} fit={fit} palette={LIGHT} />);
-    expect(screen.getByRole("alert").textContent).toBe("It does not fit: free some space on this phone.");
+    render(<OverBox over={fit.over!} palette={LIGHT} />);
+    expect(screen.getByRole("alert").textContent).toBe("It does not fit");
+    expect(text("corridor-over")).toBe("It does not fit42.0 MB more than the free space on this phone.Slide the ends closer together.");
   });
 
   it("(T1696) Try again on a failed save goes on with that same area: no window, no new one", async () => {
@@ -318,85 +319,115 @@ describe("(T1411, pick A) the save window under the map", () => {
  * Download stayed off) A WATER OF SEVERAL PARTS: the window works on the part open on the Map tab. It reads only that part's
  * sections in that part's box, frames that box, and says the rings' km from the part's own lower end.
  */
-describe("(T1531) a long river of several parts: the window is on the open part", () => {
-  // three parts; the middle one (sections 5 and 6) is open; the whole water's box is far wider than the part's
-  const partBox: [number, number, number, number] = [-123.01, 48.99, -122.7, 49.01];
-  const long: CorridorWater = { ...water, item: "item-f", name: "Fraser River", sections: [5, 6, 1, 2, 9],
-                                partSids: [[1, 2], [5, 6], [9]], box: [-125, 48, -118, 54], selected: [6, 5], partBox };
+describe("(T2158) a river of several parts: always the whole river", () => {
+  // three parts of 20 km end to end; the middle one is open
+  const lon = (km: number) => at(km)[0];
+  const boxes = [[lon(0), 48.99, lon(20), 49.01], [lon(20), 48.99, lon(40), 49.01], [lon(40), 48.99, lon(60), 49.01]] as const;
+  const long: CorridorWater = { ...water, item: "item-f", name: "Fraser River", sections: [5, 6, 1, 2, 9], partSids: [[1, 2], [5, 6], [9]],
+                                partBoxes: boxes, box: [-125, 48, -118, 54], selected: [6, 5], partBox: boxes[1], partName: "Hope to Yale" };
+  const cut = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => at(from + k));
+  beforeEach(() => { reads.of = (box) => { const i = boxes.findIndex((b) => b === box); return [cut(i * 20, i * 20 + 20)]; }; });
+  const range = () => screen.queryByTestId("corridor-stretch-range")?.textContent;
 
-  it("reads the open part alone, frames its box, and says its km from the part's end", async () => {
+  it("is read part by part in each part's box, framed whole, its ends at the two ends of the river, on Standard; and is saved whole", async () => {
     render(<Harness w={long} />);
     await open();
-    expect([reads.asked[0], frame]).toEqual([{ sections: [5, 6], box: partBox }, partBox]);
-    await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
-    expect(map!.values).toEqual(["0 km", "20 km"]);
-  });
-
-  it("finds the mouth end in the lowest part's own box, never by a read over the whole water's box", async () => {
-    // (run 6 on the phone, the Fraser: "25 of 34 sections were not in the atlas tiles read" — the lowest part read over
-    // the whole river's box, at a zoom its small sections are not in)
-    const lowBox: [number, number, number, number] = [-123.2, 49.1, -123.0, 49.2];
-    render(<Harness w={{ ...long, mouth: null, lowBox }} />);
-    await open();
-    await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
-    expect(reads.asked).toEqual([{ sections: [5, 6], box: partBox }]);
-  });
-
-  it("(review) the LOWEST part open with no mouth placed: its km run away from the next part up", async () => {
-    // the river runs west (at(0)) to east (at(20)); the next part up lies east, so 0 km is the west end, and the other way
-    const lowestOpen = { ...long, mouth: null, selected: [2, 1], partBox: water.box, lowBox: water.box };
-    for (const [upLon, zeroAt] of [[-122.5, at(0)], [-123.5, at(20)]] as const) {
-      const r = render(<Harness w={{ ...lowestOpen, upBox: [upLon - 0.01, 48.99, upLon + 0.01, 49.01] }} />);
-      await open();
-      await waitFor(() => expect(text("corridor-stretch-range")).toBe("This part: 0 km to 20 km"));
-      expect(map!.draw.rings[0][0]).toBeCloseTo(zeroAt[0], 4);
-      r.unmount(); map = null;
-    }
-  });
-
-  it("with no lowest part's box, reads the lowest part in the whole box as before", async () => {
-    render(<Harness w={{ ...long, mouth: null }} />);
-    await open();
-    await waitFor(() => expect(reads.asked).toHaveLength(2));
-    expect(reads.asked[1]).toEqual({ sections: [1, 2], box: long.box });
-  });
-
-  it("its pictures and Download come once the part is read; a saved part names its scope", async () => {
-    render(<Harness w={long} />);
-    await open();
-    await waitFor(() => expect(enabled()).toBe(true));
-    expect(screen.queryByTestId("corridor-picture-standard-wait")).toBeNull();
-    act(() => map!.drag(0, at(3)));
+    expect(reads.asked).toEqual([{ sections: [1, 2], box: boxes[0] }, { sections: [5, 6], box: boxes[1] }, { sections: [9], box: boxes[2] }]);
+    expect([frame, range(), map!.values]).toEqual([long.box, "Whole river: 0 km to 60 km", ["0 km from the mouth", "60 km from the mouth"]]);
+    expect(screen.getByTestId("option-standard").getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(enabled()).toBe(true));
     fireEvent.click(screen.getByTestId("corridor-save-download"));
     await waitFor(() => expect(saved.list).toHaveLength(1));
-    expect(saved.list[0]).toMatchObject({ part: "middle", km: 17, stretch: { from: 3, to: expect.closeTo(20, 2), of: "part:5.6" } });
+    expect(saved.list[0]).toMatchObject({ item: "item-f", part: "whole", km: 60, detail: "standard", stretch: null, area: null, replaces: null });
   });
 
-  it("(W46) a read that fails says so in each picture's place, and is reported; Download stays off", async () => {
+  it("with no mouth placed the km run from the lowest part", async () => {
+    render(<Harness w={{ ...long, mouth: null }} />);
+    await open();
+    expect(map!.draw.rings[0][0]).toBeCloseTo(lon(0), 3);
+  });
+
+  it("the open part's box is framed under the satellite place alone", () => {
+    render(<Harness w={long} />);
+    fireEvent.click(screen.getByTestId("satellite-home-rail"));
+    expect(frame).toEqual(boxes[1]);
+  });
+
+  it("while it is read each picture's place says the river is being found; the pictures then do not wait for the size", async () => {
+    render(<Harness w={long} />);
+    openWindow();
+    expect(text("corridor-picture-standard-wait")).toBe("Finding the river on the map…");
+    await waitFor(() => expect(map).not.toBeNull());
+    expect(screen.queryByTestId("corridor-picture-standard-wait")).toBeNull();
+  });
+
+  it("(W46) a part that cannot be read: said in each picture's place and reported, never a river saved short; opened again it is read again", async () => {
     reads.fail = true;
     render(<Harness w={long} />);
     openWindow();
     const why = "The app could not read this water from the map. This is an error in the app.";
     await waitFor(() => expect(text("corridor-picture-standard-wait")).toBe(why));
     expect([text("corridor-picture-closeup-wait"), enabled(), reported.list.length]).toEqual([why, false, 1]);
-  });
-
-  it("(T1696) a read that failed is not kept: opened again, the water is read again and can be saved", async () => {
-    reads.fail = true;
-    render(<Harness w={long} />);
-    openWindow();
-    await waitFor(() => expect(text("corridor-picture-standard-wait")).toBe("The app could not read this water from the map. This is an error in the app."));
-    expect(enabled()).toBe(false);
     fireEvent.click(screen.getByTestId("corridor-save-cancel"));
     reads.fail = false;
     openWindow();
     await waitFor(() => expect(enabled()).toBe(true));
+    cleanup();
+    render(<Harness w={{ ...long, item: "item-g", partBoxes: [boxes[0], boxes[1], null] }} />);
+    openWindow();
+    await waitFor(() => expect(reported.list).toHaveLength(2));
+    expect(String(reported.list[1])).toContain("part 2 of item-g has no box");
   });
 
-  it("while the part is read, each picture's place says the river is being found", () => {
+  /** a stretch of it saved already, open again from its card */
+  const again = async (from: number, to: number, over: Partial<Corridor> = {}) => {
+    const p = corridorPiece([cut(from, to)])!;
+    CORRIDORS.set([{ id: "old", item: "item-f", name: "Fraser River", noun: "river", detail: "closeup", part: "middle", km: to - from, state: "kept", bytes: 1, of: 1, progress: 1,
+                     shape: p.shape, box: p.box, stretch: { from, to, total: 60 }, ...over }]);
     render(<Harness w={long} />);
+    await open();
+  };
+
+  it("a stretch saved opens its ends again; the new one takes its place where they have river in common, and is kept beside it where not", async () => {
+    await again(25, 35);
+    expect([range(), screen.getByTestId("option-closeup").getAttribute("aria-checked")]).toEqual(["From 25 km to 35 km", "true"]);
+    await waitFor(() => expect(text("corridor-save-replaces")).toBe("When the new part is saved, the old part is removed."));
+    for (const i of [1, 0] as const) for (let k = 0; k < 11; k++) act(() => map!.step(i, 1));
+    expect(range()).toBe("From 36 km to 46 km");
+    await waitFor(() => expect(screen.queryByTestId("corridor-save-replaces")).toBeNull());
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    expect(saved.list[0]).toMatchObject({ replaces: null, stretch: { from: 36, to: 46 } });
+  });
+
+  it("a part saved by an older app opens the whole river, on Standard; its Close-up is not taken for the river's Standard", async () => {
+    await again(20, 30, { stretch: { from: 0, to: 10, total: 20, of: "part:5.6" }, area: { key: "part:5.6", name: "Hope to Yale" } });
+    expect([range(), screen.getByTestId("option-standard").getAttribute("aria-checked")]).toEqual(["Whole river: 0 km to 60 km", "true"]);
+    await waitFor(() => expect(enabled()).toBe(true));
+    expect(screen.queryByTestId("corridor-save-replaces")).toBeNull();
+    fireEvent.click(screen.getByTestId("option-closeup"));
+    await waitFor(() => expect(text("corridor-save-replaces")).toBe("When the new part is saved, the old part is removed."));
+  });
+});
+
+describe("(T2158) the bar under the map", () => {
+  it("a lake has none", async () => {
+    render(<Harness w={{ ...water, name: "Lake A", kind: "lake" }} />);
     openWindow();
-    expect(text("corridor-picture-standard-wait")).toBe("Finding the river on the map…");
+    await waitFor(() => expect(text("corridor-stretch-range")).toBe("Whole lake"));
+    expect(screen.queryByTestId("corridor-slider")).toBeNull();
+  });
+
+  it("too big for the phone: by how much, over the pictures, and Download is off until it fits", async () => {
+    phone.free = 20_000_000;
+    render(<Harness />);
+    await open();
+    await waitFor(() => expect(screen.queryByTestId("corridor-over")).not.toBeNull());
+    expect(text("corridor-over")).toMatch(/^It does not fit[\d.]+ MB more than the free space on this phone\.Slide the ends closer together, or choose Standard\.$/);
+    expect(enabled()).toBe(false);
+    phone.free = 12_300_000_000;
+    act(() => map!.step(0, 1));
+    await waitFor(() => expect(screen.queryByTestId("corridor-over")).toBeNull());
+    expect(enabled()).toBe(true);
   });
 });

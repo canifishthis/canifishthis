@@ -93,6 +93,7 @@ his pick: "All fixes, stocking next"; on 2026-12-24 the stocked lakes came in af
 - Added 2026-12-29, for rc 4 (owner: "slow tab switching with map colours"): T2149 the phone's map keeps its colours between tabs.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 - Added 2026-12-30, for rc 4 (owner: "Fix both in rc 4"): T2154 the Depth and Stocked maps on Facts open without a wait.
+- Added 2026-12-30, for rc 4 (owner: "for rc4 when saving satellite it should be able to do the entire river"): T2158 satellite of a whole river.
 - Added 2026-12-30 (owner: "Yes you can fix it"): T2155 the "Save visit" bar above the iPhone keyboard after a new spot is saved.
 
 ### What is left of 1.0.0 in production (T1603)

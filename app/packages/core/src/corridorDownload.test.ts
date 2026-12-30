@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
-import { corridorDownloadVM, corridorSpaceVM, spaceCardLines, downloadFailWords, downloadRows, ofWords } from "./corridorDownload";
+import { corridorDownloadVM, corridorSpaceVM, spaceNearWords, downloadFailWords, downloadRows, ofWords } from "./corridorDownload";
 
 const line: LonLat[] = [[-123.3, 49.1], [-123.1, 49.1]];
 const river = (over: Partial<Corridor> = {}): Corridor => ({
@@ -82,28 +82,19 @@ describe("(T1549) the space bar", () => {
   });
   it("the satellite space: the engine's 750 packs, with this save", () => {
     const vm = corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 300) });
-    expect([vm.packs.line, vm.packs.near, vm.packs.past, vm.phone]).toEqual(["Satellite space after this save: 40% used", false, false, null]);
+    expect([vm.packs.line, vm.packs.near, vm.phone]).toEqual(["Satellite space after this save: 40% used", false, null]);
   });
-  it("near the limit warns; past it is refused", () => {
-    expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 700) }).packs).toMatchObject({ near: true, past: false });
-    expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 751, true) }).packs).toMatchObject({ near: true, past: true });
+  it("near the limit, or past it, is near", () => {
+    expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 700) }).packs).toMatchObject({ near: true });
+    expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 751, true) }).packs).toMatchObject({ near: true });
   });
 });
 
-describe("(T1549) the space card's lines", () => {
-  const packs = (near: boolean, past: boolean) => ({ phone: null, keys: null, packs: { before: 0.5, after: 0.9, line: "", near, past } });
-  it("over the satellite limit: one refusal line, no second box", () => {
-    const fit = { fits: false, line: "It does not fit: remove some saved satellite first." };
-    expect(spaceCardLines(packs(true, true), fit)).toEqual({
-      refusal: "This save is more than the satellite space left. Remove some satellite first.", warn: null });
-  });
-  it("over the phone's room: its own one line", () => {
-    const fit = { fits: false, line: "It does not fit: free some space on this phone." };
-    expect(spaceCardLines(packs(false, false), fit)).toEqual({ refusal: "It does not fit: free some space on this phone.", warn: null });
-  });
-  it("it fits but is nearly full: only the warning", () => {
-    expect(spaceCardLines(packs(true, false), { fits: true, line: "It fits." })).toEqual({
-      refusal: null, warn: "Almost full. To save more, remove some satellite in More, Offline maps." });
+describe("(T1549) the space card's warning", () => {
+  const vm = (near: boolean) => ({ phone: null, keys: null, packs: { before: 0.5, after: 0.9, line: "", near } });
+  it("nearly full is said of a save that fits, never beside one that does not", () => {
+    expect([spaceNearWords(vm(true), { fits: true }), spaceNearWords(vm(true), { fits: false }), spaceNearWords(vm(false), { fits: true })]).toEqual([
+      "Almost full. To save more, remove some satellite in More, Offline maps.", null, null]);
   });
 });
 
