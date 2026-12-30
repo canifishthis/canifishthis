@@ -360,7 +360,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
                          palette={palette} onStop={cancelDl} onLeave={leave} />
         </ScrollView>
       ) : <>
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: SPACE.s3, paddingHorizontal: SPACE.s3, paddingBottom: SPACE.s2 }}>
+      {/* still while an end is held: an iPhone's scroll view runs beside the slide, so a finger drifting up scrolled the window too */}
+      <ScrollView testID="corridor-save-scroll" scrollEnabled={!holding} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: SPACE.s3, paddingHorizontal: SPACE.s3, paddingBottom: SPACE.s2 }}>
         {vm.range !== null && (
           // (review 2) no live region: it would speak on every move of a drag; a ring's own value is said after a step
           <View testID="corridor-stretch">

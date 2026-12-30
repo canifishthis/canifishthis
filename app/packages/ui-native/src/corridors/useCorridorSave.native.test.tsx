@@ -448,6 +448,18 @@ describe("(T2158) a river of several parts: always the whole river", () => {
 });
 
 describe("(T2158) the bar under the map", () => {
+  it("(Mac, iPhone) the window does not scroll while a finger is on the bar, and does again once it is lifted", async () => {
+    render(<Harness />);
+    await open();
+    const scrolls = () => getComputedStyle(screen.getByTestId("corridor-save-scroll")).overflowY !== "hidden", bar = screen.getByTestId("corridor-slider");
+    const seen = [scrolls()];
+    fireEvent.mouseDown(bar, { button: 0, buttons: 1 });
+    seen.push(scrolls());
+    fireEvent.mouseUp(bar);
+    seen.push(scrolls());
+    expect(seen).toEqual([true, false, true]);
+  });
+
   it("a lake has none", async () => {
     render(<Harness w={{ ...water, name: "Lake A", kind: "lake" }} />);
     openWindow();
