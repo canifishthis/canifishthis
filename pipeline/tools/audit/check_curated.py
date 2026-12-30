@@ -366,6 +366,10 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                 err.append(f"added_areas[{props.get('id')}]: kind {props.get('kind')!r} is picked by "
                            f"{picks.count(want)} areas defs, not one")
 
+    # T2141: a drawn lake that is the owner's river call (`pond_calls.json`, minus its id) is the river's own water and MUST
+    # have no name: a named pond never folds into the river (`registry.flowing.fold_river_calls`). Every other one needs one.
+    rivers = {str(r.get("wbk")) for r in (load("pond_calls") or {}).get("ponds") or [] if r.get("call") == "river"}
+
     # added_areas / wildlife_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
     for name in ("added_areas", "wildlife_areas", "added_lakes"):
         g = load(name)
@@ -385,7 +389,10 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
             elif fid in seen:
                 err.append(f"{where}: duplicate id")
             seen.add(fid)
-            if not str(props.get("name") or "").strip():
+            if name == "added_lakes" and f"-{fid}" in rivers:
+                if props.get("name"):
+                    err.append(f"{where}: a river call in pond_calls.json has a `name`, so it would stay a lake")
+            elif not str(props.get("name") or "").strip():
                 err.append(f"{where}: no `name`")
             pts = _ring_points((f or {}).get("geometry") or {})
             if pts is None:

@@ -74873,7 +74873,7 @@
    {
     "name": "Rainbow Alley",
     "source": "regulation",
-    "note": "Local name for the flowing-water reach of the Babine River between Babine Lake (wbk 329026676, upstream) and Nilkitkwa Lake (wbk 329026685, downstream) on BLK 360886970 (connecting waterbody 329705328, route measure 108816.1-111116.3). Regulation locator 'between Babine and Nilkitkwa Lakes' / 'Rainbow Alley'. FWA gazettes this reach as Babine River, so this is a searchable/matchable variant (does not override the display name). Reach-scoped so it hits only the between-lakes pieces, not all of Babine River or either lake."
+    "note": "Local name for the flowing-water reach of the Babine River between Babine Lake (wbk 329026676, upstream) and Nilkitkwa Lake (wbk 329026685, downstream) on BLK 360886970 (connecting waterbody 329705328, route measure 108816.1-111116.3). Regulation locator 'between Babine and Nilkitkwa Lakes' / 'Rainbow Alley'. FWA gazettes this reach as Babine River, so this is a searchable/matchable variant (does not override the display name). Reach-scoped so it hits only the between-lakes pieces, not all of Babine River or either lake. T2141 (owner 2026-12-29): the 5.6 ha around Smokehouse Island is Rainbow Alley too; it takes this name as part of the river (`pond_calls.json`, pond -37). Do not name that piece itself: a named pond no longer folds into the river."
    }
   ],
   "reach": {
