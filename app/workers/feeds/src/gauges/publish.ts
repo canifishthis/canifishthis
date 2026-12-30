@@ -821,6 +821,8 @@ export interface GaugeSummary {
   latestError: string | null;
   maintenance: Notice[];
   withPercentile: number;
+  /** (T2153) water temperatures: the gauges that sent one this run, those that keep an earlier one, and all of this run's that sent one in the last `TEMP_LAST_MS` */
+  temperatures: { read: number; kept: number; known: number };
   /** (T550) index entries whose reading is older than `READING_MAX_AGE_MS`: written unranked (`ageGate`) */
   oldReadings: number;
   /** (T1836) impossible numbers taken out of the gauges' files read this run (`withoutImpossible`) */
