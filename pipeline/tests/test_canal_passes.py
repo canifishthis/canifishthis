@@ -57,15 +57,16 @@ def test_a_subtree_still_stops_at_the_canal():
 ROB, CH = "930-100", "354088911"
 
 
-def _lagoon(channel=CH, *, extra=(), types=("1000",)):
+def _lagoon(channel=CH, *, extra=(), types=("1000",), code=ROB, order=1, lagoon_order=1, out="930", item=("R1", "R2", "C")):
     """The Stamp S below the dam and S2 out of the big lake G; Robertson Creek R1 (into S) out of the lagoon B, R2 into it
     with creek K above; the channel C out of B into G; G's own creek A."""
     nodes = [_p("S", "1", "930", order=5), _p("R1", "6", ROB), _p("R2", "6", ROB), _p("K", "7", ROB + "-200000"),
-             dataclasses.replace(_p("C", channel, ROB), edge_types=frozenset(types)), _p("A", "8", "930-900000"),
-             _lake("lake:B", wsc=ROB), _lake("lake:G", wsc="930")]
+             dataclasses.replace(_p("C", channel, ROB, order=order), edge_types=frozenset(types)), _p("A", "8", "930-900000"),
+             _lake("lake:B", wsc=code, order=lagoon_order), _lake("lake:G", wsc="930"), _p("X", "9", out)]
     edges = [("R1", "S", "confluence"), ("lake:B", "R1", "lake_out"), ("R2", "lake:B", "lake_in"), ("K", "R2", "confluence"),
-             ("lake:B", "C", "lake_out"), ("C", "lake:G", "lake_in"), ("lake:G", "S", "lake_out"), ("A", "lake:G", "lake_in")]
-    reg = {"gnis:R": SimpleNamespace(kind="stream", section_ids=["R1", "R2", "C"])}
+             ("lake:B", "C", "lake_out"), ("C", "lake:G", "lake_in"), ("lake:G", "S", "lake_out"), ("A", "lake:G", "lake_in"),
+             ("lake:G", "X", "lake_out")]
+    reg = {"gnis:R": SimpleNamespace(kind="stream", section_ids=list(item))}
     return _g(nodes, [*edges, *extra]), reg
 
 
@@ -92,6 +93,29 @@ def test_mutation_without_the_switch_the_listed_channel_is_missed(monkeypatch):
 def test_a_listed_channel_stays_out_with_a_piece_of_its_creek_or_its_lake_not_walked():
     assert "C" not in _stamp(_lagoon(), blocked={"lake:G", "R2"})
     assert not {"C", "R2"} & _stamp(_lagoon(), blocked={"lake:G", "lake:B"})
+
+
+@pytest.mark.parametrize("types", [("1000",), ("1100",), ("1250",)])
+@pytest.mark.parametrize("code", [ROB, "", "930", "777"])
+def test_the_line_type_and_the_lagoons_code_are_not_asked(types, code):
+    assert "C" in _stamp(_lagoon(types=types, code=code), **DAM)
+
+
+def test_a_listed_channel_never_opens_a_lake_the_walk_refused():
+    """The lagoon is refused (a bigger order than the creek below it) and only R1 is the creek's: C at the lagoon's own order
+    would let the walk climb it."""
+    assert _stamp(_lagoon(order=4, lagoon_order=4, item=("R1", "C")), **DAM) == {"R1"}
+
+
+def test_a_listed_channel_with_an_unwalked_stream_into_it_stays_out():
+    g, reg = _lagoon()
+    g2 = _g([*g.nodes.values(), _p("N", "10", ROB, order=3)],
+            [*((e.from_node, e.to_node, e.kind) for e in g.edges), ("N", "C", "confluence")])
+    assert not {"C", "N"} & _stamp((g2, reg), **DAM)
+
+
+def test_a_listed_channel_draining_into_another_basin_stays_out():
+    assert "C" not in _stamp(_lagoon(out="777"), **DAM)
 
 
 def test_a_carve_out_and_a_ditch_hold_on_a_listed_channel():

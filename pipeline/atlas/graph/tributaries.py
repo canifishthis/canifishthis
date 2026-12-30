@@ -1395,7 +1395,7 @@ A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT = True
 #: GOES WITH ITS WATER THROUGH A LAKE. Robertson Creek's channel leaves Boot Lagoon and ends in Great Central Lake, so it
 #: touches no piece of its creek and the rule above never takes it. For the blue lines under `side_channels` in
 #: `data/curated/waters/canal_passes.json` (`reach.canal_passes.load_side_channels`) the pieces of the creek across a lake
-#: count as touching, and the line type is not asked. A lake it flows out of must be walked already, so the channel opens
+#: count as touching, and the line type is not asked. All that flows into it must be walked already, so the channel opens
 #: no way up; every other guard holds. False = the mutation pin.
 A_LISTED_SIDE_CHANNEL_GOES_WITH_ITS_WATER_THROUGH_A_LAKE = True
 
@@ -1453,10 +1453,10 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
         for s0 in sorted(side):
             if s0 in done:
                 continue
-            comp, todo = {s0}, [s0]
+            comp, todo, by_hand = {s0}, [s0], g.nodes[s0].blk in listed
             while todo:
                 for y in _touching(g, todo.pop()):
-                    if y in side and y not in comp:
+                    if y in side and y not in comp and (g.nodes[y].blk in listed) == by_hand:
                         comp.add(y)
                         todo.append(y)
             done |= comp
@@ -1464,16 +1464,14 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
             # Pitt into Widgeon Slough, the Williamson into a Fraser slough): the walk climbs on from what it adds,
             # and a channel refused as `bigger_river` must not lower the bar for a different water feeding it
             codes = {g.nodes[x].wsc for x in comp if g.nodes[x].wsc}
-            by_hand = all(g.nodes[x].blk in listed for x in comp)
-            if any(not (by_hand and y in seen and g.nodes[y].kind != NodeKind.stream) and not _same_water(g, y, codes)
-                   for x in comp for ei in g.up_adj.get(x, ()) if (y := g.edges[ei].from_node) not in comp):
+            above = {y for x in comp for ei in g.up_adj.get(x, ()) if (y := g.edges[ei].from_node) not in comp}
+            if by_hand and not above <= seen:
+                continue                          # something flows into it that was not walked: the walk would climb there
+            if any(not (by_hand and g.nodes[y].kind != NodeKind.stream) and not _same_water(g, y, codes) for y in above):
                 continue
             beside = {y for x in comp for y in _touching(g, x)}
             if by_hand:
-                lakes = {y for y in beside if g.nodes[y].kind != NodeKind.stream}
-                if any((y := g.edges[ei].from_node) in lakes and y not in seen for x in comp for ei in g.up_adj.get(x, ())):
-                    continue                      # its lake is not walked: the walk would climb through it
-                beside |= {y for lake in lakes for y in _touching(g, lake)}
+                beside |= {y for lake in sorted(beside) if g.nodes[lake].kind != NodeKind.stream for y in _touching(g, lake)}
             touch = {y for y in beside if y in mine and y not in comp}
             if A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT and _drains_out_of_basin(
                     ctx, comp, kept, ctx.codes | {g.nodes[y].wsc for y in mine & kept if g.nodes[y].wsc}):
