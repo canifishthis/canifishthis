@@ -233,7 +233,7 @@ export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | 
     // (T1310) one path: never the app's own download while the module is there
     download: sys ? (url, expect) => sys.fetch(url, expect) : inApp,
     toDisk: partDownload(partFs, sys ? sys.fill : nativeFill()),
-    ...(sys ? { background: { queue: sys.queue }, finished: { download: sys.finished.fetch, toDisk: partDownload(partFs, sys.finished.fill) } } : {}),
+    ...(sys ? { background: { queue: sys.queue, forget: sys.forget }, finished: { download: sys.finished.fetch, toDisk: partDownload(partFs, sys.finished.fill) } } : {}),
     // (T738) the facts only — what each big file holds on disk and in the system's downloader (one `jobs()` for all);
     // what they add up to is `tally.ts`'s, shared with every platform. Without the module: the `.part`s alone.
     look: async (files) => {
