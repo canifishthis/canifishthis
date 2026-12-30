@@ -717,8 +717,9 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
     as("ios");
     const { saved: savedIos } = await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     const step2 = [barOf("add-name"), barOf("add-about")];
-    expect(id("add-next-bar-next").textContent).toBe("Next");
-    act(() => { fireEvent.click(id("add-next-bar-next")); });
+    // (T2155) a bar each: iOS gives one to the first field that names it only, and the description had none
+    expect([id("add-next-bar-next").textContent, id("add-next-bar-about-next").textContent]).toEqual(["Next", "Next"]);
+    act(() => { fireEvent.click(id("add-next-bar-about-next")); });
     const step3 = barOf("add-notes");
     expect([step(), id("add-save-bar-save").textContent]).toEqual([3, "Save spot and visit"]);
     // (T1317 E) Skip rides the bar too on a new spot, as on the page's row; nothing put in: it saves the spot only
@@ -735,7 +736,7 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
     await settle();
     press("Enter coordinates");
     expect([step2, step3, barOf("add-coords-field"), id("add-coords-bar-use").textContent]).toEqual([
-      ["add-next-bar", "add-next-bar"], "add-save-bar", "add-coords-bar", "Use this point"]);
+      ["add-next-bar", "add-next-bar-about"], "add-save-bar", "add-coords-bar", "Use this point"]);
   });
 
   it("(T2155) iOS: each opening of the visit has a bar of its own, named by its field: a second visit with the first one's id had none", async () => {

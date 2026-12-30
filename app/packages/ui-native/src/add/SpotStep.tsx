@@ -8,7 +8,7 @@ import { Pressable } from "../Pressable";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { KeyboardBar } from "../KeyboardBar";
-import { useBarId } from "../useBarId";
+import { barName, useBarId } from "../useBarId";
 import { MiniMap } from "../MiniMap";
 import { Icon } from "../icons";
 import { Block } from "../spot/parts";
@@ -21,6 +21,8 @@ import type { Locate } from "@app/ui";
 
 /** The iOS keyboard's bar for step 2's fields: Next rides on the keyboard (T723). */
 export const ADD_NEXT_BAR = "add-next-bar";
+/** (T2155) the description's own: iOS hands a bar to one field only, the first that names it */
+export const ADD_ABOUT_BAR = "add-next-bar-about";
 
 export const fieldStyle = (palette: Palette) => ({
   ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box,
@@ -57,7 +59,7 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
 }) {
   const [notice, setNotice] = useState<string | null>(null);
   const p = add.point;
-  const bar = useBarId(ADD_NEXT_BAR);
+  const nameBar = useBarId(ADD_NEXT_BAR), aboutBar = useBarId(ADD_ABOUT_BAR);
   const field = fieldStyle(palette);
   return (
     <View style={{ gap: 18 }}>
@@ -79,11 +81,11 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
         </View>
       )}
       <Block palette={palette} title={W.name}>
-        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.title} onChangeText={add.setTitle} inputAccessoryViewID={bar} placeholder={add.water?.name ?? W.nameHint}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.title} onChangeText={add.setTitle} inputAccessoryViewID={nameBar} placeholder={add.water?.name ?? W.nameHint}
                    placeholderTextColor={palette.faint} accessibilityLabel={W.name} testID="add-name" style={field} />
       </Block>
       <Block palette={palette} title={W.about}>
-        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.about} onChangeText={add.setAbout} multiline inputAccessoryViewID={bar}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.about} onChangeText={add.setAbout} multiline inputAccessoryViewID={aboutBar}
                    placeholder={W.aboutHint} placeholderTextColor={palette.faint} accessibilityLabel={W.about}
                    testID="add-about" style={{ ...field, minHeight: 96, textAlignVertical: "top" }} />
       </Block>
@@ -97,9 +99,11 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
                       onRemove={() => add.setParking(null)} />
       </View>
       <FolderPick palette={palette} add={add} />
-      <KeyboardBar id={bar} palette={palette}>
-        <Button palette={palette} label={W.next} onPress={onNext} testID="add-next-bar-next" />
-      </KeyboardBar>
+      {[nameBar, aboutBar].map((id) => (
+        <KeyboardBar key={id} id={id} palette={palette}>
+          <Button palette={palette} label={W.next} onPress={onNext} testID={`${barName(id)}-next`} />
+        </KeyboardBar>
+      ))}
     </View>
   );
 }

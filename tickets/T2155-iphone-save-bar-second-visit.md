@@ -13,6 +13,7 @@ Source: the Mac's try at T1426 item 4 on rc 3's code (e44050cf8), iPhone 17 simu
 
 ## Owner
 - [x] 2026-12-30 — "On the iPhone simulator, right after you save a new spot, "Add a visit" opens the keyboard without the "Save visit" bar above it. May I fix it, for rc 4 if it's ready in time?" → "Yes you can fix it"
+- [x] 2026-12-30 — "When you add a new spot, the "About" box also seems to miss the "Next" bar that the name box has. May I fix that in the same change?" → "Yes to other thing too."
 
 ## Cause (read in React Native 0.88.0's source; not run on an iPhone yet)
 React Native keeps the native view of a text field that went away and hands it to the next field. On the way it wipes the name of the bar
@@ -24,9 +25,11 @@ By this reading a second "Add a visit" in one run of the app has no bar either, 
 - `useBarId`: a field and its bar get a new id each time the field opens, so no name is met twice. Nothing on the screen changes; the test ids are the same.
 - The same for every field with a bar, as all have the cause: the visit's notes, the new spot's name, the coordinates, the edit of a spot and of a
   visit, and the number in the alert form (its "Done").
+- A new spot's name and "About" named one bar, and iOS hands a bar to the first field that names it only: "About" now has its own, with the same Next.
 
 ## On the Mac (iPhone simulator, software keyboard on)
 1. Save a new spot with a visit note, then "Add a visit" and tap the notes: "Save visit" is above the keyboard. Save from it, then add another visit: the bar is there again.
 2. On that visit: Edit, tap the notes, save from the bar; Edit again: the bar is there again. The same with the spot's name and description.
 3. Add a spot > Enter coordinates, Back, Enter coordinates again: "Use this point" is above the keyboard.
-4. Alerts on a gauge: tap the number, "Done"; switch to the other kind of level and back, tap the number again: "Done" is there.
+4. A new spot, step 2: tap the name, then "About": "Next" is above the keyboard for both, and it goes to step 3.
+5. Alerts on a gauge: tap the number, "Done"; switch to the other kind of level and back, tap the number again: "Done" is there.
