@@ -17,4 +17,5 @@ match to François Lake was marked wrong on September 3 and the right water was 
 
 ## For the Mac
 1. `python -m pipeline.gauges.generate.match --build <build>`, then `python -m pipeline.gauges.generate.promote --only 08JB002`.
-2. After the build: the Stellako River > Conditions shows its own gauge, on every part of it.
+2. After the build: the Stellako River > Conditions shows its own gauge (08JB002), except the lowest parts, which take the
+   Nautley's gauge below, closer to their size, and one piece of 142 m that has none.
