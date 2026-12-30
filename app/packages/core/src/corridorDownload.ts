@@ -5,7 +5,7 @@
  * save marked on it. Core decides; the native files draw. A phone's only (corridors never ship on the web).
  */
 import type { Corridor } from "./corridors";
-import { CORRIDOR_FIT_WORDS, CORRIDOR_ROOM_WORDS, corridorComingBytes, corridorRoom, corridorRoomWords, corridorTitle, sizeWords, type CorridorEstimate } from "./corridorSave";
+import { CORRIDOR_ROOM_WORDS, corridorComingBytes, corridorRoom, corridorRoomWords, corridorTitle, sizeWords, type CorridorEstimate } from "./corridorSave";
 
 export type DownloadView = "running" | "waiting" | "done" | "failed";
 
@@ -109,8 +109,6 @@ export const CORRIDOR_SPACE_WORDS = {
   free: (size: string) => `Free after: ${size}`,
   satellite: (pct: number) => `Satellite space: ${pct}% used`,
   satelliteAfter: (pct: number) => `Satellite space after this save: ${pct}% used`,
-  /** the Download button's refusal, when this save would pass Mapbox's limit */
-  past: "This save is more than the satellite space left. Remove some satellite first.",
 } as const;
 
 export interface CorridorSpaceVM {
@@ -118,7 +116,7 @@ export interface CorridorSpaceVM {
   readonly phone: { readonly used: number; readonly save: number; readonly free: number } | null;
   readonly keys: { readonly used: string; readonly save: string; readonly free: string; readonly saveSize: string; readonly freeSize: string } | null;
   /** the satellite space (Mapbox's 750 tile packs): before this save, and with it */
-  readonly packs: { readonly before: number; readonly after: number; readonly line: string; readonly near: boolean; readonly past: boolean };
+  readonly packs: { readonly before: number; readonly after: number; readonly line: string; readonly near: boolean };
 }
 
 /** The window's space bar: the phone's storage with this save marked, and Mapbox's pack limit with it. */
@@ -128,7 +126,7 @@ export function corridorSpaceVM(o: { total: number | null; free: number | null; 
   const bytes = o.adding?.bytes ?? null;
   const before = corridorRoom(o.held, null), after = corridorRoom(o.held, o.adding);
   const near = corridorRoomWords(after).near !== null;
-  const packs = { before: before.share, after: after.share, near, past: !!o.adding?.full,
+  const packs = { before: before.share, after: after.share, near,
                   line: W.satelliteAfter(Math.max(after.used > 0 ? 1 : 0, Math.round(after.share * 100))) };
   if (bytes === null || o.free === null) return { phone: null, keys: null, packs };
   // (T1696) what the areas still downloading will take is not free: "Free after" counts them, as "It fits" does
@@ -141,15 +139,9 @@ export function corridorSpaceVM(o: { total: number | null; free: number | null; 
   return { phone, keys, packs };
 }
 
-/**
- * What the space card says when the save is refused and when it only warns: ONE refusal line (the satellite limit gets its own
- * plain line), and the "almost full" box only when nothing is refused.
- */
-export function spaceCardLines(vm: CorridorSpaceVM, fit: { fits: boolean | null; line: string | null }): { refusal: string | null; warn: string | null } {
-  const refused = fit.fits === false && !!fit.line;
-  const refusal = !refused ? null : vm.packs.past && fit.line === CORRIDOR_FIT_WORDS.noRoom ? CORRIDOR_SPACE_WORDS.past : fit.line;
-  return { refusal, warn: refused || !vm.packs.near ? null : CORRIDOR_ROOM_WORDS.near };
-}
+/** The "almost full" warning: only for a save that fits (one that does not is said over it, `CorridorFit.over`). */
+export const spaceNearWords = (vm: CorridorSpaceVM, fit: { readonly fits: boolean | null }): string | null =>
+  fit.fits === false || !vm.packs.near ? null : CORRIDOR_ROOM_WORDS.near;
 
 // ---- the bell's download rows (owner 2026-12-13: "also show in the bell inbox in app as it is happening") ------------------
 

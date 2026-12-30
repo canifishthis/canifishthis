@@ -104,6 +104,8 @@ export interface Corridor {
   /** (T1958) of a river of several parts, the part it was saved from: its scope's key and the name the page gives it. Absent: the whole water, or
    *  saved before it was kept */
   readonly area?: { readonly key: string; readonly name: string } | null;
+  /** (T2158) a stretch of a whole river of several parts: the parts it is of, each by its key and its name; absent: one part, all of it, or saved before */
+  readonly parts?: readonly { readonly key: string; readonly name: string }[] | null;
 }
 
 /** A saved stretch: from and to, km from the mouth (or from one end, `RiverLine.fromMouth`), and the river's km then. */
@@ -196,12 +198,16 @@ function capsule([ax, ay]: XY, [bx, by]: XY, r: number, snap: (v: number) => num
 /** (T1593) Union two at a time, halves first. One call over many pieces makes the library sweep every edge at once, and
  *  near-touching edges of neighbouring capsules then break it (46 of 12,147 BC streams threw, 2 of 2,000 small pieces
  *  each); two at a time joined all 46. Measured on frozen lines: corridors.test.ts. */
-function unionAll(parts: readonly Polygon[]): MultiPolygon {
+function* unionAll(parts: readonly Polygon[]): Generator<void, MultiPolygon> {
   if (parts.length === 0) return [];
   if (parts.length === 1) return pc.union(parts[0]!);
   const mid = parts.length >> 1;
-  return pc.union(unionAll(parts.slice(0, mid)), unionAll(parts.slice(mid)));
+  const joined = pc.union(yield* unionAll(parts.slice(0, mid)), yield* unionAll(parts.slice(mid)));
+  if (parts.length >= STEP_PIECES) yield;
+  return joined;
 }
+/** (T2158) The join stops for a breath each time this many pieces, or more, are joined (`corridorShapeSlowly`). */
+const STEP_PIECES = 32;
 
 /**
  * A CORRIDOR'S OUTLINE: every line of the river (or of the part of it chosen) widened `half` metres each side, round at
@@ -214,8 +220,27 @@ function unionAll(parts: readonly Polygon[]): MultiPolygon {
  * edge of the shore's band and everything inside it, islands too; the band alone left the middle of a lake wider than
  * twice `half` with no satellite.
  */
-export function corridorShape(lines: readonly (readonly LonLat[])[], { half = CORRIDOR_HALF_WIDTH_M, filled = false } = {}):
-    { shape: MultiPolygonCoords; box: Bbox } | null {
+export function corridorShape(lines: readonly (readonly LonLat[])[], o: { half?: number; filled?: boolean } = {}): CorridorOutline | null {
+  const work = shapeSteps(lines, o);
+  for (;;) { const step = work.next(); if (step.done) return step.value; }
+}
+
+export interface CorridorOutline { readonly shape: MultiPolygonCoords; readonly box: Bbox }
+
+/** (T2158) The same outline, for the whole of a long river (the Fraser's takes a phone many seconds): between its steps `go` lets the phone draw and
+ *  take a tap, and says whether the outline is still wanted. Null: no line to widen, or no longer wanted. */
+export async function corridorShapeSlowly(lines: readonly (readonly LonLat[])[], o: { half?: number; filled?: boolean }, go: () => Promise<boolean>):
+    Promise<CorridorOutline | null> {
+  const work = shapeSteps(lines, o);
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+    if (!await go()) return null;
+  }
+}
+
+function* shapeSteps(lines: readonly (readonly LonLat[])[], { half = CORRIDOR_HALF_WIDTH_M, filled = false }: { half?: number; filled?: boolean }):
+    Generator<void, CorridorOutline | null> {
   const all = lines.flat();
   if (!all.length) return null;
   const lat0 = all.reduce((n, p) => n + p[1], 0) / all.length, lon0 = all.reduce((n, p) => n + p[0], 0) / all.length;
@@ -231,7 +256,7 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], { half = CO
       if (pts.length === 1) parts.push(capsule(pts[0]!, pts[0]!, half, snap));
       for (let i = 1; i < pts.length; i++) parts.push(capsule(pts[i - 1]!, pts[i]!, half, snap));
     }
-    try { joined = unionAll(parts); break; } catch (e) {
+    try { joined = yield* unionAll(parts); break; } catch (e) {
       if (grid === GRIDS_M[GRIDS_M.length - 1])
         throw new Error(`corridor: the outline of ${lines.length} line(s) could not be joined: ${(e as Error).message}`);
     }
@@ -345,7 +370,7 @@ const sameOutlines = (a: readonly Corridor[], b: readonly Corridor[]) =>
 const overlaps = (a: Bbox, b: Bbox) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
 /** A segment crosses or lies in the box (Liang-Barsky). */
-function segmentInBox([x0, y0]: LonLat, [x1, y1]: LonLat, [w, s, e, n]: Bbox): boolean {
+export function segmentInBox([x0, y0]: LonLat, [x1, y1]: LonLat, [w, s, e, n]: Bbox): boolean {
   let t0 = 0, t1 = 1;
   const dx = x1 - x0, dy = y1 - y0;
   for (const [p, q] of [[-dx, x0 - w], [dx, e - x0], [-dy, y0 - s], [dy, n - y0]] as const) {

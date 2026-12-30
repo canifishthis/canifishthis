@@ -102,6 +102,13 @@ describe("(T1449) the squares follow the map", () => {
   const left = (e: HTMLElement | null) => e ? Math.round(parseFloat(e.style.left) + RING_HOLD / 2) : NaN;
   const takes = (e: HTMLElement | null) => e?.getAttribute("id") === "takes-touch";
 
+  it("(T2158) on Android its back swipe does not begin on a ring's square; an iPhone has no such call", async () => {
+    const { Platform } = await import("react-native");
+    const on = async (os: string) => { vi.spyOn(Platform, "select").mockImplementation((o) => (o as Record<string, never>)[os] ?? (o as { default: never }).default);
+                                        const m = await mount([5, 15]); return [0, 1].map((i) => sq(m.r, i)!.querySelectorAll('[data-testid="back-exclusion"]').length); };
+    expect([await on("android"), await on("ios")]).toEqual([[1, 1], [0, 0]]);
+  });
+
   it("while the camera moves the squares take no new touch; at rest they are where the map draws the rings now", async () => {
     const m = await mount([5, 15]);
     expect([left(sq(m.r, 0)), left(sq(m.r, 1))]).toEqual([150, 250]);

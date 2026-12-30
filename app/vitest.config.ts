@@ -103,6 +103,7 @@ const alias = [
   { find: "@app/map/corridors", replacement: pkg("map", "src/native/corridorLines.ts") },
   { find: "@app/map/corridor-packs", replacement: pkg("map", "src/native/mapbox/corridorPacks.ts") },
   { find: "@app/map/corridor-picture", replacement: pkg("map", "src/native/mapbox/CorridorPicture.tsx") },
+  { find: "@app/map/back-exclusion", replacement: pkg("map", "src/native/mapbox/BackExclusion.tsx") },
   { find: "@app/map", replacement: pkg("map") },
   { find: "@app/ui-native", replacement: pkg("ui-native") },
   // (T1433) `expo` cannot load under vitest; the phone style's tile server is faked (tools/fake-expo.ts)

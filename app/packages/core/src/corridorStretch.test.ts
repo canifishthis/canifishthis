@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutLine, isWhole, kmText, moveRing, pointAtKm, riverLine, snapKm, startStretch, stepRing, stretchDraw, stretchKm, stretchLines,
+import { cutLines, isWhole, kmText, moveRing, pointAtKm, riverLine, snapKm, startStretch, stepRing, stretchDraw, stretchParts, stretchKm, stretchLines,
          stretchPart, stretchStep, stretchWords, type RiverLine } from "./corridorStretch";
 import type { LonLat } from "./corridors";
 
@@ -113,13 +113,14 @@ describe("(T1411 pick A) the cut: what is saved is the river cut at the km, neve
   const r: RiverLine = riverLine([run(0, 20), side], at(0))!;
 
   it("cuts the stem at both km, between its points", () => {
-    const c = cutLine(r, 2.5, 4.5);
-    expect(c.map((p) => p[0])).toEqual([at(2.5)[0], at(3)[0], at(4)[0], at(4.5)[0]].map((x) => expect.closeTo(x, 4)));
+    const c = cutLines(r, 2.5, 4.5);
+    expect(c).toHaveLength(1);
+    expect(c[0]!.map((p) => p[0])).toEqual([at(2.5)[0], at(3)[0], at(4)[0], at(4.5)[0]].map((x) => expect.closeTo(x, 4)));
   });
 
   it("a stretch is the stem cut and the side channels beside it; the whole river is every line, as before", () => {
     expect(stretchLines(r, [2, 4])).toHaveLength(1);
-    expect(stretchLines(r, [4, 8])).toEqual([cutLine(r, 4, 8), side]);
+    expect(stretchLines(r, [4, 8])).toEqual([...cutLines(r, 4, 8), side]);
     expect(stretchLines(r, [0, r.km])).toEqual([...r.all]);
     expect(isWhole([0, r.km], r.km)).toBe(true);
   });
@@ -135,12 +136,66 @@ describe("(T1411 pick A) the cut: what is saved is the river cut at the km, neve
       .toEqual([2, expect.closeTo(at(4)[0], 4), expect.closeTo(at(8)[0], 4)]);
     expect(stretchDraw(r, [0, r.km]).outside).toEqual([]);
   });
+
+  it("(T2158) a lake the river runs through adds no km, and nothing is saved or drawn along it", () => {
+    // 5 km of river, a lake 30 km long, 10 km of river; handed in from the top too
+    for (const lines of [[run(0, 5), run(35, 45)], [run(35, 45), run(0, 5)]]) {
+      const l = riverLine(lines, at(0))!;
+      expect([l.km, l.gaps.length]).toEqual([expect.closeTo(15, 1), 1]);
+      expect(cutLines(l, 3, 8).map((c) => [c[0]![0], c.at(-1)![0]])).toEqual([[expect.closeTo(at(3)[0], 3), expect.closeTo(at(5)[0], 3)],
+                                                                             [expect.closeTo(at(35)[0], 3), expect.closeTo(at(38)[0], 3)]]);
+      expect(cutLines(l, 6, 8)).toHaveLength(1);
+      expect(cutLines(l, 1, 4)).toHaveLength(1);
+      expect([stretchDraw(l, [3, 8]).inside.length, stretchDraw(l, [3, 8]).outside.length]).toEqual([2, 2]);
+    }
+    // the mouth at the other end: the lake is still where it was
+    expect(cutLines(riverLine([run(0, 5), run(35, 45)], at(45))!, 9, 11)).toHaveLength(2);
+  });
+
+  it("(T2158) no mouth placed on a river of several parts: km 0 is the lowest part's end, also where that part is most of the river", () => {
+    // the lowest part is 40 km of the 50, handed in from its top; its middle is nearer the top end
+    for (const lines of [[run(10, 50), run(0, 10)], [[...run(10, 50)].reverse(), [...run(0, 10)].reverse()]]) {
+      const l = riverLine(lines, null, [0, 1])!;
+      expect([l.pts[0]![0], l.fromMouth]).toEqual([expect.closeTo(at(50)[0], 4), false]);
+      expect([stretchParts(l, [0, 30]), stretchParts(l, [0, 40.4]), stretchParts(l, [38, 45]), stretchParts(l, [41, 50])]).toEqual([[0], [0], [0, 1], [1]]);
+    }
+  });
+
+  it("(T2158, review 2) a part of side channels only does not say which end is the lower one (Burman, Bedwell: theirs lie at the sea)", () => {
+    // part 0: the river from its mouth, its longest piece the lower one; part 1: channels beside its lowest km
+    const channel = run(1, 4).map(([x, y], i, all) => [x, i && i < all.length - 1 ? y + 0.004 : y] as LonLat);
+    for (const river of [[run(0, 25), run(25, 40)], [[...run(25, 40)].reverse(), [...run(0, 25)].reverse()]])
+      expect(riverLine([...river, channel], null, [0, 0, 1], new Set([1]))!.pts[0]![0]).toBeCloseTo(at(0)[0], 4);
+    // between parts that do have an order the channels do not vote
+    expect(riverLine([run(0, 10), run(10, 20), channel], null, [0, 1, 2], new Set([2]))!.pts[0]![0]).toBeCloseTo(at(0)[0], 4);
+  });
+
+  it("(T2158) across a lake the next part in order follows, not the nearest piece (the Columbia: its headwaters lie nearer Castlegar than Revelstoke does)", () => {
+    // part 0 ends at 10 km; part 1 begins 60 km off to the north-east, part 2 comes back to 5 km from part 0's end
+    const north = (km: number, up: number): LonLat => [at(km)[0], 49 + up / 110.54];
+    const p1 = Array.from({ length: 21 }, (_, k) => north(40 + k, 60)), p2 = Array.from({ length: 51 }, (_, k) => north(60 - k * 0.86, 60 - k));
+    const l = riverLine([run(0, 10), p1, p2], at(0), [0, 1, 2])!;
+    expect(l.gaps).toHaveLength(1);
+    expect([1, 11, 28, 40, 90].map((km) => stretchParts(l, [km, km + 1.5])[0])).toEqual([0, 1, 1, 2, 2]);
+  });
+
+  it("(T2158) a part with side channels alone is of the stretch that has them", () => {
+    const l = riverLine([run(0, 20), [at(5), [at(6)[0], 49.004], at(7)]], at(0), [0, 1])!;
+    expect([stretchParts(l, [3, 9]), stretchParts(l, [9, 15])]).toEqual([[0, 1], [0]]);
+  });
+
+  it("(T2158) a side channel's km is the stem's point nearest it, on a long river too", () => {
+    const wavy = (from: number, to: number, off: number): LonLat[] => Array.from({ length: (to - from) * 10 + 1 }, (_, k) => [at(from + k / 10)[0], 49 + off + (k % 7) * 0.0002]);
+    const l = riverLine([wavy(0, 60, 0), wavy(20, 22, 0.003), wavy(41, 42, -0.004)], at(0))!;
+    expect(l.rest.map((x) => x.at)).toEqual(l.rest.map((x) => snapKm(l, x.line[Math.floor(x.line.length / 2)]!)));
+    expect(l.rest).toHaveLength(2);
+  });
 });
 
 describe("(T1411 pick A) the words, whole", () => {
   it("from x km to y km, n km of N km, the rings named", () => {
     expect(stretchWords([8, 21], 39.3, "river")).toEqual({
-      range: "From 8 km to 21 km", length: "13 km of 39 km", hint: "Drag the two rings along the river on the map.",
+      range: "From 8 km to 21 km", length: "13 km of 39 km", hint: "Slide the two ends to save less. You can also drag the rings on the map.",
       rings: ["Start of the part", "End of the part"], values: ["8 km from the mouth", "21 km from the mouth"] });
     expect(stretchWords([8, 21], 39.3, "river", false).values).toEqual(["8 km", "21 km"]);
     expect(stretchWords([0, 39.3], 39.3, "river").range).toBe("Whole river: 0 km to 39 km");

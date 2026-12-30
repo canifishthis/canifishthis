@@ -2,7 +2,7 @@
  *  MUTATION: `corridorIsHere` with the key before the name, or without the outline -> part 2 shows part 7's tick.
  *  Section numbers are the real ones of Stamp River (gnis:14533) in r-82fc4a03690c (old) and r-a3380d2263b8 (new). Part names: made up. */
 import { describe, expect, it } from "vitest";
-import { corridorBlockVM, corridorSavedVM, corridorFromRecord, corridorRecord, corridorScope, scopeStart, type CorridorHere } from "./corridorSave";
+import { corridorBlockVM, corridorSavedVM, corridorFromRecord, corridorRecord, corridorScope, wholeStart, type CorridorHere } from "./corridorSave";
 import { corridorShape, type Corridor, type Bbox } from "./corridors";
 
 const OLD = [[606, 607, 58590], [58591], [58592], [58593], [58594], [58595], [58596], [58597]];
@@ -29,10 +29,11 @@ describe("a stretch saved on part 7 of the Stamp", () => {
     expect(OLD.map((_, ix) => state(c, OLD, ix))).toEqual(OLD.map((_, ix) => (ix === 7 ? "saved" : "none")));
   });
 
-  it("app 1.1.0, next release: found by its name, and the rings open on it", () => {
+  it("app 1.1.0, next release: found by its name; the window opens on the whole river (its km were the part's own)", () => {
     const c = saved(7, "1.1.0"), h = here(NEW, 7);
     expect(NEW.map((_, ix) => state(c, NEW, ix))).toEqual(NEW.map((_, ix) => (ix === 7 ? "saved" : "none")));
-    expect(scopeStart(h, corridorSavedVM([c], c.item, h)!.start)).toMatchObject({ from: 0.2, to: 1.1 });
+    expect(corridorSavedVM([c], c.item, h)!.id).toBe(c.id);
+    expect(wholeStart(corridorSavedVM([c], c.item, h)!.start)).toBeNull();
   });
 
   it("app 1.0.0 (no name kept), next release: never the tick on another part", () => {

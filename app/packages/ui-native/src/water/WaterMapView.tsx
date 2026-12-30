@@ -244,14 +244,14 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // (T731) a step into another water keeps the bar's height (an open parts list, a water with no exit: T875 holds the rest)
   const floor = useBarFloor(dv ? dv.regs.item : dt ? dt.regs.item : null, dv ? (dv.steps ? "steps" : dv.exit ? "exit-step" : "no-steps") : "tidal");
   // (T1411) a phone's satellite corridor of this water: the whole water's sections and its parts' (the web: none, by file)
-  // (T1531) and the open part: of a water of several parts the window works on it
+  // (T1531) and the open part: what is saved is told of it
   // (T1540) none while a step's read keeps the last water's map: never this water's id on the last one's sections (a window
   // opened then read the last water's line)
   // (T2016) its part keeps the name with no feet: it is saved on the device and compared with later names, whatever the units then
-  const rawName = wm.value?.vm?.shown ?? null;
+  const rawName = wm.value?.vm?.shown ?? null, rawNames = wm.value?.vm?.partNames;
   const corridorWater = useMemo(() => dv && rawName !== null && dv.wholeBounds && !kept
-    ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        selected: dv.selected, partBox: dv.partBox, partName: rawName, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, rawName, item, kept, map.at]);
+    ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, partBoxes: dv.partBoxes, box: dv.wholeBounds,
+        selected: dv.selected, partBox: dv.partBox, partName: rawName, partNames: rawNames, partSides: dv.partSides, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, rawName, rawNames, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
   // (T1545) a phone's unnamed reach: its own line, read as the save window reads it, drawn lit and framed (the web reads none)
   const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);
@@ -288,10 +288,8 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                      else if (t) d.act(t.act);
                    }}
                    // (T443) a part in its country, framed the same however it was reached (the first open, a step)
-                   // (T1411, pick A; T1531) while a satellite corridor is chosen, what it is cut from (the whole water, or the
-                   // open part of a long one) with room round it: a ring
-                   // at an end is never at the map's edge or under its buttons
-                   fit={dv && save.frame ? { key: `${dv.fitKey}:save`, bbox: withLabelRoom(save.frame, true),
+                   // (T1411, pick A; T1531) while a satellite corridor is chosen, the whole water it is cut from, with room round it: a ring at an end is never at the map's edge or under its buttons
+                   fit={dv && save.frame ? { key: `${dv.fitKey}:save${save.whole ? "-whole" : ""}`, bbox: withLabelRoom(save.frame, true),
                                                                refine: false, maxZoom: PART_FIT_MAX_ZOOM }
                      // (T1545) an unnamed reach is framed round the tap, not on its whole span: a section can run for tens of km and the
                      // frame then opened at z8, where its line is not in the tiles (device log); the window frames the stretch it reads
