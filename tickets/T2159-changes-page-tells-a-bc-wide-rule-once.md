@@ -1,10 +1,10 @@
 # T2159 — /changes tells a changed rule for all of B.C. once, not on every water
 
-Status: OPEN — built; waits for Dawson's yes on the check and the words
+Status: OPEN — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2159 | One reworded rule for all of B.C. listed 19,798 of 19,834 waters on /changes and stopped rc 4's checks | OPEN | in its pull request | the owner's yes; the Mac's run on rc 4 |
+| T2159 | One reworded rule for all of B.C. listed 19,798 of 19,834 waters on /changes and stopped rc 4's checks | OPEN | in its pull request | merge |
 
 Release: this release
 Affects: web app
@@ -23,4 +23,8 @@ A mistake that changes the content of a rule for all of B.C. no longer stops the
 A rule for all of B.C. that is added, dropped or narrowed still moves every water, so the check still stops there.
 
 ## Owner
-- [ ] 2026-12-30 — How does /changes tell a changed rule for all of B.C., and may the check compare it once?
+- [x] 2026-12-30 — How does /changes tell a changed rule for all of B.C., and may the check compare it once? Asked with pictures, "Before and
+  now" recommended: "This is good"
+
+Measured on the Mac: rc 4 against rc 3 is 1 rule and 617 waters, 12 KB; against the public release 1 rule and 2,709 waters, 30,270 of
+30,720 B.
