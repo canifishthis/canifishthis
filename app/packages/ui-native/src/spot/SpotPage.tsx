@@ -36,12 +36,11 @@ import { SpotDays } from "./SpotDays";
 import { PAGE_END, PageFrame } from "./PageFrame";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
 import { useKeepInView } from "./useKeepInView";
+import { useBarId } from "../useBarId";
 import { VisitCard } from "./VisitCard";
 
 /** the spot's edit: what is the spot's alone */
 export interface SpotDraft { title: string; about: string; parking: { lat: number; lon: number } | null; folder: string | null }
-
-const BARS = { title: "spot-save-bar-title", about: "spot-save-bar-about" } as const;
 
 export interface SpotPageProps {
   palette: Palette; theme: string;
@@ -103,6 +102,7 @@ export const actionsStack = (room: number, fontScale: number, words: readonly st
 export function SpotPage(p: SpotPageProps) {
   const { palette, vm } = p;
   const editing = p.edit !== null;
+  const titleBar = useBarId("spot-save-bar-title", editing), aboutBar = useBarId("spot-save-bar-about", editing);
   const heading = usePageName(vm.title);
   const [menu, setMenu] = useState(false);
   /** Share pressed with no share port: said, not silent */
@@ -149,7 +149,7 @@ export function SpotPage(p: SpotPageProps) {
     <PageFrame palette={palette} back={{ text: p.back, onPress: p.onBack }} editing={editing}
                onEdit={p.onEdit} editLabel={SPOT_WORDS.editSpot} onCancel={leaveEdit}
                onMore={rows.length ? () => setMenu(true) : undefined} moreLabel={W.more}
-               error={p.error} onSave={p.onSave} saveLabel={SPOT_WORDS.saveChanges} bars={Object.values(BARS)}
+               error={p.error} onSave={p.onSave} saveLabel={SPOT_WORDS.saveChanges} bars={[titleBar, aboutBar]}
                scroll={visits?.scroll}
                foot={p.onAddVisit && <Button palette={palette} icon="plus" label={W.addVisit} a11yLabel={W.addVisitLabel} onPress={p.onAddVisit} testID="visit-add" />}
                ask={shown && (
@@ -162,11 +162,11 @@ export function SpotPage(p: SpotPageProps) {
       {p.edit ? (
         <View testID="spot-edit" style={{ gap: 22 }}>
           <CoachSpot k="spot:title">
-            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit.title} onChangeText={p.onTitle} inputAccessoryViewID={BARS.title} placeholder={SPOT_WORDS.name}
+            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit.title} onChangeText={p.onTitle} inputAccessoryViewID={titleBar} placeholder={SPOT_WORDS.name}
                        placeholderTextColor={palette.faint} accessibilityLabel={SPOT_WORDS.name} style={{ ...TYPE.title, color: palette.ink }} />
           </CoachSpot>
           <Block palette={palette} title={W.about}>
-            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit.about} onChangeText={p.onAbout} multiline inputAccessoryViewID={BARS.about} placeholder={SPOT_WORDS.aboutHint}
+            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit.about} onChangeText={p.onAbout} multiline inputAccessoryViewID={aboutBar} placeholder={SPOT_WORDS.aboutHint}
                        placeholderTextColor={palette.faint} accessibilityLabel={W.about} style={inputStyle} />
           </Block>
           <ParkingBlock palette={palette} parking={p.edit.parking} editable notice={p.parkingNotice}

@@ -8,6 +8,7 @@ import { Pressable } from "../Pressable";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { KeyboardBar } from "../KeyboardBar";
+import { useBarId } from "../useBarId";
 import { MiniMap } from "../MiniMap";
 import { Icon } from "../icons";
 import { Block } from "../spot/parts";
@@ -56,6 +57,7 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
 }) {
   const [notice, setNotice] = useState<string | null>(null);
   const p = add.point;
+  const bar = useBarId(ADD_NEXT_BAR);
   const field = fieldStyle(palette);
   return (
     <View style={{ gap: 18 }}>
@@ -77,11 +79,11 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
         </View>
       )}
       <Block palette={palette} title={W.name}>
-        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.title} onChangeText={add.setTitle} inputAccessoryViewID={ADD_NEXT_BAR} placeholder={add.water?.name ?? W.nameHint}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.title} onChangeText={add.setTitle} inputAccessoryViewID={bar} placeholder={add.water?.name ?? W.nameHint}
                    placeholderTextColor={palette.faint} accessibilityLabel={W.name} testID="add-name" style={field} />
       </Block>
       <Block palette={palette} title={W.about}>
-        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.about} onChangeText={add.setAbout} multiline inputAccessoryViewID={ADD_NEXT_BAR}
+        <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={add.about} onChangeText={add.setAbout} multiline inputAccessoryViewID={bar}
                    placeholder={W.aboutHint} placeholderTextColor={palette.faint} accessibilityLabel={W.about}
                    testID="add-about" style={{ ...field, minHeight: 96, textAlignVertical: "top" }} />
       </Block>
@@ -95,7 +97,7 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
                       onRemove={() => add.setParking(null)} />
       </View>
       <FolderPick palette={palette} add={add} />
-      <KeyboardBar id={ADD_NEXT_BAR} palette={palette}>
+      <KeyboardBar id={bar} palette={palette}>
         <Button palette={palette} label={W.next} onPress={onNext} testID="add-next-bar-next" />
       </KeyboardBar>
     </View>

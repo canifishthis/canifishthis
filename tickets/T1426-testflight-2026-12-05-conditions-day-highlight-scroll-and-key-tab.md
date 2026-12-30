@@ -1,10 +1,10 @@
 # T1426 — TestFlight 2026-12-05: five iPhone items (day buttons not highlighted, a table cell to highlight, endless scroll, a late key tab)
 
-Status: PARTIAL (left (Claude): item 4, the endless scroll: reproduce it on the Mac first, under ## Item 4) — 0.12.0 carries 1, 2, 5; 3 declined
+Status: PARTIAL (left (Claude): item 4, the endless scroll: not reproduced on the simulator 2026-12-30, under ## Item 4) — 0.12.0 carries 1, 2, 5; 3 declined
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | PARTIAL | c37703d40, e84b6d49f | left (Claude): item 4 (endless scroll): reproduce it on the Mac first |
+| T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | PARTIAL | c37703d40, e84b6d49f | left (Claude): item 4 (endless scroll): not reproduced on the simulator; open until it is seen again |
 
 Release: this release
 Affects: mobile app
@@ -66,3 +66,7 @@ Owner 2026-12-29: "Build them now for rc 4". Not built: the cause is not proven,
 - On the Mac: `run-ios.mjs t1426` with `T1426_ITEMS=4` on rc 3's build (software keyboard on). It types a note, saves from the bar on the keyboard,
   and scrolls to the end, three ways. If a page ends blank: note which of the three, the scroll's `contentInset.bottom` and
   `contentOffset.y`, then fix. If none does, by script and by hand, the item closes.
+- Tried on the Mac 2026-12-30 (rc 3's code, e44050cf8, iPhone 17 simulator, iOS 26.5, software keyboard): it did not appear in any try. Add a visit and Save, Edit and
+  Save on the keyboard bar, Edit with the keyboard dragged away, long notes, folds opened, the last fold closed at the end.
+  Not tested: a real iPhone, and going to the search or the problem report and back. It stays open.
+- Found on the way: no "Save visit" bar above the keyboard right after a new spot is saved (T2155).

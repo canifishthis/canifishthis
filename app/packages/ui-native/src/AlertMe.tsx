@@ -29,6 +29,7 @@ import { PickCell, TabRow } from "./PickRows";
 import { Pressable } from "./Pressable";
 import { announce } from "./announce";
 import { DoneBar } from "./DoneBar";
+import { useBarId } from "./useBarId";
 import { bringIntoView, CoachScrollContext, type Measurable } from "./coachScroll";
 import { LABEL_PROPS, LABEL_SCALE, labelMinWidth, TYPE, wholeWordScale } from "./type";
 import { SPACE, type Palette } from "./theme";
@@ -217,6 +218,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
   const [quantity, setQuantity] = useState<AlertQuantity>(kept?.quantity ?? gauge.quantity);
   const [direction, setDirection] = useState<AlertDirection>(kept?.direction ?? "above");
   const [lineKind, setLineKind] = useState<AlertThreshold["kind"]>(kept?.lineKind ?? "value");
+  const doneBar = useBarId("alert-form-value-bar", lineKind);
   const [text, setText] = useState(kept ? kept.text : gauge.current !== null ? figureIn(gauge.current, gauge.quantity) : "");
   const [pct, setPct] = useState<number>(kept?.pct ?? 75);
   const [bad, setBad] = useState(false);
@@ -315,7 +317,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
                            borderColor: toneColour(palette, errorTone(bad, "ink")), borderRadius: palette.r.box }}>
               <TextInput maxFontSizeMultiplier={cap} testID="alert-form-value" value={text} onChangeText={type}
                          accessibilityLabel={E.value(quantity)} keyboardType="decimal-pad" inputMode="decimal"
-                         inputAccessoryViewID="alert-form-value-bar"
+                         inputAccessoryViewID={doneBar}
                          style={{ ...TYPE.name, color: palette.ink, flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: wide, minHeight: MIN_HIT, padding: 0, paddingRight: SPACE.s1, textAlign: "right" }} />
               <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.sub, flex: 1, paddingLeft: SPACE.s1 }}>{unit}</Text>
             </View>
@@ -348,7 +350,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
         </Text>
         {iced && <Text testID="alert-form-ice" accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: palette.ink }}>{NOTIFY_WORDS.alerts.ice}</Text>}
         {/* (T723 G10) iOS's decimal pad has no return key: a Done bar rides on it (iOS only) */}
-        <DoneBar id="alert-form-value-bar" palette={palette} />
+        <DoneBar key={doneBar} id={doneBar} palette={palette} />
         <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
           <Button palette={palette} label={E.save} testID="alert-form-save" busy={busy} onPress={() => { void save(); }} />
           <Button palette={palette} kind="ghost" label={E.cancel} testID="alert-form-cancel" onPress={onCancel} />

@@ -27,8 +27,11 @@ vi.mock("react-native", async (importOriginal) => {
     return createElement(rn.TextInput as never, { ...p, ref });
   });
   const KeyboardAvoidingView = (p: Record<string, unknown>) => { lifts.push(p.behavior); return createElement(rn.View as never, p); };
-  return { ...rn, TextInput: Field, KeyboardAvoidingView };
+  const InputAccessoryView = (p: Record<string, unknown>) => { bars.push(p.nativeID); return createElement(rn.View as never, p); };
+  return { ...rn, TextInput: Field, KeyboardAvoidingView, InputAccessoryView };
 });
+/** the id of each bar iOS was handed, at each draw */
+const bars: unknown[] = [];
 /** how the page moves for the keyboard, at each draw */
 const lifts: unknown[] = [];
 /** each time a small map OPENED, and where (the real one's camera is where it opens) */
@@ -707,14 +710,16 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
 
   /** the bar a field names, by the field's test id (the last render of it) */
   const bar = (testID: string) => fields.filter((f) => f.testID === testID).at(-1)?.inputAccessoryViewID;
+  /** its fixed part: the number after it is new each time the step opens (T2155) */
+  const barOf = (testID: string) => String(bar(testID)).replace(/\.\d+$/, "");
 
   it("iOS: the name and about fields ride the Next bar, the notes the Save bar, the coordinates its Use bar; each bar's button does the step's own job", async () => {
     as("ios");
     const { saved: savedIos } = await mountAt({ at: { lat: 49.1, lon: -121.9 } });
-    const step2 = [bar("add-name"), bar("add-about")];
+    const step2 = [barOf("add-name"), barOf("add-about")];
     expect(id("add-next-bar-next").textContent).toBe("Next");
     act(() => { fireEvent.click(id("add-next-bar-next")); });
-    const step3 = bar("add-notes");
+    const step3 = barOf("add-notes");
     expect([step(), id("add-save-bar-save").textContent]).toEqual([3, "Save spot and visit"]);
     // (T1317 E) Skip rides the bar too on a new spot, as on the page's row; nothing put in: it saves the spot only
     expect(id("add-save-bar-skip").textContent).toBe("Save spot only");
@@ -729,8 +734,24 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
     mount();
     await settle();
     press("Enter coordinates");
-    expect([step2, step3, bar("add-coords-field"), id("add-coords-bar-use").textContent]).toEqual([
+    expect([step2, step3, barOf("add-coords-field"), id("add-coords-bar-use").textContent]).toEqual([
       ["add-next-bar", "add-next-bar"], "add-save-bar", "add-coords-bar", "Use this point"]);
+  });
+
+  it("(T2155) iOS: each opening of the visit has a bar of its own, named by its field: a second visit with the first one's id had none", async () => {
+    as("ios");
+    const opens: unknown[][] = [];
+    for (let i = 0; i < 2; i++) {
+      fields.length = 0;
+      bars.length = 0;
+      mount({ visitOf: "near" });
+      await settle();
+      act(() => { fireEvent.change(id("add-notes"), { target: { value: "one" } }); });
+      // one id while the step is open, typing included, on the field and on the bar
+      opens.push([...new Set([...fields.filter((f) => f.testID === "add-notes").map((f) => f.inputAccessoryViewID), ...bars])]);
+      cleanup();
+    }
+    expect([opens[0]!.length, opens[1]!.length, new Set(opens.flat()).size]).toEqual([1, 1, 2]);
   });
 
   it("no bar on Android (its page rises with the keyboard) and none on the web", async () => {
