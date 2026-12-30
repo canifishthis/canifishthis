@@ -64,6 +64,7 @@ describe("flow-near (T2143)", () => {
   it("another release's file, a cut one and a foreign one are refused", async () => {
     const broken = (f: (b: Uint8Array) => Uint8Array) => openMiniRelease({ bytes: (n, b) => (n === "flow-near" ? f(b) : b) }).flowNear();
     await expect(broken((b) => { const c = b.slice(); c[5]! ^= 1; return c; })).rejects.toThrow("cut for section handles");
+    await expect(broken((b) => { const c = b.slice(); c[c.length - 1] = 2; return c; })).rejects.toThrow("neither 0 nor 1");
     await expect(broken((b) => b.slice(0, -1))).rejects.toThrow();
     await expect(broken((b) => Uint8Array.from([...b, 0]))).rejects.toThrow("trailing");
     await expect(broken(() => Uint8Array.from([0x42, 0x43, 0x46, 0x53, 1]))).rejects.toThrow("not a flow-near/1 file");

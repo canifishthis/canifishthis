@@ -269,7 +269,7 @@ export function decodeFlowNear(bytes: Uint8Array, expectHandles: string | null):
     for (let k = 0; k < u.length; k++) if (km2 <= u[k]!) bits |= 1 << k;
     small[i] = bits;
   }
-  for (let i = 0; i < n; i++) alone[i] = r.byte();
+  for (let i = 0; i < n; i++) if ((alone[i] = r.byte()) > 1) r.fail("flow-near: a no-gauge mark that is neither 0 nor 1");
   if (r.i !== bytes.length) throw new PaintError(`flow-near: ${bytes.length - r.i} trailing bytes`);
   return { lists, sids, list, areaKm2, alone, small };
 }

@@ -42,6 +42,8 @@ The reach stays 200 km: a guess from there is still far better than "always norm
 
 **The file.** rc 4's first trial made it 243,647 bytes, over its limit of 220,000. Packed better it is 170,359, with every list and share the same:
 the much-bigger flags are worked out by the app from the ratio in the file, lists are named by last use, and a size is kept to 5 % (it was 2 %).
+So the "N times" of a gauge of another size is up to 2.5 % off, and the much-smaller-stream line changes on about 2 % of the sections, all near 50 times.
+The percentile, and which gauges answer, do not change.
 
 ## How it works
 - `pipeline/gauges/consume/nearby.py` (its docstring has the rules) picks the gauges; the release file `flow-near` carries them; older apps skip it.

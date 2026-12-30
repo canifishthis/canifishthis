@@ -309,7 +309,7 @@ def decode_own(b: bytes, n: int) -> List[int]:
 
 
 NEAR_MAGIC, NEAR_FORMAT, NEAR_VERSION = b"BCFN", "flow-near/1", 1
-#: an area is kept as a step of 2 %, from 0.01 km²: it is shown as "45 times different in size", never as a figure
+#: an area is kept as a step of 5 %, from 0.01 km²: it is shown as "45 times different in size", never as a figure
 NEAR_AREA_STEP, NEAR_AREA_FROM = 1.05, 0.01
 
 
@@ -421,6 +421,8 @@ def decode_near(b: bytes) -> Dict[str, object]:
         last[p] = last.get(p, 0) + (-(v + 1) // 2 if v & 1 else v >> 1)
         km2.append(NEAR_AREA_FROM * NEAR_AREA_STEP ** last[p])
     alone = list(r.raw(n))
+    if any(a > 1 for a in alone):
+        raise ValueError("flow-near: a no-gauge mark that is neither 0 nor 1")
     if r.i != len(b):
         raise ValueError(f"flow-near: {len(b) - r.i} trailing bytes")
     return {"handles": b[5:13].hex(), "ratio": ratio, "gauges": gauges, "lists": lists,
