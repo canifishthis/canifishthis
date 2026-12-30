@@ -30,7 +30,12 @@ async function river(html: string, again = false) {
     for (let i = 0; i < r.length; i += 2) if (r[i] <= d) v = r[i + 1];
     return v < 0 ? null : ix.verdicts[v].s;
   };
-  return { on, told, x: (ix.locs[lid].x ?? []) as { k: string; t: string }[], holds: ix.regions["2"].holds, held: ix.regions["2"].held };
+  const gives = (sp: (typeof SPECIES)[number], md: number): boolean => {
+    const r = ix.locs[lid].sp[SPECIES.indexOf(sp)], d = DAYS.indexOf(md); let v = -1;
+    for (let i = 0; i < r.length; i += 2) if (r[i] <= d) v = r[i + 1];
+    return v >= 0 && ix.verdicts[v].w === 1;
+  };
+  return { on, gives, told, x: (ix.locs[lid].x ?? []) as { k: string; t: string }[], holds: ix.regions["2"].holds, held: ix.regions["2"].held };
 }
 
 describe("(T2114) a new DFO row that may be a closure", () => {
@@ -69,6 +74,23 @@ describe("(T2114) a new DFO row that may be a closure", () => {
     const row = { when: { dates: [{ from_month: 10, from_day: 15, to_month: 12, to_day: 31 }], open_ended: true } } as any;
     expect(maybeClosed([[0, open]], [row], check, verdicts, 105)[0]).toEqual([0, check]);
     expect(maybeClosed([[0, open]], [row], check, verdicts, 1005)[0]).toEqual([0, check, DAYS.indexOf(1005), open, DAYS.indexOf(1015), check]);
+  });
+  // MUTATION: without `w` the app says "check DFO" where a wider place is closed
+  it("(T2155) where the last answers say nothing of the fish, it gives way to a wider closure; not over an opening, nor in words that may open", () => {
+    const verdicts = new Interner<unknown>(), open = verdicts.add({ s: "open", t: "1 per day" }), check = verdicts.add({ s: "check", t: "check DFO" });
+    const row = (verbatim: string) => ({ verbatim, species: ["CO", "CH", "SK", "PK", "CM"], when: { dates: [{ from_month: 1, from_day: 1, to_month: 12, to_day: 31 }] } }) as any;
+    const half = [0, open, DAYS.indexOf(701), -1], shut = row("No fishing for all species");
+    const got = maybeClosed([half], [shut], check, verdicts, 105)[0]!;
+    expect([got.length, got[1], verdicts.items[got[3]!]]).toEqual([4, check, { s: "check", t: "check DFO", w: 1 }]);
+    expect(maybeClosed([got], [shut], check, verdicts, 106)[0]).toEqual(got);                   // the next run, from these answers
+    expect(maybeClosed([half], [shut, row("Closed except from the pier")], check, verdicts, 105)[0]).toEqual([0, check]);
+  });
+  // MUTATION: `alone` always true -> the new sockeye row is hidden by a wider closure
+  it("(T2155) gives way for a fish the river's rows never named, unless another new row there may open it", async () => {
+    const html = add("All", "Oct 10 to Oct 20", "No fishing for all species"), r = await river(html);
+    expect([r.on("SK", 1015), r.gives("SK", 1015), r.gives("CO", 1015)]).toEqual(["check", true, false]);
+    const two = await river(html.replace('rowspan="4"', 'rowspan="5"').replace("No fishing for all species</td></tr>", "No fishing for all species</td></tr>\n<tr><td>Sockeye</td><td>Oct 10 to Oct 20</td><td>2 per day</td></tr>"));
+    expect([two.on("SK", 1015), two.gives("SK", 1015)]).toEqual(["check", false]);
   });
   it("that sets the limit to zero", async () => {
     const r = await river(add("All", "Oct 10 to Oct 20", "0 per day for all species, fishing from 25:00 to 06:00"));

@@ -176,17 +176,17 @@ def _at(runs: Sequence[int], day: int) -> int:
     return v
 
 
-def speaker(group: Iterable[int], ended: Callable[[int], bool], at: Callable[[int], int],
+def speaker(group: Iterable[int], gives: Callable[[int, int], bool], at: Callable[[int], int],
             closed: Callable[[int], bool]) -> Optional[Tuple[int, int]]:
     """The place of a group (narrowest first) that answers, and its verdict: the first with an answer (`at(place)` >= 0).
-    (T2147) An ended notice's place (`ended`) says "check DFO": it gives way to a closure the next answering place states, so
-    a known closure stays "closed". `deliver.salmon.verdict_on` and the app's `speakerOf` the same."""
+    (T2147, T2155) A "check DFO" that gives way (`gives(place, verdict)`: an ended notice's place, or a row nobody could read that
+    can only close, the verdict's `w`) does so to a closure the next answering place states: a known closure stays "closed". `deliver.salmon.verdict_on` and the app's `speakerOf` the same."""
     held = None
     for i in group:
         v = at(i)
         if v < 0:
             continue
-        if not ended(i):
+        if not gives(i, v):
             return (i, v) if held is None or closed(v) else held
         held = held or (i, v)
     return held
@@ -195,6 +195,11 @@ def speaker(group: Iterable[int], ended: Callable[[int], bool], at: Callable[[in
 def is_ended(lid: str) -> bool:
     """A place id of an ended DFO notice (`notice_places.ENDED`)."""
     return lid.endswith("-ended")
+
+
+def gives_way(lid: str, verdict: Mapping) -> bool:
+    """Does this place's answer give way to a wider closure (`speaker`)?"""
+    return is_ended(lid) or bool(verdict.get("w"))
 
 
 def compose(lids: Sequence[str], locs: Mapping[str, dict], verdicts: Sequence[dict], undrawn: Sequence[str] = (),
@@ -222,7 +227,7 @@ def compose(lids: Sequence[str], locs: Mapping[str, dict], verdicts: Sequence[di
     idx = [[i for i in g if lids[i] in locs] for g in (groups or [range(len(lids))])]
 
     def spoken(g: List[int], k: int, day: int) -> int:
-        got = speaker(g, lambda i: is_ended(lids[i]), lambda i: _at(locs[lids[i]]["sp"][k], day),
+        got = speaker(g, lambda i, v: gives_way(lids[i], verdicts[v]), lambda i: _at(locs[lids[i]]["sp"][k], day),
                       lambda v: verdicts[v]["s"] == "closed")
         return got[1] if got else 0
 

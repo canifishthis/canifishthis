@@ -1,5 +1,5 @@
 {
- "_about": "THE SHARED DFO ROWS (T556; T671's rows). Hand-written: rows as DFO prints them (species | dates | limits and gear) with what the place itself answers. Read by BOTH pipeline/tests/test_t671_salmon_rows.py (typed.to_rules, deliver.salmon.verdict_on) and app/workers/feeds/test/dfo.t671.test.ts (the worker's toRules, locationCalendar), so the two languages cannot each hold a copy that drifts. `typed`: one entry per row, holding only what is asserted of that row's first rule \u2014 type, species (null: the rule carries none), reason (tbd | gear_permission: the review_reason starts with that constant), verbatim (the rule's quoted words: the verdict's short line, T623 F13). `says` (T939): [species, MMDD, the verdict's short line `t`, in full]. `own`: [species, MMDD, status] \u2014 the place's own answer that day, null where it says nothing (a wider place answers). The Python's exact typed rules and year calendar for every case are in python-vectors.generated.json `rows` (generated: python -m pipeline.tools.emit.dfo_vectors), which the worker must reproduce. `place` (T671 5B): the curated place's words and `within` areas, for quota.pool_of / mark_shared (the Python's live.join and the release, the worker's live.ts join); `quota`: [species, MMDD, the quota line (quota.words of the day's tree), null where nothing opens]. `robust` (T679 D6, owner 2026-11-12): rows that do NOT type \u2014 `error` the error's type name both readers give, `own` [species, MMDD, status] the place reads in robust mode (the Python's typed feed `feed.type_rows`: its `unread_rule`; the worker's live.ts hold with no last answers: `ROW_HELD_VERDICT`): 'check', reported, never a refused page or a dropped row.",
+ "_about": "THE SHARED DFO ROWS (T556; T671's rows). Hand-written: rows as DFO prints them (species | dates | limits and gear) with what the place itself answers. Read by BOTH pipeline/tests/test_t671_salmon_rows.py (typed.to_rules, deliver.salmon.verdict_on) and app/workers/feeds/test/dfo.t671.test.ts (the worker's toRules, locationCalendar), so the two languages cannot each hold a copy that drifts. `typed`: one entry per row, holding only what is asserted of that row's first rule \u2014 type, species (null: the rule carries none), reason (tbd | gear_permission: the review_reason starts with that constant), verbatim (the rule's quoted words: the verdict's short line, T623 F13). `says` (T939): [species, MMDD, the verdict's short line `t`, in full]. `own`: [species, MMDD, status] \u2014 the place's own answer that day, null where it says nothing (a wider place answers). `gives` (T2155): [species, MMDD, 1 | 0] \u2014 whether that answer gives way to a wider place's closure (the verdict's `w`). The Python's exact typed rules and year calendar for every case are in python-vectors.generated.json `rows` (generated: python -m pipeline.tools.emit.dfo_vectors), which the worker must reproduce. `place` (T671 5B): the curated place's words and `within` areas, for quota.pool_of / mark_shared (the Python's live.join and the release, the worker's live.ts join); `quota`: [species, MMDD, the quota line (quota.words of the day's tree), null where nothing opens]. `robust` (T679 D6, owner 2026-11-12): rows that do NOT type \u2014 `error` the error's type name both readers give, `own` [species, MMDD, status] the place reads in robust mode (the Python's typed feed `feed.type_rows`: its `unread_rule`; the worker's live.ts hold with no last answers: `ROW_HELD_VERDICT`): 'check', reported, never a refused page or a dropped row.",
  "cases": [
   {
    "name": "chum to be determined",
@@ -2258,6 +2258,28 @@
     ["All", "Oct 10 until further notice", "Closed to salmon fishing"]
    ],
    "own": [["CO", 905, "open"], ["CO", 1015, "check"], ["CO", 115, "check"]]
+  },
+  {
+   "name": "new words that can only close, where the place says nothing else (T2155)",
+   "about": "the check gives way to a wider closure (`gives` 1); not where the words may open something, where the row is only undecided, or where a known row opens the fish",
+   "rows": [
+    ["Coho", "Sep 1 to Dec 31", "2 per day"],
+    ["All", "Oct 10 to Oct 20", "Closed to salmon fishing"],
+    ["All", "Nov 1 to Nov 5", "Closed to salmon fishing except from the pier"],
+    ["All", "Nov 10 to Nov 15", "Reopens after the salmon closure"],
+    ["Pink", "Dec 1 to Dec 5", "To be determined"],
+    ["Chum", "the second week of June", "No fishing for chum"],
+    ["Chum", "Jul 1 to Jul 5", "Reopens after the salmon closure"],
+    ["Chinook", "Dec 10 to Dec 11", "Closure rescinded"],
+    ["Chinook", "Dec 12 to Dec 13", "No longer closed"],
+    ["Chinook", "Dec 14 to Dec 15", "Closed to all but hatchery chinook"],
+    ["Chinook", "Dec 16 to Dec 17", "Closed Monday to Thursday"],
+    ["Chinook", "Dec 20 to Dec 21", "Closed to chum, fishing for chinook"],
+    ["All except coho", "May 1 to May 5", "Closed to salmon fishing"],
+    ["Chinook", "Dec 18 to Dec 19", "Salmon fishing closed until further notice"]
+   ],
+   "own": [["CO", 1015, "check"], ["SK", 1015, "check"], ["SK", 1103, "check"], ["SK", 1112, "check"], ["PK", 1203, "check"], ["CM", 801, "check"]],
+   "gives": [["CO", 1015, 0], ["SK", 1015, 1], ["SK", 1103, 0], ["SK", 1112, 0], ["PK", 1203, 0], ["CM", 801, 0], ["CH", 1220, 0], ["CO", 502, 0], ["SK", 502, 0], ["CH", 1210, 0], ["CH", 1212, 0], ["CH", 1214, 0], ["CH", 1216, 0], ["CH", 1218, 1]]
   }
  ]
 }

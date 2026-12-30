@@ -888,7 +888,9 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
         // (T2114) but where a row that is new since says that something is closed, its days read "check DFO", and the card shows its words
         const was = carried[lid] as Json | undefined, shut = was ? closingRows(ef, typed, lid, close).filter((c) => !(was.pr as string[] | undefined)?.includes(c.row)) : [];
         if (was) {
-          locs[lid] = !shut.length ? was : { ...was, sp: maybeClosed(was.sp, shut.map((c) => c.may), verdicts.add(ROW_HELD_VERDICT), verdicts, Number(at.slice(5, 7)) * 100 + Number(at.slice(8, 10))),
+          // (T2155) a new row that is no such closure may open the fish: then none of them gives way to a wider closure (no words to go by)
+          const alone = (printed.get(lid) ?? []).every((r) => (was.pr as string[] | undefined)?.includes(r) || shut.some((c) => c.row === r));
+          locs[lid] = !shut.length ? was : { ...was, sp: maybeClosed(was.sp, shut.map((c) => ({ ...c.may, verbatim: alone ? c.words.t : "" })), verdicts.add(ROW_HELD_VERDICT), verdicts, Number(at.slice(5, 7)) * 100 + Number(at.slice(8, 10))),
             x: [...((was.x ?? []) as Json[]).filter((w) => !shut.some((c) => c.words.sp === w.sp && c.words.d === w.d && c.words.t === w.t)), ...shut.map((c) => c.words)] };
         }
         else {

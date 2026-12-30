@@ -294,6 +294,14 @@ def _may_close(rule: dict) -> bool:
     return _is_gear(rule) and says_closed(_new_words(rule))
 
 
+def _only_closes(rule: dict) -> bool:
+    """(T2155) A row whose words nobody could read, that names its fish and its days and can do nothing but close them."""
+    from pipeline.regs.dfo_salmon.typed import only_closes
+    when = rule.get("when") or {}
+    return (bool(_species_of(rule)) and bool(when.get("dates")) and not when.get("unparsed") and not rule.get("check")
+            and not _opens(rule) and only_closes(rule.get("verbatim")))
+
+
 def _said_whole(rule: dict) -> dict:
     """Such a row in its own words: a gear rule quotes only its gear."""
     return {**rule, "verbatim": re.sub(r"^'([^']*)'$", r"\1", _new_words(rule))} if _is_gear(rule) else rule
@@ -312,7 +320,15 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
     (T676) A rule whose date cell did not read (`check`) makes the species "check" on EVERY day at its place (it may
     open or close any of them — never a silently missing limit), and an "until further notice" rule speaks on a day
     only where no dated rule of its place does (`_held`). The live feed's `salmon.ts` `verdictOn` reads the same.
-    (T2147) An ended DFO notice (`notices.ended_rule`: `ended`) gives way to a closure the next answering place states."""
+    (T2147) An ended DFO notice (`notices.ended_rule`: `ended`) gives way to a closure the next answering place states.
+    (T2155) So does a row nobody could read that can only close (`_only_closes`), where its place says nothing else of the fish that
+    day: `w: 1`, for the chain composed from the places' own years (`live.speaker`)."""
+
+
+    def or_wider(out: dict) -> dict:
+        wider = verdict_on(chain[i + 1:], sp, md)
+        return wider if wider and wider["s"] == "closed" else out
+
     for i, rules in enumerate(chain):
         subs: Dict[str, List[dict]] = defaultdict(list)
         for r in rules:
@@ -327,11 +343,7 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
             n = _notice(checks)
             if n:
                 out["n"] = n
-            if all(r.get("ended") for r in checks):
-                wider = verdict_on(chain[i + 1:], sp, md)
-                if wider and wider["s"] == "closed":
-                    return wider
-            return out
+            return or_wider(out) if all(r.get("ended") for r in checks) else out
         limits = [r for r in rules if not r.get("within") and not _is_gear(r) and _covers(r, sp)
                   and ("take" in r or "may_target" in r)]
         held = _held(limits, md)
@@ -385,7 +397,8 @@ def verdict_on(chain: Sequence[Sequence[dict]], sp: str, md: int) -> Optional[di
                 out["c"] = hc[0]
             return out
         if unread:
-            return {"s": "check", "t": _text(unread, subs)}
+            out = {"s": "check", "t": _text(unread, subs)}
+            return or_wider({**out, "w": 1}) if all(map(_only_closes, unread)) else out
     return None
 
 
@@ -1389,7 +1402,7 @@ def build(entry_files: Mapping[str, object], feeds: Mapping[str, dict], placed: 
             # names its region and its level of DFO's cascade (`salmon_who`; the places are payload `p`)
             who = {"a": answering_places(cal["sp"], [own_sp(l) for l in key], groups or None,
                                          lambda c, o: verdicts.items[c] == (who_v.items[o] if o >= 0 else NOT_LISTED),
-                                         ended=[_live.is_ended(l) for l in key],
+                                         gives=lambda i, o: _live.gives_way(key[i], who_v.items[o]),
                                          shut=lambda o: who_v.items[o]["s"] == "closed")
                    } if key else {}
             chains.append({"r": rs, "w": _label(first) if key else first.water,
