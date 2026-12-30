@@ -26,7 +26,7 @@ import { buildDayOf, formerName, regionBox } from "./model";
 import { regionLabel } from "./html";
 import { slugOf } from "./slug";
 import { fitQuery, parseStartLink } from "@app/ui";
-import { LIST_SPLIT_AT, SHARE_LINE, watersOf } from "./site";
+import { LIST_SPLIT_AT, SHARE_LINE, watersOf, staleSnapshot } from "./site";
 
 /** the smallest alpha in an 8-bit RGBA, non-interlaced PNG (inflate its IDATs, undo the row filters): 255 = every pixel opaque */
 function minAlpha(png: Uint8Array): number {
@@ -685,6 +685,21 @@ describe("T195 hubs and dated pages", () => {
     expect(same.build.pages.some((p) => p.kind === "changes")).toBe(false);
     expect(same.files.get("sitemap-1.xml")).not.toContain("/changes");
   }, 180_000);
+
+  it("(T2159) a rule for all of B.C. is said once, before and now, and lists no water; an older snapshot is refused", async () => {
+    const snap = built.build.snapshot, ids = Object.keys(snap.waters);
+    const { everywhere: _none, ...older } = snap;
+    expect(staleSnapshot(older as never)).toMatch(/no rules for all of B\.C\. .*--snapshot-only --keep-pages/); expect(staleSnapshot(snap)).toBeNull();
+    const [name, rule] = Object.entries(snap.everywhere)[0]!;
+    const prev = { ...snap, release: "r-000000000000", waters: Object.fromEntries(Object.entries(snap.waters).map(([k, w]) => [k, { ...w, hash: "old" }])),
+      everywhere: { ...snap.everywhere, [name]: { ...rule, rules: "old", says: "No fishing <here>." } } };
+    const html = (await buildAll({ loader: openRegsFixture(), on: TODAY, previous: prev, bare: true })).build.pages.find((p) => p.kind === "changes")!.html;
+    expect(html).toContain(`<h2>Rules for all of B.C. changed (1)</h2><ul><li><p>Now: `);
+    expect(html).toContain("<p>Before: No fishing &lt;here&gt;.</p>"); expect(text(html)).toMatch(/Rules changed \(0\)/);
+    expect(html).toContain('content="1 rule for all of B.C. changed. 0 waters with changed rules, ');
+    // the wording line does not call those rules "the same"
+    expect(text(html)).toContain(`Wording updated on ${ids.length} waters: apart from the rules for all of B.C., the rules there are the same.`);
+  }, 120_000);
 });
 
 describe("T196 performance budget", () => {
