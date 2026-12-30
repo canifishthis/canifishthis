@@ -755,6 +755,20 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
     expect([opens[0]!.length, opens[1]!.length, new Set(opens.flat()).size]).toEqual([1, 1, 2]);
   });
 
+  it("(T2155) Enter coordinates opens with the keyboard up: on iOS the focus waits until the bar is on the page (autoFocus came before it); Android keeps autoFocus", async () => {
+    const open = async (os: "ios" | "android") => {
+      as(os);
+      fields.length = 0;
+      mount();
+      await settle();
+      press("Enter coordinates");
+      const got = [fields.find((f) => f.testID === "add-coords-field")!.autoFocus, document.activeElement === id("add-coords-field")];
+      cleanup();
+      return got;
+    };
+    expect([await open("ios"), await open("android")]).toEqual([[false, true], [true, true]]);
+  });
+
   it("no bar on Android (its page rises with the keyboard) and none on the web", async () => {
     as("android");
     await mountAt({ at: { lat: 49.1, lon: -121.9 } });
