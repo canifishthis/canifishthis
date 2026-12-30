@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
@@ -12,6 +13,7 @@ from pydantic import ValidationError
 from pipeline.atlas.graph import tributaries as T
 from pipeline.atlas.reach import canal_passes as CP
 from pipeline.tests.test_reach_tributaries import _g, _n
+from pipeline.tests.test_walk_dead_ends import _lake
 
 SER = "900-005473"
 LISTED, OTHER = "355992376", "355992379"
@@ -50,6 +52,55 @@ def test_a_carve_out_on_a_listed_canal_still_holds():
 
 def test_a_subtree_still_stops_at_the_canal():
     assert T.subtree(_world(), {"S"}) == {"S"}
+
+
+ROB, CH = "930-100", "354088911"
+
+
+def _lagoon(channel=CH, *, extra=(), types=("1000",)):
+    """The Stamp S below the dam and S2 out of the big lake G; Robertson Creek R1 (into S) out of the lagoon B, R2 into it
+    with creek K above; the channel C out of B into G; G's own creek A."""
+    nodes = [_p("S", "1", "930", order=5), _p("R1", "6", ROB), _p("R2", "6", ROB), _p("K", "7", ROB + "-200000"),
+             dataclasses.replace(_p("C", channel, ROB), edge_types=frozenset(types)), _p("A", "8", "930-900000"),
+             _lake("lake:B", wsc=ROB), _lake("lake:G", wsc="930")]
+    edges = [("R1", "S", "confluence"), ("lake:B", "R1", "lake_out"), ("R2", "lake:B", "lake_in"), ("K", "R2", "confluence"),
+             ("lake:B", "C", "lake_out"), ("C", "lake:G", "lake_in"), ("lake:G", "S", "lake_out"), ("A", "lake:G", "lake_in")]
+    reg = {"gnis:R": SimpleNamespace(kind="stream", section_ids=["R1", "R2", "C"])}
+    return _g(nodes, [*edges, *extra]), reg
+
+
+def _stamp(world, **kw):
+    g, reg = world
+    return T.tributaries_of_reach(g, {"S"}, registry=reg, **kw)
+
+
+#: the walk stops at the dam: the big lake is the reach's own river going on (`river_continuing` on the live atlas)
+DAM = {"blocked": {"lake:G"}}
+
+
+def test_a_listed_side_channel_goes_with_its_creek_and_nothing_above_the_lake_does():
+    got = _stamp(_lagoon(), **DAM)
+    assert {"R1", "R2", "K", "C"} <= got and not {"A", "lake:G"} & got
+    assert got - {"C"} == _stamp(_lagoon("354088912"), **DAM)      # the one piece more, and only when it is listed
+
+
+def test_mutation_without_the_switch_the_listed_channel_is_missed(monkeypatch):
+    monkeypatch.setattr(T, "A_LISTED_SIDE_CHANNEL_GOES_WITH_ITS_WATER_THROUGH_A_LAKE", False)
+    assert "C" not in _stamp(_lagoon(), **DAM)
+
+
+def test_a_listed_channel_stays_out_with_a_piece_of_its_creek_or_its_lake_not_walked():
+    assert "C" not in _stamp(_lagoon(), blocked={"lake:G", "R2"})
+    assert not {"C", "R2"} & _stamp(_lagoon(), blocked={"lake:G", "lake:B"})
+
+
+def test_a_carve_out_and_a_ditch_hold_on_a_listed_channel():
+    assert "C" not in _stamp(_lagoon(), blocked={"lake:G", "C"})
+    assert "C" not in _stamp(_lagoon(types=("2300",)), **DAM)
+
+
+def test_the_list_holds_the_one_side_channel_he_said_yes_to():
+    assert CP.load_side_channels() == {"354088911"}
 
 
 def test_the_list_holds_the_two_canals_he_said_yes_to():

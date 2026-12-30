@@ -488,8 +488,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
        "then closed for brown trout and cutthroat trout"). No other line may change from "closed to trout and char". On Kuthai Lake and the
        Silver Salmon River chinook and coho read "check DFO" from April 1 to May 14, and sockeye, pink and chum stay closed (T2147).
     c. The list of changed stretches with their section numbers, as for PR 1498, for the owner's maps.
-    d. Robertson Creek's side channel (blue line 354088911, `gnis:25870`): the node ids along the line and the two lakes at its ends, their
-       flow edges with kinds, and what `may_enter` answers for each step up from the Stamp in `stamp_river.r2`'s walk.
+    d. Robertson Creek's side channel (RULINGS T30; added after the trial build): `stamp_river.r2` gains the one piece `354088911:164` and nothing
+       else, no lake and no creek above one. Any other rule, DFO place, licence or steelhead water that gains it: stop, tell the cloud.
+       The page: March 1, both parts of Robertson Creek say closed until May 1.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

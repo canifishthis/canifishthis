@@ -4,7 +4,7 @@ Status: IN PROGRESS — built; needs a new atlas and the reach and deliver runs 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2140 | Side creeks get the right rules, fish as bait stays banned, eight lines of the book are said, and the end of keeping trout is dated right | IN PROGRESS | — | the Mac's atlas, reach and deliver runs, Robertson Creek's side channel, then the PR |
+| T2140 | Side creeks get the right rules, fish as bait stays banned, eight lines of the book are said, and the end of keeping trout is dated right | IN PROGRESS | — | the Mac's atlas, reach and deliver runs, then the PR |
 
 Release: next release
 Affects: both apps
@@ -40,10 +40,12 @@ each river's own row keeps the others open to release. Their line said "until De
 bull trout" and "then closed for brown trout and cutthroat trout", and on the fish's sheet "From Jan 1 it is closed for bull trout." Of the
 2,085 rule sets of staging's release only these two change; the Fraser's parts, where all of them close, keep their words.
 
-## Not built
-Robertson Creek's side channel (177 m, line 354088911) stays open January to April while the creek is closed. Naming the creek in the
-Stamp River's rule would stop the walk at the lake on top of it and open the creeks above that lake. Why the walk misses the channel can
-only be traced on the atlas: line 71d of `T1600-files/cloud-mac-checks.md`.
+## Robertson Creek's side channel (177 m, line 354088911; findings page, `hunt3-side-creeks`: "Yes, fix it")
+It said open January to April while the creek is closed. The Mac's trace: the channel leaves Boot Lagoon and ends in Great Central Lake, so it
+touches no piece of its creek and the side channel rule (T1146) never took it. It is now on the hand list `side_channels` in
+`waters/canal_passes.json` (RULINGS T30). Closed is a reading: the channel flows into the lake above the dam where the Stamp's closure ends, and
+its end is about 240 m from the Ash Main Bridge, past the part of the lake that page 16 closes (to 50 m past the bridge). Dawson sees this on
+the check card; if he says no, the row comes out and nothing else changes.
 
 ## Checks
 The tests use small made-up graphs. How many stretches move is only known after the Mac's reach run (line 71).

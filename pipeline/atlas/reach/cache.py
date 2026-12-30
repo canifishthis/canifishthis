@@ -307,5 +307,8 @@ from __future__ import annotations
 #:     unnamed creeks get the Serpentine's rules); a creek that only marks where a carve-out starts is not carved out
 #:     (`build.A_CREEK_WHERE_A_CARVE_OUT_STARTS_STAYS_IN`) and a pointer no longer keeps it in the row that ends there: Sitkatapa
 #:     Creek moves from Burnt Bridge Creek's rules to the Atnarko and Bella Coola's. Its licence does not move. On top of 63.
-POLICY_VERSION = "64"
+#: 65: (T2140, RULINGS T30, the same owner answer) a side channel listed in `waters/canal_passes.json` goes with its creek through
+#:     a lake (`tributaries.A_LISTED_SIDE_CHANNEL_GOES_WITH_ITS_WATER_THROUGH_A_LAKE`): Robertson Creek's channel (354088911) gets
+#:     the Stamp River's January to April closure. Built in the cloud: the binding diff is not yet read. On top of 64.
+POLICY_VERSION = "65"
 
