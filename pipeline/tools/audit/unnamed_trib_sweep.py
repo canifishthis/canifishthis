@@ -65,6 +65,9 @@ from pipeline.common import entry_id as EID
 #: `tributaries.may_enter` says, in its vocabulary (`tributaries.REFUSALS`: a canal, the receiving river,
 #: a bigger river, the river continuing through a reach lake …); then the stops made AFTER the walk:
 REASONS = T.REFUSALS + (
+    # T2140: a canal of the curated list (`canal_passes.json`) is walked through and never collected, so the canal
+    # itself lacks the rule on purpose. As with any canal, the creeks above it are NOT SEEN here (one step down only).
+    T.THROUGH_A_CANAL,
     # RU-14 (`build._stem_to_first_lake`): a joining water with a row of its own that the signs pull
     # into the cut is walked from its mouth to its FIRST LAKE; the streams feeding that lake are not.
     "stem_ends_at_lake",
@@ -246,14 +249,14 @@ def walk_context(t: Topo, b: Bound, rule: Rule) -> "T.Reach":
 
 def step_refusal(t: Topo, b: Bound, m: "Miss") -> Optional[str]:
     """What `tributaries.may_enter` says of the miss's one step: the unnamed stream `m.sid` into the water
-    below it (`m.lake`, else `m.below`) — a reason from `tributaries.REFUSALS`, or None."""
+    below it (`m.lake`, else `m.below`) — a reason from `tributaries.REFUSALS`, `THROUGH_A_CANAL`, or None."""
     first = m.lake if m.lake is not None else m.below
     ctx = walk_context(t, b, m.rule)
     if m.lake is not None and m.via == "reach":
         ctx.online[m.lake] = m.below        # a lake handing on a REACH rule is mid-reach (`_carried`)
     kind = next((k for d, k in t.down.get(m.sid, ()) if d == first), "confluence")
     why = T.may_enter(ctx, m.sid, first, FlowEdge(from_node=m.sid, to_node=first, at_measure=0.0, kind=kind))
-    return why if why in T.REFUSALS else None
+    return why if why in T.REFUSALS or why == T.THROUGH_A_CANAL else None
 
 
 def _carried(t: Topo, b: Bound, d: int, edge: str, came_from: Optional[int]) -> Set[Rule]:
