@@ -25,10 +25,11 @@ import { appPage, buildDayOf } from "./seo/model";
 
 const DAYS = [[1, 15], [5, 20], [7, 19], [8, 31], [9, 1], [11, 1]].map(([m, d]) => new Date(2026, m! - 1, d!, 12));
 
-/** What a map view paints a stretch in: the day's sets that hold its label. */
+/** What a map view paints a stretch in: the day's sets that hold its label. `aged` (T2008) is no answer of its own: it marks a
+ *  stretch closed to most anglers by age, on top of the open answer it must stand beside (held where the maps are compared). */
 const paintedIn = (input: ChannelInput, label: unknown): string[] =>
   Object.entries(input.values() as unknown as Record<string, readonly unknown[]>)
-    .flatMap(([set, labels]) => (set !== "none" && Array.isArray(labels) && labels.includes(label) ? [set] : []));
+    .flatMap(([set, labels]) => (set !== "none" && set !== "aged" && Array.isArray(labels) && labels.includes(label) ? [set] : []));
 
 /** Whether the Rules map paints DFO's closure over a stretch of this salmon label. */
 const paintsShut = (rules: ChannelInput, sp: unknown): boolean => ((rules.values() as { finfish?: readonly unknown[] }).finfish ?? []).includes(sp);

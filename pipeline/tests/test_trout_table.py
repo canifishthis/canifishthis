@@ -413,13 +413,14 @@ def live(request):
 #: Creek are Pacific streams: steelhead are known there, and on the Adams a rainbow over 50 cm is a steelhead, so its row
 #: reads 30-50 cm where it read "30 cm or longer" (the steelhead row is released)
 #: (T1880) the closed row says a number only where one limit holds, ", hatchery only" where wild fish go back, else "open to see"
+#: (T2140, owner 2026-12-29) no card line where the kept fish end on several days (`timeline.THE_CARD_LINE_IS_THE_KEPT_FISHS`):
+#: the Adams, Cunningham, Istsi, the Nation Lakes, the Skeena and the Vedder say each date on its box and rows
 EXPECTED: dict = {}
 EXPECTED.update({
     'adams-jul15': (
         'top: Keep 4 trout and char {day}\n'
         'fold: open to see (keep)\n'
-        'card: Until Dec 31, then closed to all fishing\n'
-        '[Keep 4 in all · only 1 over 50 cm (19.7 in)]\n'
+        '[Keep 4 in all · only 1 over 50 cm (19.7 in)]  (until Dec 31, then closed to all fishing)\n'
         '  Rainbow trout: 30–50 cm (11.8–19.7 in)  <counts toward the 4 · only 2>\n'
         '  Brook trout:   <counts toward the 4>\n'
         '  Brown trout:   <counts toward the 4>\n'
@@ -427,13 +428,12 @@ EXPECTED.update({
         '  Dolly Varden/bull trout: 80 cm (31.5 in) or longer  <counts toward the 4 · only 1 between them>  (rule changes Jul 31)\n'
         '  Lake trout: 60 cm (23.6 in) or longer  <counts toward the 4 · only 1 between them>  (until Oct 14, then release)\n'
         '[Release]\n'
-        '  Steelhead: ~Steelhead are known to be in this water.'
+        '  Steelhead: ~Steelhead are known to be in this water.  (until Dec 31, then closed to all fishing)'
     ),
     'adams-jul31': (
         'top: Keep 4 trout and char {day}\n'
         'fold: open to see (keep)\n'
-        'card: Until Dec 31, then closed to all fishing\n'
-        '[Keep 4 in all · only 1 over 50 cm (19.7 in)]\n'
+        '[Keep 4 in all · only 1 over 50 cm (19.7 in)]  (until Dec 31, then closed to all fishing)\n'
         '  Rainbow trout: 30–50 cm (11.8–19.7 in)  <counts toward the 4 · only 2>\n'
         '  Brook trout:   <counts toward the 4>\n'
         '  Brown trout:   <counts toward the 4>\n'
@@ -441,7 +441,7 @@ EXPECTED.update({
         '  Dolly Varden/bull trout: 80 cm (31.5 in) or longer  <counts toward the 4 · only 1 between them>  (until Jul 31, then release)\n'
         '  Lake trout: 60 cm (23.6 in) or longer  <counts toward the 4 · only 1 between them>  (until Oct 14, then release)\n'
         '[Release]\n'
-        '  Steelhead: ~Steelhead are known to be in this water.'
+        '  Steelhead: ~Steelhead are known to be in this water.  (until Dec 31, then closed to all fishing)'
     ),
     'bish-may20': (
         'top: Keep no trout and char {day}\n'
@@ -482,8 +482,7 @@ EXPECTED.update({
     'cunningham-jul15': (
         'top: Keep 5 trout and char {day}\n'
         'fold: 5 a day (keep)\n'
-        'card: Until Oct 31, then closed to all fishing\n'
-        '[Keep 5 in all · only 1 over 50 cm (19.7 in)]\n'
+        '[Keep 5 in all · only 1 over 50 cm (19.7 in)]  (until Oct 31, then closed to all fishing)\n'
         '  Brook trout:   <counts toward the 5>\n'
         '  Brown trout:   <counts toward the 5>\n'
         '  Cutthroat trout:   <counts toward the 5>\n'
@@ -586,15 +585,14 @@ EXPECTED.update({
     'istsi-jul15': (
         'top: Keep 1 trout and char {day}\n'
         'fold: 1 a day (keep)\n'
-        'card: Until Mar 31, then closed to all fishing\n'
-        '[Keep 1 in all · In your possession: just 1, the same as the day]\n'
+        '[Keep 1 in all · In your possession: just 1, the same as the day]  (until Mar 31, then closed to all fishing)\n'
         '  Brook trout: 30–50 cm (11.8–19.7 in)  <counts toward the 1>\n'
         '  Brown trout: 30–50 cm (11.8–19.7 in)  <counts toward the 1>\n'
         '  Cutthroat trout: 30–50 cm (11.8–19.7 in)  <counts toward the 1>\n'
         '  Rainbow trout: 30–50 cm (11.8–19.7 in)  <counts toward the 1>\n'
         '  Lake trout: 30–50 cm (11.8–19.7 in)  <counts toward the 1>  (until Sep 14, then release)\n'
         '[Release]\n'
-        '  Dolly Varden/bull trout: '
+        '  Dolly Varden/bull trout:   (until Mar 31, then closed to all fishing)'
     ),
     'kamloops-lake-jul15': (
         'top: Keep 5 trout and char {day}\n'
@@ -648,8 +646,7 @@ EXPECTED.update({
     'nation-lakes-jul15': (
         'top: Keep 5 trout and char {day}\n'
         'fold: 5 a day (keep)\n'
-        'card: Until Oct 31, then closed to all fishing\n'
-        '[Keep 5 in all · only 1 over 50 cm (19.7 in)]\n'
+        '[Keep 5 in all · only 1 over 50 cm (19.7 in)]  (until Oct 31, then closed to all fishing)\n'
         '  Brook trout:   <counts toward the 5>\n'
         '  Brown trout:   <counts toward the 5>\n'
         '  Cutthroat trout:   <counts toward the 5>\n'
@@ -674,8 +671,7 @@ EXPECTED.update({
     'skeena-sedan-mill-jul15': (  # T854 (owner 2026-11-18): lake trout are in Region 6's "1 trout from streams"
         'top: Keep 1 trout and char {day}\n'
         'fold: 1 a day (keep)\n'
-        'card: Until Oct 31, then release\n'
-        '[Keep 1 in all]\n'
+        '[Keep 1 in all]  (until Oct 31, then release)\n'
         '  Brook trout: 30 cm (11.8 in) or longer  <counts toward the 1>\n'
         '  Brown trout: 30 cm (11.8 in) or longer  <counts toward the 1>\n'
         '  Cutthroat trout: 30 cm (11.8 in) or longer  <counts toward the 1>\n'
@@ -711,8 +707,7 @@ EXPECTED.update({
         'top: Keep 2 trout and char {day}\n'
         'sub: or 4 if they’re hatchery rainbow trout 50 cm (19.7 in) or less\n'
         'fold: open to see (keep)\n'
-        'card: Until May 31, then closed to all fishing\n'
-        '[Keep 4 in all · HATCHERY ONLY · only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead]\n'
+        '[Keep 4 in all · HATCHERY ONLY · only 1 over 50 cm (19.7 in), 2 if one is a hatchery steelhead]  (until May 31, then closed to all fishing)\n'
         '  Brook trout: 30 cm (11.8 in) or longer  <2 total from these 6>\n'
         '  Brown trout: 30 cm (11.8 in) or longer  <2 total from these 6>\n'
         '  Cutthroat trout: 30 cm (11.8 in) or longer  <2 total from these 6>  (until Apr 30, then release)\n'
