@@ -3,7 +3,7 @@
 import { dumps } from "./pyjson";
 import { speciesTree, type QuotaTier } from "./quota";
 import type { TypedRule } from "./typed";
-import { GEAR_PERMISSION, MONTHS, monthDay, OTHER_FISH, saysClosed, YEAR } from "./typed";
+import { DATES_UNPARSED, GEAR_PERMISSION, MONTHS, monthDay, OTHER_FISH, onlyCloses as onlyClosesWords, saysClosed, YEAR } from "./typed";
 import { NEW_WORDING } from "./wording";
 
 export const SPECIES = ["CH", "CO", "SK", "PK", "CM"] as const;
@@ -74,6 +74,8 @@ const unreadRow = (r: R): boolean =>
  * words say it ("Closed to salmon fishing. Bait ban"). Other new words on a gear row close nothing. */
 const newWordsOf = (r: R): string => { const why = String(r.review_reason ?? ""); return why.startsWith(NEW_WORDING) ? why.slice(NEW_WORDING.length) : ""; };
 const mayClose = (r: R): boolean => !r.within && (unreadRow(r) ? !!newWordsOf(r) || saysClosed(r.verbatim) : isGear(r) && saysClosed(newWordsOf(r)));
+/** (T2154, salmon.py `_only_closes`) a row nobody could read that opens nothing and says in DFO's words that something is closed */
+const onlyCloses = (r: R): boolean => !(((r.take as number | undefined) || 0) > 0) && onlyClosesWords(r.verbatim);
 /** such a row in its own words: a gear rule quotes only its gear */
 const saidWhole = (r: R): R => (isGear(r) ? { ...r, verbatim: newWordsOf(r).replace(/^'([^']*)'$/, "$1") } : r);
 
@@ -180,6 +182,8 @@ export interface Verdict {
   c?: string;
   /** (T796 A6) a closure answered by DFO's "Finfish closure": ALL fishing is closed that day, trout included */
   f?: 1;
+  /** (T2154, salmon.verdict_on) a `check` from a row nobody could read that can only close: a wider place's closure stands before it */
+  w?: 1;
 }
 
 /** One location's rules, read once: what verdict_on / gear_on look at for every day. */
@@ -233,7 +237,12 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
   for (const loc of chain) {
     if (loc.checks[k]!.length) {
       const why = loc.checks[k]!;
-      const key = "unparsed:" + why.map((r) => loc.rules.indexOf(r)).join(",");
+      // (T2154) rows that can only close, where the place says nothing else of the fish that day (a known row, or one nobody could read that may
+      // open it): a wider closure stands before them
+      const gives = why.every((r) => r.check === DATES_UNPARSED && onlyCloses(r))
+        && !loc.limits[k]!.some((r) => !r.check && holdsKind(r, md) !== false)
+        && !loc.unreadable.some((r) => !r.check && unreadRow(r) && (!speciesOf(r).length || covers(r, sp)) && holdsKind(r, md) !== false && !onlyCloses(r));
+      const key = `unparsed${gives ? ":w" : ""}:` + why.map((r) => loc.rules.indexOf(r)).join(",");
       let out = loc.verdicts.get(key);
       if (!out) {
         // each rule's own `check` leads its words (salmon.verdict_on): T676 `DATES_UNPARSED`, or (T679 D6) a row that did not type
@@ -241,6 +250,7 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
         out = { s: "check", t: `${said[0]!.toUpperCase()}${said.slice(1)}: ${loc.text(why)}` };
         const n = notice(why);
         if (n) out.n = n;
+        if (gives) out.w = 1;
         loc.verdicts.set(key, out);
       }
       return out;
@@ -286,9 +296,11 @@ function verdictOn(chain: Loc[], k: number, md: number): Verdict | null {
       return out;
     }
     if (unread.length) {
-      const key = "check:" + unread.map((r) => loc.rules.indexOf(r)).join(",");
+      // (T2154) the same rows over a known opening (`strange`, above) do not give way: a key of its own
+      const gives = unread.every(onlyCloses);
+      const key = `check${gives ? ":w" : ""}:` + unread.map((r) => loc.rules.indexOf(r)).join(",");
       let out = loc.verdicts.get(key);
-      if (!out) loc.verdicts.set(key, (out = { s: "check", t: loc.text(unread) }));
+      if (!out) loc.verdicts.set(key, (out = { s: "check", t: loc.text(unread), ...(gives ? { w: 1 as const } : {}) }));
       return out;
     }
   }
@@ -404,10 +416,11 @@ export class Interner<T> {
 /**
  * (T2114) A PLACE HELD AT ITS LAST ANSWERS (`live.carry`) WHILE A NEW ROW ON IT, WHICH DID NOT TYPE, SAYS THAT SOMETHING IS CLOSED: on that row's
  * days its salmon read `v` ("check DFO") and not the old opening, nor a wider place's. A fish that the last answers close stays closed.
+ * (T2154) Where the place's last answers said nothing of the fish and the rows can only close (`w`), a wider place's closure stands.
  * One "until further notice" is every day but those from `today` (MMDD) to a start
  * still ahead: by three months at most, since a later one is last year's.
  */
-export function maybeClosed(sp: readonly (readonly number[])[], may: readonly Pick<R, "species" | "when">[], v: number, verdicts: Interner<unknown>, today: number): number[][] {
+export function maybeClosed(sp: readonly (readonly number[])[], may: readonly Pick<R, "species" | "when" | "verbatim">[], v: number, verdicts: Interner<unknown>, today: number): number[][] {
   const now = DAYS.indexOf(today);
   const ahead = (r: R, md: number) => r.when!.dates!.every((x) => { const start = DAYS.indexOf(x.from_month * 100 + x.from_day); return start - now <= 92 && today <= md && DAYS.indexOf(md) < start; });
   return sp.map((runs, k) => {
@@ -417,8 +430,10 @@ export function maybeClosed(sp: readonly (readonly number[])[], may: readonly Pi
     return runsOf(DAYS.map((md, d) => {
       while (at + 2 < runs.length && runs[at + 2]! <= d) at += 2;
       const was = runs[at + 1] ?? -1;
-      const shut = mine.some((r) => { const h = holdsKind(r, md); return h === "dated" || (h === "open" && !ahead(r, md)); });
-      return shut && (was < 0 || (verdicts.items[was] as Verdict).s !== "closed") ? v : was;
+      const shut = mine.filter((r) => { const h = holdsKind(r, md); return h === "dated" || (h === "open" && !ahead(r, md)); });
+      const old = was < 0 ? null : (verdicts.items[was] as Verdict);
+      if (!shut.length || old?.s === "closed") return was;
+      return (!old || old.w) && shut.every(onlyCloses) ? verdicts.add({ ...(verdicts.items[v] as Verdict), w: 1 }) : v;
     }));
   });
 }

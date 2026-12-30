@@ -26,6 +26,8 @@ interface Case {
   own?: [string, number, string | null][];
   /** (T939) [species, MMDD, the verdict's short line `t`, whole: the count's quote, then each sub-limit's] */
   says?: [string, number, string][];
+  /** (T2154) [species, MMDD, whether the answer gives way to a wider place's closure] */
+  gives?: [string, number, 0 | 1][];
   /** (T671 5B) the curated place's words and `within` areas (quota.poolOf) */
   place?: { specific_area: string; within: string[] };
   /** (T671 5B) [species, MMDD, the day's quota line — null where nothing opens] */
@@ -79,6 +81,7 @@ describe("(T671 D2, D1; T676) the shared hand rows: typed and answered as the fi
         if (want.verbatim !== undefined) expect(rule.verbatim).toBe(want.verbatim); // (T623 F13) the verdict's short line
       });
       expect((c.own ?? []).map(([sp, md]) => [sp, md, status(c.rows, sp, md)])).toEqual(c.own ?? []);
+      expect((c.gives ?? []).map(([sp, md]) => [sp, md, verdict(rulesOf(c.rows), sp, md)?.w ?? 0])).toEqual(c.gives ?? []);
       expect((c.says ?? []).map(([sp, md]) => [sp, md, verdict(rulesOf(c.rows), sp, md)?.t ?? null])).toEqual(c.says ?? []);
     });
   });

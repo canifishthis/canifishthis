@@ -106,7 +106,7 @@ def pairs(chains: List[dict], rules_of: Dict[str, List[dict]], static: Optional[
                 cal[lid] = L.location_calendar(rules_of[lid], V, G)
         for k in range(len(S.SPECIES)):
             for d in range(len(S.DAYS)):
-                ans = [V.items[(L.speaker(g, lambda j: L.is_ended(lids[j]), lambda j: L._at(cal[lids[j]]["sp"][k], d),
+                ans = [V.items[(L.speaker(g, lambda j, v: L.gives_way(lids[j], V.items[v]), lambda j: L._at(cal[lids[j]]["sp"][k], d),
                                           lambda v: V.items[v]["s"] == "closed") or (0, 0))[1]] for g in groups]
                 labels = [S.region_label(lids[j] for j in g) for g in groups]
                 best, rb = ans[0], labels[0]

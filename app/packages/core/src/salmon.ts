@@ -107,7 +107,9 @@ export interface SalmonSizes {
 }
 /** `c` (T356): the region header note whose closure this verdict is. `f` (T796 A6): a closure answered by DFO's "Finfish
  *  closure" — ALL fishing is closed that day, trout included (`finfishToday`, the page closes) */
-interface Verdict { readonly s: SalmonVerdictStatus; readonly t: string; readonly n?: string; readonly d?: 1; readonly tree?: TreeTier; readonly u?: 1; readonly c?: string; readonly f?: 1 }
+interface Verdict { readonly s: SalmonVerdictStatus; readonly t: string; readonly n?: string; readonly d?: 1; readonly tree?: TreeTier; readonly u?: 1; readonly c?: string; readonly f?: 1;
+  /** (T2154) a "check" from a row nobody could read that can only close: a wider place's closure stands before it (`speakerOf`) */
+  readonly w?: 1 }
 interface Chain {
   readonly r: readonly string[]; readonly w: string; readonly l: readonly string[];
   /** (T356) the region header notes that close this chain every day (and its undrawn places): its card is the closure */

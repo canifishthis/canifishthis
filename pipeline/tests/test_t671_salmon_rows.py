@@ -83,6 +83,25 @@ def test_every_shared_case_types_and_answers_as_the_file_says(name):
     # (T939) the verdict's short line whole: the count's quote, then each sub-limit's ("…, only 2 over 35 cm")
     assert [[sp, md, (S.verdict_on([place], sp, md) or {}).get("t")] for sp, md, _ in case.get("says", [])] \
         == case.get("says", [])
+    assert [[sp, md, (S.verdict_on([place], sp, md) or {}).get("w", 0)] for sp, md, _ in case.get("gives", [])] == case.get("gives", [])
+
+
+def test_a_row_that_can_only_close_leaves_a_wider_closure_closed():
+    """(T2154) In the build, in the feed's composition and in the answering place alike. MUTATION: `gives_way` without `w`."""
+    from pipeline.deliver.salmon_who import answering_places
+    from pipeline.regs.dfo_salmon import live as L
+    chain, lids = [_rules("new words that can only close, where the place says nothing else (T2154)"), REGION_SHUT], ["2:a", "2:region"]
+    want = {("CO", 1015): "check", ("SK", 1015): "closed", ("SK", 1103): "check", ("SK", 1112): "check", ("CM", 801): "closed"}
+    assert {k: _status(chain, *k) for k in want} == want
+    assert _status(chain[:1], "SK", 1015) == "check"                       # nothing wider speaks
+    verdicts, gears = S._Interner(), S._Interner()
+    verdicts(S.NOT_LISTED)
+    locs = {lid: L.location_calendar(rules, verdicts, gears) for lid, rules in zip(lids, chain)}
+    got = L.compose(lids, locs, verdicts.items, gears=gears.items, gear_intern=gears)
+    assert got["sp"] == S.chain_calendar(chain, verdicts, gears)["sp"]
+    who = answering_places(got["sp"], [locs[l]["sp"] for l in lids], None, lambda c, o: c == max(o, 0),
+                           gives=lambda i, v: L.gives_way(lids[i], verdicts.items[v]), shut=lambda v: verdicts.items[v]["s"] == "closed")
+    assert {k: L._at(who[S.SPECIES.index(k[0])], S.DAYS.index(k[1])) for k in want} == {k: int(s == "closed") for k, s in want.items()}
 
 
 def test_chum_to_be_determined_reads_check_for_chum_only_and_the_other_rows_stand():
