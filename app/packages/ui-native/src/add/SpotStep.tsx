@@ -8,7 +8,7 @@ import { Pressable } from "../Pressable";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { KeyboardBar } from "../KeyboardBar";
-import { barName, useBarId } from "../useBarId";
+import { useBarId } from "../useBarId";
 import { MiniMap } from "../MiniMap";
 import { Icon } from "../icons";
 import { Block } from "../spot/parts";
@@ -99,9 +99,9 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
                       onRemove={() => add.setParking(null)} />
       </View>
       <FolderPick palette={palette} add={add} />
-      {[nameBar, aboutBar].map((id) => (
+      {([[nameBar, "add-next-bar-next"], [aboutBar, "add-next-bar-about-next"]] as const).map(([id, testID]) => (
         <KeyboardBar key={id} id={id} palette={palette}>
-          <Button palette={palette} label={W.next} onPress={onNext} testID={`${barName(id)}-next`} />
+          <Button palette={palette} label={W.next} onPress={onNext} testID={testID} />
         </KeyboardBar>
       ))}
     </View>
