@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import collections
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Iterable, Mapping, Optional
 
 from pipeline.gauges.consume.panels import flowing, systems
@@ -66,6 +66,8 @@ class Gauge:
     river: str                # its section's watershed code
     #: HYDAT calls it regulated, and no big dam stands above it: it speaks for its own river only.
     own_river_only: bool = False
+    #: The water its section is of. A river may hold more than one watershed code: a gauge on the same water is on the same river.
+    water: str = ""
 
 
 @dataclass(frozen=True)
@@ -95,11 +97,11 @@ def wants(panel: Optional[tuple], area_km2: Optional[float], own: Iterable[str] 
     return not any(area_km2 and m.area_km2 and max(area_km2, m.area_km2) <= FITS * min(area_km2, m.area_km2) for m in flow)
 
 
-def pick(x: float, y: float, area_km2: float, river: str, gauges: Iterable[Gauge]) -> tuple[Member, ...]:
+def pick(x: float, y: float, area_km2: float, river: str, gauges: Iterable[Gauge], water: str = "") -> tuple[Member, ...]:
     """The list for one place, size and river: up to `LISTED_SAME_RIVER` gauges of the same river, the rest of others."""
     same, other = [], []
     for g in gauges:
-        on = bool(river) and g.river == river
+        on = bool(river) and g.river == river or bool(water) and g.water == water
         km = math.hypot(g.x - x, g.y - y) / 1000
         if km > REACH_KM or (g.own_river_only and not (on and max(area_km2, g.area_km2) <= FITS * min(area_km2, g.area_km2))):
             continue
@@ -149,7 +151,8 @@ def build(graph, area_of, panels, gauges: list[Gauge], *, xy: Mapping[str, tuple
     joined = systems(continues)
     has = {joined.get(w, w) for w in gauged}
     rivers = {g.river for g in gauges if g.river}
-    gauges = sorted(gauges, key=lambda g: g.station)
+    gauges = sorted((replace(g, water=joined.get(g.water, g.water)) for g in gauges), key=lambda g: g.station)
+    waters = {g.water for g in gauges if g.water}
     out, ids, by_cell = Near(), {}, {}
 
     def one(sec: str) -> Optional[tuple[int, float]]:
@@ -161,13 +164,13 @@ def build(graph, area_of, panels, gauges: list[Gauge], *, xy: Mapping[str, tuple
             return None
         if sec in dammed:
             return (0, area) if pid is not None else None
-        wsc = getattr(node, "wsc", "") or ""
+        wsc, water = getattr(node, "wsc", "") or "", joined.get(water_of.get(sec, ""), water_of.get(sec, ""))
         key = (math.floor(at[0] / (CELL_KM * 1000)), math.floor(at[1] / (CELL_KM * 1000)),
-               math.floor(math.log10(area) / SIZE_CLASS), wsc if wsc in rivers else "")
+               math.floor(math.log10(area) / SIZE_CLASS), wsc if wsc in rivers else "", water if water in waters else "")
         got = by_cell.get(key)
         if got is None:
             got = by_cell[key] = pick((key[0] + .5) * CELL_KM * 1000, (key[1] + .5) * CELL_KM * 1000,
-                                      10 ** ((key[2] + .5) * SIZE_CLASS), key[3], gauges)
+                                      10 ** ((key[2] + .5) * SIZE_CLASS), key[3], gauges, key[4])
         if not got:
             return (0, area) if pid is not None else None
         n = ids.setdefault(got, len(ids) + 1)

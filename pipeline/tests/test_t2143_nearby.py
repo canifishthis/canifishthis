@@ -132,6 +132,15 @@ def test_a_gauge_on_the_river_under_another_name_is_not_no_gauge():
     assert got.by_section["low"][2] is False and got.by_section["own"][2] is True
 
 
+def test_a_gauge_on_the_same_water_under_another_watershed_code_is_on_the_same_river():
+    """One river can hold more than one code; then its own gauge speaks first, and is not called another river's."""
+    mine = Gauge("MINE", 5 * KM, 0.0, 100.0, 30, "999-000000", True, "gnis:a")
+    got = built(gauges=[mine, gauge("G2", 30)], gauged=("gnis:a",))
+    lists = {s: {m.station: m.same_river for m in got.members[got.by_section[s][0]]} for s in ("low", "own")}
+    assert lists == {"low": {"MINE": True, "G2": False}, "own": {"G2": False}}
+    assert got.by_section["low"][2] is False
+
+
 def test_a_side_channel_of_a_gauged_river_is_not_called_without_one():
     assert built(follows={"side": "low"}, gauged=("gnis:a",)).by_section["side"][2] is False
 

@@ -51,6 +51,7 @@ the guess there may be worse. A day ahead was not tested.
 - Where the river has a gauge that does not fit, the line is "No gauge here fits this part of the river. The app uses nearby rivers.", not
   where a gauge of its own river is in the list, silent or not: that one fits. The help says "Nearby gauges give this estimate. Closer gauges, on rivers of about this size,
   count more." (Both his, 2026-12-29: "Both texts".)
+- A river may hold more than one watershed code: a gauge on the same water counts as the river's own whatever its code.
 - A gauge's own page lists the waters matched to it, not the creeks that borrow from it as a nearby gauge.
 
 ## Left

@@ -98,7 +98,8 @@ def _near(db, sid, graph, geoms, model, panels, source, *, stations, at_river, m
             continue
         area = s.get("area_km2") or area_of(graph.nodes[sec])
         if area and area > 0:
-            gauges.append(nearby.Gauge(st, *tf.transform(s["lon"], s["lat"]), float(area), int(years), graph.nodes[sec].wsc or "", st in regulated))
+            gauges.append(nearby.Gauge(st, *tf.transform(s["lon"], s["lat"]), float(area), int(years), graph.nodes[sec].wsc or "", st in regulated,
+                                       owner.get(sec) or ""))
     near = nearby.build(graph, area_of, panels, gauges, xy=_Middles(geoms, midpoint), water_of=owner, kind_of=kind_of,
                         gauged={owner[n] for n in matched.values() if n in owner}, follows=panels.follows, dammed=dammed, continues=continues)
     db.executemany("INSERT INTO near_panel (sid, panel_id, area_km2, alone) VALUES (?,?,?,?)",
