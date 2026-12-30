@@ -1,9 +1,10 @@
 /** (T2125) The Depth map's marks: blue with depth lines, white without; a number for each far out; every image they name is made and valid. */
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { CHARTS_NEAR_Z } from "@app/core";
 import { CHART_CLUSTER, CHART_LAYER_IDS, CHART_SOURCE, chartData, chartImages, chartLayers } from "../packages/map/src/chart-marks";
-import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_SOURCE, stockedGroupLayers, stockedLayers } from "../packages/map/src/stocked-marks";
+import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_SOURCE, stockedGroupLayers, stockedImages, stockedLayers } from "../packages/map/src/stocked-marks";
 import { STYLE_META } from "../packages/map/src/style";
 
 const NAMES = /t2125-chart-[a-z-]+-(both|all-lines|all-only)/g;
@@ -21,6 +22,17 @@ describe("(T2125) the lakes with a depth chart", () => {
       expect([named.length, named.filter((n) => !ids.has(n!))]).toEqual([7, []]);
       expect(new Set(made.map((i) => Array.from(i.data).join())).size).toBe(made.length);
     }
+  });
+  it("(T2154) every badge is, dot by dot, the picture it was before they were drawn a faster way (another colour or shape on purpose: pin it anew)", () => {
+    const print = (made: typeof chartImages, theme: string) => {
+      const h = createHash("sha1");
+      for (const i of made(theme)) h.update(`${i.id}${i.width}x${i.height}${i.pixelRatio}`).update(i.data);
+      return h.digest("hex");
+    };
+    expect(Object.fromEntries(Object.keys(STYLE_META.themes).map((t) => [t, [print(chartImages, t), print(stockedImages, t)]]))).toEqual({
+      light: ["0700c3bd36d925231a82207945221f4637a6c503", "708b95979bc4488a7ab9ce12a8b656b4ee2fa80e"],
+      dark: ["fa6eb82ea70698378f019c829acd0d0f5f29710c", "04f286c7eb74b781ea6f2cba1bbc553c4a6709c2"],
+      cvd: ["c2f690028ebcf12dee6e46bbd4c993587121603d", "5a01a53d924641c3b2e0d89a74c8765676ed6790"] });
   });
   it("lakes part by the zoom of their own marks, and every layer is one a tap finds", () => {
     expect([CHART_CLUSTER.clusterMaxZoom, chartLayers("light").map((l) => l.id).sort()]).toEqual([CHARTS_NEAR_Z - 1, [...CHART_LAYER_IDS].sort()]);

@@ -145,28 +145,33 @@ const FISH: readonly Pt[] = (() => {
   return out;
 })();
 
-const inside = (poly: readonly Pt[], x: number, y: number): boolean => {
-  let on = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i]!, [xj, yj] = poly[j]!;
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) on = !on;
+/** where a row at `y` crosses the fish's outline: a point of the row is in the fish when an odd number of these lie past it */
+function fishRow(y: number): readonly number[] {
+  const out: number[] = [];
+  for (let i = 0, j = FISH.length - 1; i < FISH.length; j = i++) {
+    const [xi, yi] = FISH[i]!, [xj, yj] = FISH[j]!;
+    if ((yi > y) !== (yj > y)) out.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
   }
+  return out;
+}
+function odd(row: readonly number[], x: number): boolean {
+  let on = false;
+  for (const at of row) if (x < at) on = !on;
   return on;
-};
+}
+/** Is a point in one of these fish ([x, y, scale] each)? A picture asks row by row, so a row's crossings are kept. */
+function fishOf(at: readonly (readonly [x: number, y: number, scale: number])[]): (x: number, y: number) => boolean {
+  const rows = new Map<number, (readonly number[])[]>();
+  return (x, y) => {
+    let row = rows.get(y);
+    if (!row) rows.set(y, row = at.map(([, fy, s]) => fishRow((y - fy) / s)));
+    for (let i = 0; i < at.length; i++) if (odd(row[i]!, (x - at[i]![0]) / at[i]![2])) return true;
+    return false;
+  };
+}
 
 /** samples along one side of a device pixel */
 const S = 3;
-/** The badge's fish of one size, asked once per sample and kept: every colour of every theme wears the same three (a phone draws them all on the first look). */
-const FISH_MASK = new Map<FishSize, Uint8Array>();
-function fishMask(size: FishSize): Uint8Array {
-  const kept = FISH_MASK.get(size);
-  if (kept) return kept;
-  const n = BADGE * RATIO * S, g = 24 / (BADGE - SHADOW) / (RATIO * S), mask = new Uint8Array(n * n);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++)
-    if (FISH_AT[size].some(([fx, fy, s]) => inside(FISH, ((i + 0.5) * g - fx) / s, ((j + 0.5) * g - fy) / s))) mask[j * n + i] = 1;
-  FISH_MASK.set(size, mask);
-  return mask;
-}
 
 export type Rgb = readonly [number, number, number];
 /** a fill's sign: the theme's ink or its card, whichever stands out more (as the badge of the Facts tab, `inkOn`) */
@@ -181,48 +186,87 @@ const QUESTION = [".#####.", "##...##", ".....##", "....##.", "...##..", "...##.
 /** its tab: the badge's top right corner */
 const TAB_W = 11, TAB_H = 13;
 
-/** `size` by `high` (a square without it), each device pixel the mean of 3 x 3 samples of `at` (null: clear) */
-export function draw(size: number, at: (x: number, y: number) => Rgb | null, high = size): MarkImage {
-  const n = size * RATIO, tall = high * RATIO, data = new Uint8Array(n * tall * 4);
-  for (let j = 0; j < tall; j++) for (let i = 0; i < n; i++) {
-    let r = 0, g = 0, b = 0, hit = 0;
-    for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) {
-      const c = at((i + (u + 0.5) / S) / RATIO, (j + (v + 0.5) / S) / RATIO);
-      if (c) { r += c[0]; g += c[1]; b += c[2]; hit++; }
-    }
-    if (hit) data.set([r / hit, g / hit, b / hit, (255 * hit) / (S * S)], (j * n + i) * 4);
+/**
+ * (T2154) A picture before its colours: for each device pixel how many of its 3 x 3 samples each paint covers. The app stands still while
+ * these are made (the Depth marks once took 4.5 s on a phone), so each is made once, and every colour and theme is painted from it.
+ */
+interface Shape { readonly width: number; readonly height: number; readonly hits: Uint8Array }
+/** a sample no paint covers */
+export const CLEAR = -1;
+/** the most paints one picture has */
+const PAINTS = 4;
+const SHAPES = new Map<string, Shape>();
+/** The shape kept as `id`: `size` by `high` (a square without it). `make`: run only for a new one, it answers the number of the paint at a point, or `CLEAR` */
+export function shape(id: string, size: number, make: () => (x: number, y: number) => number, high = size): Shape {
+  const kept = SHAPES.get(id);
+  if (kept) return kept;
+  const at = make(), width = size * RATIO, height = high * RATIO, hits = new Uint8Array(width * height * PAINTS), wide = width * S;
+  const xs = Array.from({ length: wide }, (_, i) => (Math.floor(i / S) + (i % S + 0.5) / S) / RATIO);
+  for (let j = 0; j < height; j++) for (let v = 0; v < S; v++) {
+    const y = (j + (v + 0.5) / S) / RATIO, row = j * width;
+    for (let i = 0; i < wide; i++) { const p = at(xs[i]!, y); if (p !== CLEAR) hits[(row + Math.floor(i / S)) * PAINTS + p]!++; }
   }
-  return { width: n, height: tall, data, pixelRatio: RATIO };
+  const made = { width, height, hits };
+  SHAPES.set(id, made);
+  return made;
 }
+/** A shape in its colours, by paint number: each device pixel the mean of its samples, as clear as those no paint covers. */
+export function paint({ width, height, hits }: Shape, colours: readonly Rgb[]): MarkImage {
+  const data = new Uint8Array(width * height * 4);
+  for (let o = 0; o < data.length; o += 4) {
+    let r = 0, g = 0, b = 0, hit = 0;
+    for (let p = 0; p < colours.length; p++) {
+      const n = hits[o + p]!;
+      if (n) { const c = colours[p]!; r += n * c[0]; g += n * c[1]; b += n * c[2]; hit += n; }
+    }
+    if (hit) { data[o] = r / hit; data[o + 1] = g / hit; data[o + 2] = b / hit; data[o + 3] = (255 * hit) / (S * S); }
+  }
+  return { width, height, data, pixelRatio: RATIO };
+}
+/** the least distance to the edge of a box this wide and high */
+export const toEdge = (x: number, y: number, w: number, h = w): number => Math.min(x, y, w - x, h - y);
+/** The small square, ink (0) round its fill (1): the stocked lakes' and the charts' */
+export const dotShape = () => shape("dot", DOT, () => (x, y) => (toEdge(x, y, DOT) < 1.2 ? 0 : 1));
+
+/** the badges' paints */
+const INK = 0, FILL = 1, FISH_INK = 2, CARD = 3;
+const badgeShape = (size: FishSize, likely: boolean) => shape(`badge-${size}-${likely}`, BADGE, () => {
+  const face = BADGE - SHADOW, k = 24 / face, fish = fishOf(FISH_AT[size]);
+  return (x, y) => {
+    // the hard shadow: the square again, a step down and right
+    if (x > face || y > face) return x > SHADOW && y > SHADOW ? INK : CLEAR;
+    if (toEdge(x, y, face) < EDGE) return INK;
+    const tx = x - (face - TAB_W);
+    if (likely && tx > 0 && y < TAB_H) {
+      if (tx < 1 || y > TAB_H - 1) return INK;
+      return QUESTION[Math.floor(y - EDGE - 1)]?.[Math.floor(tx - 1.75)] === "#" ? INK : CARD;
+    }
+    return fish(x * k, y * k) ? FISH_INK : FILL;
+  };
+});
+/** the groups' badge: a thin line of card outside its ink edge (it stands out on a photo and on dark woods), the fish at the left */
+const groupShape = () => shape("group", GROUP_W, () => {
+  const fish = fishOf([[4.5, 6.6, 0.88]]);
+  return (x, y) => {
+    const edge = toEdge(x, y, GROUP_W, GROUP_H);
+    return edge < 1 ? 1 : edge < 2.5 || fish(x, y) ? 0 : 1;
+  };
+}, GROUP_H);
+/** (T2125) the quiet squares: the lake's colour in a thin line of card, no ink, no shadow; a lake not confirmed says "?" */
+const Q = 9, L = 13;
+const quietShape = () => shape("quiet", Q, () => (x, y) => (toEdge(x, y, Q) < 1 ? 0 : 1));
+const quietLikelyShape = () => shape("quiet-likely", L, () => (x, y) => (toEdge(x, y, L) < 1 || QUESTION[Math.floor(y - 2)]?.[Math.floor(x - 3)] === "#" ? 0 : 1));
 
 /** Every image the marks wear in one theme: the groups' badge, five small squares, and a badge per colour, fish size and "?". */
 export function stockedImages(theme: string): readonly (MarkImage & { id: string })[] {
   const at = (t: string) => rgb(colour(theme, t), [0, 0, 0]);
-  const ink = at("color.ui.ink"), card = at("color.ui.card"), face = BADGE - SHADOW;
-  // the groups' badge: a thin line of card outside its ink edge (it stands out on a photo and on dark woods), the fish at the left
-  const group = { id: groupName(theme), ...draw(GROUP_W, (x, y) => {
-    const edge = Math.min(x, y, GROUP_W - x, GROUP_H - y);
-    return edge < 1 ? card : edge < 2.5 || inside(FISH, (x - 4.5) / 0.88, (y - 6.6) / 0.88) ? ink : card;
-  }, GROUP_H) };
-  // (T2125) the quiet squares: the lake's colour in a thin line of card, no ink, no shadow; a lake not confirmed says "?"
-  const Q = 9, L = 13;
-  const quiet = [...STOCK_RECENCY.map(({ band }) => ({ id: quietName(theme, band), ...draw(Q, (x, y) => (Math.min(x, y, Q - x, Q - y) < 1 ? card : at(`color.stock.${band}`))) })),
-    { id: quietName(theme, "likely"), ...draw(L, (x, y) => (Math.min(x, y, L - x, L - y) < 1 || QUESTION[Math.floor(y - 2)]?.[Math.floor(x - 3)] === "#" ? ink : card)) }];
-  return [group, ...quiet, ...STOCK_RECENCY.flatMap(({ band }) => {
-    const fill = at(`color.stock.${band}`), fish = inkOver(fill, ink, card);
-    const dot = { id: dotName(theme, band), ...draw(DOT, (x, y) => (Math.min(x, y, DOT - x, DOT - y) < 1.2 ? ink : fill)) };
-    const badges = FISH_SIZES.flatMap((size) => [false, true].map((likely) => ({ id: badgeName(theme, band, size, likely), ...draw(BADGE, (x, y) => {
-      // the hard shadow: the square again, a step down and right
-      if (x > face || y > face) return x > SHADOW && y > SHADOW ? ink : null;
-      if (Math.min(x, y, face - x, face - y) < EDGE) return ink;
-      const tx = x - (face - TAB_W);
-      if (likely && tx > 0 && y < TAB_H) {
-        if (tx < 1 || y > TAB_H - 1) return ink;
-        const cell = QUESTION[Math.floor((y - EDGE - 1) / 1)]?.[Math.floor((tx - 1.75) / 1)];
-        return cell === "#" ? ink : card;
-      }
-      return fishMask(size)[Math.floor(y * RATIO * S) * BADGE * RATIO * S + Math.floor(x * RATIO * S)] ? fish : fill;
-    }) })));
-    return [dot, ...badges];
-  })];
+  const ink = at("color.ui.ink"), card = at("color.ui.card");
+  return [{ id: groupName(theme), ...paint(groupShape(), [ink, card]) },
+    ...STOCK_RECENCY.map(({ band }) => ({ id: quietName(theme, band), ...paint(quietShape(), [card, at(`color.stock.${band}`)]) })),
+    { id: quietName(theme, "likely"), ...paint(quietLikelyShape(), [ink, card]) },
+    ...STOCK_RECENCY.flatMap(({ band }) => {
+      const fill = at(`color.stock.${band}`), fish = inkOver(fill, ink, card);
+      return [{ id: dotName(theme, band), ...paint(dotShape(), [ink, fill]) },
+              ...FISH_SIZES.flatMap((size) => [false, true].map((likely) => ({ id: badgeName(theme, band, size, likely), ...paint(badgeShape(size, likely), [ink, fill, fish, card]) })))];
+    })];
 }
