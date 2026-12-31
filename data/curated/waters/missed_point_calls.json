@@ -1,0 +1,251 @@
+{
+ "_about": "T1710: the points where a cut of cuts.json could not be made although the cut stands on its other lines (a park edge crosses every stream of its system; a lake anchor names both edges). Written by hand; read by atlas.promote only (pipeline/atlas/splits/missed_point_calls.py), never by the build. promote refuses a failed point no `accepted` row names, a row whose `why` is not what the build measured, and a stale row. A cut with no boundary at all is refused whatever is listed. Key: split_id + blk (blue line) + at_m (route measure, to 1 m). why: `line_not_in_atlas` (the atlas holds no piece of the line) or `no_piece_there` (it holds the line, not there: a lake or a part left out). `accepted` rows carry accepted_by + accepted_on; `proposed` rows are Claude's and are read by nothing. The proposed rows were read from the staging map and the Freshwater Atlas on 2026-12-31.",
+ "accepted": [],
+ "proposed": [
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360216797",
+   "at_m": 453,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360225111",
+   "at_m": 183,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360225113",
+   "at_m": 88,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360225114",
+   "at_m": 129,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360225114",
+   "at_m": 239,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360225211",
+   "at_m": 27,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360226979",
+   "at_m": 450,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360227151",
+   "at_m": 467,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360228247",
+   "at_m": 553,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360229696",
+   "at_m": 34,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360230025",
+   "at_m": 24,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360230495",
+   "at_m": 357,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360232697",
+   "at_m": 29,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360233187",
+   "at_m": 1862,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360236634",
+   "at_m": 312,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360237967",
+   "at_m": 197,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360240461",
+   "at_m": 909,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360240713",
+   "at_m": 6,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360240713",
+   "at_m": 184,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360242300",
+   "at_m": 163,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360242513",
+   "at_m": 20,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360245033",
+   "at_m": 141,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360463022",
+   "at_m": 47,
+   "why": "no_piece_there",
+   "note": "Inside the Talchako River polygon 329041979, where the creek joins."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360497535",
+   "at_m": 181,
+   "why": "line_not_in_atlas",
+   "note": "A nameless side channel or creek the map leaves out; none of it is drawn at the park edge."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360647925",
+   "at_m": 13,
+   "why": "no_piece_there",
+   "note": "Inside waterbody 329041985, where the creek joins."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360685683",
+   "at_m": 2224,
+   "why": "no_piece_there",
+   "note": "Inside the lake at the head of the creek (waterbody 329022430)."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360714165",
+   "at_m": 8,
+   "why": "no_piece_there",
+   "note": "Inside the Talchako River polygon 329042042, where the creek joins."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360731213",
+   "at_m": 52,
+   "why": "no_piece_there",
+   "note": "Inside the Talchako River polygon 329041979, where the creek joins."
+  },
+  {
+   "split_id": "atnarko_bella_coola_rivers_includes_tributaries_exce__tweedsmuir_park_upstream_boundary",
+   "blk": "360811801",
+   "at_m": 675,
+   "why": "no_piece_there",
+   "note": "Inside waterbody 329041985, which the creek runs through."
+  },
+  {
+   "split_id": "burton_creek__hwy_6_bridge",
+   "blk": "356568717",
+   "at_m": 0,
+   "why": "no_piece_there",
+   "note": "The creek's mouth in the Caribou Creek slough (waterbody 329262655). The cut stands at the other edge, 378 m, and burton_creek.r1 ends there."
+  },
+  {
+   "split_id": "pennask_creek__pennask_lake",
+   "blk": "356344849",
+   "at_m": 0,
+   "why": "no_piece_there",
+   "note": "The creek's mouth inside Pennask Lake (329451883). The cut stands at the other edge, 1,447 m, and pennask_creek.r1 starts there."
+  },
+  {
+   "split_id": "pitt_river__garibaldi_pitt",
+   "blk": "356151549",
+   "at_m": 957,
+   "why": "no_piece_there",
+   "note": "Inside the lake at the head of the creek (waterbody 329292799), which reaches over the park edge."
+  },
+  {
+   "split_id": "pitt_river__garibaldi_pitt",
+   "blk": "356280428",
+   "at_m": 776,
+   "why": "no_piece_there",
+   "note": "Inside the lake at the head of the creek (waterbody 329292559), which reaches over the park edge."
+  },
+  {
+   "split_id": "pitt_river__garibaldi_pitt",
+   "blk": "356312332",
+   "at_m": 4732,
+   "why": "no_piece_there",
+   "note": "24 m from the top of the creek, on a part the map leaves out; the drawn part ends near 2,003 m, outside the park."
+  },
+  {
+   "split_id": "wood_river__hamber_prov_park_boundary",
+   "blk": "356370782",
+   "at_m": 46,
+   "why": "line_not_in_atlas",
+   "note": "A 106 m side channel between the Wood River and Serenity Creek the map leaves out."
+  }
+ ]
+}

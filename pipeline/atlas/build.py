@@ -1220,12 +1220,13 @@ def _say_missed(what: str, missed: list) -> None:
 
 def record_missed(b: _Build, unplaced: list, missed: list) -> None:
     """A curated or gauge point that resolved and made no boundary is UNPLACED too: `split_unplaced.json` is written again
-    with those defs beside `unplaced`, so `pipeline.atlas.promote` refuses a candidate that lacks an authored cut."""
+    with those defs beside `unplaced`, each failed point named, so `pipeline.atlas.promote` refuses a candidate that lacks
+    an authored cut on any of its lines. Reads `applied_splits`: the cuts must be in it before this runs."""
     from pipeline.atlas.splits.splits import not_made, write_unplaced
     b.missed_splits.extend(missed)
     _say_missed("curated", missed)
     if missed:
-        write_unplaced([*unplaced, *not_made(missed, b.applied_splits)], Path(b.args.out))
+        write_unplaced([*unplaced, *not_made(missed, b.applied_splits, b.graph)], Path(b.args.out))
 
 
 def cut_curated(b: _Build) -> None:
@@ -1238,7 +1239,7 @@ def cut_curated(b: _Build) -> None:
     args, fwa, bbox, graph, geoms, chains, fid_index, splits, border_cuts = b.args, b.fwa, b.bbox, b.graph, b.geoms, b.chains, b.fid_index, b.splits, b.border_cuts
     _tick = b.tick
     area_polys = None
-    applied_splits: list = []
+    applied_splits = b.applied_splits   # the build's own list, filled in place: `record_missed` reads it below
     if not splits:                      # --no-splits: nothing to place, and the record says so (T743)
         from pipeline.atlas.splits.splits import write_unplaced
         write_unplaced([], Path(args.out))
@@ -1333,7 +1334,6 @@ def cut_curated(b: _Build) -> None:
             if len(aliased_splits) > 20:
                 print(f"      … and {len(aliased_splits) - 20} more")
         _tick("curated splits")
-    b.applied_splits = applied_splits
     b.area_polys = area_polys
 
 
