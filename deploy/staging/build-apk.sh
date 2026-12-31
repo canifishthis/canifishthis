@@ -339,6 +339,7 @@ print(json.dumps({"name":e["NAME"],"code":int(e["CODE"]),"version":e["VER"],"sha
   echo "build-apk: KEPT $OUT/$NAME (versionCode $CODE) with R8's mapping $KEPT_R8_MAP and $OUT/kept.json: nothing was committed or uploaded"
 }
 play_finish() {   # the AAB is $OUT/$NAME, checked: bump commit, upload, version files, email
+  [[ -n $NOUP ]] || hold_for_gate build-apk "$SHA_FULL" || exit 1   # (T1493) under make rc: not before the release gate passed
   commit_bump
   cp "$OUT/$NAME" "$OUT/latest.aab"
   rm -f "$OUT/kept.json"
@@ -525,12 +526,14 @@ if [[ -n $DRY ]]; then
   echo "[dry-run] latest.json: $VERSION_JSON"
   exit 0
 fi
+# a Play build is signed with the upload key, never this one; and under make rc (T1493) the release gate's prebuild clears
+# this very folder at the same moment
 KS="$REPO/$M/android/app/debug.keystore"
-[[ -f $KS ]] || { echo "missing $KS (the shared debug keystore); refusing to sign with a fresh key" >&2; exit 1; }
+[[ -n $PLAY || -f $KS ]] || { echo "missing $KS (the shared debug keystore); refusing to sign with a fresh key" >&2; exit 1; }
 (cd app && pnpm install --offline --frozen-lockfile)
 cd "$M"
 npx expo prebuild --platform android --no-install
-cp "$KS" android/app/debug.keystore
+[[ -n $PLAY ]] || cp "$KS" android/app/debug.keystore
 echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 if [[ -n $PLAY ]]; then
   if [[ -n $PR_LABEL ]]; then   # (T1493 § 7.7) the label is the AAB's versionName (Play's release name); nothing reads it in the app
