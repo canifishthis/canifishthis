@@ -2,7 +2,7 @@
  * (T1910) THE DEPTH CHARTS' OWN CONTROLS ON A LAKE'S FACTS MAP (owner 2026-12-24: "Maybe a small icon on map opens a menu to show the
  * scans", then "A: a row of small pictures" and "Only need a grid if there is enough").
  *
- *   shut, no chart on   one small icon at the map's foot
+ *   shut, no chart on   one small icon under the Layers button (jasij 2026-12-31: "Can we move the chart icon over near layer icon?")
  *   shut, a chart on    a bar that names it, with a cross that takes it off
  *   open                the charts as small pictures at the foot of the map, the lake's own shape first ("Map only"); under them, for the
  *                       chart that is on, "Open the chart" and "White paper"
@@ -11,7 +11,6 @@
 import { useMemo, useState } from "react";
 import { Image, Platform, ScrollView, View } from "react-native";
 import { chartTiles, DEPTH_CHART_WORDS as W, depthChartFile, depthChartName, type DepthChart } from "@app/core";
-import { smallKeyBottom } from "@app/map";
 import { useBackLayer, useWindowClass } from "@app/ui";
 import { Chevron } from "../Chevron";
 import { ErrorState } from "../ErrorState";
@@ -20,6 +19,7 @@ import { Pressable } from "../Pressable";
 import { useSwipeShield } from "../ViewSwipe";
 import { SHEET_TITLE } from "../Sheet";
 import { Text } from "../Text";
+import { underLayers } from "../shell/MapLayersMini";
 import { hitProps, MIN_HIT } from "../regs/hit";
 import { useScaleUpTo } from "../textScale";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
@@ -35,12 +35,10 @@ const SMALL = 28, BAR = 36;
 /** a tile, its picture (264 × 176 files), the room between two */
 const TILE = 92, PICTURE = { w: 88, h: 60 }, GAP = SPACE.s2;
 
-export function DepthChartMenu({ chart, palette, raised, beside = false, testID }: {
+export function DepthChartMenu({ chart, palette, belowZoom, testID }: {
   chart: ChartOnMap; palette: Palette;
-  /** the map's Key stands at its foot too (the wide split): the icon stands over it */
-  raised: boolean; testID: string;
-  /** (T2125) the map is too low for the icon under the shut Key: it stands beside it */
-  beside?: boolean;
+  /** the map draws its + / − stack over the Layers button (`MapLayersMini`) */
+  belowZoom: boolean; testID: string;
 }) {
   const [width, setWidth] = useState(0);
   const shield = useSwipeShield();                       // the row of pictures moves sideways: that drag is not the page's
@@ -56,7 +54,7 @@ export function DepthChartMenu({ chart, palette, raised, beside = false, testID 
   useBackLayer(open && !!charts, chart.close);
   if (!charts) return null;
   const { list } = charts;
-  if (!open) return <ShutBar chart={chart} palette={palette} raised={raised} beside={beside} testID={testID} />;
+  if (!open) return <ShutBar chart={chart} palette={palette} belowZoom={belowZoom} testID={testID} />;
   const tile = Math.round(TILE * scale), room = width - 2 * MAP_EDGE;
   const lay = chartTiles({ count: list.length + 1, width: room, tile, gap: GAP, wide });
   const tiles = [null, ...list].map((c) => (
@@ -113,12 +111,12 @@ export function DepthChartMenu({ chart, palette, raised, beside = false, testID 
 }
 
 /** the menu shut: the icon, or the name of the chart that is on, with the cross that takes it off */
-function ShutBar({ chart, palette, raised, beside, testID }: { chart: ChartOnMap; palette: Palette; raised: boolean; beside: boolean; testID: string }) {
+function ShutBar({ chart, palette, belowZoom, testID }: { chart: ChartOnMap; palette: Palette; belowZoom: boolean; testID: string }) {
   const { charts, on } = chart;
   const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, ...palette.lift } as const;
   const name = charts && on ? depthChartName(charts.list, on) : null;
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE + (beside ? MIN_HIT + SPACE.s3 : 0), bottom: smallKeyBottom() + (raised ? MIN_HIT + SPACE.s2 : 0), flexDirection: "row" }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", ...underLayers(belowZoom), flexDirection: "row" }}>
       {!name ? (
         <Pressable testID={`${testID}-open`} accessibilityRole="button" accessibilityLabel={W.title} aria-expanded={false} onPress={chart.show}
                    {...hitProps({ w: SMALL, h: SMALL })}

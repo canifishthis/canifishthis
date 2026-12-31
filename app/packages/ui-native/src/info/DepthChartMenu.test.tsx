@@ -40,6 +40,15 @@ describe("the depth charts' menu", () => {
     expect(map()).toEqual({ scan: null, fit: null, lock: LOCK, info: true, height: 240 });
   });
 
+  it("the icon, and the bar of a chart that is on, stand under the Layers button at the map's right, never over the logo at its foot", async () => {
+    mount();
+    const at = () => { let e: HTMLElement | null = screen.getByTestId("depth-charts-open"); while (e && getComputedStyle(e).position !== "absolute") e = e.parentElement; const s = getComputedStyle(e!); return [s.top, s.right, s.left, s.bottom]; };
+    const shut = at();
+    expect(parseInt(shut[0]!, 10)).toBeGreaterThanOrEqual(44);
+    expect([parseInt(shut[1]!, 10) > 0, shut[2], shut[3]]).toEqual([true, "auto", "auto"]);
+    await press("open"); await press("00000002"); await press("done");
+    expect(at()).toEqual(shut);
+  });
   it("(T2104) the small icon is drawn before the name and its Key, so an open Key that reaches it covers it", async () => {
     mount();
     expect(screen.getByTestId("depth-charts-open").compareDocumentPosition(screen.getByTestId("info-depth-map-name")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
