@@ -133,7 +133,7 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
       d.cue.start(sid);
       const x: Pending = { sid, waiting: true, made: false, p: Promise.resolve(false), t: null };
       x.p = (back ? back.then(() => pending === x && d.open(sid, at, view)) : d.open(sid, at, view)).then((ok) => { if (ok && pending === x) x.made = true; return ok; });
-      x.t = timers.set(() => { if (pending === x && x.waiting) { takeBack(x); d.cue.drop(); } }, waitMs);
+      x.t = timers.set(() => { if (pending === x && x.waiting) { void takeBack(x); d.cue.drop(); } }, waitMs);   // nothing opens after it
       pending = x;
       tell();
     },
