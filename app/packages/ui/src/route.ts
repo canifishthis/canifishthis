@@ -85,9 +85,10 @@ export interface WaterFrame {
   /**
    * (T1140) The water Map opens with its list of parts OPEN: the Regulations or Conditions head's "Other parts have
    * different rules" (`{type: "view", view: "map", parts: true}`). Any other move drops it (a pick, a step, another
-   * view); never in the address — a reload opens the map as a plain switch to it does.
+   * view); never in the address — a reload opens the map as a plain switch to it does. (T2168) "asked": by the reader's press on that line, so
+   * back closes the list first; `true`: the water was opened with it (a search result, a plain link), and back goes past it (`WaterMapState.given`).
    */
-  parts?: true;
+  parts?: true | "asked";
   /**
    * (T1516) The gauge the Conditions card opens on (a link's `gauge=`, the gauge page's "Open … in the web app"): the card's gauge
    * picker starts on it when the water lists it. Only on the Conditions view; any other move (a view, a step) drops it, so
@@ -378,7 +379,7 @@ export function reduce(r: Route, a: RouteAction): Route {
     case "openGauge": return { mode: "gauge", station: a.station, from: r.from };
     case "view": return frameViews(top(r)).includes(a.view)
       ? { ...r, stack: [...r.stack.slice(0, -1), turned(top(r), { ...top(r), view: a.view, whole: undefined, gauge: undefined,
-                                                                 parts: a.parts && a.view === "map" ? true : undefined })] } : r;
+                                                                 parts: a.parts && a.view === "map" ? "asked" : undefined })] } : r;
     case "part": {
       const t = top(r);
       if (t.item === null) return r;

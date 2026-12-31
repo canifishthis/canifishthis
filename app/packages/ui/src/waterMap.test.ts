@@ -667,7 +667,7 @@ describe("(mini) the frame", () => {
 describe("(mini, T150) the parts of this water, listed under the map — the header's Parts sheet moved here", () => {
   it("closed, the toggle says how many; open, every part by name and place, the part shown marked", async () => {
     const g = await loadWaterGroup(mini, STUB);
-    expect(view(g, waterMapStart(1)).list).toEqual({ title: "Parts of this water", toggle: "Show all 3 parts", open: false,
+    expect(view(g, waterMapStart(1)).list).toEqual({ title: "Parts of this water", toggle: "Show all 3 parts", open: false, given: false,
       rows: STUB_PARTS.map((name, ix) => ({ ix, item: STUB, partIx: g.parts[ix]!.partIx, note: "", here: ix === 1, name, aria: name })) });
     const open = run(g, waterMapStart(1), { type: "list" });
     expect([open, view(g, open).list!.toggle, view(g, open).list!.open]).toEqual([
@@ -681,6 +681,14 @@ describe("(mini, T150) the parts of this water, listed under the map — the hea
     expect(run(g, open, { type: "list" })).toEqual(waterMapStart(1));
     // opening the list closes an open mark (one card over the map at a time)
     expect(run(g, waterMapStart(1), { type: "mark", ix: 1 }, { type: "list" })).toEqual({ ...waterMapStart(1), list: true });
+  });
+
+  it("(T2168) a list the water was opened with stays `given` through a pick, a step and a mark; closed and opened again it is the reader's", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    const s = waterMapStart(1, false, true, true), given = (...a: WaterMapAction[]) => view(g, run(g, s, ...a)).list!;
+    expect([given(), given({ type: "part", ix: 2 }), given({ type: "up" }, { type: "mark", ix: 0 }), given({ type: "list" }), given({ type: "list" }, { type: "list" })]
+      .map((l) => [l.open, l.given])).toEqual([[true, true], [true, true], [true, true], [false, false], [true, false]]);
+    expect(waterMapStart(1, false, false, true)).toEqual(waterMapStart(1));
   });
 
   it("Show regulations for this part names the part's item and part_ix, not its place in the list", async () => {
