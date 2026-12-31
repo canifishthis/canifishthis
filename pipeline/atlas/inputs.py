@@ -138,6 +138,8 @@ NOT_ATLAS_INPUTS: dict[str, str] = {
                                        "its own key (`pipeline.build`, stage `facts`); the graph build never opens it",
     "curated:waters.manual_streams": "(T1382) the hand-drawn lines, read only by the added-streams GENERATOR "
                                      "(`added_streams.clean`), never by the atlas build: added_streams.json is the input",
+    "curated:waters.missed_point_calls": "(T1710) read only by `atlas.promote`, which holds a finished atlas's record of "
+                                         "failed cut points against it: a row there shapes no cut and needs no rebuild",
 }
 
 #: (T1223, T1333) the fetched source files, recorded by content through `pipeline.common.source_hash` (read-only here)

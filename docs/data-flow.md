@@ -74,6 +74,7 @@ The feeds Worker (`app/workers/feeds/`) reads R2 and the live pages and writes t
 | `slough_calls.json`, `slough_page_calls.json` | `tools.slough_calls`; write-through; frozen old notes | atlas registry |
 | `steelhead_waters.json` | `steelhead.accept --write` | reach run |
 | `unmapped_waters.json`, `pond_calls.json`, `unplaced_piece_calls.json` | hand | `check_curated --waters`, atlas, reach |
+| `missed_point_calls.json` | hand | `check_curated --waters`, `atlas.promote` |
 
 ### Regulations: `data/curated/regulations/`
 

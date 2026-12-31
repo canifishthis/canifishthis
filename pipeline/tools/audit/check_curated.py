@@ -319,6 +319,14 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
             from pipeline.atlas.splits.area_edge_calls import problems as _aec_problems
             err += _aec_problems(aec)
 
+    # missed_point_calls (T1710): the failed points of a placed cut the owner accepted; promote stops on the same problems
+    if getattr(w, "missed_point_calls", None) is not None:
+        mpc = load("missed_point_calls")
+        if mpc is not None:
+            from pipeline.atlas.splits.missed_point_calls import problems as _mpc_problems
+            err += _mpc_problems(mpc, {s["id"] for b in json.loads(Path(w.cuts).read_text(encoding="utf-8"))["waterbodies"]
+                                       for s in b["splits"]})
+
     # loop_exemptions (T1242): the braid loops the map build keeps by name; the build stops on the same problems
     if getattr(w, "loop_exemptions", None) is not None:
         le = load("loop_exemptions")

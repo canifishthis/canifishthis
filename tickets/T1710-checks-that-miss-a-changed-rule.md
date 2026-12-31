@@ -30,6 +30,20 @@ wrong or lost rule pass a check that said all was well. Proofs: `bug-hunt/proof.
   fix its place, or pass `--accept-unplaced` after reading the list.
 - build_parity lists more items as changed than before, each with the fields that changed.
 
+## The list of cuts that could not be made (2026-12-31)
+The list held seven cuts, and five of them stand on the map. `record_missed` ran before the build's list of placed cuts was
+filled, so a cut with one failed point read as standing nowhere. The owner accepted the seven for that build, and then:
+"Should clean up before any build happens again".
+- The record now names every failed point and why it failed, measured on the graph, and says if the cut stands elsewhere.
+- Promote refuses a cut that stands nowhere, and any failed point no `accepted` row of `waters/missed_point_calls.json`
+  names with that same reason. A row that fits no failed point any more refuses too.
+- 35 points are `proposed` there: 29 of the Atnarko's Tweedsmuir cut, 3 of Pitt / Garibaldi, 1 of Wood / Hamber, and the
+  lake side of Burton Creek and Pennask Lake. Each was read one by one from the staging map (r-320ad7c78d1a) and the
+  Freshwater Atlas. Until the owner accepts them, promote refuses.
+- No rule was found wrong at any of the seven.
+- Open: the owner's yes to the rows, and what becomes of the two cuts that stand nowhere (Dutch Creek into the Columbia,
+  oxbow 459615).
+
 ## Not checked
 No atlas, reach run or release was built (cloud). The answers diff was run on two real releases, r-b533cb47afd5 and
 r-82fc4a03690c: the old and new code print the same. The slice check passes on r-82fc4a03690c.

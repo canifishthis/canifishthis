@@ -861,9 +861,13 @@ def test_a_point_that_made_no_boundary_is_missed_not_applied():
     split_graph_at(g, {}, pts, applied=applied, missed=missed)
     assert sorted((p.split_id, p.blk) for p in applied) == [("both", "X"), ("good", "X")]
     assert sorted((p.split_id, p.blk) for p in missed) == [("both", "NO_SUCH_LINE"), ("past_end", "X")]
-    # a def that stands on one of its lines is placed; one that stands nowhere is refused by promote
-    assert not_made(missed, applied) == [{
-        "split_id": "past_end", "anchor_type": "point", "source": "curated",
+    # both are recorded with the failed point; `placed` tells the one that stands on another line from the lost one
+    assert not_made(missed, applied, g) == [{
+        "split_id": "both", "anchor_type": "point", "source": "curated", "placed": True,
+        "points": [{"blk": "NO_SUCH_LINE", "at_m": 10.0, "why": "line_not_in_atlas"}],
+        "reason": "placed on another line, but no boundary could be cut at every point: blk NO_SUCH_LINE at 10 m"}, {
+        "split_id": "past_end", "anchor_type": "point", "source": "curated", "placed": False,
+        "points": [{"blk": "X", "at_m": 99_000.0, "why": "no_piece_there"}],
         "reason": "resolved, but no boundary could be cut there (inside a lake, past the line's end, or on an id already "
                   "taken): blk X at 99000 m"}]
 
@@ -876,7 +880,7 @@ def test_promote_refuses_an_authored_point_that_made_no_boundary(tmp_path, capsy
     from pipeline.atlas.splits.splits import write_unplaced
     earlier = {"split_id": "nowhere", "anchor_type": "point", "source": "curated", "reason": "no such line"}
     write_unplaced([earlier], tmp_path, log=lambda *_: None)
-    b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), applied_splits=[], missed_splits=[])
+    b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), applied_splits=[], missed_splits=[], graph=_graph()[0])
     AB.record_missed(b, [earlier], [SplitPoint("past_end", "X", 99_000.0, "", "Past", AnchorType.point)])
     assert [p.split_id for p in b.missed_splits] == ["past_end"]
     assert "past_end  blk X at 99000 m" in capsys.readouterr().out
