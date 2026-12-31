@@ -21,7 +21,7 @@ describe("the registry", () => {
       "show:show.flow", "show:show.level", "show:show.temperature",
       "ground:ground.map", "ground:ground.satellite", "ground:ground.corridors",
       "water:water.regulations", "water:water.stocked",
-      "overlay:overlay.spots", "overlay:overlay.private", "overlay:overlay.obstacles",
+      "overlay:overlay.spots", "overlay:overlay.private", "overlay:overlay.obstacles", "overlay:overlay.riverPlaces",
       "overlay:overlay.gauges", "overlay:overlay.arrows",
       "always:always.protected", "always:always.indigenous", "always:always.noaccess", "always:always.hazard", "always:always.admin",
     ]);
@@ -37,14 +37,14 @@ describe("the registry", () => {
 
   it("the defaults: Flow, the drawn map, regulations, the Map tab's switches off, the Conditions map's gauges and arrows on", () => {
     expect(LAYER_DEFAULTS).toEqual({ show: "show.flow", ground: "ground.map", water: "water.regulations",
-      on: { "overlay.spots": true, "overlay.private": false, "overlay.obstacles": false,
+      on: { "overlay.spots": true, "overlay.private": false, "overlay.obstacles": false, "overlay.riverPlaces": true,
             "overlay.gauges": true, "overlay.arrows": true } });
   });
 
   it("which view each entry belongs to: the ground and Spots, Private land, Fish obstacles on EVERY tab (Facts too); the gauges and arrows "
      + "on Conditions only; Show and the water colourings on no sheet", () => {
     const of = (v: "map" | "conditions" | "info") => LAYERS.filter((e) => e.views.includes(v)).map((e) => e.id);
-    const shared = ["ground.map", "ground.satellite", "ground.corridors", "overlay.spots", "overlay.private", "overlay.obstacles"];
+    const shared = ["ground.map", "ground.satellite", "ground.corridors", "overlay.spots", "overlay.private", "overlay.obstacles", "overlay.riverPlaces"];
     expect([of("conditions"), of("map"), of("info")]).toEqual([
       [...shared, "overlay.gauges", "overlay.arrows", "always.protected", "always.indigenous", "always.noaccess", "always.hazard"],
       [...shared, "always.protected", "always.indigenous", "always.noaccess", "always.hazard", "always.admin"],
@@ -95,7 +95,7 @@ describe("availability: built -> release -> network", () => {
   });
 });
 
-const SHARED_ROWS = ["overlay.spots *", "overlay.private", "overlay.obstacles"];
+const SHARED_ROWS = ["overlay.spots *", "overlay.private", "overlay.obstacles", "overlay.riverPlaces *"];
 
 describe("layersVM: the sheet, whole", () => {
   it("(T1707) where no map is kept on the device (the web) the Map tile does not say it works offline; the others are as they were", () => {
@@ -116,7 +116,7 @@ describe("layersVM: the sheet, whole", () => {
         overlays: { title: "On the map", rows: SHARED_ROWS },
         tab: { title: "This tab", rows: [] },
         effective: { basemap: "map", corridors: false, water: "regulations", show: "discharge",
-                     groups: { ownership: false, obstacles: false }, layers: { gauges: false, stream__arrows: false }, pins: { spots: true } },
+                     groups: { ownership: false, obstacles: false, river_places: true }, layers: { gauges: false, stream__arrows: false }, pins: { spots: true } },
       });
   });
 
@@ -127,16 +127,17 @@ describe("layersVM: the sheet, whole", () => {
       "Spots · Your saved spots",
       "Private land · Who owns the land, not who may enter. Off at first. Zoom in to see it.",
       "Fish obstacles · Waterfalls, cascades, culverts and dams. Zoom in to see them.",
+      "River place names · Pools, bars and runs that anglers know by name. Zoom in to see them.",
       "Gauges · Gauges, coloured by their reading", "Flow arrows · Which way the water runs",
     ]);
   });
 
-  it("THE SAME SHARED ROWS ON EVERY TAB (T1302): Map, Facts and Conditions list the same ground and the same three switches, Facts too", () => {
+  it("THE SAME SHARED ROWS ON EVERY TAB (T1302): Map, Facts and Conditions list the same ground and the same switches, Facts too", () => {
     const shape = (v: "map" | "water" | "conditions" | "info") => {
       const vm = layersVM(v, LAYER_DEFAULTS, NONE);
       return [vm.ground.tiles.map((t) => t.id), vm.overlays.rows.map((r) => r.id), vm.tab.rows.map((r) => r.id)];
     };
-    const shared = [["ground.map", "ground.satellite", "ground.corridors"], ["overlay.spots", "overlay.private", "overlay.obstacles"]];
+    const shared = [["ground.map", "ground.satellite", "ground.corridors"], ["overlay.spots", "overlay.private", "overlay.obstacles", "overlay.riverPlaces"]];
     expect([shape("map"), shape("water"), shape("conditions"), shape("info")]).toEqual([
       [...shared, []], [...shared, []], [...shared, ["overlay.gauges", "overlay.arrows"]], [...shared, []]]);
   });
@@ -149,7 +150,7 @@ describe("layersVM: the sheet, whole", () => {
   it("(T1288) Depth is not on the Layers sheet: no colouring tile, no contours switch, no depth group handed to any map", () => {
     const vm = layersVM("map", LAYER_DEFAULTS, FED);
     expect([vm.overlays.rows.map((r) => r.id), vm.effective.groups]).toEqual([
-      ["overlay.spots", "overlay.private", "overlay.obstacles"], { ownership: false, obstacles: false }]);
+      ["overlay.spots", "overlay.private", "overlay.obstacles", "overlay.riverPlaces"], { ownership: false, obstacles: false, river_places: true }]);
   });
 
   it("satellite offline: Map tagged SHOWING, Satellite kept chosen but greyed and tagged, the reason said", () => {
@@ -162,22 +163,22 @@ describe("layersVM: the sheet, whole", () => {
 
   it("switches: private land sets its style group", () => {
     const vm = layersVM("map", { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.private": true } }, NONE);
-    expect(vm.effective.groups).toEqual({ ownership: true, obstacles: false });
+    expect(vm.effective.groups).toEqual({ ownership: true, obstacles: false, river_places: true });
   });
 
   it("(T173, T1302) fish obstacles: off by default, on sets its style group on every tab", () => {
     const c = chooseLayer(LAYER_DEFAULTS, "overlay.obstacles", NONE);
     expect([c.on["overlay.obstacles"], layersVM("map", c, NONE).effective.groups,
             layersVM("conditions", c, NONE).effective.groups.obstacles, layersVM("info", c, NONE).effective.groups.obstacles])
-      .toEqual([true, { ownership: false, obstacles: true }, true, true]);
+      .toEqual([true, { ownership: false, obstacles: true, river_places: true }, true, true]);
   });
 
-  it("(T1372 item 10, T1302) on the Info map the sheet holds the shared rows, whole: the ground and the three switches, no tab group", () => {
+  it("(T1372 item 10, T1302) on the Info map the sheet holds the shared rows, whole: the ground and the switches, no tab group", () => {
     const vm = layersVM("info", LAYER_DEFAULTS, NONE);
     expect({ ground: vm.ground.tiles.map((t) => t.id + (t.chosen ? " *" : "")),
              overlays: vm.overlays.rows.map((r) => r.id + (r.chosen ? " *" : "")), tab: vm.tab.rows })
       .toEqual({ ground: ["ground.map *", "ground.satellite", "ground.corridors"],
-                 overlays: ["overlay.spots *", "overlay.private", "overlay.obstacles"], tab: [] });
+                 overlays: ["overlay.spots *", "overlay.private", "overlay.obstacles", "overlay.riverPlaces *"], tab: [] });
   });
 
   it("on Conditions, whole: the shared rows, then \"This tab\" (Gauges, Flow arrows); no Show, no water colouring", () => {
@@ -188,7 +189,7 @@ describe("layersVM: the sheet, whole", () => {
       ground: ["ground.map *", "ground.satellite", "ground.corridors [None saved]"],
       overlays: { title: "On the map", rows: SHARED_ROWS },
       tab: { title: "This tab", rows: ["overlay.gauges *", "overlay.arrows *"] },
-      effective: { basemap: "map", corridors: false, water: "regulations", show: "discharge", groups: { ownership: false, obstacles: false },
+      effective: { basemap: "map", corridors: false, water: "regulations", show: "discharge", groups: { ownership: false, obstacles: false, river_places: true },
                    layers: { gauges: true, stream__arrows: true }, pins: { spots: true } },
     });
   });
@@ -202,8 +203,8 @@ describe("layersVM: the sheet, whole", () => {
     const c = { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.private": true, "overlay.arrows": false } };
     expect([layersVM("conditions", c, NONE).effective.groups, layersVM("conditions", c, NONE).effective.layers,
             layersVM("map", c, NONE).effective.groups, layersVM("map", c, NONE).effective.layers]).toEqual([
-      { ownership: true, obstacles: false }, { gauges: true, stream__arrows: false },
-      { ownership: true, obstacles: false }, { gauges: false, stream__arrows: false }]);
+      { ownership: true, obstacles: false, river_places: true }, { gauges: true, stream__arrows: false },
+      { ownership: true, obstacles: false, river_places: true }, { gauges: false, stream__arrows: false }]);
   });
 
   it("chooseShow: the panel's own chart quantity sets the same one choice", () => {
@@ -275,7 +276,7 @@ describe("(T1288) a saved Depth choice is read as Regulations, on purpose", () =
     expect(RETIRED_LAYER_IDS).toEqual(["water.depth", "overlay.contours", "water.stocked"]);
     // what the maps would be handed from it: Regulations, and no depth group at all
     const vm = layersVM("map", restoreLayers(old), FED);
-    expect([vm.effective.water, vm.effective.groups]).toEqual(["regulations", { ownership: true, obstacles: false }]);
+    expect([vm.effective.water, vm.effective.groups]).toEqual(["regulations", { ownership: true, obstacles: false, river_places: true }]);
   });
 });
 
@@ -382,7 +383,7 @@ describe("(T1825) a water's own maps hold no switches, and draw none", () => {
   });
   it("groundGroups turns off what the switches turn on and leaves the rest", () => {
     const { groups } = layersVM("map", all, NONE).effective;
-    expect(groups).toEqual({ ownership: true, obstacles: true });
-    expect(groundGroups({ ...groups, depth: true })).toEqual({ ownership: false, obstacles: false, depth: true });
+    expect(groups).toEqual({ ownership: true, obstacles: true, river_places: true });
+    expect(groundGroups({ ...groups, depth: true })).toEqual({ ownership: false, obstacles: false, river_places: false, depth: true });
   });
 });

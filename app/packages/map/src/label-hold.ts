@@ -20,6 +20,7 @@
  */
 
 import { REGION_LABEL_SOURCE, TOWN_SOURCE } from "./look-a";
+import { RIVER_PLACE_SOURCE } from "./river-places";
 import { now as clockNow } from "@app/core";
 
 /** The kinds of name and mark on the map: the per-kind lab switches (`lab.ts`) and what the hold takes. */
@@ -46,6 +47,7 @@ export function labelGroup(l: Layer): LabelGroup | null {
   if (l.source === "atlas" || l.source === "mus") return "areas";
   // (T1208, T1209) the towns are place names; "Region n" an area's (`look-a.ts`, their own GeoJSON sources)
   if (l.source === TOWN_SOURCE) return "places";
+  if (l.source === RIVER_PLACE_SOURCE) return "marks";   // (T1796) the named river places
   if (l.source === REGION_LABEL_SOURCE) return "areas";
   return null;
 }
@@ -55,7 +57,7 @@ export const HELD_WHILE_ZOOMING: readonly LabelGroup[] = ["water", "places", "ro
 
 /** The sources whose layers the native map can adopt by id (each is a source element the phone map mounts, `native/mapbox/View.tsx`); (T1208,
  *  T1209) the towns' and the region names' own GeoJSON sources too, so those names wait out a zoom like the rest. */
-export const HOLD_SOURCES = ["atlas", "basemap", "mus", "gauges", TOWN_SOURCE, REGION_LABEL_SOURCE] as const;
+export const HOLD_SOURCES = ["atlas", "basemap", "mus", "gauges", TOWN_SOURCE, REGION_LABEL_SOURCE, RIVER_PLACE_SOURCE] as const;
 export type HoldSource = (typeof HOLD_SOURCES)[number];
 
 export interface HeldLayer { id: string; source: HoldSource; visibility: "visible" | "none" }

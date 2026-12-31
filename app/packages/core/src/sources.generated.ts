@@ -16,6 +16,13 @@ export const LICENCES = {
     "short": null,
     "url": "https://www2.gov.bc.ca/gov/content/home/copyright"
   },
+  "bcfjCopyright": {
+    "attribution": null,
+    "label": "© BC Fishing Journal",
+    "link": null,
+    "short": null,
+    "url": "https://www.bcfishingjournal.com/"
+  },
   "canadaTerms": {
     "attribution": null,
     "label": "Government of Canada terms and conditions (non-commercial reproduction)",
@@ -161,6 +168,7 @@ export const LICENCES = {
 /** Who publishes the data, as the app names them ("© " where the licence asks for it). */
 export const PUBLISHERS = {
   "abbotsford": "City of Abbotsford",
+  "bcfj": "BC Fishing Journal",
   "burnaby": "City of Burnaby",
   "chilliwack": "City of Chilliwack",
   "cwf": "Canadian Wildlife Federation",
@@ -361,7 +369,7 @@ export const CREDITS = {
     "heading": "Province of British Columbia",
     "licence": "oglBc",
     "name": "BC Geographical Names",
-    "shows": "Official water names.",
+    "shows": "Official water names. Official names of canyons, rapids and falls.",
     "url": "https://apps.gov.bc.ca/pub/bcgnws/",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
@@ -493,6 +501,10 @@ export const CREDITS = {
         "path": "data/curated/waters/fwa_corrections.json"
       },
       {
+        "label": null,
+        "path": "app/packages/map/src/river-places.json"
+      },
+      {
         "label": "fetch_data.py (how the layers are built)",
         "path": "data/fetch_data.py"
       }
@@ -501,7 +513,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "OpenStreetMap",
-    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Thirteen lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. A short stretch of Weaver Creek. Offered under the ODbL in the app's public repository.",
+    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Thirteen lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. A short stretch of Weaver Creek. Some river place names. Offered under the ODbL in the app's public repository.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
@@ -557,6 +569,17 @@ export const CREDITS = {
     "shows": "Launches, roads, campsites and docks at a water, and recreation sites on the map.",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: Recreation Sites and Trails BC"
+  },
+  "river_places": {
+    "also": [],
+    "files": [],
+    "from": "BC Fishing Journal",
+    "heading": "BC Fishing Journal",
+    "licence": "bcfjCopyright",
+    "name": "River place names",
+    "shows": "The names of pools, bars and runs on some rivers.",
+    "url": "https://www.bcfishingjournal.com/",
+    "wording": "Some river place names from BC Fishing Journal"
   },
   "runs": {
     "also": [
@@ -694,6 +717,7 @@ export const CREDIT_ORDER = [
   "cabd",
   "stocking",
   "depth",
+  "river_places",
   "hydat",
   "forecast",
   "runs",

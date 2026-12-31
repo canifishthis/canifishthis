@@ -2,7 +2,7 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { CHARTS_NEAR_Z, dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, STOCKED_ALL_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { CHARTS_NEAR_Z, dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, RIVER_PLACE_Z, STOCKED_ALL_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useNarrowWindow } from "../NameValue";
 import { useCallback, useContext, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
@@ -102,7 +102,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setStockedFar,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setRiverPlacesFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   const railAway = useNarrowWindow() && searching;   // (T2125) the open search takes the whole row of a very narrow window
@@ -330,6 +330,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                          ? was : at.zoom < HANDOVER_Z);
                        setLandFar(at.zoom < PRIVATE_LAND_Z);
                        setObstaclesFar(at.zoom < OBSTACLE_Z);
+                       setRiverPlacesFar(at.zoom < RIVER_PLACE_Z);
                        setStockedFar(at.zoom < STOCKED_NEAR_Z);
                        col.setStockedAll(at.zoom >= STOCKED_ALL_Z);
                        col.setChartsFar(at.zoom < CHARTS_NEAR_Z);

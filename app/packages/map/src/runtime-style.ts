@@ -16,7 +16,7 @@
  * real URL.
  */
 import { layers as basemapLayers, namedFlavor } from "@protomaps/basemaps";
-import { GEAR_LEGEND, IMAGERY } from "@app/core";
+import { GEAR_LEGEND, IMAGERY, RIVER_PLACE_Z } from "@app/core";
 import { MAP_STYLE, NO_VALUES, STYLE_META, defaultView, resolveTheme, withFollowers, type Tokens } from "./style";
 import { NO_ASSETS, type TileEndpoints } from "./endpoints";
 import type { TileAccess } from "./tile-access";
@@ -28,6 +28,7 @@ import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter 
 import { BASEMAP_LABELS, basemapLabelPaint, placesByImportance, WATER_NAMES } from "./labels";
 import { ATLAS_CREDIT, BASEMAP_CREDIT, creditLayers, creditSources } from "./credits";
 import { withMarkers } from "./markers";
+import { riverPlacesLayer, riverPlaceSources } from "./river-places";
 import { lakeNamesLayer, lookASources, OUR_TOWN_NAMES, quieterGround, regionBandLayer, regionNamesLayer, TOWNS_UNTIL, townDotsLayer, townLayers } from "./look-a";
 
 /** The basemap's layers, cut at its first symbol layer so ours can be placed first. */
@@ -472,6 +473,8 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       ...creditSources(),
       // (T1208, T1209) the region label points and the towns, inline (`look-a.ts`)
       ...lookASources(),
+      // (T1796) the named river places, inline (`river-places.ts`)
+      ...riverPlaceSources(),
     },
     // (T1439) every atlas layer, generated or built here, takes its source-layer's tile-marker clauses (`markers.ts`)
     layers: withMarkers([
@@ -599,6 +602,8 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // (T1208) "Region n", once per region, OVER the towns (placed before them: under them, every region's name lost to a
       // town at province zoom; a town's name has four anchors to move round it)
       regionNamesLayer(resolveTheme(theme)),
+      // (T1796) THE NAMED RIVER PLACES, over the towns' names and under the water's (a river is named before a pool on it)
+      riverPlacesLayer(resolveTheme(theme), RIVER_PLACE_Z),
       /*
        * (T299) OUR WATER NAMES, OVER THE BASEMAP'S — and so placed FIRST. MapLibre places symbols from the TOP of the style
        * down (`PauseablePlacement` walks the layer order from the last layer), and a placed label keeps its spot. With

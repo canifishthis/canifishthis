@@ -53,6 +53,8 @@ export const MAP_KEY = {
   privateLandFar: "Private land: zoom in to see it",
   /** (T2122, the owner's yes to ui-g-tidy 2026-12-28) the obstacles, further out than the map draws any (`OBSTACLE_Z`) */
   obstacleFar: "Fish obstacles: zoom in to see them",
+  /** (T1796, the owner's pick A 2026-12-29) a named river place's diamond */
+  riverPlace: "River place name",
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** (T2125, the owner's yes to look-runs-key 2026-12-29) under the Runs key: what its colours cannot say, far out and close */
