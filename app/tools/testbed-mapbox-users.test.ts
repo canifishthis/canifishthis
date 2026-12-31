@@ -129,11 +129,15 @@ describe("session.sh keeps one install on the kept emulator", () => {
     expect([r.status, r.stderr]).toEqual([2, "session.sh: --fresh would uninstall the app on the kept n1_pixel_mapbox: a NEW monthly user; refused\n"]);
   });
   it("an emulator already up is used only when it is this run's AVD, before any install", () => {
-    const up = sh.indexOf('if adb devices | grep -q "^$SERIAL"; then');
-    const check = sh.indexOf('UP_AVD=$(adb -s "$SERIAL" emu avd name', up);
+    // (T1493) asked twice: before the APK build, and again at the boot, where the emulator is used
+    expect(sh.indexOf("phone_ours || exit 1")).toBeLessThan(sh.indexOf('log "building the APK"'));
+    const up = sh.lastIndexOf('if adb devices | grep -q "^$SERIAL"; then');
+    const check = sh.indexOf("phone_ours || exit 1", up);
     expect(up).toBeGreaterThan(0);
     expect(check).toBeGreaterThan(up);
-    expect(sh.slice(check, check + 300)).toMatch(/\[\[ \$UP_AVD == "\$AVD" \]\] \|\| \{[^}]*exit 1; \}/);
+    expect(sh).toContain('source "$HERE/lib/phone-ours.sh"');
+    const ours = readFileSync(resolve(__dirname, "testbed/lib/phone-ours.sh"), "utf8");
+    expect(ours).toMatch(/up=\$\(adb -s "\$SERIAL" emu avd name[^\n]*\n\s+\[\[ \$up == "\$AVD" \]\] \|\| \{[^}]*return 1; \}/);
     expect(check).toBeLessThan(sh.indexOf("uninstall ca.canifishthis.app"));
     expect(sh.indexOf("SNAP=(-no-snapshot)")).toBeLessThan(up);   // the kept AVD is known before the check
   });

@@ -121,6 +121,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    5. Do 1 once with a swipe that goes up, then right: no jump. Then Rules, Conditions and Facts: the edge swipe goes back as before.
    6. Hold the phone sideways: the map stands at the right, and a drag from its left edge moves it.
    7. An Android phone: on the same map a drag from just inside the left edge moves the map as before, and the system's back swipe goes back.
+- #1570 (T1493, `make rc` runs the gate and both phone builds side by side; repo only): on a release branch with it, `make rc DRY=1` lists gate,
+  android and ios and builds nothing. `pytest pipeline/tests/test_rc.py pipeline/tests/test_deploy_gates.py pipeline/tests/test_soft_gate.py`
+  passes (six need `rsync`). With `n1_pixel_mapbox` up on the gate's port, `TESTBED_AVD=n1_pixel scripts/release-gate.sh` refuses before it
+  builds. At the next rc: neither build uploads before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
@@ -525,7 +529,13 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 76. T2168, on the Android test phone, with the Back button and with the edge gesture: open a river from the map (Rules), scroll down, tap Map, Back: the Rules
     again, at the same place; Back: the map. Rules, Conditions, Map, then Back twice: Conditions, then the map. On the Map pick another part, Back: the Rules of
     that part. The ‹ on the Map leaves the water in one tap. On a lake's Facts with its map, Back to Rules and out again: no flash of the wrong map.
+    Search, open the Fraser River: its Map with the list of parts open. Back once: the browse map. Again, pick a part from that list, Back once: the browse map.
+    Again, close the list and open it: Back closes it, Back leaves. On its Rules, "Other parts have different rules", Back: the list closes, Back: the Rules.
     iPhone or simulator: the same with the left-edge swipe; the page comes back whole, not part-way across.
+77. T1910, the follow-up of line 74, after `chart_files --fresh` and `deploy/staging/charts.sh`, on the Android test phone and an iPhone or simulator, a build with it:
+    a. Babine Lake: the chart follows the shore, also at Lakehead in the south and at the north end. Nilkitkwa Lake: the entire 1964 sheet, in the same place.
+    b. The scroll icon is under Layers, clear of the Mapbox logo; with a chart on, its bar is there too.
+    c. A thin see-through pink line on the lake's edge over the chart (Buntzen): white paper on and off, light and dark. It goes with the chart.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

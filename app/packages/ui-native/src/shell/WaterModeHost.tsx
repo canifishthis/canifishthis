@@ -145,7 +145,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
           <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
                         // (T1140) opened from a head's "Other parts have different rules": the list open
-                        listOpen={partsAsked || frame.parts === true}
+                        listOpen={partsAsked || (frame.parts ?? false)}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
                                // (T1746) what closes a line on the Rules map over the book's day closes it here too: DFO's finfish closures

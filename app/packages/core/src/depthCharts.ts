@@ -176,7 +176,7 @@ export function chartTiles(o: { readonly count: number; readonly width: number; 
 export function chartMapHeight(o: { readonly rest: number; readonly page: number | null; readonly open: boolean }): number {
   return o.open && o.page !== null ? Math.max(o.rest, Math.round(o.page)) : o.rest;
 }
-/** What stands over the map while a sheet is framed: the name box at its top, and `foot` px of the menu or the chart's bar. */
+/** What stands over the map while a sheet is framed: the name box at its top, and `foot` px of the menu, or of the credits when it is shut (the chart's bar is under the Layers button). */
 const NAME_ROOM = 44;
 /** Less clear room than this (a phone held sideways) frames nothing a reader can see: the whole map is used, and the menu shut shows it. */
 const LEAST_ROOM = 150;

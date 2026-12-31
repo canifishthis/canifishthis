@@ -93,6 +93,14 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# 0. THE RIGHT PHONE, asked before the APK build (T1493: a run on the wrong one was found only at its end) and again at the boot
+PORT=${TESTBED_PORT:-5580}
+SERIAL="emulator-$PORT"
+source "$HERE/lib/phone-ours.sh"
+emulator -list-avds 2>/dev/null | grep -qxF "$AVD" || { log "this Mac has no emulator named '$AVD' (emulator -list-avds): refusing"; exit 1; }
+if adb devices | grep -q "^$SERIAL"; then phone_ours || exit 1; fi
+log "phone: $AVD on $SERIAL"
+
 # 1. THE APK — a release build (JS bundled: no Metro, no dev LogBox toasts over the tab bar) reading STAGING on the T251
 #    test channel, environment switch on (the Updates log). arm64 only (the emulator's ABI on Apple silicon).
 if (( BUILD )) || [[ ! -f $APK ]]; then
@@ -160,13 +168,8 @@ if [[ -n $KEPT ]]; then
 else
   SNAP=(-no-snapshot-save)
 fi
-PORT=${TESTBED_PORT:-5580}
-SERIAL="emulator-$PORT"
 if adb devices | grep -q "^$SERIAL"; then
-  # (T1155 review) a running emulator is used only when it is THIS run's AVD: a run meant for n1_pixel on the kept
-  # emulator would uninstall its one Mapbox install
-  UP_AVD=$(adb -s "$SERIAL" emu avd name 2>/dev/null | head -1 | tr -d '\r')
-  [[ $UP_AVD == "$AVD" ]] || { log "$SERIAL is already up with AVD '$UP_AVD', not this run's '$AVD': refusing (stop it, or TESTBED_PORT=<another port>)"; exit 1; }
+  phone_ours || exit 1
   log "$SERIAL already up (not ours: left running at the end)"
 else
   # (T420) TESTBED_EMU_ARGS: extra emulator flags (e.g. `-cores 2`); TESTBED_EMU_ECORES=1: the emulator runs at background

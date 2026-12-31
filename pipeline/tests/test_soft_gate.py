@@ -116,7 +116,7 @@ def _tree(tmp_path: Path):
         "name": aab.name, "code": 7, "version": "9.9.9", "sha": "abc1234", "sha_full": head, "date": "2026-12-07",
         "notes": ["A change"], "env": "staging", "detail": "R8 shrinking 62.6% is under its floor 75%",
         "r8_scores": "R8 optimization 62%, shrinking 62.6%", "r8_mapping": str(mapping), "track": "alpha",
-        "aab_sha256": hashlib.sha256(aab.read_bytes()).hexdigest()}))
+        "aab_sha256": hashlib.sha256(aab.read_bytes()).hexdigest(), "gate": ""}))
     env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "HEAVY_HELD")}
     # (T1547) a stand-in JDK Gradle can run, and no Android Studio JDK to fall back on: the same on every machine
     (tmp_path / "jdk").mkdir(exist_ok=True)
@@ -182,6 +182,51 @@ def test_continue_kept_goes_to_the_track_the_build_was_kept_for(tmp_path):
     assert any(ln.startswith("play") and "--track alpha" in ln for ln in log), log
     subject = subprocess.run(["git", "log", "-1", "--format=%s"], cwd=run.tree, capture_output=True, text=True).stdout
     assert "Google Play alpha" in subject
+
+
+def test_continue_kept_of_a_make_rc_build_waits_for_its_gate(tmp_path):
+    """(T1493, W69 review) make rc prints this command while the release gate may still run or have failed: no way round it."""
+    run = _tree(tmp_path)
+    kj, gate = run.tree / "app/dist/aab/kept.json", tmp_path / "rc/gate.txt"
+    gate.parent.mkdir()
+    k = json.loads(kj.read_text())
+    kj.write_text(json.dumps({x: v for x, v in k.items() if x != "gate"}))
+    r, log = run("--continue-kept=why")
+    assert r.returncode == 1 and "does not say whether make rc kept this build" in r.stderr
+    kj.write_text(json.dumps({**k, "gate": str(gate)}))
+    for verdict, said in ((None, "no verdict yet"), (f"FAIL {k['sha_full']}\n", "did not pass"), ("PASS 0123456789ab\n", "passed on 0123456789ab")):
+        if verdict:
+            gate.write_text(verdict)
+        r, log = run("--continue-kept=why")
+        assert r.returncode == 1 and said in r.stderr and not any("--aab" in ln or ln.startswith("email") for ln in log), r.stderr
+    gate.write_text(f"PASS {k['sha_full']}\n")
+    py = run.tree / ".venv/bin/python"
+    stub = py.read_text()
+    py.write_text(stub.replace("\n", '\n[[ "$*" == "-m pipeline.rc --site-red rc" ]] && exit 1\n', 1))
+    r, log = run("--continue-kept=why")
+    assert r.returncode == 1 and "site's deploy of this rc is red" in r.stderr and not any("--aab" in ln for ln in log)
+    py.write_text(stub.replace("\n", '\n[[ "$*" == *--aab* ]] && exit 9\n', 1))
+    r, log = run("--continue-kept=why")
+    assert r.returncode == 9 and not (gate.parent / "android.up").exists()     # Play did not take it: not recorded as up
+    subprocess.run(["git", "reset", "-q", "--hard", k["sha_full"]], cwd=run.tree, check=True)     # (the bump commit it made)
+    kj.write_text(json.dumps({**k, "gate": str(gate)}))
+    py.write_text(stub)
+    r, log = run("--continue-kept=why")
+    assert r.returncode == 0 and any("--aab" in ln for ln in log), r.stdout + r.stderr
+    assert [(gate.parent / f"android.{x}").read_text() for x in ("up", "done")] == [f"{k['sha_full']} 7\n"] * 2    # make rc's rerun skips it
+
+
+def test_a_kept_build_remembers_the_gate_of_its_make_rc(tmp_path):
+    """play_keep itself, as the script holds it: with the gate's place left out, --continue-kept would wait for none."""
+    sh = (ROOT / "deploy/staging/build-apk.sh").read_text()
+    keep = sh[sh.index("play_keep() {"):sh.index("play_finish() {")]
+    (tmp_path / "a.aab").write_text("x")
+    env = dict(NAME="n.aab", CODE="7", VER="9.9.9", SHA="abc", SHA_FULL="abcdef", DATE="d", NOTES="[]", ENVWORD="staging", R8_SCORES="r",
+               TRACK="internal", KEPT_R8_MAP="m", OUT=str(tmp_path / "out"), AAB=str(tmp_path / "a.aab"))
+    for hold, gate in (("/x/rc/v1/go.txt", "/x/rc/v1/gate.txt"), ("", "")):
+        subprocess.run(["bash", "-euo", "pipefail", "-c", keep + "play_keep why"], check=True, capture_output=True, timeout=20,
+                       env={"PATH": os.environ["PATH"], **env, "RC_GATE_HOLD": hold})
+        assert json.loads((tmp_path / "out/kept.json").read_text())["gate"] == gate
 
 
 def test_continue_kept_needs_a_reason_and_a_kept_build(tmp_path):

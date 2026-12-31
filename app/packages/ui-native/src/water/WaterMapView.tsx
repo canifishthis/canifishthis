@@ -118,7 +118,7 @@ interface WaterMapProps {
   /** (T520) THE day (the Shell's map day; null = today): the in-season changes outlined are those in force then */
   day?: Date | null;
   /** (T1140) opened from a head's line to the list of parts (`WaterFrame.parts`): the list starts open */
-  listOpen?: boolean | number;
+  listOpen?: boolean | number | "asked";
 }
 
 /**
@@ -403,7 +403,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
       {steps(v, true)}
       <RegsButton regs={v.regs} label={askLabel} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
-      <MoreAbout open={moreOpen} list={listShown} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
+      <MoreAbout open={moreOpen} list={listShown} given={!!v.list?.given} palette={palette} onPress={() => { if (moreOpen && v.list?.open) d.act({ type: "list" }); setMore(!moreOpen); }} />
       {moreOpen && (
         <View testID="water-map-more">
           {partsRow(v)}
@@ -534,9 +534,11 @@ function PartsList({ list, answers, palette, act, tall, whole, max = LIST_MAX, p
   place: { marginTop: number; marginBottom?: number };
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
-  useBackLayer(list.open, () => act({ type: "list" }), true);
+  // (T2168) but not one the water was opened with: back and Escape go past what the reader did not open
+  const theirs = list.open && !list.given;
+  useBackLayer(theirs, () => act({ type: "list" }), true);
   const { scroll, onRow } = useRowInView(list.open ? list.rows.findIndex((r) => r.here) : -1);
-  useEscapeClosesFirst(list.open, () => act({ type: "list" }));   // (T2105) Escape too, as the list of gauges (T2001)
+  useEscapeClosesFirst(theirs, () => act({ type: "list" }));   // (T2105) Escape too, as the list of gauges (T2001)
   return (
     <View style={{ ...place, flexShrink: 1, minHeight: 0 }} testID="water-map-parts">
       <Pressable onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
@@ -667,10 +669,10 @@ function RegsButton({ regs, label, palette, ring, onShowRegs, centred = false }:
 }
 
 /** (T1418 "C") The short card's "More about this water": a 44 px toggle, as the parts row's (icon, words, chevron). */
-function MoreAbout({ open, list, palette, onPress }: { open: boolean; /** it holds the open list of parts */ list: boolean; palette: Palette; onPress: () => void }) {
+function MoreAbout({ open, list, given, palette, onPress }: { open: boolean; /** it holds the open list of parts */ list: boolean; /** (T2168) open for a list the reader did not open */ given: boolean; palette: Palette; onPress: () => void }) {
   // back closes the open row before it leaves the water (app/BACK.md "Back, everywhere")
-  useBackLayer(open, onPress, list);
-  useEscapeClosesFirst(open, onPress);
+  useBackLayer(open && !given, onPress, list);
+  useEscapeClosesFirst(open && !given, onPress);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={WATER_MAP_WORDS.more} aria-expanded={open}
                testID="water-map-more-toggle"
