@@ -67,12 +67,13 @@ const STATION = /^[0-9A-Za-z]{3,12}$/;
  *  man rowing one emoji. They change no direction and hide no words. */
 // eslint-disable-next-line no-control-regex -- the point of the check
 const BAD_TEXT = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B\u200E\u200F\u2028-\u202E\u2060-\u2069\uFEFF]/;
-/** What a sender still leaves out. (T1838) The two above as well, for one more release: the app of 1.0.0 refuses a link that holds one.
- *  In the release after 1.1.0 this goes and `clean` reads `BAD_TEXT`. */
-const NOT_SENT = new RegExp(`${BAD_TEXT.source}|[\\u200C\\u200D]`, "gu");
+const BAD_CHARS = new RegExp(BAD_TEXT.source, "gu");
+const JOINERS = /[\u200C\u200D]/gu;
 
 const chars = (s: string): number => Array.from(s).length;
-const cut = (s: string, n: number): string => (chars(s) <= n ? s : `${Array.from(s).slice(0, n - 1).join("")}…`);
+/** Cut to `n` characters. (T1838) A joiner is not left hanging before the "…": it has nothing to join there. */
+const cut = (s: string, n: number): string =>
+  (chars(s) <= n ? s : `${Array.from(s).slice(0, n - 1).join("").replace(/[\u200C\u200D]+$/u, "")}…`);
 const rnd = (x: number): number => Math.round(x * 1e5) / 1e5;
 const A64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -108,10 +109,16 @@ function isDay(s: string): boolean {
 
 /** The text of a name or note as sent: a name is one line, both trimmed; control and direction characters are dropped. */
 const clean = (s: string, oneLine: boolean): string =>
-  s.replace(NOT_SENT, "").replace(oneLine ? /\s+/g : /[^\S\n]+/g, " ").trim();
+  s.replace(BAD_CHARS, "").replace(oneLine ? /\s+/g : /[^\S\n]+/g, " ").trim();
 
-/** (T1838) A spot's name as its link carries it: what a saved name is compared by, so your own link knows your spot. */
-export const sharedName = (name: string): string => cut(clean(name, true), SPOT_LINK_LIMITS.name);
+/** A spot's name as its link carries it. */
+const sharedName = (name: string): string => cut(clean(name, true), SPOT_LINK_LIMITS.name);
+/** (T1838) Whether two names are one spot's: alike as a link carries them, so your own link knows your spot. A link of 1.0.0 or 1.1.0 left the
+ *  joiners out, so the names are also compared as those apps sent them. */
+export function sameSharedName(a: string, b: string): boolean {
+  const old = (s: string): string => sharedName(s.replace(JOINERS, ""));
+  return [sharedName, old].some((as) => as(a).toLowerCase() === as(b).toLowerCase());
+}
 
 const rating = (v: number | null): number | null => (v !== null && Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 

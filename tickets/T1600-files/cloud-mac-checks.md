@@ -160,6 +160,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
   More, Notifications: the lake is in "Stocked lake alerts" with On and Delete. A real notice needs a new stocking in the file: on the test channel,
   add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts
   with that stocking in it, also when that page was already open.
+- T1838 (after 1.1.0). Save a spot called "👨‍👩‍👧 beach" on a phone and share it to a phone with 1.1.0 or newer: the family stays one emoji.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
