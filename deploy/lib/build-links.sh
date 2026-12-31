@@ -137,6 +137,36 @@ build_same_head() {
   [[ -n ${BUILD_PRECHECK_SHA:-} ]] || { echo "$who: no BUILD_PRECHECK_SHA: the inner run was started by hand; run the script itself (its precheck exports it)" >&2; exit 1; }
   [[ $sha == "$BUILD_PRECHECK_SHA" ]] || { echo "$who: HEAD is ${sha:0:12}, not ${BUILD_PRECHECK_SHA:0:12} the precheck checked (it moved while the lock was waited for); nothing was built: run it again" >&2; exit 1; }
 }
+#   hold_for_gate <who> <sha>     (T1493) `make rc` runs the Android release gate beside the builds: a finished build waits
+#                                 here, BEFORE its upload, until $RC_GATE_HOLD says `PASS <the rc's commit>`. FAIL, another
+#                                 commit, make rc gone or RC_HOLD_MAX seconds (3 h): rc 1, nothing is uploaded. Without
+#                                 RC_GATE_HOLD (a build started by hand) it does nothing: the runbook's rule stands
+#   rc_record <lane> <state> <number>   under make rc, after the gate passed: <rc folder>/<lane>.<state> = `<rc commit> <number>`
+#                                 (`up`: the store has it, never upload this number again; `done`: its version files are out too)
+GATE_SHA=
+rc_record() {
+  [[ -n ${RC_GATE_HOLD:-} && -n $GATE_SHA ]] || return 0
+  echo "$GATE_SHA $3" > "$(dirname "$RC_GATE_HOLD")/$1.$2"
+}
+hold_for_gate() {
+  local who=$1 sha=$2 f=${RC_GATE_HOLD:-} t0=$SECONDS word="" got="" moved
+  [[ -n $f ]] || return 0
+  [[ ${RC_PID:-} =~ ^[0-9]+$ ]] || { echo "$who: RC_GATE_HOLD without make rc's pid (RC_PID): nothing was uploaded" >&2; return 1; }
+  [[ -s $f ]] || echo "$who: built; waiting for the release gate before the upload ($f)"
+  while [[ ! -s $f ]]; do
+    kill -0 "$RC_PID" 2>/dev/null || { echo "$who: make rc is gone and the release gate gave no verdict: nothing was uploaded" >&2; return 1; }
+    (( SECONDS - t0 < ${RC_HOLD_MAX:-10800} )) || { echo "$who: no verdict of the release gate after $((SECONDS - t0)) s: nothing was uploaded" >&2; return 1; }
+    sleep "${RC_HOLD_POLL:-5}"
+  done
+  read -r word got <"$f"
+  [[ $word == PASS && -n $got ]] || { echo "$who: the release gate did not pass (${word:-empty}): nothing was uploaded" >&2; return 1; }
+  if [[ $got != "$sha" ]]; then   # build-apk's versionCode commit on top of the rc is the one difference allowed
+    moved=$(git diff --name-only "$got" "$sha" 2>/dev/null) && [[ $moved == app/apps/mobile/app.json ]] \
+      || { echo "$who: the release gate passed on ${got:0:12}, this build is ${sha:0:12}: nothing was uploaded" >&2; return 1; }
+  fi
+  GATE_SHA=$got
+  echo "$who: the release gate passed (${got:0:12}): uploading"
+}
 build_ff_base() {
   local who=$1 sha=$2 what=$3
   if [[ -n $sha ]] && git rev-parse -q --verify "$sha^{commit}" >/dev/null; then

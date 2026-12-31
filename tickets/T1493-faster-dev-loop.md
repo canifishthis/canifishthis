@@ -76,6 +76,12 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
   for sensitive changes". It ran 163 times on December 22 by 2 PM, about 5 minutes each. Now only the label `mutation report`
   on a pull request runs it, once each time the label is added (AGENTS W69).
 
+- Release candidates, owner 2026-12-31: "we should make the releases faster if possible?", and his pick on the card: "Keep all
+  tests, run steps side by side". rc.4 took 5 h 10 min on its last evening, 79 of them an Android gate on the wrong phone. `make rc`
+  now runs the gate, the Play build and the TestFlight build at once (no upload before the gate's PASS), one fast-fail for both
+  builds, a clean test-phone environment, and waits for GitHub's site deploy instead of building the site again. Owed: the first
+  real run on the Mac, its times written here.
+
 ## Finds (open)
 
 - The staging gate-log checkout had no `ref:`, so a `workflow_dispatch` run logged the dispatching branch's tree, sha and branch instead of the rc tag's. Measurement only. Fix in #1027 (in review): `ref: needs.tag.outputs.sha || github.sha`, and `gate_log.py` reads `GATE_SHA` / `GATE_REF`.

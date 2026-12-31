@@ -215,6 +215,8 @@ VER=$(node -p "require('./$M/app.json').expo.version")
 [[ $VER =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "build-ios-testflight: app.json's version '$VER' is not x.y.z" >&2; exit 2; }
 SHA_FULL=$(git rev-parse HEAD)
 [[ -n $DRY ]] || build_same_head build-ios-testflight "$SHA_FULL"
+# (T1493) make rc lets the Play build commit its versionCode only once this build has taken its commit
+[[ -n $DRY || -z ${RC_IOS_STARTED:-} ]] || : >"$RC_IOS_STARTED"
 if [[ -n $DRY ]]; then
   echo "[dry-run] $ENV build of committed HEAD $SHA_FULL: version $VER, build $BUILD_NO (app.json $APP_BUILD, last uploaded $LAST, App Store Connect $ASC_SAID)"
   [[ -z $PR_LABEL ]] || echo "[dry-run] PR build $PR_LABEL (EXPO_PUBLIC_APP_RC): TestFlight internal only; no version file, no last-sha, no tag, no commit"
@@ -290,6 +292,7 @@ cat > "$WT/ExportOptions.plist" <<PLIST
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict></plist>
 PLIST
+[[ $DEST != upload ]] || hold_for_gate build-ios-testflight "$SHA_FULL" || exit 1   # (T1493) under make rc
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist "$WT/ExportOptions.plist" -exportPath "$OUT/export" \
   "${AUTH[@]}" >>"$LOG" 2>&1 \
   || { echo "xcodebuild -exportArchive failed ($LOG):" >&2; grep -E "error:|EXPORT FAILED|Upload failed" "$LOG" | head -30 >&2; exit 1; }
@@ -301,6 +304,7 @@ if [[ $DEST == upload && -n $PR_LABEL ]]; then
   echo "PR build: app/ios/$VER.json, appstore.json and app/dist/ios/last-sha NOT written (the release's; the header); no tag, no commit"
 elif [[ $DEST == upload ]]; then
   echo "$BUILD_NO" > "$LAST_FILE"
+  rc_record ios up "$BUILD_NO"   # (T1493) a rerun of make rc then redoes only the version files
   echo "$SHA_FULL" > "$OUT/last-sha"   # (T993 plan 5) the FAST_FAIL_BASE of the next upload
   echo "uploaded $VER ($BUILD_NO) to App Store Connect in $(( $(date +%s) - t0 )) s — TestFlight shows it after Apple's processing"
   # (T888) the iPhone's version file (the header): this version's iPhone bullets, read once the App Store offers it

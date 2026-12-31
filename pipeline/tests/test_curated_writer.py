@@ -118,6 +118,7 @@ CLASSIFIED = {
                                                        "generated/review/pfma_basin_areas.json (`--basins`)",
     # --- build stages: write their build / run / bundle / tiles / release dirs only (read-only tree: test_atlas_inputs)
     "pipeline/build.py": "the build manifest and stage logs (generated)",
+    "pipeline/rc.py": "(T1493) READS nothing curated (only its REPO_ROOT); writes the rc folder app/dist/rc/<tag> (records, logs, notes)",
     "pipeline/release.py": "the release candidate, ledger and LATEST (data/release, generated)",
     "pipeline/atlas/build.py": "the atlas build dir",
     "pipeline/atlas/inputs.py": "graph.pkl.meta.json input_hashes in the build dir",

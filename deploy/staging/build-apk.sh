@@ -330,15 +330,16 @@ play_hard_checks() {   # play_hard_checks <aab>: the upload signature and the ma
 play_keep() {   # play_keep <detail>: the AAB and everything --continue-kept needs, beside it
   mkdir -p "$OUT"; cp "$AAB" "$OUT/$NAME"
   NAME=$NAME CODE=$CODE VER=$VER SHA=$SHA SHA_FULL=$SHA_FULL DATE=$DATE NOTES=$NOTES ENVWORD=$ENVWORD DETAIL=$1 R8_SCORES=$R8_SCORES TRACK=$TRACK \
-    KEPT_R8_MAP=$KEPT_R8_MAP AABSUM=$(shasum -a 256 "$OUT/$NAME" | awk '{print $1}') python3 -c '
+    KEPT_R8_MAP=$KEPT_R8_MAP GATE=${RC_GATE_HOLD:+$(dirname "$RC_GATE_HOLD")/gate.txt} AABSUM=$(shasum -a 256 "$OUT/$NAME" | awk '{print $1}') python3 -c '
 import json,os
 e=os.environ
 print(json.dumps({"name":e["NAME"],"code":int(e["CODE"]),"version":e["VER"],"sha":e["SHA"],"sha_full":e["SHA_FULL"],"date":e["DATE"],
   "notes":json.loads(e["NOTES"]),"env":e["ENVWORD"],"detail":e["DETAIL"],"r8_scores":e["R8_SCORES"],"r8_mapping":e["KEPT_R8_MAP"],"track":e["TRACK"],
-  "aab_sha256":e["AABSUM"]}))' > "$OUT/kept.json"
+  "aab_sha256":e["AABSUM"],"gate":e["GATE"]}))' > "$OUT/kept.json"
   echo "build-apk: KEPT $OUT/$NAME (versionCode $CODE) with R8's mapping $KEPT_R8_MAP and $OUT/kept.json: nothing was committed or uploaded"
 }
 play_finish() {   # the AAB is $OUT/$NAME, checked: bump commit, upload, version files, email
+  [[ -n $NOUP ]] || hold_for_gate build-apk "$SHA_FULL" || exit 1   # (T1493) under make rc: not before the release gate passed
   commit_bump
   cp "$OUT/$NAME" "$OUT/latest.aab"
   rm -f "$OUT/kept.json"
@@ -354,6 +355,7 @@ play_finish() {   # the AAB is $OUT/$NAME, checked: bump commit, upload, version
   # written BEFORE the upload so --publish-only can redo the put + email if a later step fails
   python3 -c 'import json,sys;v=json.loads(sys.argv[1]);v["env"]=sys.argv[2];v["engine"]="mapbox";print(json.dumps(v))' "$VERSION_JSON" "$ENVWORD" > "$OUT/play.json"
   "$REPO/.venv/bin/python" "$REPO/deploy/staging/play-upload.py" --aab "$OUT/$NAME" --mapping "$KEPT_R8_MAP" --package $PKG --track "$TRACK" --notes-file "$PNOTES"
+  rc_record android up "$CODE"   # (T1493) a rerun of make rc then redoes only what follows (--publish-only)
   [[ -n $PR_LABEL ]] || { mkdir -p "$REPO/app/dist/apk"; echo "$SHA_FULL" > "$REPO/app/dist/apk/last-play-sha"; }   # (T533) the FAST_FAIL_BASE of the next --play build (never a PR build's)
   # (T894) the build's own file first: a Play build reads the file of the versionCode Play offers it (any track, after a
   # promotion too); then play.json, the last upload (0.8.1 installs read it; the precheck and --publish-only compare with it)
@@ -380,6 +382,7 @@ Soft check overridden ($SOFT_DETAIL): $SOFT_REASON"
       -d "$BODY" "$FEEDS/notify/apk" || true)
     echo "email: HTTP $code (200 = sent)"
   fi
+  rc_record android done "$CODE"
   echo "uploaded ${PR_LABEL:+PR build $PR_LABEL as }versionCode $CODE ($ENVWORD) to Play track $TRACK ($TEST_URL)"
   exit 0
 }
@@ -406,6 +409,18 @@ if [[ -n $CONTINUE_KEPT ]]; then
   [[ -z ${PLAY_TRACK:-} || $PLAY_TRACK == "$KTRACK" ]] \
     || { echo "build-apk --continue-kept: $KJ was built for Play track $KTRACK, PLAY_TRACK says $PLAY_TRACK; refused" >&2; exit 1; }
   TRACK=$KTRACK
+  # (T1493) a build make rc kept waits for no gate here: its rc's gate has passed on this commit, or nothing is uploaded
+  KGATE=$(kget gate) || { echo "build-apk --continue-kept: $KJ does not say whether make rc kept this build; refused (build again)" >&2; exit 1; }
+  if [[ -n $KGATE ]]; then
+    [[ -s $KGATE ]] || { echo "build-apk --continue-kept: the release gate has given no verdict yet ($KGATE); nothing was uploaded: run it again once it passed" >&2; exit 1; }
+    # make rc's own question before an upload: the rc tag's site deploy on GitHub is not red (the folder is named by the tag)
+    if [[ -z $DRY && -z $NOUP ]]; then
+      "$REPO/.venv/bin/python" -m pipeline.rc --site-red "$(basename "$(dirname "$KGATE")")" \
+        || { echo "build-apk --continue-kept: the site's deploy of this rc is red or could not be asked for (above); nothing was uploaded" >&2; exit 1; }
+    fi
+    export RC_GATE_HOLD=$KGATE RC_PID=$$
+    [[ -n $DRY || -n $NOUP ]] || hold_for_gate "build-apk --continue-kept" "$SHA_FULL" || exit 1
+  fi
   echo "build-apk --continue-kept: $NAME (versionCode $CODE) built from ${SHA_FULL:0:12}; soft check: $SOFT_DETAIL; reason: $SOFT_REASON"
   if [[ -n $DRY ]]; then echo "[dry-run] hard checks (signature, map library), commit the versionCode $CODE bump, upload $NAME to Play track $TRACK with R8's mapping, version files, email"; exit 0; fi
   play_hard_checks "$AAB" || exit 1
@@ -525,12 +540,14 @@ if [[ -n $DRY ]]; then
   echo "[dry-run] latest.json: $VERSION_JSON"
   exit 0
 fi
+# a Play build is signed with the upload key, never this one; and under make rc (T1493) the release gate's prebuild clears
+# this very folder at the same moment
 KS="$REPO/$M/android/app/debug.keystore"
-[[ -f $KS ]] || { echo "missing $KS (the shared debug keystore); refusing to sign with a fresh key" >&2; exit 1; }
+[[ -n $PLAY || -f $KS ]] || { echo "missing $KS (the shared debug keystore); refusing to sign with a fresh key" >&2; exit 1; }
 (cd app && pnpm install --offline --frozen-lockfile)
 cd "$M"
 npx expo prebuild --platform android --no-install
-cp "$KS" android/app/debug.keystore
+[[ -n $PLAY ]] || cp "$KS" android/app/debug.keystore
 echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 if [[ -n $PLAY ]]; then
   if [[ -n $PR_LABEL ]]; then   # (T1493 § 7.7) the label is the AAB's versionName (Play's release name); nothing reads it in the app

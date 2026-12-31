@@ -39,7 +39,9 @@ BASE=release/x.y`. Never push to `main`, never merge by hand.
 `make release` prints the whole path from `docs/runbooks/release-by-hand.md`: Step 0 the version, 1 the "What's new"
 bullets, 2 rehearse, 3 the data release to staging, 4 the staging website and feeds worker, 5 look at staging yourself,
 6 the phone builds (Play internal and TestFlight internal). Stop after Step 6: Step 7 is production.
-`make rc` runs Steps 3, 4 and 6 in order with one build number for both stores (`DRY=1` rehearses; it prints the
+`make rc` runs Steps 3, 4 and 6 with one build number for both stores: the data first, then the Android release gate, the
+Play build and the TestFlight build side by side (nothing is uploaded before the gate has passed), and last it waits for
+GitHub's deploy of the site. `FROM=gate BUILD_NUMBER=<n>` does again only what did not finish (`DRY=1` rehearses; it prints the
 next command and the testers' "What to test"), then (T1524) the speed bench, whose `speed-report.md` + `.json` go on the
 rc tag's GitHub release, compared with the last release's (over 10 % slower is flagged). `make rollback-data` puts staging's data back one release.
 
