@@ -1,19 +1,23 @@
-# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2026-12-31, 14:12 MST)
+# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2026-12-31, 15:40 MST)
 Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, docs/runbooks/release.md, release-by-hand.md. DO NOT START until the coordinator says the set is complete.
 
 ## Where things stand
-- rc.4 is out: data r-320ad7c78d1a (LATEST on staging), tag v1.1.0-rc.4 = 29d2436e6, 1.1.0 build 66 on Play internal and TestFlight internal. The owner is testing it.
-- `release/1.1.0` = c92efbb60, pushed, clean, checked out in the main checkout. It is merged back into main (#1565, ef123cca0). Production untouched.
-- Depth charts on staging: the set of PR 1574 (2,652 charts), uploaded 2026-12-31. rc.4 opens them (Android test phone). No release names them.
+- rc.4 is out: data r-320ad7c78d1a (LATEST on staging), tag v1.1.0-rc.4 = 29d2436e6, 1.1.0 build 66 on Play internal and TestFlight internal. Production untouched.
+- `release/1.1.0` = a8ce789ff: main (ffc69e51f) merged in, no conflicts, PUSHED with the owner's yes (2026-12-31 14:53 MST). Same files as main, where CI is green.
+- ATLAS REBUILD running in the main checkout since 15:31: `python -m pipeline build --atlas --promote --hold-latest` (sources.py's new credit from #1569 made the atlas stale; the coordinator chose the rebuild, never `--ship-stale-atlas`).
+  Local only, no upload. Then compare the new release with r-320ad7c78d1a: only the credit and the chart stage should differ. If an angler answer changed or a fixture must be re-cut: STOP and tell the coordinator.
+- Depth charts on staging: the set of PR 1574 (2,652 charts), uploaded 2026-12-31. rc.4 opens them.
 
-## What goes onto release/1.1.0 (after the coordinator's word)
-- On main already: #1566 (3d75ba542), #1568 (223f4474c), #1569 (3c58f68a6), #1567 (e704c4b01), #1573 hidden conditions file (24e7bc6cb), #1571 Back (5fc6b03cb), #1572 speed (179d3be11), #1574 depth charts, button, outline (3ac390fc7), #1576 Back past a list of parts nobody opened (ce382b453).
-- Waiting: #1575 early start for taps and search, #1570 `make rc` side by side (its Mac steps 1-3 passed on 8f42f1383; step 4 is the rc itself). The rc waits for both AND the coordinator's word.
-- At 14:14 main held only those nine plus ticket doc #1564 beyond the release branch, so rc.4's way works: merge main into release/1.1.0. LOOK AGAIN FIRST:
-  `git log --first-parent --oneline origin/release/1.1.0..origin/main`. If anything else is there, pick instead of merging.
+## What goes onto release/1.1.0
+- In already: #1566, #1567, #1568, #1569, #1570, #1571, #1572, #1573, #1574, #1576.
+- Open: #1575, the smaller version the owner picked: 4cd3f075e. Tests H (slowed emulator) and I (normal speed, A, B, C1-C4, F, Salmon picture, iPhone); if H or a gesture fails it stays out of 1.1.0. If it passes, its thread merges it and the coordinator sends the commit; ask for the owner's words for the second push.
+- THE RC (`make rc`) WAITS for that and for the coordinator's word. No rc, tag or upload before it. In it (#1570 step 4): neither build may upload before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
 - Stay OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561.
-- The coordinator says no data build is needed. Check: does the release tool want deliver again (charts.json is in its key, #1567 and #1574), and does it or a test want the NOTICE or sources made again (#1569)? If so, tell the coordinator before building anything.
-- #1570 step 4: neither build may upload before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
+- `make rc DRY=1` on a8ce789ff was seen only as far as the preflight: it would stop on the atlas (being rebuilt) and on the unpushed branch (pushed since). Its later steps are not rehearsed on this merge.
+
+## Slow-phone test (search and taps), numbers to beat
+- `TESTBED_EMU_ARGS="-cores 2" TESTBED_EMU_ECORES=1` before session.sh with the kept emulator. Scripts and build 66's test APK: `~/dev/personal/rc5-tools/` (their paths point at the old chat's scratchpad: fix OUT first).
+- Build 66: river tap 9 s after launch 2.0-4.3 s, median 3.0; `babine lake` typed at once 13.6-17.1 s; after 15 s 4.5-5.6 s; `lake` 1.2-1.6 s; salmon coloured 10.9-11.7 s after launch.
 
 ## PRODUCTION, before 1.1.0 goes live
 - Production needs the new chart files first: `deploy/prod/charts.sh` (with CONFIRM_PROD). ONLY THE OWNER runs it. It reads `~/data-offgit/bc-depth-charts` on this Mac.
@@ -30,12 +34,11 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 
 ## Only on this Mac
 - `~/data-offgit/bc-depth-charts`: the new chart set. The owner's production command (`CONFIRM_PROD=... deploy/prod/charts.sh`) reads this folder and passes its check only on code with #1574.
-- `~/data-offgit/bc-depth-charts-rc4`: the set before it. Keep until the next rc is out, then ask to delete.
+- `~/data-offgit/bc-depth-charts-rc4`: an older set. Ask before deleting, after the rc.
 - `~/dev/personal/mac-data`: side copy, detached at e7564c8cd (#1575's head), with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
 - `~/dev/personal/mac-speed`: side copy of this chat, detached at a4e447e89 (#1575's older head). Can go once #1575 is merged.
 - `~/data-offgit/bc-depth-charts-1567`: this chat's copy of the chart set before #1574. Ask before deleting, after the rc.
 - `~/dev/personal/feeds-storm`: for the owner's own production feeds command. Do not run it. Never print the feeds run tokens.
-- `~/.claude/projects/-Users-dawson-horvath-dev-personal-canifishthis/`: rc4-pins.patch (already in ee920e6c9) and rc4-oldsnap (snapshots before rc.4).
 
 ## How rc.4 was made (main checkout, on mains power)
 1. `.venv/bin/python -m pipeline release --staging` ; read every stop; again with the accepts it asks for; at the end `--staging --push` (data, tag and site go out together).
@@ -46,14 +49,11 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 - A leftover TESTBED_SERIAL / MAESTRO_BIN / HEAVY_LOCK in the shell sent the Android gate to the wrong emulator (79 minutes). Unset them first.
 - The gate needs TESTBED_AVD=n1_pixel. The kept phones n1_pixel_mapbox, n1_pixel_b and n1_iphone_mapbox are only installed over; the last two belong to another chat.
 - Network blips: the upload's last tidy step ("fetch failed") and one 60 s time limit in an iPhone build test. The same command again finished both. Do not start over.
-- The release refuses to run on battery. The Mac's own waits come back early: read the clock, and delete an old `.rc` file before you wait for a new one.
-- `chart_files --fresh` leaves files of charts that are no longer in the list; the check then stops the upload. Move them aside (17 this time).
-- /changes has only 450 bytes of room against the public release: tight for production.
 - Test phone: made-up GPS places must move by 2 m or more, or the app never gets them. The map wants zoom-flick.mjs's two-finger tool, not gestures.mjs's.
 
 - Do not run `adb root` while a testbed session is starting: its installed-app check then fails and the session refuses.
-- Slow phone: `TESTBED_EMU_ARGS="-cores 2" TESTBED_EMU_ECORES=1` before session.sh. The emulator kernel has no CPU quota.
 
 ## Open for the owner (not to be fixed without his yes)
 - The list in `mac-1-1-0-thread` (review tool old lines, visit table foot, request-walk pin, reserve p.10, Shaw/Morgan, border label, What's new for 1.1.0).
+- /changes has only 450 bytes of room against the public release: tight for production.
 - After New Year: check 69 on staging. Not tested in rc.4: saved photos on an iPhone with no internet, TalkBack, VoiceOver.
