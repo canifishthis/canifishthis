@@ -7,9 +7,9 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 - Depth charts on staging: the NEW set of PR 1567 since 2026-12-31 11:31 (2,652 charts, 12,938 files compared, 0 differences). rc.4 opens them (Android test phone). No release names them.
 
 ## What goes onto release/1.1.0 (after the coordinator's word)
-- On main already: #1566 teal "little change" rivers (3d75ba542), #1568 obstacle marks (223f4474c), #1569 river place names (3c58f68a6).
-- Not merged yet at this writing: #1567 depth charts (head 7a514f9e4: GitHub green, reviewed, 1,001 lake and curated tests with data pass on the Mac; NOT queued: waits for the owner's own yes), #1570 `make rc` side by side, and one more app change, the hidden river conditions file (the coordinator will send its PR number).
-- At 12:05 main held only those three plus ticket doc #1564 beyond the release branch, so rc.4's way works: merge main into release/1.1.0. LOOK AGAIN FIRST:
+- On main already: #1566 teal "little change" rivers (3d75ba542), #1568 obstacle marks (223f4474c), #1569 river place names (3c58f68a6), #1567 depth charts and stocking scale (e704c4b01, merged 2026-12-31 on the owner's yes).
+- Not merged yet at this writing: #1570 `make rc` side by side, and one more app change, the hidden river conditions file (the coordinator will send its PR number).
+- At 12:31 main held only those four plus ticket doc #1564 beyond the release branch, so rc.4's way works: merge main into release/1.1.0. LOOK AGAIN FIRST:
   `git log --first-parent --oneline origin/release/1.1.0..origin/main`. If anything else is there, pick instead of merging.
 - Stay OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561.
 - The coordinator says no data build is needed. Two things to check. (1) #1567 changes data/curated/bathymetry/charts.json, which is part of the deliver step's key (pipeline/build.py, `"charts"`),
@@ -29,7 +29,7 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 ## Only on this Mac
 - `~/data-offgit/bc-depth-charts`: the new chart set. The owner's production command (`CONFIRM_PROD=... deploy/prod/charts.sh`) reads this folder and passes its check only on code with #1567.
 - `~/data-offgit/bc-depth-charts-rc4`: the set before it. Keep until the next rc is out, then ask to delete.
-- `~/dev/personal/mac-data`: side copy, detached at 664c8d572, with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
+- `~/dev/personal/mac-data`: side copy, detached at 7a514f9e4 (#1567's head), with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
 - `~/dev/personal/feeds-storm`: for the owner's own production feeds command. Do not run it. Never print the feeds run tokens.
 - `~/.claude/projects/-Users-dawson-horvath-dev-personal-canifishthis/`: rc4-pins.patch (already in ee920e6c9) and rc4-oldsnap (snapshots before rc.4).
 
