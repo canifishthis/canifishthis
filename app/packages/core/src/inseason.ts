@@ -263,6 +263,13 @@ export function inSeasonOnTributaries(c: Pick<InSeasonChange, "text" | "water">)
   return /\bincluding tributaries\b/i.test(c.text) || /[’']s tributaries$/i.test(c.water.trim());
 }
 
+/** (T1782) Whether a notice's title is "<this water>’s Tributaries": its links name the tributaries, never the river itself, so a
+ *  creek without a name that runs straight into the river is known to be one by the title alone. */
+export function inSeasonTributariesOf(c: Pick<InSeasonChange, "water">, name: string): boolean {
+  const title = /^(.+)[’']s tributaries$/i.exec(c.water.trim());
+  return title !== null && title[1]!.trim().toLowerCase() === name.trim().toLowerCase();
+}
+
 /**
  * (T1767, owner 2026-12-24: marked a bug) The river a notice on tributaries too is about, on the page of another water (`page`: the
  * page's own water; null: an unnamed creek): "Salmon River and its tributaries". Null: the river's own page (the feed may add which

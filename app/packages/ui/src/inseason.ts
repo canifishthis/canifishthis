@@ -9,13 +9,13 @@
  * Informational only: nothing here touches an answer, a status or the map's colours.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_WORDS, inSeasonAbsentWaters, inSeasonBanner, inSeasonOtherDay, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
+import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_WORDS, inSeasonAbsentWaters, inSeasonBanner, inSeasonOtherDay, inSeasonCover, inSeasonOnTributaries, inSeasonTributariesOf, reportFailure, isoDayOf, joinInSeason,
          inboxDetail, inboxEventKind, inboxMark, inboxMerge, inboxObserve, inboxPrompted, inboxRead, inboxReadAll, inboxTarget, inboxText, inboxUnread, inboxUnreadIds,
          inboxVM, inboxWantsOpen, inSeasonUnplaced, parseInbox,
          type InboxArrival, type InboxDetailVM, type InboxState, type InboxVM,
          type InSeasonBannerVM, type InSeasonChange, type InSeasonCover, type InSeasonSection,
          bcNow } from "@app/core";
-import { INSEASON_RETRY_MS, downstreamWater, type InSeasonData, type InSeasonSource, type SectionId, type WaterSource } from "@app/data";
+import { INSEASON_RETRY_MS, downstreamWaters, type InSeasonData, type InSeasonSource, type SectionId, type WaterSource } from "@app/data";
 import { outsideBc, type RegsStore } from "@app/data/regs";
 import { openLineReads, type LineReads } from "@app/data/regs/place";
 import type { ReleaseLoader } from "@app/data/release";
@@ -123,6 +123,7 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
   return out;
 }
 
+interface CreekWater { readonly item: string; readonly name: string; readonly ord: number; readonly into: number; readonly pastLake: boolean }
 export interface InSeasonPage {
   readonly item: string;
   /** (T1767) the page's water by name (`inSeasonRiver`); absent: not known. An unnamed creek's page (`creek`) needs none */
@@ -131,9 +132,9 @@ export interface InSeasonPage {
   /** (T517) the page's parts: every piece of the map entry holding the page's part (a live-joined entry is several),
    *  so its coverage is the entry's; null: the whole water's page */
   readonly pieces: readonly number[] | null;
-  /** (T1782) the page is an unnamed creek's, and `item` the named water it runs into: that water's section it meets, and
-   *  the creek's own regions (`useCreekInSeasonPage`) */
-  readonly creek?: { readonly into: number; readonly regions: readonly string[] };
+  /** (T1782) the page is an unnamed creek's, and `item` the first named water it runs into (`useCreekInSeasonPage`): the creek's
+   *  own regions, and every named water below it down to its river (lakes, then the stream), each with the section the creek meets */
+  readonly creek?: { readonly regions: readonly string[]; readonly into: readonly CreekWater[] };
 }
 
 /**
@@ -154,7 +155,7 @@ export function useInSeasonPage(item: { readonly id: string; readonly ord: numbe
 /**
  * (T1782, owner 2026-12-22: marked a bug) THE IN-SEASON PAGE OF AN UNNAMED CREEK: the links name waters by id and a creek with no
  * name has none, so "No fishing …, including tributaries" was missing on the creeks it closes. Its page is read as the
- * named water it runs into (the header's "Tributary of …", `downstreamWater`), at the section where it meets it. Null: a
+ * named waters it runs into (`downstreamWaters`: past a named lake to the river it drains to), where it meets them. Null: a
  * named water's page, a lake or wetland (RULINGS T1: tributaries are streams), outside B.C., or no named water below it.
  */
 export function useCreekInSeasonPage(store: Pick<RegsStore, "itemOrd" | "sectionPlace" | "place"> | null,
@@ -162,11 +163,12 @@ export function useCreekInSeasonPage(store: Pick<RegsStore, "itemOrd" | "section
                                      section: number | null, kind: string | null): InSeasonPage | null {
   const asks = !!store && section !== null && kind === "stream";
   const read = useAsync<{ readonly section: number; readonly page: InSeasonPage | null }>(async () => {
-    const [down, at] = await Promise.all([downstreamWater(source, section as SectionId), store!.sectionPlace(section!)]);
-    if (!down || at === null) return { section: section!, page: null };
-    const [ord, place] = await Promise.all([store!.itemOrd(down.item), store!.place(at)]);
-    if (ord === null) return { section: section!, page: null };
-    return { section: section!, page: { item: down.item, ord, pieces: null, creek: { into: down.section, regions: place.regions.map(String) } } };
+    const [down, at] = await Promise.all([downstreamWaters(source, section as SectionId), store!.sectionPlace(section!)]);
+    if (!down.length || at === null) return { section: section!, page: null };
+    const [ords, place] = await Promise.all([Promise.all(down.map((w) => store!.itemOrd(w.item))), store!.place(at)]);
+    const waters = down.flatMap((w, i) => (ords[i] == null ? [] : [{ item: w.item, name: w.name, ord: ords[i]!, into: w.section, pastLake: i > 0 }]));
+    if (!waters.length) return { section: section!, page: null };
+    return { section: section!, page: { item: waters[0]!.item, ord: waters[0]!.ord, pieces: null, creek: { regions: place.regions.map(String), into: waters } } };
   }, `inseason-creek:${store ? idOf(store) : ""}:${asks ? section : ""}`, asks);
   // `useAsync` keeps the last key's answer while the next loads: another creek's river is never this one's
   return asks && read.state === "ready" && read.value.section === section ? read.value.page : null;
@@ -175,9 +177,13 @@ export function useCreekInSeasonPage(store: Pick<RegsStore, "itemOrd" | "section
 /** One change on one page, and where on it (`inSeasonCover`). */
 export interface InSeasonOnPage { readonly change: InSeasonChange; readonly cover: InSeasonCover }
 
-/** a water's section lines, tagged with the water they were read for: `useAsync` keeps the previous key's value while
- *  the next loads, so an answer for another water is never placed (Fraser's lines read as Pitt's) */
-type WaterLines = { readonly ord: number; readonly water: readonly InSeasonSection[];
+/** (T1782) a water a page reads its notices on; `into`: only the section an unnamed creek meets */
+interface PageWater { readonly item: string; readonly ord: number; readonly into?: number }
+const WHOLE_PAGE: InSeasonCover = Object.freeze({ sections: null, where: null, failure: null, whereFailure: null });
+
+/** a water's section lines, asked for by water (`linesKey`): `useAsync` keeps the previous key's value while the next loads,
+ *  so an answer for another water is never placed (Fraser's lines read as Pitt's) */
+type WaterLines = { readonly water: readonly InSeasonSection[];
                     readonly partOf: ReadonlyMap<number, number> };
 
 async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
@@ -188,7 +194,7 @@ async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineRea
     const l = await lines.sectionLine(s.sid);
     return { sid: s.sid, line: l ? { blk: l.blk, from: l.from, to: l.to } : null };
   }));
-  return { ord, water, partOf: new Map(nav.sections.map((s) => [s.sid, s.partIx] as const)) };
+  return { water, partOf: new Map(nav.sections.map((s) => [s.sid, s.partIx] as const)) };
 }
 
 /**
@@ -241,17 +247,22 @@ function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,
   const { data, pending: feedPending } = useContext(InSeasonContext);
   const iso = isoDayOf(day ?? bcNow());
   const matched = useMemo(() => (data ? joinInSeason(data.feed, data.links, iso).matched : []), [data, iso]);
-  // (T1782) an unnamed creek has the notices of its river that are on tributaries too, in the notice's own region (T623)
+  // (T1782) an unnamed creek has the notices of its river (and of a lake on the way) that are on tributaries too, in the
+  // notice's own region (T623); `on`: the water below it that the notice is read on, null for one known by its title alone
   const creek = page?.creek;
-  const here = useMemo(() => (page ? matched.filter((c) => c.waters?.[page.item]
-      && (!creek || (inSeasonOnTributaries(c) && creek.regions.some((r) => r.toLowerCase() === c.region.toLowerCase())))) : []),
-    [matched, page?.item, creek]);
-  const needs = !!page && here.some((c) => !c.waters![page.item]!.all);
-  const read = useAsync<WaterLines>(
-    async () => {
-      return waterLines(store!, lines!, page!.ord);
-    },
-    `inseason-lines:${page?.ord ?? ""}`, needs && !!store && !!lines);
+  const here = useMemo(() => (page ? matched.flatMap((c): { c: InSeasonChange; on: PageWater | null }[] => {
+    if (!creek) return c.waters?.[page.item] ? [{ c, on: page }] : [];
+    if (!inSeasonOnTributaries(c) || !creek.regions.some((r) => r.toLowerCase() === c.region.toLowerCase())) return [];
+    if (creek.into.some((w) => inSeasonTributariesOf(c, w.name))) return [{ c, on: null }];
+    // past a lake only a notice on the whole river: where a stretch ends at that lake ("downstream of Y Dam"), its creeks are not on it
+    return creek.into.filter((w) => c.waters?.[w.item] && (!w.pastLake || c.waters[w.item]!.all)).map((w) => ({ c, on: w }));
+  }) : []), [matched, page?.item, page?.ord, creek]);
+  const ords = useMemo(() => [...new Set(here.flatMap(({ c, on }) => (on && !c.waters![on.item]!.all ? [on.ord] : [])))], [here]);
+  const needs = ords.length > 0;
+  const linesKey = ords.join(",");
+  const read = useAsync<{ readonly key: string; readonly of: ReadonlyMap<number, WaterLines> }>(
+    async () => ({ key: linesKey, of: new Map(await Promise.all(ords.map(async (o) => [o, await waterLines(store!, lines!, o)] as const))) }),
+    `inseason-lines:${linesKey}`, needs && !!store && !!lines);
   // (T517) the release's `display.ends`: the words "Where" says (the statics are read once per store, prewarmed). One
   // that could not be read never hides a notice: the changes are shown with no "Where", and that is reported
   const ends = useAsync(async () => (await store!.statics()).ends, `inseason-ends:${store ? idOf(store) : ""}`,
@@ -260,17 +271,20 @@ function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,
   const tableWait = ends.state === "loading" && !!store && here.length > 0;
   const pieces = page?.pieces ? page.pieces.join(",") : null;
   const out = useMemo(() => {
-    const got = read.state === "ready" && read.value.ord === page?.ord ? read.value : null;
+    const got = read.state === "ready" && read.value.key === linesKey ? read.value.of : null;
     if (!page || tableWait || (needs && (read.state === "loading" || (read.state === "ready" && !got)))) return [];
     const mine = page.pieces ? new Set(page.pieces) : null;
-    const onPage = creek ? new Set([creek.into]) : got && mine ? new Set([...got.partOf].filter(([, ix]) => mine.has(ix)).map(([sid]) => sid)) : null;
     const res: InSeasonOnPage[] = [];
-    for (const c of here) {
-      const cover = inSeasonCover(c, page.item, got?.water ?? null, onPage, table);
+    for (const { c, on } of here) {
+      if (res.some((p) => p.change === c)) continue;
+      const w = on ? got?.get(on.ord) : undefined;
+      const onPage = on?.into !== undefined ? new Set([on.into])
+        : w && mine ? new Set([...w.partOf].filter(([, ix]) => mine.has(ix)).map(([sid]) => sid)) : null;
+      const cover = on ? inSeasonCover(c, on.item, w?.water ?? null, onPage, table) : WHOLE_PAGE;
       if (cover) res.push({ change: c, cover });
     }
     return res;
-  }, [page?.item, pieces, creek, here, needs, read.state, read.state === "ready" ? read.value : null, table, tableWait]);
+  }, [page?.item, pieces, here, needs, linesKey, read.state, read.state === "ready" ? read.value : null, table, tableWait]);
   // (no silent fallbacks) a change shown on the whole water because it could not be placed is also reported
   useEffect(() => {
     for (const p of out) {

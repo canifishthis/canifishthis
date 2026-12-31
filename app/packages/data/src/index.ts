@@ -48,7 +48,7 @@ export * from "./standing";
 export * from "./temperature";
 // (T376) the watershed groups by name and by place (the release's `basin_grid`)
 export type { Basin } from "./basinGrid";
-export { downstreamWater } from "./downstream";
+export { downstreamWater, downstreamWaters } from "./downstream";
 // THE RELEASE (P10): verified fetches, the manifest's diff and pairing
 export { fetchVerified, verify } from "./fetchVerified";
 export { parseManifest, loadManifest, pair, type Held, type Manifest, type SynopsisAppend } from "./manifest";
