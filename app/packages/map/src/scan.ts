@@ -10,7 +10,7 @@
  * 2026-12-31); the map's own are under the paper or gone. The app's own depth lines and every word go too: two sets of lines and numbers on one lake cannot be read.
  */
 import type { SheetCorners } from "@app/core";
-import { ringPaint } from "./paint";
+import { ringPaint, SELECTION_RINGS } from "./paint";
 import { resolveTheme } from "./style";
 
 export interface MapScan {
@@ -27,13 +27,13 @@ export interface MapScan {
 
 /** its sources and layers, named once */
 export const SCAN_SOURCE = "scan", SCAN_FAR_SOURCE = "scan-far", SCAN_PAPER_SOURCE = "scan-paper";
-export const SCAN_LAYERS = { veil: "scan-veil", dim: "scan-dim", paper: "scan-paper", far: "scan-far", ink: "scan-ink", shore: "scan-shore" } as const;
+export const SCAN_LAYERS = { veil: "scan-veil", dim: "scan-dim", paper: "scan-paper", far: "scan-far", ink: "scan-ink", shore: "scan-shore", marsh: "scan-shore-wetland" } as const;
 /** the first water layer: the veil lies under it, over the land */
 export const SCAN_VEIL_UNDER = "wetland";
 /** the app's depth lines */
 const DEPTH_LINES: readonly string[] = ["contour", "contour_index"];
 /** the lake's own outline and its ring: they would cover the ink (`SHORE_PX`) */
-const SHORE: readonly string[] = ["lake__edge", "selection-ring-lake"];
+const SHORE: readonly string[] = ["lake__edge", ...Object.values(SELECTION_RINGS)];
 
 export interface ScanLayer { readonly id: string; readonly type: "raster" | "fill" | "background" | "line"; readonly source?: string; readonly "source-layer"?: string; readonly layout?: Record<string, unknown>; readonly minzoom?: number; readonly maxzoom?: number; readonly paint: Record<string, unknown> }
 export interface ScanLook {
@@ -77,6 +77,7 @@ export function scanLook(layers: readonly { readonly id: string; readonly type: 
     },
     layers: [...over, { layer: { id: SCAN_LAYERS.far, type: "raster", source: SCAN_FAR_SOURCE, maxzoom: fine, paint } },
              { layer: { id: SCAN_LAYERS.ink, type: "raster", source: SCAN_SOURCE, minzoom: fine, paint } },
-             { layer: { id: SCAN_LAYERS.shore, type: "line", source: "atlas", "source-layer": "lake", layout: { "line-join": "round" }, paint: ringPaint(T, SHORE_PX, SHORE_OPACITY) } }],
+             ...([[SCAN_LAYERS.shore, "lake"], [SCAN_LAYERS.marsh, "wetland"]] as const).map(([id, sourceLayer]) => ({   // a few charted lakes are filed as wetlands
+               layer: { id, type: "line" as const, source: "atlas", "source-layer": sourceLayer, layout: { "line-join": "round" }, paint: ringPaint(T, SHORE_PX, SHORE_OPACITY) } }))],
   };
 }
