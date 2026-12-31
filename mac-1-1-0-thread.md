@@ -33,7 +33,6 @@
 - rc.4 trial data (not published, not pushed): r-3ef70a6e3790, built in the side copy mac-data from main f5e3f61d4 + 1518, 1526, 1531, 1532's check, 1533, 1534, 1535, 1539, 1545.
 - Answers against rc.3: 1545 changes six First Nations profiles on 7,028 Yukon border stretches; 1534 turns seven stream-closed lakes into open lakes (Silent since taken out) and
   brings back 22 small creeks the leaf prune had left out. Both told to the coordinator; the owner gets a card. No rule moves for any other reason.
-- 1534 open point: two Norman Lakes 1 km apart (wbk:329461379 official, wbk:329459481 stocked). 1535 contains 1534, so it waits too.
 - Passed: 1518, 1526, 1531 (Low Data Mode not testable), 1532, 1533, 1535, 1539. Merges wait for the owner's one answer.
 - NEXT: the next trial with 1515 (new atlas) and 1551 (nearby gauges), then the final rc.4 data; STOP before publishing rc.4.
 
@@ -52,9 +51,10 @@
 - 1562 (5b86bb51d) tested: Android minified release build and iPhone 17 simulator, all steps; saved photos seen at 200 m and 50 m scale in airplane mode on Android. NOT tested: iPhone with no internet (the simulator cannot; the app's "Simulate offline" does not stop the map), TalkBack, VoiceOver.
 - NEXT: merge main with 1562 (and T2159 after his yes), app tests, `release --staging` with the accepts and --push, then feeds worker, site, Android gate, Play internal, TestFlight.
 
-## 2026-12-30, 07:02 MST: PAUSED by the owner ("It won't stay online so you can pause"). NOTHING UPLOADED, nothing tagged.
-- release/1.1.0 = 2e2f153bc, pushed (0268df7d5 + main 953616fd0 with 1563; tree 8938d78cd). Candidate r-320ad7c78d1a. LATEST still rc.3's r-afcbbb3fdac8.
-- Passes that count for that tree: fast-fail, fresh copy. The real run (`release --staging`) stopped at checks for the binding diff, NOT YET READ OR ACCEPTED.
-- DO NOT start again until the coordinator passes on the owner's word that the Mac is on good internet (it may be on a hotspot).
-- NEXT: read data/generated/release/checks/r-320ad7c78d1a/binding_diff.txt; if all intended: `.venv/bin/python -m pipeline release --staging --accept-diff data/generated/release/checks/r-320ad7c78d1a/binding_diff.json`; then the golden pages (--accept-fixtures <token>), rc4-pins.patch committed with the re-cut, --push. A dropped upload is safe: the pointer goes last, the same command resumes.
-- Copies: ~/.claude/projects/-Users-dawson-horvath-dev-personal-canifishthis/rc4-pins.patch and rc4-oldsnap/ (rc.3 and public snapshots in the old form; app/dist/seo-snapshots has the new form). caffeinate ended: start it again.
+## 2026-12-31, 04:05 MST: rc.4 IS OUT (staging data, site, feeds worker, Play internal, TestFlight internal; 1.1.0 build 66)
+- r-320ad7c78d1a, tag v1.1.0-rc.4 = 29d2436e6, release/1.1.0 = c92efbb60 (build number). Merge-back PR 1565, auto-merge on. Production untouched (feeds worker there still 10cceacf at 22:53).
+- Binding diff read and accepted: T2140's moves, T2132's six named lakes, 35 short creeks new because a lake below them has a name or a White River side channel, one 80 m piece gone with McCormick Lake (T2133).
+- Android gate passed (run 2; run 1 used a leftover TESTBED_SERIAL/MAESTRO_BIN from scratch envp.sh: use envc.sh). iPhone's first try stopped on a 60 s network time limit in a test, passed on a rerun.
+- Speed against rc.3: memory peak 523 MB (472), run timing first open 674 ms (540), Norrish Conditions first open 922 ms (837); one run each. cond-open bench still broken for 3 rivers.
+- NOT tested: saved photos on an iPhone with no internet, TalkBack, VoiceOver. Old snapshots kept: ~/.claude/projects/-Users-dawson-horvath-dev-personal-canifishthis/rc4-oldsnap.
+- NEXT: his test of rc 4, his UI audit; January 1: check 69 on staging; production is his (feeds worker first, before December 31 evening).
