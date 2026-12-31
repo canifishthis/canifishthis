@@ -522,6 +522,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 75. T1796, on the Android test phone and an iPhone or simulator, a build with the names: Rules at Chilliwack River, zoom 11 to 14. Diamonds from 11 (about 12 dp
     across, not specks), names beside them from 12, light, dark and satellite. A pinch hides them and they come back. Layers, River place names off takes them
     away at once, on brings them back, also after a theme change. The Key's row is there only while close in. Airplane mode: they still draw.
+76. T1910, the follow-up of line 74, after `chart_files --fresh` and `deploy/staging/charts.sh`, on the Android test phone and an iPhone or simulator, a build with it:
+    a. Babine Lake: the chart follows the shore, also at Lakehead in the south and at the north end. Nilkitkwa Lake: the entire 1964 sheet, in the same place.
+    b. The scroll icon is under Layers, clear of the Mapbox logo; with a chart on, its bar is there too.
+    c. A thin see-through pink line on the lake's edge over the chart (Buntzen): white paper on and off, light and dark. It goes with the chart.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
