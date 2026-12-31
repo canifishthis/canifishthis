@@ -8,7 +8,7 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 
 ## What goes onto release/1.1.0 (after the coordinator's word)
 - On main already: #1566 teal "little change" rivers (3d75ba542), #1568 obstacle marks (223f4474c), #1569 river place names (3c58f68a6).
-- Not merged yet at this writing: #1567 depth charts (head 7a514f9e4: GitHub green, reviewed, 1,001 lake and curated tests with data pass on the Mac; waits to be queued), #1570 `make rc` side by side, and one more app change, the hidden river conditions file (the coordinator will send its PR number).
+- Not merged yet at this writing: #1567 depth charts (head 7a514f9e4: GitHub green, reviewed, 1,001 lake and curated tests with data pass on the Mac; NOT queued: waits for the owner's own yes), #1570 `make rc` side by side, and one more app change, the hidden river conditions file (the coordinator will send its PR number).
 - At 12:05 main held only those three plus ticket doc #1564 beyond the release branch, so rc.4's way works: merge main into release/1.1.0. LOOK AGAIN FIRST:
   `git log --first-parent --oneline origin/release/1.1.0..origin/main`. If anything else is there, pick instead of merging.
 - Stay OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561.
@@ -21,9 +21,10 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 
 ## Phone checks to send to the coordinator (tickets/T1600-files/cloud-mac-checks.md on main; go by the text, the numbers moved)
 - Teal rivers (T2164), obstacle marks (T2122, line 73) and river place names (T1796, line 75): NOT done yet.
-- Depth charts and stocking scale (T1910, line 74): DONE on #1567's 664c8d572, Android emulator + iPhone 17 simulator, all six points. No real phone.
+- Depth charts and stocking scale (T1910, line 74): DONE on #1567's 664c8d572, Android emulator + iPhone 17 simulator, all six points. No real phone. Babine's shore was judged by eye only: measured, it is about 200 m off (95 % within 590 m).
 - STILL TO DO for the next rc: pinch a depth chart's page on an iPhone (8 times is the limit), and time how fast a chart comes up on the map.
-- COMING: Babine's chart bent to the real shore, and Nilkitkwa Lake from the same sheet (its own PR). Then remake those charts and run deploy/staging/charts.sh again.
+- COMING: Babine's chart bent to the real shore, and Nilkitkwa Lake showing the entire 1964 sheet at Babine's place (its own PR). Remake those charts and run deploy/staging/charts.sh:
+  that part then works in rc.4 too. The new place of the chart button needs the next app build.
 
 ## Only on this Mac
 - `~/data-offgit/bc-depth-charts`: the new chart set. The owner's production command (`CONFIRM_PROD=... deploy/prod/charts.sh`) reads this folder and passes its check only on code with #1567.
