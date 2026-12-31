@@ -42,8 +42,7 @@ Affects: both apps
 - **Left out**: two pins called only "Boat Launch", Silvermere Lake (a lake), four OpenStreetMap points that name no river place; of the Gazetteer, narrows and
   reaches of the sea and of lakes, and about 19 canyons and bars whose official point lies over 400 m from any river drawn (such as Fraser Canyon,
   Hagwilget Canyon, Black Canyon on the Thompson, Liard Canyon, Nechako Canyon, Cottonwood Canyon, Deserters Canyon).
-- **Credits**: a line on the map while it is on, a row on the Sources page for BC Fishing Journal ("Used with the publisher's permission", on the
-  owner's word of 2026-12-23: no record of a permission is in the repo).
+- **Credits**: a line on the map while it is on, a row on the Sources page for BC Fishing Journal (credited by name; no licence is claimed).
 
 ## The look (his pick A)
 A small dark diamond with a paper edge on the river, and the spot's name beside it in the place-name ink. In the test build the mark showed

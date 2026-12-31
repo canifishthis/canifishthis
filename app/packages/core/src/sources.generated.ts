@@ -16,6 +16,13 @@ export const LICENCES = {
     "short": null,
     "url": "https://www2.gov.bc.ca/gov/content/home/copyright"
   },
+  "bcfjCopyright": {
+    "attribution": null,
+    "label": "© BC Fishing Journal",
+    "link": null,
+    "short": null,
+    "url": "https://www.bcfishingjournal.com/"
+  },
   "canadaTerms": {
     "attribution": null,
     "label": "Government of Canada terms and conditions (non-commercial reproduction)",
@@ -568,11 +575,11 @@ export const CREDITS = {
     "files": [],
     "from": "BC Fishing Journal",
     "heading": "BC Fishing Journal",
-    "licence": "permissionOwner",
+    "licence": "bcfjCopyright",
     "name": "River place names",
     "shows": "The names of pools, bars and runs on some rivers.",
     "url": "https://www.bcfishingjournal.com/",
-    "wording": "Names of river places: BC Fishing Journal"
+    "wording": "Some river place names from BC Fishing Journal"
   },
   "runs": {
     "also": [

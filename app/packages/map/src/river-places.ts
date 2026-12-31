@@ -31,12 +31,6 @@ export const RIVER_PLACE_DATA = { type: "FeatureCollection", features: RIVER_PLA
 export const riverPlaceSources = (): Record<string, Record<string, unknown>> =>
   ({ [RIVER_PLACE_SOURCE]: { type: "geojson", data: RIVER_PLACE_DATA } });
 
-const tk = (t: Tokens, k: string) => {
-  const v = t[k];
-  if (v === undefined) throw new Error(`river-places: the theme has no ${k}`);
-  return v;
-};
-
 /** Hidden until a look turns its group on, as a switched layer of the generated style is. */
 export function riverPlacesLayer(t: Tokens, minzoom: number) {
   return {
@@ -49,7 +43,7 @@ export function riverPlacesLayer(t: Tokens, minzoom: number) {
               // beside the mark, on the side with room (one fixed side lost most names to the river's own)
               "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.85, "text-justify": "auto" as const,
               "text-max-width": 9, "text-optional": true },
-    paint: { "text-color": tk(t, "color.ui.ink") as string, "text-halo-color": tk(t, "color.outside") as string, "text-halo-width": 1.6 },
+    paint: { "text-color": t["color.ui.ink"] as string, "text-halo-color": t["color.outside"] as string, "text-halo-width": 1.6 },
   };
 }
 

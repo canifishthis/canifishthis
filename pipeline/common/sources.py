@@ -105,6 +105,8 @@ _L = (
     Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
     # (T200, owner 2026-11-26: "i got permission to use go fish bc data we are ok") no record of it is in the repo, so not "written"
     Licence("Permission-Owner", "Used with the publisher's permission", None, None, app="permissionOwner"),
+    # (T1796) credited by name: no licence or reuse terms are published, so the row claims none
+    Licence("BCFJ-Copyright", "© BC Fishing Journal", "https://www.bcfishingjournal.com/", None, app="bcfjCopyright"),
     # (T1428) the two painted fish on the map's Game fish | Salmon switch: works of US federal employees, no copyright
     Licence("PD-USGov", "Public domain (a work of the United States federal government)",
             "https://www.usa.gov/government-copyright", None, app="pdUsGov"),
@@ -369,8 +371,8 @@ _C = (
     # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
     # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record is gone (3b)
     Credit("depth", "Lake depth maps (vector)", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
-    # (T1796, owner 2026-12-23: "we are allowed to use spots of site i sent") names and positions only; no record of a permission is in the repo
-    Credit("river_places", "River place names", (("bcfj", None),), "Permission-Owner", "Names of river places: BC Fishing Journal",
+    # (T1796) names and positions only, no words or photos
+    Credit("river_places", "River place names", (("bcfj", None),), "BCFJ-Copyright", "Some river place names from BC Fishing Journal",
            "https://www.bcfishingjournal.com/"),
     Credit("hydat", "Hydrometric data (HYDAT and real-time)", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
            "https://wateroffice.ec.gc.ca"),
@@ -500,11 +502,11 @@ What: the fish stocking records since 2020 that www.gofishbc.com shows, read by 
       GoFishBC's lake numbers, names and towns in data/curated/stocking/matches.json.
 Terms: (c) Freshwater Fisheries Society of BC, all rights reserved by default. Used with permission (owner, 2026-11-26).
 Attribution: "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", shown in the app.""", ("Permission-Owner",)),
-    NoticeSection("bcfj", "BC Fishing Journal -- names of river places (permission, no open licence)", """\
+    NoticeSection("bcfj", "BC Fishing Journal -- names of river places (no open licence)", """\
 What: the names and positions of river places in the river guides of www.bcfishingjournal.com, read 2026-12-31: the
       entries under `bcfj` in app/packages/map/src/river-places.json. No words or photos.
-Terms: (c) BC Fishing Journal, all rights reserved by default. Used on the owner's word (2026-12-23).
-Attribution: "Names of river places: BC Fishing Journal", shown in the app.""", ("Permission-Owner",)),
+Terms: (c) BC Fishing Journal (https://www.bcfishingjournal.com/), all rights reserved by default; no licence or reuse terms are published.
+Attribution: "Some river place names from BC Fishing Journal", shown in the app.""", ("BCFJ-Copyright",)),
     NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
 What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/bc_copyright/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
@@ -806,7 +808,7 @@ _D = (
     Dataset("stocking", LIVE, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
             ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
     # (T1796) the named river places, copied by hand into app/packages/map/src/river-places.json (2026-12-31)
-    Dataset("bcfj_river_places", BUILD, "https://www.bcfishingjournal.com/", "Permission-Owner", "bcfj", ("river_places",), "bcfj",
+    Dataset("bcfj_river_places", BUILD, "https://www.bcfishingjournal.com/", "BCFJ-Copyright", "bcfj", ("river_places",), "bcfj",
             shows=("the names of pools, bars and runs on some rivers",)),
     Dataset("bc_gazetteer", BUILD, "https://catalogue.data.gov.bc.ca/dataset/bc-gazetteer", "OGL-BC", "province", ("gnis",), "bc",
             shows=("official names of canyons, rapids and falls",)),
