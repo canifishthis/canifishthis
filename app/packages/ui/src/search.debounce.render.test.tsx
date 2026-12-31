@@ -6,10 +6,10 @@
  * issues ONE search, after the pause.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, waitFor } from "@testing-library/react";
 import type { WaterSource } from "@app/data";
 import { SEARCH_DEBOUNCE_MS, useSearch } from "./hooks";
-import { resultGroups } from "./search";
+import { NO_PICK, resultGroups, useSearchSession } from "./search";
 
 const stub = () => {
   const searchNames = vi.fn(async (_q: string, _limit: number) => []);
@@ -77,5 +77,20 @@ describe("(T1981) every water found is listed", () => {
     vi.useRealTimers();
     render(<Heads />);
     await waitFor(() => expect(heads).toEqual([["118 waters in MU 8-10", 118]]));
+  });
+});
+
+describe("search opened", () => {
+  it("reads the release's names once, for the index, the shared names and the towns of a typed point; a letter typed changes nothing drawn", async () => {
+    vi.useRealTimers();
+    const searchIndex = vi.fn(async () => ({ waters: [], aliases: [], places: [] }));
+    const source = { searchIndex, itemPoints: async () => new Map(), searchPointers: async () => [] } as unknown as WaterSource;
+    const h = renderHook((p: { q: string }) => useSearchSession(source, { q: p.q, pick: NO_PICK }, true), { initialProps: { q: "elk" } });
+    await waitFor(() => expect(h.result.current.none).toBe(true));
+    expect(searchIndex).toHaveBeenCalledTimes(1);
+    h.rerender({ q: "elk r" });
+    const typing = h.result.current;
+    h.rerender({ q: "elk ri" });
+    expect(h.result.current).toBe(typing);
   });
 });

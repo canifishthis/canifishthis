@@ -2,7 +2,7 @@
  * (T1671) A page that asks nothing shows nothing of the water before it: Back from a river to a tidal water drew that river's
  * Salmon card for good, and Back to an unnamed creek kept the last river's place line under its title.
  */
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ItemId, WaterSource } from "@app/data";
 import type { SalmonFacts } from "@app/core";
@@ -31,10 +31,12 @@ it("from a river to a page that asks no salmon (tidal, outside B.C.): no card in
 });
 
 it("from a named river to an unnamed creek: no place line", async () => {
-  const waters = [["gnis:1", 0], ["gnis:2", 1]].map(([id]) => ({ id, name: "Fish Creek" }));
-  const source = { searchIndex: async () => ({ waters, places: [], aliases: [] }), itemPoints: async () => new Map() } as unknown as WaterSource;
+  const waters = ["gnis:1", "gnis:2"].map((item, i) => ({ item, name: "Fish Creek", kind: "stream", size: 1, areaHa: 1, pieces: 1, regions: [String(4 + i)], mus: [], near: null }));
+  const searchIndex = vi.fn();
+  const source = { searchIndex, sameNames: async () => ({ waters, places: [], points: new Map([["gnis:1", [-116, 50]], ["gnis:2", [-120, 51]]]) }) } as unknown as WaterSource;
   const h = renderHook((p: { item: string | null }) => useSameNameLine(source, p.item as ItemId | null), { initialProps: { item: "gnis:1" as string | null } });
-  await waitFor(() => expect(h.result.current.state).not.toBe("loading"));
+  await waitFor(() => expect(h.result.current.value).toBe("Kootenay"));
+  expect(searchIndex).not.toHaveBeenCalled();   // a page that opens never reads search's whole list
   h.rerender({ item: null });
   expect(h.result.current).toEqual({ state: "loading", value: null, error: null });
 });
