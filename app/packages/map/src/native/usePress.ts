@@ -170,20 +170,20 @@ export function usePress(live: Live, p: {
   }, [report, renderer, pressGaugeAt, pressSpotAt, pressStockedAt]);
 
   /**
-   * (T716) A TAP'S LIFT (the patched binding's `onTapUp`, Android; iOS T719): what the tap would open, said at once
+   * (T716) A TAP'S LIFT at (x, y) dp (`useStillTap`): what the tap would open, said at once
    * (`onPressStart`) — the click (`onPress`) comes once a double tap is ruled out, 300 ms after the finger went down. The
    * same precedence as the click: a spot, a boundary mark or a fish obstacle mark under the finger is theirs, and no
    * water is said. A failed query is reported and says nothing (the click still asks for itself).
    */
-  const onTapUp = useCallback((e: PressEvent) => {
-    const ne = e.nativeEvent;          // before any await: React Native recycles the event
-    if (!ne) return;
+  const onTapUp = useCallback((x: number, y: number) => {
     const start = live.cb.current.onPressStart;
     if (!start || !live.cb.current.onPressFeature || !live.rendered.current) return;
-    const [x, y] = Array.isArray(ne.point) ? ne.point : [ne.point.x, ne.point.y];
-    const [lon, lat] = ne.lngLat;
+    if (infoMarked.current) return;    // (T1332) a mark or a cluster of the Info card may be under it: the click's to tell
     const ask = async (): Promise<LiftAnswer<PressHit> | null> => {
       try {
+        const at = await mapRef.current?.unproject([x, y]);
+        if (!at) return null;
+        const [lon, lat] = at as [number, number];
         if (marksNow.current?.length) {
           const mk = markHit(await mapRef.current?.queryRenderedFeatures(markBox(x, y), { layers: [MARK_RING, MARK_LABEL] })
             .catch((err: unknown) => { report(err); return []; }) ?? []);

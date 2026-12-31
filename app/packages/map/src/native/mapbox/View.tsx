@@ -12,8 +12,8 @@
  *
  * THE EVENTS, onto the shell's:
  *   press, long press   `onPress` / `onLongPress` (a GeoJSON point with `screenPointX/Y` in dp) -> `PressEvent`.
- *   still tap (lift)    NONE: Mapbox has no event at a tap's lift, so `onTapUp` is never sent. The shell then says what a
- *                       tap opens when the click lands (after the double-tap wait), not at the finger's lift (T716).
+ *   still tap (lift)    Mapbox has no event at a tap's lift: `onTapUp` comes from React Native's own touches on the view
+ *                       (`../stillTap.ts`), so a tap is answered before the click's double-tap wait (T716).
  *   camera              Mapbox v11's `onCameraChanged` (every camera frame) and `onMapIdle` (at rest, every tile in, no
  *                       animation): the first change after a rest is `onRegionWillChange`, each change
  *                       `onRegionIsChanging`, the next idle `onRegionDidChange` (and the very first idle, the initial
@@ -40,6 +40,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM, now } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
 import { mapboxMapGestures } from "../gestures";
+import { useStillTap } from "../stillTap";
 import { CHART_SOURCE } from "../../chart-marks";
 import { STOCKED_GROUP_SOURCE, STOCKED_SOURCE } from "../../stocked-marks";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
@@ -104,7 +105,7 @@ function useFirstSteps(): (ev: string) => void {
 }
 
 export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
-                             onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
+                             onPress, onTapUp, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, labelling, onStylePatched, onStyleRefused, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
                              copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked, charts,
@@ -113,6 +114,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              info, lockTo, stretch, lit }: MapboxViewProps) {
   const binding = bindingRefs(refs);
   const step = useFirstSteps();
+  const touches = useStillTap(onTapUp);
   useEffect(() => { step("map mounted"); }, [step]);
   const heldIds = useMemo(() => Object.values(adopted).flat(), [adopted]);
   // (T2151) section labels wait while Temp's colours are taken in
@@ -211,6 +213,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       attributionEnabled={attributionAt !== null}
       attributionPosition={attributionAt ?? undefined}
       scaleBarEnabled={false}
+      {...touches}
       onPress={(f) => onPress(pressOf(f))}
       onLongPress={onLongPress ? (f) => onLongPress(pressOf(f)) : undefined}
       onCameraChanged={onCameraChanged}

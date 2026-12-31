@@ -201,6 +201,7 @@ const mapboxSdk = () => {
         },
         getVisibleBounds: async () => [[-121, 50], [-123, 48]],
         // (T734) the marks' label shift: x 362 of 400 (62 px in)
+        getCoordinateFromView: async () => [-122.3, 49.1],
         getPointInView: async ([lon, lat]: [number, number]) => { log.push(`project ${lon},${lat}`); return [362, 400]; },
         setFeatureState: async (id: unknown, s: unknown, src: string, sl?: string) => {
           log.push(`set ${mbAt(src, sl)} ${mbId(id)} ${JSON.stringify(s)}`);
@@ -1151,6 +1152,30 @@ describe("the gesture policy reaches each renderer", () => {
 });
 
 describe("native only", () => {
+it("(T716) the phone map says what a tap opens at the finger's lift, off the view's own touches; the click reads that answer; a pan says nothing", async () => {
+  const start = vi.fn(), press = vi.fn();
+  answer = (layers) => (layers.includes("stream") ? [{ id: "311274" }] : []);
+  render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressStart: start, onPressFeature: press })} />);
+  await waitFor(() => expect(native.props).toBeTruthy());
+  await act(async () => {});
+  const touch = async (on: "onTouchStart" | "onTouchEnd", x: number, y: number, fingers: number) =>
+    act(async () => { (native.props![on] as (e: unknown) => void)({ nativeEvent: { locationX: x, locationY: y, touches: Array(fingers).fill({}) } }); });
+  await touch("onTouchStart", 300, 200, 1);
+  await touch("onTouchEnd", 340, 200, 0);
+  expect(start).not.toHaveBeenCalled();
+  await touch("onTouchStart", 100, 200, 1);
+  await touch("onTouchEnd", 101, 200, 0);
+  await waitFor(() => expect(start.mock.calls).toEqual([["stream", 311274, 49.1, -122.3]]));
+  expect(press).not.toHaveBeenCalled();                 // the page is the click's
+  log.length = 0;
+  PLATFORMS.native.tap(100, 200, -122.3, 49.1);
+  await waitFor(() => expect(press.mock.calls).toEqual([["stream", 311274, 49.1, -122.3]]));
+  expect(log.filter((l) => l.startsWith("query"))).toEqual([]);   // what the lift found, not asked again
+  cleanup();
+  render(<NativeMap {...base({ data: undefined, highlight: undefined })} />);
+  expect(native.props!.onTouchStart).toBeUndefined();   // a map whose taps open nothing listens for none
+});
+
 it("(T621, G15) zoomControls puts + / − on a bare phone map, one level a press; without it, none", async () => {
   const { unmount } = render(<NativeMap {...base({ data: undefined, highlight: undefined, bare: true })} />);
   await waitFor(() => expect(native.props).toBeTruthy());
