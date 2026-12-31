@@ -36,7 +36,7 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     r = tmp_path / "repo"
     r.mkdir()
     _git(r, "init", "-q", "-b", "release/0.12.0")
-    (r / ".git" / "info" / "exclude").write_text("app/dist/\n")          # as the repo's .gitignore
+    (r / ".git" / "info" / "exclude").write_text("app/dist/\napp/tools/testbed/out/\n")          # as the repo's .gitignore
     (r / ff.LOG).parent.mkdir(parents=True)   # ff.LOG, never the literal: the docs-only path guard (test_workflow_pins)
     (r / ff.LOG).write_text("# log\n")
     for i, subject in enumerate(["chore(release): 0.11.0", "feat(T1): spots show parking", "fix(T2): the bell clears",
@@ -60,6 +60,7 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     monkeypatch.setattr(bc, "asc_highest", lambda node="node": 0)
     monkeypatch.setattr(rc, "app_version", lambda: "0.12.0")
     monkeypatch.setattr(rc, "site_run", lambda tag: "77")
+    monkeypatch.setattr(rc, "site_red", lambda tag: False)
     monkeypatch.setattr(rc, "HOLD_POLL", 0.01)
     return r
 
@@ -80,7 +81,7 @@ def _version_code_commit(repo: Path, n: int = 51, path: str = rc.APP_JSON) -> No
 
 
 #: the script a command runs -> its name here, first match wins
-NAMES = (("speed-report", "speed-report.mjs"), ("speed-cond", "cond-open"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"),
+NAMES = (("ci", "ci_status.py"), ("play-files", "--publish-only"), ("ios-files", "r2 object put"), ("speed-report", "speed-report.mjs"), ("speed-cond", "cond-open"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"),
          ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("dataworker", "data.wrangler.toml"), ("fast-fail", "fast-fail.sh"),
          ("gate", "release-gate.sh"), ("android", "build-apk"), ("ios", "build-ios"), ("site", "gh run watch"), ("release", "release"))
 
@@ -88,10 +89,11 @@ NAMES = (("speed-report", "speed-report.mjs"), ("speed-cond", "cond-open"), ("sp
 class Runner:
     """Records every command. A build behaves as the real scripts do under make rc: the iPhone's says it started, and both wait
     for the gate's verdict before their "upload" (`uploads`); a build is recorded without --precheck only."""
-    def __init__(self, fail: str | tuple = (), on_release=None, on_android=None, on_gate=None):
+    def __init__(self, fail: str | tuple = (), on_release=None, on_android=None, on_gate=None, on_ff=None, stamp=None):
         self.calls: list[tuple[str, dict]] = []
         self.argvs: list[tuple[str, list[str]]] = []
         self.uploads: list[str] = []
+        self.on_ff, self.stamp = on_ff, stamp or {}
         self.fail, self.on_release, self.on_android, self.on_gate = (fail,) if isinstance(fail, str) else fail, on_release, on_android, on_gate
 
     def __call__(self, argv, env=None, log=None):
@@ -106,6 +108,12 @@ class Runner:
             self.on_release()
         if name == "gate" and self.on_gate:
             self.on_gate(self)
+        if name == "fast-fail" and self.on_ff:
+            self.on_ff()
+        if name == "gate":                                                 # session.sh's stamp of the APK the gate built
+            f = Path(rc.REPO_ROOT) / rc.GATE_APK_STAMP
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps({"commit": rc.git("rev-parse", "HEAD").strip(), "dirty": False, "dirty_files": [], **self.stamp}))
         if name in self.fail:
             return 3
         if name in ("android", "ios") and log is not None:
@@ -133,7 +141,7 @@ class Runner:
         return got
 
 
-PHONES = ["android-precheck", "ios-precheck", "fast-fail", "gate", "android", "ios"]
+PHONES = ["android-precheck", "ios-precheck", "ci", "fast-fail", "gate", "android", "ios"]
 
 
 def test_what_to_test_keeps_what_a_tester_sees_once_with_its_ticket():
@@ -207,7 +215,7 @@ def test_a_failed_step_stops_the_rest_and_names_the_rerun(repo):
     assert run.names() == ["feeds", "release", *PHONES] and run.uploads == ["ios"]
     run = Runner()                                                         # the rerun: only what did not finish, the same number
     assert rc.rc(start="gate", number=51, runner=run) == 0
-    assert run.names()[:3] == ["android-precheck", "fast-fail", "android"] and run.uploads == ["android"]
+    assert run.names()[:4] == ["android-precheck", "ci", "fast-fail", "android"] and run.uploads == ["android"]
     assert [e["BUILD_NUMBER"] for n, e in run.calls if n == "android"] == ["51"]
     run = Runner()                                                         # and once more: nothing left to build
     assert rc.rc(start="gate", number=51, runner=run) == 0
@@ -282,26 +290,144 @@ def test_one_fast_fail_covers_both_builds_and_its_failure_builds_nothing(repo):
     said = [a[-1] for n, a in run.argvs if n in ("android", "ios")]
     assert len(said) == 2 and all(x.startswith("--no-fast-fail=make rc ran it once for both builds: passed at ") for x in said)
     assert not any(x.startswith("--no-ci-check") for _, a in run.argvs for x in a)
-    (repo / "app/dist/ios/last-sha").unlink()
-    assert rc.fast_fail_base() is None                                      # unknown: fast-fail's own wider default
+    (repo / "app/dist/ios/last-sha").unlink()                               # one unknown: the known one AND fast-fail's default
+    assert rc.fast_fail_bases() == [new, None]
+    (repo / "app/dist/ios/last-sha").write_text("0123456789012345678901234567890123456789\n")      # not in this clone: unknown too
+    assert rc.fast_fail_bases() == [new, None]
+    (repo / "app/dist/apk/last-play-sha").unlink()
+    assert rc.fast_fail_bases() == [None]
     run = Runner(fail="fast-fail")
     with pytest.raises(rc.Stop, match=r"stopped at fast-fail \(exit 3\).*FROM=gate BUILD_NUMBER=52"):
         rc.rc(start="gate", number=52, runner=run)
-    assert run.names() == PHONES[:3]
+    assert run.names() == PHONES[:4]
 
 
 def test_the_test_phone_takes_nothing_left_over_from_another_session(repo, monkeypatch, capsys):
     """caught (1.1.0 rc.4): a leftover TESTBED_SERIAL / MAESTRO_BIN pointed the gate at the wrong phone, 79 minutes lost."""
     _tag_rc(repo)
-    for k in ("TESTBED_SERIAL", "TESTBED_PORT", "MAESTRO_BIN", "GATE_DIR"):
+    for k in ("TESTBED_SERIAL", "TESTBED_PORT", "MAESTRO_BIN", "GATE_DIR", "HEAVY_LOCK", "CANIFISHTHIS_NO_R8", "FAST_FAIL_ONLY"):
         monkeypatch.setenv(k, "left-over")
     monkeypatch.setenv("TESTBED_AVD", "n1_pixel_mapbox")
     run = Runner()
     assert rc.rc(start="gate", number=51, runner=run) == 0
     for n, e in run.calls:
+        if n in PHONES:                                                    # one lane for all would never end (heavy.sh)
+            assert "HEAVY_LOCK" not in e, n
+        if n == "fast-fail":
+            assert "FAST_FAIL_ONLY" not in e                               # it would check only a part
         if n in ("gate", "speed-bench", "speed-cond"):
-            assert {k: v for k, v in e.items() if k.startswith(("TESTBED_", "MAESTRO_", "GATE_"))} == {"TESTBED_AVD": "n1_pixel"}, n
-    assert "ignores what this shell has set: GATE_DIR, MAESTRO_BIN, TESTBED_AVD, TESTBED_PORT, TESTBED_SERIAL" in capsys.readouterr().out
+            assert {k: v for k, v in e.items() if k.startswith(("TESTBED_", "MAESTRO_", "GATE_", "CANIFISHTHIS_NO"))} == {"TESTBED_AVD": "n1_pixel"}, n
+    assert "ignores what this shell has set: CANIFISHTHIS_NO_R8, GATE_DIR, HEAVY_LOCK, MAESTRO_BIN, TESTBED_AVD, TESTBED_PORT, TESTBED_SERIAL" in capsys.readouterr().out
+
+
+def _out(repo: Path) -> Path:
+    return repo / "app/dist/rc/v0.12.0-rc.2"
+
+
+@pytest.mark.parametrize("stamp, said", [({"commit": "f" * 40}, "of commit ffffffffffff"), ({"dirty": True, "dirty_files": ["app/x.ts"]}, "app/x.ts")])
+def test_a_pass_on_another_tree_than_the_rc_s_is_no_pass(repo, stamp, said, capsys):
+    """(W69 review) the gate builds from the live checkout: a commit or an edit made meanwhile would be what it tested."""
+    _tag_rc(repo)
+    run = Runner(stamp=stamp)
+    with pytest.raises(rc.Stop, match=r"stopped at gate \(exit 1\)"):
+        rc.rc(start="gate", number=51, runner=run)
+    assert run.uploads == [] and (_out(repo) / "gate.txt").read_text().startswith("FAIL ") and said in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("passed", [False, True])
+def test_the_play_upload_waits_until_the_iphone_build_has_taken_its_commit(repo, passed):
+    """(W69 review) the Play upload's versionCode commit moves HEAD, also on a rerun whose gate has passed already."""
+    _tag_rc(repo)
+    if passed:
+        _out(repo).mkdir(parents=True)
+        (_out(repo) / "gate.txt").write_text(f"PASS {rc.git('rev-parse', 'HEAD').strip()}\n")
+    seen = []
+
+    class Slow(Runner):
+        def __call__(self, argv, env=None, log=None):
+            if log is not None and "build-ios" in " ".join(argv):
+                time.sleep(0.4)                                            # in heavy.sh's line
+            return super().__call__(argv, env, log)
+    run = Slow(on_android=lambda: seen.append((_out(repo) / "ios.started").exists()))
+    assert rc.rc(start="gate", number=51, runner=run) == 0
+    assert seen[-1] is True and ("gate" in run.names()) is not passed
+
+
+def test_head_moving_under_fast_fail_builds_nothing(repo):
+    _tag_rc(repo)
+    run = Runner(on_ff=lambda: _version_code_commit(repo, path="app/other.json"))
+    with pytest.raises(rc.Stop, match="HEAD moved while fast-fail ran"):
+        rc.rc(start="gate", number=51, runner=run)
+    assert run.names() == PHONES[:4]
+
+
+def test_a_stop_after_the_gate_tells_the_waiting_builds_no(repo, monkeypatch):
+    _tag_rc(repo)
+
+    def stop(tag):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(rc, "site_red", stop)
+    run = Runner()
+    with pytest.raises(KeyboardInterrupt):
+        rc.rc(start="gate", number=51, runner=run)
+    assert run.uploads == [] and (_out(repo) / "go.txt").read_text().startswith("FAIL ")
+
+
+def test_a_site_deploy_that_is_red_already_uploads_nothing(repo, monkeypatch):
+    _tag_rc(repo)
+    monkeypatch.setattr(rc, "site_red", lambda tag: True)
+    run = Runner()
+    with pytest.raises(rc.Stop, match="stopped at android .*ios "):
+        rc.rc(start="gate", number=51, runner=run)
+    assert run.uploads == [] and (_out(repo) / "gate.txt").read_text().startswith("PASS ")      # the gate itself is not done again
+
+
+def test_only_a_finished_red_site_run_is_red(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    gh = tmp_path / "gh"
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    for said, code, red in (("completed failure", 0, True), ("completed cancelled", 0, True), ("completed success", 0, False),
+                            ("in_progress ", 0, False), ("", 0, False), ("completed failure", 1, False)):
+        gh.write_text(f"#!/bin/sh\necho '{said}'\nexit {code}\n")
+        gh.chmod(0o755)
+        assert rc.site_red("v0.12.0-rc.2") is red, said
+
+
+def test_a_build_on_the_store_gets_only_its_version_files_again(repo):
+    """(W69 review) an upload that worked and a version file that did not: the same number would be refused by the store's check."""
+    _tag_rc(repo)
+    _out(repo).mkdir(parents=True)
+    head = rc.git("rev-parse", "HEAD").strip()
+    (_out(repo) / "gate.txt").write_text(f"PASS {head}\n")
+    for lane in ("android", "ios"):
+        (_out(repo) / f"{lane}.up").write_text(f"{head} 51\n")
+    run = Runner()
+    with pytest.raises(rc.Stop, match="appstore.json is not this build's"):
+        rc.rc(start="gate", number=51, runner=run)
+    (repo / "app/dist/ios").mkdir(parents=True)
+    (repo / "app/dist/ios/appstore.json").write_text(json.dumps({"version": "0.12.0", "build": 51}))
+    run = Runner()
+    assert rc.rc(start="gate", number=51, runner=run) == 0
+    assert run.names()[:3] == ["ios-files", "ios-files", "play-notes"] and run.uploads == []       # android's was done the first time
+    assert [a[a.index("--remote") + 1] for n, a in run.argvs if n == "ios-files"] == [
+        f"bc-fishing-regulations-staging/app/ios/{f}" for f in ("0.12.0.json", "appstore.json")]
+
+
+def test_an_upload_that_broke_off_asks_for_a_new_number(repo):
+    _tag_rc(repo)
+    from pipeline import build_counter as bc
+    (bc.secrets_dir() / bc.STORE_LAST["android"]).write_text("51\n")         # build-apk writes it just before the upload
+    with pytest.raises(rc.Stop, match=r"android: the upload of build 51 began.*make rc FROM=claim"):
+        rc.rc(start="gate", number=51, runner=Runner(fail="android"))
+
+
+def test_fewer_than_three_heavy_slots_are_refused(repo, monkeypatch):
+    _tag_rc(repo)
+    monkeypatch.setenv("HEAVY_MAX_SLOTS", "2")
+    run = Runner()
+    with pytest.raises(rc.Stop, match="three are needed"):
+        rc.rc(start="gate", number=51, runner=run)
+    assert run.calls == []
 
 
 HOLD = 'source deploy/lib/build-links.sh; cd "$REPO"; hold_for_gate build-x "$SHA"; echo "rc=$?"'
@@ -347,7 +473,7 @@ def test_a_red_or_missing_site_run_stops_naming_what_to_do(repo, monkeypatch):
     with pytest.raises(rc.Stop, match=r"staging-deploy run 77 is not green.*gh run rerun 77 --failed.*make rc FROM=site"):
         rc.rc(start="site", runner=Runner(fail="site"))
     monkeypatch.setattr(rc, "site_run", lambda tag: None)
-    with pytest.raises(rc.Stop, match=r"no staging-deploy run for v0\.12\.0-rc\.2.*gh workflow run staging-deploy.yml -f tag=v0\.12\.0-rc\.2"):
+    with pytest.raises(rc.Stop, match=r"no staging-deploy run for v0\.12\.0-rc\.2.*gh workflow run staging-deploy.yml --ref v0\.12\.0-rc\.2 -f tag=v0\.12\.0-rc\.2"):
         rc.rc(start="site", runner=Runner())
 
 

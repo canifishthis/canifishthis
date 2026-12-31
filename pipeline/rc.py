@@ -22,8 +22,9 @@ file only orders them:
              android  deploy/staging/build-apk.sh --play                     Play internal, staging data (rc.2 on: --same-version)
              ios      deploy/staging/build-ios-testflight.sh --no-distribute  TestFlight internal, staging data
            NOTHING IS UPLOADED BEFORE THE GATE PASSED: both builds stop before their upload (build-links.sh hold_for_gate)
-           until <rc folder>/gate.txt says PASS for this commit. What finished is recorded there; a rerun (FROM=gate) does
-           only the rest. FROM=android / FROM=ios start there, and the gate still runs first when it has no PASS
+           until <rc folder>/go.txt says PASS for this commit (gate.txt keeps the gate's own verdict, written only when the
+           tested APK's stamp names this commit, clean). What finished is recorded there; a rerun (FROM=gate) does only the
+           rest. FROM=android / FROM=ios start there, and the gate still runs first when it has no PASS
   notes    app/dist/rc/<rc>/what-to-test.txt: the feat / fix / perf subjects since the last v* tag, in plain words (no ticket
            ids, no commit prefixes), then set as the release notes of the Play INTERNAL track and the TestFlight build
            (internal testers). INTERNAL ONLY (owner 2026-12-10): play-upload.py --promote and testflight-distribute.mjs
@@ -192,6 +193,7 @@ def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[
         "release": [py, "-m", "pipeline", "release", "--staging", *(d or ["--push"])],
         "gate": ["bash", "scripts/release-gate.sh"],
         "android": ["bash", "deploy/staging/build-apk.sh", "--play", *d],
+        "ci": [py, "scripts/ci_status.py"],
         "ios": ["bash", "deploy/staging/build-ios-testflight.sh", "--no-distribute", *asc, *d],
     }
 
@@ -242,23 +244,68 @@ LANE_TAIL = 40
 def phone_env() -> dict[str, str]:
     """The environment of a test-bed run: this Mac's, without what another session's test bed left in it. Caught (1.1.0
     rc.4, 2026-12-31): a leftover TESTBED_SERIAL and MAESTRO_BIN pointed the gate at the wrong phone, 79 minutes lost."""
-    left = sorted(k for k in os.environ if k.startswith(("TESTBED_", "MAESTRO_")) or k in ("GATE_DIR", "EXPLORE_LOG"))
+    left = sorted(k for k in os.environ if k.startswith(("TESTBED_", "MAESTRO_"))
+                  or k in ("GATE_DIR", "EXPLORE_LOG", "HEAVY_LOCK", "CANIFISHTHIS_NO_R8"))
     if left:
         print(f"make rc: the test phone ignores what this shell has set: {', '.join(left)}", flush=True)
     return {**{k: v for k, v in os.environ.items() if k not in left}, "TESTBED_AVD": PHONE_AVD}
 
 
-def fast_fail_base() -> str | None:
-    """The commit that covers what BOTH builds would call changed: the merge base of the last Play and the last TestFlight
-    build's commits. One of them unknown = None: fast-fail's own default (all that is not on the trunk)."""
-    shas = []
-    for f in ("app/dist/apk/last-play-sha", "app/dist/ios/last-sha"):
-        p = Path(REPO_ROOT) / f
-        shas.append(p.read_text().strip() if p.is_file() else "")
-    if not all(shas):
-        return None
-    got = subprocess.run(["git", "merge-base", *shas], cwd=REPO_ROOT, capture_output=True, text=True)
-    return got.stdout.strip() or None if got.returncode == 0 else None
+def fast_fail_bases() -> list[str | None]:
+    """What one fast-fail for BOTH builds must be asked of, so that nothing either build would call changed is left out: the
+    merge base of the last Play and the last TestFlight build's commits (build-apk.sh's fallback too: the last versionCode
+    commit). Only one of them known: that one AND fast-fail's own default (None: all that is not on the trunk)."""
+    from pipeline import build_counter as bc
+
+    def here(sha: str) -> str:
+        got = subprocess.run(["git", "rev-parse", "-q", "--verify", f"{sha}^{{commit}}"], cwd=REPO_ROOT, capture_output=True, text=True)
+        return got.stdout.strip() if sha and got.returncode == 0 else ""
+
+    play, ios = (here(p.read_text().strip()) if (p := Path(REPO_ROOT) / f).is_file() else ""
+                 for f in ("app/dist/apk/last-play-sha", "app/dist/ios/last-sha"))
+    code = bc.secrets_dir() / bc.STORE_LAST["android"]
+    if not play and code.is_file() and (n := code.read_text().strip()).isdigit():
+        play = git("log", "-1", "--format=%H", "-E", "--grep", rf"^(app|chore\(release\)): versionCode {n} for Google Play").strip()
+    if play and ios:
+        got = subprocess.run(["git", "merge-base", play, ios], cwd=REPO_ROOT, capture_output=True, text=True)
+        return [got.stdout.strip()] if got.returncode == 0 else [play, ios]
+    return [play or ios, None] if play or ios else [None]
+
+
+#: the APK the gate builds and walks (session.sh, with none of the names phone_env drops); its stamp names what is in it
+GATE_APK_STAMP = "app/tools/testbed/out/app-testbed-mapbox.apk.stamp.json"
+
+
+def gate_tested(head: str) -> str | None:
+    """None when the APK the gate just walked was built from `head`, clean; else what it was. The gate builds from the live
+    checkout after its wait for a slot, so a commit or an edit made meanwhile would be what it tested."""
+    f = Path(REPO_ROOT) / GATE_APK_STAMP
+    if not f.is_file():
+        return f"no {GATE_APK_STAMP}"
+    stamp = json.loads(f.read_text(encoding="utf-8"))
+    if stamp.get("commit") != head:
+        return f"its APK is of commit {str(stamp.get('commit'))[:12]}, not {head[:12]}"
+    return None if stamp.get("dirty") is False else f"its APK holds uncommitted edits: {', '.join(stamp.get('dirty_files') or ['?'])}"
+
+
+def ios_files(number: int) -> list[list[str]]:
+    """The version files of an iPhone build that is up (build-ios-testflight.sh's header, T888, T894): its two puts."""
+    f = Path(REPO_ROOT) / "app/dist/ios/appstore.json"
+    said = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    if said.get("build") != number:
+        raise Stop(f"build {number} is on TestFlight, but its version files are not out and app/dist/ios/appstore.json is not this build's: "
+                   "see the header of deploy/staging/build-ios-testflight.sh (the puts); or make rc FROM=claim for a new build")
+    return [["npx", "--prefix", "app", "wrangler", "r2", "object", "put", "--remote", f"bc-fishing-regulations-staging/app/ios/{name}", "--file",
+             "app/dist/ios/appstore.json", "--content-type", "application/json", "--cache-control", "no-cache"]
+            for name in (f"{said['version']}.json", "appstore.json")]
+
+
+def number_spent(lane: str, number: int) -> bool:
+    """Did `lane`'s upload begin with this number (W48: its last-number file is written first)? Then a rerun needs a new one."""
+    from pipeline import build_counter as bc
+    f = bc.secrets_dir() / bc.STORE_LAST[lane]
+    last = f.read_text().strip() if f.is_file() else ""
+    return last.isdigit() and int(last) >= number
 
 
 def _say(f: Path, text: str) -> None:
@@ -276,41 +323,54 @@ def phones(start: str, rev: str, tag: str, rid: str | None, number: int, cmds: d
     """(T1493) the release gate, the Play build and the TestFlight build side by side; no upload before the gate's PASS."""
     out = Path(REPO_ROOT) / "app" / "dist" / "rc" / tag
     out.mkdir(parents=True, exist_ok=True)
-    verdict, up = out / "gate.txt", f"{rev} {number}"
+    slots = os.environ.get("HEAVY_MAX_SLOTS", "")
+    if slots.isdigit() and int(slots) < 3:
+        raise Stop(f"HEAVY_MAX_SLOTS={slots}: a finished build keeps its slot while it waits for the gate, so three are needed; unset it")
+    verdict, go, up = out / "gate.txt", out / "go.txt", f"{rev} {number}"
     lanes = [s for s in ("android", "ios") if STEPS.index(s) >= STEPS.index(start) and _said(out / f"{s}.done") != up]
     for s in ("android", "ios"):
         if s not in lanes:
             print(f"make rc: {s}: " + (f"build {number} is up already ({out / s}.done): skipped" if _said(out / f"{s}.done") == up
                                        else f"skipped (FROM={start})"), flush=True)
     passed = _said(verdict) == f"PASS {rev}"
+    # on the store already, but stopped after it (the version files): only that is done again, never the upload
+    for s in [s for s in lanes if passed and _said(out / f"{s}.up") == up]:
+        print(f"make rc: {s}: build {number} is on the store already: only its version files are done again", flush=True)
+        for cmd in ([[*cmds["android"], "--publish-only"]] if s == "android" else ios_files(number)):
+            if (code := runner(cmd)) != 0:
+                raise Stop(_stopped(s, code, number))
+        _say(out / f"{s}.done", up)
+        lanes.remove(s)
     if not lanes:
         if not passed:
             raise Stop(f"the builds are recorded as up but {verdict} has no PASS for {rev[:12]}: read it before anyone tests them")
         return
-    app_env = {**os.environ, "EXPO_PUBLIC_APP_RC": tag, "EXPO_PUBLIC_DATA_RID": rid or "", "BUILD_NUMBER": str(number)}
+    # HEAVY_LOCK would put all of them in one lane: a finished build would hold it while it waits for the gate behind it
+    env = {k: v for k, v in os.environ.items() if k != "HEAVY_LOCK"}
+    app_env = {**env, "EXPO_PUBLIC_APP_RC": tag, "EXPO_PUBLIC_DATA_RID": rid or "", "BUILD_NUMBER": str(number)}
     argv = {"gate": cmds["gate"], "android": cmds["android"] + same_version(tag), "ios": cmds["ios"]}
     # what stops a build in seconds is asked of both before anything long starts
     for s in lanes:
         if (code := runner([*argv[s], "--precheck"], app_env)) != 0:
             raise Stop(_stopped(s, code, number))
+    if (code := runner(cmds["ci"], env)) != 0:      # each build asks again; asked here so a red CI costs no gate run
+        raise Stop(f"stopped at CI (exit {code}); the lines above say why. Fix it, then: make rc FROM={start} BUILD_NUMBER={number}")
     # ONE fast-fail for both builds, on what changed since the older of the two last builds; each still asks CI itself
-    ff_env = dict(os.environ)
-    ff_env.pop("FAST_FAIL_ONLY", None)
-    ff_env.pop("FAST_FAIL_BASE", None)
-    base = fast_fail_base()
-    if base:
-        ff_env["FAST_FAIL_BASE"] = base
+    ff_env = {k: v for k, v in env.items() if k not in ("FAST_FAIL_ONLY", "FAST_FAIL_BASE")}
+    bases = fast_fail_bases()
     head = git("rev-parse", "HEAD").strip()
-    if (code := runner(["bash", "scripts/fast-fail.sh"], ff_env)) != 0:
-        raise Stop(f"stopped at fast-fail (exit {code}); the lines above say why. Fix it, then: make rc FROM={start} BUILD_NUMBER={number}")
+    for base in bases:
+        if (code := runner(["bash", "scripts/fast-fail.sh"], {**ff_env, **({"FAST_FAIL_BASE": base} if base else {})})) != 0:
+            raise Stop(f"stopped at fast-fail (exit {code}); the lines above say why. Fix it, then: make rc FROM={start} BUILD_NUMBER={number}")
     if git("rev-parse", "HEAD").strip() != head:
         raise Stop(f"HEAD moved while fast-fail ran: nothing was built. make rc FROM={start} BUILD_NUMBER={number}")
-    ran = f"--no-fast-fail=make rc ran it once for both builds: passed at {head[:12]}, base {base[:12] if base else 'its default'}"
+    ran = f"--no-fast-fail=make rc ran it once for both builds: passed at {head[:12]}, base {' and '.join(b[:12] if b else 'its default' for b in bases)}"
     started = out / "ios.started"
     started.unlink(missing_ok=True)
+    go.unlink(missing_ok=True)               # what the builds of THIS run wait for
     if not passed:
         verdict.unlink(missing_ok=True)      # an older FAIL must not speak for this run
-    app_env |= {"RC_GATE_HOLD": str(verdict), "RC_PID": str(os.getpid()), "RC_IOS_STARTED": str(started)}
+    app_env |= {"RC_GATE_HOLD": str(go), "RC_PID": str(os.getpid()), "RC_IOS_STARTED": str(started)}
     jobs = {**({} if passed else {"gate": (argv["gate"], phone_env())}), **{s: ([*argv[s], ran], app_env) for s in lanes}}
     print(f"make rc: {', '.join(jobs)} side by side; " + ("the gate passed already" if passed else
           "no build is uploaded before the gate has passed"), flush=True)
@@ -321,8 +381,11 @@ def phones(start: str, rev: str, tag: str, rid: str | None, number: int, cmds: d
         try:
             code = runner(jobs[name][0], jobs[name][1], log=out / f"{name}.log")
         finally:
-            if name == "gate" and code != 0:
-                _say(verdict, f"FAIL {rev}")
+            if name == "gate" and code == 0 and (why := gate_tested(head)):
+                print(f"make rc: gate: it passed, but not on this rc: {why}", flush=True)
+                code = 1
+            if name == "gate":
+                _say(verdict, f"{'FAIL' if code else 'PASS'} {rev}")
         if name != "gate" and code == 0:
             _say(out / f"{name}.done", up)
         log = out / f"{name}.log"
@@ -334,24 +397,41 @@ def phones(start: str, rev: str, tag: str, rid: str | None, number: int, cmds: d
     with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
         futs: dict[str, Future] = {name: pool.submit(lane, name) for name in jobs}
         try:
-            if "gate" in futs and futs["gate"].result() == 0:
-                # the Play upload commits the versionCode, which moves HEAD: the iPhone build must have taken its commit first
-                while "ios" in futs and not started.exists() and not futs["ios"].done():
-                    time.sleep(HOLD_POLL)
-                _say(verdict, f"PASS {rev}")
+            ok = "gate" not in futs or futs["gate"].result() == 0
+            if ok and site_red(tag):
+                print("make rc: the site's deploy of this rc on GitHub is red already: nothing is uploaded. Read it: "
+                      f"gh run list --workflow staging-deploy.yml --branch {tag}   (its red jobs again: gh run rerun <id> --failed)", flush=True)
+                ok = False
+            # the Play upload commits the versionCode, which moves HEAD: the iPhone build must have taken its commit first
+            while ok and "ios" in futs and not started.exists() and not futs["ios"].done():
+                time.sleep(HOLD_POLL)
+            _say(go, f"{'PASS' if ok else 'FAIL'} {rev}")
             wait(futs.values())
         except BaseException:            # Ctrl-C too: a build waiting for the verdict must not wait on
-            if not verdict.exists():
-                _say(verdict, f"FAIL {rev}")
+            if not go.exists():
+                _say(go, f"FAIL {rev}")
             raise
         codes = {name: f.result() for name, f in futs.items()}
     if bad := [f"{name} (exit {code})" for name, code in codes.items() if code]:
+        if spent := [n for n in ("android", "ios") if codes.get(n) and _said(out / f"{n}.up") != up and number_spent(n, number)]:
+            raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. {', '.join(spent)}: the upload of build {number} began and did not "
+                       "finish, so that number is spent. Look in the store first; not there: make rc FROM=claim   (a new number for both)")
         raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. Fix it, then: make rc FROM=gate BUILD_NUMBER={number}   "
                    "(what finished is not done again)")
 
 
 #: seconds between two looks for the iPhone build's start
 HOLD_POLL = 2.0
+
+
+def site_red(tag: str) -> bool:
+    """Has the rc tag's site deploy failed already? Asked before the builds may upload (T1493: the Mac's own deploy and smoke
+    used to stand there). Still running or not reachable is not red: the site step waits for it at the end, and is."""
+    got = subprocess.run(["gh", "run", "list", "--workflow", "staging-deploy.yml", "--branch", tag, "--limit", "1",
+                          "--json", "status,conclusion", "--jq", ".[] | .status + \" \" + .conclusion"], cwd=REPO_ROOT, capture_output=True, text=True)
+    said = got.stdout.strip() if got.returncode == 0 else f"unreadable ({got.stderr.strip()[-120:]})"
+    print(f"make rc: the site's deploy on GitHub so far: {said or 'no run yet'}", flush=True)
+    return got.returncode == 0 and said.startswith("completed ") and said != "completed success"
 
 
 def site_run(tag: str) -> str | None:
@@ -483,7 +563,7 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
             run_id = site_run(tag)
             if run_id is None:
                 raise Stop(f"stopped at site: no staging-deploy run for {tag} on GitHub, so the site is not deployed. The builds are out. "
-                           f"Start it: gh workflow run staging-deploy.yml -f tag={tag}   then read it: gh run list --workflow staging-deploy.yml")
+                           f"Start it: gh workflow run staging-deploy.yml --ref {tag} -f tag={tag}   then: make rc FROM=site")
             if (code := runner(["gh", "run", "watch", run_id, "--exit-status", "--interval", "60"])) != 0:
                 raise Stop(f"stopped at site: the staging-deploy run {run_id} is not green (exit {code}). The builds are out: push now: "
                            f"{push_line(branch, fixed_log)}. Read it: gh run view {run_id} --log-failed; run its red jobs again: "

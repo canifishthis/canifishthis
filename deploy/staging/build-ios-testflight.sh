@@ -304,6 +304,7 @@ if [[ $DEST == upload && -n $PR_LABEL ]]; then
   echo "PR build: app/ios/$VER.json, appstore.json and app/dist/ios/last-sha NOT written (the release's; the header); no tag, no commit"
 elif [[ $DEST == upload ]]; then
   echo "$BUILD_NO" > "$LAST_FILE"
+  rc_record ios up "$BUILD_NO"   # (T1493) a rerun of make rc then redoes only the version files
   echo "$SHA_FULL" > "$OUT/last-sha"   # (T993 plan 5) the FAST_FAIL_BASE of the next upload
   echo "uploaded $VER ($BUILD_NO) to App Store Connect in $(( $(date +%s) - t0 )) s — TestFlight shows it after Apple's processing"
   # (T888) the iPhone's version file (the header): this version's iPhone bullets, read once the App Store offers it
