@@ -4,7 +4,7 @@ Status: IN PROGRESS — the pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2164 | The Change map's "little change" rivers stand out from the map | IN PROGRESS | | The pull request; a look on a phone in the next release candidate |
+| T2164 | The Change map's "little change" rivers stand out from the map | IN PROGRESS | | The merge of PR 1566; a look on a phone in the next release candidate |
 
 Release: this release
 Affects: both apps
@@ -19,9 +19,9 @@ Source: the owner on 1.1.0 rc 4 (build 66, Android, dark), with a picture of the
 ## What changed
 | theme | token | before | now | why |
 |---|---|---|---|---|
-| dark | `color.change.steady` | `#948F7A` | `@color.flow.f4` (`#3FCBAE`) | the pick; 7.9:1 on a park's ground, was 4.9:1 |
+| dark | `color.change.steady` | `#948F7A` | `@color.flow.f4` (`#3FCBAE`) | the pick; 6.2:1 on the worst ground, was 3.9:1 |
 | dark | `color.change.rise1` | `#8FC5FF` | `#B7CFF9` | the old blue was 5 from the teal for a colour-blind reader; the floor is 11.5 |
-| light | `color.change.steady` | `#7C9081` | `#4E7860` | 3.0:1 on a park's ground, was 2.0:1; any darker and it comes nearer the big fall and big rise than the small ones |
+| light | `color.change.steady` | `#7C9081` | `#4E7860` | 2.9:1 on the worst ground, was 2.0:1; clearly darker and it comes nearer the big fall than the small one |
 
 The colour-blind theme is unchanged. The grey of creeks with no estimate is unchanged: every clearly more visible neutral grey sits under the style build's 12 from another map colour.
 Zoomed out, the same colours fill the watersheds.
