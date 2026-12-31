@@ -42,6 +42,8 @@ const THEMES: { th: Theme; flavor: string; palette: Palette }[] = [
 /** SC 1.4.11 and SC 1.4.3. */
 const NON_TEXT = 3;
 const TEXT = 4.5;
+/** (T2164) what "little change" reaches on its worst ground, rounded down; the old colours sat under both. */
+const STEADY_DARK = 6.2, STEADY_LIGHT = 2.9;
 
 /** The ground a water line is drawn on: the basemap flavour's land, water and green-space fills. */
 function grounds(flavor: string): [string, string][] {
@@ -99,6 +101,13 @@ describe("(T2125) the dark map's rising rivers, shore dots and water names", () 
   it("a river that will rise reaches 3:1 on every ground and on the Key's card", () => {
     for (const c of ["color.change.rise1", "color.change.rise2"])
       expect([worstOnGround(t[c]!, "black").r, contrast(t[c]!, DARK.card)].every((r) => r >= NON_TEXT), c).toBe(true);
+  });
+  // (T2164, owner 2026-12-31: "These blend in to") MUTATION: the old beige-grey (3.9 in dark) or grey-green (2.0 in light) -> red
+  it("a river with little change stands out from every ground", () => {
+    const worst = (th: Theme) => worstOnGround((resolveTheme(th) as Record<string, string>)["color.change.steady"]!,
+                                               THEMES.find((x) => x.th === th)!.flavor).r;
+    expect(worst("dark")).toBeGreaterThanOrEqual(STEADY_DARK);
+    expect(worst("light")).toBeGreaterThanOrEqual(STEADY_LIGHT);
   });
   it("the dots of a charted lake's shore stand on a line that reaches 3:1 under them, and on the shallow colours beside it", () => {
     const line = t["color.chartshore.backing"]!;
