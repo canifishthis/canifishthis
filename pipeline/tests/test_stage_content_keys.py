@@ -370,3 +370,75 @@ def test_hole3_the_reach_key_holds_the_cuts_a_closed_area_lands_in(covered):
     from pipeline.atlas.reach import dfo_salmon
     assert callable(dfo_salmon.landed_resolver)
     assert "waters.cuts" in covered["reach"]
+
+
+# ------------------------------------------------------------------------- the source registry is no code of the map data
+
+#: (T1493) the credit, licence and notice words, and the module that writes them into files
+REGISTRY = {"pipeline/common/sources.py", "pipeline/common/licence.py"}
+#: stages whose output no word of the registry can reach (facts and deliver do read it: `schema`, `release.manifest`)
+WORDLESS = ("atlas", "clim", "reach", "tiles")
+#: {(module, function): why its registry import is no read of a stage}
+REGISTRY_WRITERS = {("pipeline/atlas/waters/added_streams/build_dataset.py", "write"):
+                    "the by-hand generator of `added_streams.json` (its own `main`); no stage calls it"}
+
+
+def _registry_imports(rel: str) -> set[tuple[str, str]]:
+    """{(module, function)} of every import of the registry in a module, one inside a function too."""
+    names = {m[:-3].replace("/", ".") for m in REGISTRY}
+    out = set()
+
+    def walk(n, fn):
+        for c in ast.iter_child_nodes(n):
+            if isinstance(c, ast.Import):
+                got = {a.name for a in c.names}
+            elif isinstance(c, ast.ImportFrom):
+                base = c.module or ""
+                if c.level:
+                    base = ".".join([*rel.split("/")[:-c.level], *([base] if base else [])])
+                got = {base, *(f"{base}.{a.name}" for a in c.names)}
+            else:
+                got = set()
+            if got & names:
+                out.add((rel, fn))
+            walk(c, c.name if isinstance(c, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn)
+    walk(ast.parse((REPO_ROOT / rel).read_text(encoding="utf-8")), "<module>")
+    return out
+
+
+@pytest.mark.parametrize("stage", WORDLESS)
+def test_no_map_data_stage_loads_the_source_registry(runs, stage):
+    """(T1493) A new credit line once asked for a new atlas (an hour and more), because a list reader stood beside the
+    registry: what a stage loads is its code. None loads it in its run, and none of its modules could on a path the mini
+    does not take (the tiles' town labels). It stays code of any stage that does load it: nothing is left out."""
+    mods = _modules(runs, stage)
+    assert mods and not mods & REGISTRY
+    found = set().union(*(_registry_imports(m) for m in mods))
+    assert found <= REGISTRY_WRITERS.keys()
+    if stage == "atlas":
+        assert found == REGISTRY_WRITERS.keys(), "a listed writer is gone: take it out"
+
+
+def test_the_bundle_does_not_load_the_source_registry(tmp_path_factory):
+    mods = set(SC.Trace(mini_chain.traces(tmp_path_factory) / "bundle").modules)
+    assert "pipeline/common/licensed_file.py" in mods and not mods & REGISTRY
+
+
+def test_every_module_the_atlas_loads_still_makes_it_behind(tmp_path_factory, tmp_path, monkeypatch):
+    """(T1493) The other half: the record of a real (mini) atlas run, each of its modules edited in turn. Every one is
+    named, the licensed file's reader too; the source registry's words are not."""
+    code = I.code_stamp(mini_chain.traces(tmp_path_factory) / "atlas")
+    assert {"pipeline/common/licensed_file.py", "pipeline/atlas/graph/names.py",
+            "pipeline/common/curated.py"} <= code["modules"].keys()
+    (tmp_path / I.META).write_text(json.dumps({I.CODE: code}), encoding="utf-8")
+    assert I.code_behind(tmp_path) == []
+    real, edited = SC._abs, tmp_path / "edited.py"
+
+    def behind_after_editing(rel: str) -> list[str]:
+        edited.write_bytes(real(rel).read_bytes() + b"\n# edited\n")
+        monkeypatch.setattr(SC, "_abs", lambda r: edited if r == rel else real(r))
+        return I.code_behind(tmp_path)
+    for rel in sorted(code["modules"]):
+        assert behind_after_editing(rel) == [f"{rel} (code): changed since the atlas was built"]
+    for rel in sorted(REGISTRY):
+        assert behind_after_editing(rel) == []
