@@ -117,6 +117,9 @@ export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
   credit("depth", "Lake depth", [PUBLISHERS.province, ...shortLicence("oglBc")], (l) => l.groups?.depth === true || inMode(l, "surveyed")),
   credit("obstacles", "Fish obstacles", [`${PUBLISHERS.province} — FISS, WRIS, PSCIS`, ...shortLicence("oglBc")],
          (l) => l.groups?.obstacles === true),
+  // (T1796) the named river places, three publishers in one layer
+  credit("places", "River place names", [{ text: PUBLISHERS.bcfj, href: rowOf("river_places").page }, ` · ${PUBLISHERS.province}`,
+         ...shortLicence("oglBc"), " · ", OSM_PART], (l) => l.groups?.river_places === true),
 ];
 
 /**

@@ -27,6 +27,7 @@ import { useSidePanel } from "../sidePanel";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { infoLead } from "./keyLead";
+import { RiverPlaceKeyRow } from "./RiverPlaceKey";
 import { LandKeyGroup } from "./LandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
@@ -124,6 +125,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                                      : <RunsKeyGroups theme={theme} palette={palette} today={col.runs.pentad === col.runs.today} areas={col.fieldOn} />}
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
+                                                 <RiverPlaceKeyRow col={col} palette={palette} />
                                                  <LandKeyGroup palette={palette} theme={theme} />
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                                                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />

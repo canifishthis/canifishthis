@@ -120,6 +120,8 @@ export const STOCKING_WORDS = {
   size: { big: "Catchable size when stocked", small: "Small when stocked", tiny: "Very small when stocked" } as Readonly<Record<FishSize, string>>,
   sizeShort: { big: "Catchable size", small: "Small", tiny: "Very small" } as Readonly<Record<FishSize, string>>,
   band: { season: "Last 4 months", year: "4–12 months ago", recent: "1–3 years ago", decade: "3–10 years ago", old: "Over 10 years ago" } as Readonly<Record<StockRecency, string>>,
+  /** (T200, owner 2026-12-31: "Like a scale instead?", then "A: Scale from Now to 10 years") the page's key: the times between the bands, in their order */
+  scale: ["Now", "4 months", "1 year", "3 years", "10 years"] as readonly string[],
   fish: (n: number) => `${grouped(n)} fish`,
   each: (weight: string) => (weight.startsWith("under") ? `${weight} each` : `about ${weight} each`),
   biggest: "The fish shows the biggest size stocked.",

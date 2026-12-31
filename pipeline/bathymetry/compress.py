@@ -24,6 +24,9 @@ import csv
 import io
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -103,6 +106,42 @@ def g4(bw) -> bytes:
     return data[offs[0]:offs[0] + counts[0]]
 
 
+#: the lossless 1-bit packer of the app's charts (T1910): a third smaller than G4, dot for dot the same page
+JBIG2 = "jbig2"
+
+
+def jbig2_missing() -> Optional[str]:
+    """Why no chart can be packed with JBIG2 on this machine; None: the tool is here."""
+    return None if shutil.which(JBIG2) else f"`{JBIG2}` is not installed: brew install jbig2enc (Debian: apt install jbig2)"
+
+
+def jb2(bw) -> bytes:
+    """A mode "1" image as one JBIG2 page for a PDF: the generic coder, which is lossless (never `-s`, that swaps look-alike digits)."""
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "page.png"
+        bw.save(f)
+        r = subprocess.run([JBIG2, "-p", f.name], cwd=d, capture_output=True)
+    if r.returncode or not r.stdout:
+        raise RuntimeError(f"{JBIG2} failed ({r.returncode}): {r.stderr.decode(errors='replace')[-200:]}")
+    return r.stdout
+
+
+def same_dots(pdf: Path, pages: Sequence) -> bool:
+    """Every page's stored picture, unpacked again by pdfium, is the 1-bit page it was made from."""
+    import numpy as np
+    import pypdfium2 as pdfium
+    doc = pdfium.PdfDocument(str(pdf))
+    try:
+        for i, bw in enumerate(pages):
+            [obj] = doc[i].get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])
+            got = np.asarray(obj.get_bitmap().to_pil().convert("L")) >= 128
+            if got.shape != bw.size[::-1] or not (got == np.asarray(bw)).all():
+                return False
+        return True
+    finally:
+        doc.close()
+
+
 def page_sizes(path: Path) -> List[Tuple[float, float]]:
     import pypdfium2 as pdfium
     doc = pdfium.PdfDocument(str(path))
@@ -112,8 +151,8 @@ def page_sizes(path: Path) -> List[Tuple[float, float]]:
         doc.close()
 
 
-def compress_one(src: Path, dst: Path, dpi: int = DPI, threshold: int = THRESHOLD) -> dict:
-    """Write `dst` from `src`; returns the manifest row (raises on any failure)."""
+def compress_one(src: Path, dst: Path, dpi: int = DPI, threshold: int = THRESHOLD, jbig2: bool = False) -> dict:
+    """Write `dst` from `src`; returns the manifest row (raises on any failure). `jbig2`: packed smaller, and every page read back and compared."""
     import pikepdf
     import pypdfium2 as pdfium
     from PIL import Image
@@ -124,7 +163,7 @@ def compress_one(src: Path, dst: Path, dpi: int = DPI, threshold: int = THRESHOL
             raise RuntimeError(f"broken source: not a PDF ({src.stat().st_size} bytes)")
     kind = image_kind(src)
     out = pikepdf.new()
-    sizes = []
+    sizes, packed = [], []
     doc = pdfium.PdfDocument(str(src))
     try:
         for i in range(len(doc)):
@@ -134,14 +173,18 @@ def compress_one(src: Path, dst: Path, dpi: int = DPI, threshold: int = THRESHOL
             gray = page.render(scale=dpi / 72.0, grayscale=True).to_pil().convert("L")
             bw = to_bilevel(gray, threshold)
             pw, ph = bw.size
-            img = pikepdf.Stream(out, g4(bw))
+            img = pikepdf.Stream(out, jb2(bw) if jbig2 else g4(bw))
             img["/Type"] = pikepdf.Name.XObject
             img["/Subtype"] = pikepdf.Name.Image
             img["/Width"], img["/Height"] = pw, ph
             img["/ColorSpace"] = pikepdf.Name.DeviceGray
             img["/BitsPerComponent"] = 1
-            img["/Filter"] = pikepdf.Name.CCITTFaxDecode
-            img["/DecodeParms"] = pikepdf.Dictionary(K=-1, Columns=pw, Rows=ph, BlackIs1=True)
+            if jbig2:
+                img["/Filter"] = pikepdf.Name.JBIG2Decode
+                packed.append(bw)
+            else:
+                img["/Filter"] = pikepdf.Name.CCITTFaxDecode
+                img["/DecodeParms"] = pikepdf.Dictionary(K=-1, Columns=pw, Rows=ph, BlackIs1=True)
             content = pikepdf.Stream(out, f"q {w:.4f} 0 0 {h:.4f} 0 0 cm /Im0 Do Q".encode())
             out.pages.append(pikepdf.Page(pikepdf.Dictionary(
                 Type=pikepdf.Name.Page, MediaBox=[0, 0, round(w, 4), round(h, 4)],
@@ -161,6 +204,9 @@ def compress_one(src: Path, dst: Path, dpi: int = DPI, threshold: int = THRESHOL
         if abs(a[0] - b[0]) > SIZE_TOL_PT or abs(a[1] - b[1]) > SIZE_TOL_PT:
             tmp.unlink()
             raise RuntimeError(f"page {k + 1} size {b} != {a}")
+    if packed and not same_dots(tmp, packed):
+        tmp.unlink()
+        raise RuntimeError("the packed page is not the page it was made from")
     os.replace(tmp, dst)
     return {"kind": kind, "pages": len(sizes), "sizes_pt": [list(s) for s in sizes],
             "in_bytes": src.stat().st_size, "out_bytes": dst.stat().st_size, "status": "ok"}

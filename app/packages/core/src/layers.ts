@@ -180,6 +180,9 @@ export const LAYERS: readonly LayerEntry[] = [
   // a tap on a mark names it (`obstacleSheet`)
   { id: "overlay.obstacles", kind: "overlay", views: ["map", "water", "conditions", "info"], default: false,
     sets: { groups: ["obstacles"] }, label: "Fish obstacles", note: "Waterfalls, cascades, culverts and dams. Zoom in to see them." },
+  // (T1796) THE RIVER PLACES ANGLERS KNOW BY NAME, on by default (the owner's pick A of `ui-next-names`, 2026-12-29)
+  { id: "overlay.riverPlaces", kind: "overlay", views: ["map", "water", "conditions", "info"], default: true,
+    sets: { groups: ["river_places"] }, label: "River place names", note: "Pools, bars and runs that anglers know by name. Zoom in to see them." },
   { id: "overlay.gauges", kind: "overlay", views: ["conditions"], tab: true, default: true,
     sets: { layers: ["gauges"] }, label: "Gauges", note: "Gauges, coloured by their reading" },
   { id: "overlay.arrows", kind: "overlay", views: ["conditions"], tab: true, default: true,
@@ -394,6 +397,8 @@ export function groundGroups(groups: Readonly<Record<string, boolean>>): Record<
 export const PRIVATE_LAND_Z = 11;
 /** (T2122) and the first fish obstacles (the style's `obstacle` minzoom) */
 export const OBSTACLE_Z = 10;
+/** (T1796) and the named river places' marks (their names from the next zoom) */
+export const RIVER_PLACE_Z = 11;
 
 
 /** A tap on a tile or a switch: the new choice (an unavailable entry is never chosen). */

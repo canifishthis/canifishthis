@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFeedGate, DEPTH_CHARTS_FORMAT, resolveAppVersion, setFailureSink } from "@app/core";
+import { createFeedGate, DEPTH_CHARTS_FORMAT, depthChartsMade, resolveAppVersion, setFailureSink } from "@app/core";
 import { httpDepthCharts } from "./depthCharts";
 
 const index = (year: number, more: object = {}) => JSON.stringify({ format: DEPTH_CHARTS_FORMAT, minAppVersion: "0.0.0", regions: {},
@@ -21,7 +21,10 @@ describe("(T1910) the depth charts' index over HTTP", () => {
     expect(year(await src.latest())).toBe(1970);
     expect(s.text).toBe(NEW);
     expect(f).toHaveBeenCalledWith("https://x/charts/index.json", { cache: "no-cache" });
-    expect(src.url("pdf/00000001.pdf")).toBe("https://x/charts/pdf/00000001.pdf");
+    // its making is in the address, so charts made again are asked for again; a region's own file is checked by its sha256
+    const made = depthChartsMade(src.kept()!);
+    expect([src.url("pdf/00000001.pdf"), src.url("region/3.pack")]).toEqual([`https://x/charts/pdf/00000001.pdf?v=${made}`, "https://x/charts/region/3.pack"]);
+    expect(httpDepthCharts("https://x/charts/", null, f).url("pdf/00000001.pdf")).toBe("https://x/charts/pdf/00000001.pdf");
     expect(reported).toEqual([]);
   });
 
