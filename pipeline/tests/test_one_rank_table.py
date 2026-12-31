@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 from pipeline.common.curated import CURATED, SOURCE
-from pipeline.common.licence import entries
+from pipeline.common.licensed_file import entries
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data"))

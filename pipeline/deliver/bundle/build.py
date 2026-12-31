@@ -434,7 +434,7 @@ def _places(db: sqlite3.Connection, places_json: Path, boundary: Path,
     # NOT re-clipped here. `data/fetch_data.py` clips to the province when it writes the
     # gazetteer, so the file on disk is already only BC. Filtering in both places means two
     # answers to "is this in British Columbia" and one of them eventually goes stale.
-    from pipeline.common.licence import entries
+    from pipeline.common.licensed_file import entries
     kept = entries(json.loads(places_json.read_text()), "places")   # `_licence` (ODbL) beside the list
     # (T679 #18) no "outside BC dropped" count here: the fetch clipped the file, so it could only ever print nothing
     db.executemany("INSERT INTO place VALUES (?,?,?,?,?,?,?)",
