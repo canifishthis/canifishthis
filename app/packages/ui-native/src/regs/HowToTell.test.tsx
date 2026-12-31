@@ -111,7 +111,10 @@ describe("T38 How to tell: the hatch sheet", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual(["p.13 ↗", "p.80 ↗"]);
     links.forEach((l) => fireEvent.click(l));
-    expect(h.onBook.mock.calls).toEqual([[15], [86]]);
+    // p.80's two glossary entries are boxed on the page (the re-cut on the 1.1.0 rc.4 data)
+    const size = [576, 756];
+    expect(h.onBook.mock.calls).toEqual([[15], [86, [
+      { box: [34, 617.39, 197.94, 696.89], pdf: 86, size }, { box: [378, 419.39, 541.39, 498.89], pdf: 86, size }]]]);
   });
 
   it("5. no tile: neither picture nor its two ancestors paints a ground (D4, r20h-picture-surface), light and dark", () => {

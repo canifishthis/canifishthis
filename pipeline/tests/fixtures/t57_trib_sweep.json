@@ -1,13 +1,14 @@
 {
  "bundle": {
-  "reach_digest": "e25fd3906c904d8a",
+  "reach_digest": "fdf673295dc3296c",
   "rule_ids_sha256": "33a42f00ef546d37",
-  "section_handles": "42e856ad36449ff8"
+  "section_handles": "a1e635866d66bbbd"
  },
  "by_reason": {
-  "barrier": 36,
+  "barrier": 30,
   "bigger_river": 1,
   "stem_ends_at_lake": 70,
+  "through_a_listed_canal": 6,
   "within_area": 46
  },
  "by_region": {},
@@ -20,9 +21,9 @@
    "r2:nicomekl_river@2-4::nicomekl_river.r4": 1,
    "r2:nicomekl_river@2-4::nicomekl_river.r6": 1,
    "r2:north_alouette_river@2-8::north_alouette_river.r2": 1,
-   "r2:serpentine_river@2-4::serpentine_river.r2": 8,
-   "r2:serpentine_river@2-4::serpentine_river.r3": 8,
-   "r2:serpentine_river@2-4::serpentine_river.r4": 8,
+   "r2:serpentine_river@2-4::serpentine_river.r2": 6,
+   "r2:serpentine_river@2-4::serpentine_river.r3": 6,
+   "r2:serpentine_river@2-4::serpentine_river.r4": 6,
    "r4:columbia_lake_s_tributaries@4-25::columbia_lake_s_tributaries.r1": 1,
    "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r4": 1,
    "r6:skeena_river@6-10::skeena_river.r1": 2,
@@ -34,6 +35,11 @@
   },
   "stem_ends_at_lake": {
    "r6:nass_river@6-30::nass_river.r2": 70
+  },
+  "through_a_listed_canal": {
+   "r2:serpentine_river@2-4::serpentine_river.r2": 2,
+   "r2:serpentine_river@2-4::serpentine_river.r3": 2,
+   "r2:serpentine_river@2-4::serpentine_river.r4": 2
   },
   "within_area": {
    "r2:pitt_river@2-8::pitt_river.r1": 1,
@@ -130,6 +136,6 @@
  "unnamed_lake_at_reach_top": {
   "r4:st_mary_river@4-20::st_mary_river.r3": 1
  },
- "unnamed_streams": 1175836,
+ "unnamed_streams": 1175868,
  "walking_rules": 483
 }

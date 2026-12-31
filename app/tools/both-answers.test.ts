@@ -25,10 +25,11 @@ import { appPage, buildDayOf } from "./seo/model";
 
 const DAYS = [[1, 15], [5, 20], [7, 19], [8, 31], [9, 1], [11, 1]].map(([m, d]) => new Date(2026, m! - 1, d!, 12));
 
-/** What a map view paints a stretch in: the day's sets that hold its label. */
+/** What a map view paints a stretch in: the day's sets that hold its label. `aged` (T2008) is no answer of its own: it marks a
+ *  stretch closed to most anglers by age, on top of the open answer it must stand beside (held where the maps are compared). */
 const paintedIn = (input: ChannelInput, label: unknown): string[] =>
   Object.entries(input.values() as unknown as Record<string, readonly unknown[]>)
-    .flatMap(([set, labels]) => (set !== "none" && Array.isArray(labels) && labels.includes(label) ? [set] : []));
+    .flatMap(([set, labels]) => (set !== "none" && set !== "aged" && Array.isArray(labels) && labels.includes(label) ? [set] : []));
 
 /** Whether the Rules map paints DFO's closure over a stretch of this salmon label. */
 const paintsShut = (rules: ChannelInput, sp: unknown): boolean => ((rules.values() as { finfish?: readonly unknown[] }).finfish ?? []).includes(sp);
@@ -88,6 +89,10 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
         sids.forEach((sid, i) => {
           const a = all[i]!, sp = salmonMap.labels.label(sid), bank = banks.get(sid);
           differ("the Rules map", paintsShut(rules, sp) ? ["closed"] : paintedIn(rules, rules.labels.label(sid)), a.gameFish === null ? [] : [a.gameFish]);
+          const p = rules.labels.label(sid);
+          if (((rules.values() as { aged?: readonly unknown[] }).aged ?? []).includes(p)) {
+            differ("the age stripes stand on an open answer", paintedIn(rules, p).some((s) => s === "own" || s === "base"), true);
+          }
           if (a.salmon[0] !== "no_access") {
             const inks = new Set([...paintedIn(salmonMap, sp), ...(bank && paintedIn(salmonMap, sp).length ? paintedIn(salmonMap, bank.slice(1)) : [])]);
             differ("the Salmon map", SALMON_MAP_STATUSES.filter((s) => inks.has(s)), a.salmon);

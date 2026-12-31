@@ -119,6 +119,20 @@ def test_each_stop_the_walk_makes_on_purpose_explains_a_miss_and_nothing_else_do
     assert _one(two(wsc="100-1"), bound(base, {2}, kinds={R: frozenset({"lake"})})) == "feature_types"
 
 
+def test_only_a_canal_of_the_list_is_explained_by_the_list(monkeypatch):
+    """(T2140) A listed canal is walked through and never collected: its own piece lacks the rule on purpose. A canal not
+    listed stays a `barrier`, and a stream that is no canal stays a real miss, listed or not."""
+    from pipeline.atlas.graph import tributaries as T
+    b = bound({1: {R: "reach"}, 2: {}}, {2})
+    canal = S.topo_of({1: st(2, "100", "B"), 2: st(wsc="100-1", barrier=True, blk="77")}, [(2, 1, "confluence")])
+    creek = S.topo_of({1: st(2, "100", "B"), 2: st(wsc="100-1", blk="77")}, [(2, 1, "confluence")])
+    monkeypatch.setattr(T, "_listed_canals", lambda: frozenset({"77"}))
+    assert _one(canal, b) == T.THROUGH_A_CANAL
+    assert _one(creek, b) is None
+    monkeypatch.setattr(T, "_listed_canals", lambda: frozenset({"78"}))
+    assert _one(canal, b) == "barrier"
+
+
 def test_the_river_through_a_reach_lake_and_a_stem_bounded_at_its_lake():
     # 3 runs on the lake's outlet line "B": the river through the lake, not a tributary of it
     t = S.topo_of({1: st(3, "100", "B"), 2: lk(3, "100"), 3: st(3, "100", "B", down_m=500.0)},
@@ -146,7 +160,7 @@ def test_stem_ends_at_lake_explains_only_the_lake_at_the_top_of_the_joining_wate
 def test_reasons_are_exactly_the_stops_explain_returns():
     """The step's own stops ARE the walk's (`tributaries.REFUSALS`, T102 part B): the sweep keeps no copy."""
     from pipeline.atlas.graph import tributaries as T
-    assert S.REASONS == T.REFUSALS + ("stem_ends_at_lake", "within_area", "region_clip", "feature_types")
+    assert S.REASONS == T.REFUSALS + (T.THROUGH_A_CANAL, "stem_ends_at_lake", "within_area", "region_clip", "feature_types")
 
 
 # ---- MU lines ----------------------------------------------------------------------------------------------------

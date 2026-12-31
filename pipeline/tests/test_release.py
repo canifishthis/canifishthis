@@ -300,8 +300,8 @@ def contract_problems(d: Path, tmp: Path, every_file: bool = True) -> list:
     # (T823) `flow-small` and `cw-through`: optional to READ, always built; (T679 #8) `flow-own` while its flag is on.
     # (0.8.5: this test had only errored for want of a bundle, so the last two were never added here)
     from pipeline.deliver.release import packed as _P
-    # (T1357) `access-tags` too: optional to read, always built; (T2008) and `age-closed`
-    built = ((set(FILES) - OPTIONAL) | {"flow-small", "cw-through", "access-tags", "age-closed"}
+    # (T1357) `access-tags` too: optional to read, always built; (T2008) and `age-closed`; (T2143) and `flow-near`
+    built = ((set(FILES) - OPTIONAL) | {"flow-small", "cw-through", "access-tags", "age-closed", "flow-near"}
              | ({"flow-own"} if _P.SHIP_OWN_GAUGE_FLAG else set()))
     if (set(m["files"]) != built) if every_file else not set(m["files"]) <= set(FILES):
         out.append(f"files {sorted(set(m['files']) ^ built)} differ from the contract's")
@@ -358,8 +358,8 @@ def test_every_cores_effective_key_is_the_search_key(rel, tmp_path):
 @pytest.mark.needs_bundle
 def test_cores_water_names_are_cased_as_the_water_page_cases_them(rel, tmp_path):
     """(T941) core's `item.name` is `display_case` of the bundle's (the registry's spelling): a search row and an exit's
-    water name read as the water page does. The search key is the stored spelling's, and the water's `name_source` row
-    follows its name. Pinned end to end on one shouting name: KITWANGA MILL POND (wbk:329230021)."""
+    water name read as the water page does. The search key is the shown name's, the stored spelling's but for a lost space, and
+    the water's `name_source` row follows its name. Pinned end to end on one shouting name: KITWANGA MILL POND (wbk:329230021)."""
     from pipeline.common.search_key import search_key
     from pipeline.deliver.bundle.place_names import display_case, is_shouting
     d, _, bundle, _, _ = rel
@@ -370,7 +370,10 @@ def test_cores_water_names_are_cased_as_the_water_page_cases_them(rel, tmp_path)
     assert core == {i: display_case(n) for i, n in stored.items()}
     assert [n for n in core.values() if n and n == n.upper() and is_shouting(n)] == []
     keys = dict(con.execute("SELECT item_id, COALESCE(name_key, lower(name)) FROM item"))
-    assert all(keys[i] == search_key(n) for i, n in stored.items())
+    # (T2132) the key is the SHOWN name's; it moves from the stored spelling's only by the space a source lost ("HelenaLake")
+    assert all(keys[i] == search_key(n) for i, n in core.items())
+    assert all(keys[i].replace(" ", "") == search_key(n).replace(" ", "") for i, n in stored.items())
+    assert all(keys[i] == search_key(n) for i, n in stored.items() if core[i] == n)
     if "wbk:329230021" in stored:
         assert (stored["wbk:329230021"], core["wbk:329230021"]) == ("KITWANGA MILL POND", "Kitwanga Mill Pond")
     shown = {(i, n) for i, n in con.execute("SELECT item_id, name FROM name_source")}
