@@ -505,6 +505,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     f. A screen reader: each end is read with its km and moves 1 km with the adjust gesture.
     g. The Back swipe (Android, gestures on, also with the Back area at its widest): slides from each end of the bar, and from a ring moved to the map's edge, slide and never
        close the window; a swipe from the edge above or below the bar still goes back. iPhone: the same from the left end.
+73. T2164, release pass, on a phone: Conditions, Change, near Manning Park, dark and light: rivers with little change, their gauge dots, the Key and the
+    zoomed-out areas are teal in dark and dark green in light.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
