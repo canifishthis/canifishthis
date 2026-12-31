@@ -7,9 +7,9 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 - Depth charts on staging: the set of PR 1574 (2,652 charts), uploaded 2026-12-31. rc.4 opens them (Android test phone). No release names them.
 
 ## What goes onto release/1.1.0 (after the coordinator's word)
-- On main already: #1566 (3d75ba542), #1568 (223f4474c), #1569 (3c58f68a6), #1567 (e704c4b01), #1573 hidden conditions file (24e7bc6cb), #1571 Back (5fc6b03cb), #1572 speed (179d3be11), #1574 depth charts, button, outline (3ac390fc7).
-- Waiting: #1575 early start for taps and search, #1576 Back / list of parts, #1570 `make rc` side by side (its Mac steps 1-3 passed on 8f42f1383; step 4 is the rc itself). The rc waits for all three AND the coordinator's word.
-- At 14:11 main held only those eight plus ticket doc #1564 beyond the release branch, so rc.4's way works: merge main into release/1.1.0. LOOK AGAIN FIRST:
+- On main already: #1566 (3d75ba542), #1568 (223f4474c), #1569 (3c58f68a6), #1567 (e704c4b01), #1573 hidden conditions file (24e7bc6cb), #1571 Back (5fc6b03cb), #1572 speed (179d3be11), #1574 depth charts, button, outline (3ac390fc7), #1576 Back past a list of parts nobody opened (ce382b453).
+- Waiting: #1575 early start for taps and search, #1570 `make rc` side by side (its Mac steps 1-3 passed on 8f42f1383; step 4 is the rc itself). The rc waits for both AND the coordinator's word.
+- At 14:14 main held only those nine plus ticket doc #1564 beyond the release branch, so rc.4's way works: merge main into release/1.1.0. LOOK AGAIN FIRST:
   `git log --first-parent --oneline origin/release/1.1.0..origin/main`. If anything else is there, pick instead of merging.
 - Stay OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561.
 - The coordinator says no data build is needed. Check: does the release tool want deliver again (charts.json is in its key, #1567 and #1574), and does it or a test want the NOTICE or sources made again (#1569)? If so, tell the coordinator before building anything.
@@ -23,7 +23,9 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 - Depth charts and stocking scale (T1910, line 74): DONE on #1567's 664c8d572, Android emulator + iPhone 17 simulator, all six points. No real phone. Babine's shore was judged by eye only: measured, it is about 200 m off (95 % within 590 m).
 - STILL TO DO for the next rc: pinch a depth chart's page on an iPhone (8 times is the limit), and time how fast a chart comes up on the map.
 - #1574's charts (Babine on the shore, Nilkitkwa) are made and on STAGING since 12-31; line 77 a, b, c passed on both test devices. Not checked: wide window with narrow column, wetland outline.
-- Back (#1571) passed on both test devices.
+- Back (#1571) passed on both test devices. #1576, line 76, Android (button and edge gesture) and iPhone (edge swipe), at the rc build:
+  1. Search, open the Fraser River; its Map shows the list of parts open. One Back goes to the browse map. 2. The same, but pick a part first: one Back goes to the browse map.
+  3. Close the list and open it again: Back closes it, the next Back leaves. 4. On the Fraser's Rules press "Other parts have different rules": Back closes the list, the next Back is the Rules.
 - Conditions > Flow looks the same as rc 4, today and two days ahead, on a gauged river and on a creek without one; nothing from the hidden file shows (#1573).
 
 ## Only on this Mac
