@@ -4,7 +4,7 @@ Status: IN PROGRESS, in its pull request — built for both apps; the phone has 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1796 | Named fishing spots on rivers, shown when zoomed in | IN PROGRESS | — | the phone look on the Mac (cloud-mac-checks 74) |
+| T1796 | Named fishing spots on rivers, shown when zoomed in | IN PROGRESS | — | the phone look on the Mac (cloud-mac-checks 75) |
 
 Release: this release
 Affects: both apps
