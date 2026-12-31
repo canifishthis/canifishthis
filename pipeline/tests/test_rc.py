@@ -296,6 +296,13 @@ def test_one_fast_fail_covers_both_builds_and_its_failure_builds_nothing(repo):
     assert rc.fast_fail_bases() == [new, None]
     (repo / "app/dist/apk/last-play-sha").unlink()
     assert rc.fast_fail_bases() == [None]
+    from pipeline import build_counter as bc                                # build-apk.sh's own fallback: the last build's versionCode commit
+    (bc.secrets_dir() / bc.STORE_LAST["android"]).write_text("49\n")
+    assert rc.fast_fail_bases() == [None]                                   # no such commit here
+    _version_code_commit(repo, 49)
+    bump = rc.git("rev-parse", "HEAD").strip()
+    assert rc.fast_fail_bases() == [bump, None]
+    _git(repo, "reset", "-q", "--hard", "HEAD~1")
     run = Runner(fail="fast-fail")
     with pytest.raises(rc.Stop, match=r"stopped at fast-fail \(exit 3\).*FROM=gate BUILD_NUMBER=52"):
         rc.rc(start="gate", number=52, runner=run)
@@ -504,6 +511,8 @@ def test_fewer_than_three_heavy_slots_are_refused(repo, monkeypatch):
     with pytest.raises(rc.Stop, match="three are needed"):
         rc.rc(start="gate", number=51, runner=run)
     assert run.calls == []
+    monkeypatch.setenv("HEAVY_MAX_SLOTS", "3")
+    assert rc.rc(start="gate", number=51, runner=Runner()) == 0
 
 
 HOLD = 'source deploy/lib/build-links.sh; cd "$REPO"; hold_for_gate build-x "$SHA"; echo "rc=$?"'
