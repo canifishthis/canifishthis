@@ -243,7 +243,7 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "the points of every `draw` piece (Weaver Creek, way 102443571).", "the OpenStreetMap API, by hand (T1807)", "osm",
             "a short stretch of Weaver Creek"),
     OdbFile("river_places",
-            "app/packages/map/src/river-places.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "app/packages/map/src/river-places.json",
             "the entries under `osm` (16 named fishing places). The entries under `bcfj` and `bcgn` are not OSM data.",
             "the OpenStreetMap API, by hand (T1796); each entry's last value is its element", "osm", "some river place names"),
     OdbFile("tidal_landmarks",
