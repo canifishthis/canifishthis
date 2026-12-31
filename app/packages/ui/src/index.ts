@@ -25,7 +25,6 @@ export * from "./units";
 export * from "./heldHeight";
 export * from "./heldLook";
 export * from "./hooks";
-export { restSearch } from "./searchPace";
 export * from "./gaugePage";
 export * from "./panel";
 export * from "./hydrograph";

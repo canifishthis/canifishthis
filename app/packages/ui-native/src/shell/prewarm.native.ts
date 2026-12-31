@@ -1,13 +1,9 @@
-import { useEffect, useRef } from "react";
-import { now } from "@app/core";
+import { useEffect } from "react";
 import type { ReleaseLoader } from "@app/data/release";
-import type { WaterSource } from "@app/data";
-import { prewarmRegs, restSearch, warmSearchIndex } from "@app/ui";
+import { prewarmRegs } from "@app/ui";
 
 /** (T286) How long after the release is up the regulations are made ready (the map draws first). */
 const PREWARM_MS = 1500;
-/** The regulations made ready (one set of reads, whoever asks); a failure is dropped: the tap asks again and says it. */
-const regsReady = (loader: ReleaseLoader): Promise<void> => prewarmRegs(loader, { files: true }).catch(() => {});
 
 /**
  * (T286) the regulations made ready while the reader looks at the map (idle, a moment after the release is up): the
@@ -21,7 +17,7 @@ export function usePrewarmRegs(loader: ReleaseLoader | null): void {
     let idle: number | null = null;
     const t = setTimeout(() => {
       idle = requestIdleCallback(() => {
-        void regsReady(loader);
+        void prewarmRegs(loader, { files: true }).catch(() => {});
       });
     }, PREWARM_MS);
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
@@ -67,38 +63,4 @@ export function usePrewarmFacts(loader: ReleaseLoader | null): void {
     }, PREWARM_FACTS_MS);
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
   }, [loader]);
-}
-
-/** How long after the release is up search's names are read (the regulations go first): soon, for a slow phone takes seconds over them and many a reader starts with a search. */
-const PREWARM_SEARCH_MS = 3000;
-/** ... and how long after the reader last went somewhere: a water just tapped reads first (the phone's reads wait in one queue). */
-const PREWARM_SEARCH_QUIET_MS = 2000;
-
-/**
- * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up, once the regulations are ready, and while no
- * page is just opening (`route`: where the reader is; `opening`: a tapped water not on screen yet), the list of names is read and built in slices
- * (`warmSearchIndex`, the list search itself asks for when it opens: ONE load path), so the first letters typed do not wait for it.
- * It takes only idle moments (`searchPace.ts`), and rests (`restSearch`) while a water is being opened and for `PREWARM_SEARCH_QUIET_MS` after the reader went somewhere, as the page's own reads
- * go first; the look-up of a tapped water rests it, too (`waterOpener`).
- */
-export function usePrewarmSearch(loader: ReleaseLoader | null, source: WaterSource, route: unknown, opening: boolean): void {
-  useEffect(() => {
-    const goOn = restSearch();
-    const t = opening ? null : setTimeout(goOn, PREWARM_SEARCH_QUIET_MS);
-    return () => { if (t !== null) clearTimeout(t); goOn(); };
-  }, [route, opening]);
-  const up = useRef<{ source: WaterSource; at: number; asked: boolean } | null>(null);
-  useEffect(() => {
-    if (!loader) return;
-    if (up.current?.source !== source) up.current = { source, at: now(), asked: false };
-    const u = up.current;
-    if (u.asked) return;
-    let idle: number | null = null;
-    const t = setTimeout(() => { idle = requestIdleCallback(() => {
-      u.asked = true;
-      void regsReady(loader).then(() => warmSearchIndex(source, { ahead: true }));
-    }); },
-                         Math.max(PREWARM_SEARCH_QUIET_MS, u.at + PREWARM_SEARCH_MS - now()));
-    return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
-  }, [loader, source, route, opening]);
 }

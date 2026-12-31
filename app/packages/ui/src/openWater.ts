@@ -13,7 +13,6 @@
  * which the pipeline answers per section). A Map-tab tap puts Regulations in front, a Conditions-map tap Conditions —
  * the same frame either way; the water Map stays a named water's (asked for it, the frame's first view, Regulations).
  */
-import { restSearch } from "./searchPace";
 import { useMemo, useState } from "react";
 import { reportFailure, reported } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId, type StationId } from "@app/data";
@@ -275,8 +274,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
     const start = o.now?.();
     quiet();
     if (view && o.opening) s.clock = setTimeout(() => { s.clock = null; if (o.now && start && !stillAt(start, o.now(), closes)) return; s.shown = true; o.opening!({ view }); }, OPENING_AFTER_MS);
-    const looked = restSearch();   // its reads go before search's list being made ready
-    try { return await asked(mine, start, ask, first, closes); } finally { looked(); if (mine === s.latest) quiet(); }
+    try { return await asked(mine, start, ask, first, closes); } finally { if (mine === s.latest) quiet(); }
   };
   const asked = async (mine: number, start: Route | undefined, ask: Parameters<typeof settle>[0], first: Parameters<typeof settle>[1], closes: boolean): Promise<boolean> => {
     const groupOf = o.group && (start === undefined || start.mode === "water")

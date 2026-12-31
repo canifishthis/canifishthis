@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { type SalmonFacts, describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
@@ -38,7 +38,6 @@ import type { SalmonOnDevice } from "../feed/salmon";
 import { buildStandingClasses, type StandingClasses } from "../standing";
 import { buildTemperatureClasses, type OwnGaugedSection, type TemperatureClasses } from "../temperature";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
-import { openProbe } from "../openProbe";
 import { parseItemPoint } from "../regs/placeFacts";
 import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName, type PackedRead } from "./queries";
 import { decodeDownBlock, decodeNear, DOWN_BLOCK_BITS, downSlot, invertNear, type DownBlock,
@@ -58,14 +57,14 @@ const indexPlace = (r: Row): PlaceHit => ({ place: str(r.place_id) as PlaceId, n
                                             lat: Number(r.lat), lon: Number(r.lon), pop: num(r.pop) });
 
 /** The waters of `items` as search reads them, each with its town and its regions and units. */
-async function indexWaters(items: readonly Row[], near: readonly Row[], areas: readonly Row[], mayGoOn?: () => Promise<void>): Promise<IndexWater[]> {
+async function indexWaters(items: readonly Row[], near: readonly Row[], areas: readonly Row[]): Promise<IndexWater[]> {
   const nearOf = new Map<number, NearPlace[]>();
   // (T1578) the rows are tens of thousands: a phone is offered its turn between slices (`eachSliced`), never held a second
   await eachSliced(near, (r) => {
     const list = nearOf.get(Number(r.ord)) ?? [];
     list.push({ name: str(r.name), kind: str(r.kind), lat: Number(r.lat), lon: Number(r.lon), km: Number(r.ckm) / 100 });
     nearOf.set(Number(r.ord), list);
-  }, mayGoOn);
+  });
   const areaOf = new Map(areas.map((r) => [Number(r.ord), r]));
   const csv = (v: unknown): string[] => (v == null || v === "" ? [] : String(v).split(","));
   return mapSliced(items, (r): IndexWater => {
@@ -73,7 +72,7 @@ async function indexWaters(items: readonly Row[], near: readonly Row[], areas: r
     return { item: str(r.item_id), name: str(r.name), kind: str(r.kind), size: num(r.size), areaHa: num(r.area_ha),
              pieces: Number(r.pieces ?? 0), regions: a ? csv(a.regions) : [], mus: a ? csv(a.mus) : [],
              near: describeBy(nearOf.get(Number(r.ord)) ?? []) };
-  }, mayGoOn);
+  });
 }
 
 /** SQLite's BINARY collation on ASCII-and-beyond names, as the bundle's `ORDER BY ... name` sorted them. */
@@ -106,28 +105,18 @@ interface LiveReads {
 }
 
 /** (T1578) `f` over `rows`, the event loop offered its turn every `SEARCH_SLICE_MS` of work (a phone's JS thread is never held long). */
-async function eachSliced<R>(rows: readonly R[], f: (r: R) => void, mayGoOn?: () => Promise<void>): Promise<void> {
+async function eachSliced<R>(rows: readonly R[], f: (r: R) => void): Promise<void> {
   let start = now();
   for (const r of rows) {
     f(r);
-    if (now() - start >= SEARCH_SLICE_MS) { await nextTurn(); await mayGoOn?.(); start = now(); }
+    if (now() - start >= SEARCH_SLICE_MS) { await nextTurn(); start = now(); }
   }
 }
-async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T, mayGoOn?: () => Promise<void>): Promise<T[]> {
+async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T): Promise<T[]> {
   const out: T[] = [];
-  await eachSliced(rows, (r) => { out.push(f(r)); }, mayGoOn);
+  await eachSliced(rows, (r) => { out.push(f(r)); });
   return out;
 }
-
-/**
- * The map's salmon, every chain of it made ready in slices. Each is made when first read (T716), and the map reads them all in the one
- * render that is handed the facts: 1,161 chains held a slow phone for a second or more, and a water tapped then waited. A page reads its
- * own few, from the loader.
- */
-const chainsMade = async (f: SalmonFacts | null): Promise<SalmonFacts | null> => {
-  if (f) await openProbe.workAsync("salmon chains", () => eachSliced(Array.from({ length: f.chains }, (_, c) => c), (c) => void f.payload.chains[c]));
-  return f;
-};
 
 /** How many rows one packed read asks for: a few milliseconds in the phone's one queue of reads, and as few to open. */
 export const PACKED_PAGE = 2000;
@@ -630,25 +619,20 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
      * A core cut before `item_near` / `item_area` gives those parts empty — search still works.
      * One small read after another: a phone's reads wait in one queue, and a tapped water's must never wait behind all of these.
      */
-    async searchIndex(mayGoOn): Promise<SearchIndexData<IndexWater, PlaceHit>> {
-      await mayGoOn?.();
+    async searchIndex(): Promise<SearchIndexData<IndexWater, PlaceHit>> {
       const places = await townRows(), town = new Map(places.map((p) => [String(p.place), p]));
       const withNear = await hasItemNear(), withArea = await hasItemArea();
       const waters: IndexWater[] = [];
       await eachPage(CROSS.INDEX_ITEMS, async (items, after, last) => {
-        await mayGoOn?.();
         const near = withNear ? await packedRows(CROSS.INDEX_NEAR, after, last) : [];
-        await mayGoOn?.();
         const areas = withArea ? await packedRows(CROSS.INDEX_AREA, after, last) : [];
         const named = near.flatMap((r): Row[] => {
           const t = town.get(String(r.place_id));
           return t ? [{ ord: r.ord!, ckm: r.ckm!, name: t.name, kind: t.kind, lat: t.lat, lon: t.lon }] : [];
         });
-        for (const w of await indexWaters(items, named, areas, mayGoOn)) waters.push(w);
-        await mayGoOn?.();
+        for (const w of await indexWaters(items, named, areas)) waters.push(w);
       });
       const aliases = await packedRows(CROSS.INDEX_ALIASES);
-      await mayGoOn?.();
       const cuts = await hasCutPlace() ? await all(CROSS.INDEX_CUTS) : [];
       return {
         waters,
@@ -862,7 +846,7 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     },
 
     salmonFacts() {
-      return loader.salmon().then(chainsMade);
+      return loader.salmon();
     },
 
     // (T1029 Q6) the head alone: no region asked, so no slice is read (the loader's own head, read once)
@@ -871,7 +855,7 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     },
 
     // (T1949) both with the DFO closures saved on this device, for a map that cannot wait for a weak line
-    ...(loader.salmonOnDevice ? { salmonSaved: { facts: () => loader.salmonOnDevice!().then(chainsMade), head: () => loader.salmonOnDevice!([]) } } : {}),
+    ...(loader.salmonOnDevice ? { salmonSaved: { facts: () => loader.salmonOnDevice!(), head: () => loader.salmonOnDevice!([]) } } : {}),
 
     methodFacts() {
       return loader.method();

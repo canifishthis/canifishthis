@@ -1,8 +1,6 @@
 /** (T211 part 2) The DFO feed reader: the fetched feed captured, the last capture offline, nothing without one. */
 import { describe, expect, it, vi } from "vitest";
-import { UNPLACED_RETRY_MS, httpSalmonFeed, withLiveSalmon, type SalmonOnDevice } from "./salmon";
-import type { ReleaseLoader } from "../release/loader";
-import { makeReleaseSource } from "../release/source";
+import { UNPLACED_RETRY_MS, httpSalmonFeed, withLiveSalmon } from "./salmon";
 import { SALMON_FEED_FORMAT, salmonFeedLine, salmonFeedOf, setFailureSink, type SalmonFacts } from "@app/core";
 import { openMiniRelease } from "../sql/drivers/releaseDir";
 
@@ -101,16 +99,6 @@ describe("withLiveSalmon", () => {
     const at = async (store: ReturnType<typeof mem>) =>
       salmonFeedOf(await withLiveSalmon({ salmon: async () => rel() }, httpSalmonFeed("http://x", store, never)).salmonOnDevice!())?.at ?? null;
     expect([await at(mem(JSON.stringify(FEED))), await at(mem())]).toEqual([FEED.at, null]);
-  });
-
-  // MUTATION: no `chainsMade` -> the map's first render makes every chain in one go (a second or more on a slow phone)
-  it("the map is handed its chains made, live or saved, in the very object a page reads; a page's stay unmade until it reads them (T716)", async () => {
-    const loader = () => withLiveSalmon({ manifest: { files: {} }, salmon: async () => rel() }, httpSalmonFeed("http://x", mem(JSON.stringify(FEED)), offline)) as unknown as ReleaseLoader & Partial<SalmonOnDevice>;
-    const unmade = (f: SalmonFacts | null) => Object.values(Object.getOwnPropertyDescriptors(f!.payload.chains)).filter((d) => d.get).length;
-    const l = loader(), page = await l.salmon();
-    expect(unmade(page)).toBeGreaterThan(0);
-    const map = await makeReleaseSource(l).salmonFacts();
-    expect([map === page, unmade(map), unmade(await makeReleaseSource(loader()).salmonSaved!.facts())]).toEqual([true, 0, 0]);
   });
 
   // MUTATION: no `sameFeed` -> the map is handed a second object for the same closures and labels every tile twice

@@ -1,4 +1,3 @@
-import type { WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 
 /**
@@ -10,9 +9,6 @@ export function usePrewarmRegs(_loader: ReleaseLoader | null): void {}
 
 /** (T1013) Nothing on the web: the Runs feed is read when the tab is opened (nothing is fetched unasked). */
 export function usePrewarmRuns(_source: { latest(): Promise<unknown> } | null | undefined, _paired: boolean): void {}
-
-/** Nothing on the web: search's names are read when search is opened (nothing is fetched unasked). */
-export function usePrewarmSearch(_loader: ReleaseLoader | null, _source: WaterSource, _route: unknown, _opening: boolean): void {}
 
 /** (T1535) Nothing on the web: the Facts files are read when a page asks (nothing is fetched unasked). */
 export function usePrewarmFacts(_loader: ReleaseLoader | null): void {}

@@ -78,7 +78,6 @@ import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
-import { usePrewarmSearch } from "./shell/prewarm";
 import { useShellNav } from "./shell/useShellNav";
 import { useReadAhead } from "./shell/useReadAhead";
 import { useBell } from "./shell/useBell";
@@ -497,7 +496,6 @@ export function Shell(p: ShellProps) {
   }), [tapCue]);
   useEffect(() => { for (const f of backSeen.current.splice(0)) f(); }, [route]);
   const tapAwaiting = useTapAwaiting(tapOpen);
-  usePrewarmSearch(loader, source, route, tapAwaiting || pane.holding);   // search's names, never beside a tap
   // (T1929) the page of a water still being looked up; not before the click: a double tap zooms and opens nothing
   const opening = tapAwaiting ? null : nav.opening;
   openingUp.current = opening !== null;

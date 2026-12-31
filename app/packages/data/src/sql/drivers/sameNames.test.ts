@@ -64,17 +64,16 @@ it("search's names, read packed and a page at a time, are the plain rows: every 
     INSERT INTO item_near SELECT ord, 1 + ord % 3, 100 + ord % 900 FROM item; INSERT INTO item_near SELECT ord, 2, 5 FROM item WHERE ord % 3 = 0;
     INSERT INTO item_area SELECT ord, ord % 8, '' FROM item; INSERT INTO alias SELECT item_id, 'Other ' || ord FROM item WHERE ord % 9 = 0;
     INSERT INTO item_place SELECT ord, '{"v":1,"pt":[-120.' || ord || ',50]}' FROM item;`);
-  const reads: string[] = [];
-  let under = 0, most = 0, asked = 0;
-  const one = async <T>(sql: string, run: () => T): Promise<T> => {
-    reads.push(sql); most = Math.max(most, ++under);
+  let under = 0, most = 0;
+  const one = async <T>(run: () => T): Promise<T> => {
+    most = Math.max(most, ++under);
     await Promise.resolve(); under--;
     return run();
   };
-  const all = (sql: string, ...p: unknown[]) => one(sql, () => db.prepare(sql).all(...p as never[]) as Row[]);
-  const get = (sql: string, ...p: unknown[]) => one(sql, () => db.prepare(sql).get(...p as never[]) as Row | undefined);
+  const all = (sql: string, ...p: unknown[]) => one(() => db.prepare(sql).all(...p as never[]) as Row[]);
+  const get = (sql: string, ...p: unknown[]) => one(() => db.prepare(sql).get(...p as never[]) as Row | undefined);
   const source = makeReleaseSource({ release: "r-1", manifest: { files: { core: {} } }, db: async () => ({ all, get }) } as unknown as ReleaseLoader);
-  const got = await source.searchIndex(async () => { asked++; });
+  const got = await source.searchIndex();
   expect(got.waters.map((w) => [w.item, w.name, w.kind, w.areaHa, w.size, w.regions[0], w.near === null])).toEqual(
     (db.prepare("SELECT * FROM item ORDER BY ord").all() as Row[]).map((r) =>
       [r.item_id, r.name, r.kind ?? got.waters[0]!.kind, r.area_ha, r.size, String(Number(r.ord) % 8), Number(r.ord) % 3 === 2]));
@@ -83,7 +82,6 @@ it("search's names, read packed and a page at a time, are the plain rows: every 
   expect((await source.itemPoints()).size).toBe(n);
   // a tapped water's reads never wait behind more than one of these
   expect(most).toBe(1);
-  expect(asked).toBeGreaterThan(reads.length / 2);
 }, 30_000);
 
 it("the sections of many waters are what each water says of its own, an absorbed id's too", async () => {

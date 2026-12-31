@@ -57,10 +57,9 @@ export interface WaterSource {
    * town it is "near"), every alias with where it came from, and every town. `@app/core`'s `buildSearchIndex` holds it in
    * memory and answers each keystroke from it (typos, "2-8", "region 2", "near Hope"); the SQL searches above stay for a
    * reader that cannot afford the read, and for the pointer rows. Regions and units are empty where the release states
-   * none (a core cut before `item_area`). `mayGoOn` is awaited between its reads and slices: whoever makes the list ahead of its
-   * use can let something else go first.
+   * none (a core cut before `item_area`).
    */
-  searchIndex(mayGoOn?: () => Promise<void>): Promise<SearchIndexData<IndexWater, PlaceHit>>;
+  searchIndex(): Promise<SearchIndexData<IndexWater, PlaceHit>>;
   /** What tells one water from the others of its name: `searchIndex` and `itemPoints` for those alone. Null: no other has its name. */
   sameNames(id: ItemId): Promise<SameNames | null>;
   /**

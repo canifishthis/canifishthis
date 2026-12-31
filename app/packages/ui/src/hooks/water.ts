@@ -4,8 +4,7 @@
  */
 import { useMemo, useRef } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { SEARCH_SLICE_MS, nextTurn, onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
-import { mayGoOn, searchWanted } from "../searchPace";
+import { SEARCH_SLICE_MS, onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useAsyncQuiet, useDebounced, type Async } from "../async";
 import { useAskAgain, useRetried } from "../askAgain";
@@ -110,16 +109,14 @@ export interface SearchResults {
  */
 export type WaterIndex = SearchIndex<IndexWater, PlaceHit>;
 const INDEXES = loadOnceFor<WaterSource, WaterIndex>();
-const madeIndex = (source: WaterSource): Promise<WaterIndex> => INDEXES.get(source, () =>
+export const searchIndexOf = (source: WaterSource): Promise<WaterIndex> => INDEXES.get(source, () =>
   // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
-  searchable(source).then((d) => runSliced(searchIndexSteps(d), SEARCH_SLICE_MS, () => nextTurn().then(mayGoOn(source)))));
-/** The index for a reader who waits for it: from here on its making stops for nothing (`searchPace.ts`). */
-export const searchIndexOf = (source: WaterSource): Promise<WaterIndex> => { searchWanted(source); return madeIndex(source); };
+  searchable(source).then((d) => runSliced(searchIndexSteps(d), SEARCH_SLICE_MS)));
 /** What the index is built from, read once. */
 const SEARCHABLE = loadOnceFor<WaterSource, Awaited<ReturnType<WaterSource["searchIndex"]>>>();
-const searchable = (source: WaterSource) => SEARCHABLE.get(source, () => Promise.resolve().then(() => source.searchIndex(mayGoOn(source))));
+const searchable = (source: WaterSource) => SEARCHABLE.get(source, () => Promise.resolve().then(() => source.searchIndex()));
 /** Every town as the release has it, from that same read. */
-export const townsOf = (source: WaterSource): Promise<readonly PlaceHit[]> => { searchWanted(source); return searchable(source).then((d) => d.places); };
+export const townsOf = (source: WaterSource): Promise<readonly PlaceHit[]> => searchable(source).then((d) => d.places);
 /**
  * (T1425 pick B) THE SHARED-NAME LINES, once per source: item -> "Cariboo · near 100 Mile House" for every water whose
  * name another shares (`sameNameOfIndex` over the search index and `itemPoints`). A water of its own name is absent. A
@@ -167,12 +164,9 @@ export function useOtherNames(source: WaterSource, item: ItemId | null): readonl
                   `other-names:${idOfSource(source)}:${item ?? ""}`, item !== null).value ?? NO_NAMES;
 }
 const NO_NAMES: readonly OtherName[] = [];
-/**
- * Start building the index before the reader types (search opens): the first keystroke then finds it ready. `ahead`: search is not open
- * yet and nobody waits for it, so its making rests while a water is being opened (`searchPace.ts`).
- */
-export function warmSearchIndex(source: WaterSource, { ahead = false }: { ahead?: boolean } = {}): void {
-  (ahead ? madeIndex : searchIndexOf)(source).catch(() => {});
+/** Start building the index before the reader types (search opens): the first keystroke then finds it ready. */
+export function warmSearchIndex(source: WaterSource): void {
+  searchIndexOf(source).catch(() => {});
 }
 
 /** One index answer as the rows draw it: `NameHit`s (the alias it was found by, where each name came from, the area). */
