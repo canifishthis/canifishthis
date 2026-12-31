@@ -19,17 +19,16 @@ export function searchWanted(source: object): void {
   wanted.add(source);
   goOn();
 }
-/** Until the last hold is let go or the list is wanted; `idle`: or until the thread has nothing else to do. */
-const wait = (idle: boolean): Promise<void> => new Promise((f) => {
-  const go = () => { waiting.delete(go); f(); };
+/** Until the last hold is let go or the list is wanted (false); `idle`: or until the thread has nothing else to do (true). */
+const wait = (idle: boolean): Promise<boolean> => new Promise((f) => {
+  const go = () => { f(false); };
   waiting.add(go);
-  if (idle) requestIdleCallback(go);
+  if (idle) requestIdleCallback(() => { waiting.delete(go); f(true); });
 });
 /** What the making of `source`'s list awaits between its reads and slices. */
 export const mayGoOn = (source: object) => async (): Promise<void> => {
   while (!wanted.has(source)) {
     if (holds.size) { await wait(false); continue; }
-    if (typeof requestIdleCallback === "function") await wait(true);
-    if (!holds.size) return;
+    if ((typeof requestIdleCallback !== "function" || await wait(true)) && !holds.size) return;
   }
 };

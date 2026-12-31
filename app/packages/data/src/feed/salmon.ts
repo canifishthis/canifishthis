@@ -17,7 +17,7 @@
 import type { Region } from "../pack.generated";
 import { openProbe } from "../openProbe";
 import { isFeedTooNew, reportFailure, parseDfoUnplaced, parseSalmonFeed, pickSalmon, SALMON_FEED_FORMAT, type FeedGate, type SalmonFacts,
-         type SalmonFeed, loadOnceBy, runSliced, SEARCH_SLICE_MS, type Steps } from "@app/core";
+         type SalmonFeed, loadOnceBy } from "@app/core";
 
 export interface SalmonFeedStore { read(): string | null; write(text: string): void }
 export interface SalmonFeedSource {
@@ -153,16 +153,6 @@ function picked(f: SalmonFacts, live: SalmonFeed | null): SalmonFacts {
   return out;
 }
 
-function* chainSteps(f: SalmonFacts): Steps<SalmonFacts> {
-  for (let c = 0; c < f.chains; c++) { void f.payload.chains[c]; yield; }
-  return f;
-}
-/**
- * The map's answer, every chain of it made ready in slices. Each is made when first read (T716), and the map reads them all in the one
- * render that is handed the facts: 1,161 chains held a slow phone for seconds, and a water tapped then waited. A page reads its own few.
- */
-const forMap = (f: SalmonFacts): Promise<SalmonFacts> => openProbe.workAsync("salmon chains", () => runSliced(chainSteps(f), SEARCH_SLICE_MS));
-
 export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): Promise<SalmonFacts | null> }>(
   loader: L, feed?: SalmonFeedSource): L & Partial<SalmonOnDevice> {
   if (!feed) return loader;
@@ -173,9 +163,7 @@ export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): 
   // it stands in only while the feed is on its way: it never takes the place of an answer kept already (`picked`)
   out.salmonOnDevice = async (regions) => {
     const f = await loader.salmon(regions), kept = feed.captured?.() ?? null;
-    if (!f) return f;
-    const saved = PICKED.has(f) && !sameFeed(PICKED.get(f)!.live, kept) ? pickSalmon(f, kept) : picked(f, kept);
-    return regions ? saved : forMap(saved);
+    return f && (PICKED.has(f) && !sameFeed(PICKED.get(f)!.live, kept) ? pickSalmon(f, kept) : picked(f, kept));
   };
   out.salmon = (regions?: readonly Region[]) => {
     // (T231) keyed by the feed's version too: a feed the update service took is read at the next ask
@@ -183,11 +171,7 @@ export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): 
     // (T1706) an older version is never asked for again: kept, each held its own copy of the salmon (1.8 MB an update)
     if (at !== version) { live.clear(); version = at; }
     const key = regions ? [...regions].sort().join(",") : "*";
-    return live.get(key, () => loader.salmon(regions).then(async (f) => {
-      if (!f) return f;
-      const now = picked(f, await feed.latest().catch(() => null));
-      return regions ? now : forMap(now);
-    }));
+    return live.get(key, () => loader.salmon(regions).then(async (f) => (f ? picked(f, await feed.latest().catch(() => null)) : f)));
   };
   return out;
 }

@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
+import { type SalmonFacts, describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
@@ -38,6 +38,7 @@ import type { SalmonOnDevice } from "../feed/salmon";
 import { buildStandingClasses, type StandingClasses } from "../standing";
 import { buildTemperatureClasses, type OwnGaugedSection, type TemperatureClasses } from "../temperature";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
+import { openProbe } from "../openProbe";
 import { parseItemPoint } from "../regs/placeFacts";
 import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName, type PackedRead } from "./queries";
 import { decodeDownBlock, decodeNear, DOWN_BLOCK_BITS, downSlot, invertNear, type DownBlock,
@@ -117,6 +118,16 @@ async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T, mayGoOn?: () 
   await eachSliced(rows, (r) => { out.push(f(r)); }, mayGoOn);
   return out;
 }
+
+/**
+ * The map's salmon, every chain of it made ready in slices. Each is made when first read (T716), and the map reads them all in the one
+ * render that is handed the facts: 1,161 chains held a slow phone for a second or more, and a water tapped then waited. A page reads its
+ * own few, from the loader.
+ */
+const chainsMade = async (f: SalmonFacts | null): Promise<SalmonFacts | null> => {
+  if (f) await openProbe.workAsync("salmon chains", () => eachSliced(Array.from({ length: f.chains }, (_, c) => c), (c) => void f.payload.chains[c]));
+  return f;
+};
 
 /** How many rows one packed read asks for: a few milliseconds in the phone's one queue of reads, and as few to open. */
 export const PACKED_PAGE = 2000;
@@ -851,7 +862,7 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     },
 
     salmonFacts() {
-      return loader.salmon();
+      return loader.salmon().then(chainsMade);
     },
 
     // (T1029 Q6) the head alone: no region asked, so no slice is read (the loader's own head, read once)
@@ -860,7 +871,7 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     },
 
     // (T1949) both with the DFO closures saved on this device, for a map that cannot wait for a weak line
-    ...(loader.salmonOnDevice ? { salmonSaved: { facts: () => loader.salmonOnDevice!(), head: () => loader.salmonOnDevice!([]) } } : {}),
+    ...(loader.salmonOnDevice ? { salmonSaved: { facts: () => loader.salmonOnDevice!().then(chainsMade), head: () => loader.salmonOnDevice!([]) } } : {}),
 
     methodFacts() {
       return loader.method();
