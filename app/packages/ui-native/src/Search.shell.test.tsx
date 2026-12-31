@@ -383,7 +383,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
   });
 
   it("(owner 2026-10-22 late) (T203) searched over the CONDITIONS map: the water opens on its MAP view too (a result whose parts are not known lands on the Map; one part: T2100.search.shell); moving between " +
-     "its views does not forget the framing; back lands on the Conditions map (the map searched over), framed on it",
+     "its views does not forget the framing; back is the view before (T2168), then lands on the Conditions map (the map searched over), framed on it",
      async () => {
     mount({ ...HOME, tab: "conditions" });
     act(() => { fireEvent.focus(field()); });
@@ -401,10 +401,13 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     const moved = viewOn();
     back();
     await settle();
+    const before = viewOn();   // (T2168) the view before, once
+    back();
+    await settle();
     const box = await makeFixtureSource().waterBox(CHILLIWACK);
-    expect([opened, moved, where(), seen.fits, arrivedFrame()]).toEqual([
-      ["Map", "Back"], "Rules", `search closed · no sheet · "" · tab Conditions`,
-      ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"], { key: "arrive:gnis:8634:1", bbox: box, refine: false }]);
+    expect([opened, moved, before, where(), seen.fits, arrivedFrame()]).toEqual([
+      ["Map", "Back"], "Rules", "Map", `search closed · no sheet · "" · tab Conditions`,
+      ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none", "none" /* the water's own map, drawn again by the first back */], { key: "arrive:gnis:8634:1", bbox: box, refine: false }]);
   });
 
   it("(T1742) a searched water's line is read in its own box, so it shows however far out it is framed", async () => {

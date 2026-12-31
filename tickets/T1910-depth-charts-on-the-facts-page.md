@@ -55,3 +55,18 @@ promoted, `test_the_committed_list_has_the_releases_regions` (`--with-data`) say
   "So only A then", "Only need a grid if there is enough" (one row while the pictures fit the width).
 - [x] 2026-12-25 — the 86 charts the Province has not marked open: "Keep everything as it is" (they are in the app).
 - [x] 2026-12-25 — the words, shown with the pictures of the built screens? "Yes they look good." (Depth charts, Map only, no scan, White paper, Open the chart, Remove the chart, Done, file only, opening)
+- [x] 2026-12-31 — what is wrong in rc 4 on an Android phone? "Numbers overflow in depth / The chart on map looks way blurier the pdf. Also the chart pdf should be more zoomable also babine
+  lake chart doesn't go on map." and "On depth I keep getting weak signal indicating on screen when I go to the tab when I don't have weak signal". All five fixes: "Yes, all five",
+  with the words "Weak GPS signal. You were here at 10:05 a.m. PT." and "look at compression without loss and maybe ways to sharpen?" The boxes round the numbers, shown beside
+  today's (`number-boxes-today-and-fixed.png`): "Yes, use these".
+
+## The second round (rc 4, 2026-12-31)
+- **Sharper.** The map's picture is 3,600 dots long, as the PDF, and was 2,000. Without loss, on 12 charts: 54 KB before, 115 with the edge as it was, 74 with the edge in squares of 4
+  dots. The edge shows only with the white paper off; its steps show only zoomed far in.
+- **Smaller PDFs.** JBIG2's lossless coder in place of G4: 572 KB to 370 on the same 12, each page read back and compared dot for dot at every making. It needs `brew install jbig2enc`.
+- **Charts made again** have another address (`?v=`, from the index), so a phone and a server on the way fetch them again.
+- **Babine Lake** (00329001): one sheet 60 inches wide. Only the lake's part of it is laid down (`cut`), fitted to our shore as the map draws it: middle miss 81 m, 95 of 100 within
+  335 m; its scale is within 1 % of the printed bar. The sheet prints "Depth contours in metres"; the row said feet. The small lake drawn beside it (Nilkitkwa) lies on the land.
+- **Boxes round numbers** (Depth and Stocked) are as wide as their digits need; Android drew them at half their size. The single marks keep their size on a phone.
+- **The place is lost** only once rough readings have come for 30 seconds with no good one between.
+- Not checked: a phone (JBIG2 in both phones' PDF viewers above all), and the originals, which are only on the Mac.

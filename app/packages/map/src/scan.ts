@@ -44,10 +44,13 @@ export interface ScanLook {
 
 /** the sheet's width on the screen, px, from which the fine picture is drawn */
 const FINE_FROM = 700;
+/** (T1910) a screen of one dot a pixel: the engine shrinks a picture without averaging, and there the 3,600 dots of the fine one lose more lines; the bold one is 1,000 dots wide */
+const FINE_FROM_COARSE = 1000;
+const fineFrom = () => { const d = (globalThis as { devicePixelRatio?: unknown }).devicePixelRatio; return typeof d === "number" && d < 1.5 ? FINE_FROM_COARSE : FINE_FROM; };
 /** The zoom at which the sheet is that wide (a 512 px world at zoom 0). */
 export function scanFineZoom([a, b]: SheetCorners): number {
   const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);
-  return Math.log2(FINE_FROM / (512 * Math.hypot((b[0] - a[0]) / 360, y(b[1]) - y(a[1]))));
+  return Math.log2(fineFrom() / (512 * Math.hypot((b[0] - a[0]) / 360, y(b[1]) - y(a[1]))));
 }
 
 /** `layers`: the map's own, as its style has them (the marks added at run time are the caller's to keep on top). */

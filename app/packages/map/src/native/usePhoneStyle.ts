@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMapDepthUnit } from "../depth-unit";
 import type { ChannelValues } from "../style";
 import type { MapChrome } from "../map-props";
-import { bindingScale, nativeImages, stretchBox } from "./images";
+import { bindingScale, nativeImages, stretchBox, trueScale } from "./images";
 import { heldLayers } from "../label-hold";
 import { labStyle, useLab } from "../lab";
 import { LOOK_WAIT_MAX_MS } from "../look-drawn";
@@ -115,7 +115,7 @@ export function usePhoneStyle(p: StyleProps & {
       spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: bindingScale(b.pixelRatio) } };
     }
     for (const f of [...(hasStocked ? stockedImages(theme) : []), ...(hasCharts ? chartImages(theme) : [])])
-      spotImgs[f.id] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: bindingScale(f.pixelRatio) } };
+      spotImgs[f.id] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: (f.boxed ? trueScale : bindingScale)(f.pixelRatio) } };
     return { ...nativeImages(theme, hasAccess), ...spotImgs,
              [markBoxName]: stretchBox(g) };
   }, [theme, markBoxName, spotColourKey, hasAccess, hasStocked, hasCharts]);  // eslint-disable-line react-hooks/exhaustive-deps

@@ -511,9 +511,21 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 73. T2122, on the Android test phone and an iPhone or simulator: Layers, Fish obstacles on, Chilliwack at about z12. The falls and culvert marks are about
     14 to 16 dp across, as on the website, not specks; a tap on one opens its sheet; off takes them away. The boat launch and dock marks of a lake's Facts
     are the size they were in rc 4.
+74. T1910, the second round. First `brew install jbig2enc`, then `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files --fresh`, then `deploy/staging/charts.sh`.
+    Say the sizes it prints (before: map about 145 MB). On an Android phone and an iPhone or simulator, on staging's data:
+    a. "Open the chart" on Buntzen Lake and Babine Lake: the page shows (it is packed another way, JBIG2), and a pinch goes to 8 times. The rule book still stops at 3.
+    b. Buntzen Lake's 1979 chart on the map is as sharp as its PDF, white paper on and off, and no slower to come. A chart opened before the upload is the new one.
+    c. Babine Lake: the chart lies on the map, its shore on ours, and its name says metres.
+    d. Facts, Depth and Stocked, zoomed out: every number stands inside its box, with one, two and three digits, also with the phone's largest text.
+    e. Indoors for a few minutes with the location on: no "Weak GPS signal" unless the place stays rough for half a minute.
+    f. A stocked lake (Buntzen): the scale from Now to 10 years, also with the phone's largest text.
 75. T1796, on the Android test phone and an iPhone or simulator, a build with the names: Rules at Chilliwack River, zoom 11 to 14. Diamonds from 11 (about 12 dp
     across, not specks), names beside them from 12, light, dark and satellite. A pinch hides them and they come back. Layers, River place names off takes them
     away at once, on brings them back, also after a theme change. The Key's row is there only while close in. Airplane mode: they still draw.
+76. T2168, on the Android test phone, with the Back button and with the edge gesture: open a river from the map (Rules), scroll down, tap Map, Back: the Rules
+    again, at the same place; Back: the map. Rules, Conditions, Map, then Back twice: Conditions, then the map. On the Map pick another part, Back: the Rules of
+    that part. The ‹ on the Map leaves the water in one tap. On a lake's Facts with its map, Back to Rules and out again: no flash of the wrong map.
+    iPhone or simulator: the same with the left-edge swipe; the page comes back whole, not part-way across.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

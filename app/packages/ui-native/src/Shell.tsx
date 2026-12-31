@@ -238,7 +238,7 @@ export function Shell(p: ShellProps) {
     }
     else if (p.initialRoute?.mode === "gauge" && camera.current === startsAt) search.landOnGauge(p.initialRoute.station);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
-  useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
+  useEscapeBack(nav.leave, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is the page's ‹ (a no-op on a phone)
   /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
   const [placeholder, setPlaceholder] = useState(() => placeholderFor(Math.random() * 1e6));
   /*
@@ -490,7 +490,7 @@ export function Shell(p: ShellProps) {
     cue: tapCue,
     open: (sid, at, view) => tapNav.current.opener.tap(Number(sid) as SectionId, at, view),
     dropLookup: () => tapNav.current.opener.cancel(),
-    back: () => tapNav.current.go({ type: "back" }),
+    back: () => tapNav.current.go({ type: "back", leave: true }),
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
@@ -629,7 +629,9 @@ export function Shell(p: ShellProps) {
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
                      // (T1266) a tap before the map is painted is not its first report
                      onMapDrawn={onOwnMapDrawn}
-                     start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
+                     start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />,
+                     // (T2168) a view that broke is left with its water: another view of it stands under the same boundary, still broken
+                     nav.leave)
     : null;
   /*
    * (owner 2026-10-29) THE MAP MADE READY BEHIND A LANDING: a page that started on a water (a `/water/<slug>` page) has

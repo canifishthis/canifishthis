@@ -30,7 +30,7 @@ describe("(T1957) a rough place on the map", () => {
 
 describe("(T2020) the phone loses its place", () => {
   it("the line says when it was last sure", () => {
-    expect(lostPlaceLine(Date.UTC(2026, 11, 25, 21, 14))).toBe("Weak signal. You were here at 2:14 p.m. PT.");
+    expect(lostPlaceLine(Date.UTC(2026, 11, 25, 21, 14))).toBe("Weak GPS signal. You were here at 2:14 p.m. PT.");
   });
   it("a rough reading says no more than the sure place while that lies within twice its accuracy", () => {
     const sure = { lat: 49.0965, lon: -121.9665 }, north = (km: number, accuracy?: number) => ({ lat: sure.lat + km / 111.32, lon: sure.lon, ...(accuracy ? { accuracy } : {}) });

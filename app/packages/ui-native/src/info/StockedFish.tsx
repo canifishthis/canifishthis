@@ -13,9 +13,9 @@ import { Text } from "../Text";
 import { Button } from "../Button";
 import { Divider } from "../Divider";
 import { InfoSection } from "../InfoPanels";
-import { LegendRow } from "../Legend";
 import { inkOn, SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
+import { useScaleUpTo } from "../textScale";
 import { hitProps } from "../regs/hit";
 
 const BANDS = STOCK_RECENCY.map((b) => b.band);
@@ -46,6 +46,39 @@ export function StockGroupBadge({ palette }: { palette: Palette }) {
     <View style={{ width: 26, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink }}>
       <Svg width={12} height={6} viewBox="0 0 24 12"><Path d={FISH_PATH} fill={palette.ink} /></Svg>
       <Text maxFontSizeMultiplier={1} style={{ ...TYPE.small, color: palette.ink }}>3</Text>
+    </View>
+  );
+}
+
+/** a label's own room, centred under its line between two bands */
+const LABEL_W = 80;
+/** THE KEY (T200, owner 2026-12-31, "A: Scale from Now to 10 years"): the calendar's colours as one bar of time, and the sizes in a row. `old`: the lake has fish of over ten years ago. */
+function Scale({ old, palette }: { old: boolean; palette: Palette }) {
+  const bands = BANDS.filter((b) => b !== "old" || old), n = bands.length, small = { ...TYPE.caption, color: palette.ink } as const;
+  // the last band is a little longer when the bar ends with it: "3 years" and "10 years" keep apart on the narrowest phone
+  const last = old ? 1 : 1.25, wide = n - 1 + last;
+  const scale = useScaleUpTo(1.15);                                    // as the calendar's own letters: five labels share the bar
+  const at = (i: number) => (i === 0 ? { left: 0 } : i === n ? { right: 0, alignItems: "flex-end" as const }
+    : { left: `${(100 * i) / wide}%` as const, marginLeft: -LABEL_W / 2, alignItems: "center" as const });
+  return (
+    <View testID="info-stocked-key" style={{ rowGap: SPACE.s2 }}>
+      <View accessible accessibilityLabel={bands.map((b) => W.band[b]).join(", ")}>
+        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: palette.ink }}>
+          {bands.map((b, i) => <View key={b} style={{ flex: i === n - 1 ? last : 1, height: 12, backgroundColor: palette.stock[i]!, borderLeftWidth: i ? 1 : 0, borderColor: palette.ink }} />)}
+        </View>
+        <View style={{ height: TYPE.caption.lineHeight * scale, marginTop: SPACE.s1 }}>
+          {W.scale.slice(0, n + 1).map((w, i) => (
+            <View key={w} style={{ position: "absolute", width: LABEL_W, ...at(i) }}><Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={small}>{w}</Text></View>
+          ))}
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s3, rowGap: SPACE.s1 }}>
+        {FISH_SIZES.map((z) => (
+          <View key={z} style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s2 }}>
+            <StockBadge band={null} size={z} w={20} palette={palette} /><Text style={small}>{W.sizeShort[z]}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -109,10 +142,7 @@ export function StockedFish({ stocking: s, alert, palette }: { stocking: Stockin
         ))}
       </View>
       {answer && <Text testID="info-stocked-answer" aria-live="polite" style={{ ...TYPE.body, color: palette.ink }}>{answer}</Text>}
-      <View testID="info-stocked-key" style={{ rowGap: SPACE.s1 }}>
-        {s.bands.map((b) => <LegendRow key={b} palette={palette} swatch={<StockBadge band={b} size={null} w={20} palette={palette} />}>{W.band[b]}</LegendRow>)}
-        {FISH_SIZES.map((z) => <LegendRow key={z} palette={palette} swatch={<StockBadge band={null} size={z} w={20} palette={palette} />}>{W.size[z]}</LegendRow>)}
-      </View>
+      <Scale old={s.bands.includes("old")} palette={palette} />
       {small(W.biggest)}
       <Button palette={palette} kind="ghost" onPress={() => setList(list === "shut" ? "first" : "shut")} testID="info-stocked-all" label={list === "shut" ? W.all : W.hide} />
       {list !== "shut" && <View testID="info-stocked-lines">{lines.map((l) => <Line key={l.key} line={l} palette={palette} />)}</View>}

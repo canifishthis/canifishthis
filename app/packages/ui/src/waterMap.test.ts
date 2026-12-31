@@ -320,14 +320,16 @@ describe("leaving the map, through the route (P13)", () => {
 
   it("Show regulations for this part: the Regulations view of this water on that part", () => {
     const r = showRegsActions(CHW, CHW, 3).reduce(reduce, onMap);
-    expect(r).toEqual({ ...onMap, stack: [{ item: CHW, part: 3, tapSid: null, at: null, view: "regs" }] });
+    expect(r).toEqual({ ...onMap, stack: [{ item: CHW, part: 3, tapSid: null, at: null, view: "regs", last: "map" }] });
   });
 
   it("(owner 2026-10-22 late) a split lake's other closure area is the same water: the frame moves there, no layer; " +
-     "back leaves the water", () => {
+     "(T2168) back is its map, at that area, then leaves the water", () => {
     const r = showRegsActions(CHW, "wbk:-21" as ItemId, 0).reduce(reduce, onMap);
-    expect([r, reduce(r, { type: "back" })]).toEqual([
-      { ...onMap, stack: [{ item: "wbk:-21", part: 0, tapSid: null, at: null, view: "regs" }] }, HOME]);
+    const area = { item: "wbk:-21", part: 0, tapSid: null, at: null };
+    const back = reduce(r, { type: "back" });
+    expect([r, back, reduce(back, { type: "back" })]).toEqual([
+      { ...onMap, stack: [{ ...area, view: "regs", last: "map" }] }, { ...onMap, stack: [{ ...area, view: "map" }] }, HOME]);
   });
 
   it("(T1023) the exit opens the receiving water on its MAP at the part the mouth meets; back returns to the map", () => {
@@ -341,7 +343,7 @@ describe("leaving the map, through the route (P13)", () => {
     const stepped = reduce(onMap, partAction(CHW, CHW, 2));
     expect(stepped).toEqual({ ...onMap, stack: [{ item: CHW, part: 2, tapSid: null, at: null, view: "map" }] });
     expect(top(reduce(stepped, { type: "view", view: "regs" }))).toEqual(
-      { item: CHW, part: 2, tapSid: null, at: null, view: "regs" });
+      { item: CHW, part: 2, tapSid: null, at: null, view: "regs", last: "map" });
     // (T369 D1/D2) a tap lies in ONE part: a step to another part (or a split lake's other area) leaves it behind, so
     // the stepped frame is exactly the part's — what a reload of its address draws; the same part again keeps it
     const TAPPED = await miniSec.stream(900000004, 0);   // any section: the route only carries it

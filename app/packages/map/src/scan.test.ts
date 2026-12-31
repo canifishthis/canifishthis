@@ -1,5 +1,5 @@
 /** (T1910) a scanned depth chart on the map: what is drawn for it and what steps back, and the same in the phone's style. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { nativeStyle } from "./native/style";
 import { runtimeStyle } from "./runtime-style";
 import { PMTILES } from "./tile-access";
@@ -41,6 +41,11 @@ describe("what is drawn", () => {
     const [, far, ink] = scanLook(own, SCAN, "light").layers.map((x) => x.layer), z = scanFineZoom(Q);
     expect([far!.maxzoom, ink!.minzoom]).toEqual([z, z]);
     expect(512 * 2 ** z * (0.02 / 360)).toBeCloseTo(700, 6);
+    vi.stubGlobal("devicePixelRatio", 1);                       // a computer's plain screen: the fine page would lose its thin lines there
+    expect(512 * 2 ** scanFineZoom(Q) * (0.02 / 360)).toBeCloseTo(1000, 6);
+    vi.stubGlobal("devicePixelRatio", 2.625);
+    expect(scanFineZoom(Q)).toBe(z);
+    vi.unstubAllGlobals();
   });
 });
 

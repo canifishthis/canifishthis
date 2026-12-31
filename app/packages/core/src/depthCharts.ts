@@ -131,6 +131,16 @@ export function depthChartName(list: readonly DepthChart[], c: DepthChart): Char
   return { title, unit, line: unit ? `${title}, ${unit}` : title };
 }
 
+/**
+ * (T1910) WHICH MAKING of the files an index stands for: charts made again keep their names, so a file is asked for with this (`?v=`), and neither a phone nor a server
+ * on the way answers with the older one. From every region's sha256.
+ */
+export function depthChartsMade(index: DepthChartIndex): string {
+  let h = 0x811c9dc5;
+  for (const [region, p] of [...index.packs].sort(([a], [b]) => (a < b ? -1 : 1))) for (const c of region + p.sha256) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, "0");
+}
+
 /** The files beside the index, by what they are for. */
 export const depthChartFile = {
   /** the whole chart, to read */

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MY_LOCATION, setFailureSink } from "@app/core";
+import { LOST_AFTER_MS, MY_LOCATION, setFailureSink } from "@app/core";
 import type { Locate } from "./mapRail";
 import { appBecameActive } from "./today";
 import { ANSWER_MS, OLD_PLACE_MS, OPEN_ZOOM, useMyLocation, useOpenAtMe, type Fix } from "./myLocation";
@@ -363,7 +363,7 @@ describe("(T2009) the open's first place comes late, and the map is the reader's
 
 describe("(T2020) the phone loses its place after it was sure", () => {
   const SURE: Fix = { lat: 49.0965, lon: -121.9665, accuracy: 8 }, ROUND: Fix = { lat: 49.125, lon: -122.02, accuracy: 3000 }, AWAY: Fix = { lat: 49.3, lon: -122.02, accuracy: 3000 };
-  const LOST = "Weak signal. You were here at 2:14 p.m. PT.";
+  const LOST = "Weak GPS signal. You were here at 2:14 p.m. PT.";
   beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 25, 21, 14) }); });
   afterEach(() => { vi.useRealTimers(); });
   const placed = async (follow: boolean) => {
@@ -372,19 +372,35 @@ describe("(T2020) the phone loses its place after it was sure", () => {
     await act(async () => result.current!.press());
     if (follow) act(() => result.current!.press());
     const n = result.current!.centre;
-    return { me: () => result.current!, moves: () => result.current!.centre - n, hear: (f: Fix) => act(() => say(f)) };
+    return { me: () => result.current!, moves: () => result.current!.centre - n, hear: (f: Fix) => act(() => say(f)),
+             /** rough readings for as long as it takes to be lost */
+             lose: () => { act(() => say(ROUND)); vi.setSystemTime(Date.now() + LOST_AFTER_MS); act(() => say(ROUND)); } };
   };
+
+  // MUTATION: the first rough reading sets the line -> "I keep getting weak signal", indoors, with a good place a second before
+  it("one rough reading, or some for less than half a minute, is no loss; a good one between starts the count again", async () => {
+    const p = await placed(false), quiet = () => expect([p.me().fix, p.me().notice]).toEqual([SURE, null]);
+    p.hear(ROUND); quiet();
+    vi.setSystemTime(Date.now() + LOST_AFTER_MS - 1);
+    p.hear(ROUND); quiet();
+    p.hear(SURE);
+    vi.setSystemTime(Date.now() + 1);
+    p.hear(ROUND); quiet();
+    vi.setSystemTime(Date.now() + LOST_AFTER_MS);
+    p.hear(ROUND);
+    expect([p.me().fix, p.me().notice]).toEqual([{ ...SURE, old: true }, LOST]);
+  });
 
   it.each([[true], [false]])("following %s: the dot stays, old, and the line says since when; a good reading ends it", async (follow) => {
     const p = await placed(follow);
-    p.hear(ROUND);
+    p.lose();
     expect([p.me().fix, p.me().notice, p.me().following, p.moves()]).toEqual([{ ...SURE, old: true }, LOST, follow, 0]);
     act(() => p.me().dismiss());
     p.hear({ ...ROUND, lat: 49.12 });                          // put away, it is not said again of the same loss
     expect(p.me().notice).toBeNull();
     p.hear({ ...SURE, lat: 49.097 });
     expect([p.me().fix, p.me().notice, p.moves()]).toEqual([{ ...SURE, lat: 49.097 }, null, 0]);
-    p.hear(ROUND);
+    p.lose();
     expect(p.me().notice).toBe(LOST);
     p.hear(SURE);
     expect([p.me().fix, p.me().notice]).toEqual([SURE, null]);
@@ -392,7 +408,7 @@ describe("(T2020) the phone loses its place after it was sure", () => {
 
   it("a press while it is lost keeps the line", async () => {
     const p = await placed(false);
-    p.hear(ROUND);
+    p.lose();
     act(() => p.me().press());
     expect([p.me().following, p.me().notice, p.me().fix]).toEqual([true, LOST, { ...SURE, old: true }]);
   });
@@ -409,7 +425,7 @@ describe("(T2020) the phone loses its place after it was sure", () => {
 
 describe("(T2029) a place the phone has said nothing of for a while", () => {
   const RIVER: Fix = { lat: 49.0965, lon: -121.9665, accuracy: 8 }, VALLEY: Fix = { lat: 49.9, lon: -121.4, accuracy: 12 };
-  const LINE = "Weak signal. You were here at 10:10 a.m. PT.", REFUSED = new Error("Location permission is required to do this operation");
+  const LINE = "Weak GPS signal. You were here at 10:10 a.m. PT.", REFUSED = new Error("Location permission is required to do this operation");
   beforeEach(() => { vi.useFakeTimers({ now: Date.UTC(2026, 11, 25, 17, 10) }); });
   afterEach(() => { vi.useRealTimers(); });
   /** the dot on at the river; then `later` ms with no reading. The second and later asks answer with `next`. */
@@ -444,7 +460,7 @@ describe("(T2029) a place the phone has said nothing of for a while", () => {
     const q = await placed(3_600_000, async () => { throw new Error("Cannot obtain current location"); });
     vi.setSystemTime(Date.UTC(2026, 11, 25, 21, 10));
     await q.press(); await q.wait();
-    expect([q.me().fix!.old, q.me().notice, q.me().busy]).toEqual([true, "Weak signal. You were here at 11:10 a.m. PT.", false]);
+    expect([q.me().fix!.old, q.me().notice, q.me().busy]).toEqual([true, "Weak GPS signal. You were here at 11:10 a.m. PT.", false]);
   });
   // MUTATION: only a press looks at the age -> the app opened again in the valley shows the river in blue
   it("the app back at the front: grey, a new watch, and the line only if the phone stays silent", async () => {
@@ -455,7 +471,20 @@ describe("(T2029) a place the phone has said nothing of for a while", () => {
     expect(look(p)).toEqual([true, RIVER, null, false]);
     const q = await placed(OLD_PLACE_MS);
     q.back(); await q.wait();
-    expect([q.me().fix!.old, q.me().notice]).toEqual([true, "Weak signal. You were here at 10:13 a.m. PT."]);
+    expect([q.me().fix!.old, q.me().notice]).toEqual([true, "Weak GPS signal. You were here at 10:13 a.m. PT."]);
+  });
+  // MUTATION: the half minute is only looked at when a reading comes -> a phone lying still in a canyon keeps a sharp blue dot
+  it("(T1910) one rough reading and then silence: lost after half a minute; a good one before that, and nothing is said", async () => {
+    const ROUGH: Fix = { ...RIVER, lat: 49.12, accuracy: 3000 }, wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    const p = await placed(0);
+    p.hear(ROUGH); await wait(LOST_AFTER_MS - 1);
+    expect(look(p)).toEqual([true, RIVER, null, false]);
+    await wait(1);
+    expect(look(p)).toEqual([true, { ...RIVER, old: true }, LINE, false]);
+    const q = await placed(0);
+    q.hear(ROUGH); await wait(LOST_AFTER_MS - 1);
+    q.hear(RIVER); await wait(LOST_AFTER_MS);
+    expect(look(q)).toEqual([true, RIVER, null, false]);
   });
   it("a place just heard of is as it was, on a press and on a return", async () => {
     const p = await placed(OLD_PLACE_MS - 1);

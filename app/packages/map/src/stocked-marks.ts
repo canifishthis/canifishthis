@@ -29,13 +29,23 @@ export const STOCKED_QUIET_LIKELY = "t2125-stocked-quiet-likely";
 export const STOCKED_LAYER_IDS: readonly string[] = [STOCKED_GROUP, STOCKED_GROUP_NEAR, STOCKED_BIG, STOCKED_NAME, STOCKED_QUIET, STOCKED_QUIET_LIKELY, STOCKED_LIKELY, STOCKED_BADGE, STOCKED_DOT];
 /** The counted lakes' source: two whose marks would lie on each other stay one number to this zoom, so the marks always add up to the number tapped. */
 export const STOCKED_CLUSTER = { cluster: true, clusterRadius: 46, clusterMaxZoom: 13 };
-const GROUP_W = 46, GROUP_H = 24;
+/**
+ * (T1910, owner 2026-12-31: "I would rather keep them small", "The numbers matchinh will make them very small tho...") THE BOX ROUND A NUMBER, both maps' groups: the
+ * number at its full size, and the box as big as its digits need and no bigger. A picture per count of digits (four and more: the last, in the smaller type).
+ */
+export const GROUP_ROW = 18, GROUP_WIDTHS: readonly number[] = [28, 35, 43, 47];
+export const GROUP_TEXT = 13;
+/** the number's middle, in ems right of the box's: the sign has the first 15 px of every box, the edge the last 3 */
+export const GROUP_TEXT_X = 6 / GROUP_TEXT;
+/** the longest of these numbers, in digits, as the pictures' names end */
+export const groupDigits = (...ns: unknown[]) => ["to-string", ["min", GROUP_WIDTHS.length, ["max", ...ns.map((n) => ["length", ["to-string", n]])]]];
+export const groupSize = (n: unknown) => ["step", ["length", ["to-string", n]], GROUP_TEXT, GROUP_WIDTHS.length, 11.5];
 const RATIO = 3, DOT = 10, EDGE = 1.5;
 /** a mark's frame, its hard shadow (`SHADOW`) in it */
 export const BADGE = 26, SHADOW = 2;
 
 const badgeName = (theme: string, b: StockRecency, z: FishSize, likely: boolean) => `t200-stk-${theme}-${b}-${z}${likely ? "-likely" : ""}`;
-const groupName = (theme: string) => `t200-stk-${theme}-group`;
+const groupName = (theme: string) => `t200-stk-${theme}-group-`;
 const dotName = (theme: string, b: StockRecency) => `t200-stk-${theme}-dot-${b}`;
 const quietName = (theme: string, b: StockRecency | "likely") => `t2125-stk-${theme}-quiet-${b}`;
 
@@ -74,10 +84,11 @@ export const stockedGroupLayers = (theme: string) => [
   { id: STOCKED_GROUP_NEAR, minzoom: STOCKED_NEAR_Z, filter: GROUPED, ...groupLook(theme) },
   { id: STOCKED_GROUP, maxzoom: STOCKED_NEAR_Z, ...groupLook(theme) },
 ];
+const COUNT = ["coalesce", ["get", "point_count"], 1];
 const groupLook = (theme: string) => ({
     type: "symbol" as const, source: STOCKED_GROUP_SOURCE,
-    layout: { "icon-image": groupName(theme), "icon-allow-overlap": true, "text-allow-overlap": true, "text-field": ["to-string", ["coalesce", ["get", "point_count"], 1]],
-              "text-font": ["Noto Sans Medium"], "text-size": 13, "text-offset": [0.8, 0] },
+    layout: { "icon-image": ["concat", groupName(theme), groupDigits(COUNT)], "icon-allow-overlap": true, "text-allow-overlap": true, "text-field": ["to-string", COUNT],
+              "text-font": ["Noto Sans Medium"], "text-size": groupSize(COUNT), "text-offset": [GROUP_TEXT_X, 0] },
     paint: { "text-color": colour(theme, "color.ui.ink") }
 });
 
@@ -245,23 +256,25 @@ const badgeShape = (size: FishSize, likely: boolean) => shape(`badge-${size}-${l
   };
 });
 /** the groups' badge: a thin line of card outside its ink edge (it stands out on a photo and on dark woods), the fish at the left */
-const groupShape = () => shape("group", GROUP_W, () => {
-  const fish = fishOf([[4.5, 6.6, 0.88]]);
+const groupShape = (w: number) => shape(`group-${w}`, w, () => {
+  const fish = fishOf([[3.5, 6.4, 0.5]]);
   return (x, y) => {
-    const edge = toEdge(x, y, GROUP_W, GROUP_H);
-    return edge < 1 ? 1 : edge < 2.5 || fish(x, y) ? 0 : 1;
+    const edge = toEdge(x, y, w, GROUP_ROW + 1);
+    return edge < 1 ? 1 : edge < 2.2 || fish(x, y) ? 0 : 1;
   };
-}, GROUP_H);
+}, GROUP_ROW + 1);
 /** (T2125) the quiet squares: the lake's colour in a thin line of card, no ink, no shadow; a lake not confirmed says "?" */
 const Q = 9, L = 13;
 const quietShape = () => shape("quiet", Q, () => (x, y) => (toEdge(x, y, Q) < 1 ? 0 : 1));
 const quietLikelyShape = () => shape("quiet-likely", L, () => (x, y) => (toEdge(x, y, L) < 1 || QUESTION[Math.floor(y - 2)]?.[Math.floor(x - 3)] === "#" ? 0 : 1));
 
-/** Every image the marks wear in one theme: the groups' badge, five small squares, and a badge per colour, fish size and "?". */
-export function stockedImages(theme: string): readonly (MarkImage & { id: string })[] {
+/** `boxed`: a box round a number, which must be drawn at its own size on a phone (`native/images.ts` `trueScale`) */
+export type GroupedImage = MarkImage & { readonly id: string; readonly boxed?: boolean };
+/** Every image the marks wear in one theme: the groups' badges, five small squares, and a badge per colour, fish size and "?". */
+export function stockedImages(theme: string): readonly GroupedImage[] {
   const at = (t: string) => rgb(colour(theme, t), [0, 0, 0]);
   const ink = at("color.ui.ink"), card = at("color.ui.card");
-  return [{ id: groupName(theme), ...paint(groupShape(), [ink, card]) },
+  return [...GROUP_WIDTHS.map((w, i) => ({ id: `${groupName(theme)}${i + 1}`, boxed: true, ...paint(groupShape(w), [ink, card]) })),
     ...STOCK_RECENCY.map(({ band }) => ({ id: quietName(theme, band), ...paint(quietShape(), [card, at(`color.stock.${band}`)]) })),
     { id: quietName(theme, "likely"), ...paint(quietLikelyShape(), [ink, card]) },
     ...STOCK_RECENCY.flatMap(({ band }) => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { STOCK_RECENCY, STOCKED_ALL_Z, STOCKED_NEAR_Z } from "@app/core";
 import type { StockedMapMark } from "./map-props";
 import { CHART_LAYER_IDS, CHART_NAME } from "./chart-marks";
-import { markTaps, STOCKED_CLUSTER, STOCKED_LAYER_IDS, STOCKED_NAME, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, stockedHit, stockedImages, stockedLayers } from "./stocked-marks";
+import { GROUP_WIDTHS, markTaps, STOCKED_CLUSTER, STOCKED_LAYER_IDS, STOCKED_NAME, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, stockedHit, stockedImages, stockedLayers } from "./stocked-marks";
 import { STYLE_META } from "./style";
 
 const mark = (over: Partial<StockedMapMark> = {}): StockedMapMark => ({ lon: -120.5, lat: 50.5, sid: 11, band: "season", size: "big", likely: false, counted: false, bigBand: null, ...over });
@@ -26,7 +26,10 @@ describe("(T200) the stocked lakes' badges", () => {
       expect(features(all, theme).flatMap((f) => [f.properties.dot, f.properties.badge, f.properties.quiet]).filter((id) => !made.has(id as string))).toEqual([]);
       const big = stockedGroupData(STOCK_RECENCY.map(({ band }) => mark({ counted: true, bigBand: band })), theme).features as F[];
       expect(big.filter((f) => !made.has(f.properties.badge as string))).toEqual([]);
-      for (const l of stockedGroupLayers(theme).filter((l) => l.id.includes("group"))) expect(made.has((l.layout as Record<string, unknown>)["icon-image"] as string)).toBe(true);
+      for (const l of stockedGroupLayers(theme).filter((l) => l.id.includes("group"))) {
+        const [, name] = (l.layout as Record<string, unknown>)["icon-image"] as string[];
+        expect(GROUP_WIDTHS.map((_, i) => `${name}${i + 1}`).filter((id) => !made.has(id))).toEqual([]);
+      }
     }
   });
 
