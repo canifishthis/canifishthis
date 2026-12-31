@@ -4,11 +4,11 @@
  * long press, a second finger, and the second tap of a double tap (a zoom) are not. What the lift starts waits for the click
  * all the same (`tapAhead`), so a lift said here for a gesture the SDK takes otherwise shows no page.
  *
- * The point is where the finger WENT DOWN: the click names that one (Android's detector), and `liftFor` pairs the two by it.
+ * The point is where the finger WENT DOWN; `liftFor` pairs the click with it. Times are the touches' own: a busy JS thread hears them late.
  */
 import { useMemo, useRef } from "react";
 import type { GestureResponderEvent } from "react-native";
-import { isTap, now } from "@app/core";
+import { isTap } from "@app/core";
 
 /** Held this long it may be a long press (Android's shortest setting is 400 ms): no tap. */
 export const STILL_TAP_MS = 400;
@@ -41,18 +41,20 @@ export function stillTap() {
 
 type TouchProps = { onTouchStart?: (e: GestureResponderEvent) => void; onTouchEnd?: (e: GestureResponderEvent) => void; onTouchCancel?: () => void };
 
-/** The map view's touch props that say each still tap's lift to `onLift` (dp in the view); none while nobody listens. */
-export function useStillTap(onLift: ((x: number, y: number) => void) | undefined): TouchProps {
+/** The map view's touch props that say each still tap's lift to `onLift` (dp in the view), and every finger down to `onDown`; none while nobody listens. */
+export function useStillTap(onLift: ((x: number, y: number) => void) | undefined, onDown?: () => void): TouchProps {
   const say = useRef(onLift);
   say.current = onLift;
+  const down = useRef(onDown);
+  down.current = onDown;
   const on = onLift !== undefined;
   return useMemo(() => {
     if (!on) return {};
     const judge = stillTap();
     return {
-      onTouchStart: ({ nativeEvent: e }) => judge.down(e.locationX, e.locationY, now(), e.touches.length),
+      onTouchStart: ({ nativeEvent: e }) => { down.current?.(); judge.down(e.locationX, e.locationY, e.timestamp, e.touches.length); },
       onTouchEnd: ({ nativeEvent: e }) => {
-        const p = judge.up(e.locationX, e.locationY, now(), e.touches.length);
+        const p = judge.up(e.locationX, e.locationY, e.timestamp, e.touches.length);
         if (p) say.current?.(p.x, p.y);
       },
       onTouchCancel: judge.cancel,

@@ -105,7 +105,7 @@ function useFirstSteps(): (ev: string) => void {
 }
 
 export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, initial,
-                             onPress, onTapUp, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
+                             onPress, onTapUp, onTouchDown, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, labelling, onStylePatched, onStyleRefused, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
                              copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked, charts,
@@ -114,7 +114,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              info, lockTo, stretch, lit }: MapboxViewProps) {
   const binding = bindingRefs(refs);
   const step = useFirstSteps();
-  const touches = useStillTap(onTapUp);
+  const touches = useStillTap(onTapUp, onTouchDown);
   useEffect(() => { step("map mounted"); }, [step]);
   const heldIds = useMemo(() => Object.values(adopted).flat(), [adopted]);
   // (T2151) section labels wait while Temp's colours are taken in

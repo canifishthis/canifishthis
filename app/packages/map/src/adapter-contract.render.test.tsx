@@ -1158,8 +1158,8 @@ it("(T716) the phone map says what a tap opens at the finger's lift, off the vie
   render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressStart: start, onPressFeature: press })} />);
   await waitFor(() => expect(native.props).toBeTruthy());
   await act(async () => {});
-  const touch = async (on: "onTouchStart" | "onTouchEnd", x: number, y: number, fingers: number) =>
-    act(async () => { (native.props![on] as (e: unknown) => void)({ nativeEvent: { locationX: x, locationY: y, touches: Array(fingers).fill({}) } }); });
+  const touch = async (on: "onTouchStart" | "onTouchEnd", x: number, y: number, fingers: number, at = 1000) =>
+    act(async () => { (native.props![on] as (e: unknown) => void)({ nativeEvent: { locationX: x, locationY: y, timestamp: at, touches: Array(fingers).fill({}) } }); });
   await touch("onTouchStart", 300, 200, 1);
   await touch("onTouchEnd", 340, 200, 0);
   expect(start).not.toHaveBeenCalled();

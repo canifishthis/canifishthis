@@ -99,6 +99,8 @@ export interface MapboxViewProps {
   onPress(e: PressEvent): void;
   /** (T716) a still tap's lift, dp in the map view (`useStillTap`) */
   onTapUp?: (x: number, y: number) => void;
+  /** ... and a finger down, while `onTapUp` is listened for */
+  onTouchDown?: () => void;
   onLongPress?: (e: PressEvent) => void;
   onRegionWillChange(e: RegionEvent): void;
   onRegionIsChanging?: (e: RegionEvent) => void;

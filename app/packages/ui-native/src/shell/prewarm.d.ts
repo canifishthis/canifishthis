@@ -15,8 +15,8 @@ export declare function usePrewarmRegs(loader: ReleaseLoader | null): void;
  */
 export declare function usePrewarmRuns(source: { latest(): Promise<unknown> } | null | undefined, paired: boolean): void;
 
-/** Search's list of names made ready while the reader looks at the map. A phone (`prewarm.native.ts`): idle, seconds after the release is up and after the reader last went somewhere (`route`). The web: nothing. */
-export declare function usePrewarmSearch(source: WaterSource | null, route: unknown): void;
+/** Search's list of names made ready while the reader looks at the map. A phone (`prewarm.native.ts`): idle, seconds after the release is up and after the reader last went somewhere (`route`) or tapped a water (`tapping`: its lift waits for its click). The web: nothing. */
+export declare function usePrewarmSearch(source: WaterSource | null, route: unknown, tapping: boolean): void;
 
 /** (T1535) The water-facts and lake files read while the reader looks at the map. A phone (`prewarm.native.ts`): idle, seconds after the release is up. The web: nothing. */
 export declare function usePrewarmFacts(loader: ReleaseLoader | null): void;

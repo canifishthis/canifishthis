@@ -104,8 +104,8 @@ export interface TapAheadDeps {
   open(sid: SectionKey, at: { lat: number; lon: number } | null, view: TapView): Promise<boolean>;
   /** drop an open still being looked up (`WaterOpener.cancel`) */
   dropLookup(): void;
-  /** undo the open just made (the route's back) */
-  back(): void;
+  /** undo the open just made (the route's back); done once the route says so: an open begun before that would count as overtaken */
+  back(): Promise<void>;
   /** whether the route is still the open this tap made (its water on top, opened from the map): only then undone */
   stillOpen(sid: SectionKey): boolean;
 }
@@ -117,20 +117,22 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
   let turn = 0;
   const subs = new Set<() => void>();
   const tell = () => { for (const f of [...subs]) f(); };
-  const takeBack = (x: Pending) => {
+  /** takes a lift's open back; what must be waited for before another may open (the route's back), or null */
+  const takeBack = (x: Pending): Promise<void> | null => {
     timers.clear(x.t);
     if (pending === x) pending = null;
     d.dropLookup();
-    if (x.made && d.stillOpen(x.sid)) d.back();
+    const back = x.made && d.stillOpen(x.sid) ? d.back() : null;
     tell();
+    return back;
   };
   return {
     lift(sid, at, view) {
       turn += 1;
-      if (pending) takeBack(pending);
+      const back = pending ? takeBack(pending) : null;
       d.cue.start(sid);
       const x: Pending = { sid, waiting: true, made: false, p: Promise.resolve(false), t: null };
-      x.p = d.open(sid, at, view).then((ok) => { if (ok && pending === x) x.made = true; return ok; });
+      x.p = (back ? back.then(() => pending === x && d.open(sid, at, view)) : d.open(sid, at, view)).then((ok) => { if (ok && pending === x) x.made = true; return ok; });
       x.t = timers.set(() => { if (pending === x && x.waiting) { takeBack(x); d.cue.drop(); } }, waitMs);
       pending = x;
       tell();
@@ -147,8 +149,9 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
         if (!ok && mine === turn) d.cue.drop();
         return ok;
       }
-      if (x?.waiting) takeBack(x);
+      const back = x?.waiting ? takeBack(x) : null;
       d.cue.confirm(sid);
+      if (back) { await back; if (mine !== turn) return false; }
       const ok = await d.open(sid, at, view);
       if (!ok && mine === turn) d.cue.drop();
       return ok;

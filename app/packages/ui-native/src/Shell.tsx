@@ -78,6 +78,7 @@ import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
+import { usePrewarmSearch } from "./shell/prewarm";
 import { useShellNav } from "./shell/useShellNav";
 import { useReadAhead } from "./shell/useReadAhead";
 import { useBell } from "./shell/useBell";
@@ -486,14 +487,17 @@ export function Shell(p: ShellProps) {
   // (T716) a tap's open starts at the finger's lift, through the one opener, and its pane waits for the click
   const tapNav = useRef({ opener: nav.opener, route, go });
   tapNav.current = { opener: nav.opener, route, go };   // read when a lift goes unclicked, renders after its open
+  const backSeen = useRef<(() => void)[]>([]);   // who waits for the taken-back open's route to be gone
   const tapOpen = useMemo(() => tapAhead({
     cue: tapCue,
     open: (sid, at, view) => tapNav.current.opener.tap(Number(sid) as SectionId, at, view),
     dropLookup: () => tapNav.current.opener.cancel(),
-    back: () => tapNav.current.go({ type: "back", leave: true }),
+    back: () => new Promise<void>((done) => { backSeen.current.push(done); tapNav.current.go({ type: "back", leave: true }); }),
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
+  useEffect(() => { for (const f of backSeen.current.splice(0)) f(); }, [route]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  usePrewarmSearch(loader ? source : null, route, tapAwaiting);   // search's names, never beside a tap
   // (T1929) the page of a water still being looked up; not before the click: a double tap zooms and opens nothing
   const opening = tapAwaiting ? null : nav.opening;
   openingUp.current = opening !== null;

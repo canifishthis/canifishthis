@@ -216,5 +216,8 @@ export function usePress(live: Live, p: {
     live.cb.current.onLongPress?.(lat, lon);
   }, []);
 
-  return { onPress, onTapUp, onLongPressed };
+  /** a new touch: the last tap's lift is over, clicked or not (a zoom since may have put another water under that point) */
+  const onTouchDown = useCallback(() => { lift.current = null; }, []);
+
+  return { onPress, onTapUp, onTouchDown, onLongPressed };
 }

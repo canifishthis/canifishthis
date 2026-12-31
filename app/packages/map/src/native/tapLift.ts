@@ -7,6 +7,8 @@
  * after (`LIFT_MAX_MS`); anything else asks for itself, as before.
  */
 
+import { TAP_SLOP } from "@app/core";
+
 /** What the lift found: the water under the finger (null: none), when nothing else (a spot, a mark) claimed the tap. */
 export interface LiftAnswer<H> { readonly hit: H | null }
 
@@ -19,7 +21,8 @@ export interface Lift<H> {
   readonly answer: Promise<LiftAnswer<H> | null>;
 }
 
-export const LIFT_SAME_DP = 2;
+/** The whole tap slop: a finger may drift that far in one tap, and iOS names where it lifted, Android where it went down. */
+export const LIFT_SAME_DP = TAP_SLOP;
 export const LIFT_MAX_MS = 2000;
 
 /** The lift's answer for a click at (x, y) at `now`, or null when that click must ask for itself. */

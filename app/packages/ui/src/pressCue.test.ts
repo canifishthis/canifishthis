@@ -102,7 +102,7 @@ describe("(T716) tapAhead: the open starts at the lift, is shown at the click, i
         release = () => { if (answer instanceof Error) no(answer); else { open = answer; ok(answer); } };
       }),
       dropLookup: () => said.push("cancel"),
-      back: () => { said.push("back"); open = false; },
+      back: async () => { said.push("back"); open = false; },
       stillOpen: () => open,
     }, { set: (f) => { fs.push(f); return fs.length; }, clear: (i) => { fs[(i as number) - 1] = () => {}; } });
     const settle = async () => { release?.(); await new Promise((r) => setTimeout(r, 0)); };
@@ -122,7 +122,7 @@ describe("(T716) tapAhead: the open starts at the lift, is shown at the click, i
     const lit: (string | number | null)[] = [], ends: ((ok: boolean) => void)[] = [];
     const { tapAhead } = await import("./pressCue");
     const t = tapAhead({ cue: pressCue((id) => lit.push(id), { set: () => 0, clear: () => {} }), open: () => new Promise((f) => { ends.push(f); }),
-                         dropLookup: () => {}, back: () => {}, stillOpen: () => false });
+                         dropLookup: () => {}, back: async () => {}, stillOpen: () => false });
     const first = t.click(1, null, "regs"), second = t.click(2, null, "regs");
     ends[0]!(false); await first;
     const after = [...lit];
@@ -136,6 +136,24 @@ describe("(T716) tapAhead: the open starts at the lift, is shown at the click, i
     await b.settle();
     b.fire();
     expect([b.t.awaiting(), b.isOpen(), b.said]).toEqual([false, false, ["lit 5", "open 5", "cancel", "back", "lit null"]]);
+  });
+
+  it.each(["lift", "click"] as const)("an open taken back for another water's %s: the other opens once the route is back, never before (it would count as overtaken)", async (how) => {
+    const { tapAhead } = await import("./pressCue");
+    const said: string[] = [];
+    let route = "map", back = () => {};
+    // the one opener's rule: an open whose route changed under it opens nothing
+    const t = tapAhead({ cue: pressCue(() => {}, { set: () => 0, clear: () => {} }), dropLookup: () => {}, stillOpen: (s) => route === `water ${s}`,
+                         open: async (s) => { const at = route; await null; await null; if (route !== at) { said.push(`dropped ${s}`); return false; } route = `water ${s}`; return true; },
+                         back: () => new Promise((done) => { back = () => { route = "map"; done(); }; }) }, { set: () => 0, clear: () => {} });
+    const turn = () => new Promise((r) => setTimeout(r, 0));
+    t.lift(1, null, "regs");
+    await turn();
+    if (how === "lift") t.lift(2, null, "regs");
+    const ok = t.click(2, null, "regs");
+    await turn();
+    back();
+    expect([await ok, route, said]).toEqual([true, "water 2", []]);
   });
 
   it("a lift whose lookup is still out when the wait ends: dropped (cancel), nothing to undo", async () => {
@@ -165,7 +183,7 @@ describe("(T716) tapAhead: the open starts at the lift, is shown at the click, i
     const said: string[] = [];
     const fs: (() => void)[] = [];
     const t = tapAhead({ cue: pressCue(() => {}, { set: () => 0, clear: () => {} }), open: async () => true,
-                         dropLookup: () => said.push("cancel"), back: () => said.push("back"), stillOpen: () => false },
+                         dropLookup: () => said.push("cancel"), back: async () => { said.push("back"); }, stillOpen: () => false },
                        { set: (f) => { fs.push(f); return 0; }, clear: () => {} });
     t.lift(5, null, "regs");
     await new Promise((r) => setTimeout(r, 0));

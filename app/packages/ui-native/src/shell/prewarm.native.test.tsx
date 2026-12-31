@@ -63,14 +63,14 @@ describe("usePrewarmSearch (phone)", () => {
     vi.stubGlobal("cancelIdleCallback", (id: number) => clearTimeout(id));
     const names = () => ({ searchIndex: vi.fn(async () => ({ waters: [], aliases: [], places: [] })) });
     const source = names();
-    const first = renderHook(() => usePrewarmSearch(source as never, "map"));
+    const first = renderHook(() => usePrewarmSearch(source as never, "map", false));
     await vi.advanceTimersByTimeAsync(8_000);
     expect(source.searchIndex).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2_000);
     expect(source.searchIndex).toHaveBeenCalledTimes(1);
     first.unmount();
     const gone = names();
-    renderHook(() => usePrewarmSearch(gone as never, "map")).unmount();
+    renderHook(() => usePrewarmSearch(gone as never, "map", false)).unmount();
     await vi.advanceTimersByTimeAsync(15_000);
     expect(gone.searchIndex).not.toHaveBeenCalled();
   });
@@ -79,8 +79,10 @@ describe("usePrewarmSearch (phone)", () => {
     vi.stubGlobal("requestIdleCallback", (f: () => void) => setTimeout(f, 0) as unknown as number);
     vi.stubGlobal("cancelIdleCallback", (id: number) => clearTimeout(id));
     const source = { searchIndex: vi.fn(async () => ({ waters: [], aliases: [], places: [] })) };
-    const { rerender } = renderHook(({ route }: { route: string }) => usePrewarmSearch(source as never, route), { initialProps: { route: "map" } });
+    const { rerender } = renderHook(({ route, tapping }: { route: string; tapping?: boolean }) => usePrewarmSearch(source as never, route, !!tapping), { initialProps: { route: "map" } as { route: string; tapping?: boolean } });
     await vi.advanceTimersByTimeAsync(8_900);
+    rerender({ route: "map", tapping: true });              // the finger lifted; the water is still looked up
+    await vi.advanceTimersByTimeAsync(500);
     rerender({ route: "water" });
     await vi.advanceTimersByTimeAsync(1_900);
     expect(source.searchIndex).not.toHaveBeenCalled();

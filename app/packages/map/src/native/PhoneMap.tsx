@@ -261,7 +261,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const stockedSource = useRef<ClusterSource | null>(null);
   /** (T621, G19) a titled pin's words and where the press was, until the next press or pan */
   const [callout, setCallout] = useState<{ title: string; x: number; y: number } | null>(null);
-  const { onPress, onTapUp, onLongPressed } = usePress(live, {
+  const { onPress, onTapUp, onTouchDown, onLongPressed } = usePress(live, {
     map: mapRef, renderer, report, spotsAt, spotsNow, infoMarked, numberSource, accessSource, marksNow, pressMarkNow, pinsNow, stockedNow, stockedSource, chartsNow, chartsSource,
     setCallout });
 
@@ -306,6 +306,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         lockTo={lockTo ?? null}
         onPress={onPress}
         onTapUp={onPressStart && onPressFeature ? onTapUp : undefined}
+        onTouchDown={onTouchDown}
         onLongPress={onLongPress ? onLongPressed : undefined}
         onRegionDidChange={onRegionDidChange}
         // (T876) always: the label hold starts on it

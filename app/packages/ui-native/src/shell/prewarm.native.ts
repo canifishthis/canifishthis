@@ -74,10 +74,10 @@ const PREWARM_SEARCH_QUIET_MS = 2000;
 
 /**
  * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up and while no
- * page is just opening (`route`: where the reader is), the list of names is read and built in slices
+ * page is just opening (`route`: where the reader is; `tapping`: a tap whose water is still looked up), the list of names is read and built in slices
  * (`warmSearchIndex`, the one search itself asks for when it opens: ONE load path), so the first letters typed do not wait for it.
  */
-export function usePrewarmSearch(source: WaterSource | null, route: unknown): void {
+export function usePrewarmSearch(source: WaterSource | null, route: unknown, tapping: boolean): void {
   const up = useRef<{ source: WaterSource; at: number; asked: boolean } | null>(null);
   useEffect(() => {
     if (!source) return;
@@ -88,5 +88,5 @@ export function usePrewarmSearch(source: WaterSource | null, route: unknown): vo
     const t = setTimeout(() => { idle = requestIdleCallback(() => { u.asked = true; warmSearchIndex(source); }); },
                          Math.max(PREWARM_SEARCH_QUIET_MS, u.at + PREWARM_SEARCH_MS - now()));
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
-  }, [source, route]);
+  }, [source, route, tapping]);
 }
