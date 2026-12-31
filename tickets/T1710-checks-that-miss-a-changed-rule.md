@@ -37,9 +37,9 @@ filled, so a cut with one failed point read as standing nowhere. The owner accep
 - The record now names every failed point and why it failed, measured on the graph, and says if the cut stands elsewhere.
 - Promote refuses a cut that stands nowhere, and any failed point no `accepted` row of `waters/missed_point_calls.json`
   names with that same reason. A row that fits no failed point any more refuses too.
-- 33 points are `proposed` there: 29 of the Atnarko's Tweedsmuir cut, 3 of Pitt / Garibaldi and 1 of Wood / Hamber. Each
-  was read one by one from the staging map (r-320ad7c78d1a) and the Freshwater Atlas. Until the owner accepts them,
-  promote refuses.
+- 33 points are `accepted` there: 29 of the Atnarko's Tweedsmuir cut, 3 of Pitt / Garibaldi and 1 of Wood / Hamber. Each
+  was read one by one from the staging map (r-320ad7c78d1a) and the Freshwater Atlas. The owner accepted
+  them on 2026-12-31 from a map of each (decision card, "Accept all 33").
 - Burton Creek and Pennask Lake failed at the creek's mouth, the lake's other edge, which their rules never meant. Their
   anchors now say `"edge": "inlet"`, so only the cut at 378 m and 1,447 m is asked for, as it stands today.
 - The two cuts that stood nowhere are gone from `cuts.json`; no rule names either (owner 2026-12-31, on a card: "Remove
@@ -53,7 +53,7 @@ filled, so a cut with one failed point read as standing nowhere. The owner accep
 - No rule was found wrong at any of the seven.
 - Mac, read only: `python tickets/T1710-files/probe.py <promoted atlas dir>` compares the 33 rows with the finished graph.
   Every line should start with ok.
-- Open: the owner's yes to the 33 rows, the probe, and an atlas build (the `cuts.json` change needs one; no binding
+- Open: the probe, and an atlas build (the `cuts.json` change needs one; no binding
   should move).
 - No release can be built from this until that atlas is built and promoted: the atlas key holds every cut's anchor.
 - Seen, not changed: `burton_creek.r1`'s `review_reason` (region-4.json) says the bridge cut sits at 0 m; it stands at 378 m.

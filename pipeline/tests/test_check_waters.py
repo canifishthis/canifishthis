@@ -62,7 +62,7 @@ def test_the_real_files_pass_without_a_registry(waters, tmp_path):
     ("unmapped_waters", lambda d: d["ungazetted"][0].update(location=[49.0, -122.4]), "inside BC"),
     ("unmapped_waters", lambda d: d["ungazetted"][0].update(id="marsh_pond"), "must start with 'ungaz:'"),
     # T1710: a row that accepts the failed points of a cut must name a cut of cuts.json
-    ("missed_point_calls", lambda d: d["proposed"][0].update(split_id="no_such_cut"), "no cut 'no_such_cut' in cuts.json"),
+    ("missed_point_calls", lambda d: d["accepted"][0].update(split_id="no_such_cut"), "no cut 'no_such_cut' in cuts.json"),
     # T780: a cut label is the place's name an angler reads; the review words stay in `confidence` / `note`
     ("cuts", lambda d: d["waterbodies"][0]["splits"][0].update(
         label=d["waterbodies"][0]["splits"][0]["label"] + ", approximate location (medium confidence)"),
