@@ -43,6 +43,7 @@ export const LAUNCH_SLICE_MS = 40;
 /**
  * The slice SEARCH'S LIST may take, read and built while a reader may already be typing: every turn costs a phone a wait for its next
  * frame (`nextTurn`), so 8 ms slices spent as long waiting as working. A tap in that second waits this much longer at most.
+ * The map's salmon is made ready in the same slices (`feed/salmon.ts` `forMap`).
  */
 export const SEARCH_SLICE_MS = 24;
 

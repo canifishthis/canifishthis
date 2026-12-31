@@ -1,4 +1,5 @@
 /** (T211 part 2) The DFO feed reader: the fetched feed captured, the last capture offline, nothing without one. */
+import type { Region } from "../pack.generated";
 import { describe, expect, it, vi } from "vitest";
 import { UNPLACED_RETRY_MS, httpSalmonFeed, withLiveSalmon } from "./salmon";
 import { SALMON_FEED_FORMAT, salmonFeedLine, salmonFeedOf, setFailureSink, type SalmonFacts } from "@app/core";
@@ -99,6 +100,14 @@ describe("withLiveSalmon", () => {
     const at = async (store: ReturnType<typeof mem>) =>
       salmonFeedOf(await withLiveSalmon({ salmon: async () => rel() }, httpSalmonFeed("http://x", store, never)).salmonOnDevice!())?.at ?? null;
     expect([await at(mem(JSON.stringify(FEED))), await at(mem())]).toEqual([FEED.at, null]);
+  });
+
+  // MUTATION: no `forMap` -> the map's first render makes every chain in one go (a second or more on a slow phone)
+  it("the map is handed its chains made, live or saved; a page's stay unmade until it reads them (T716)", async () => {
+    const live = () => withLiveSalmon({ salmon: async (_regions?: readonly Region[]) => rel() }, httpSalmonFeed("http://x", mem(JSON.stringify(FEED)), offline));
+    const unmade = (f: SalmonFacts | null) => Object.values(Object.getOwnPropertyDescriptors(f!.payload.chains)).filter((d) => d.get).length;
+    expect([unmade(await live().salmon()), unmade(await live().salmonOnDevice!())]).toEqual([0, 0]);
+    expect(unmade(await live().salmon(["2"]))).toBeGreaterThan(0);
   });
 
   // MUTATION: no `sameFeed` -> the map is handed a second object for the same closures and labels every tile twice
