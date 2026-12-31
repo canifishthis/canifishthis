@@ -2,6 +2,7 @@
 import { Platform } from "react-native";
 import { generatedImages, isGeneratedImage, type GeneratedImage } from "../images";
 import { accessPngs } from "../access-pngs";
+import { OBSTACLE_IMAGE_PREFIX } from "../obstacle-icons";
 import { pngDataUri } from "../png";
 
 /**
@@ -29,13 +30,21 @@ export function nativeImages(theme: string, access = true): Record<string, Nativ
   for (const g of generatedImages(theme, false)) {
     out[nativeImageName(g.id, theme)] = g.stretchX && g.stretchY && g.content
       ? stretchBox({ ...g, stretchX: g.stretchX, stretchY: g.stretchY, content: g.content })
-      : { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio } };
+      : { source: { uri: pngDataUri(g.width, g.height, g.data),
+                    scale: g.id.startsWith(OBSTACLE_IMAGE_PREFIX) ? obstacleScale(g.pixelRatio) : g.pixelRatio } };
   }
   if (access) for (const p of accessPngs(theme)) out[nativeImageName(p.id, theme)] = { source: { uri: p.uri, scale: p.pixelRatio } };
   madeImages.set(key, out);
   return out;
 }
 const madeImages = new Map<string, Record<string, NativeImage>>();
+
+/**
+ * (T2122) A FISH OBSTACLE'S MARK AT ITS DESIGNED SIZE. Both bindings multiply the scale by itself (`bindingScale` below), so the 3x mark given
+ * 3 was drawn at 9x: about 5 dp for 14, a speck that read as "the switch does nothing" (owner 2026-12-31). The root makes the product the ratio.
+ * Only these: the boat launch, dock and campground marks stay small (owner 2026-12-31: "I would rather keep them small on facts page").
+ */
+export const obstacleScale = (pixelRatio: number): number => Math.sqrt(pixelRatio);
 
 /** `v` with every reference to a generated image (a string anywhere in a paint/layout value) renamed for `theme`. */
 export function themedImageRefs(v: unknown, theme: string): unknown {

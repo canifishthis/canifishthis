@@ -42,6 +42,13 @@ describe("(T2125) the lakes with a depth chart", () => {
     const w = Object.fromEntries(chartImages("light").map((i) => [i.id.replace("t2125-chart-light-", ""), i.width / i.pixelRatio]));
     expect([1, 2, 3, 4].map((n) => w[`both-${n}`])).toEqual([...GROUP_WIDTHS]);
   });
+  it("(T1910) the number stands in its row, right of the sign: one row is 18 px, its middle 6 px right of the box's, in the text's own ems", () => {
+    for (const l of [...chartLayers("light"), ...stockedGroupLayers("light")].filter((x) => x.id.includes("group") && x.type === "symbol")) {
+      const at = l.layout as Record<string, unknown>;
+      expect([l.id, ((at["text-offset"] as number[])[0]! * 13).toFixed(2), (at["text-offset"] as number[])[1]]).toEqual([l.id, "6.00", 0]);
+      if (l.id.includes("chart")) expect((at["text-line-height"] as number) * 13).toBeCloseTo(18);
+    }
+  });
   it("lakes part by the zoom of their own marks, and every layer is one a tap finds", () => {
     expect([CHART_CLUSTER.clusterMaxZoom, chartLayers("light").map((l) => l.id).sort()]).toEqual([CHARTS_NEAR_Z - 1, [...CHART_LAYER_IDS].sort()]);
   });

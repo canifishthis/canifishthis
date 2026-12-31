@@ -508,6 +508,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 73. T2164, release pass, on a phone: Conditions, Change, near Manning Park, dark and light: rivers with little change, their gauge dots, the Key and the
     zoomed-out areas are teal in dark and dark green in light.
 
+73. T2122, on the Android test phone and an iPhone or simulator: Layers, Fish obstacles on, Chilliwack at about z12. The falls and culvert marks are about
+    14 to 16 dp across, as on the website, not specks; a tap on one opens its sheet; off takes them away. The boat launch and dock marks of a lake's Facts
+    are the size they were in rc 4.
 74. T1910, the second round. First `brew install jbig2enc`, then `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files --fresh`, then `deploy/staging/charts.sh`.
     Say the sizes it prints (before: map about 145 MB). On an Android phone and an iPhone or simulator, on staging's data:
     a. "Open the chart" on Buntzen Lake and Babine Lake: the page shows (it is packed another way, JBIG2), and a pinch goes to 8 times. The rule book still stops at 3.

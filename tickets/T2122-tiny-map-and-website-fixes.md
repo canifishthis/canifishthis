@@ -14,6 +14,8 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards ui-g-site and ui-g-t
 ## Owner
 - [x] 2026-12-28 — ui-g-site: Do all of these? → "Yes, all" (2026-12-28)
 - [x] 2026-12-28 — ui-g-tidy: Do all of these? → "Yes, all" (2026-12-28)
+- [x] 2026-12-31 — on rc 4: "Also fish obstacles don't seem to toggle on"; asked if the marks' size may be fixed for 1.1.0: "Both in 1.1".
+  The boat launch, dock and campground marks, small for the same reason, stay: "I would rather keep them small on facts page".
 
 ## The website (ui-g-site)
 - **In a window exactly 640 px high, big rivers did not open.** While a water's page opens, its map is 16 px high there. The fit keeps 8 px clear at
@@ -32,6 +34,10 @@ Source: the UI audit of v1.1.0-rc.2 (2026-12-28), the cards ui-g-site and ui-g-t
 6. NOT BUILT: this list says to use the Key's names in Help ("No access", "Fly only"); list 2, item 10 of the same card says to use Help's names in
    the Key ("No public access", "Fly fishing only"). They cannot both be done.
 7. With more than three old regions the DFO warning uses the sentence for all of B.C.; one, two or three regions are still named.
+
+## The obstacle marks on a phone (rc 4)
+The switch worked, the marks were specks: both phone bindings multiply an image's scale by itself, so the 3x mark was drawn at 9x, about 5 dp
+for 14. `nativeImages` now gives these marks the root (`obstacleScale`). Nothing shows below z10, as before. Not seen on a phone yet.
 
 ## Known limits
 - Of ui-g-site 1, the map no longer fails in a window with no room. The other half, that one failed part never takes down the whole page, is not built.

@@ -149,6 +149,20 @@ def test_the_map_picture_keeps_every_dot_of_ink_and_its_edge_is_whole():
     assert (a[ndimage.binary_dilation(ink, np.ones((3, 3), bool), iterations=2)][:, 3] > 0).all(), "two white dots round every line"
 
 
+def test_a_cut_lies_on_the_page_and_is_some_part_of_it():
+    row = lambda c: _doc(s00000001={"cut": c})  # noqa: E731
+    for ok in ([0, 0, 1, 1], [0, 0.1, 0.05, 0.2], [0.9, 0.9, 1, 1]):
+        assert L.check(row(ok))
+    for bad in ([-0.01, 0, 1, 1], [0, -0.01, 1, 1], [0, 0, 1.01, 1], [0, 0, 1, 1.01], [0.5, 0, 0.54, 1], [0, 0.5, 1, 0.54], [0, 0, 1], ["0", 0, 1, 1], None):
+        with pytest.raises(L.ChartListError, match="^00000001: `cut` is left, top"):
+            L.check(row(bad))
+
+
+def test_the_maps_picture_is_as_fine_as_the_pdf_and_within_a_phones_texture():
+    assert F.MAP_PX == F.PDF_PX and 2000 < F.MAP_PX <= 4096
+    assert F.JBIG2 is True, "the app's PDFs are the small ones"
+
+
 def test_a_big_sheets_pdf_keeps_its_numbers():
     assert F.pdf_dpi(1800) == 144
     assert F.pdf_dpi(60 * 72) == F.PDF_MIN_DPI, "Babine Lake's sheet is 60 inches wide: 3,600 dots would be 60 an inch"
