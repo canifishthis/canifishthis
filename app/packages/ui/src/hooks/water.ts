@@ -105,8 +105,8 @@ export interface SearchResults {
 
 /**
  * (T247) THE SEARCH INDEX, once per source: read the searchable set from the source (`WaterSource.searchIndex`) and build
- * it (`buildSearchIndex`); every keystroke after is an in-memory question (`queryIndex`). A failed read is not cached, so
- * the next keystroke asks again, and `useSearch` falls back to the source's SQL searches meanwhile.
+ * it (`buildSearchIndex`); every keystroke after is an in-memory question (`queryIndex`). A failed read is not cached: it
+ * fails the search asked then (T368), and the next keystroke asks again.
  */
 export type WaterIndex = SearchIndex<IndexWater, PlaceHit>;
 const INDEXES = loadOnceFor<WaterSource, WaterIndex>();
@@ -169,7 +169,7 @@ export function useOtherNames(source: WaterSource, item: ItemId | null): readonl
 const NO_NAMES: readonly OtherName[] = [];
 /**
  * Start building the index before the reader types (search opens): the first keystroke then finds it ready. `ahead`: search is not open
- * yet and nobody waits for it, so its making stops while a water is being opened.
+ * yet and nobody waits for it, so its making rests while a water is being opened (`searchPace.ts`).
  */
 export function warmSearchIndex(source: WaterSource, { ahead = false }: { ahead?: boolean } = {}): void {
   (ahead ? madeIndex : searchIndexOf)(source).catch(() => {});

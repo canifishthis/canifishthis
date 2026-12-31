@@ -69,6 +69,7 @@ export interface PackedRead { readonly file: "core"; readonly sql: string; reado
 /**
  * Many rows as one JSON text, made by SQLite off the app's own thread. Handed over one by one, tens of thousands of rows held a slow
  * phone's screen for a second. `rest` ends in a LIMIT (-1: all): without one SQLite may drop the order of rows it gathers.
+ * A REAL is written to 15 digits by the web's SQLite: `area_ha` holds far fewer; one that needs more is read plain, as a place's lat and lon are.
  */
 const packed = (cols: readonly string[], rest: string): PackedRead => {
   const as = cols.map((c) => c.slice(c.indexOf(".") + 1));

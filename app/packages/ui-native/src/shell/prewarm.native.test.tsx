@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
-import { warmSearchIndex } from "@app/ui";
+import { warmSearchIndex, waterOpener } from "@app/ui";
 import { usePrewarmFacts, usePrewarmRuns, usePrewarmSearch } from "./prewarm.native";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -116,8 +116,20 @@ describe("usePrewarmSearch (phone)", () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(one.read()).toBe(at);
     rerender({ of: one, opening: false });
-    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(1_900);              // the page is up and still reads what it shows
+    expect(one.read()).toBe(at);
+    await vi.advanceTimersByTimeAsync(200);
     expect(one.read()).toBeGreaterThan(at + 5);
+    // a tap whose water takes long to look up: nothing of the shell's says so yet
+    const slow = waterOpener({ itemForSection: () => new Promise((f) => setTimeout(() => f(null), 450)) } as never, () => {});
+    const tapped = slow.tap(7 as never, [-121, 49] as never, "regs");
+    await vi.advanceTimersByTimeAsync(20);
+    const then = one.read();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(one.read()).toBe(then);
+    await vi.advanceTimersByTimeAsync(100);
+    await tapped;
+    expect(one.read()).toBeGreaterThan(then);
     rerender({ of: one, opening: true });
     warmSearchIndex(one as never);                         // search opened
     await vi.advanceTimersByTimeAsync(5_000);
