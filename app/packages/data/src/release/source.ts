@@ -57,7 +57,7 @@ const indexPlace = (r: Row): PlaceHit => ({ place: str(r.place_id) as PlaceId, n
                                             lat: Number(r.lat), lon: Number(r.lon), pop: num(r.pop) });
 
 /** The waters of `items` as search reads them, each with its town and its regions and units. */
-  async function indexWaters(items: readonly Row[], near: readonly Row[], areas: readonly Row[]): Promise<IndexWater[]> {
+async function indexWaters(items: readonly Row[], near: readonly Row[], areas: readonly Row[]): Promise<IndexWater[]> {
   const nearOf = new Map<number, NearPlace[]>();
   // (T1578) the rows are tens of thousands: a phone is offered its turn between slices (`eachSliced`), never held a second
   await eachSliced(near, (r) => {
@@ -211,13 +211,13 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
   const sectionsOf = async (item: ItemId): Promise<SectionId[]> =>
     (await all(R.SECTIONS_FOR_ITEM!, item)).map((r) => sid(r.sid));
 
+  /** every town, read once for search and for the waters of one name */
+  const townRows = loadOnce(() => all(CROSS.INDEX_PLACES).then((rs) => rs.map(indexPlace)));
   /**
    * (T686) near/2: one packed row per town. A town's waters are its own blob; the by-water reads (a water's towns, and
    * how many) read every blob once and invert them (`invertNear`). Each answers in the rows and order near/1's SQL gave
    * (T975: near/1 itself is no longer read), so everything after reads them as before.
    */
-  /** every town, read once for search and for the waters of one name */
-  const townRows = loadOnce(() => all(CROSS.INDEX_PLACES).then((rs) => rs.map(indexPlace)));
   const nearByOrd = loadOnce((): Promise<NearByOrd> => all(CROSS.NEAR_ALL_BLOBS).then((rows) =>
     invertNear(rows.map((r) => {
       if (!(r.b instanceof Uint8Array)) throw new Error(`near/2: town ${String(r.place_id)} is not bytes`);

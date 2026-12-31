@@ -400,6 +400,15 @@ export function* sameNameOfIndexSteps(
     points: ReadonlyMap<string, readonly [number, number]>,
     places: readonly { name: string; kind: string; lat: number; lon: number }[]): Steps<ReadonlyMap<string, string>> {
   if (!points.size) return new Map();
+  return yield* pointedLinesSteps(waters, points, places);
+}
+
+/** The lines of the waters of ONE name (`WaterSource.sameNames`), the release known to hold points: a point it lacks is said, as in the whole. */
+export function sameNameOfOne(...of: Parameters<typeof sameNameOfIndex>): ReadonlyMap<string, string> {
+  return runNow(pointedLinesSteps(...of));
+}
+
+function* pointedLinesSteps(...[waters, points, places]: Parameters<typeof sameNameOfIndex>): Steps<ReadonlyMap<string, string>> {
   const named: NamedWater[] = [];
   for (const w of waters) {
     const p = points.get(w.item);

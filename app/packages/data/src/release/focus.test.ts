@@ -10,6 +10,9 @@ import { covers, sliceKeys } from "./focus";
 import { CROSS, RELEASE_QUERIES as R } from "./queries";
 
 describe("sliceKeys", () => {
+  it("the waters of one name lie in any region: the whole core's, never the slice of the one asked by", () => {
+    expect(sliceKeys("core", CROSS.SAME_NAME_ITEMS.sql, ["gnis:1"])).toBeNull();
+  });
   it("names the keys of the reads a tap makes", () => {
     expect(sliceKeys("core", R.ITEM!.sql, ["gnis:1"])).toEqual({ items: ["gnis:1"] });
     expect(sliceKeys("core", R.ITEM_FOR_SECTION!.sql, [4097])).toEqual({ sids: [4097] });

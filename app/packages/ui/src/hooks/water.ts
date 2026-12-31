@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { onePerPlace, queryIndex, rankNear, runSliced, sameNameOfIndex, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
+import { onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useAsyncQuiet, useDebounced, type Async } from "../async";
 import { useAskAgain, useRetried } from "../askAgain";
@@ -132,21 +132,27 @@ export const idOfSource = (s: WaterSource): number => {
 };
 const SAME_NAMES = loadOnceFor<WaterSource, ReadonlyMap<string, string>>();
 export const sameNameLinesOf = (source: WaterSource): Promise<ReadonlyMap<string, string>> => SAME_NAMES.get(source, () =>
-  Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places))));
+  Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places)))
+    .then((lines) => { WHOLE.set(source, lines); return lines; }));
+/** Those lines once they are in: a water opened from search says its own in its first render. */
+const WHOLE = new WeakMap<WaterSource, ReadonlyMap<string, string>>();
 /** One water's line, read for the waters of its name alone: a page that opens does not wait for search's whole list. */
 const sameNameLineOf = async (source: WaterSource, item: ItemId): Promise<string | null> => {
+  const whole = WHOLE.get(source);
+  if (whole) return whole.get(item) ?? null;
   const same = await source.sameNames(item);
   if (!same) return null;
   let towns = ONCE_EACH.get(same.places);
   if (!towns) ONCE_EACH.set(same.places, towns = onePerPlace(same.places));
-  return sameNameOfIndex(same.waters, same.points, towns).get(item) ?? null;
+  return sameNameOfOne(same.waters, same.points, towns).get(item) ?? null;
 };
 /** A release's towns with the doubled ones out, worked out once. */
 const ONCE_EACH = new WeakMap<readonly PlaceHit[], readonly PlaceHit[]>();
 /** (T1425 pick B) The line under a water's name where its name is shared, else null (`sameNameLinesOf`). */
 export function useSameNameLine(source: WaterSource, item: ItemId | null): Async<string | null> {
-  return useAsync(() => (item ? sameNameLineOf(source, item) : Promise.resolve(null)),
-                  `same-name:${idOfSource(source)}:${item ?? ""}`, item !== null);
+  const key = `same-name:${idOfSource(source)}:${item ?? ""}`;
+  return useAsync(() => (item ? askOnce(source, key, () => sameNameLineOf(source, item), Infinity) : Promise.resolve(null)), key, item !== null, undefined,
+                  () => { const whole = WHOLE.get(source); return !item ? null : whole ? { value: whole.get(item) ?? null } : peekAnswer<string | null>(source, key, Infinity); });
 }
 /**
  * (T1923) The other names a water's page says ("Also called Jones Lake"), held per source as the water itself; empty until

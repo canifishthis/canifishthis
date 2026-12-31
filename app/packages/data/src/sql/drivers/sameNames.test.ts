@@ -4,7 +4,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
-import { buildSearchIndex, onePerPlace, sameNameOfIndex, searchKey } from "@app/core";
+import { buildSearchIndex, onePerPlace, sameNameOfIndex, sameNameOfOne, searchKey } from "@app/core";
 import type { ItemId } from "../../index";
 import type { ReleaseLoader } from "../../release/loader";
 import { makeReleaseSource } from "../../release/source";
@@ -45,7 +45,10 @@ it("one water's line is the whole list's", async () => {
   expect([...whole.keys()].sort()).toEqual(["gnis:1", "gnis:2", "gnis:3", "gnis:4", "gnis:5"]);
   for (const [id] of WATERS) {
     const same = await source.sameNames(id as ItemId);
-    expect(same && sameNameOfIndex(same.waters, same.points, onePerPlace(same.places)).get(id), id).toEqual(whole.get(id) ?? null);
+    expect(same && sameNameOfOne(same.waters, same.points, onePerPlace(same.places)).get(id), id).toEqual(whole.get(id) ?? null);
   }
+  // two that read alike and a release that lost their points: said, never a line left out
+  const alike = (await source.sameNames("gnis:1" as ItemId))!;
+  expect(() => sameNameOfOne(alike.waters, new Map(), alike.places)).toThrow(/no point to tell it apart/);
   expect(await source.sameNames("gnis:404" as ItemId)).toBeNull();
 }, 30_000);

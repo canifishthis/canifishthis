@@ -136,10 +136,13 @@ export const CROSS = {
     "SELECT n.ord, p.name, p.kind, p.lat, p.lon, n.ckm FROM item_near n JOIN place p ON p.place_id = n.place_id " +
     "WHERE p.lat IS NOT NULL ORDER BY n.ord, n.ckm, p.place_id" },
   INDEX_AREA: { file: "core", sql: "SELECT ord, regions, mus FROM item_area" },
-  /** core: the waters of one water's name, itself among them (param: item id): what tells it apart is worked out from these alone. */
+  /**
+   * core: the waters of one water's name, itself among them (param: item id): what tells it apart is worked out from these alone.
+   * They lie in any region, so no region's slice may answer: `? = item_id`, this way round, is no key to `sliceKeys` (pinned in focus.test.ts).
+   */
   SAME_NAME_ITEMS: { file: "core", sql:
     "SELECT ord, item_id, name, kind, area_ha, size, pieces FROM item WHERE pieces > 0 AND COALESCE(name_key, lower(name)) = " +
-    "(SELECT COALESCE(name_key, lower(name)) FROM item WHERE item_id = ?) ORDER BY ord" },
+    "(SELECT COALESCE(name_key, lower(name)) FROM item WHERE ? = item_id) ORDER BY ord" },
   NEAR_FOR_ORDS: (n: number) => ({ file: "core", sql:
     "SELECT n.ord, p.name, p.kind, p.lat, p.lon, n.ckm FROM item_near n JOIN place p ON p.place_id = n.place_id " +
     `WHERE p.lat IS NOT NULL AND n.ord IN (${ids(n)}) ORDER BY n.ord, n.ckm, p.place_id` }),
