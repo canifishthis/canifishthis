@@ -709,7 +709,8 @@ def _pond_rows(path=None) -> list[dict]:
     seen: set[str] = set()
     for i, r in enumerate(doc["ponds"]):
         w, call = str((r or {}).get("wbk") or ""), (r or {}).get("call")
-        if not w.isdigit() or call not in ("lake", "river") or not (r or {}).get("owner"):
+        # a drawn lake's key is minus its id (`waters/added_lakes`, T2141): one minus sign, then digits
+        if not w.removeprefix("-").isdigit() or call not in ("lake", "river") or not (r or {}).get("owner"):
             raise ValueError(f"{p}: ponds[{i}] needs a numeric `wbk`, `call: \"lake\"` or `\"river\"` and the owner's words (`owner`)")
         if (call == "river") != bool(r.get("item")):
             raise ValueError(f"{p}: ponds[{i}] ({w}): a `river` call names the `item` the pond belongs to, a `lake` call names none")

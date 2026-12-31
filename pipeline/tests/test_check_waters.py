@@ -14,7 +14,7 @@ from pipeline.tests import under_test
 from pipeline.tools.audit import check_curated as C
 
 FILES = ("name_variants", "area_closures", "added_areas", "wildlife_areas", "added_lakes", "added_streams", "continuations",
-         "unmapped_waters", "cuts", "tidal_limits")
+         "unmapped_waters", "cuts", "tidal_limits", "pond_calls")
 
 
 @pytest.fixture
@@ -55,6 +55,11 @@ def test_the_real_files_pass_without_a_registry(waters, tmp_path):
     ("wildlife_areas", lambda d: d["features"][0]["geometry"].update(type="Point"), "wildlife_areas"),
     ("added_lakes", lambda d: d["features"][1]["properties"].update(id=d["features"][0]["properties"]["id"]),
      "duplicate id"),
+    # T2141: only the owner's river call may be a drawn lake with no name, and it must have none
+    ("added_lakes", lambda d: d["features"][0]["properties"].update(name=""), "no `name`"),
+    ("pond_calls", lambda d: d["ponds"].remove(next(r for r in d["ponds"] if r["wbk"] == "-37")), "added_lakes[37]: no `name`"),
+    ("added_lakes", lambda d: next(f["properties"] for f in d["features"] if f["properties"]["id"] == 37).update(name="Rainbow Alley"),
+     "would stay a lake"),
     ("added_streams", lambda d: d["name_variants"][0].update(target_blk="-1"), "is no added stream"),
     ("continuations", lambda d: d["refused"].append(dict(d["reviewed"][0])), "already in `reviewed`"),
     ("continuations", lambda d: d["reviewed"][0].update(to=d["reviewed"][0]["from"]), "continues as itself"),
