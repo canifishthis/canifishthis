@@ -22,13 +22,13 @@
  *     outline.
  */
 import { NEAR_KM, sizeSignal } from "./near";
-import { searchKey } from "./searchKey";
+import { nameKey, searchKey } from "./searchKey";
 import { areaPhrase } from "./searchIndex";
 import { waterNoun } from "./regs/words";
 import type { LatLon } from "./searchGeometry";
 
 /** What search compares — the one key the SQL filter and this ranking share (T114, `./searchKey`). */
-export { searchKey } from "./searchKey";
+export { nameKey, searchKey } from "./searchKey";
 
 /**
  * HOW GOOD A MATCH IS, lower is better. The ladder is the ranking's first key.
@@ -115,7 +115,7 @@ export function rankWaters<T extends Candidate>(query: string, hits: readonly T[
  */
 export function duplicateNames(hits: readonly { name: string }[]): Set<string> {
   const seen = new Map<string, number>();
-  for (const h of hits) seen.set(searchKey(h.name), (seen.get(searchKey(h.name)) ?? 0) + 1);
+  for (const h of hits) { const k = nameKey(h.name); seen.set(k, (seen.get(k) ?? 0) + 1); }
   return new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
 }
 

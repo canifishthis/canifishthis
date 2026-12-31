@@ -243,6 +243,9 @@ export const ROUTE_MARK_PX: { gauge: MarkPx; here: MarkPx } = {
   here: { l: 36, r: 36, t: 32, b: 22 },
 };
 
+/** A degree of latitude, metres (`metresApart`). */
+export const METRES_PER_DEGREE = 111_320;
+
 /**
  * How far apart two coordinates are, in metres.
  *
@@ -254,8 +257,8 @@ export const ROUTE_MARK_PX: { gauge: MarkPx; here: MarkPx } = {
 export function metresApart(a: { lat: number; lon: number },
                             b: { lat: number; lon: number }): number {
   const lat = ((a.lat + b.lat) / 2) * (Math.PI / 180);
-  const dLat = (a.lat - b.lat) * 111_320;
-  const dLon = (a.lon - b.lon) * 111_320 * Math.cos(lat);
+  const dLat = (a.lat - b.lat) * METRES_PER_DEGREE;
+  const dLon = (a.lon - b.lon) * METRES_PER_DEGREE * Math.cos(lat);
   return Math.hypot(dLat, dLon);
 }
 

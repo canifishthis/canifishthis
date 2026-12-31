@@ -136,6 +136,19 @@ export const CROSS = {
     "SELECT n.ord, p.name, p.kind, p.lat, p.lon, n.ckm FROM item_near n JOIN place p ON p.place_id = n.place_id " +
     "WHERE p.lat IS NOT NULL ORDER BY n.ord, n.ckm, p.place_id" },
   INDEX_AREA: { file: "core", sql: "SELECT ord, regions, mus FROM item_area" },
+  /**
+   * core: the waters of one water's name, itself among them (param: item id): what tells it apart is worked out from these alone.
+   * They lie in any region, so no region's slice may answer: `? = item_id`, this way round, is no key to `sliceKeys` (pinned in focus.test.ts).
+   */
+  SAME_NAME_ITEMS: { file: "core", sql:
+    "SELECT ord, item_id, name, kind, area_ha, size, pieces FROM item WHERE pieces > 0 AND COALESCE(name_key, lower(name)) = " +
+    "(SELECT COALESCE(name_key, lower(name)) FROM item WHERE ? = item_id) ORDER BY ord" },
+  NEAR_FOR_ORDS: (n: number) => ({ file: "core", sql:
+    "SELECT n.ord, p.name, p.kind, p.lat, p.lon, n.ckm FROM item_near n JOIN place p ON p.place_id = n.place_id " +
+    `WHERE p.lat IS NOT NULL AND n.ord IN (${ids(n)}) ORDER BY n.ord, n.ckm, p.place_id` }),
+  AREA_FOR_ORDS: (n: number) => ({ file: "core", sql: `SELECT ord, regions, mus FROM item_area WHERE ord IN (${ids(n)})` }),
+  ITEM_PLACE_FOR_ORDS: (n: number) => ({ file: "core", sql:
+    `SELECT i.item_id, p.j FROM item_place p JOIN item i ON i.ord = p.item_ord WHERE p.item_ord IN (${ids(n)}) ORDER BY p.item_ord` }),
   /** (T927) core: whether this release carries `cut_place` (ADDITIVE in core/1: a core cut before it finds no places). */
   HAS_CUT_PLACE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'cut_place'" },
   /** (T927) core, whole: the book's boundary places on their waters (`build.core_cut_place`, ~500 rows). */

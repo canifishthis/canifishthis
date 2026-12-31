@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
-import { usePrewarmFacts, usePrewarmRuns } from "./prewarm.native";
+import { usePrewarmFacts, usePrewarmRuns, usePrewarmSearch } from "./prewarm.native";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -53,5 +53,25 @@ describe("T1535 usePrewarmFacts (phone)", () => {
     second.unmount();
     vi.advanceTimersByTime(10_000);
     expect(again.waterFacts).not.toHaveBeenCalled();
+  });
+});
+
+describe("usePrewarmSearch (phone)", () => {
+  it("reads search's names once, idle after the other files; nothing once the screen is gone", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", (f: () => void) => setTimeout(f, 0) as unknown as number);
+    vi.stubGlobal("cancelIdleCallback", (id: number) => clearTimeout(id));
+    const names = () => ({ searchIndex: vi.fn(async () => ({ waters: [], aliases: [], places: [] })) });
+    const source = names();
+    const first = renderHook(() => usePrewarmSearch(source as never));
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(source.searchIndex).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(source.searchIndex).toHaveBeenCalledTimes(1);
+    first.unmount();
+    const gone = names();
+    renderHook(() => usePrewarmSearch(gone as never)).unmount();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(gone.searchIndex).not.toHaveBeenCalled();
   });
 });
