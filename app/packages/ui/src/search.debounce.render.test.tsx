@@ -63,6 +63,21 @@ describe("useSearch is debounced (owner decisions 2026-10-20, 2026-12-31)", () =
   });
 });
 
+describe("letters typed while the index is still built", () => {
+  it("only the newest search is worked out once it is there", async () => {
+    const { source, searchNames } = stub();
+    let ready = () => {};
+    (source as { searchIndex: unknown }).searchIndex = () => new Promise((f) => { ready = () => f({ waters: [], aliases: [], places: [] }); });
+    const { rerender } = render(<Probe source={source} q="" />);
+    await type(rerender, source, "chilli", 150);
+    await pause(SEARCH_DEBOUNCE_MS);
+    expect(searchNames).toHaveBeenCalledTimes(0);
+    vi.useRealTimers();
+    await act(async () => { ready(); });
+    await waitFor(() => expect(searchNames.mock.calls).toEqual([["chilli", 3]]));
+  });
+});
+
 describe("(T1981) every water found is listed", () => {
   it("118 waters in one unit are 118 rows, and the number over them says so", async () => {
     const waters = Array.from({ length: 118 }, (_, i) => (

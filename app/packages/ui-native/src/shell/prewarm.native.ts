@@ -85,7 +85,7 @@ export function usePrewarmSearch(source: WaterSource | null, route: unknown, tap
     const u = up.current;
     if (u.asked) return;
     let idle: number | null = null;
-    const t = setTimeout(() => { idle = requestIdleCallback(() => { u.asked = true; warmSearchIndex(source); }, { timeout: PREWARM_SEARCH_QUIET_MS }); },
+    const t = setTimeout(() => { idle = requestIdleCallback(() => { u.asked = true; warmSearchIndex(source); }); },
                          Math.max(PREWARM_SEARCH_QUIET_MS, u.at + PREWARM_SEARCH_MS - now()));
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
   }, [source, route, tapping]);

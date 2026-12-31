@@ -2,7 +2,7 @@
  * ONE WATER, AND FINDING ONE: its name and sections, the sections its Conditions map holds, its box, which water a reach
  * belongs to, and search over names, places and pointers.
  */
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
 import { SEARCH_SLICE_MS, onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
@@ -221,11 +221,16 @@ export function useSearch(
   debounceMs = SEARCH_DEBOUNCE_MS,
 ): Async<SearchResults> {
   const q = useDebounced(query.trim(), debounceMs);
+  const asked = useRef(q);
+  asked.current = q;
   return useAsync(
     async () => {
       if (q.length < 2) return { waters: [], places: [], pointers: [], query: q };
       // (T368, owner Q3) ONE search: an index that cannot be read FAILS the search (said, reported) — never a silent
       // fall back to a weaker exact/substring search that answers differently
+      // letters typed while the index is still built: only the newest is answered then, not each in turn before it
+      await searchIndexOf(source);
+      if (asked.current !== q) return { waters: [], places: [], pointers: [], query: q };
       const [indexed, pointers] = await Promise.all([searchWaters(source, q, limit, 6), source.searchPointers(q, POINTER_LIMIT)]);
       return { ...indexed, pointers, query: q };
     },

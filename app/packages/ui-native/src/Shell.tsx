@@ -492,7 +492,7 @@ export function Shell(p: ShellProps) {
     cue: tapCue,
     open: (sid, at, view) => tapNav.current.opener.tap(Number(sid) as SectionId, at, view),
     dropLookup: () => tapNav.current.opener.cancel(),
-    back: () => new Promise<void>((done) => { backSeen.current.push(done); tapNav.current.go({ type: "back", leave: true }); }),
+    back: (done) => { backSeen.current.push(done); tapNav.current.go({ type: "back", leave: true }); },
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   useEffect(() => { for (const f of backSeen.current.splice(0)) f(); }, [route]);
