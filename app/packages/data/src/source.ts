@@ -47,6 +47,8 @@ export interface WaterSource {
   /** One water by its durable id, with its sections. Null when the bundle has no such item. */
   water(id: ItemId): Promise<Water | null>;
 
+  /** Every section of these waters, as numbers: what `water` says of each, in a read or two for them all. */
+  sectionsOfAll(ids: readonly ItemId[]): Promise<ReadonlySet<number>>;
   // ---- search ---------------------------------------------------------
   searchNames(q: string, limit: number): Promise<readonly NameHit[]>;
   searchPlaces(q: string, limit: number): Promise<readonly PlaceHit[]>;

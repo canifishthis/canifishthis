@@ -592,6 +592,17 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
                sections: await sectionsOf(id), areaHa: typeof item.area_ha === "number" ? item.area_ha : null };
     },
 
+    async sectionsOfAll(items): Promise<ReadonlySet<number>> {
+      const sids = new Set<number>(), held = new Set<string>();
+      for (const r of await chunked(items, (c) => all(CROSS.SECTIONS_BY_ITEM(c.length), ...c))) {
+        held.add(str(r.item_id));
+        for (const s of JSON.parse(str(r.j)) as number[]) sids.add(s);
+      }
+      // (T555) an id the release no longer holds is read as the water that took it in
+      for (const i of items) if (!held.has(i)) for (const s of (await this.water(i))?.sections ?? []) sids.add(Number(s));
+      return sids;
+    },
+
     async searchNames(q, limit): Promise<readonly NameHit[]> {
       const query = q.trim(), needle = BQ.nameNeedle(query);
       if (needle === null || limit < 1) return [];

@@ -60,7 +60,7 @@ it("search's names, read packed and a page at a time, are the plain rows: every 
     CREATE TABLE item_near (ord INTEGER, place_id INTEGER, ckm INTEGER); CREATE TABLE item_area (ord INTEGER, regions TEXT, mus TEXT); CREATE TABLE item_place (item_ord INTEGER PRIMARY KEY, j TEXT);
     INSERT INTO place VALUES (1, 'Clinton', 'village', 600, 51.1, -121.6), (2, 'Kimberley', 'city', 8000, 49.7, -116.0), (3, 'Nowhere', 'city', 9, NULL, NULL);
     WITH RECURSIVE k(o) AS (SELECT 0 UNION ALL SELECT o + 1 FROM k WHERE o < ${n - 1})
-      INSERT INTO item SELECT o, 'gnis:' || o, 'Lac "É" \ ' || o, CASE WHEN o % 5 THEN 'lake' END, CASE WHEN o % 3 THEN o * 0.1 END, o * 7, 1 FROM k;
+      INSERT INTO item SELECT o, 'gnis:' || o, 'Lac "É" \ ' || o, CASE WHEN o % 5 THEN 'lake' END, CASE WHEN o % 3 THEN round(o * 0.1, 1) END, o * 7, 1 FROM k;
     INSERT INTO item_near SELECT ord, 1 + ord % 3, 100 + ord % 900 FROM item; INSERT INTO item_near SELECT ord, 2, 5 FROM item WHERE ord % 3 = 0;
     INSERT INTO item_area SELECT ord, ord % 8, '' FROM item; INSERT INTO alias SELECT item_id, 'Other ' || ord FROM item WHERE ord % 9 = 0;
     INSERT INTO item_place SELECT ord, '{"v":1,"pt":[-120.' || ord || ',50]}' FROM item;`);
@@ -85,3 +85,17 @@ it("search's names, read packed and a page at a time, are the plain rows: every 
   expect(most).toBe(1);
   expect(asked).toBeGreaterThan(reads.length / 2);
 }, 30_000);
+
+it("the sections of many waters are what each water says of its own, an absorbed id's too", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT, name TEXT, kind TEXT, area_ha REAL); CREATE TABLE item_section (sid INTEGER PRIMARY KEY, ord INTEGER);
+    CREATE TABLE item_alias (alias TEXT, item_id TEXT); INSERT INTO item_alias VALUES ('gnis:old', 'gnis:3');
+    INSERT INTO item VALUES (0, 'gnis:1', 'A', 'stream', NULL), (1, 'gnis:2', 'B', 'stream', NULL), (2, 'gnis:3', 'C', 'lake', NULL), (3, 'gnis:4', 'D', 'lake', NULL);
+    INSERT INTO item_section VALUES (5, 0), (9, 0), (12, 1), (20, 2), (31, 2);`);
+  const source = makeReleaseSource({ release: "r-1", manifest: { files: { core: {} } }, db: async () => ({
+    all: async (sql: string, ...p: unknown[]) => db.prepare(sql).all(...p as never[]) as Row[],
+    get: async (sql: string, ...p: unknown[]) => db.prepare(sql).get(...p as never[]) as Row | undefined }) } as unknown as ReleaseLoader);
+  // gnis:4 owns no section, gnis:9 is no water
+  expect([...await source.sectionsOfAll(["gnis:1", "gnis:old", "gnis:4", "gnis:9"] as ItemId[])].sort((a, b) => a - b)).toEqual([5, 9, 20, 31]);
+  expect((await source.sectionsOfAll([])).size).toBe(0);
+});

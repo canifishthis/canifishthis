@@ -70,6 +70,7 @@ export interface PackedRead { readonly file: "core"; readonly sql: string; reado
  * Many rows as one JSON text, made by SQLite off the app's own thread. Handed over one by one, tens of thousands of rows held a slow
  * phone's screen for a second. `rest` ends in a LIMIT (-1: all): without one SQLite may drop the order of rows it gathers.
  * A REAL is written to 15 digits by the web's SQLite: `area_ha` holds far fewer; one that needs more is read plain, as a place's lat and lon are.
+ * Called as PURE: a bundle that reads none of these (the gauge page's chart) then leaves them all out.
  */
 const packed = (cols: readonly string[], rest: string): PackedRead => {
   const as = cols.map((c) => c.slice(c.indexOf(".") + 1));
@@ -141,13 +142,13 @@ export const CROSS = {
   /** (T247) core, whole: what the in-memory search index is built from (`WaterSource.searchIndex`), each read once. */
   // these, whole tables, come packed and a page at a time (params: the last ord read, how many; the towns and regions of a page's
   // waters: that ord and the page's last), so a phone's one queue of reads is never long under search's list
-  INDEX_ITEMS: packed(["ord", "item_id", "name", "kind", "area_ha", "size", "pieces"], "FROM item WHERE pieces > 0 AND ord > ? ORDER BY ord LIMIT ?"),
-  INDEX_ALIASES: packed(["a.item_id", "a.alias"],
+  INDEX_ITEMS: /* @__PURE__ */ packed(["ord", "item_id", "name", "kind", "area_ha", "size", "pieces"], "FROM item WHERE pieces > 0 AND ord > ? ORDER BY ord LIMIT ?"),
+  INDEX_ALIASES: /* @__PURE__ */ packed(["a.item_id", "a.alias"],
     "FROM alias a JOIN item i ON i.item_id = a.item_id WHERE i.pieces > 0 ORDER BY a.rowid LIMIT -1"),
   INDEX_PLACES: { file: "core", sql:
     "SELECT place_id, name, kind, pop, lat, lon FROM place WHERE lat IS NOT NULL AND name IS NOT NULL ORDER BY place_id" },
-  INDEX_NEAR: packed(["ord", "place_id", "ckm"], "FROM item_near WHERE ord > ? AND ord <= ? ORDER BY ord, ckm, place_id LIMIT -1"),
-  INDEX_AREA: packed(["ord", "regions", "mus"], "FROM item_area WHERE ord > ? AND ord <= ? ORDER BY ord LIMIT -1"),
+  INDEX_NEAR: /* @__PURE__ */ packed(["ord", "place_id", "ckm"], "FROM item_near WHERE ord > ? AND ord <= ? ORDER BY ord, ckm, place_id LIMIT -1"),
+  INDEX_AREA: /* @__PURE__ */ packed(["ord", "regions", "mus"], "FROM item_area WHERE ord > ? AND ord <= ? ORDER BY ord LIMIT -1"),
   /**
    * core: the waters of one water's name, itself among them (param: item id): what tells it apart is worked out from these alone.
    * They lie in any region, so no region's slice may answer: `? = item_id`, this way round, is no key to `sliceKeys` (pinned in focus.test.ts).
@@ -180,7 +181,7 @@ export const CROSS = {
   /** (T1425) core: whether this release carries `item_place` (ADDITIVE in core/1: a core cut before it has no points). */
   HAS_ITEM_PLACE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'item_place'" },
   /** (T1425) core, a page at a time (params: the last ord read, how many): the point of every search water whose name another shares (`answers/place/facts.py`). */
-  INDEX_ITEM_PLACE: packed(["i.ord", "i.item_id", "p.j"],
+  INDEX_ITEM_PLACE: /* @__PURE__ */ packed(["i.ord", "i.item_id", "p.j"],
     "FROM item_place p JOIN item i ON i.ord = p.item_ord WHERE p.item_ord > ? ORDER BY p.item_ord LIMIT ?"),
   /** (T1191) water: whether this release carries `part_place` (ADDITIVE in water/3: a water cut before it has none). */
   // (T1611, T1638) asked in the read of the water's own row (param: item_ord): the keyed read opens the web slice holding the
@@ -212,6 +213,9 @@ export const CROSS = {
   /** core: the sections of these items (the lake classes' second half). */
   SECTIONS_FOR_ITEMS: (n: number) => ({ file: "core", sql:
     `SELECT s.sid, i.item_id FROM item_section s JOIN item i ON i.ord = s.ord WHERE i.item_id IN (${ids(n)})` }),
+  /** core: those same sections as one row a water, its sids one JSON text. */
+  SECTIONS_BY_ITEM: (n: number) => ({ file: "core", sql:
+    `SELECT i.item_id, json_group_array(s.sid) AS j FROM item_section s JOIN item i ON i.ord = s.ord WHERE i.item_id IN (${ids(n)}) GROUP BY i.item_id` }),
   GAUGE_PLACES: (n: number) => ({ file: "conditions", sql: B.gaugePlaces(n) }),
   /** conditions: each station's own water and reach (T168, `gaugeWaters`). */
   GAUGE_WATERS: (n: number) => ({ file: "conditions", sql: B.gaugeWatersFor(n) }),
