@@ -45,7 +45,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 3c. T1493 (a credit asks for no new atlas, `pipeline/common/licensed_file.py`): merge it ONLY together with a data build that
    rebuilds the atlas anyway, since it moves files the live atlas recorded. After that atlas is promoted,
    `python -m pipeline.atlas.inputs` says nothing is behind; add a comment line to `pipeline/common/sources.py`: it still says so, and
-   `python -m pipeline build --dry-run` reruns neither reach nor tiles. Undo the line.
+   `python -m pipeline build --dry-run` reruns neither reach nor tiles (facts and deliver, yes). Undo the line. (A new
+   licence record written INTO a curated file the atlas reads, as `added_streams.json`, still asks for an atlas: that file is hashed whole.)
 
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).

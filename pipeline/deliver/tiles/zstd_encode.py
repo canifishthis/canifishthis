@@ -70,7 +70,7 @@ def previous_dictionary(release_root: Path, which: str) -> bytes | None:
     bytes, so no atlas patch (T1447) could copy a tile from the archive a phone holds."""
     import json
     root = Path(release_root)
-    from pipeline.deliver.release.manifest import live
+    from pipeline.deliver.release.folders import live
     try:
         m = json.loads((live(root) / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError, SystemExit):               # no release is live yet (a first build): train

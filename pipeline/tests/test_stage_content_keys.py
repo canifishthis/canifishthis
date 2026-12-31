@@ -20,6 +20,7 @@ that opens a curated file when `curated_parts` first imports it would count as k
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import os
 import subprocess
@@ -383,13 +384,21 @@ REGISTRY_WRITERS = {("pipeline/atlas/waters/added_streams/build_dataset.py", "wr
                     "the by-hand generator of `added_streams.json` (its own `main`); no stage calls it"}
 
 
-def _registry_imports(rel: str) -> set[tuple[str, str]]:
-    """{(module, function)} of every import of the registry in a module, one inside a function too."""
-    names = {m[:-3].replace("/", ".") for m in REGISTRY}
+def _file_of(module: str) -> str | None:
+    p = REPO_ROOT.joinpath(*module.split("."))
+    f = p / "__init__.py" if (p / "__init__.py").is_file() else p.with_suffix(".py")
+    return str(f.relative_to(REPO_ROOT)) if f.is_file() else None
+
+
+@functools.cache
+def _imports(rel: str) -> frozenset[tuple[str, str]]:
+    """{(function or "<module>", repo file)}: every import of a module, one inside a function too, each package's
+    `__init__` on the way included."""
     out = set()
 
     def walk(n, fn):
         for c in ast.iter_child_nodes(n):
+            got = set()
             if isinstance(c, ast.Import):
                 got = {a.name for a in c.names}
             elif isinstance(c, ast.ImportFrom):
@@ -397,23 +406,53 @@ def _registry_imports(rel: str) -> set[tuple[str, str]]:
                 if c.level:
                     base = ".".join([*rel.split("/")[:-c.level], *([base] if base else [])])
                 got = {base, *(f"{base}.{a.name}" for a in c.names)}
-            else:
-                got = set()
-            if got & names:
-                out.add((rel, fn))
+            for m in got:
+                parts = m.split(".")
+                out.update((fn, f) for i in range(1, len(parts) + 1) if (f := _file_of(".".join(parts[:i]))))
             walk(c, c.name if isinstance(c, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn)
     walk(ast.parse((REPO_ROOT / rel).read_text(encoding="utf-8")), "<module>")
+    return frozenset(out)
+
+
+def _ways_to_registry(mods: set[str], home: str) -> set[tuple[str, str]]:
+    """{(module, function)}: each import, on a path the mini does not take, that would load the registry. Followed from
+    every module the stage loaded and, through imports inside functions too, every module of its own package (`home`);
+    past any other module only what its import runs (module level). NOT SEEN: an import inside a function of a module
+    outside both, and one by a computed name."""
+    @functools.cache
+    def loads(rel: str) -> frozenset[str]:                 # what importing `rel` runs
+        seen, todo = set(), [rel]
+        while todo:
+            if (f := todo.pop()) not in seen:
+                seen.add(f)
+                todo += [d for fn, d in _imports(f) if fn == "<module>"]
+        return frozenset(seen)
+    out, seen, todo = set(), set(), sorted(mods)
+    while todo:
+        if (m := todo.pop()) in seen:
+            continue
+        seen.add(m)
+        for fn, d in _imports(m):
+            if (m, fn) in REGISTRY_WRITERS:
+                out.add((m, fn))
+                continue
+            got = loads(d)
+            if got & REGISTRY:
+                out.add((m, fn))
+            todo += [x for x in got if x.startswith(home)]
     return out
 
 
 @pytest.mark.parametrize("stage", WORDLESS)
 def test_no_map_data_stage_loads_the_source_registry(runs, stage):
     """(T1493) A new credit line once asked for a new atlas (an hour and more), because a list reader stood beside the
-    registry: what a stage loads is its code. None loads it in its run, and none of its modules could on a path the mini
-    does not take (the tiles' town labels). It stays code of any stage that does load it: nothing is left out."""
-    mods = _modules(runs, stage)
+    registry: what a stage loads is its code. None loads it in its run, nor could on a path the mini does not take (the
+    tiles' town labels, their archive's dictionary; `_ways_to_registry` says what it cannot see). It stays code of any
+    stage that does load it: nothing is left out."""
+    mods = {m for m in _modules(runs, stage) if m.startswith("pipeline/")}
     assert mods and not mods & REGISTRY
-    found = set().union(*(_registry_imports(m) for m in mods))
+    home = str(Path(_file_of(STAGE_MODULES[stage][0])).parent) + "/"
+    found = _ways_to_registry(mods, home)
     assert found <= REGISTRY_WRITERS.keys()
     if stage == "atlas":
         assert found == REGISTRY_WRITERS.keys(), "a listed writer is gone: take it out"
