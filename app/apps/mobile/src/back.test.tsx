@@ -351,7 +351,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
     expect(backs(2)).toEqual(["Layers sheet · tab Rules", "handled -> tab Rules", "ANDROID -> tab Rules"]);
   });
 
-  it("the water screen, whichever view is in front, leaves for the map it was tapped on (views are lateral)", async () => {
+  it("the water screen, whichever view is in front, leaves for the map it was tapped on (no other view was seen)", async () => {
     const seen = [];
     for (const view of ["regs", "conditions", "map"] as const) {
       await mount({ mode: "water", from: { ...HOME, tab: view === "conditions" ? "conditions" : "map" },
@@ -396,18 +396,38 @@ describe("Android's back, surface by surface (BACK.md)", () => {
       ]);
   });
 
-  it("(owner 2026-10-22 late) N moves inside one water — its views, ▲ / ▼ along its parts — then ONE back is the " +
-     "map it was opened from, and the next is Android's", async () => {
+  it("(T2168) N moves inside one water — its views, ▲ / ▼ along its parts — then back is the view before the last, the next " +
+     "is the map it was opened from, and the next is Android's", async () => {
     await mount(HOME, nativeBack, openRegsFixture());
     const seen = [where(), ...(await movesInsideChilliwack())];
-    expect([...seen, ...backs(2).slice(1)]).toEqual([...MOVES_SEEN, "handled -> tab Rules", "ANDROID -> tab Rules"]);
+    expect([...seen, ...backs(3).slice(1)]).toEqual([...MOVES_SEEN, "handled -> water Chilliwack River on Rules · no bar",
+                                                       "handled -> tab Rules", "ANDROID -> tab Rules"]);
   }, 60_000);
 
   it("(owner 2026-10-22 late) one system: ▼ / ▲ across the Chilliwack ↔ Vedder name change replaces the water, so " +
-     "ONE back from either side is the map it was opened from, and the next is Android's", async () => {
+     "back is the Rules it was opened on (T2168), the next the map it was opened from, and the next is Android's", async () => {
     await mount(HOME, nativeBack, openRegsFixture(), { source: withVedder() });
     const seen = await acrossChilliwackVedder();
-    expect([...seen, ...backs(2).slice(1)]).toEqual([...ACROSS_SEEN, "handled -> tab Rules", "ANDROID -> tab Rules"]);
+    expect([...seen, ...backs(3).slice(1)]).toEqual([...ACROSS_SEEN, "handled -> water Vedder River on Rules · no bar",
+                                                        "handled -> tab Rules", "ANDROID -> tab Rules"]);
+  }, 60_000);
+
+  it("(T2168) the owner's case: a water's Rules, its Map, back is the Rules again; the page's own ‹ leaves the water from the Map in one tap", async () => {
+    const onMap = async () => {
+      await mount(HOME, nativeBack, openRegsFixture());
+      await click("tap the map");
+      await until(() => screen.queryAllByText("Chilliwack River").length > 0 && paneShown());
+      await view("Map"); await onWaterMap();
+    };
+    await onMap();
+    const phone = backs(3);
+    cleanup();
+    await onMap();
+    await click("Back");
+    expect({ phone, arrow: where() }).toEqual({
+      phone: ["water Chilliwack River on Map · no bar", "handled -> water Chilliwack River on Rules · no bar",
+              "handled -> tab Rules", "ANDROID -> tab Rules"],
+      arrow: "tab Rules" });
   }, 60_000);
 
   it("(owner 2026-10-22 late) a tributary chain A -> B: back is A, back is the map; × from B is the map at once", async () => {
@@ -713,7 +733,7 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     ]);
   });
 
-  it("(owner 2026-10-22 late) the same walks: moves inside a water hold ONE entry and one browser back leaves it; " +
+  it("(owner 2026-10-22 late) the same walks: moves inside a water hold ONE entry more, the view before (T2168), and the next browser back leaves it; " +
      "A -> B is two entries, back A, back the map; × drops every water's entries at once", async () => {
     const entry = () => {
       const s: unknown = window.history.state;
@@ -722,6 +742,7 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     };
     await mount(HOME, webBack, openRegsFixture());
     const moves = [`${where()}${entry()}`, ...(await movesInsideChilliwack(entry))];
+    await browserBack(); moves.push(`${where()}${entry()}`);
     await browserBack(); moves.push(`${where()}${entry()}`);
 
     await openTributary(); const chain = [`${where()}${entry()}`];
@@ -733,14 +754,14 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     await popstateAfter(() => click("Close, back to Rules")); close.push(`${where()}${entry()}`);
     const e = (n: number) => ` [entry ${n}]`;
     expect({ moves, chain, close }).toEqual({
-      moves: [...MOVES_SEEN.map((s, i) => `${s}${e(i === 0 ? 0 : 1)}`), `tab Rules${e(0)}`],
+      moves: [...MOVES_SEEN.map((s, i) => `${s}${e(Math.min(i, 2))}`), `water Chilliwack River on Rules · no bar${e(1)}`, `tab Rules${e(0)}`],
       chain: [`water Jeperson Side Channel on Rules · no bar${e(2)}`, `water Chilliwack River on Map · no bar${e(1)}`,
               `tab Rules${e(0)}`],
       close: [`water Jeperson Side Channel on Rules · no bar${e(2)}`, `tab Rules${e(0)}`],
     });
   }, 60_000);
 
-  it("(owner 2026-10-22 late) one system: the Chilliwack ↔ Vedder crossings hold ONE entry; one browser back leaves", async () => {
+  it("(owner 2026-10-22 late) one system: the Chilliwack ↔ Vedder crossings hold no entry of their own; back is the Rules opened on (T2168), then the map", async () => {
     const entry = () => {
       const s: unknown = window.history.state;
       const v = s && typeof s === "object" ? (s as Record<string, unknown>)["canifishthis.back"] : undefined;
@@ -749,7 +770,8 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     await mount(HOME, webBack, openRegsFixture(), { source: withVedder() });
     const seen = await acrossChilliwackVedder(entry);
     await browserBack(); seen.push(`${where()}${entry()}`);
-    expect(seen).toEqual([...ACROSS_SEEN.map((s) => `${s} [entry 1]`), "tab Rules [entry 0]"]);
+    await browserBack(); seen.push(`${where()}${entry()}`);
+    expect(seen).toEqual([...ACROSS_SEEN.map((s) => `${s} [entry 2]`), "water Vedder River on Rules · no bar [entry 1]", "tab Rules [entry 0]"]);
   }, 60_000);
 
   it("(owner 2026-10-22 late) a water opened from a search result holds the SAME one entry search held (no orphan " +

@@ -336,7 +336,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
 /**
  * "Show regulations for this part": the Regulations view of the water on screen at that part. A split lake's other
  * closure area is the SAME water (owner 2026-10-22 late: a move within a water is no layer), so the frame moves there
- * exactly as a step does (`partAction`) — back leaves the water, it does not return to this map. (T2100) `view`: the tab the
+ * exactly as a step does (`partAction`) — (T2168) back returns to this map once, on that part, then leaves the water. (T2100) `view`: the tab the
  * water was opened from (`tabView`), Conditions and Facts too.
  */
 export function showRegsActions(onScreen: ItemId, item: ItemId, partIx: number, view: View = "regs"): readonly RouteAction[] {

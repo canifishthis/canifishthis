@@ -1,9 +1,16 @@
 # Back, everywhere (the one back)
 
 Cited from code and tests as "app/BACK.md". Android's back works everywhere a user expects it to. One rule:
-**the innermost thing closes first** — sheet/menu/dialog > overlay or in-screen step > water (its views are lateral)
+**the innermost thing closes first** — sheet/menu/dialog > overlay or in-screen step > the water's view before, once (T2168) > water
 > tab > the app. Every input is the same back: the ‹ links, Android's system back (button and edge gesture),
 the browser's back button and a phone browser's swipe-back, and the iOS edge swipe.
+
+**One view is remembered** (T2168, owner 2026-12-31: "I would expect the android back button to have one memory position on a card for
+example open a rules for a waterbody then click map then hit back it should go back to rules. Only need one memory so we aren't far from the
+map"): on a water, back first returns to the view (Rules, Conditions, Facts, Map) in front just before, on the part now picked, and spends that
+memory; the next back leaves the water. Only the water in front holds one (`WaterFrame.last`): opening another water on top drops it, so back is
+never more than one press further from the map than it was. The phone's back, the browser's and the edge swipe do this; the ‹, the × and Escape
+leave the water at once.
 
 **The water header's ‹ is one tap** (T2101, owner 2026-12-28): it says "Back" and leaves the water also while the list of parts is
 open on its map (`useBack` `leave` goes past the layer that says so). Anything else open there (a stretch being chosen to save, a mark, a menu) it closes
@@ -27,10 +34,11 @@ A `<Sheet>`'s Modal `onRequestClose` (Android delivers back there while a Modal 
 | A water opened from a search result | the map it was searched over, search closed and its text gone, the camera framed on the water (× the same) | route `fromSearch`: `from` drops `search`; Shell `arrive` fit | route.test, Search.shell, back.test |
 | A water opened by a map tap beside the search sheet | back to search, query and selection kept (‹ says "Search") | route `from` keeps `search` | route.test, Search.shell |
 | A More page (Glossary, Data sources, …) | closes the page to the More tab; a glossary term first; (T2120) a page opened off About or Help goes back to that page, where it was scrolled (the desktop card's ✕ closes both) | MenuPage `useBackLayer`, menu.ts `under` | back.test "More page", Menu.test |
-| Water screen, any view (Regulations · Conditions · Map) | leaves the water for the map it was tapped on (views are lateral: back never walks the strip) | route | back.test "water screen" |
+| Water screen, as opened (no other view seen) | leaves the water for the map it was tapped on | route | back.test "water screen" |
+| Water screen, after a change of view (a tab, a swipe, "Show rules for this part") (T2168) | the view before, once; then leaves the water (‹, × and Escape: at once) | route `last` | route.test, back.test "(T2168)" |
 | A water flowed into (stack > 1); a gauge page (T1194, `?gauge=`) | back to the water it came from, at its part; from a gauge page, to the Conditions map whole (a water opened off the page: back to the page) | route | back.test "flowed into"; back-layers.test "(T1194)" |
-| Moves inside one water (a part step, ▲ / ▼, a view, "Show regulations for this part", a split lake's other area) | none of them is a back step: they REPLACE the frame, so back still leaves the water; a water already held (A → B → A) is gone back to, not stacked | route (`enter`) | back-layers "back steps out one layer", back.test "N moves", "the same walks" |
-| ▲ / ▼ across a name change into the water this one continues as / from (`water_continue`: Vedder ↔ Chilliwack) | ONE system: the cross REPLACES the water on screen, so one back leaves the system for where it was opened from; "Flows into" from a tributary stays a layer | route `cross` (`crossAction`) | back-layers "cross", "system"; back.test "one system" (Android + browser); WaterMode "across waters" |
+| Moves inside one water (a part step, ▲ / ▼, a split lake's other area) | none of them is a back step: they REPLACE the frame (a change of view holds the one before, the row above); a water already held (A → B → A) is gone back to, not stacked | route (`enter`) | back-layers "back steps out one layer", back.test "N moves", "the same walks" |
+| ▲ / ▼ across a name change into the water this one continues as / from (`water_continue`: Vedder ↔ Chilliwack) | ONE system: the cross REPLACES the water on screen, so back (after the view held, if any) leaves the system for where it was opened from; "Flows into" from a tributary stays a layer | route `cross` (`crossAction`) | back-layers "cross", "system"; back.test "one system" (Android + browser); WaterMode "across waters" |
 | The water header's × (every water view) | leaves EVERY water at once, for where the first was opened from | route `close` | back.test "tributary chain", "the same walks" |
 | Water map: a boundary mark open | closes the mark (the map stays) | WaterMapView `MarkPop` `useBackLayer` | WaterMapView.test |
 | Water map: the fork chooser | closes it, no way taken | WaterMapView `Chooser` `useBackLayer` | WaterMapView.test |
@@ -48,7 +56,7 @@ A `<Sheet>`'s Modal `onRequestClose` (Android delivers back there while a Modal 
 | Adding a spot, first step, nothing put in | leaves the capture | route `adding` | back.test |
 | Adding a spot, first step, a name/notes/photos put in | **asks** ("Discard this spot?", `DRAFT_WORDS`); back again = "Keep adding"; Discard leaves at once (T2097); a visit is asked "Discard this visit?" | `useAddSpot` | back.test "notes typed", "(T2097)" |
 | A zoomed or panned map; a zoomed chart | **nothing is reset** — back is navigation, not undo (Android: Maps and Photos do not un-zoom on back); the map's ⤢ and the chart's own reset do that | — | (decision) |
-| Folds, expanders, the regs page's section tabs / pin bar | not back layers (they are the page's state, not something opened over it); back leaves the water | — | (decision) |
+| Folds, expanders, the regs page's section tabs / pin bar | not back layers (they are the page's state, not something opened over it); back goes on as above | — | (decision) |
 | Keyboard up | the OS closes it first (Android's own) | — | — |
 
 **How a new surface registers back** (the map-rail and menu lanes, and anyone after):

@@ -60,6 +60,17 @@ describe("(T1682) a close held by the Facts map", () => {
     a.open();
     expect(a.result.current.route).toEqual({ ...HOME, tab: "conditions" });
   });
+  it("(T2168) back to the view before does not leave the water, so nothing is held; the page's own ‹ from the same place does leave, and is", () => {
+    const seen = reduce(reduce(HOME, openWater({ item: "gnis:1" as ItemId })), { type: "view", view: "info" });
+    const a = nav(true, seen);
+    act(() => a.result.current.go({ type: "back" }));
+    expect([a.held.length, a.result.current.route]).toEqual([0, reduce(HOME, openWater({ item: "gnis:1" as ItemId }))]);
+    const b = nav(true, seen);
+    act(() => b.result.current.go({ type: "back", leave: true }));
+    expect([b.held.length, b.result.current.route]).toEqual([1, seen]);
+    b.open();
+    expect(b.result.current.route).toEqual(HOME);
+  });
   it("Back pressed again while the close is held is that same close, not a second step back", () => {
     const a = nav(true);
     act(() => { a.result.current.go({ type: "back" }); a.result.current.go({ type: "back" }); });
