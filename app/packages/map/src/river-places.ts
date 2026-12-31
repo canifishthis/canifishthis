@@ -13,7 +13,6 @@ import type { Tokens } from "./style";
 
 export const RIVER_PLACE_SOURCE = "river-places";
 export const RIVER_PLACES = "river-places";
-export const RIVER_PLACE_GROUP = "river_places";
 export const RIVER_PLACE_IMAGE = "river-place";
 /** The zoom the names join the marks at (the marks: `RIVER_PLACE_Z`, @app/core). */
 export const RIVER_PLACE_NAME_ZOOM = 12;
