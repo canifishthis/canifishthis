@@ -87,6 +87,19 @@ def page_grey(src: Path, long_side: int, cut: Optional[List[float]] = None):
     return np.asarray(g if g.size == size else g.resize(size, Image.Resampling.BILINEAR))
 
 
+def laid(grey, bend: Optional[List[List[float]]] = None):
+    """The page as the map lays it down: bent by its pins (`chart_list.bent`), paper where the page ends; without pins the page itself."""
+    import numpy as np
+    from scipy import ndimage
+    if not bend:
+        return grey
+    h, w = grey.shape
+    g = chart_list.bent(bend)
+    at = np.meshgrid((np.arange(h) + 0.5) / h * (len(g) - 1), (np.arange(w) + 0.5) / w * (len(g) - 1), indexing="ij")
+    u, v = (ndimage.map_coordinates(g[..., i], at, order=1) for i in (0, 1))
+    return ndimage.map_coordinates(grey, [v * h - 0.5, u * w - 0.5], order=1, mode="constant", cval=255)
+
+
 def _disc(r: int):
     import numpy as np
     y, x = np.ogrid[-r:r + 1, -r:r + 1]
@@ -255,9 +268,10 @@ def make_chart(sheet: str, row: dict, src: Path, out: Path, lakes: Dict[int, Lis
     for w, q in row["lakes"].items():
         if q:
             check_place(sheet, w, q, grey.shape)
+    grey = laid(grey, row.get("bend"))
     for f in todo:
         if f.startswith("map/"):
-            atomic_write(out / f, map_picture(page_grey(src, MAP_PX, row.get("cut"))))
+            atomic_write(out / f, map_picture(laid(page_grey(src, MAP_PX, row.get("cut")), row.get("bend"))))
         elif f.startswith("far/"):
             atomic_write(out / f, far_picture(grey))
         else:
