@@ -316,7 +316,7 @@ def report_all(tiles_dir: Path, arts: Artifacts, *, strict: bool = False) -> tup
     # T75: THE CURRENT RELEASE NAMES THE BASEMAP RELEASED BESIDE THE TILES (`tiles.basemap.to_release`'s sidecar)
     side = Path(tiles_dir) / "basemap.meta.json"
     if side.exists() and rel.exists():
-        from pipeline.deliver.release.manifest import latest
+        from pipeline.deliver.release.folders import latest
         cur = latest(rel)
         if cur is not None:
             named = (json.loads((cur / "manifest.json").read_text(encoding="utf-8")).get("basemap") or {}).get("id")
