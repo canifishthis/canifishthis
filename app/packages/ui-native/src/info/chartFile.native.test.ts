@@ -7,7 +7,7 @@ const files = new Map<string, { bytes: Uint8Array; at: number }>();
 let clock = 0;
 vi.mock("expo-file-system", () => {
   class File {
-    uri: string; constructor(dir: string, name: string) { this.uri = `${dir}/${name}`; }
+    uri: string; constructor(dir: string, readonly name: string) { this.uri = `${dir}/${name}`; }
     get exists() { return files.has(this.uri); }
     get modificationTime() { return files.get(this.uri)?.at; }
     async write(bytes: Uint8Array) { files.set(this.uri, { bytes, at: clock }); }
@@ -17,7 +17,8 @@ vi.mock("expo-file-system", () => {
       files.set(to.uri, files.get(this.uri)!); files.delete(this.uri);
     }
   }
-  return { File, Paths: { cache: "cache" } };
+  class Directory { constructor(readonly uri: string) {} list() { return [...files.keys()].map((k) => new File(this.uri, k.slice(this.uri.length + 1))); } }
+  return { File, Directory, Paths: { cache: "cache" } };
 });
 const fetched = vi.fn();
 vi.mock("@app/data", async (real) => ({ ...await real<typeof import("@app/data")>(), fetchResilient: (url: string) => fetched(url) }));
@@ -41,6 +42,25 @@ it("a chart is had once and shown under its own name", async () => {
   await openDepthChart(C, yes);
   expect(fetched).toHaveBeenCalledTimes(1);
   expect([...files.keys()]).toEqual(["cache/depth-chart-pdf-00000001.pdf"]);
+});
+
+it("charts made again have another address: the new one is had at once, not a month later", async () => {
+  fetched.mockResolvedValue(WEBP);
+  const u = "https://x/map/00000001.webp?v=", first = await chartFile("map/00000001.webp", `${u}0a1b2c3d`);
+  await chartFile("map/00000001.webp", `${u}0a1b2c3d`);
+  expect([first, fetched.mock.calls.length]).toEqual(["cache/depth-chart-0a1b2c3d-map-00000001.webp", 1]);
+  expect(await chartFile("map/00000001.webp", `${u}99999999`)).toBe("cache/depth-chart-99999999-map-00000001.webp");
+  expect(fetched).toHaveBeenCalledTimes(2);
+  expect([...files.keys()], "the older making is dropped").toEqual(["cache/depth-chart-99999999-map-00000001.webp"]);
+});
+
+it("charts made again, and no line: the older making is shown, and reported; another chart's never", async () => {
+  fetched.mockResolvedValue(WEBP);
+  await chartFile("map/00000001.webp", "https://x/map/00000001.webp");                                      // rc 4's name, with no making
+  fetched.mockRejectedValue(new Error("no line"));
+  expect(await chartFile("map/00000001.webp", "https://x/map/00000001.webp?v=0a1b2c3d")).toBe("cache/depth-chart-map-00000001.webp");
+  expect(reported).toEqual(["no line"]);
+  await expect(chartFile("map/00000002.webp", "https://x/map/00000002.webp?v=0a1b2c3d")).rejects.toThrow("no line");
 });
 
 it("no longer wanted when it is in: kept, not shown", async () => {

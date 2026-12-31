@@ -15,6 +15,9 @@ One row per printed chart (its 8-digit sheet number, the PDF's name):
           top left, top right, bottom right, bottom left, as a viewer shows it (the PDF's CropBox), [lon, lat]. null: no sure place, so the chart
           is opened as a file and never laid on the map
 
+`cut`     only on a sheet far bigger than its lake (Babine Lake, 60 inches): the part of the page the map lays down, [left, top, right, bottom] as
+          shares of the page; the corners in `lakes` are then this part's. "Open the chart" shows the whole page
+
 `left_out` names the charts not shown, with the reason (surveyed before a dam changed the lake; the lake is not sure).
 The places were made by a program and looked at by hand (`tickets/T1912-…`): never re-made; a row is edited through
 `pipeline.common.curated_write`.
@@ -67,6 +70,16 @@ def check_corners(who: str, q: object) -> None:
         raise ChartListError(f"{who}: the page is laid mirrored")
 
 
+def check_cut(sheet: str, r: dict) -> None:
+    """The part of the page that is laid down: inside the page, of some size, and only on a sheet with a place."""
+    c = r["cut"]
+    if not isinstance(c, list) or len(c) != 4 or any(type(v) not in (int, float) for v in c) \
+            or not (0 <= c[0] and c[2] <= 1 and c[2] - c[0] >= 0.05 and 0 <= c[1] and c[3] <= 1 and c[3] - c[1] >= 0.05):
+        raise ChartListError(f"{sheet}: `cut` is left, top, right and bottom as shares of the page")
+    if not any(r["lakes"].values()):
+        raise ChartListError(f"{sheet}: a `cut` on a sheet with no place")
+
+
 def check(doc: object, where: str = "the chart list") -> dict:
     """The whole document, checked; -> it."""
     if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("charts"), dict) \
@@ -79,8 +92,8 @@ def check(doc: object, where: str = "the chart list") -> dict:
             if not _SHEET.fullmatch(sheet):
                 raise ChartListError(f"{sheet}: not a sheet number")
     for sheet, r in doc["charts"].items():
-        if not isinstance(r, dict) or set(r) != {"year", "unit", "regions", "lakes"}:
-            raise ChartListError(f"{sheet}: a row holds year, unit, regions, lakes")
+        if not isinstance(r, dict) or set(r) - {"cut"} != {"year", "unit", "regions", "lakes"}:
+            raise ChartListError(f"{sheet}: a row holds year, unit, regions, lakes (and cut)")
         if r["year"] is not None and (type(r["year"]) is not int or not 1900 <= r["year"] <= 2100):
             raise ChartListError(f"{sheet}: `year` is a year, or null")
         if r["unit"] is not None and r["unit"] not in UNITS:
@@ -94,6 +107,8 @@ def check(doc: object, where: str = "the chart list") -> dict:
                 raise ChartListError(f"{sheet}: {wbk} is not a WATERBODY_KEY")
             if q is not None:
                 check_corners(f"{sheet} on {wbk}", q)
+        if "cut" in r:
+            check_cut(sheet, r)
     for sheet, why in doc["left_out"].items():
         if sheet in doc["charts"] or not isinstance(why, str) or not why.strip():
             raise ChartListError(f"{sheet}: left out with a reason, and not shown")

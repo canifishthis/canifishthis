@@ -73,6 +73,14 @@ export function bindingScale(pixelRatio: number, os: string = Platform.select({ 
   return pixelRatio;
 }
 
+/**
+ * (T1910, owner 2026-12-31: "Numbers overflow in depth") THE `scale` THAT DRAWS AN IMAGE AT ITS OWN SIZE, on both phones: the binding multiplies it by itself, so the root of the
+ * ratio makes the ratio. `bindingScale`'s Android figure was fitted to 2x images: a 3x box round a number came out 27 dp wide for 50 (measured on rc 4's screenshots) with
+ * its number at full size. Only a picture that must fit its text takes this: the single marks keep the size they have on a phone (owner: "keep them small").
+ */
+export const trueScale = (pixelRatio: number, os: string = Platform.select({ android: "android", ios: "ios", default: "other" })): number =>
+  os === "other" ? pixelRatio : Math.sqrt(pixelRatio);
+
 /** A stretchable image: its zones in the image's own pixels, as the web's map takes them (`pillImage`, `markBoxImage`). */
 type StretchImage = Pick<GeneratedImage, "width" | "height" | "data" | "pixelRatio"> & Required<Pick<NativeImage, "stretchX" | "stretchY" | "content">>;
 

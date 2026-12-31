@@ -152,13 +152,14 @@ describe("(T200) reading the feed", () => {
 });
 
 it("(T200) the words of the picture (proposals)", () => {
-  const { size, sizeShort, band, title, biggest, all, mapKey, mapLikely, mapCount, mapFar } = STOCKING_WORDS;
-  expect({ title, size, sizeShort, band, biggest, all, mapKey, mapLikely, mapCount, mapFar }).toEqual({
+  const { size, sizeShort, scale, band, title, biggest, all, mapKey, mapLikely, mapCount, mapFar } = STOCKING_WORDS;
+  expect({ title, size, sizeShort, scale, band, biggest, all, mapKey, mapLikely, mapCount, mapFar }).toEqual({
     mapKey: "Last stocked:", mapLikely: "Most likely this lake, not confirmed",
     mapCount: "Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.", mapFar: "Zoom in to see all stocked lakes.",
     title: "Stocked fish",
     size: { big: "Catchable size when stocked", small: "Small when stocked", tiny: "Very small when stocked" },
     sizeShort: { big: "Catchable size", small: "Small", tiny: "Very small" },
+    scale: ["Now", "4 months", "1 year", "3 years", "10 years"],
     band: { season: "Last 4 months", year: "4–12 months ago", recent: "1–3 years ago", decade: "3–10 years ago", old: "Over 10 years ago" },
     biggest: "The fish shows the biggest size stocked.", all: "Show dates and numbers",
   });
