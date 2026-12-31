@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { now } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import type { WaterSource } from "@app/data";
 import { prewarmRegs, warmSearchIndex } from "@app/ui";
@@ -68,16 +69,24 @@ export function usePrewarmFacts(loader: ReleaseLoader | null): void {
 
 /** How long after the release is up search's names are read (the regulations, the Runs feed and the Facts files go first). */
 const PREWARM_SEARCH_MS = 9000;
+/** ... and how long after the reader last went somewhere: a water just tapped reads first (the phone's reads wait in one queue). */
+const PREWARM_SEARCH_QUIET_MS = 2000;
 
 /**
- * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up, the list of names is read and built in slices
+ * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up and while no
+ * page is just opening (`route`: where the reader is), the list of names is read and built in slices
  * (`warmSearchIndex`, the one search itself asks for when it opens: ONE load path), so the first letters typed do not wait for it.
  */
-export function usePrewarmSearch(source: WaterSource | null): void {
+export function usePrewarmSearch(source: WaterSource | null, route: unknown): void {
+  const up = useRef<{ source: WaterSource; at: number; asked: boolean } | null>(null);
   useEffect(() => {
     if (!source) return;
+    if (up.current?.source !== source) up.current = { source, at: now(), asked: false };
+    const u = up.current;
+    if (u.asked) return;
     let idle: number | null = null;
-    const t = setTimeout(() => { idle = requestIdleCallback(() => { warmSearchIndex(source); }); }, PREWARM_SEARCH_MS);
+    const t = setTimeout(() => { idle = requestIdleCallback(() => { u.asked = true; warmSearchIndex(source); }); },
+                         Math.max(PREWARM_SEARCH_QUIET_MS, u.at + PREWARM_SEARCH_MS - now()));
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
-  }, [source]);
+  }, [source, route]);
 }

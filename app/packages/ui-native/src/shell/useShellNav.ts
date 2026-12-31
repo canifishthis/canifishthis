@@ -158,7 +158,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   // (T286) the regulations made ready while the reader looks at the map: a phone only (prewarm.native.ts)
   usePrewarmRegs(loader);
   usePrewarmFacts(loader);   // (T1535) the Facts files too
-  usePrewarmSearch(loader ? source : null);   // and search's names
+  usePrewarmSearch(loader ? source : null, route);   // and search's names
   /** G1 (owner 2026-10-21): a sideways swipe moves between a water's views — Regulations · Conditions · Map. */
   const viewSwipe = useViewSwipe(route, go, isTouchDevice());
   /**

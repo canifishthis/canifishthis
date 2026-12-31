@@ -12,7 +12,7 @@ export function usePrewarmRegs(_loader: ReleaseLoader | null): void {}
 export function usePrewarmRuns(_source: { latest(): Promise<unknown> } | null | undefined, _paired: boolean): void {}
 
 /** Nothing on the web: search's names are read when search is opened (nothing is fetched unasked). */
-export function usePrewarmSearch(_source: WaterSource | null): void {}
+export function usePrewarmSearch(_source: WaterSource | null, _route: unknown): void {}
 
 /** (T1535) Nothing on the web: the Facts files are read when a page asks (nothing is fetched unasked). */
 export function usePrewarmFacts(_loader: ReleaseLoader | null): void {}
