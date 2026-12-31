@@ -127,10 +127,12 @@ describe("the river lists of the feed (T2165)", () => {
     expect(await none.lists(H)).toBeNull();
     expect([o.asked, said]).toEqual([[], []]);
     vi.useFakeTimers();
-    const hung = httpRivers(BASE, { read: () => new Promise(() => {}), write: async () => {} }, o.fetchImpl).lists(H);
+    // a slow start is no defect: not reported, and with no file named nothing is written
+    const write = vi.fn(async () => {}), slow = httpRivers(BASE, { read: () => new Promise(() => {}), write }, o.fetchImpl), hung = slow.lists(H);
+    slow.note(o.index());
     await vi.advanceTimersByTimeAsync(3100);
     expect(await hung).toBeNull();
-    expect(said).toHaveLength(1);
+    expect([said, write.mock.calls]).toEqual([[], []]);
   });
 
   it("the browser's own store: kept by name, none where there is no cache, and a refusing one is neither reported nor written to", async () => {
@@ -182,6 +184,12 @@ describe("the river lists of the feed (T2165)", () => {
     r.note(o.index(ref(l, p2)));
     await settled();
     expect(r.points()?.stations.m1).toMatchObject({ discharge: 0.7 });
+    r.note(o.index(ref(l)));
+    const p3 = await o.file("rivers/p3.json", points(0.6));
+    r.note(o.index(ref(l, p3)));                            // and not when the index moves to another list while they come
+    r.note(o.index(ref({ ...l, sha256: "e".repeat(64) }, p3)));
+    await settled();
+    expect(r.points()).toBeNull();
   });
 });
 

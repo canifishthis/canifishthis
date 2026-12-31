@@ -12,7 +12,7 @@
  *
  * A file that cannot be used is REPORTED and never kept (W46); what the app then reads is the release's lists, as without a feed.
  */
-import { decodeRiverLists, decodeRiverPoints, isEnvironment, loadOnceBy, reportFailure, reportOnce, riversRef, trimTrailingSlashes,
+import { decodeRiverLists, decodeRiverPoints, environmentError, isEnvironment, loadOnceBy, reportFailure, reportOnce, riversRef, trimTrailingSlashes,
          type FeedFile, type RiverLists, type RiverPoints, type RiversRef } from "@app/core";
 import { fetchVerifiedResilient } from "../net/verified";
 
@@ -82,7 +82,7 @@ export function httpRivers(base: string, store: RiverStore | null, fetchImpl: ty
     });
     if (points && lists.sha256 === using && points.sha256 !== held?.sha256) void once(points, (doc) => {
       const got = decodeRiverPoints(doc);
-      if (ref?.points?.sha256 !== points.sha256) return;
+      if (ref?.points?.sha256 !== points.sha256 || ref.lists.sha256 !== using) return;   // the index moved on while it came
       held = { sha256: points.sha256, points: got };
       opts.onPoints?.();
     });
@@ -91,7 +91,7 @@ export function httpRivers(base: string, store: RiverStore | null, fetchImpl: ty
   /** the device's answer, or a failure after 3 s: a store that hangs must not hold the rivers' colours */
   const soon = async (read: Promise<string | null>): Promise<string | null> => {
     let late: ReturnType<typeof setTimeout> | undefined;
-    try { return await Promise.race([read, new Promise<null>((_, no) => { late = setTimeout(() => { no(new Error("river lists: the device gave no answer in 3 s")); }, 3000); })]); } finally { clearTimeout(late); }
+    try { return await Promise.race([read, new Promise<null>((_, no) => { late = setTimeout(() => { no(environmentError(new Error("river lists: the device gave no answer in 3 s"))); }, 3000); })]); } finally { clearTimeout(late); }
   };
   const answers = loadOnceBy<string, RiverLists | null>();
   const open = async (handles: string): Promise<RiverLists | null> => {

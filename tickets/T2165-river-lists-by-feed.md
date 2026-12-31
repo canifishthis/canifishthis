@@ -30,7 +30,8 @@ it rests on, and which computer model's places count beside the gauges. It takes
 - An empty list says nothing for a stretch, so a bad estimate can also be taken away.
 - Flow only. Level still comes from the stretch's own gauges.
 
-For whoever writes the first file: no section of a lake with its own station (its Level would lose its colour), only gauges the release has, and the independent review.
+For whoever writes the first file: no section of a lake with its own station (its Level would lose its colour), only gauges the release has, model points at least one day past the
+last day their list answers for (else the model drops out at midnight until the next file), and the independent review.
 Known limit: a saved visit keeps the estimate as shown, but where it is answered again for its own hour or day it is counted by the release's rules, without the model.
 
 Still needs an app update: more than 10 forecast days, a new look, a row on the Data sources page.
