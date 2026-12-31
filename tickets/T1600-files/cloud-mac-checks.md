@@ -506,6 +506,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     g. The Back swipe (Android, gestures on, also with the Back area at its widest): slides from each end of the bar, and from a ring moved to the map's edge, slide and never
        close the window; a swipe from the edge above or below the bar still goes back. iPhone: the same from the left end.
 
+73. T2122, on the Android test phone and an iPhone or simulator: Layers, Fish obstacles on, Chilliwack at about z12. The falls and culvert marks are about
+    14 to 16 dp across, as on the website, not specks; a tap on one opens its sheet; off takes them away. The boat launch and dock marks of a lake's Facts
+    are the size they were in rc 4.
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.
