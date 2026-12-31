@@ -402,8 +402,19 @@ def test_a_build_on_the_store_gets_only_its_version_files_again(repo):
     for lane in ("android", "ios"):
         (_out(repo) / f"{lane}.up").write_text(f"{head} 51\n")
     run = Runner()
+    with pytest.raises(rc.Stop, match="play.json is not this build's"):
+        rc.rc(start="gate", number=51, runner=run)
+    assert run.calls == []                                                 # Android's too: play.json is not there
+    (repo / "app/dist/aab").mkdir(parents=True)
+    (repo / "app/dist/aab/play.json").write_text(json.dumps({"build": 52}))
+    with pytest.raises(rc.Stop, match="play.json is not this build's"):
+        rc.rc(start="gate", number=51, runner=run)
+    (repo / "app/dist/aab/play.json").write_text(json.dumps({"build": 51}))
+    with pytest.raises(rc.Stop, match=r"stopped at android \(exit 3\).*FROM=gate BUILD_NUMBER=51"):
+        rc.rc(start="gate", number=51, runner=Runner(fail="play-files"))
     with pytest.raises(rc.Stop, match="appstore.json is not this build's"):
         rc.rc(start="gate", number=51, runner=run)
+    assert run.names() == ["play-files"]
     (repo / "app/dist/ios").mkdir(parents=True)
     (repo / "app/dist/ios/appstore.json").write_text(json.dumps({"version": "0.12.0", "build": 51}))
     run = Runner()
@@ -419,6 +430,61 @@ def test_an_upload_that_broke_off_asks_for_a_new_number(repo):
     (bc.secrets_dir() / bc.STORE_LAST["android"]).write_text("51\n")         # build-apk writes it just before the upload
     with pytest.raises(rc.Stop, match=r"android: the upload of build 51 began.*make rc FROM=claim"):
         rc.rc(start="gate", number=51, runner=Runner(fail="android"))
+    _version_code_commit(repo, 51)                                         # the one the broken upload left, and the new number's on top
+    _version_code_commit(repo, 52)
+    assert rc.rc_commit()[1] == "v0.12.0-rc.2"
+    assert rc.rc(start="notes", number=52, runner=Runner()) == 0
+
+
+def test_an_iphone_upload_that_broke_off_says_where_to_look(repo):
+    _tag_rc(repo)
+
+    class Broken(Runner):
+        def __call__(self, argv, env=None, log=None):
+            code = super().__call__(argv, env, log)
+            if log is not None and "build-ios" in " ".join(argv):
+                Path(log).write_text("build-ios-testflight: the release gate passed (abc): uploading\n")
+                return 1
+            return code
+    with pytest.raises(rc.Stop, match=r"ios: the upload of build 51 began.*FROM=claim.*FROM=gate BUILD_NUMBER=51"):
+        rc.rc(start="gate", number=51, runner=Broken())
+
+
+def test_an_iphone_precheck_that_fails_names_a_rerun_with_android(repo):
+    _tag_rc(repo)
+    with pytest.raises(rc.Stop, match=r"stopped at ios \(exit 3\).*make rc FROM=gate BUILD_NUMBER=51"):
+        rc.rc(start="gate", number=51, runner=Runner(fail="ios-precheck"))
+
+
+def test_a_commit_landing_before_the_build_gets_no_pass_in_the_rc_s_name(repo):
+    """(second W69 review) the gate would test that commit, and its PASS would stay on disk as the rc's."""
+    _tag_rc(repo)
+
+    class Lands(Runner):
+        def __call__(self, argv, env=None, log=None):
+            if "ci_status" in " ".join(argv):
+                _version_code_commit(repo, path="app/other.json")
+            return super().__call__(argv, env, log)
+    run = Lands()
+    with pytest.raises(rc.Stop, match="more than the versionCode commit past v0.12.0-rc.2"):
+        rc.rc(start="gate", number=51, runner=run)
+    assert "gate" not in run.names() and not (_out(repo) / "gate.txt").exists()
+
+
+def test_records_without_a_pass_never_stand_for_one(repo):
+    _tag_rc(repo)
+    _out(repo).mkdir(parents=True)
+    head = rc.git("rev-parse", "HEAD").strip()
+    for lane in ("android", "ios"):
+        (_out(repo) / f"{lane}.up").write_text(f"{head} 51\n")
+    run = Runner(fail="gate")
+    with pytest.raises(rc.Stop, match="stopped at gate"):                  # `up` with no PASS: the gate runs, no shortcut
+        rc.rc(start="gate", number=51, runner=run)
+    assert "gate" in run.names() and "play-files" not in run.names()
+    for lane in ("android", "ios"):
+        (_out(repo) / f"{lane}.done").write_text(f"{head} 51\n")
+    with pytest.raises(rc.Stop, match="has no PASS for"):
+        rc.rc(start="gate", number=51, runner=Runner())
 
 
 def test_fewer_than_three_heavy_slots_are_refused(repo, monkeypatch):
@@ -465,6 +531,8 @@ def test_both_builds_wait_before_anything_leaves_the_mac():
     assert finish.index("hold_for_gate build-apk") < finish.index("  commit_bump\n") < finish.index("play-upload.py")
     assert ios.index(">\"$RC_IOS_STARTED\"") < ios.index("xcodebuild archive -workspace \"$WS\"") \
         < ios.index("hold_for_gate build-ios-testflight") < ios.index("\nxcodebuild -exportArchive -archivePath")
+    assert finish.index("play-upload.py") < finish.index('rc_record android up "$CODE"') < finish.index("$WR r2 object put")
+    assert ios.index("\nxcodebuild -exportArchive -archivePath") < ios.index('rc_record ios up "$BUILD_NO"') < ios.index("wrangler r2 object put --remote \"$BUCKET")
     assert "|| hold_for_gate build-ios-testflight \"$SHA_FULL\" || exit 1" in ios and "|| hold_for_gate build-apk \"$SHA_FULL\" || exit 1" in apk
 
 

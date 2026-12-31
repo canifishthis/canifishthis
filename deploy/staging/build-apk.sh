@@ -413,6 +413,11 @@ if [[ -n $CONTINUE_KEPT ]]; then
   KGATE=$(kget gate) || { echo "build-apk --continue-kept: $KJ does not say whether make rc kept this build; refused (build again)" >&2; exit 1; }
   if [[ -n $KGATE ]]; then
     [[ -s $KGATE ]] || { echo "build-apk --continue-kept: the release gate has given no verdict yet ($KGATE); nothing was uploaded: run it again once it passed" >&2; exit 1; }
+    # make rc's own question before an upload: the rc tag's site deploy on GitHub is not red (the folder is named by the tag)
+    if [[ -z $DRY && -z $NOUP ]]; then
+      "$REPO/.venv/bin/python" -m pipeline.rc --site-red "$(basename "$(dirname "$KGATE")")" \
+        || { echo "build-apk --continue-kept: the site's deploy of this rc is red or could not be asked for (above); nothing was uploaded" >&2; exit 1; }
+    fi
     export RC_GATE_HOLD=$KGATE RC_PID=$$
     [[ -n $DRY || -n $NOUP ]] || hold_for_gate "build-apk --continue-kept" "$SHA_FULL" || exit 1
   fi

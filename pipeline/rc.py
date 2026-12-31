@@ -61,6 +61,7 @@ from concurrent.futures import Future, ThreadPoolExecutor, wait
 from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT
+from pipeline.common.safe_write import atomic_write
 
 STEPS = ("feeds", "dataworker", "release", "claim", "gate", "android", "ios", "notes", "fixedin", "speed", "site")
 RC_TAG = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
@@ -100,16 +101,27 @@ def data_tag_behind(rev: str) -> str | None:
     return m.group(1) if m else None
 
 
+def only_app_json(old: str, new: str) -> bool:
+    """Do the two commits differ in app.json (build-apk.sh's versionCode commit) and in nothing else?"""
+    got = subprocess.run(["git", "diff", "--name-only", old, new], cwd=REPO_ROOT, capture_output=True, text=True)
+    return got.returncode == 0 and got.stdout.split() == [APP_JSON]
+
+
 def rc_commit() -> tuple[str, str | None, str | None]:
-    """(the commit the release tagged, its rc, its r-id): HEAD, or HEAD~1 when HEAD is build-apk.sh's one versionCode
-    commit on top (it changes only app.json); (HEAD, None, None) when neither carries an rc tag. The commit is its sha:
+    """(the commit the release tagged, its rc, its r-id): HEAD, or the commit under build-apk.sh's versionCode
+    commits on top (each changes only app.json; two when an upload broke off and a new number was claimed); (HEAD, None, None)
+    when none of them carries an rc tag. The commit is its sha:
     HEAD moves under make rc (that versionCode commit), the rc commit does not. The r-id is the data tag on that commit,
     or else (an app-only rc: the release rerun on the same data) the newest data tag behind it."""
-    moved = subprocess.run(["git", "diff", "--name-only", "HEAD~1", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True)
-    for rev in ("HEAD", "HEAD~1") if moved.returncode == 0 and moved.stdout.split() == [APP_JSON] else ("HEAD",):
+    n = 0
+    while True:
+        rev = f"HEAD~{n}"
         tag, rid = tags_at(rev)
         if tag:
             return git("rev-parse", rev).strip(), tag, rid or data_tag_behind(rev)
+        if not only_app_json(f"{rev}~1", rev):
+            break
+        n += 1
     return git("rev-parse", "HEAD").strip(), None, None
 
 
@@ -300,19 +312,34 @@ def ios_files(number: int) -> list[list[str]]:
             for name in (f"{said['version']}.json", "appstore.json")]
 
 
-def number_spent(lane: str, number: int) -> bool:
-    """Did `lane`'s upload begin with this number (W48: its last-number file is written first)? Then a rerun needs a new one."""
+def play_file(number: int) -> None:
+    """build-apk.sh --publish-only publishes app/dist/aab/play.json, written before the upload: it must be this build's."""
+    f = Path(REPO_ROOT) / "app/dist/aab/play.json"
+    if (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}).get("build") != number:
+        raise Stop(f"build {number} is on Play, but its version files are not out and app/dist/aab/play.json is not this build's: "
+                   "make rc FROM=claim   (a new number for both)")
+
+
+def broke_off(lane: str, number: int, log: Path) -> str | None:
+    """What to do when `lane`'s upload began and is not recorded as done; None when it never began."""
+    if lane == "ios":     # the store's number file is written after the upload: the build's own line says that it began
+        if "build-ios-testflight: the release gate passed" not in (log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""):
+            return None
+        return (f"ios: the upload of build {number} began and did not finish. Look in App Store Connect: the build is there: make rc FROM=claim "
+                f"(a new number for both); it is not: make rc FROM=gate BUILD_NUMBER={number}")
     from pipeline import build_counter as bc
-    f = bc.secrets_dir() / bc.STORE_LAST[lane]
+    f = bc.secrets_dir() / bc.STORE_LAST["android"]      # W48: written just before the upload, so the number is spent
     last = f.read_text().strip() if f.is_file() else ""
-    return last.isdigit() and int(last) >= number
+    if not last.isdigit() or int(last) < number:
+        return None
+    return (f"android: the upload of build {number} began and did not finish. Look in Play Console: the build is there: "
+            f"echo \"{git('rev-parse', rc_commit()[0]).strip()} {number}\" > {log.with_name('android.up')} && make rc FROM=gate BUILD_NUMBER={number} "
+            "(only its version files are left); it is not: make rc FROM=claim (a new number for both)")
 
 
 def _say(f: Path, text: str) -> None:
     """Write whole or not at all: a waiting build must never read half a verdict."""
-    tmp = f.with_name(f.name + ".tmp")
-    tmp.write_text(text + "\n", encoding="utf-8")
-    os.replace(tmp, f)
+    atomic_write(f, text + "\n")
 
 
 def _said(f: Path) -> str:
@@ -336,9 +363,11 @@ def phones(start: str, rev: str, tag: str, rid: str | None, number: int, cmds: d
     # on the store already, but stopped after it (the version files): only that is done again, never the upload
     for s in [s for s in lanes if passed and _said(out / f"{s}.up") == up]:
         print(f"make rc: {s}: build {number} is on the store already: only its version files are done again", flush=True)
+        if s == "android":
+            play_file(number)
         for cmd in ([[*cmds["android"], "--publish-only"]] if s == "android" else ios_files(number)):
             if (code := runner(cmd)) != 0:
-                raise Stop(_stopped(s, code, number))
+                raise Stop(_stopped(s, code, number, start))
         _say(out / f"{s}.done", up)
         lanes.remove(s)
     if not lanes:
@@ -352,13 +381,16 @@ def phones(start: str, rev: str, tag: str, rid: str | None, number: int, cmds: d
     # what stops a build in seconds is asked of both before anything long starts
     for s in lanes:
         if (code := runner([*argv[s], "--precheck"], app_env)) != 0:
-            raise Stop(_stopped(s, code, number))
+            raise Stop(_stopped(s, code, number, start))
     if (code := runner(cmds["ci"], env)) != 0:      # each build asks again; asked here so a red CI costs no gate run
         raise Stop(f"stopped at CI (exit {code}); the lines above say why. Fix it, then: make rc FROM={start} BUILD_NUMBER={number}")
     # ONE fast-fail for both builds, on what changed since the older of the two last builds; each still asks CI itself
     ff_env = {k: v for k, v in env.items() if k not in ("FAST_FAIL_ONLY", "FAST_FAIL_BASE")}
     bases = fast_fail_bases()
     head = git("rev-parse", "HEAD").strip()
+    if head != rev and not only_app_json(rev, head):      # a verdict on this HEAD would be written down as the rc's
+        raise Stop(f"HEAD is {head[:12]}, more than the versionCode commit past {tag} ({rev[:12]}): nothing was built. Go back to the rc's "
+                   f"commit, then: make rc FROM={start} BUILD_NUMBER={number}")
     for base in bases:
         if (code := runner(["bash", "scripts/fast-fail.sh"], {**ff_env, **({"FAST_FAIL_BASE": base} if base else {})})) != 0:
             raise Stop(f"stopped at fast-fail (exit {code}); the lines above say why. Fix it, then: make rc FROM={start} BUILD_NUMBER={number}")
@@ -413,9 +445,9 @@ def phones(start: str, rev: str, tag: str, rid: str | None, number: int, cmds: d
             raise
         codes = {name: f.result() for name, f in futs.items()}
     if bad := [f"{name} (exit {code})" for name, code in codes.items() if code]:
-        if spent := [n for n in ("android", "ios") if codes.get(n) and _said(out / f"{n}.up") != up and number_spent(n, number)]:
-            raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. {', '.join(spent)}: the upload of build {number} began and did not "
-                       "finish, so that number is spent. Look in the store first; not there: make rc FROM=claim   (a new number for both)")
+        if broken := [why for n in ("android", "ios") if codes.get(n) and _said(out / f"{n}.up") != up
+                      and (why := broke_off(n, number, out / f"{n}.log"))]:
+            raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. {' | '.join(broken)}")
         raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. Fix it, then: make rc FROM=gate BUILD_NUMBER={number}   "
                    "(what finished is not done again)")
 
@@ -575,8 +607,9 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
     return 0
 
 
-def _stopped(step: str, code: int, number: int | None) -> str:
-    again = f"make rc FROM={step}" + (f" BUILD_NUMBER={number}" if number is not None else "")
+def _stopped(step: str, code: int, number: int | None, start: str | None = None) -> str:
+    """`start`: the step to go on from when it is not `step` (FROM=ios would leave an Android build out)."""
+    again = f"make rc FROM={start or step}" + (f" BUILD_NUMBER={number}" if number is not None else "")
     return f"stopped at {step} (exit {code}); the lines above say why. Fix it, then: {again}"
 
 
@@ -585,10 +618,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="each step's own dry run; nothing built, claimed or sent")
     ap.add_argument("--from", dest="start", choices=STEPS, default="feeds", help="start at this step (a rerun)")
     ap.add_argument("--build-number", type=int, help="with --from gate|android|ios|notes: the number claimed before")
+    ap.add_argument("--site-red", metavar="TAG", help="only ask GitHub: exit 1 when TAG's site deploy has failed (build-apk.sh --continue-kept)")
     ap.add_argument("--python", default=os.environ.get("PIPELINE_PY") or ".venv/bin/python")
     ap.add_argument("--no-asc-floor", metavar="REASON", default=os.environ.get("NO_ASC_FLOOR") or None,
                     help="claim without App Store Connect's highest (printed); NO_ASC_FLOOR (make passes it so)")
     a = ap.parse_args(argv)
+    if a.site_red:
+        return int(site_red(a.site_red))
     if a.no_asc_floor is not None and not a.no_asc_floor.strip():
         ap.error("--no-asc-floor needs a reason")
     try:
