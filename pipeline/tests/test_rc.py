@@ -393,6 +393,16 @@ def test_only_a_finished_red_site_run_is_red(tmp_path, monkeypatch):
         assert rc.site_red("v0.12.0-rc.2") is red, said
 
 
+def test_asking_for_the_site_never_starts_an_rc(monkeypatch):
+    monkeypatch.setattr(rc, "rc", lambda *a, **k: pytest.fail("a real rc"))
+    monkeypatch.setattr(rc, "site_red", lambda tag: True)
+    assert rc.main(["--site-red", "v0.12.0-rc.2"]) == 1
+    for tag in ("", "rc"):
+        with pytest.raises(SystemExit) as e:
+            rc.main(["--site-red", tag])
+        assert e.value.code == 2
+
+
 def test_a_build_on_the_store_gets_only_its_version_files_again(repo):
     """(W69 review) an upload that worked and a version file that did not: the same number would be refused by the store's check."""
     _tag_rc(repo)

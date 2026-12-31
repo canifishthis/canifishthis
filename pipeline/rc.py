@@ -447,7 +447,8 @@ def phones(start: str, rev: str, tag: str, rid: str | None, number: int, cmds: d
     if bad := [f"{name} (exit {code})" for name, code in codes.items() if code]:
         if broken := [why for n in ("android", "ios") if codes.get(n) and _said(out / f"{n}.up") != up
                       and (why := broke_off(n, number, out / f"{n}.log"))]:
-            raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. {' | '.join(broken)}")
+            raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. {' | '.join(broken)}"
+                       + (" | If either store asks for FROM=claim, do that: the new number is for both" if len(broken) > 1 else ""))
         raise Stop(f"stopped at {', '.join(bad)}; the lines above say why. Fix it, then: make rc FROM=gate BUILD_NUMBER={number}   "
                    "(what finished is not done again)")
 
@@ -623,7 +624,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-asc-floor", metavar="REASON", default=os.environ.get("NO_ASC_FLOOR") or None,
                     help="claim without App Store Connect's highest (printed); NO_ASC_FLOOR (make passes it so)")
     a = ap.parse_args(argv)
-    if a.site_red:
+    if a.site_red is not None:
+        if not RC_TAG.match(a.site_red):      # an empty one must never fall through to a real rc
+            ap.error(f"--site-red wants an rc tag, not '{a.site_red}'")
         return int(site_red(a.site_red))
     if a.no_asc_floor is not None and not a.no_asc_floor.strip():
         ap.error("--no-asc-floor needs a reason")
