@@ -4,9 +4,11 @@
  *
  * TAKEN AT A START, NEVER IN THE MIDDLE OF ONE. A release that is opened takes the lists the device holds then and keeps to them, so nothing
  * waits for the network and the map and the sheet never read two. A new file is fetched behind (verified), checked whole, kept, and used from
- * the next start. When the index names none any more, the kept file is dropped, and the next start reads the release's own.
+ * the next start. When the index names none for these sections any more, the kept file is dropped, also one still on its way, and the next
+ * start reads the release's own.
  *
  * What the model points say moves with the feed: `points` answers what this session last read and never waits; a new file is told (`onPoints`).
+ * It counts only for the lists it was named with, and goes at once when the index stops naming it.
  *
  * A file that cannot be used is REPORTED and never kept (W46); what the app then reads is the release's lists, as without a feed.
  */
@@ -28,16 +30,22 @@ export interface RiverFeed {
 
 const decoder = new TextDecoder();
 
-export function httpRivers(base: string, store: RiverStore, fetchImpl: typeof fetch = fetch,
+export function httpRivers(base: string, store: RiverStore | null, fetchImpl: typeof fetch = fetch,
                            opts: { onPoints?: () => void; sleep?: (ms: number) => Promise<void> } = {}): RiverFeed {
   const root = trimTrailingSlashes(base);
   const json = async (f: FeedFile): Promise<unknown> =>
     JSON.parse(decoder.decode(await fetchVerifiedResilient(`${root}/${f.url}`, f, { fetchImpl, ...(opts.sleep ? { sleep: opts.sleep } : {}) })));
   /** the sections in use, once a release asked; the sha of what the device keeps */
   let mine: string | null = null, kept: string | null = null;
-  let last: RiversRef | null | undefined;   // undefined: no index of the feed's own yet
+  let index: { readonly of: unknown } | null = null;   // the feed's own newest; null: none yet
+  /** what the newest index names for the sections in use */
+  let ref: RiversRef | null = null;
   let held: { sha256: string; points: RiverPoints } | null = null;
-  let inUse = false;
+  /** the sha of the lists in use this session, "" while none are */
+  let using = "";
+  /** one write after the other, so a file taken back is never written over the taking back; a failed one is reported and the next start asks again */
+  let line = Promise.resolve();
+  const keep = (text: string): Promise<void> => (line = line.then(() => store?.write(text)).catch(reportFailure));
   /** a file being fetched, and the ones this session could not use (not asked for again) */
   const coming = new Set<string>(), bad = new Set<string>();
 
@@ -52,51 +60,63 @@ export function httpRivers(base: string, store: RiverStore, fetchImpl: typeof fe
 
   /** What the newest index asks for, once a release has said which sections are in use. */
   const follow = (): void => {
-    if (last === undefined || mine === null) return;
-    const ref = last, handles = mine;
+    if (!store || !index || mine === null) return;
+    const handles = mine;
+    try { ref = riversRef(index.of, handles); } catch (e) {
+      ref = null;
+      reportOnce(`river lists: ${e instanceof Error ? e.message : String(e)}`, e);
+    }
+    // the model's word goes at once when it is taken back, or is another file's: a list in use counts only the points given with it
+    if (!ref?.points || ref.lists.sha256 !== using) held = null;
     if (ref === null) {
-      held = null;
-      if (kept !== null) { kept = null; store.write("").catch(reportFailure); }
+      // TAKEN BACK: also a file on its way is not kept (below), and the next start reads the release's own
+      if (kept !== null) { kept = null; void keep(""); }
       return;
     }
-    // lists for another cut of the sections: this device's own stay until it takes that release (as the run timing's do)
-    if (ref.section_handles !== handles) return;
     const { lists, points } = ref;
     if (lists.sha256 !== kept) void once(lists, async (doc) => {
       decodeRiverLists(doc, handles);
-      await store.write(JSON.stringify({ sha256: lists.sha256, doc }));
+      if (ref?.lists.sha256 !== lists.sha256) return;   // the index moved on while it came
       kept = lists.sha256;
+      await keep(JSON.stringify({ sha256: lists.sha256, doc }));
     });
-    if (points && inUse && points.sha256 !== held?.sha256) void once(points, (doc) => {
-      held = { sha256: points.sha256, points: decodeRiverPoints(doc) };
+    if (points && lists.sha256 === using && points.sha256 !== held?.sha256) void once(points, (doc) => {
+      const got = decodeRiverPoints(doc);
+      if (ref?.points?.sha256 !== points.sha256) return;
+      held = { sha256: points.sha256, points: got };
       opts.onPoints?.();
     });
   };
 
+  /** the device's answer, or a failure after 3 s: a store that hangs must not hold the rivers' colours */
+  const soon = async (read: Promise<string | null>): Promise<string | null> => {
+    let late: ReturnType<typeof setTimeout> | undefined;
+    try { return await Promise.race([read, new Promise<null>((_, no) => { late = setTimeout(() => { no(new Error("river lists: the device gave no answer in 3 s")); }, 3000); })]); } finally { clearTimeout(late); }
+  };
   const answers = loadOnceBy<string, RiverLists | null>();
   const open = async (handles: string): Promise<RiverLists | null> => {
     let lists: RiverLists | null = null;
     try {
-      const text = await store.read();
+      const text = store ? await soon(store.read()) : null;
       if (text) {
         const k = JSON.parse(text) as { sha256?: unknown; doc?: { section_handles?: unknown } };
         // kept for the sections before a data update: not a failure, and the feed's next file replaces it
         if (k.doc?.section_handles === handles) lists = decodeRiverLists(k.doc, handles);
         kept = typeof k.sha256 === "string" && lists ? k.sha256 : "";
       }
-    } catch (e) { kept = ""; reportFailure(e); }
+    } catch (e) { if (!isEnvironment(e)) kept = ""; reportFailure(e); }   // a device that refuses its store keeps nothing to drop
     mine = handles;
-    inUse = lists !== null;
+    using = (lists && kept) || "";
     follow();
     return lists;
   };
 
   return {
     lists: (handles) => answers.get(handles, () => open(handles)),
-    note(index) {
-      try { last = riversRef(index); } catch (e) { reportOnce(`river lists: ${e instanceof Error ? e.message : String(e)}`, e); return; }
+    note(next) {
+      index = { of: next };
       follow();
     },
-    points: () => (inUse ? held?.points ?? null : null),
+    points: () => held?.points ?? null,
   };
 }

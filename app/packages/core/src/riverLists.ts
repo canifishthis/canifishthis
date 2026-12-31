@@ -11,10 +11,12 @@
  * place never stands alone: a list that has one has a gauge too.
  *
  * BOUND TO ONE CUT OF THE SECTIONS (`section_handles`), as the run timing is: sections are not durable (AGENTS 5), so a file made for
- * another cut is not used. Anything out of shape throws, and the caller reports it and keeps the release's lists.
+ * another cut is not used. The index names a LIST of files, so one index can serve apps and releases of several ages; an app takes the first
+ * it can use. A key this app does not know REFUSES the file: a later limit ("not in winter") would else be dropped without a word. So an
+ * addition is a new format, named beside the old one. Anything out of shape throws, and the caller reports it and keeps the release's lists.
  */
 import { FEED_FORMATS } from "./feedFormats.generated";
-import { FORECAST_DAYS, NEAR_STEPS } from "./gauge-policy.generated";
+import { FORECAST_DAYS, NEAR_SPEAK, NEAR_STEPS } from "./gauge-policy.generated";
 import type { FlowNear } from "./paint";
 
 /** What a list from the feed says of itself, beside its gauges. */
@@ -25,7 +27,7 @@ export interface RiverEstimate {
   readonly change: boolean;
   /** 0–1: the part of the list's shares that must be reporting */
   readonly least: number;
-  /** by day (0 today): how far off the answer usually is, in points; a day past the end is not said */
+  /** by day, 0 today to `days`: how far off the whole list's answer usually is, in points. Null, today without a model's place only: the usual table's */
   readonly plusMinus: readonly (number | null)[];
   readonly note: string | null;
   readonly credits: readonly string[];
@@ -57,18 +59,22 @@ function fileOf(v: unknown, what: string): FeedFile {
   if (!/^[\w-]+(\/[\w-]+)?\.json$/.test(url)) fail(`${what} url is ${JSON.stringify(url)}`);
   const sha256 = str(v.sha256, `${what} sha256`);
   if (!/^[0-9a-f]{64}$/.test(sha256)) fail(`${what} sha256 is ${JSON.stringify(sha256)}`);
-  return { url, bytes: int(v.bytes, `${what} bytes`, 1, 20_000_000), sha256 };
+  return { url, bytes: int(v.bytes, `${what} bytes`, 1, 4_000_000), sha256 };
 }
 
-/** The index's `rivers`. Null: it names none, or one in a format this app does not know (a newer app's). Throws on one out of shape. */
-export function riversRef(index: unknown): RiversRef | null {
-  const r = isObj(index) ? index.rivers : undefined;
-  if (r === undefined || r === null) return null;
-  if (!isObj(r)) return fail("the index's rivers is no object");
-  if (r.format !== FEED_FORMATS.riverLists) return null;
+/** The index's `rivers`. Null: it names none for these sections in a format this app reads. Throws on one out of shape. */
+export function riversRef(index: unknown, handles: string): RiversRef | null {
+  const all = isObj(index) ? index.rivers : undefined;
+  if (all === undefined || all === null) return null;
+  const r = arr(all, "the index's rivers").find((x) => isObj(x) && x.format === FEED_FORMATS.riverLists && x.section_handles === handles);
+  if (!isObj(r)) return null;
   return { section_handles: str(r.section_handles, "section_handles"), lists: fileOf(r.lists, "lists"), points: r.points == null ? null : fileOf(r.points, "points") };
 }
 
+const known = (o: Obj, keys: readonly string[], what: string): void => {
+  const more = Object.keys(o).filter((k) => !keys.includes(k));
+  if (more.length) fail(`${what} has ${more.join(", ")}, which this app does not know`);
+};
 /** Bits of a mask: a list holds no more gauges than one keeps (`FlowNear.small`, and the release's reader keys on 20). */
 const MOST_GAUGES = 20;
 
@@ -76,6 +82,7 @@ const MOST_GAUGES = 20;
 export function decodeRiverLists(doc: unknown, handles: string): RiverLists {
   if (!isObj(doc) || doc.format !== FEED_FORMATS.riverLists) return fail(`not a ${FEED_FORMATS.riverLists} file`);
   if (doc.section_handles !== handles) return fail(`cut for section handles ${String(doc.section_handles)}, not ${handles}`);
+  known(doc, ["format", "section_handles", "small_ratio", "texts", "gauges", "points", "lists", "sid", "list", "km2", "alone"], "the file");
   const ratio = num(doc.small_ratio, "small_ratio", 1, 1e9);
   const texts = arr(doc.texts, "texts").map((t, i) => str(t, `text ${i}`));
   const text = (v: unknown, what: string): string => texts[int(v, what, 0, texts.length - 1)]!;
@@ -92,6 +99,7 @@ export function decodeRiverLists(doc: unknown, handles: string): RiverLists {
   const lists: FlowNear["lists"][number][] = [], points: (readonly RiverPoint[])[] = [], estimates: RiverEstimate[] = [];
   arr(doc.lists, "lists").forEach((l, i) => {
     if (!isObj(l)) return fail(`list ${i} is no object`);
+    known(l, ["g", "p", "pool", "days", "change", "least", "pm", "note", "credits"], `list ${i}`);
     const g = arr(l.g, `list ${i} gauges`).map((m) => {
       const [k, s, same] = arr(m, `list ${i} gauge`);
       return { ...gauges[int(k, `list ${i} gauge`, 0, gauges.length - 1)]!, share: share(s, `list ${i} share`), sameRiver: int(same, `list ${i} same river`, 0, 1) === 1 };
@@ -102,6 +110,8 @@ export function decodeRiverLists(doc: unknown, handles: string): RiverLists {
     });
     if (g.length > MOST_GAUGES) fail(`list ${i} has ${g.length} gauges`);
     if (new Set(g.map((m) => m.station)).size !== g.length || new Set(p.map((m) => m.id)).size !== p.length) fail(`list ${i} names one twice`);
+    // one list is counted by its best `NEAR_SPEAK`: with a model in it, none may be crowded out, or the gauges could be
+    if (p.length && g.length + p.length > NEAR_SPEAK) fail(`list ${i} has ${g.length} gauges and ${p.length} model's places, more than are counted`);
     if (p.length && !g.length) fail(`list ${i} has a model's place and no gauge`);
     const last = FORECAST_DAYS[FORECAST_DAYS.length - 1]!;
     lists.push(g);
@@ -112,6 +122,8 @@ export function decodeRiverLists(doc: unknown, handles: string): RiverLists {
       plusMinus: arr(l.pm ?? [], `list ${i} pm`).map((x) => (x === null ? null : num(x, `list ${i} pm`, 0, 100))),
       note: l.note === undefined ? null : text(l.note, `list ${i} note`), credits: arr(l.credits ?? [], `list ${i} credits`).map((c) => text(c, `list ${i} credit`)),
     });
+    const { days, plusMinus: pm } = estimates[i]!;
+    if (g.length && (pm.length !== days + 1 || pm.some((x, day) => x === null && (day > 0 || p.length > 0)))) fail(`list ${i} does not say how far off it is on each day`);
     // a model's words are part of its licence: never a point with no credit
     if (p.length && !estimates[i]!.credits.length) fail(`list ${i} has a model's place and no credit`);
   });

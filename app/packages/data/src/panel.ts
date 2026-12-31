@@ -311,8 +311,9 @@ const covers = (panel: Panel, horizon: Asked): boolean => {
 function ruleOf(panel: Panel, horizon: Asked): NearRule | undefined {
   const e = panel.estimate;
   if (!e) return undefined;
-  const whole = [...panel.members, ...(panel.points ?? [])].reduce((a, m) => a + (m.near ?? 0), 0);
-  return { pool: e.pool, least: e.least * whole, plusMinus: typeof horizon === "number" ? e.plusMinus[horizon] ?? null : null };
+  // a model's points say nothing of a change
+  const whole = [...panel.members, ...(typeof horizon === "number" ? panel.points ?? [] : [])].reduce((a, m) => a + (m.near ?? 0), 0);
+  return { pool: e.pool, whole, least: e.least * whole, plusMinus: typeof horizon === "number" ? e.plusMinus[horizon] ?? null : null };
 }
 
 /**
@@ -472,7 +473,8 @@ export function usualShares(whole: Panel): ReadonlyMap<StationId, number> {
  * (T380) THE SECTION'S PERCENTILE TODAY AND AT THE CHANGE'S EXTREME — each `answering` over its own contributions,
  * exactly as the Now view and the Change view answer; null unless both do (a percentile end is never guessed).
  */
-function changeEnds(panel: Panel, index: NonNullable<Index>): { from: number; to: number } | null {
+function changeEnds(whole: Panel, index: NonNullable<Index>): { from: number; to: number } | null {
+  const { points: _points, ...panel } = whole;   // (T2165) they have no change, so they are in neither end
   const from = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", 0), ruleOf(panel, 0)).answer;
   const to = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeEnd"), ruleOf(panel, "change")).answer;
   return from.ok && to.ok ? { from: from.value.percentile, to: to.value.percentile } : null;
@@ -607,10 +609,12 @@ export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantit
                  ...(m.lead ? { lead: m.lead } : {}), ...(i >= CORE_MEMBERS ? { reserve: true } : {}),
                  ...(m.throughLake ? { throughLake: true } : {}), ...(m.near !== undefined ? { near: m.near } : {}) });
   });
-  // (T2165) a model's points count beside a gauge that reports, never without one
-  if (out.length) for (const p of panel.points ?? []) {
-    const own = reading(index.points?.[p.id], quantity, horizon);
-    if (own !== null) out.push({ percentile: own, role: "up", areaKm2: p.areaKm2, years: 0, sameRiver: false, near: p.near, point: true });
+  // (T2165) a model's points count beside a gauge that reports, never without one; and a point counts on every day its list answers for or on
+  // none, or a day it lacks would read as a rise or a fall that nobody forecast
+  if (out.length && typeof horizon === "number") for (const p of panel.points ?? []) {
+    const row = index.points?.[p.id], own = reading(row, quantity, horizon);
+    const every = Array.from({ length: (panel.estimate?.days ?? 0) + 1 }, (_, day) => reading(row, quantity, day as Horizon)).every((r) => r !== null);
+    if (own !== null && every) out.push({ percentile: own, role: "up", areaKm2: p.areaKm2, years: 0, sameRiver: false, near: p.near, point: true });
   }
   return out;
 }

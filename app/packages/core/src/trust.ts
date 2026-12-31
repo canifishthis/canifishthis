@@ -480,7 +480,9 @@ export interface NearRule {
   readonly pool: boolean;
   /** the shares that must be reporting, in all, for an answer */
   readonly least: number;
-  /** how far off the answer usually is, in points, where the list says so */
+  /** the shares of the whole list, reporting or not */
+  readonly whole: number;
+  /** how far off the answer of the WHOLE list usually is, in points, where the list says so; with part of it silent, never under the usual table's */
   readonly plusMinus: number | null;
 }
 
@@ -498,10 +500,12 @@ function nearAnswering(target: number, contributions: readonly Contribution[], r
   const total = used.reduce((a, v) => a + v.w, 0);
   // (T2165) a model's points never answer alone
   if (!total || used.every((v) => v.c.point)) return { answer: { ok: false, why: "no-record" }, stoodBack };
-  if (rule && all.reduce((a, v) => a + v.w, 0) < rule.least) return { answer: { ok: false, why: "too-uncertain" }, stoodBack };
+  const reporting = all.reduce((a, v) => a + v.w, 0);
+  if (rule && reporting < rule.least) return { answer: { ok: false, why: "too-uncertain" }, stoodBack };
   const over = (f: (v: (typeof used)[number]) => number) => used.reduce((a, v) => a + f(v) * v.w, 0) / total;
   const percentile = over((v) => v.c.percentile);
-  const plusMinus = rule?.plusMinus ?? over((v) => errorFor(Math.max(target, v.c.areaKm2) / Math.min(target, v.c.areaKm2)));
+  const usual = over((v) => errorFor(Math.max(target, v.c.areaKm2) / Math.min(target, v.c.areaKm2)));
+  const plusMinus = rule?.plusMinus == null ? usual : reporting > rule.whole - 1e-9 ? rule.plusMinus : Math.max(rule.plusMinus, usual);
   return { stoodBack, answer: { ok: true, value: {
     percentile, plusMinus,
     trust: ERROR_BY_RATIO.find(([, , e]) => plusMinus <= e)?.[1] ?? ERROR_BY_RATIO[ERROR_BY_RATIO.length - 1]![1],

@@ -21,10 +21,17 @@ it rests on, and which computer model's places count beside the gauges. It takes
 
 - **No file, no change.** Nothing writes one. The app then asks for nothing more and reads the release's own lists.
 - Used from the next start, never in the middle of a session: the map and the sheet read one answer. The first visit to the website reads none.
-- Bound to the release's section handles. One for another cut is not fetched. A broken one is reported and never kept.
-- A model never answers alone: it counts only beside a gauge that reports, and only with its credit.
+- The index names a list of files, each for one cut of the sections (section handles) and one format; an app takes the one it can use. A key it does not know refuses the file, so an addition is
+  a new format beside the old one.
+- Taking one back: the index stops naming it. The gauges' part ends at each device's next start, a model's part within the session. A device that is offline keeps it until it has a signal.
+- A broken file is reported and never kept; no file over 4 MB is taken.
+- A model never answers alone: it counts only beside a gauge that reports, only on every day its list answers for, never in Change, and only with its credit.
+- How far off the estimate is must be said for each day, and holds only while the whole list reports; else the usual table's stands where it is wider.
 - An empty list says nothing for a stretch, so a bad estimate can also be taken away.
 - Flow only. Level still comes from the stretch's own gauges.
+
+For whoever writes the first file: no section of a lake with its own station (its Level would lose its colour), only gauges the release has, and the independent review.
+Known limit: a saved visit keeps the estimate as shown, but where it is answered again for its own hour or day it is counted by the release's rules, without the model.
 
 Still needs an app update: more than 10 forecast days, a new look, a row on the Data sources page.
 
