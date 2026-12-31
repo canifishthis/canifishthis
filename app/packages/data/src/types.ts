@@ -3,7 +3,7 @@
  * gauges' links, panels and routes, series and forecasts, and the search hits. Data only — the interface is source.ts.
  */
 import type {
-  Band, GaugeRel, GaugeTrust, NearPlace, RecordYears, RunChange, SourceChange, Standing, WaterSignals,
+  Band, GaugeRel, GaugeTrust, NearPlace, RecordYears, RiverEstimate, RunChange, SourceChange, Standing, WaterSignals,
 } from "@app/core";
 
 /** Durable across rebuilds — 99.88% stable. The only id that crosses an artifact boundary. */
@@ -224,6 +224,15 @@ export interface GaugeWaters {
 }
 
 /**
+ * (T2165) What a list from the gauge feed adds to the gauges nearby (core riverLists.ts); absent on a list of the release. `points`: a
+ * computer model's places and their shares, whose values the feed's index carries (`points`).
+ */
+export interface NearExtra {
+  readonly points?: readonly { readonly id: string; readonly areaKm2: number; readonly near: number }[];
+  readonly estimate?: RiverEstimate;
+}
+
+/**
  * The panel for one section: who may speak for it, and the section's own catchment.
  *
  * `areaKm2` IS HERE AND NOT ON THE MEMBERS because it belongs to the target, and it is what
@@ -256,9 +265,12 @@ export interface Panel {
    * it has none: `members` is empty then); Level stays with `members`. Read a panel for a quantity through `panelFor`, its stations
    * through `panelStations`. No gauge in it: a river below a big dam, which has no flow answer.
    */
-  near?: { readonly members: readonly PanelMember[]; readonly alone?: true };
+  near?: { readonly members: readonly PanelMember[]; readonly alone?: true } & NearExtra;
   /** (T2143) `true` only: no gauge stands on this water at all, and other rivers' gauges answer. */
   alone?: true;
+  /** (T2165) `near`'s own, on the panel as Flow asks it (`panelFor`). */
+  points?: NearExtra["points"];
+  estimate?: NearExtra["estimate"];
 }
 
 /**

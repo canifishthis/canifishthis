@@ -26,6 +26,7 @@ import { reading, type AheadDays, type StationChange } from "../panel";
 import { fetchJsonResilient } from "../net/fetch";
 import { keepCopy } from "../notify/conditional";
 import type { GaugeHistory, ObsFile } from "./history";
+import type { RiverFeed } from "./rivers";
 
 /** The forecast exactly as the publisher writes it — both quantities, unpicked. */
 interface RawForecast extends Omit<Forecast, "series" | "disclaimer"> {
@@ -73,6 +74,10 @@ interface IndexFile {
    * "not a real-time gauge" rather than "not reporting". Absent on an older feed: every station reads as listed.
    */
   listed?: string[];
+  /** (T2165) The river lists (core riverLists.ts `riversRef`), when the feed gives any. */
+  rivers?: unknown;
+  /** (T2165) NEVER IN A PUBLISHED FILE: what the model points of those lists say, as of now, laid beside the stations by `index()`. */
+  points?: IndexFile["stations"];
   stations: Record<string, {
     percentile: number | null;
     observedAt: string | null;
@@ -558,7 +563,9 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                  /** (T1951) a file whose saved copy was handed out while it was on its way is in: its readers ask again */
                                  onLate?: () => void;
                                  /** (T676 item 2) refuses an index newer than this app: what is held answers */
-                                 gate?: FeedGate } = {}): GaugeFeed {
+                                 gate?: FeedGate;
+                                 /** (T2165) told of each new index, and asked for what the model points say */
+                                 rivers?: Pick<RiverFeed, "note" | "points"> } = {}): GaugeFeed {
   const trimmed = trimTrailingSlashes(base);
   /** (T231) the update service owns the index: once read it is held until the service offers a newer one (`offer`) */
   const held = (url: string) => !!opts.indexHeld && url === `${trimmed}/index.json`;
@@ -591,7 +598,16 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   /** the index as every reader takes it: as of the clock (T1205), and with no signal said as that (T1950) */
   const indexNow = async (keep: boolean): Promise<IndexFile | null> => {
     const idx = await load<IndexFile>("index.json", keep);
-    return ageIndex(idx, clockNow(), noSignal(idx, keep));
+    return withPoints(ageIndex(idx, clockNow(), noSignal(idx, keep)));
+  };
+  /** (T2165) the index with the model points beside its stations, each as of now; the same object while neither moves */
+  let laid: { idx: IndexFile; points: IndexFile["stations"]; out: IndexFile } | null = null;
+  const withPoints = (idx: IndexFile | null): IndexFile | null => {
+    const got = idx && opts.rivers ? opts.rivers.points() : null;
+    const points = idx && got ? ageIndex(got as unknown as IndexFile, clockNow())!.stations : null;
+    if (!idx || !points) return idx;
+    if (!laid || laid.idx !== idx || laid.points !== points) laid = { idx, points, out: { ...idx, points } };
+    return laid.out;
   };
 
   /** (T557) which gauge feed file a path is, for its format check */
@@ -695,6 +711,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
             if (st && opts.history) opts.history.noteFile(st, got.value as StationFile);
             else if (path === "index.json") opts.history?.noteIndex(got.value);
           } catch { /* a cache */ }
+          if (path === "index.json") opts.rivers?.note(got.value);
           return got.value;
         } catch (e) {
           if (isEnvironment(e)) lineDead = true;
@@ -773,6 +790,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       cache.clear();
       cache.set(`${trimmed}/index.json`, { at: clockNow(), value: i });
       try { opts.history?.noteIndex(i); } catch { /* a cache */ }
+      opts.rivers?.note(i);
     },
 
     asked(answered) {

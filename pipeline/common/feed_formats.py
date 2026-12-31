@@ -35,6 +35,10 @@ FEEDS = {
                                            "worker and the app read (core inseason.ts)"),
     "gauge_feed": ("gauge-feed/1", "feeds/live/: the feeds worker writes index.json, the "
                                    "station files and obs.json; the app reads (core gaugeFeed.ts)"),
+    "river_lists": ("river-lists/1", "feeds/live/, the file index.json names under `rivers` (T2165): for stretches of river, the gauges and "
+                                     "model points that answer their flow; the app reads (core riverLists.ts). Nothing writes it yet"),
+    "river_points": ("river-points/1", "feeds/live/, the second file index.json names under `rivers` (T2165): what the model points of "
+                                       "river-lists say today and ahead; the app reads (data feed/rivers.ts). Nothing writes it yet"),
     "stocking_lakes": ("stocking-lakes/1", "R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes "
                                            "it from the reviewed match file, the feeds worker reads it; never served"),
     "stocking_state": ("stocking-state/1", "R2 private/feeds/stocking/state.json (T200): the feeds worker (stocking.ts) "
