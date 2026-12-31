@@ -136,4 +136,32 @@ describe("usePrewarmSearch (phone)", () => {
     expect(one.read()).toBe(100);
     unmount();
   });
+  it("made ahead, it takes only idle moments: the map's own work goes first; a search that opens waits for none", async () => {
+    vi.useFakeTimers();
+    let busy = false;
+    const later: (() => void)[] = [];
+    vi.stubGlobal("requestIdleCallback", (f: () => void) => { if (busy) later.push(f); else setTimeout(f, 0); return 1; });
+    vi.stubGlobal("cancelIdleCallback", () => {});
+    let steps = 0;
+    const source = { searchIndex: async (mayGoOn: () => Promise<void>) => {
+      for (; steps < 100; steps++) { await mayGoOn(); await new Promise((f) => setTimeout(f, 10)); }
+      return { waters: [], aliases: [], places: [] };
+    } };
+    renderHook(() => usePrewarmSearch(NO_FILES, source as never, "map", false));
+    await vi.advanceTimersByTimeAsync(3_200);
+    busy = true;
+    await vi.advanceTimersByTimeAsync(20);
+    const at = steps;
+    expect(at).toBeGreaterThan(3);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(steps).toBe(at);
+    busy = false; for (const f of later.splice(0)) f();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(steps).toBeGreaterThan(at);
+    busy = true;
+    await vi.advanceTimersByTimeAsync(20);
+    warmSearchIndex(source as never);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(steps).toBe(100);
+  });
 });

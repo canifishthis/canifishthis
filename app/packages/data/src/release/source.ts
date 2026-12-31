@@ -119,7 +119,7 @@ async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T, mayGoOn?: () 
 }
 
 /** How many rows one packed read asks for: a few milliseconds in the phone's one queue of reads, and as few to open. */
-export const PACKED_PAGE = 4000;
+export const PACKED_PAGE = 2000;
 
 export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice>, opts: SourceOptions = {}): WaterSource {
   // (T256) core and water are read routed: each read from the whole file or the focus region's answer slice covering it

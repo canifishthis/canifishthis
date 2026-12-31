@@ -78,7 +78,7 @@ const PREWARM_SEARCH_QUIET_MS = 2000;
  * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up, once the regulations are ready, and while no
  * page is just opening (`route`: where the reader is; `opening`: a tapped water not on screen yet), the list of names is read and built in slices
  * (`warmSearchIndex`, the list search itself asks for when it opens: ONE load path), so the first letters typed do not wait for it.
- * It rests (`restSearch`) while a water is being opened and for `PREWARM_SEARCH_QUIET_MS` after the reader went somewhere, as the page's own reads
+ * It takes only idle moments (`searchPace.ts`), and rests (`restSearch`) while a water is being opened and for `PREWARM_SEARCH_QUIET_MS` after the reader went somewhere, as the page's own reads
  * go first; the look-up of a tapped water rests it, too (`waterOpener`).
  */
 export function usePrewarmSearch(loader: ReleaseLoader | null, source: WaterSource, route: unknown, opening: boolean): void {

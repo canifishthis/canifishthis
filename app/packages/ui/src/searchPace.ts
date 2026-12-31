@@ -1,11 +1,12 @@
 /**
- * WHEN SEARCH'S LIST IS MADE READY AHEAD, a water being opened goes first: the work (seconds of it on a slow phone) rests while anyone
- * holds it (`restSearch`). Once a reader waits for the list itself (`searchWanted`), nothing stops it.
+ * WHEN SEARCH'S LIST IS MADE READY AHEAD, everything else goes first. The work is seconds on a slow phone: it takes only the moments in
+ * which the app's thread has nothing else to do (the map still reads its colours then), and rests while anyone holds it (`restSearch`: a
+ * water is being opened). Once a reader waits for the list itself (`searchWanted`), it waits for nothing.
  */
 const holds = new Set<object>();
 const wanted = new WeakSet<object>();
-let resting: (() => void)[] = [];
-const goOn = (): void => { const all = resting; resting = []; for (const f of all) f(); };
+const waiting = new Set<() => void>();
+const goOn = (): void => { const all = [...waiting]; waiting.clear(); for (const f of all) f(); };
 
 /** Something the reader waits for is being read: the list rests until the function given back is called. */
 export function restSearch(): () => void {
@@ -18,7 +19,17 @@ export function searchWanted(source: object): void {
   wanted.add(source);
   goOn();
 }
+/** Until the last hold is let go or the list is wanted; `idle`: or until the thread has nothing else to do. */
+const wait = (idle: boolean): Promise<void> => new Promise((f) => {
+  const go = () => { waiting.delete(go); f(); };
+  waiting.add(go);
+  if (idle) requestIdleCallback(go);
+});
 /** What the making of `source`'s list awaits between its reads and slices. */
 export const mayGoOn = (source: object) => async (): Promise<void> => {
-  while (holds.size && !wanted.has(source)) await new Promise<void>((f) => { resting.push(f); });
+  while (!wanted.has(source)) {
+    if (holds.size) { await wait(false); continue; }
+    if (typeof requestIdleCallback === "function") await wait(true);
+    if (!holds.size) return;
+  }
 };
