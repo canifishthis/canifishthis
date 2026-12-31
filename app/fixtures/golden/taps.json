@@ -3,11 +3,11 @@
   "generator": "app/tools/regs-recut/taps.py",
   "store": {
    "format": "regs-store/5",
-   "section_handles": "42e856ad36449ff8",
-   "reach_digest": "e25fd3906c904d8a",
+   "section_handles": "a1e635866d66bbbd",
+   "reach_digest": "fdf673295dc3296c",
    "rule_ids_sha256": "33a42f00ef546d37",
-   "answers_sha256": "d6cd21e7de6ac0cc3755b83e6423010599bb696d00786db0147b099f0cc287f7",
-   "store_digest": "6daab6e9156e0370",
+   "answers_sha256": "7c252dc6199c572cd6838addfd955efe96181da32753d3619ba5573bbac44e2d",
+   "store_digest": "89298904a8c5af28",
    "layout": "{\"top\":[\"about\",\"spec\",\"schemas\",\"fish\",\"keys\",\"segments\",\"moments\",\"segment_moments\",\"parts\",\"places\",\"unnamed\",\"glossary\",\"sections\"],\"sections\":{\"ladder\":[\"version\",\"at\",\"reasons\",\"reason_state\",\"verdicts\",\"frames\"],\"rows\":[\"version\",\"at\",\"decided\",\"rows\",\"strips\",\"frames\"],\"gear\":[\"version\",\"at\",\"frames\",\"province_methods\",\"parent\",\"methods\",\"count_nouns\",\"moments\",\"conduct_means\"],\"licence\":[\"version\",\"at\",\"holds\",\"answers\",\"documents\",\"under_16\",\"alien_closures\",\"frames\",\"profiles\",\"profile_dims\",\"residency_labels\",\"profile_labels\"],\"display\":[\"version\",\"at\",\"frames\",\"rules\",\"waters\",\"strip\",\"reasons\",\"ends\",\"licensing\"],\"trout\":[\"version\",\"at\",\"frames\",\"tables\",\"dates\",\"sheets\"]},\"versions\":{\"ladder\":1,\"rows\":34,\"gear\":12,\"licence\":7,\"display\":20,\"trout\":5}}"
   },
   "golden": "d7b1ed353",
@@ -10781,7 +10781,7 @@
    "md": 1010,
    "date": "2026-10-10",
    "weekday": "Saturday",
-   "item_ord": 16810,
+   "item_ord": 16832,
    "akey": 1761,
    "seg": 0,
    "mom": null,
@@ -11567,8 +11567,8 @@
    "md": 1010,
    "date": "2026-10-10",
    "weekday": "Saturday",
-   "item_ord": 17667,
-   "akey": 1891,
+   "item_ord": 17692,
+   "akey": 1890,
    "seg": 234,
    "mom": null,
    "nseg": 8,
@@ -11585,7 +11585,7 @@
    "moments": null,
    "s": 6,
    "cell": {
-    "ladder": 4778,
+    "ladder": 4775,
     "rows": 3896,
     "gear": 938,
     "licence": 202,
@@ -42238,7 +42238,7 @@
    "md": 1010,
    "date": "2026-10-10",
    "weekday": "Saturday",
-   "item_ord": 14635,
+   "item_ord": 14647,
    "akey": 1539,
    "seg": 0,
    "mom": null,
@@ -42631,7 +42631,7 @@
    "md": 1010,
    "date": "2026-10-10",
    "weekday": "Saturday",
-   "item_ord": 12537,
+   "item_ord": 12540,
    "akey": 1328,
    "seg": 202,
    "mom": null,
@@ -43823,8 +43823,8 @@
    "md": 1010,
    "date": "2026-10-10",
    "weekday": "Saturday",
-   "item_ord": 17497,
-   "akey": 1875,
+   "item_ord": 17522,
+   "akey": 1874,
    "seg": 0,
    "mom": null,
    "nseg": 1,
@@ -43834,7 +43834,7 @@
    "moments": null,
    "s": 0,
    "cell": {
-    "ladder": 4750,
+    "ladder": 4747,
     "rows": 3882,
     "gear": 925,
     "licence": 201,
@@ -45116,7 +45116,7 @@
    "md": 1010,
    "date": "2026-10-10",
    "weekday": "Saturday",
-   "item_ord": 14473,
+   "item_ord": 14485,
    "akey": 1520,
    "seg": 0,
    "mom": null,
@@ -46696,120 +46696,120 @@
  "unnamed": [
   {
    "handle": 460,
-   "akey": 2091,
+   "akey": 2090,
    "place": 0,
    "name": "Unnamed stream \u00b7 Region 1"
   },
   {
    "handle": 1284,
-   "akey": 2097,
+   "akey": 2096,
    "place": 0,
    "name": "Unnamed stream \u00b7 Region 1"
   },
   {
-   "handle": 33554,
-   "akey": 2094,
+   "handle": 33611,
+   "akey": 2095,
    "place": 0,
    "name": "Unnamed stream \u00b7 Region 1"
   },
   {
-   "handle": 121194,
-   "akey": 2146,
+   "handle": 121388,
+   "akey": 2135,
    "place": 2,
    "name": "Unnamed stream \u00b7 Region 2"
   },
   {
-   "handle": 372061,
-   "akey": 2159,
+   "handle": 372364,
+   "akey": 2163,
    "place": 10,
    "name": "Unnamed stream \u00b7 Region 4"
   },
   {
-   "handle": 581949,
+   "handle": 582940,
    "akey": 2175,
    "place": 20,
    "name": "Unnamed stream \u00b7 Region 7A"
   },
   {
-   "handle": 821949,
-   "akey": 2090,
-   "place": 0,
-   "name": "Unnamed stream \u00b7 Region 1"
-  },
-  {
-   "handle": 899164,
-   "akey": 2090,
-   "place": 0,
-   "name": "Unnamed stream \u00b7 Region 1"
-  },
-  {
-   "handle": 980253,
-   "akey": 2196,
+   "handle": 821550,
+   "akey": 2189,
    "place": 17,
    "name": "Unnamed stream \u00b7 Region 6"
   },
   {
-   "handle": 1052505,
-   "akey": 2184,
-   "place": 13,
-   "name": "Unnamed stream \u00b7 Region 5"
+   "handle": 896293,
+   "akey": 2186,
+   "place": 17,
+   "name": "Unnamed stream \u00b7 Region 6"
   },
   {
-   "handle": 1233232,
+   "handle": 974790,
+   "akey": 2089,
+   "place": 0,
+   "name": "Unnamed stream \u00b7 Region 1"
+  },
+  {
+   "handle": 1044320,
+   "akey": 2089,
+   "place": 0,
+   "name": "Unnamed stream \u00b7 Region 1"
+  },
+  {
+   "handle": 1233012,
+   "akey": 2219,
+   "place": 17,
+   "name": "Unnamed wetland \u00b7 Region 6"
+  },
+  {
+   "handle": 1272769,
    "akey": 2221,
    "place": 22,
    "name": "Unnamed wetland \u00b7 Region 7B"
   },
   {
-   "handle": 1273047,
-   "akey": 2220,
-   "place": 20,
-   "name": "Unnamed wetland \u00b7 Region 7A"
-  },
-  {
-   "handle": 1333994,
+   "handle": 1333339,
    "akey": 2218,
    "place": 13,
    "name": "Unnamed wetland \u00b7 Region 5"
   },
   {
-   "handle": 1401645,
-   "akey": 2218,
-   "place": 13,
-   "name": "Unnamed wetland \u00b7 Region 5"
+   "handle": 1401520,
+   "akey": 2219,
+   "place": 17,
+   "name": "Unnamed wetland \u00b7 Region 6"
   },
   {
-   "handle": 1489013,
-   "akey": 2223,
-   "place": 23,
-   "name": "Unnamed wetland \u00b7 Region 8"
+   "handle": 1485100,
+   "akey": 2219,
+   "place": 17,
+   "name": "Unnamed wetland \u00b7 Region 6"
   },
   {
-   "handle": 1570822,
+   "handle": 1570105,
    "akey": 2221,
    "place": 22,
    "name": "Unnamed wetland \u00b7 Region 7B"
   },
   {
-   "handle": 1652433,
+   "handle": 1652417,
    "akey": 2233,
    "place": 0,
    "name": "Unnamed wetland \u00b7 Region 1"
   },
   {
-   "handle": 1723425,
-   "akey": 2222,
-   "place": 6,
-   "name": "Unnamed wetland \u00b7 Region 3"
+   "handle": 1723489,
+   "akey": 2223,
+   "place": 23,
+   "name": "Unnamed wetland \u00b7 Region 8"
   },
   {
-   "handle": 1808503,
+   "handle": 1808614,
    "akey": 2220,
    "place": 20,
    "name": "Unnamed wetland \u00b7 Region 7A"
   },
   {
-   "handle": 1880077,
+   "handle": 1880242,
    "akey": 2218,
    "place": 13,
    "name": "Unnamed wetland \u00b7 Region 5"

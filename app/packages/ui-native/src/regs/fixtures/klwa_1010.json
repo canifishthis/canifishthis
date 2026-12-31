@@ -1249,7 +1249,7 @@
      "rule": "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "text": [
       {
-       "s": "No fishing: within 100 m (330 ft) of any government fish counting, passing or rearing facility",
+       "s": "No fishing: within 100 m (330 ft) of any government fish counting, passing or rearing facility, unless otherwise designated",
        "t": "text"
       },
       {
@@ -2180,6 +2180,21 @@
       },
       {
        "bare": true,
+       "box": [
+        {
+         "box": [
+          34.06,
+          465.1,
+          183.37,
+          500.6
+         ],
+         "pdf": 6,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
        "pdf": 6,
        "printed": 4,
        "t": "book"
@@ -2282,6 +2297,21 @@
       },
       {
        "bare": true,
+       "box": [
+        {
+         "box": [
+          34.06,
+          597.62,
+          193.92,
+          666.12
+         ],
+         "pdf": 6,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
        "pdf": 6,
        "printed": 4,
        "t": "book"
@@ -6363,7 +6393,7 @@
      "k": "para",
      "text": [
       {
-       "s": "No fishing within 100 m (330 ft) of any government fish counting, passing or rearing facility.",
+       "s": "No fishing within 100 m (330 ft) of any government fish counting, passing or rearing facility, unless otherwise designated.",
        "t": "text"
       }
      ],
@@ -6383,7 +6413,7 @@
          "t": "text"
         },
         {
-         "s": "{\n \"extent_text\": \"within 100 m of any government fish counting, passing or rearing facility\",\n \"extents\": [\n  {\n   \"area_kind\": \"region\",\n   \"op\": \"within\"\n  }\n ],\n \"may_target\": false,\n \"period\": \"daily\",\n \"species\": [\n  \"ALL_GAME_FISH\"\n ],\n \"standing\": true,\n \"take\": 0\n}",
+         "s": "{\n \"extent_text\": \"within 100 m of any government fish counting, passing or rearing facility, unless otherwise designated\",\n \"extents\": [\n  {\n   \"area_kind\": \"region\",\n   \"op\": \"within\"\n  }\n ],\n \"may_target\": false,\n \"period\": \"daily\",\n \"species\": [\n  \"ALL_GAME_FISH\"\n ],\n \"standing\": true,\n \"take\": 0\n}",
          "t": "text"
         }
        ],
@@ -6422,7 +6452,7 @@
    ],
    "key": "rule:zp:no_fishing_buffers::no_fishing_buffers.r2",
    "sub": "B.C. rule · Everywhere in B.C.",
-   "title": "No fishing — within 100 m of any government fish counting, passing or rearing facility"
+   "title": "No fishing — within 100 m of any government fish counting, passing or rearing facility, unless otherwise designated"
   },
   "rule:zp:preparing_catch::preparing_catch.r1": {
    "blocks": [

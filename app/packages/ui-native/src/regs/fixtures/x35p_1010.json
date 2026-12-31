@@ -531,13 +531,13 @@
   "plainRows": [],
   "possession": {
    "also": [
-    "Have no more than 4 northern pike in possession. Fish at home don’t count.",
-    "Have no more than 4 Arctic grayling in possession. Fish at home don’t count."
+    "Have no more than 4 northern pike in possession, only 1 over 100 cm (39.4 in). Fish at home don’t count.",
+    "Have no more than 4 Arctic grayling in possession, only 1 over 44 cm (17.3 in). Fish at home don’t count."
    ],
    "label": "Possession",
    "open": "pos:pos",
    "rule": "z6:possession_quota::possession_quota.r1",
-   "says": "Possession: 2 days’ quota. Fish at home don’t count. Have no more than 4 northern pike in possession. Fish at home don’t count. Have no more than 4 Arctic grayling in possession. Fish at home don’t count.",
+   "says": "Possession: 2 days’ quota. Fish at home don’t count. Have no more than 4 northern pike in possession, only 1 over 100 cm (39.4 in). Fish at home don’t count. Have no more than 4 Arctic grayling in possession, only 1 over 44 cm (17.3 in). Fish at home don’t count.",
    "term": "possession_quota",
    "value": "2 days’ quota"
   },
@@ -1311,7 +1311,7 @@
      "rule": "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "text": [
       {
-       "s": "No fishing: within 100 m (330 ft) of any government fish counting, passing or rearing facility",
+       "s": "No fishing: within 100 m (330 ft) of any government fish counting, passing or rearing facility, unless otherwise designated",
        "t": "text"
       },
       {
@@ -1391,7 +1391,8 @@
      {
       "book": [
        "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
-       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."
+       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71.",
+       "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here."
       ],
       "buy": {
        "label": "Get a licence or see today’s prices ↗",
@@ -2384,6 +2385,21 @@
       },
       {
        "bare": true,
+       "box": [
+        {
+         "box": [
+          34.06,
+          597.62,
+          193.92,
+          666.12
+         ],
+         "pdf": 6,
+         "size": [
+          576,
+          756
+         ]
+        }
+       ],
        "pdf": 6,
        "printed": 4,
        "t": "book"
@@ -4972,7 +4988,7 @@
      "k": "para",
      "text": [
       {
-       "s": "Possession: 2 days’ quota. Fish at home don’t count. Have no more than 4 northern pike in possession. Fish at home don’t count. Have no more than 4 Arctic grayling in possession. Fish at home don’t count.",
+       "s": "Possession: 2 days’ quota. Fish at home don’t count. Have no more than 4 northern pike in possession, only 1 over 100 cm (39.4 in). Fish at home don’t count. Have no more than 4 Arctic grayling in possession, only 1 over 44 cm (17.3 in). Fish at home don’t count.",
        "t": "text"
       }
      ]
@@ -6199,7 +6215,7 @@
      "k": "para",
      "text": [
       {
-       "s": "No fishing within 100 m (330 ft) of any government fish counting, passing or rearing facility.",
+       "s": "No fishing within 100 m (330 ft) of any government fish counting, passing or rearing facility, unless otherwise designated.",
        "t": "text"
       }
      ],
@@ -6219,7 +6235,7 @@
          "t": "text"
         },
         {
-         "s": "{\n \"extent_text\": \"within 100 m of any government fish counting, passing or rearing facility\",\n \"extents\": [\n  {\n   \"area_kind\": \"region\",\n   \"op\": \"within\"\n  }\n ],\n \"may_target\": false,\n \"period\": \"daily\",\n \"species\": [\n  \"ALL_GAME_FISH\"\n ],\n \"standing\": true,\n \"take\": 0\n}",
+         "s": "{\n \"extent_text\": \"within 100 m of any government fish counting, passing or rearing facility, unless otherwise designated\",\n \"extents\": [\n  {\n   \"area_kind\": \"region\",\n   \"op\": \"within\"\n  }\n ],\n \"may_target\": false,\n \"period\": \"daily\",\n \"species\": [\n  \"ALL_GAME_FISH\"\n ],\n \"standing\": true,\n \"take\": 0\n}",
          "t": "text"
         }
        ],
@@ -6258,7 +6274,7 @@
    ],
    "key": "rule:zp:no_fishing_buffers::no_fishing_buffers.r2",
    "sub": "B.C. rule · Everywhere in B.C.",
-   "title": "No fishing — within 100 m of any government fish counting, passing or rearing facility"
+   "title": "No fishing — within 100 m of any government fish counting, passing or rearing facility, unless otherwise designated"
   },
   "rule:zp:preparing_catch::preparing_catch.r1": {
    "blocks": [

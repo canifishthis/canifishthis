@@ -1415,7 +1415,7 @@
      "rule": "zp:no_fishing_buffers::no_fishing_buffers.r2",
      "text": [
       {
-       "s": "No fishing: within 100 m (330 ft) of any government fish counting, passing or rearing facility",
+       "s": "No fishing: within 100 m (330 ft) of any government fish counting, passing or rearing facility, unless otherwise designated",
        "t": "text"
       },
       {
@@ -2291,7 +2291,7 @@
  "sheets": {},
  "status": "open",
  "target": {
-  "handle": 821949,
+  "handle": 974790,
   "kind": "section"
  },
  "terms": {
