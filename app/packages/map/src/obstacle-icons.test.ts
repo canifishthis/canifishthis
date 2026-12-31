@@ -51,6 +51,14 @@ describe("obstacle icons", () => {
     expect(MAP_STYLE.layers.some((l) => l.id === "obstacle_ring")).toBe(false);
   });
 
+  it("(T2122) a phone is given the scale whose square is the image's own ratio, so the mark is 16 across and not a speck; the access marks keep theirs", () => {
+    const given = nativeImages("dark");
+    for (const k of OBSTACLE_ICON_KINDS) expect(given[`${obstacleImageId(k)}.dark`]!.source.scale ** 2).toBeCloseTo(3);
+    const access = Object.entries(given).filter(([id]) => id.startsWith("access-"));
+    expect(access.length).toBeGreaterThan(0);
+    for (const [, v] of access) expect(v.source.scale).toBe(3);
+  });
+
   it("density per zoom: the image steps up through the tiers, and the padding tapers", () => {
     const layer = MAP_STYLE.layers.find((l) => l.id === "obstacle") as unknown as { layout: Record<string, unknown[]> };
     const img = layer.layout["icon-image"]!;
