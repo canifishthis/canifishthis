@@ -33,7 +33,10 @@ export function roughPlaceLine(accuracyM: number | null | undefined): string | n
 }
 
 /** (T2020, Dawson 2026-12-25) the phone lost its exact place: the dot stays, grey, where it last was sure, with the time of that (`bcClockWords`). */
-export const lostPlaceLine = (sureAtMs: number): string => `Weak signal. You were here at ${bcClockWords(sureAtMs)}.`;
+export const lostPlaceLine = (sureAtMs: number): string => `Weak GPS signal. You were here at ${bcClockWords(sureAtMs)}.`;
+
+/** (T1910, owner 2026-12-31: "I keep getting weak signal ... when I don't have weak signal") one rough reading is no lost place (a phone indoors gives them between good ones): the line waits until they have come for this long */
+export const LOST_AFTER_MS = 30_000;
 
 /** How many times its own accuracy a rough place may be off: a phone's figure is a two-in-three one, twice it 19 in 20. */
 const SURE_OF = 2;

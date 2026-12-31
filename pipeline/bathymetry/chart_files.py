@@ -1,12 +1,13 @@
 """THE DEPTH CHART FILES THE APP READS (T1910): every chart of `CURATED.bathymetry.charts` as small files, with one index.
 
-    scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files      # all, 4 workers
+    brew install jbig2enc                                                                  # once: packs the PDFs
+    scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files --fresh   # all, 4 workers
     .venv/bin/python -m pipeline.bathymetry.chart_files --only 00005801 --out /tmp/x       # one chart
 
 Into a folder OUTSIDE git (default `~/data-offgit/bc-depth-charts/`), laid out as it is served (`charts/` on the data origin):
 
     index.json                  `depth-charts/1`: per chart its year, unit, regions and its place on each lake; per region its pack
-    pdf/<sheet>.pdf             the whole chart, 1-bit, its long side PDF_PX dots (`compress.compress_one`): what "Open the chart" shows
+    pdf/<sheet>.pdf             the whole chart, 1-bit, its long side PDF_PX dots, a big sheet's more (`pdf_dpi`): what "Open the chart" shows
     map/<sheet>.webp            the page as the map lays it down: black ink with a thin white edge, the paper see-through
     far/<sheet>.webp            the same page small and bold, for a map that shows the whole sheet: thin ink averaged down is grey or gone
     thumb/<sheet>-<wbk>.webp    the menu's small picture: the lake's own part of the page, black on white
@@ -15,7 +16,7 @@ Into a folder OUTSIDE git (default `~/data-offgit/bc-depth-charts/`), laid out a
 
 Rules: the source PDFs are only read; the same input makes the same bytes; every PDF's pages are checked against the original's
 (`compress_one`); a chart that fails is named, nothing is written to the index, and the exit code is 1 (never a chart missing in
-silence). A finished PDF or map picture is kept on a re-run (`--fresh` makes all again); a menu picture never is, it hangs on
+silence). A finished PDF or map picture is kept on a re-run (`--fresh` makes all again: needed whenever this file changed how they are made); a menu picture never is, it hangs on
 the chart's place.
 """
 from __future__ import annotations
@@ -29,20 +30,27 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from pipeline.bathymetry import chart_list
-from pipeline.bathymetry.compress import MAX_PIXELS, MAX_WORKERS, compress_one
+from pipeline.bathymetry.compress import MAX_PIXELS, MAX_WORKERS, compress_one, jbig2_missing
 from pipeline.common.feed_formats import FEED_FORMATS, FEED_MIN_APP
 from pipeline.common.safe_write import atomic_write
 
 FORMAT = FEED_FORMATS["depth_charts"]
-#: the long side, in dots: a sounding's smallest digits read at PDF_PX; the map's picture stays under a phone's texture limit
-PDF_PX, MAP_PX = 3600, 2000
+#: the long side, in dots: a sounding's smallest digits read at PDF_PX, and (owner 2026-12-31: "The chart on map looks way blurier the pdf") the map's picture is
+#: as fine; it stays under a phone's texture limit (4096). GREY_PX: the page the small pictures are made from
+PDF_PX, MAP_PX, GREY_PX = 3600, 3600, 2000
+#: a sheet of 60 inches gets PDF_PX's 60 dots an inch, too few for its numbers: its PDF has at least this many
+PDF_MIN_DPI = 100
 #: the long side of the small bold page, and how much its averaged ink is strengthened
 FAR_PX, FAR_GAIN = 1000, 1.8
-#: grey level below which a dot of the map's picture is ink (0 black, 255 white), and the smallest speck kept, in dots
+#: grey level below which a dot of a picture is ink (0 black, 255 white), and the smallest speck kept, in dots of a page GREY_PX long
 INK, SPECK = 165, 5
 #: the white edge round the ink, dots, and how solid it is (0..255): the ink reads on the lake's darkest blue
 EDGE, EDGE_ALPHA = 2, 215
+#: the map picture's edge is drawn in squares of this many dots: a third of the file's size less than a round one; its steps show only zoomed far in, with the white paper off
+EDGE_GRID = 4
 THUMB = (264, 176)
+#: the PDFs are packed with JBIG2 (`compress.jb2`); only a test of the rest of the set says no
+JBIG2 = True
 #: the folders that are uploaded (`deploy/lib/charts.sh`)
 FOLDERS = ("pdf", "map", "far", "thumb", "lake", "region")
 #: how far a placed page's proportions may be from the page's own
@@ -59,8 +67,8 @@ def default_out() -> Path:
 
 # ---- one chart ------------------------------------------------------------------------------------------------------
 
-def page_grey(src: Path, long_side: int):
-    """The first page in grey, its long side `long_side` dots, as an array."""
+def page_grey(src: Path, long_side: int, cut: Optional[List[float]] = None):
+    """The first page in grey, or the part `cut` of it (`chart_list`), its long side `long_side` dots, as an array."""
     import numpy as np
     import pypdfium2 as pdfium
     from PIL import Image
@@ -68,7 +76,10 @@ def page_grey(src: Path, long_side: int):
     doc = pdfium.PdfDocument(str(src))
     try:
         w, h = doc[0].get_size()
-        g = doc[0].render(scale=long_side / max(w, h), grayscale=True).to_pil().convert("L")
+        x0, y0, x1, y1 = cut or (0, 0, 1, 1)
+        g = doc[0].render(scale=long_side / max(w * (x1 - x0), h * (y1 - y0)), grayscale=True).to_pil().convert("L")
+        if cut:
+            g = g.crop((round(x0 * g.width), round(y0 * g.height), round(x1 * g.width), round(y1 * g.height)))
     finally:
         doc.close()
     k = long_side / max(g.size)
@@ -85,18 +96,18 @@ def _disc(r: int):
 def _webp(rgba) -> bytes:
     from PIL import Image
     buf = io.BytesIO()
-    Image.fromarray(rgba).save(buf, "WEBP", lossless=True, quality=70, method=4)
+    Image.fromarray(rgba).save(buf, "WEBP", lossless=True, quality=100, method=4)
     return buf.getvalue()
 
 
-def _ink(grey):
+def _ink(grey, speck: int = SPECK):
     """The page's ink, its dust gone."""
     import numpy as np
     from scipy import ndimage
     ink = grey < INK
     lab, n = ndimage.label(ink, structure=np.ones((3, 3), bool))
     if n:
-        ink &= (np.bincount(lab.ravel()) >= SPECK)[lab]
+        ink &= (np.bincount(lab.ravel()) >= speck)[lab]
     return ink
 
 
@@ -104,8 +115,12 @@ def map_picture(grey) -> bytes:
     """The page for the map: ink black, a white edge round it, the paper see-through."""
     import numpy as np
     from scipy import ndimage
-    ink = _ink(grey)
-    edge = ndimage.binary_dilation(ink, structure=_disc(EDGE))
+    ink, k = _ink(grey, round(SPECK * (MAP_PX / GREY_PX) ** 2)), EDGE_GRID
+    h, w = ink.shape
+    pad = np.zeros((-(-h // k) * k, -(-w // k) * k), bool)
+    pad[:h, :w] = ink
+    near = ndimage.binary_dilation(pad.reshape(pad.shape[0] // k, k, -1, k).any((1, 3)), structure=np.ones((3, 3), bool))
+    edge = near.repeat(k, 0).repeat(k, 1)[:h, :w]
     level = edge.astype(np.uint8) + ink
     return _webp(np.array([[255, 255, 255, 0], [255, 255, 255, EDGE_ALPHA], [0, 0, 0, 255]], np.uint8)[level])
 
@@ -217,6 +232,11 @@ def files_of(sheet: str, row: dict) -> List[str]:
     return out + [f"thumb/{sheet}-{w}.webp" for w in sorted(row["lakes"], key=int)]
 
 
+def pdf_dpi(side_pt: float) -> float:
+    """The dots an inch of a chart's PDF, its page's long side `side_pt` points."""
+    return max(PDF_PX / side_pt * 72.0, PDF_MIN_DPI)
+
+
 def make_chart(sheet: str, row: dict, src: Path, out: Path, lakes: Dict[int, List], fresh: bool = False) -> None:
     """One chart's files under `out`; raises on any failure. `lakes`: WATERBODY_KEY -> outline rings, EPSG:3005."""
     import pypdfium2 as pdfium
@@ -229,15 +249,15 @@ def make_chart(sheet: str, row: dict, src: Path, out: Path, lakes: Dict[int, Lis
         finally:
             doc.close()
         (out / "pdf").mkdir(parents=True, exist_ok=True)
-        compress_one(src, out / pdf, dpi=PDF_PX / side * 72.0)
+        compress_one(src, out / pdf, dpi=pdf_dpi(side), jbig2=JBIG2)
         todo.remove(pdf)
-    grey = page_grey(src, MAP_PX)
+    grey = page_grey(src, GREY_PX, row.get("cut"))
     for w, q in row["lakes"].items():
         if q:
             check_place(sheet, w, q, grey.shape)
     for f in todo:
         if f.startswith("map/"):
-            atomic_write(out / f, map_picture(grey))
+            atomic_write(out / f, map_picture(page_grey(src, MAP_PX, row.get("cut"))))
         elif f.startswith("far/"):
             atomic_write(out / f, far_picture(grey))
         else:
@@ -332,6 +352,8 @@ def charts_of(doc: dict) -> dict:
 def run(doc: dict, src_dir: Path, out: Path, lakes: Dict[int, List], workers: int, fresh: bool = False) -> List[str]:
     """Every chart's files, the lakes' shapes, the packs and the index; -> what failed (then no index is written)."""
     from multiprocessing import Pool
+    if JBIG2 and (why := jbig2_missing()):
+        return [why]                                        # said before the last finished set is touched
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.json").unlink(missing_ok=True)            # an unfinished set never carries the last one's index
     local = {p.stem.lower(): p for p in src_dir.iterdir() if p.is_file()}

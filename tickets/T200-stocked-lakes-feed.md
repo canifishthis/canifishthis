@@ -68,6 +68,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-31 — the calendar's key: "The stocking legend should be maybe smaller? Like a scale instead?" → "A: Scale from Now to 10 years" (card, of three pictures and today's).
+  New words: Now, 4 months, 1 year, 3 years, 10 years. The numbers' boxes on the map: T1910's second round.
 - [x] 2026-12-28 — Turn on the daily stocking read on staging, so that the release candidate shows stocked lakes? → "We wanted stocked lakes in rc"
   (2026-12-28). On in staging's `wrangler.toml`; production stays off until the owner says so.
 - [x] 2026-12-27 — Hall Road Pond (Kelowna) stood on his list as "not on our map, you would have to draw it" → "we already have polygon for this". True: it is the

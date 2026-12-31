@@ -8,9 +8,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { LIGHT } from "../theme";
 
 const h = vi.hoisted(() => ({ drops: 0, fail: null as Error | null, reported: [] as unknown[],
-  link: null as ((url: string) => void) | null, opened: [] as string[] }));
+  link: null as ((url: string) => void) | null, opened: [] as string[], zoom: 0 as number | undefined }));
 // react-native-pdf 7 opens no web link itself: Android and iPhone only call `onPressLink`, an empty function by default
-vi.mock("react-native-pdf", () => ({ default: (p: { onPressLink?: (url: string) => void }) => { h.link = p.onPressLink ?? (() => {}); return null; } }));
+vi.mock("react-native-pdf", () => ({ default: (p: { onPressLink?: (url: string) => void; maxScale?: number }) => { h.zoom = p.maxScale; h.link = p.onPressLink ?? (() => {}); return null; } }));
 vi.mock("../openLink", () => ({ openLink: (url: string) => { h.opened.push(url); return Promise.resolve(); } }));
 vi.mock("./synopsisPdf", () => ({
   dropMarkedCopy: () => { h.drops++; return h.fail ? Promise.reject(h.fail) : Promise.resolve(); },
@@ -49,6 +49,15 @@ describe("PdfViewer (native, T1584)", () => {
     await flush();
     expect(h.reported).toEqual([h.fail]);
     expect(console.warn).toHaveBeenCalled();
+  });
+
+  it("(T1910) a depth chart zooms to 8 times, the book to 3 as before", async () => {
+    showPdf("cache/synopsis-open.pdf", 9);
+    render(<PdfViewer palette={LIGHT} />);
+    await flush();
+    expect(h.zoom).toBe(3);
+    act(() => showPdf("cache/depth-chart-pdf-00000001.pdf", 1, "1974, feet"));
+    expect(h.zoom).toBe(8);
   });
 
   it("(T1757) opens a web link pressed in the book", async () => {

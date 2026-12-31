@@ -1,13 +1,13 @@
 /** (T2125) The Depth map's marks: blue with depth lines, white without; a number for each far out; every image they name is made and valid. */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import { createExpression, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { CHARTS_NEAR_Z } from "@app/core";
 import { CHART_CLUSTER, CHART_LAYER_IDS, CHART_SOURCE, chartData, chartImages, chartLayers } from "../packages/map/src/chart-marks";
-import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_SOURCE, stockedGroupLayers, stockedImages, stockedLayers } from "../packages/map/src/stocked-marks";
+import { GROUP_WIDTHS, STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_SOURCE, stockedGroupLayers, stockedImages, stockedLayers } from "../packages/map/src/stocked-marks";
 import { STYLE_META } from "../packages/map/src/style";
 
-const NAMES = /t2125-chart-[a-z-]+-(both|all-lines|all-only)/g;
+const NAMES = /t2125-chart-[a-z-]+-(both|all-lines|all-only)-/g;
 describe("(T2125) the lakes with a depth chart", () => {
   it("one point a lake: its colour by its depth lines, its name when it has one", () => {
     const got = chartData([{ lon: -120, lat: 50, sid: 1, lines: true, name: "Stake Lake" }, { lon: -121, lat: 51, sid: 2, lines: false }], "light").features as { properties: Record<string, unknown> }[];
@@ -18,8 +18,8 @@ describe("(T2125) the lakes with a depth chart", () => {
     for (const theme of Object.keys(STYLE_META.themes)) {
       const made = chartImages(theme), ids = new Set(made.map((i) => i.id));
       const marks = chartData([{ lon: 0, lat: 0, sid: 1, lines: true }, { lon: 0, lat: 0, sid: 2, lines: false }], theme).features as { properties: Record<string, string> }[];
-      const named = [...marks.flatMap((f) => [f.properties.badge, f.properties.dot]), ...JSON.stringify(chartLayers(theme)).match(NAMES)!];
-      expect([named.length, named.filter((n) => !ids.has(n!))]).toEqual([7, []]);
+      const named = [...marks.flatMap((f) => [f.properties.badge, f.properties.dot]), ...JSON.stringify(chartLayers(theme)).match(NAMES)!.flatMap((n) => GROUP_WIDTHS.map((_, i) => `${n}${i + 1}`))];
+      expect([named.length, named.filter((n) => !ids.has(n!))]).toEqual([4 + 3 * GROUP_WIDTHS.length, []]);
       expect(new Set(made.map((i) => Array.from(i.data).join())).size).toBe(made.length);
     }
   });
@@ -30,9 +30,17 @@ describe("(T2125) the lakes with a depth chart", () => {
       return h.digest("hex");
     };
     expect(Object.fromEntries(Object.keys(STYLE_META.themes).map((t) => [t, [print(chartImages, t), print(stockedImages, t)]]))).toEqual({
-      light: ["0700c3bd36d925231a82207945221f4637a6c503", "708b95979bc4488a7ab9ce12a8b656b4ee2fa80e"],
-      dark: ["fa6eb82ea70698378f019c829acd0d0f5f29710c", "04f286c7eb74b781ea6f2cba1bbc553c4a6709c2"],
-      cvd: ["c2f690028ebcf12dee6e46bbd4c993587121603d", "5a01a53d924641c3b2e0d89a74c8765676ed6790"] });
+      light: ["bd9e3fd486b456d92a690d096bfec656c7cd12ce", "36c915b2c89788cff4bbed46b1943b82267f639b"],
+      dark: ["fde6585902b949127cfe90ff5080f29012c67c98", "9d021b66a235374166cff09f6abfd3450d5d715d"],
+      cvd: ["534638503b0d51d148fff67930fbe127ccebe167", "cc506a7b9996a6cdf242696acbd8d157d9461552"] });
+  });
+  it("(T1910) a group's box is as wide as its longest number needs, and no wider: one digit to four", () => {
+    const badge = createExpression((chartLayers("light").find((l) => l.id === CHART_LAYER_IDS.find((i) => i.includes("group")))!.layout as Record<string, unknown>)["icon-image"], "layers[0].layout.icon-image");
+    const at = (lines: number, only: number) => badge.result === "success" && badge.value.evaluate({ zoom: 5 }, { type: "Point", properties: { point_count: lines + only, lines } } as never);
+    expect([at(6, 5), at(1, 12), at(140, 3), at(0, 7), at(12, 0), at(12345, 0)].map((n) => String(n).replace("t2125-chart-light-", "")))
+      .toEqual(["both-1", "both-2", "both-3", "all-only-1", "all-lines-2", "all-lines-4"]);
+    const w = Object.fromEntries(chartImages("light").map((i) => [i.id.replace("t2125-chart-light-", ""), i.width / i.pixelRatio]));
+    expect([1, 2, 3, 4].map((n) => w[`both-${n}`])).toEqual([...GROUP_WIDTHS]);
   });
   it("lakes part by the zoom of their own marks, and every layer is one a tap finds", () => {
     expect([CHART_CLUSTER.clusterMaxZoom, chartLayers("light").map((l) => l.id).sort()]).toEqual([CHARTS_NEAR_Z - 1, [...CHART_LAYER_IDS].sort()]);

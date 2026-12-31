@@ -508,6 +508,15 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 73. T2164, release pass, on a phone: Conditions, Change, near Manning Park, dark and light: rivers with little change, their gauge dots, the Key and the
     zoomed-out areas are teal in dark and dark green in light.
 
+74. T1910, the second round. First `brew install jbig2enc`, then `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files --fresh`, then `deploy/staging/charts.sh`.
+    Say the sizes it prints (before: map about 145 MB). On an Android phone and an iPhone or simulator, on staging's data:
+    a. "Open the chart" on Buntzen Lake and Babine Lake: the page shows (it is packed another way, JBIG2), and a pinch goes to 8 times. The rule book still stops at 3.
+    b. Buntzen Lake's 1979 chart on the map is as sharp as its PDF, white paper on and off, and no slower to come. A chart opened before the upload is the new one.
+    c. Babine Lake: the chart lies on the map, its shore on ours, and its name says metres.
+    d. Facts, Depth and Stocked, zoomed out: every number stands inside its box, with one, two and three digits, also with the phone's largest text.
+    e. Indoors for a few minutes with the location on: no "Weak GPS signal" unless the place stays rough for half a minute.
+    f. A stocked lake (Buntzen): the scale from Now to 10 years, also with the phone's largest text.
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

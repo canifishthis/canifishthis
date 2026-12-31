@@ -31,7 +31,8 @@
  *
  * (T2020, Dawson 2026-12-25 on isbug-r92-here-3: "We should make this cleaner both seem like bad options ") THE PHONE LOSES ITS PLACE (a canyon, a
  * roof): its next reading is a cell tower's, kilometres off, and the map went there. As long as that reading says no more than "somewhere round the
- * last sure place" (`stillRound`) the map and the dot stay there, the dot grey, with a line that says since when. The next good reading ends it. A
+ * last sure place" (`stillRound`) the map and the dot stay there, the dot grey, with a line that says since when. The next good reading ends it. (T1910) Only once
+ * rough readings have come for `LOST_AFTER_MS` with no good one between. A
  * rough reading further off means the reader has moved: it is shown as one, and a map that follows goes out to its whole circle.
  *
  * (T2029, Dawson 2026-12-26 on isbug-r109-less-1: "An old place shows in grey, with the time.") NO READING AT ALL: in a valley with no cell tower the
@@ -44,7 +45,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onAppActive } from "./today";
-import { isLocationSettingsOff, isRoughFix, lostPlaceLine, MY_LOCATION, nearBC, now, reportFailure, reportOnce, roughFixZoom, roughPlaceLine, stillRound, type LatLon } from "@app/core";
+import { isLocationSettingsOff, isRoughFix, LOST_AFTER_MS, lostPlaceLine, MY_LOCATION, nearBC, now, reportFailure, reportOnce, roughFixZoom, roughPlaceLine, stillRound, type LatLon } from "@app/core";
 import type { Locate } from "./mapRail";
 import type { Route } from "./route";
 
@@ -166,6 +167,15 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   /** (T2020) the last reading that was not rough, and when; the line about it while the phone is not sure */
   const sure = useRef<{ fix: Fix; at: number } | null>(null);
   const lost = useRef<string | null>(null);
+  /** (T1910) the first of the rough readings since the last sure one; 0: the place was in doubt already, so the next one is enough */
+  const roughSince = useRef<number | null>(null), losing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const calm = () => { clearTimeout(losing.current); roughSince.current = null; };
+  const lose = () => {
+    const s = sure.current;
+    if (!alive.current || !s || lost.current !== null) return;
+    lost.current = lostPlaceLine(s.at);
+    setFix({ ...s.fix, old: true }); setNotice(lost.current);
+  };
   /** (T2029) when the phone last said anything of where it is; the line that waits for its answer; the press that asked again */
   const heardAt = useRef(0), waiting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), asking = useRef(0);
   const answered = () => { clearTimeout(waiting.current); if (asking.current) { asking.current = 0; setBusy(false); } };
@@ -176,12 +186,13 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
     const s = sure.current;
     if (s && stillRound(s.fix, f)) {
       if (lost.current !== null) return;
-      lost.current = lostPlaceLine(s.at);
-      setFix({ ...s.fix, old: true }); setNotice(lost.current);
+      // a phone lying still may say it once and then nothing: the time is up without another reading too
+      if (roughSince.current === null) { roughSince.current = now(); losing.current = setTimeout(lose, LOST_AFTER_MS); }
+      if (now() - roughSince.current >= LOST_AFTER_MS) lose();
       return;
     }
     const was = lost.current;
-    lost.current = null;
+    lost.current = null; calm();
     if (was !== null) setNotice((n) => (n === was ? null : n));
     setFix(f);
     if (!isRoughFix(f.accuracy)) sure.current = { fix: f, at: now() };
@@ -193,7 +204,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   /** (T2029) the phone refuses: no dot, no old place, the line; the next press asks from the start */
   const end = (line: string) => {
     answered(); unwatch();
-    sure.current = null; lost.current = null; rough.current = null;
+    sure.current = null; lost.current = null; rough.current = null; calm();
     setOn(false); setFollowing(false); setFix(null); setNotice(line);
   };
   /** what a refusal says, null for any other failure */
@@ -216,7 +227,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   /** grey at once; the line when the phone has had its time to answer */
   const doubt = (): Fix => {
     const old = { ...fix!, old: true }, line = lost.current ?? lostPlaceLine(sure.current?.at ?? heardAt.current);
-    setFix(old);
+    setFix(old); calm(); roughSince.current = 0;
     clearTimeout(waiting.current);
     waiting.current = setTimeout(() => { if (alive.current) { lost.current = line; setNotice(line); } }, ANSWER_MS);
     return old;
@@ -241,7 +252,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   // the app comes back: a watch begun anew always says where the phone is, one that went on says nothing to a reader who stands still
   const back = useRef(() => {});
   back.current = () => { if (isOld() && !asking.current) { doubt(); watchNow(); } };
-  useEffect(() => { const off = onAppActive(() => back.current()); return () => { off(); clearTimeout(waiting.current); }; }, []);
+  useEffect(() => { const off = onAppActive(() => back.current()); return () => { off(); clearTimeout(waiting.current); clearTimeout(losing.current); }; }, []);
 
   /** off → on: read the fix (the platform may ask), centre on it at `z` (null: a press's zoom), then keep the dot moving */
   const start = async (z: number | null): Promise<void> => {
@@ -255,7 +266,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
       // (T864) nowhere this app can show: said, and nothing moves (the dot stays off, the button can try again)
       if (!nearBC(f)) { setOn(false); setFollowing(false); setBusy(false); setNotice(MY_LOCATION.far); return; }
       heardAt.current = now();
-      sure.current = isRoughFix(f.accuracy) ? null : { fix: f, at: now() }; lost.current = null;
+      sure.current = isRoughFix(f.accuracy) ? null : { fix: f, at: now() }; lost.current = null; calm();
       setFix(f); setOn(true); setBusy(false);
       const map = whereNow.current?.() ?? null;
       const theirs = taken.current || (from !== null && map !== null && !stillAt(map, { fix: from, zoom: from.zoom }));

@@ -60,8 +60,8 @@ describe("(T200) the stocked fish on the Facts page", () => {
     expect(s.getByTestId("info-stocked-last").textContent).toBe("Last stocked: Dec 7, 2026");
     expect(s.getAllByRole("button").map((e) => e.getAttribute("aria-label")).filter((l) => /^[A-Z][a-z]{2} 20/.test(l ?? ""))).toEqual([
       "Dec 2026: 845 rainbow trout, catchable size", "May 2024: 5,000 kokanee, very small"]);
-    expect([...s.getByTestId("info-stocked-key").children].map((e) => e.textContent)).toEqual([
-      "Last 4 months", "1–3 years ago", "Catchable size when stocked", "Small when stocked", "Very small when stocked"]);
+    expect([...s.getByTestId("info-stocked-key").children].map((e) => e.textContent)).toEqual(["Now4 months1 year3 years10 years", "Catchable sizeSmallVery small"]);
+    expect(s.getByLabelText("Last 4 months, 4–12 months ago, 1–3 years ago, 3–10 years ago")).toBeTruthy();
     expect(s.getByTestId("info-stocked-source").textContent).toBe(
       "Source: GoFishBC (Freshwater Fisheries Society of BC). Records to Dec 7, 2026. The fish may be gone now.");
     expect(s.queryByTestId("info-stocked-note")).toBeNull();

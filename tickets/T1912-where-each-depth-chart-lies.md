@@ -16,7 +16,7 @@ Source: owner 2026-12-24 (T1910): "geolocate them too (matched the pdf onto the 
 measure were each looked at. A place that looked wrong was made again by a second program and looked at again; what was still wrong is null.
 The proof pictures and scripts: project files `depth-charts/`.
 
-In it (T2094 left out six more, 2026-12-29): 2,656 charts on 2,344 lakes, 2,713 places on the map, 127 opened as a file only,
+In it (T2094 left out six more, 2026-12-29): 2,652 charts on 2,343 lakes, 2,710 places on the map, 126 opened as a file only (Babine Lake placed 2026-12-31, T1910),
 24 charts left out by name and reason (19 surveyed
 before a dam changed the lake, one drawn while the reservoir was nearly empty, 4 whose lake is not sure).
 

@@ -26,6 +26,9 @@ const drop = () => {
   dropMarkedCopy().catch((e: unknown) => { console.warn("synopsis: the marked copy was not deleted", e); reportFailure(e); });
 };
 
+/** how far a pinch goes: the book's is the package's own; (T1910, owner 2026-12-31: "the chart pdf should be more zoomable") a depth chart is one big sheet with small numbers */
+const BOOK_ZOOM = 3, CHART_ZOOM = 8;
+
 export function PdfViewer({ palette }: { palette: Palette }) {
   const v = usePdfView();
   const [at, setAt] = useState<{ page: number; of: number } | null>(null);
@@ -63,6 +66,7 @@ export function PdfViewer({ palette }: { palette: Palette }) {
           </View>
         ) : (
           <Pdf source={source} page={v.page} enableAnnotationRendering trustAllCerts={false}
+               maxScale={v.title === null ? BOOK_ZOOM : CHART_ZOOM}
                style={{ flex: 1, backgroundColor: palette.page }}
                onLoadComplete={(of) => { setAt({ page: v.page, of }); console.info(`[synopsis] drawn p.${v.page} of ${of} in ${now() - v.at} ms`); }}
                onPageChanged={(page, of) => setAt({ page, of })}
