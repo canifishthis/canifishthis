@@ -27,6 +27,8 @@ def test_every_python_writer_reads_the_table():
         "stocking_lakes": stocking.WORKER_FORMAT, "stocking_feed": FF.FEED_FORMATS["stocking_feed"],
         "stocking_state": FF.FEED_FORMATS["stocking_state"],
         "inseason_feed": FF.FEED_FORMATS["inseason_feed"], "gauge_feed": FF.FEED_FORMATS["gauge_feed"],
+        # (T2165) read by the app; nothing writes them yet, and their first writer reads the table here
+        "river_lists": FF.FEED_FORMATS["river_lists"], "river_points": FF.FEED_FORMATS["river_points"],
     } == FF.FEED_FORMATS
 
 

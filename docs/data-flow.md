@@ -111,6 +111,11 @@ gets an "N rules held unplaced" email.
 Generated side: `data/generated/gauges/match.json` and the review queue `candidates.json`. HYDAT comes in with
 `scripts/update-hydat.sh`; a newer HYDAT starts the `feeds-hydat` workflow from the Worker (never a GitHub schedule).
 
+**River lists (T2165), not written by anything yet.** The gauge feed's `index.json` may name a `rivers` file (`river-lists/1`, core
+`riverLists.ts`): for stretches of river, the gauges and model points that answer their Flow, in place of the release's `flow-near`. An app from 1.1.0
+fetches it behind, keeps it and uses it from its next start. Publishing one changes what anglers see with no app update, so each file needs the owner's yes and the independent review
+an answer change needs.
+
 ### In-season, run timing
 
 - In-season (`inseason/notice_waters.json`): written by the review app's In-season tab or by hand; `inseason.publish`

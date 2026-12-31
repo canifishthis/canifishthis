@@ -19,6 +19,10 @@ export const FEED_FORMATS = {
   inseasonLinks: "inseason-links/4",
   /** feeds/live/: the feeds worker writes index.json, the station files and obs.json; the app reads (core gaugeFeed.ts) */
   gaugeFeed: "gauge-feed/1",
+  /** feeds/live/, the file index.json names under `rivers` (T2165): for stretches of river, the gauges and model points that answer their flow; the app reads (core riverLists.ts). Nothing writes it yet */
+  riverLists: "river-lists/1",
+  /** feeds/live/, the second file index.json names under `rivers` (T2165): what the model points of river-lists say today and ahead; the app reads (data feed/rivers.ts). Nothing writes it yet */
+  riverPoints: "river-points/1",
   /** R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes it from the reviewed match file, the feeds worker reads it; never served */
   stockingLakes: "stocking-lakes/1",
   /** R2 private/feeds/stocking/state.json (T200): the feeds worker (stocking.ts) writes and reads back every row of GoFishBC's list with the day it first saw it; never served */

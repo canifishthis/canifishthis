@@ -396,7 +396,9 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
         if (!got) kept.set(key, (got = {
           members: f.lists[f.list[i]!]!.map((m) => ({ station: m.station as StationId, role: "up" as const, areaKm2: m.areaKm2,
                                                       years: { discharge: m.years, level: 0 }, regulated: m.regulated, sameRiver: m.sameRiver, near: m.share / NEAR_STEPS })),
-          ...(f.alone[i] ? { alone: true as const } : {}) }));
+          ...(f.alone[i] ? { alone: true as const } : {}),
+          ...(f.points?.[f.list[i]!]?.length ? { points: f.points[f.list[i]!]!.map((p) => ({ id: p.id, areaKm2: p.areaKm2, near: p.share / NEAR_STEPS })) } : {}),
+          ...(f.estimates?.[f.list[i]!] ? { estimate: f.estimates[f.list[i]!]! } : {}) }));
         return got;
       },
       bigger(i: number): readonly StationId[] {

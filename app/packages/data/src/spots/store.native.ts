@@ -14,6 +14,7 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { now, reportFailure } from "@app/core";
 import type { HistoryText } from "../feed/history";
+import type { RiverStore } from "../feed/rivers";
 import { openSpotsWith, type SpotsFs, type SpotsStore } from "./core";
 import { openFoldersWith, type FolderStore } from "./folders";
 import { openPhotos } from "./photoStore.native";
@@ -96,6 +97,11 @@ export function openGaugeHistoryStore(): HistoryText {
 /** (T230) The last captured in-season feed + links, and the in-season ids this device has been shown — files of their own. */
 export function openInSeasonStore(): { read(): string | null; write(text: string): void } {
   return fileStore("inseason-feed.json");
+}
+/** (T2165) the river lists the gauge feed gave (`feed/rivers.ts`), used from the next start */
+export function openRiverStore(): RiverStore {
+  const file = fileStore("river-lists.json");
+  return { read: async () => file.read(), write: async (text) => { file.write(text); } };
 }
 /** (T200) the last captured stocking feed */
 export function openStockingStore(): { read(): string | null; write(text: string): void } {

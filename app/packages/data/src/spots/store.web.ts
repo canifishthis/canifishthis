@@ -11,6 +11,7 @@
  */
 import { environmentError, now, reportOnce } from "@app/core";
 import type { HistoryText } from "../feed/history";
+import type { RiverStore } from "../feed/rivers";
 import { openSpotsWith, type SpotsFs, type SpotsStore } from "./core";
 import { openFoldersWith, type FolderStore } from "./folders";
 import { done, keptConnection } from "./idbCleared";
@@ -106,6 +107,15 @@ export function openGaugeHistoryStore(idb: IDBFactory | undefined = globalThis.i
 /** (T230) The last captured in-season feed + links, and the in-season ids this device has been shown. */
 export function openInSeasonStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.inseasonFeed.v1");
+}
+/** (T2165) the river lists the gauge feed gave (`feed/rivers.ts`), used from the next start */
+export function openRiverStore(): RiverStore {
+  const CACHE = "canifishthis.rivers.v1", KEY = "/river-lists.json", none = typeof caches === "undefined";
+  return {
+    // asked by name, so a browser that keeps no lists is given no empty cache
+    async read() { const r = none ? undefined : await caches.match(KEY, { cacheName: CACHE }); return r ? r.text() : null; },
+    async write(text) { if (!none) await (await caches.open(CACHE)).put(KEY, new Response(text, { headers: { "Content-Type": "application/json" } })); },
+  };
 }
 /** (T200) the last captured stocking feed */
 export function openStockingStore(): { read(): string | null; write(text: string): void } {

@@ -13,7 +13,7 @@
  * table and the number above it can never disagree.
  */
 import { answering, changeKind, changeRatio, CORE_MEMBERS, donorCounted, forecastFits, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
-         type AheadWhy, type Contribution, type TrustClass } from "@app/core";
+         type AheadWhy, type Contribution, type NearRule, type TrustClass } from "@app/core";
 import type { Panel, PanelRoute, StationId } from "./index";
 
 /** One row of the table under the answer — a donor, and what it contributed. */
@@ -112,6 +112,8 @@ export interface PanelAnswer {
    * and at the change's extreme (the members' `change.percentile`, through the same pathway), 0–1.
    */
   changeEnds?: { from: number; to: number };
+  /** (T2165) From the feed's own list: the line that says what the estimate rests on, and the credits its model asks for while it counts. */
+  basis?: { readonly note: string | null; readonly credits: readonly string[] };
   /** (T2143) `true` only: this water has no gauge at all, and the answer comes from other rivers (`Panel.alone`). */
   alone?: true;
 }
@@ -199,6 +201,8 @@ export interface AheadDays {
   lowWater?: readonly number[];
 }
 
+/** (T2165) One model point's row: read as a gauge's is (`reading`). */
+export type PointRow = NonNullable<Index>["stations"][string];
 type Index = { stations: Record<string, { percentile: number | null;
                                           discharge?: number | null;
                                           level?: number | null;
@@ -232,6 +236,8 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           change?: StationChange }>;
                /** The Province's forecast attribution, verbatim, when any run answered a change (T52). */
                forecastAttribution?: string;
+               /** (T2165) What the model points of the feed's own lists say (`httpFeed` lays them beside the index); absent without such a list. */
+               points?: Record<string, PointRow>;
                /** ECCC's real-time station ids on the publishing run; absent on an older feed (= all listed). */
                listed?: readonly string[] } | null;
 
@@ -282,7 +288,8 @@ export function panelFor(panel: Panel, quantity: Quantity): Panel {
   let got = asked.get(panel);
   if (!got) {
     const { near: _near, ...level } = panel;
-    asked.set(panel, (got = { level, discharge: { ...level, members: near.members, ...(near.alone ? { alone: true as const } : {}) } }));
+    asked.set(panel, (got = { level, discharge: { ...level, members: near.members, ...(near.alone ? { alone: true as const } : {}),
+                                                         ...(near.points ? { points: near.points } : {}), ...(near.estimate ? { estimate: near.estimate } : {}) } }));
   }
   return got[quantity];
 }
@@ -294,6 +301,19 @@ export const panelStations = (panel: Panel): readonly StationId[] =>
 
 /** (T2143) Does the panel's answer in this quantity come from gauges nearby? They speak for today only: no test was made of a forecast. */
 const nearby = (panel: Panel): boolean => panel.members.some((m) => m.near !== undefined);
+
+/** (T2165) Does the feed's own list speak for this day? One of the release never does ahead (T2143). */
+const covers = (panel: Panel, horizon: Asked): boolean => {
+  const e = panel.estimate;
+  return !!e && (typeof horizon === "number" ? horizon <= e.days : e.change);
+};
+/** (T2165) How the feed's own list is counted on this day; none for a list of the release. */
+function ruleOf(panel: Panel, horizon: Asked): NearRule | undefined {
+  const e = panel.estimate;
+  if (!e) return undefined;
+  const whole = [...panel.members, ...(panel.points ?? [])].reduce((a, m) => a + (m.near ?? 0), 0);
+  return { pool: e.pool, least: e.least * whole, plusMinus: typeof horizon === "number" ? e.plusMinus[horizon] ?? null : null };
+}
 
 /**
  * Build the answer and its working from a panel and today's index.
@@ -408,13 +428,17 @@ export function answerFrom(whole: Panel | undefined, index: Index,
   const damped = lakeDamped(raw.map((r) => r._w), panel.members.map((m) => m.throughLake === true),
                             panel.members.map((m) => m.lead ?? 0));
   const ws = damped.weights;
-  const shares = leadShares(ws, leaderOf(damped.leads, ws));
+  const gauges = ws.reduce((a, w) => a + w, 0), points = contributions.reduce((a, c, i) => a + (c.point && !stoodBack.has(i) ? c.near! : 0), 0);
+  // (T2165) a model's points are no gauge and no row, and the gauges' shares leave theirs out
+  const part = points ? gauges / (gauges + points) : 1;
+  const shares = leadShares(ws, leaderOf(damped.leads, ws)).map((s) => s * part);
   const rows = raw
     .map(({ _w, ...r }, i) => ({ ...r, weight: shares[i]! }))
     .sort((a, b) => b.weight - a.weight);
   const ends = horizon === "change" && answer.ok ? changeEnds(panel, index) : null;
   return { answer, rows,
-           areaKm2: panel.areaKm2, routesReady: false, ...(ends ? { changeEnds: ends } : {}), ...(panel.alone ? { alone: true as const } : {}) };
+           areaKm2: panel.areaKm2, routesReady: false, ...(ends ? { changeEnds: ends } : {}), ...(panel.alone ? { alone: true as const } : {}),
+           ...(panel.estimate ? { basis: { note: panel.estimate.note, credits: points ? panel.estimate.credits : [] } } : {}) };
 }
 
 /**
@@ -429,7 +453,7 @@ export function usualShares(whole: Panel): ReadonlyMap<StationId, number> {
   const panel = panelFor(whole, "discharge");
   if (nearby(panel)) {
     const all = panel.members.map((m) => ({ percentile: 0.5, role: m.role, areaKm2: m.areaKm2, years: m.years.discharge, sameRiver: m.sameRiver, near: m.near ?? 0 }));
-    const back = answering(1, all).stoodBack, used = panel.members.filter((_, i) => !back.has(i));
+    const back = answering(1, all, ruleOf(panel, 0)).stoodBack, used = panel.members.filter((_, i) => !back.has(i));
     const total = used.reduce((a, m) => a + m.near!, 0);
     return new Map(used.map((m) => [m.station, m.near! / total]));
   }
@@ -449,8 +473,8 @@ export function usualShares(whole: Panel): ReadonlyMap<StationId, number> {
  * exactly as the Now view and the Change view answer; null unless both do (a percentile end is never guessed).
  */
 function changeEnds(panel: Panel, index: NonNullable<Index>): { from: number; to: number } | null {
-  const from = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", 0)).answer;
-  const to = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeEnd")).answer;
+  const from = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", 0), ruleOf(panel, 0)).answer;
+  const to = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeEnd"), ruleOf(panel, "change")).answer;
   return from.ok && to.ok ? { from: from.value.percentile, to: to.value.percentile } : null;
 }
 
@@ -583,6 +607,11 @@ export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantit
                  ...(m.lead ? { lead: m.lead } : {}), ...(i >= CORE_MEMBERS ? { reserve: true } : {}),
                  ...(m.throughLake ? { throughLake: true } : {}), ...(m.near !== undefined ? { near: m.near } : {}) });
   });
+  // (T2165) a model's points count beside a gauge that reports, never without one
+  if (out.length) for (const p of panel.points ?? []) {
+    const own = reading(index.points?.[p.id], quantity, horizon);
+    if (own !== null) out.push({ percentile: own, role: "up", areaKm2: p.areaKm2, years: 0, sameRiver: false, near: p.near, point: true });
+  }
   return out;
 }
 
@@ -603,11 +632,11 @@ function asLastAnswered(panel: Panel, index: NonNullable<Index>, quantity: Quant
  * past are left out: "A big fall" on Wednesday is not "Little change" on Sunday when nothing new came.
  */
 function answerAt(panel: Panel, index: NonNullable<Index>, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
-  const got = answering(panel.areaKm2, contributions);
+  const got = answering(panel.areaKm2, contributions, ruleOf(panel, horizon));
   if (!got.answer.ok || !isAhead(horizon)) return got;
-  if (contributions.some((c) => c.near !== undefined) || !forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
+  if (nearby(panel) ? !covers(panel, horizon) : !forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
   if (horizon === "change" && turnedByPast(panel.members, index, got.answer.value.percentile, () => {
-    const whole = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeWhole")).answer;
+    const whole = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeWhole"), ruleOf(panel, "change")).answer;
     return whole.ok ? whole.value.percentile : null;
   })) return { ...got, answer: { ok: false, why: "forecast-old" } };
   return got;
@@ -631,9 +660,10 @@ export function panelStanding(whole: Panel, index: NonNullable<Index>, quantity:
   const panel = panelFor(whole, quantity);
   // (T2143) the gauges nearby say nothing of level or of a day ahead, and a river below a big dam has none: uncoloured, as it always was,
   // and never the mark of a water with a gauge that is silent
-  if (whole !== panel && (!panel.members.length || (nearby(panel) && isAhead(horizon)))) return null;
+  if (whole !== panel && (!panel.members.length || (nearby(panel) && isAhead(horizon) && !covers(panel, horizon)))) return null;
   // `answerFrom`'s "no-forecast" (a horizon no donor reaches) is a reason for the sheet; on the map it is the same
   // -0.01 any refusal is, which `estimate` gives for no contributions anyway
   const a = answerAt(panel, index, contributionsOf(panel, index, quantity, horizon), horizon).answer;
-  return a.ok ? a.value.percentile : -0.01;
+  // (T2165) nor of a day that no gauge of the feed's own list reaches
+  return a.ok ? a.value.percentile : nearby(panel) && isAhead(horizon) ? null : -0.01;
 }
