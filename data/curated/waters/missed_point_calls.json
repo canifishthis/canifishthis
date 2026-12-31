@@ -1,5 +1,5 @@
 {
- "_about": "T1710: the points where a cut of cuts.json could not be made although the cut stands on its other lines (a park edge crosses every stream of its system; a lake anchor names both edges). Written by hand; read by atlas.promote only (pipeline/atlas/splits/missed_point_calls.py), never by the build. promote refuses a failed point no `accepted` row names, a row whose `why` is not what the build measured, and a stale row. A cut with no boundary at all is refused whatever is listed. Key: split_id + blk (blue line) + at_m (route measure, to 1 m). why: `line_not_in_atlas` (the atlas holds no piece of the line) or `no_piece_there` (it holds the line, not there: a lake or a part left out). `accepted` rows carry accepted_by + accepted_on; `proposed` rows are Claude's and are read by nothing. The proposed rows were read from the staging map and the Freshwater Atlas on 2026-12-31.",
+ "_about": "T1710: the points where a cut of cuts.json could not be made although the cut stands on its other lines (a park edge crosses every stream of its system; a lake anchor without `edge` names both edges). Written by hand; read by atlas.promote only (pipeline/atlas/splits/missed_point_calls.py), never by the build. promote refuses a failed point no `accepted` row names, a row whose `why` is not what the build measured, and a stale row. A cut with no boundary at all is refused whatever is listed. Key: split_id + blk (blue line) + at_m (route measure, to 1 m). why: `line_not_in_atlas` (the atlas holds no piece of the line) or `no_piece_there` (it holds the line, not there: a lake or a part left out). `accepted` rows carry accepted_by + accepted_on; `proposed` rows are Claude's and are read by nothing. The proposed rows were read from the staging map and the Freshwater Atlas on 2026-12-31.",
  "accepted": [],
  "proposed": [
   {
@@ -204,20 +204,6 @@
    "at_m": 675,
    "why": "no_piece_there",
    "note": "Inside waterbody 329041985, which the creek runs through."
-  },
-  {
-   "split_id": "burton_creek__hwy_6_bridge",
-   "blk": "356568717",
-   "at_m": 0,
-   "why": "no_piece_there",
-   "note": "The creek's mouth in the Caribou Creek slough (waterbody 329262655). The cut stands at the other edge, 378 m, and burton_creek.r1 ends there."
-  },
-  {
-   "split_id": "pennask_creek__pennask_lake",
-   "blk": "356344849",
-   "at_m": 0,
-   "why": "no_piece_there",
-   "note": "The creek's mouth inside Pennask Lake (329451883). The cut stands at the other edge, 1,447 m, and pennask_creek.r1 starts there."
   },
   {
    "split_id": "pitt_river__garibaldi_pitt",

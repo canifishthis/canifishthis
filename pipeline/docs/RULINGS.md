@@ -588,3 +588,4 @@ Goat and Q12 side channels, E14, C3.
 | 2026-10-17 P31 "the steelhead Q16 lets past sits in the tier above the size tier, which holds only the kinds wholly over its size" | P36, 2026-10-17 | A size tier holds every kind it caps, the steelhead inside with its `size_note`. |
 | 2026-10-17 P30 "sizes as '50 cm / 20 in'" | P34, 2026-10-17 | "50 cm (20 in)". |
 | 2026-10-06 rows F1b "a general cap excepts RB on steelhead water" | S9, 2026-10-08 | Region 6 counts hatchery steelhead and excepts nothing. Region 2 keeps `except: [ST]`. |
+| 2026-12-24 T1805 q-closures-dutch "Leave it as lake": the cut "Dutch Creek → Columbia River" stays where it is, inside Columbia Lake | T1710, 2026-12-31 (decision card, "Remove both splits") | The cut is gone from `cuts.json`: it never made a boundary, and no rule names it. The catch and release still runs from Ben Abel Creek to the lake. |
