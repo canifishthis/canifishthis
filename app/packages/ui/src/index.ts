@@ -25,6 +25,7 @@ export * from "./units";
 export * from "./heldHeight";
 export * from "./heldLook";
 export * from "./hooks";
+export { waterOpening } from "./searchPace";
 export * from "./gaugePage";
 export * from "./panel";
 export * from "./hydrograph";

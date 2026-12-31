@@ -497,7 +497,7 @@ export function Shell(p: ShellProps) {
   }), [tapCue]);
   useEffect(() => { for (const f of backSeen.current.splice(0)) f(); }, [route]);
   const tapAwaiting = useTapAwaiting(tapOpen);
-  usePrewarmSearch(loader ? source : null, route, tapAwaiting);   // search's names, never beside a tap
+  usePrewarmSearch(loader, source, route, tapAwaiting || nav.opening !== null || pane.holding);   // search's names, never beside a tap
   // (T1929) the page of a water still being looked up; not before the click: a double tap zooms and opens nothing
   const opening = tapAwaiting ? null : nav.opening;
   openingUp.current = opening !== null;

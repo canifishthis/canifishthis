@@ -39,7 +39,7 @@ import { buildStandingClasses, type StandingClasses } from "../standing";
 import { buildTemperatureClasses, type OwnGaugedSection, type TemperatureClasses } from "../temperature";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
 import { parseItemPoint } from "../regs/placeFacts";
-import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName } from "./queries";
+import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName, type PackedRead } from "./queries";
 import { decodeDownBlock, decodeNear, DOWN_BLOCK_BITS, downSlot, invertNear, type DownBlock,
          bandsOf, type NearByOrd } from "./packed";
 
@@ -57,14 +57,14 @@ const indexPlace = (r: Row): PlaceHit => ({ place: str(r.place_id) as PlaceId, n
                                             lat: Number(r.lat), lon: Number(r.lon), pop: num(r.pop) });
 
 /** The waters of `items` as search reads them, each with its town and its regions and units. */
-async function indexWaters(items: readonly Row[], near: readonly Row[], areas: readonly Row[]): Promise<IndexWater[]> {
+async function indexWaters(items: readonly Row[], near: readonly Row[], areas: readonly Row[], mayGoOn?: () => Promise<void>): Promise<IndexWater[]> {
   const nearOf = new Map<number, NearPlace[]>();
   // (T1578) the rows are tens of thousands: a phone is offered its turn between slices (`eachSliced`), never held a second
   await eachSliced(near, (r) => {
     const list = nearOf.get(Number(r.ord)) ?? [];
     list.push({ name: str(r.name), kind: str(r.kind), lat: Number(r.lat), lon: Number(r.lon), km: Number(r.ckm) / 100 });
     nearOf.set(Number(r.ord), list);
-  });
+  }, mayGoOn);
   const areaOf = new Map(areas.map((r) => [Number(r.ord), r]));
   const csv = (v: unknown): string[] => (v == null || v === "" ? [] : String(v).split(","));
   return mapSliced(items, (r): IndexWater => {
@@ -72,7 +72,7 @@ async function indexWaters(items: readonly Row[], near: readonly Row[], areas: r
     return { item: str(r.item_id), name: str(r.name), kind: str(r.kind), size: num(r.size), areaHa: num(r.area_ha),
              pieces: Number(r.pieces ?? 0), regions: a ? csv(a.regions) : [], mus: a ? csv(a.mus) : [],
              near: describeBy(nearOf.get(Number(r.ord)) ?? []) };
-  });
+  }, mayGoOn);
 }
 
 /** SQLite's BINARY collation on ASCII-and-beyond names, as the bundle's `ORDER BY ... name` sorted them. */
@@ -105,18 +105,21 @@ interface LiveReads {
 }
 
 /** (T1578) `f` over `rows`, the event loop offered its turn every `SEARCH_SLICE_MS` of work (a phone's JS thread is never held long). */
-async function eachSliced<R>(rows: readonly R[], f: (r: R) => void): Promise<void> {
+async function eachSliced<R>(rows: readonly R[], f: (r: R) => void, mayGoOn?: () => Promise<void>): Promise<void> {
   let start = now();
   for (const r of rows) {
     f(r);
-    if (now() - start >= SEARCH_SLICE_MS) { await nextTurn(); start = now(); }
+    if (now() - start >= SEARCH_SLICE_MS) { await nextTurn(); await mayGoOn?.(); start = now(); }
   }
 }
-async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T): Promise<T[]> {
+async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T, mayGoOn?: () => Promise<void>): Promise<T[]> {
   const out: T[] = [];
-  await eachSliced(rows, (r) => { out.push(f(r)); });
+  await eachSliced(rows, (r) => { out.push(f(r)); }, mayGoOn);
   return out;
 }
+
+/** How many rows one packed read asks for: a few milliseconds in the phone's one queue of reads, and as few to open. */
+export const PACKED_PAGE = 4000;
 
 export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice>, opts: SourceOptions = {}): WaterSource {
   // (T256) core and water are read routed: each read from the whole file or the focus region's answer slice covering it
@@ -128,6 +131,24 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
     (await db(at(q))).all(q.sql, ...p);
   const get = async (q: { file: string; sql: string }, ...p: (string | number | null)[]) =>
     (await db(at(q))).get(q.sql, ...p);
+  /** The rows of a packed read (`queries.ts` `packed`), as the plain read would give them. */
+  const packedRows = async (q: PackedRead, ...p: number[]): Promise<Row[]> =>
+    (JSON.parse(str((await get(q, ...p))!.j)) as Row[string][][]).map((v) => {
+      const r: Row = {};
+      q.cols.forEach((c, i) => { r[c] = v[i]!; });
+      return r;
+    });
+  /** `f` over a packed read's pages, by `ord`: a page's rows lie after ord `after`, up to `last`. */
+  const eachPage = async (q: PackedRead, f: (rows: readonly Row[], after: number, last: number) => Promise<void>): Promise<void> => {
+    for (let after = -1; ;) {
+      const rows = await packedRows(q, after, PACKED_PAGE);
+      if (!rows.length) return;
+      const last = Number(rows[rows.length - 1]!.ord);
+      await f(rows, after, last);
+      if (rows.length < PACKED_PAGE) return;
+      after = last;
+    }
+  };
   /** Whether a file holds a table added after the committed fixture releases were cut (T182), asked once. */
   const has = (q: { file: string; sql: string }): (() => Promise<boolean>) => loadOnce(() => get(q).then((r) => !!r));
   const hasItemNear = has(CROSS.HAS_ITEM_NEAR), hasLakeSection = has(CROSS.HAS_LAKE_SECTION);
@@ -585,18 +606,31 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
      * (T247) ONE READ OF CORE, whole, for the in-memory index: waters, aliases, towns, each water's "near X" town
      * (`item_near`, then `describeBy` as every search row does), and its regions and units (`item_area`).
      * A core cut before `item_near` / `item_area` gives those parts empty — search still works.
+     * One small read after another: a phone's reads wait in one queue, and a tapped water's must never wait behind all of these.
      */
-    async searchIndex(): Promise<SearchIndexData<IndexWater, PlaceHit>> {
-      const [items, aliases, places, near, areas, cuts] = await Promise.all([
-        all(CROSS.INDEX_ITEMS), all(CROSS.INDEX_ALIASES), townRows(),
-        hasItemNear().then((h) => (h ? all(CROSS.INDEX_NEAR) : [] as Row[])),
-        hasItemArea().then((h) => (h ? all(CROSS.INDEX_AREA) : [] as Row[])),
-        hasCutPlace().then((h) => (h ? all(CROSS.INDEX_CUTS) : [] as Row[])),
-      ]);
-      const waters = await indexWaters(items, near, areas);
+    async searchIndex(mayGoOn): Promise<SearchIndexData<IndexWater, PlaceHit>> {
+      await mayGoOn?.();
+      const places = await townRows(), town = new Map(places.map((p) => [String(p.place), p]));
+      const withNear = await hasItemNear(), withArea = await hasItemArea();
+      const waters: IndexWater[] = [];
+      await eachPage(CROSS.INDEX_ITEMS, async (items, after, last) => {
+        await mayGoOn?.();
+        const near = withNear ? await packedRows(CROSS.INDEX_NEAR, after, last) : [];
+        await mayGoOn?.();
+        const areas = withArea ? await packedRows(CROSS.INDEX_AREA, after, last) : [];
+        const named = near.flatMap((r): Row[] => {
+          const t = town.get(String(r.place_id));
+          return t ? [{ ord: r.ord!, ckm: r.ckm!, name: t.name, kind: t.kind, lat: t.lat, lon: t.lon }] : [];
+        });
+        for (const w of await indexWaters(items, named, areas, mayGoOn)) waters.push(w);
+        await mayGoOn?.();
+      });
+      const aliases = await packedRows(CROSS.INDEX_ALIASES);
+      await mayGoOn?.();
+      const cuts = await hasCutPlace() ? await all(CROSS.INDEX_CUTS) : [];
       return {
         waters,
-        aliases: await mapSliced(aliases, (r) => ({ item: str(r.item_id), alias: str(r.alias) })),
+        aliases: aliases.map((r) => ({ item: str(r.item_id), alias: str(r.alias) })),
         places,
         // (T927) the book's boundary places; a mark's position in microdegrees (NULL: no mark there)
         cuts: cuts.map((r): IndexCut => ({
@@ -623,7 +657,10 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
 
     async itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>> {
       if (!(await hasItemPlace())) return new Map();
-      return new Map(await mapSliced(await all(CROSS.INDEX_ITEM_PLACE), (r) => [str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)] as const));
+      const points = new Map<string, readonly [number, number]>();
+      await eachPage(CROSS.INDEX_ITEM_PLACE, (rows) =>
+        eachSliced(rows, (r) => { points.set(str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)); }));
+      return points;
     },
 
     async otherNames(item): Promise<readonly OtherName[]> {

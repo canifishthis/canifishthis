@@ -411,7 +411,8 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
     cuts.push({ cut: c, water: w, keys, words: [...new Set(keys.flatMap((k) => wordsOf(cutWordsKey(k.key))))] });
   }
   yield;
-  return { waters: data.waters, places: tellPlacesApart(places), entries: entries.length, _e: entries, _size: size, _town: town,
+  const apart = yield* tellPlacesApartSteps(places);
+  return { waters: data.waters, places: apart, entries: entries.length, _e: entries, _size: size, _town: town,
            _vocab: vocab, _pk: pk, _pvocab: pvocab, _c: cuts };
 }
 
@@ -900,8 +901,11 @@ export function onePerPlace<P extends IndexPlace>(places: readonly P[]): readonl
  * reference). Where lines still collide inside a group, the colliding ones read finer (tenths of a km, tens of
  * metres, the metre) and then from the next town out. Places with a name of their own are left as they are; no row is dropped.
  */
-export function tellPlacesApart<P extends { name: string; kind: string; lat: number; lon: number; apart?: string }>(
-  places: readonly P[]): readonly P[] {
+export function tellPlacesApart<P extends TownRow>(places: readonly P[]): readonly P[] { return runNow(tellPlacesApartSteps(places)); }
+type TownRow = { name: string; kind: string; lat: number; lon: number; apart?: string };
+
+/** `tellPlacesApart` as steps (`sliced.ts`): it offers to yield after every shared name. */
+function* tellPlacesApartSteps<P extends TownRow>(places: readonly P[]): Steps<readonly P[]> {
   const groups = new Map<string, number[]>();
   places.forEach((p, i) => {
     const k = searchKey(p.name);
@@ -914,6 +918,7 @@ export function tellPlacesApart<P extends { name: string; kind: string; lat: num
     if (ix.length < 2) continue;
     const lines = tellApart(ix.map((i) => places[i]!), anchors, name);
     ix.forEach((i, m) => { if (lines[m]) out[i] = { ...places[i]!, apart: lines[m] }; });
+    yield;
   }
   return out;
 }

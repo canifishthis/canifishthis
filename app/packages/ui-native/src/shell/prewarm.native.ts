@@ -2,10 +2,12 @@ import { useEffect, useRef } from "react";
 import { now } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import type { WaterSource } from "@app/data";
-import { prewarmRegs, warmSearchIndex } from "@app/ui";
+import { prewarmRegs, warmSearchIndex, waterOpening } from "@app/ui";
 
 /** (T286) How long after the release is up the regulations are made ready (the map draws first). */
 const PREWARM_MS = 1500;
+/** The regulations made ready (one set of reads, whoever asks); a failure is dropped: the tap asks again and says it. */
+const regsReady = (loader: ReleaseLoader): Promise<void> => prewarmRegs(loader, { files: true }).catch(() => {});
 
 /**
  * (T286) the regulations made ready while the reader looks at the map (idle, a moment after the release is up): the
@@ -19,7 +21,7 @@ export function usePrewarmRegs(loader: ReleaseLoader | null): void {
     let idle: number | null = null;
     const t = setTimeout(() => {
       idle = requestIdleCallback(() => {
-        void prewarmRegs(loader, { files: true }).catch(() => {});
+        void regsReady(loader);
       });
     }, PREWARM_MS);
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
@@ -73,20 +75,25 @@ const PREWARM_SEARCH_MS = 3000;
 const PREWARM_SEARCH_QUIET_MS = 2000;
 
 /**
- * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up and while no
- * page is just opening (`route`: where the reader is; `tapping`: a tap whose water is still looked up), the list of names is read and built in slices
- * (`warmSearchIndex`, the one search itself asks for when it opens: ONE load path), so the first letters typed do not wait for it.
+ * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up, once the regulations are ready, and while no
+ * page is just opening (`route`: where the reader is; `opening`: a tapped water not on screen yet), the list of names is read and built in slices
+ * (`warmSearchIndex`, the list search itself asks for when it opens: ONE load path), so the first letters typed do not wait for it.
+ * A water opened meanwhile stops it until that water is on screen (`waterOpening`).
  */
-export function usePrewarmSearch(source: WaterSource | null, route: unknown, tapping: boolean): void {
+export function usePrewarmSearch(loader: ReleaseLoader | null, source: WaterSource, route: unknown, opening: boolean): void {
+  useEffect(() => { waterOpening(opening); return () => waterOpening(false); }, [opening]);
   const up = useRef<{ source: WaterSource; at: number; asked: boolean } | null>(null);
   useEffect(() => {
-    if (!source) return;
+    if (!loader) return;
     if (up.current?.source !== source) up.current = { source, at: now(), asked: false };
     const u = up.current;
     if (u.asked) return;
     let idle: number | null = null;
-    const t = setTimeout(() => { idle = requestIdleCallback(() => { u.asked = true; warmSearchIndex(source); }); },
+    const t = setTimeout(() => { idle = requestIdleCallback(() => {
+      u.asked = true;
+      void regsReady(loader).then(() => warmSearchIndex(source, { ahead: true }));
+    }); },
                          Math.max(PREWARM_SEARCH_QUIET_MS, u.at + PREWARM_SEARCH_MS - now()));
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
-  }, [source, route, tapping]);
+  }, [loader, source, route, opening]);
 }
