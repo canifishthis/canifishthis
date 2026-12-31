@@ -43,7 +43,7 @@ export function riverPlacesLayer(t: Tokens, minzoom: number) {
   return {
     id: RIVER_PLACES, type: "symbol" as const, source: RIVER_PLACE_SOURCE, minzoom,
     layout: { visibility: "none" as const,
-              // the mark is always drawn; its name gives way to a water's or a town's
+              // the mark is always drawn; its name gives way to a water's, and is placed before the basemap's towns and roads
               "icon-image": RIVER_PLACE_IMAGE, "icon-allow-overlap": true, "icon-padding": 0,
               "text-field": ["step", ["zoom"], "", RIVER_PLACE_NAME_ZOOM, ["get", "name"]], "text-font": ["Noto Sans Regular"],
               "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11.5, 15, 13.5],

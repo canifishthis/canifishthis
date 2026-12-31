@@ -570,7 +570,7 @@ export const CREDITS = {
     "heading": "BC Fishing Journal",
     "licence": "permissionOwner",
     "name": "River place names",
-    "shows": "The names of pools, bars and runs on seven rivers.",
+    "shows": "The names of pools, bars and runs on some rivers.",
     "url": "https://www.bcfishingjournal.com/",
     "wording": "Names of river places: BC Fishing Journal"
   },

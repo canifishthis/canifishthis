@@ -807,7 +807,7 @@ _D = (
             ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
     # (T1796) the named river places, copied by hand into app/packages/map/src/river-places.json (2026-12-31)
     Dataset("bcfj_river_places", BUILD, "https://www.bcfishingjournal.com/", "Permission-Owner", "bcfj", ("river_places",), "bcfj",
-            shows=("the names of pools, bars and runs on seven rivers",)),
+            shows=("the names of pools, bars and runs on some rivers",)),
     Dataset("bc_gazetteer", BUILD, "https://catalogue.data.gov.bc.ca/dataset/bc-gazetteer", "OGL-BC", "province", ("gnis",), "bc",
             shows=("official names of canyons, rapids and falls",)),
     # ---- lake depth ----

@@ -1,4 +1,5 @@
 {
+ "_licence": {"spdx":"ODbL-1.0","attribution":"© OpenStreetMap contributors","applies_to":"the entries under `osm`; those under `bcfj` and `bcgn` are not OpenStreetMap data","url":"https://opendatacommons.org/licenses/odbl/1-0/","publisher":"OpenStreetMap contributors"},
  "_about": "T1796: the river places the map names (pools, bars, runs, canyons, rapids, falls), as [name, lon, lat]. A name is a reference, never a rule or a place one may fish (owner 2026-12-23). bcfj: BC Fishing Journal's river guides, by page under https://www.bcfishingjournal.com/ (names and positions only, used on the owner's word of 2026-12-23; its pin positions stand; the Capilano's are from the Google map on its page). osm: OpenStreetMap leisure=fishing with a name, 4th value the element under https://www.openstreetmap.org/ (ODbL). bcgn: BC Geographical Names' official names, the BC Gazetteer file of 2026-08-12 (OGL-BC), 4th value the map sheet. A place in two sources is listed once, at the website's position. All read 2026-12-31. What was left out and which names were trimmed: tickets/T1796-named-fishing-spots-on-the-map.md.",
  "bcfj": {
   "journals/harrison-river-sturgeon-salmon-combo/": [
@@ -442,6 +443,7 @@
   ["Old Bridge Rapids",-123.03972,51.91361,"92O/14"],
   ["Oliver Riffle",-128.29889,54.82389,"103I/16"],
   ["Oreamnos Cascade",-116.66528,51.38722,"82N/7"],
+  ["Osprey Falls",-120.19361,52.13972,"93A/1"],
   ["Ottertail Falls",-116.3675,51.26361,"82N/8"],
   ["Overlander Falls",-119.20444,53.03056,"83E/3"],
   ["Painted Canyon",-120.90973,55.26238,"93P/7"],
@@ -456,7 +458,6 @@
   ["Porte d'Enfer Canyon",-119.35124,51.96652,"82M/14"],
   ["Porte d'Enfer Rapids",-119.34889,51.96611,"82M/14"],
   ["Quality Falls",-120.94556,55.16083,"93P/2"],
-  ["Queens Reach",-123.87333,50.15667,"92J/4"],
   ["Queens Reach",-122.84417,49.21833,"92G/2"],
   ["Racine Falls",-134.31111,59.82194,"104M/16"],
   ["Railroad Rapids",-122.41556,51.74889,"92O/9"],
