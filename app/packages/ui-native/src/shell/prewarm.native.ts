@@ -67,8 +67,8 @@ export function usePrewarmFacts(loader: ReleaseLoader | null): void {
   }, [loader]);
 }
 
-/** How long after the release is up search's names are read (the regulations, the Runs feed and the Facts files go first). */
-const PREWARM_SEARCH_MS = 9000;
+/** How long after the release is up search's names are read (the regulations go first): soon, for a slow phone takes seconds over them and many a reader starts with a search. */
+const PREWARM_SEARCH_MS = 3000;
 /** ... and how long after the reader last went somewhere: a water just tapped reads first (the phone's reads wait in one queue). */
 const PREWARM_SEARCH_QUIET_MS = 2000;
 
@@ -85,7 +85,7 @@ export function usePrewarmSearch(source: WaterSource | null, route: unknown, tap
     const u = up.current;
     if (u.asked) return;
     let idle: number | null = null;
-    const t = setTimeout(() => { idle = requestIdleCallback(() => { u.asked = true; warmSearchIndex(source); }); },
+    const t = setTimeout(() => { idle = requestIdleCallback(() => { u.asked = true; warmSearchIndex(source); }, { timeout: PREWARM_SEARCH_QUIET_MS }); },
                          Math.max(PREWARM_SEARCH_QUIET_MS, u.at + PREWARM_SEARCH_MS - now()));
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
   }, [source, route, tapping]);

@@ -147,7 +147,9 @@ const AREA_WORDS: ReadonlySet<string> = new Set(["region", "reg", "zone", "r", "
  * is every Clearwater Lake, a record's "PETE LK" among them. (T2126) Double quotes count for nothing: the book's “Diana” Creek is Diana Creek. In memory only; the stored keys keep them.
  */
 function foldKey(s: string): string {
-  const t = searchKey(searchKey(s).replace(/[.#"“”]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ").split(" ");
+  const own = searchKey(s);
+  if (PLAIN_KEY.test(own) && !REWORDED.test(own)) return own;
+  const t = searchKey(own.replace(/[.#"“”]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ").split(" ");
   // an area's figures stay figures ("region 2", "(region 2", "2 - 8", "2- 8"), and so does one typed alone: "10" may become "100 mile"
   const ofArea = (i: number) => { const last = (t[i - 1] ?? "").replace(/^\(/, ""); return AREA_WORDS.has(last) || /[-–]$/.test(last) || /^[-–]/.test(t[i + 1] ?? ""); };
   return t.map((x, i) => {
@@ -155,6 +157,9 @@ function foldKey(s: string): string {
     return n !== undefined && !ofArea(i) ? n : SHORT_KINDS.get(x) ?? x;
   }).join(" ");
 }
+/** A key of plain words, none of which `foldKey` writes another way: most names, and theirs is the search key itself. */
+const PLAIN_KEY = /^[a-z0-9]+(?: [a-z0-9]+)*$/;
+const REWORDED = new RegExp(`(?:^| )(?:saint|${[...SHORT_KINDS.keys(), ...FIGURES.keys()].join("|")})(?: |$)`);
 /** (T1835) The province after a name says nothing here: "okanagan lake bc". */
 const PROVINCE_RE = / (?:bc|british columbia)$/;
 /** (T1702) A key with its spaces, hyphens and brackets out: "white swan lake" and "whiteswan lake" are one. */
@@ -359,6 +364,8 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
   const entries: Entry[] = [];
   const size = new Float64Array(data.waters.length);
   const town: string[] = [];
+  const townKeys = new Map<string, string>();   // a few thousand towns stand by all these waters
+  const townKey = (name: string) => townKeys.get(name) ?? townKeys.set(name, foldKey(name)).get(name)!;
   let n = 0;
   for (let i = 0; i < data.waters.length; i++) {
     const w = data.waters[i]!;
@@ -366,7 +373,7 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
     const key = foldKey(w.name);
     entries.push({ water: i, key, wordKey: wordKeyOf(key), alias: null });
     size[i] = sizeSignal(w.kind, w.size, w.areaHa);
-    town.push(w.near ? foldKey(w.near.name) : "");
+    town.push(w.near ? townKey(w.near.name) : "");
     if (++n % YIELD_EVERY === 0) yield;
   }
   for (const a of data.aliases) {

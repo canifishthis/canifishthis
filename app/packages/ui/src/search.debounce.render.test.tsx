@@ -34,15 +34,15 @@ const pause = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); for 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-describe("useSearch is debounced (owner decision 2026-10-20)", () => {
-  it("the delay is 200 ms: past a fast typist's gap between letters, under the point a reader waits for results", () => {
-    expect(SEARCH_DEBOUNCE_MS).toBe(200);
+describe("useSearch is debounced (owner decisions 2026-10-20, 2026-12-31)", () => {
+  it("the delay is 100 ms", () => {
+    expect(SEARCH_DEBOUNCE_MS).toBe(100);
   });
 
   it("eight rapid keystrokes issue exactly one search, for the whole word, after the pause", async () => {
     const { source, searchNames, searchIndex } = stub();
     const { rerender } = render(<Probe source={source} q="" />);
-    await type(rerender, source, "chilliwa", 120);
+    await type(rerender, source, "chilliwa", 80);
     expect(searchNames).toHaveBeenCalledTimes(0);
     await pause(SEARCH_DEBOUNCE_MS);
     expect(searchNames.mock.calls).toEqual([["chilliwa", 3]]);    // the pointers, POINTER_LIMIT

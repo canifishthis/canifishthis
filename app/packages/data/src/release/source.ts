@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
@@ -104,12 +104,12 @@ interface LiveReads {
   realtime?(): Promise<ReadonlySet<string> | null>;
 }
 
-/** (T1578) `f` over `rows`, the event loop offered its turn every `SLICE_MS` of work (a phone's JS thread is never held long). */
+/** (T1578) `f` over `rows`, the event loop offered its turn every `SEARCH_SLICE_MS` of work (a phone's JS thread is never held long). */
 async function eachSliced<R>(rows: readonly R[], f: (r: R) => void): Promise<void> {
   let start = now();
   for (const r of rows) {
     f(r);
-    if (now() - start >= SLICE_MS) { await nextTurn(); start = now(); }
+    if (now() - start >= SEARCH_SLICE_MS) { await nextTurn(); start = now(); }
   }
 }
 async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T): Promise<T[]> {
@@ -623,7 +623,7 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
 
     async itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>> {
       if (!(await hasItemPlace())) return new Map();
-      return new Map((await all(CROSS.INDEX_ITEM_PLACE)).map((r) => [str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)] as const));
+      return new Map(await mapSliced(await all(CROSS.INDEX_ITEM_PLACE), (r) => [str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)] as const));
     },
 
     async otherNames(item): Promise<readonly OtherName[]> {
