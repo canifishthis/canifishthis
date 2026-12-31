@@ -37,12 +37,24 @@ filled, so a cut with one failed point read as standing nowhere. The owner accep
 - The record now names every failed point and why it failed, measured on the graph, and says if the cut stands elsewhere.
 - Promote refuses a cut that stands nowhere, and any failed point no `accepted` row of `waters/missed_point_calls.json`
   names with that same reason. A row that fits no failed point any more refuses too.
-- 35 points are `proposed` there: 29 of the Atnarko's Tweedsmuir cut, 3 of Pitt / Garibaldi, 1 of Wood / Hamber, and the
-  lake side of Burton Creek and Pennask Lake. Each was read one by one from the staging map (r-320ad7c78d1a) and the
-  Freshwater Atlas. Until the owner accepts them, promote refuses.
+- 33 points are `proposed` there: 29 of the Atnarko's Tweedsmuir cut, 3 of Pitt / Garibaldi and 1 of Wood / Hamber. Each
+  was read one by one from the staging map (r-320ad7c78d1a) and the Freshwater Atlas. Until the owner accepts them,
+  promote refuses.
+- Burton Creek and Pennask Lake failed at the creek's mouth, the lake's other edge, which their rules never meant. Their
+  anchors now say `"edge": "inlet"`, so only the cut at 378 m and 1,447 m is asked for, as it stands today.
+- The two cuts that stood nowhere are gone from `cuts.json`; no rule names either (owner 2026-12-31, on a card: "Remove
+  both splits").
+  - `dutch_creek__dutch_creek_into_columbia_river`, [-115.86053, 50.29318]: inside Columbia Lake, where no river can be
+    cut. This reverses his answer of 2026-12-24 (T1805, "Leave it as lake"). The catch and release (p.36) still runs from
+    Ben Abel Creek to the lake. The photo of 2023 and OpenStreetMap (way 373901944) run the creek on to the lake's outlet
+    channel, 322 m away (-115.85661, 50.29455); the Freshwater Atlas and the name record end it in the lake.
+  - `okanagan_river_oxbows__459615_foot_of_east_slope`, [-119.51926, 49.08505], 1,967 m up line 356529638 (T637): the map's
+    line ends at about 1,636 m, so nothing above it can take the oxbows' rules. The evidence is in `name_variants.json`.
 - No rule was found wrong at any of the seven.
-- Open: the owner's yes to the rows, and what becomes of the two cuts that stand nowhere (Dutch Creek into the Columbia,
-  oxbow 459615).
+- Mac, read only: `python tickets/T1710-files/probe.py <promoted atlas dir>` compares the 33 rows with the finished graph.
+  Every line should start with ok.
+- Open: the owner's yes to the 33 rows, the probe, and an atlas build (the `cuts.json` change needs one; no binding
+  should move).
 
 ## Not checked
 No atlas, reach run or release was built (cloud). The answers diff was run on two real releases, r-b533cb47afd5 and

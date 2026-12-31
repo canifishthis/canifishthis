@@ -86,6 +86,19 @@ def test_promote_takes_a_placed_cut_whose_failed_points_are_all_accepted(tmp_pat
     assert _refusals(tmp_path, monkeypatch, ROW) == []
 
 
+def test_a_row_of_another_cut_accepts_nothing_here(tmp_path, monkeypatch):
+    """Two cuts can fail at one point of one line; and a cut the atlas placed nowhere makes no stale row."""
+    _record(tmp_path, [POINT])
+    [line] = _refusals(tmp_path, monkeypatch, {**ROW, "split_id": "other"})
+    assert "not accepted: blk GONE" in line
+
+
+def test_a_placed_cut_recorded_without_its_points_stops_promote(tmp_path, monkeypatch):
+    _record(tmp_path, [])
+    with pytest.raises(SystemExit, match="names no failed point for edge"):
+        _refusals(tmp_path, monkeypatch, ROW)
+
+
 @pytest.mark.parametrize("change", [{"why": S.NO_PIECE_THERE}, {"at_m": 41.5}, {"blk": "OTHER"}])
 def test_a_row_for_another_point_or_reason_accepts_nothing_and_is_stale(tmp_path, monkeypatch, change):
     _record(tmp_path, [POINT])

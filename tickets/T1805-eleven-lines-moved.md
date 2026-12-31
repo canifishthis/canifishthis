@@ -17,6 +17,7 @@ Affects: data
 - [x] 2026-12-24 — findings page, "no" (keep): q-closures-muchalat, nass and dutch. Nass: "Could you look into this more tidal only counts where
   the realt tidal boundary is defined by dfo. The 44km is not it. When do doesn't define an end we use the dfo general definition of furthest
   land points for mouth." Dutch: "No we are just using the fwa. It is mostly just a reference that a user with validate against in person."
+- [x] 2026-12-31 — decision card, "Remove both splits": the Dutch Creek line is removed after all (T1710). It reverses the "no" above.
 
 ## Built
 Each cut's `_note` holds the book's words, the sources for and against, how it was measured, why this point, the alternatives and how sure.
@@ -39,7 +40,7 @@ Pages are the PDF's, 2 more than the printed ones.
 
 - The two oxbow lines' names end at the new cuts too (`name_variants.json`), else the hill streams would have kept the row.
 - The Sooke's fly fishing row ends at the cut the closed 100 m already uses; `sooke_river__sooke_river_falls` is gone, so no two cuts share a place.
-- Kept, with the evidence in the cut: the Gold at the Muchalat, the Nass tidal line, Dutch Creek at Columbia Lake.
+- Kept, with the evidence in the cut: the Gold at the Muchalat, the Nass tidal line. Dutch Creek at Columbia Lake was kept too, until T1710.
 - His Trinity note: our map draws the old bridge, because OpenStreetMap does; the bridge is not drawn by us. His oxbow note is checked in the
   findings work, and no oxbow is added here.
 - RULINGS E72 to E74.
