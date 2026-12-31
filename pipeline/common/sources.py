@@ -175,6 +175,7 @@ _P = (
     Publisher("chilliwack", "City of Chilliwack"),
     Publisher("psf", "Pacific Salmon Foundation"),
     Publisher("ffsbc", "Freshwater Fisheries Society of BC"),
+    Publisher("bcfj", "BC Fishing Journal"),
     Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
@@ -241,6 +242,10 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "data/curated/waters/fwa_corrections.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
             "the points of every `draw` piece (Weaver Creek, way 102443571).", "the OpenStreetMap API, by hand (T1807)", "osm",
             "a short stretch of Weaver Creek"),
+    OdbFile("river_places",
+            "app/packages/map/src/river-places.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "the entries under `osm` (16 named fishing places). The entries under `bcfj` and `bcgn` are not OSM data.",
+            "the OpenStreetMap API, by hand (T1796); each entry's last value is its element", "osm", "some river place names"),
     OdbFile("tidal_landmarks",
             "data/generated/review/tidal/tidal-osm-landmarks.json",  # path-label: a repo path printed in the page
             "every way in `ways` (curation working file, not shipped)", "Overpass, `pipeline/tools/audit/tidal_words.py "
@@ -364,6 +369,9 @@ _C = (
     # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
     # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record is gone (3b)
     Credit("depth", "Lake depth maps (vector)", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
+    # (T1796, owner 2026-12-23: "we are allowed to use spots of site i sent") names and positions only; no record of a permission is in the repo
+    Credit("river_places", "River place names", (("bcfj", None),), "Permission-Owner", "Names of river places: BC Fishing Journal",
+           "https://www.bcfishingjournal.com/"),
     Credit("hydat", "Hydrometric data (HYDAT and real-time)", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
            "https://wateroffice.ec.gc.ca"),
     Credit("forecast", "River forecasts (CLEVER, COFFEE, ELF)", (("rfc", None),), "BC-Copyright", FORECAST_WORDS,
@@ -492,6 +500,11 @@ What: the fish stocking records since 2020 that www.gofishbc.com shows, read by 
       GoFishBC's lake numbers, names and towns in data/curated/stocking/matches.json.
 Terms: (c) Freshwater Fisheries Society of BC, all rights reserved by default. Used with permission (owner, 2026-11-26).
 Attribution: "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", shown in the app.""", ("Permission-Owner",)),
+    NoticeSection("bcfj", "BC Fishing Journal -- names of river places (permission, no open licence)", """\
+What: the names and positions of river places in the river guides of www.bcfishingjournal.com, read 2026-12-31: the
+      entries under `bcfj` in app/packages/map/src/river-places.json. No words or photos.
+Terms: (c) BC Fishing Journal, all rights reserved by default. Used on the owner's word (2026-12-23).
+Attribution: "Names of river places: BC Fishing Journal", shown in the app.""", ("Permission-Owner",)),
     NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
 What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/bc_copyright/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
@@ -792,6 +805,11 @@ _D = (
             shows=("fishways on a stream (the list is not complete)",)),
     Dataset("stocking", LIVE, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
             ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
+    # (T1796) the named river places, copied by hand into app/packages/map/src/river-places.json (2026-12-31)
+    Dataset("bcfj_river_places", BUILD, "https://www.bcfishingjournal.com/", "Permission-Owner", "bcfj", ("river_places",), "bcfj",
+            shows=("the names of pools, bars and runs on seven rivers",)),
+    Dataset("bc_gazetteer", BUILD, "https://catalogue.data.gov.bc.ca/dataset/bc-gazetteer", "OGL-BC", "province", ("gnis",), "bc",
+            shows=("official names of canyons, rapids and falls",)),
     # ---- lake depth ----
     Dataset("bathymetry_vectors", FILE, _at("bathymetry_vectors"), "OGL-BC", "province", ("depth",),
             "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",

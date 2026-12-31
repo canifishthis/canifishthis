@@ -11,6 +11,7 @@ import { pillImage } from "./pill";
 import { AGE_HATCH, AGE_WEAVE } from "./paint";
 import { STYLE_META } from "./style";
 import { OBSTACLE_IMAGE_PREFIX, obstacleIconImage, obstacleImageId } from "./obstacle-icons";
+import { RIVER_PLACE_IMAGE, riverPlaceImage } from "./river-places";
 import { HERE_IMAGE } from "./trace-overlay";
 import { ACCESS_IMAGE_PREFIX, OBSTACLE_ICON_KINDS } from "@app/core";
 
@@ -30,7 +31,7 @@ export interface GeneratedImage {
 
 /** Is `id` one of the images `generatedImages` makes (what `styleimagemissing` re-adds)? */
 export const isGeneratedImage = (id: string): boolean =>
-  id === PILL_IMAGE || id === HERE_IMAGE || id.endsWith("-hatch") || id.startsWith(OBSTACLE_IMAGE_PREFIX) || id.startsWith(ACCESS_IMAGE_PREFIX);
+  id === PILL_IMAGE || id === HERE_IMAGE || id === RIVER_PLACE_IMAGE || id.endsWith("-hatch") || id.startsWith(OBSTACLE_IMAGE_PREFIX) || id.startsWith(ACCESS_IMAGE_PREFIX);
 
 export function generatedImages(theme: string, access = true): GeneratedImage[] {
   // The pill's border read `color.line`, which was never a token, so every theme drew
@@ -52,6 +53,8 @@ export function generatedImages(theme: string, access = true): GeneratedImage[] 
   // AND THE FISH OBSTACLES' ICONS (T173): one per type, neutral ink in a paper halo (`obstacle-icons.ts`)
   for (const k of OBSTACLE_ICON_KINDS)
     out.push({ id: obstacleImageId(k), ...obstacleIconImage(k, colour(theme, "color.obstacle.mark"), colour(theme, "color.obstacle.ring")) });
+  // AND THE RIVER PLACES' DIAMOND (T1796): the app's ink in a paper edge
+  out.push({ id: RIVER_PLACE_IMAGE, ...riverPlaceImage(colour(theme, "color.ui.ink"), colour(theme, "color.outside")) });
   // AND THE ACCESS MARKS' ICONS (T1401): a launch, a dock or marina, a campground, alone and side by side, plain and brown (`access-icons.ts`)
   if (access) out.push(...accessImages(theme));
   return out;

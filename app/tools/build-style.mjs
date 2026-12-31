@@ -1182,6 +1182,8 @@ for (const l of src.layers ?? []) {
  * out of the same `modes` map it reads everything else from.
  */
 const RUNTIME_LAYERS = new Set(src.$runtimeLayers ?? []);
+const RUNTIME_GROUPS = Object.fromEntries(Object.entries(src.$runtimeGroups ?? {}).filter(([id]) => !id.startsWith("$")));
+for (const [id, g] of Object.entries(RUNTIME_GROUPS)) if (!groups.has(g)) err(`$runtimeGroups "${id}": unknown group "${g}"`);
 for (const v of src.views ?? [])
   for (const [layerId, mode] of Object.entries(v.modes ?? {})) {
     if (RUNTIME_LAYERS.has(layerId)) continue;
@@ -1263,6 +1265,8 @@ const meta = {
     // (T1208) and a runtime companion to the layer it is drawn beside (`$runtimeCompanions`)
     ...Object.entries(RUNTIME_COMPANIONS).filter(([owner]) => !owner.startsWith("$"))
       .flatMap(([owner, ids]) => ids.map((id) => [id, srcById.get(owner)?.group])),
+    // (T1796) and a layer runtime-style draws whole, to the group whose switch turns it on (`$runtimeGroups`)
+    ...Object.entries(RUNTIME_GROUPS),
   ]),
   follows,
   highlightable: (src.layers ?? []).filter((l) => l.highlightable)
