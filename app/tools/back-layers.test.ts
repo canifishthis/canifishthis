@@ -398,8 +398,11 @@ export function AboutPage({ onBack }: { onBack: () => void }) { return <View />;
 });
 
 /**
+ * (T2168, owner 2026-12-31) ONE VIEW IS REMEMBERED: a view change is one back step, the view before it, however many were made; only the
+ * water in front holds one. The rest of the rule stands:
+ *
  * BACK STEPS OUT ONE LAYER (owner 2026-10-22 late: "it gets extremely hard to go from the regulation, condition, map
- * page for a specific body back to the main view"). Back never undoes a move: every move within one water — a part
+ * page for a specific body back to the main view"). Back does not undo moves: every move within one water — a part
  * step, a view through the strip or the swipe, "Show rules for this part", a split lake's other closure area,
  * the same water tapped again, and ▲ / ▼ across a name change into the water this one continues as / from (owner
  * 2026-10-22 late: "one system", the Vedder ↔ Chilliwack) — REPLACES its frame; a DIFFERENT water opened from inside
@@ -452,17 +455,18 @@ export function layerWalks(reduce: Reduce) {
   const system = walk(reduce(from, openWater({ item: TRIB, view: "regs" })),
                       [exitAction(CHW, 0), crossAction(VEDDER, 0), crossAction(CHW, 0)]);
   const chain = walk(a, [openWater({ item: TRIB, tapSid: 9 as SectionId, view: "regs" }),
-                         (r) => partAction(onScreen(r), TRIB, 1), { type: "view", view: "map" }, BACK, BACK]);
+                         (r) => partAction(onScreen(r), TRIB, 1), { type: "view", view: "map" }, BACK, BACK, BACK]);
   const revisit = walk(a, [exitAction(CHW, 2), openWater({ item: TRIB, view: "regs" }), exitAction(VEDDER, 0)]);
   const close = walk(a, [openWater({ item: TRIB, view: "regs" }), exitAction(CHW, 0), CLOSE]);
   // (T58) a split lake is ONE water: area A (opened from search, its group unknown), a tributary, then "Flows into"
   // lands in area B (the opener knows B's areas) — the lake gone back to, never held twice; one back is main
   const splitLake = walk(reduce(from, openWater({ item: LAKE_A, part: 0, view: "regs" })),
                          [openWater({ item: TRIB, tapSid: 9 as SectionId, view: "regs" }), exitAction(LAKE_B, 0, [LAKE_A, LAKE_B])]);
+  const two = (r: Route) => { const b = reduce(r, BACK); return [`one back: ${name(b)}`, `two: ${name(reduce(b, BACK))}`]; };
   return {
-    inside: [...inside.seen, `one back: ${name(reduce(inside.r, BACK))}`],
-    lake: [...lake.seen, `one back: ${name(reduce(lake.r, BACK))}`],
-    cross: [...cross.seen, `one back: ${name(reduce(cross.r, BACK))}`],
+    inside: [...inside.seen, ...two(inside.r)],
+    lake: [...lake.seen, ...two(lake.r)],
+    cross: [...cross.seen, ...two(cross.r)],
     system: [...system.seen, `one back: ${name(reduce(system.r, BACK))}`],
     chain: chain.seen,
     revisit: [...revisit.seen, `one back: ${name(reduce(revisit.r, BACK))}`],
@@ -475,14 +479,15 @@ const EXPECTED_WALKS = {
   inside: [
     "gnis:3062@-/conditions", "gnis:3062@1/conditions", "gnis:3062@1/regs",
     "gnis:3062@1/conditions", "gnis:3062@1/info", "gnis:3062@1/map", "gnis:3062@2/map", "gnis:3062@0/regs", "gnis:3062@-/map",
-    "one back: main conditions +search"],
-  lake: ["wbk:-21@0/map", "wbk:-22@0/map", "wbk:-21@1/regs", "one back: main conditions +search"],
+    "one back: gnis:3062@-/regs", "two: main conditions +search"],
+  lake: ["wbk:-21@0/map", "wbk:-22@0/map", "wbk:-21@1/regs", "one back: wbk:-21@1/map", "two: main conditions +search"],
   cross: ["gnis:3062@-/conditions", "gnis:8634@0/map", "gnis:3062@0/map", "gnis:8634@0/map",
-          "one back: main conditions +search"],
+          "one back: gnis:8634@0/conditions", "two: main conditions +search"],
   system: ["gnis:11481@-/regs", "gnis:11481@-/regs > gnis:8634@0/map", "gnis:11481@-/regs > gnis:3062@0/map",
            "gnis:11481@-/regs > gnis:8634@0/map", "one back: gnis:11481@-/regs"],
   chain: ["gnis:3062@-/conditions", "gnis:3062@-/conditions > gnis:11481@-/regs", "gnis:3062@-/conditions > gnis:11481@1/regs",
-          "gnis:3062@-/conditions > gnis:11481@1/map", "gnis:3062@-/conditions", "main conditions +search"],
+          "gnis:3062@-/conditions > gnis:11481@1/map", "gnis:3062@-/conditions > gnis:11481@1/regs", "gnis:3062@-/conditions",
+          "main conditions +search"],
   revisit: ["gnis:3062@-/conditions", "gnis:3062@-/conditions > gnis:8634@2/map",
             "gnis:3062@-/conditions > gnis:8634@2/map > gnis:11481@-/regs", "gnis:3062@0/map",
             "one back: main conditions +search"],
@@ -492,7 +497,7 @@ const EXPECTED_WALKS = {
 };
 
 describe("back steps out one layer (owner 2026-10-22 late)", () => {
-  it("N moves inside one water then ONE back is where it was opened from; A -> B, back is A, back is main; close is main", () => {
+  it("N moves inside one water, then back is the view before and the next is where it was opened from; A -> B, back is A, back is main; close is main", () => {
     expect(layerWalks(reduceRoute)).toEqual(EXPECTED_WALKS);
   });
 
@@ -512,6 +517,8 @@ describe("back steps out one layer (owner 2026-10-22 late)", () => {
       crossPushes: (r, a) => reduceRoute(r, a.type === "cross" ? openWater({ item: a.item, part: a.part, view: "map" }) : a),
       // (T58) the route blind to a split lake's areas: another area of a lake held is a new water, stacked again
       groupBlind: (r, a) => reduceRoute(r, a.type === "openWater" ? { ...a, group: undefined } : a),
+      // (T2168) the view before forgotten: back leaves the water from any view, as it did before
+      forgetsView: (r, a) => reduceRoute(r, a.type === "back" ? { ...a, leave: true } : a),
     };
     const broken = Object.fromEntries(Object.entries(mutants).map(([k, m]) => {
       const w = layerWalks(m);
@@ -525,6 +532,7 @@ describe("back steps out one layer (owner 2026-10-22 late)", () => {
       closeIsBack: ["close"],
       crossPushes: ["cross", "system"],
       groupBlind: ["splitLake"],
+      forgetsView: ["inside", "lake", "cross", "chain"],
     });
   });
 });

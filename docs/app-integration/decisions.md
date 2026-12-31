@@ -262,6 +262,7 @@ struck out; the tickets and git hold the history. Verbatim words appear only whe
 - Opening a water from a search result consumes the search: back and close land on the map at that water; the search text is not kept. (owner 2026-10-22, T48)
 - On wide layouts: Esc closes search; a click on the map outside closes it and does nothing else; the panel has its own close at the top right; the field's X only clears. (owner 2026-10-22)
 - Back steps out one layer: moves within a water replace history; a different water is a new layer; every water header has a close control to the main view; web, in-app and Android agree. (owner 2026-10-22, T50)
+- Back on a water returns once to the view before (Rules, Conditions, Facts, Map), then leaves it: "Only need one memory so we aren't far from the map". (owner 2026-12-31, T2168)
 - Placeholders may name towns; one per opening; at most 36 characters. (owner 2026-10-22, T48)
 - Search finds a pointer by its name or its start; Kootenay Lake's three parts are listed with no parent result. (Claude 2026-10-23, T80)
 - More tab: sync and data block at the top with a freshness badge, display as three preview tiles, contact inline at the foot, back returns to the previous tab. (owner 2026-10-22, T48)

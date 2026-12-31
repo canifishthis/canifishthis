@@ -42,6 +42,7 @@ import { allHere, bigFiles, dataFiles, dropComing, dropSpentPack, hasComing, hel
 import { assetsDir, rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
 import type { Background, BackgroundNative, BgItem, BgJob } from "./bgDownload";
+import type { RiverFeed } from "../feed/rivers";
 import { withLiveSalmon, type SalmonFeedSource } from "../feed/salmon";
 import { releaseLoader, ReleaseError, type DbName, type Opener, type ReleaseLoader,
          type ReleaseSource } from "./loader";
@@ -107,6 +108,8 @@ export interface BootOptions {
   feed?: SourceOptions["feed"];
   /** (T211) the live DFO salmon feed (last capture kept): laid over the release's salmon file (`withLiveSalmon`) */
   salmonFeed?: SalmonFeedSource;
+  /** (T2165) the river lists the gauge feed gave this device, laid over the release's */
+  rivers?: Pick<RiverFeed, "lists">;
   fetch?: typeof fetch;
   /** (T254) the app's bad-connection kit: the web source's fetches take their turn, survive cuts, say how far they got */
   net?: Net | null;
@@ -434,7 +437,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     if (!readable.ok) throw new UnreadableError(readable.reason);
     const loader = withLiveSalmon(
       releaseLoader(m, o.platform.releaseSource(m, { base: o.releaseBase, cache, held: null, fetch: f, net: o.net ?? null }),
-                    o.platform.releaseOpener({ wasmBase: o.wasmBase, installed: () => null, net: o.net ?? null })), o.salmonFeed);
+                    o.platform.releaseOpener({ wasmBase: o.wasmBase, installed: () => null, net: o.net ?? null }), { rivers: o.rivers }), o.salmonFeed);
     // (T304) the start's region, before the first read of core / water (none happens before this returns)
     if (o.focus) loader.focus(o.focus);
     // (T256) a Regulations-first start draws its page before paint: the map asks for it when it is shown
@@ -655,7 +658,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
           const path = heldPath(h, spec), cut = path.lastIndexOf("/");
           return { dir: dev.dirUri(path.slice(0, cut)), file: path.slice(cut + 1) };
         },
-      }));
+      }), { rivers: o.rivers });
     if (firstOpen(h)) o.onStage?.("apply", h.release ?? null); else o.onStage?.("paint");
     // (T741) a launch decodes paint in long slices: the boot screen is all there is (T1330: every open is a launch)
     const paint = await loader.paint({ sliceMs: LAUNCH_SLICE_MS });

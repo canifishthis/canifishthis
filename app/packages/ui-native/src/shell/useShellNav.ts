@@ -45,7 +45,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const afterClose = useCallback((f: () => void) => { if (held.current) held.current.push(f); else f(); }, []);
   const go = useCallback((a: Parameters<typeof rawGo>[0]) => {
     const r = routeSeen.current;
-    const leaves = r.mode === "water" && !r.adding && (a.type === "close" || (a.type === "back" && r.stack.length <= 1));
+    const leaves = r.mode === "water" && !r.adding && (a.type === "close" || (a.type === "back" && r.stack.length <= 1 && (a.leave || waterFrame(r)?.last === undefined)));
     if (held.current) { if (a.type !== "close" && a.type !== "back") held.current.push(() => rawGo(a)); return; }
     const fire = () => { const after = held.current ?? []; held.current = null; rawGo(a); after.forEach((f) => f()); };
     if (leaves && leaveGate?.current?.(fire)) { held.current = []; return; }
@@ -167,7 +167,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const mapTab: BrowseTab = route.mode === "water" ? "map" : tab;
   /*
    * THE WATER'S HEADER (FaceBar): the views its frame offers (all three; an unnamed reach, Regulations and Conditions — T53), the one on
-   * screen, and where back goes, in the reader's words — the views are lateral, so back always leaves the water: to
+   * screen, and where back goes, in the reader's words — its ‹ always leaves the water (T2168: the phone's own back returns once to the view before): to
    * the tab it was opened from (the Conditions map or the Map tab), or to the water flowed in from. The swipe
    * listens on the header and on the body: the header is the water frame's (T44 `WaterFrame`, above every view's body,
    * a sibling of it) and always listens; Regulations and Conditions listen on their bodies too (the panel's maps and
@@ -202,7 +202,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     : null;
   const stopOpening = useCallback(() => opener.cancel(), [opener]);
   const openingExit = opening && waterExit(1, under(browse));
-  return { opening: opening && openingExit ? { opening, exit: openingExit, onClose: stopOpening } : null, route, go, afterClose, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
+  return { opening: opening && openingExit ? { opening, exit: openingExit, onClose: stopOpening } : null, route, go, afterClose, browse, tab, frame, item, adding, openSpot, toTab, back, leave, escapeBack, backLayers, edge, opener, mapTab,
            waterViews, carrying };
 }
 

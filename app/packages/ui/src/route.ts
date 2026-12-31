@@ -32,7 +32,9 @@
  *            A water opened off the page is a water route whose `via` is this gauge route: Back from it lands HERE. It is
  *            built only by `openGauge`, and changes no water's lead gauge (the page is not a second lead).
  *
- * ONE BACK RULE: the views are lateral, not history — in water mode back leaves the water on screen whatever view is in
+ * ONE BACK RULE: in water mode back first returns ONCE to the view the reader was on just before (`WaterFrame.last`; T2168, owner
+ * 2026-12-31: "open a rules for a waterbody then click map then hit back it should go back to rules. Only need one memory so we
+ * aren't far from the map"), and that spends the memory; with none held it leaves the water on screen whatever view is in
  * front: to the water the reader flowed in from, else to the browse state underneath, whole (the tab, the open spot,
  * the map camera the Shell keeps). In browse mode back closes what is open on the tab (a spot being added, a spot,
  * search), then returns to the Map tab (the start tab: Android's "fixed start destination" — back from Conditions,
@@ -40,7 +42,8 @@
  * stays: depth 0, where Android's back leaves the app. ONE EXCEPTION (owner 2026-10-22): More is a detour, so back from
  * it returns first to the tab it was opened from (`prev`) — the ‹ at its top and the system back alike.
  *
- * BACK STEPS OUT ONE LAYER, IT NEVER UNDOES A MOVE (owner 2026-10-22 late): every move within one water — a view, a part,
+ * BACK STEPS OUT ONE LAYER, IT DOES NOT UNDO MOVES (owner 2026-10-22 late), the one view above apart (T2168: only the water in
+ * front holds one, so back is never more than one press further from the map): every move within one water — a view, a part,
  * a split lake's other closure area, the same water opened again — REPLACES the top frame; only a DIFFERENT water opened
  * from inside is a new frame, and one already held is gone back to rather than stacked again (`enter`; T58: any closure
  * area of a split lake held is that lake, by the frames' `group`). A river that
@@ -91,6 +94,11 @@ export interface WaterFrame {
    * it is a start, never a hold; never in the address.
    */
   gauge?: StationId;
+  /**
+   * (T2168) The view this water was on just before the one in front: what ONE back returns to, spent by it. Only the frame in
+   * front holds one: another water opened on top drops it. A part step keeps it (back changes the view, never the part). Never in the address.
+   */
+  last?: View;
 }
 /** A spot being added: at the point the reader gave (a long press, a tap in pick mode, their location), or none yet. */
 /** `accuracy` (metres) rides on a point that came from the phone's location: the capture says so when it is rough (T723 G5). */
@@ -197,7 +205,8 @@ export type RouteAction =
    * `crossAction` (waterMap.ts). Nothing in browse mode.
    */
   | { type: "cross"; item: ItemId; part: number }
-  | { type: "back" }
+  /** `leave` (T2168): out of the water at once, past the view held (`WaterFrame.last`): the header's ‹, Escape, a tap taken back. */
+  | { type: "back"; leave?: true }
   /**
    * (Owner 2026-10-22 late) The water header's ×: leave EVERY water at once, for where the first was opened from
    * (`from`, whole). Nothing in browse mode.
@@ -241,7 +250,14 @@ export function frameViews(f: Pick<WaterFrame, "item">): readonly WaterView[] {
 const top = (r: WaterRoute): WaterFrame => r.stack[r.stack.length - 1]!;
 const withTop = (r: WaterRoute, f: Partial<WaterFrame>): WaterRoute =>
   ({ ...r, stack: [...r.stack.slice(0, -1), { ...top(r), ...f }] });
-const push = (r: WaterRoute, f: WaterFrame): WaterRoute => ({ ...r, stack: [...r.stack, f].slice(-STACK_CAP) });
+/** (T2168) `next` in place of `was`, the same water: another view remembers the one it came from, the same view keeps what it held. */
+const turned = (was: WaterFrame, next: WaterFrame): WaterFrame => {
+  const last = next.view === was.view ? was.last : was.view;
+  return last === undefined ? next : { ...next, last };
+};
+/** Another water on top: the ones under it keep no view (T2168), so back goes on towards the map. */
+const push = (r: WaterRoute, f: WaterFrame): WaterRoute =>
+  ({ ...r, stack: [...r.stack.map(({ last: _spent, ...s }) => s), f].slice(-STACK_CAP) });
 /**
  * A frame's water: its item — or (T58) any closure area of the same split lake, as either frame's `group` says — or for
  * an unnamed reach (no item) the section it stands on.
@@ -258,7 +274,9 @@ const sameWater = (a: WaterFrame, b: WaterFrame) =>
  */
 const enter = (r: WaterRoute, f: WaterFrame): WaterRoute => {
   const i = r.stack.findIndex((s) => sameWater(s, f));
-  return i < 0 ? push(r, f) : { ...r, stack: [...r.stack.slice(0, i), f] };
+  if (i < 0) return push(r, f);
+  // the water in front opened again on another view remembers the one it was on (T2168); one gone back to starts with none
+  return { ...r, stack: [...r.stack.slice(0, i), i === r.stack.length - 1 ? turned(r.stack[i]!, f) : f] };
 };
 
 /** THE ONE FRAME BUILDER (an open and a flow alike); null for a frame that cannot be (an unnamed reach on Map, or none). */
@@ -359,7 +377,8 @@ export function reduce(r: Route, a: RouteAction): Route {
     // (T1683) a link to a gauge no card lists, with a water open: its page, over the browse state (as from the map)
     case "openGauge": return { mode: "gauge", station: a.station, from: r.from };
     case "view": return frameViews(top(r)).includes(a.view)
-      ? withTop(r, { view: a.view, whole: undefined, gauge: undefined, parts: a.parts && a.view === "map" ? true : undefined }) : r;
+      ? { ...r, stack: [...r.stack.slice(0, -1), turned(top(r), { ...top(r), view: a.view, whole: undefined, gauge: undefined,
+                                                                 parts: a.parts && a.view === "map" ? true : undefined })] } : r;
     case "part": {
       const t = top(r);
       if (t.item === null) return r;
@@ -387,11 +406,17 @@ export function reduce(r: Route, a: RouteAction): Route {
     }
     case "cross": {                 // one system: the top frame is replaced (a water already under it is gone back to)
       const f = opened({ type: "openWater", item: a.item, part: a.part, view: "map" });
-      return f === null ? r : enter({ ...r, stack: r.stack.slice(0, -1) }, f);
+      if (f === null) return r;
+      const under = { ...r, stack: r.stack.slice(0, -1) };
+      return enter(under, under.stack.some((s) => sameWater(s, f)) ? f : turned(top(r), f));
     }
-    case "back":                    // the views are lateral: back leaves the water, whatever view is in front
+    case "back": {
+      const { last, ...t } = top(r);   // (T2168) once to the view before; then, or by `leave`, out of the water, whatever view is in front
+      if (last !== undefined && !a.leave)
+        return { ...r, stack: [...r.stack.slice(0, -1), { ...t, view: last, whole: undefined, gauge: undefined, parts: undefined }] };
       if (r.stack.length > 1) return { ...r, stack: r.stack.slice(0, -1) };
       return r.via ?? r.from;       // (T1194) the gauge page it was opened from, else the browse state
+    }
     case "close": return r.via ?? r.from;    // every water at once
     default: return r;              // a tab, search or adding a spot is impossible: there is no bar
   }
