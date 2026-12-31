@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
+import { onePerPlace, queryIndex, rankNear, runSliced, sameNameOfIndex, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useAsyncQuiet, useDebounced, type Async } from "../async";
 import { useAskAgain, useRetried } from "../askAgain";
@@ -111,7 +111,12 @@ export type WaterIndex = SearchIndex<IndexWater, PlaceHit>;
 const INDEXES = loadOnceFor<WaterSource, WaterIndex>();
 export const searchIndexOf = (source: WaterSource): Promise<WaterIndex> => INDEXES.get(source, () =>
   // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
-  Promise.resolve().then(() => source.searchIndex()).then((d) => runSliced(searchIndexSteps(d))));
+  searchable(source).then((d) => runSliced(searchIndexSteps(d))));
+/** What the index is built from, read once: six whole tables, which a phone reads one after another with every other read waiting behind. */
+const SEARCHABLE = loadOnceFor<WaterSource, Awaited<ReturnType<WaterSource["searchIndex"]>>>();
+const searchable = (source: WaterSource) => SEARCHABLE.get(source, () => Promise.resolve().then(() => source.searchIndex()));
+/** Every town as the release has it, from that same read. */
+export const townsOf = (source: WaterSource): Promise<readonly PlaceHit[]> => searchable(source).then((d) => d.places);
 /**
  * (T1425 pick B) THE SHARED-NAME LINES, once per source: item -> "Cariboo · near 100 Mile House" for every water whose
  * name another shares (`sameNameOfIndex` over the search index and `itemPoints`). A water of its own name is absent. A
@@ -128,9 +133,19 @@ export const idOfSource = (s: WaterSource): number => {
 const SAME_NAMES = loadOnceFor<WaterSource, ReadonlyMap<string, string>>();
 export const sameNameLinesOf = (source: WaterSource): Promise<ReadonlyMap<string, string>> => SAME_NAMES.get(source, () =>
   Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places))));
+/** One water's line, read for the waters of its name alone: a page that opens does not wait for search's whole list. */
+const sameNameLineOf = async (source: WaterSource, item: ItemId): Promise<string | null> => {
+  const same = await source.sameNames(item);
+  if (!same) return null;
+  let towns = ONCE_EACH.get(same.places);
+  if (!towns) ONCE_EACH.set(same.places, towns = onePerPlace(same.places));
+  return sameNameOfIndex(same.waters, same.points, towns).get(item) ?? null;
+};
+/** A release's towns with the doubled ones out, worked out once. */
+const ONCE_EACH = new WeakMap<readonly PlaceHit[], readonly PlaceHit[]>();
 /** (T1425 pick B) The line under a water's name where its name is shared, else null (`sameNameLinesOf`). */
 export function useSameNameLine(source: WaterSource, item: ItemId | null): Async<string | null> {
-  return useAsync(() => (item ? sameNameLinesOf(source).then((m) => m.get(item) ?? null) : Promise.resolve(null)),
+  return useAsync(() => (item ? sameNameLineOf(source, item) : Promise.resolve(null)),
                   `same-name:${idOfSource(source)}:${item ?? ""}`, item !== null);
 }
 /**

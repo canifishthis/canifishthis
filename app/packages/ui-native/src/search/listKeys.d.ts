@@ -18,3 +18,5 @@ export declare function stopProps(stop: string): { nativeID?: string };
 export declare function resultsProps(): { nativeID?: string };
 /** Scroll a stop into view (web): false when it is not drawn (the list has not rendered that far yet). */
 export declare function revealStop(stop: string): boolean;
+/** Does this platform move through the list by keys? A phone does not, and then its stops are never listed. */
+export declare const LIST_KEYS: boolean;

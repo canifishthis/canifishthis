@@ -43,10 +43,10 @@
  * The towns themselves (`places`) are matched the same way, a typo included. Pure, no I/O: the data layer hands in rows.
  */
 import { NEAR_KM, sizeSignal } from "./near";
-import { searchKey } from "./searchKey";
+import { nameKey, searchKey } from "./searchKey";
 import { NICKNAMES } from "./searchNicknames";
 import { runNow, YIELD_EVERY, type Steps } from "./sliced";
-import { metresApart } from "./trace";
+import { METRES_PER_DEGREE, metresApart } from "./trace";
 import { HANDICAP_KM, UNKNOWN_HANDICAP_KM, type NearPlace } from "./search";
 
 /** One searchable water, as the data layer reads it from core. */
@@ -217,19 +217,18 @@ export const editsAllowed = (len: number): number => (len < 4 ? 0 : len <= 6 ? 1
 
 /**
  * Optimal-string-alignment (Damerau–Levenshtein with adjacent swaps) distance between `a` and `b`, or `max + 1` as soon as
- * it must exceed `max`. Rows of two prior generations are kept, so it allocates three short arrays and exits early.
+ * it must exceed `max`. Rows of two prior generations are kept, in three arrays used again by every call; it exits early.
  */
 export function boundedEdits(a: string, b: string, max: number): number {
   const n = a.length, m = b.length;
   if (Math.abs(n - m) > max) return max + 1;
   if (n === 0) return m <= max ? m : max + 1;
   if (m === 0) return n <= max ? n : max + 1;
-  let prev2 = new Array<number>(m + 1).fill(0);
-  let prev = Array.from({ length: m + 1 }, (_, j) => j);
-  let cur = new Array<number>(m + 1).fill(0);
+  let [prev2, prev, cur] = ROWS;   // kept between calls: a half-typed name asks this of thousands of words
+  for (let j = 0; j <= m; j++) { prev2[j] = 0; prev[j] = j; }
   for (let i = 1; i <= n; i++) {
     cur[0] = i;
-    let rowMin = cur[0]!;
+    let rowMin = i;
     const ai = a.charCodeAt(i - 1);
     for (let j = 1; j <= m; j++) {
       const bj = b.charCodeAt(j - 1);
@@ -242,6 +241,30 @@ export function boundedEdits(a: string, b: string, max: number): number {
     [prev2, prev, cur] = [prev, cur, prev2];
   }
   return prev[m]! <= max ? prev[m]! : max + 1;
+}
+const ROWS: [number[], number[], number[]] = [[], [], []];
+
+/** Which letters and figures a word holds, a bit each (others share one): `lacks` counts on it. */
+function lettersOf(w: string): number {
+  let bits = 0;
+  for (let i = 0; i < w.length; i++) {
+    const c = w.charCodeAt(i);
+    bits |= 1 << (c >= 97 && c <= 122 ? c - 97 : 26 + (c >= 48 && c <= 57 ? c % 5 : 5));
+  }
+  return bits;
+}
+/** Does `have` lack more than `k` of the letters of `want`? Each edit mends one at most, so the words are then more than `k` edits apart. */
+function lacks(want: number, have: number, k: number): boolean {
+  let miss = want & ~have;
+  for (let n = 0; miss !== 0; miss &= miss - 1) if (++n > k) return true;
+  return false;
+}
+/** Each vocabulary's words with their letters, once. */
+const LETTERS = new WeakMap<ReadonlyMap<string, readonly number[]>, { words: readonly string[]; bits: Int32Array }>();
+function lettersIn(vocab: ReadonlyMap<string, readonly number[]>) {
+  let v = LETTERS.get(vocab);
+  if (!v) { const words = [...vocab.keys()]; LETTERS.set(vocab, v = { words, bits: Int32Array.from(words, lettersOf) }); }
+  return v;
 }
 
 // ── the query's area ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -398,8 +421,11 @@ function fuzzyWords(qWords: readonly string[], vocab: ReadonlyMap<string, readon
       return out;
     }
     const last = qi === qWords.length - 1;
-    for (const w of vocab.keys()) {
+    const { words, bits } = lettersIn(vocab), asked = lettersOf(qw);
+    for (let at = 0; at < words.length; at++) {
+      const w = words[at]!;
       if (w === qw) { out.set(w, 0); continue; }
+      if (lacks(asked, bits[at]!, k)) continue;   // too many letters typed that the word (and so any start of it) has not
       if (!last && (w.length - qw.length > k || qw.length - w.length > k)) continue;   // too far in length to be near
       if (k === 0) { if (last && w.startsWith(qw)) out.set(w, 0); continue; }
       let d = boundedEdits(qw, w, k);
@@ -440,7 +466,7 @@ export function clusterByName<T extends { name: string }>(ranked: readonly T[]):
   const slots = new Map<string, T[]>();
   const order: string[] = [];
   for (const h of ranked) {
-    const k = searchKey(h.name);
+    const k = nameKey(h.name);
     const s = slots.get(k);
     if (s) s.push(h); else { slots.set(k, [h]); order.push(k); }
   }
@@ -845,7 +871,7 @@ const ONE_PLACE_KM = 3;
  * (T1835, r25-names-6, Dawson 2026-12-24: "yes") ONE ROW FOR A PLACE: of the points of one name within `ONE_PLACE_KM` of each other, the one
  * with the most people, else the bigger kind, else the first. Their lists of waters are the same but for the edge.
  */
-function onePerPlace<P extends IndexPlace>(places: readonly P[]): readonly P[] {
+export function onePerPlace<P extends IndexPlace>(places: readonly P[]): readonly P[] {
   const rank = (p: P) => HANDICAP_KM[p.kind] ?? UNKNOWN_HANDICAP_KM;
   const same = new Map<string, P[]>();
   for (const p of places) { const k = foldKey(p.name); (same.get(k) ?? same.set(k, []).get(k)!).push(p); }
@@ -897,7 +923,18 @@ export function tellApart(members: readonly { lat: number; lon: number }[],
   const pool = anchors.filter((a) => ANCHOR_KINDS.has(a.kind) && searchKey(a.name) !== own);
   // each member's readings, plainest first: the nearest town whole km, tenths, tens of m, then each next town out read the same way
   const readings = members.map((p) => {
-    const near = pool.map((a) => ({ a, d: metresApart(p, a) })).sort((x, y) => x.d - y.d).slice(0, NEAREST_TOWNS);
+    // the nearest few, kept in order as the towns pass (of two as far, the first): sorting them all took most of a second on a phone
+    const near: { a: (typeof pool)[number]; d: number }[] = [];
+    for (const a of pool) {
+      const worst = near.length < NEAREST_TOWNS ? Infinity : near[near.length - 1]!.d;
+      if (Math.abs(p.lat - a.lat) * METRES_PER_DEGREE > worst) continue;   // farther by its latitude alone
+      const d = metresApart(p, a);
+      if (!(d < worst)) continue;
+      if (near.length === NEAREST_TOWNS) near.pop();
+      let i = near.length;
+      while (i > 0 && near[i - 1]!.d > d) i--;
+      near.splice(i, 0, { a, d });
+    }
     const lines: string[] = [];
     near.forEach(({ a, d }, n) => {
       const bearing = (Math.atan2((p.lon - a.lon) * Math.cos((p.lat * Math.PI) / 180), p.lat - a.lat) * 180) / Math.PI;

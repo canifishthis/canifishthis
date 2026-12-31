@@ -8,3 +8,4 @@ export function useListKeys(_o: { open: boolean; stops: readonly string[]; query
 export function stopProps(_stop: string): { nativeID?: string } { return {}; }
 export function resultsProps(): { nativeID?: string } { return {}; }
 export function revealStop(_stop: string): boolean { return false; }
+export const LIST_KEYS = false;

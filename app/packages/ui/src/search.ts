@@ -12,12 +12,12 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import {
-  MAP_KEY, NEAR_KM, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
+  MAP_KEY, NEAR_KM, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, nameKey, rankNear, seeLine, townBox, waterCaption,
   finfishOn, waterAnswers, waterStatusOn, watersNear, pointResult,
   type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type SalmonMapStatus, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
-import { idOfSource, sameNameLinesOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
+import { idOfSource, sameNameLinesOf, townsOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
 
 /** (T927) How far round a boundary place's mark the map opens, km: the place and the water on each side of it. */
 export const CUT_BOX_KM = 1.5;
@@ -322,7 +322,7 @@ export function resultGroups(r: { waters: readonly NameHit[]; places: readonly P
   const out: ResultGroup[] = [];
   const dups = duplicateNames(r.waters);
   const waters = (title: string, of: readonly NameHit[]) => {
-    if (of.length) out.push({ kind: "waters", title, waters: of.map((hit) => ({ hit, dup: dups.has(searchKey(hit.name)) })) });
+    if (of.length) out.push({ kind: "waters", title, waters: of.map((hit) => ({ hit, dup: dups.size > 0 && dups.has(nameKey(hit.name)) })) });
   };
   const n = r.waters.length;
   // (T247) a unit or region asked for says so; a typo forgiven says so; else the count as before
@@ -432,17 +432,18 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   // (T1425) read once per source, when search opens (the index it reads is being built then too)
   const same = useAsync(() => sameNameLinesOf(source), `same-names:${idOfSource(source)}`, open);
   // (T1482) a point typed or pasted: the towns it may be near come from the index search already builds
-  const towns = useAsync(() => source.searchIndex().then((i) => i.places), `point-towns:${idOfSource(source)}`, open);
+  const towns = useAsync(() => townsOf(source), `point-towns:${idOfSource(source)}`, open);
   const point = useMemo(() => (typed ? pointResult(q.trim(), towns.value ?? []) : null), [typed, q, towns.value]);
-  return {
-    results, typed, town, focus, sameNames: same.value ?? null, point,
-    busy: typed && !answered && hits.state !== "failed" && !last.current.waters.length && !last.current.places.length
-      && !last.current.pointers.length && !last.current.cuts?.length,
-    failed: typed && hits.state === "failed",
-    none: typed && answered && point === null && !results.waters.length && !results.places.length
-      && !results.pointers.length && !results.cuts?.length,
-    size: searchSheet(pick),
-  };
+  const held = last.current;
+  const busy = typed && !answered && hits.state !== "failed" && !held.waters.length && !held.places.length
+    && !held.pointers.length && !held.cuts?.length;
+  const failed = typed && hits.state === "failed";
+  const none = typed && answered && point === null && !results.waters.length && !results.places.length
+    && !results.pointers.length && !results.cuts?.length;
+  const size = searchSheet(pick), sameNames = same.value ?? null;
+  // one value while nothing in it changes, so a letter typed does not draw a list of thousands again before its answer is in
+  return useMemo(() => ({ results, typed, town, focus, sameNames, point, busy, failed, none, size }),
+    [results, typed, town, focus, sameNames, point, busy, failed, none, size]);
 }
 
 const EMPTY_RESULTS: SearchResults = { waters: [], places: [], pointers: [] };

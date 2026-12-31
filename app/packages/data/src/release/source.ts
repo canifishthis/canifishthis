@@ -30,7 +30,7 @@ import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
          traceDown, withNear, decodeLen, type DownOf, type RouteFacts } from "../sql/shared";
 import type { Observations } from "../feed/http";
-import type { WaterPlace } from "../source";
+import type { SameNames, WaterPlace } from "../source";
 import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, NameHit, NearHit, Panel, PanelMember,
               PlaceHit, PlaceId, PointerHit, Reading, WaterSource, SectionId, StationId, Water } from "../index";
 import type { DbName, ReleaseLoader } from "./loader";
@@ -50,6 +50,29 @@ async function chunked<T>(keys: readonly T[], each: (part: T[]) => Promise<Row[]
   const out: Row[] = [];
   for (let i = 0; i < keys.length; i += CHUNK) out.push(...await each(keys.slice(i, i + CHUNK)));
   return out;
+}
+
+/** One town as search reads it. */
+const indexPlace = (r: Row): PlaceHit => ({ place: str(r.place_id) as PlaceId, name: str(r.name), kind: str(r.kind),
+                                            lat: Number(r.lat), lon: Number(r.lon), pop: num(r.pop) });
+
+/** The waters of `items` as search reads them, each with its town and its regions and units. */
+  async function indexWaters(items: readonly Row[], near: readonly Row[], areas: readonly Row[]): Promise<IndexWater[]> {
+  const nearOf = new Map<number, NearPlace[]>();
+  // (T1578) the rows are tens of thousands: a phone is offered its turn between slices (`eachSliced`), never held a second
+  await eachSliced(near, (r) => {
+    const list = nearOf.get(Number(r.ord)) ?? [];
+    list.push({ name: str(r.name), kind: str(r.kind), lat: Number(r.lat), lon: Number(r.lon), km: Number(r.ckm) / 100 });
+    nearOf.set(Number(r.ord), list);
+  });
+  const areaOf = new Map(areas.map((r) => [Number(r.ord), r]));
+  const csv = (v: unknown): string[] => (v == null || v === "" ? [] : String(v).split(","));
+  return mapSliced(items, (r): IndexWater => {
+    const a = areaOf.get(Number(r.ord));
+    return { item: str(r.item_id), name: str(r.name), kind: str(r.kind), size: num(r.size), areaHa: num(r.area_ha),
+             pieces: Number(r.pieces ?? 0), regions: a ? csv(a.regions) : [], mus: a ? csv(a.mus) : [],
+             near: describeBy(nearOf.get(Number(r.ord)) ?? []) };
+  });
 }
 
 /** SQLite's BINARY collation on ASCII-and-beyond names, as the bundle's `ORDER BY ... name` sorted them. */
@@ -193,6 +216,8 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
    * how many) read every blob once and invert them (`invertNear`). Each answers in the rows and order near/1's SQL gave
    * (T975: near/1 itself is no longer read), so everything after reads them as before.
    */
+  /** every town, read once for search and for the waters of one name */
+  const townRows = loadOnce(() => all(CROSS.INDEX_PLACES).then((rs) => rs.map(indexPlace)));
   const nearByOrd = loadOnce((): Promise<NearByOrd> => all(CROSS.NEAR_ALL_BLOBS).then((rows) =>
     invertNear(rows.map((r) => {
       if (!(r.b instanceof Uint8Array)) throw new Error(`near/2: town ${String(r.place_id)} is not bytes`);
@@ -561,37 +586,37 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
      */
     async searchIndex(): Promise<SearchIndexData<IndexWater, PlaceHit>> {
       const [items, aliases, places, near, areas, cuts] = await Promise.all([
-        all(CROSS.INDEX_ITEMS), all(CROSS.INDEX_ALIASES), all(CROSS.INDEX_PLACES),
+        all(CROSS.INDEX_ITEMS), all(CROSS.INDEX_ALIASES), townRows(),
         hasItemNear().then((h) => (h ? all(CROSS.INDEX_NEAR) : [] as Row[])),
         hasItemArea().then((h) => (h ? all(CROSS.INDEX_AREA) : [] as Row[])),
         hasCutPlace().then((h) => (h ? all(CROSS.INDEX_CUTS) : [] as Row[])),
       ]);
-      const nearOf = new Map<number, NearPlace[]>();
-      // (T1578) the rows are tens of thousands: a phone is offered its turn between slices (`eachSliced`), never held a second
-      await eachSliced(near, (r) => {
-        const list = nearOf.get(Number(r.ord)) ?? [];
-        list.push({ name: str(r.name), kind: str(r.kind), lat: Number(r.lat), lon: Number(r.lon), km: Number(r.ckm) / 100 });
-        nearOf.set(Number(r.ord), list);
-      });
-      const areaOf = new Map(areas.map((r) => [Number(r.ord), r]));
-      const csv = (v: unknown): string[] => (v == null || v === "" ? [] : String(v).split(","));
-      const waters = await mapSliced(items, (r): IndexWater => {
-        const a = areaOf.get(Number(r.ord));
-        return { item: str(r.item_id), name: str(r.name), kind: str(r.kind), size: num(r.size), areaHa: num(r.area_ha),
-                 pieces: Number(r.pieces ?? 0), regions: a ? csv(a.regions) : [], mus: a ? csv(a.mus) : [],
-                 near: describeBy(nearOf.get(Number(r.ord)) ?? []) };
-      });
+      const waters = await indexWaters(items, near, areas);
       return {
         waters,
         aliases: await mapSliced(aliases, (r) => ({ item: str(r.item_id), alias: str(r.alias) })),
-        places: places.map((r) => ({ place: str(r.place_id) as PlaceId, name: str(r.name), kind: str(r.kind),
-                                     lat: Number(r.lat), lon: Number(r.lon), pop: num(r.pop) })),
+        places,
         // (T927) the book's boundary places; a mark's position in microdegrees (NULL: no mark there)
         cuts: cuts.map((r): IndexCut => ({
           item: str(r.item_id), words: str(r.words), alt: r.alt == null ? [] : (JSON.parse(str(r.alt)) as string[]),
           generic: Number(r.generic) === 1, blk: Number(r.blk), m: Number(r.m),
           lat: r.lat == null ? null : Number(r.lat) / 1e6, lon: r.lon == null ? null : Number(r.lon) / 1e6 })),
       };
+    },
+
+    async sameNames(item): Promise<SameNames | null> {
+      if (!(await hasItemPlace())) return null;
+      const items = await all(CROSS.SAME_NAME_ITEMS, item);
+      if (items.length < 2) return null;
+      const ords = items.map((r) => Number(r.ord));
+      const [near, areas, points, places] = await Promise.all([
+        hasItemNear().then((h) => (h ? chunked(ords, (c) => all(CROSS.NEAR_FOR_ORDS(c.length), ...c)) : [] as Row[])),
+        hasItemArea().then((h) => (h ? chunked(ords, (c) => all(CROSS.AREA_FOR_ORDS(c.length), ...c)) : [] as Row[])),
+        chunked(ords, (c) => all(CROSS.ITEM_PLACE_FOR_ORDS(c.length), ...c)),
+        townRows(),
+      ]);
+      return { waters: await indexWaters(items, near, areas), places,
+               points: new Map(points.map((r) => [str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)] as const)) };
     },
 
     async itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>> {

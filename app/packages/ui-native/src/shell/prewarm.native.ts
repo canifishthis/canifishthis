@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { ReleaseLoader } from "@app/data/release";
-import { prewarmRegs } from "@app/ui";
+import type { WaterSource } from "@app/data";
+import { prewarmRegs, warmSearchIndex } from "@app/ui";
 
 /** (T286) How long after the release is up the regulations are made ready (the map draws first). */
 const PREWARM_MS = 1500;
@@ -63,4 +64,20 @@ export function usePrewarmFacts(loader: ReleaseLoader | null): void {
     }, PREWARM_FACTS_MS);
     return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
   }, [loader]);
+}
+
+/** How long after the release is up search's names are read (the regulations, the Runs feed and the Facts files go first). */
+const PREWARM_SEARCH_MS = 9000;
+
+/**
+ * SEARCH MADE READY AHEAD, on a phone: idle, some seconds after the release is up, the list of names is read and built in slices
+ * (`warmSearchIndex`, the one search itself asks for when it opens: ONE load path), so the first letters typed do not wait for it.
+ */
+export function usePrewarmSearch(source: WaterSource | null): void {
+  useEffect(() => {
+    if (!source) return;
+    let idle: number | null = null;
+    const t = setTimeout(() => { idle = requestIdleCallback(() => { warmSearchIndex(source); }); }, PREWARM_SEARCH_MS);
+    return () => { clearTimeout(t); if (idle !== null) cancelIdleCallback(idle); };
+  }, [source]);
 }

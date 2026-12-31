@@ -21,7 +21,7 @@
 import { endWords, spanName, type EndsTable } from "../ends";
 import { REGION_NAMES } from "../offline";
 import { areaPhrase, tellApart } from "../searchIndex";
-import { searchKey } from "../searchKey";
+import { nameKey } from "../searchKey";
 import { runNow, YIELD_EVERY, type Steps } from "../sliced";
 import type { AreaKind, AreasTable, AreaWords, PlaceArea, PlaceFact, PlaceShape, PlaceWhy } from "./types";
 
@@ -349,7 +349,7 @@ export function* sameNameLinesSteps(waters: readonly NamedWater[],
   const groups = new Map<string, NamedWater[]>();
   let n = 0;
   for (const w of waters) {
-    const k = searchKey(w.name).replace(/\s+/g, " ");
+    const k = nameKey(w.name).replace(/\s+/g, " ");
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(w);
     if (++n % YIELD_EVERY === 0) yield;
   }
