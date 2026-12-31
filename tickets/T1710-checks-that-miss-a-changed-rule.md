@@ -7,7 +7,7 @@ Status: OPEN — built and reviewed, waits to merge.
 | T1710 | Our own checks no longer miss a changed rule or a lost river cut | OPEN | — | the pull request; then the first atlas build and release after it (below) |
 
 Release: this release
-Affects: repo only
+Affects: data
 
 Eight bugs the bug hunt found and the owner answered "Yes, a bug" to on the All findings page (2026-12-22). Each one let a
 wrong or lost rule pass a check that said all was well. Proofs: `bug-hunt/proof.md` in the project files, by ref.
@@ -55,6 +55,8 @@ filled, so a cut with one failed point read as standing nowhere. The owner accep
   Every line should start with ok.
 - Open: the owner's yes to the 33 rows, the probe, and an atlas build (the `cuts.json` change needs one; no binding
   should move).
+- No release can be built from this until that atlas is built and promoted: the atlas key holds every cut's anchor.
+- Seen, not changed: `burton_creek.r1`'s `review_reason` (region-4.json) says the bridge cut sits at 0 m; it stands at 378 m.
 
 ## Not checked
 No atlas, reach run or release was built (cloud). The answers diff was run on two real releases, r-b533cb47afd5 and
