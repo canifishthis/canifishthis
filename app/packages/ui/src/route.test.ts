@@ -493,7 +493,7 @@ describe("(T1140) view with parts: the Map opens with its list of parts open, an
   const water = reduce(HOME, { type: "openWater", item: CH, part: 1, view: "regs" });
   it("onto the Map with `parts`: the frame says so; the part and the water stay", () => {
     const r = reduce(water, { type: "view", view: "map", parts: true });
-    expect(waterFrame(r)).toMatchObject({ item: CH, part: 1, view: "map", parts: true });
+    expect(waterFrame(r)).toMatchObject({ item: CH, part: 1, view: "map", parts: "asked" });
   });
   it("a pick from the list (the frame's part), a switch of view, or a plain switch to the Map drop it", () => {
     const open = reduce(water, { type: "view", view: "map", parts: true });
@@ -505,6 +505,6 @@ describe("(T1140) view with parts: the Map opens with its list of parts open, an
   });
   it("an unnamed reach has one part: its Map opens (T1545), with the list of parts asked for", () => {
     const reach = reduce(HOME, { type: "openWater", item: null, tapSid: 7 as SectionId, view: "regs" });
-    expect(waterFrame(reduce(reach, { type: "view", view: "map", parts: true }))).toMatchObject({ item: null, tapSid: 7, view: "map", parts: true });
+    expect(waterFrame(reduce(reach, { type: "view", view: "map", parts: true }))).toMatchObject({ item: null, tapSid: 7, view: "map", parts: "asked" });
   });
 });

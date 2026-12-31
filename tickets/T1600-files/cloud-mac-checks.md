@@ -525,6 +525,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 76. T2168, on the Android test phone, with the Back button and with the edge gesture: open a river from the map (Rules), scroll down, tap Map, Back: the Rules
     again, at the same place; Back: the map. Rules, Conditions, Map, then Back twice: Conditions, then the map. On the Map pick another part, Back: the Rules of
     that part. The ‹ on the Map leaves the water in one tap. On a lake's Facts with its map, Back to Rules and out again: no flash of the wrong map.
+    Search, open the Fraser River: its Map with the list of parts open. Back once: the browse map. Again, pick a part from that list, Back once: the browse map.
+    Again, close the list and open it: Back closes it, Back leaves. On its Rules, "Other parts have different rules", Back: the list closes, Back: the Rules.
     iPhone or simulator: the same with the left-edge swipe; the page comes back whole, not part-way across.
 
 ## Nothing to test

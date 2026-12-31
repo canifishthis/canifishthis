@@ -21,7 +21,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture, openRegsFixtureWithLines, sectionNames } from "@app/data/release/node";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
 import { partName, placeLine } from "@app/core";
-import { HOME, type RegsStart, type Route, type SystemBack } from "@app/ui";
+import { HOME, type RegsStart, type Route, type SystemBack, type WaterFrame } from "@app/ui";
 
 /** Android's BackHandler, as Android drives it: listeners newest first; a press none handles goes to Android. */
 const android = vi.hoisted(() => {
@@ -366,6 +366,31 @@ describe("Android's back, surface by surface (BACK.md)", () => {
       "water Chilliwack River on Map · no bar | handled -> tab Rules",
     ]);
   });
+
+  it("(T2168, owner 2026-12-31) a list of parts the water was opened with takes no back, after a pick from it too; one the reader opened, " +
+     "by its toggle or by the Rules page's line, closes first", async () => {
+    const list = () => (screen.queryByTestId("water-map-parts-list") ? "list" : "no list");
+    const frame: WaterFrame = { item: CHILLIWACK, part: 0, tapSid: null, at: null, view: "map" };
+    const start = async (f: Partial<WaterFrame>) => {
+      cleanup();
+      await mount({ mode: "water", from: HOME, stack: [{ ...frame, ...f }] }, nativeBack, openRegsFixture());
+      await onWaterMap();
+    };
+    const out: Record<string, string[]> = {};
+    const walk = (name: string, n: number) => {
+      out[name] = [list()];
+      for (let i = 0; i < n; i++) { hardwareBack(); out[name]!.push(`${where()} · ${list()}`); }
+    };
+    const toggle = () => act(async () => { fireEvent.click(screen.getByTestId("water-map-parts-toggle")); });
+    await start({ parts: true }); walk("given", 1);
+    await start({ parts: true }); await press("Upstream"); walk("given, then a step", 1);
+    await start({ parts: true }); await toggle(); await toggle(); walk("closed and opened", 2);
+    await start({}); await toggle(); walk("opened", 2);
+    await start({ parts: "asked", last: "regs" }); walk("asked on Rules", 3);
+    const map = "water Chilliwack River on Map · no bar · no list", rules = "water Chilliwack River on Rules · no bar · no list", tab = "tab Rules · no list";
+    expect(out).toEqual({ given: ["list", tab], "given, then a step": ["list", tab], "closed and opened": ["list", map, tab],
+                          opened: ["list", map, tab], "asked on Rules": ["list", map, rules, tab] });
+  }, 60_000);
 
   it("the Regulations page's day sheet closes first; then the water leaves for the map", async () => {
     await mount({ mode: "water", from: HOME,
