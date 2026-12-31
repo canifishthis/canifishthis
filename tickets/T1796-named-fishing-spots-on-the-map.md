@@ -1,12 +1,12 @@
 # T1796 — Named fishing spots on rivers, shown when zoomed in
 
-Status: OPEN — the owner picked the look, the list and the words on the map; not built yet
+Status: IN PROGRESS, in its pull request — built for both apps; the phone has not been looked at
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1796 | Named fishing spots on rivers, shown when zoomed in | OPEN | — | collect the names again (the first list of 532 is lost), then `data/curated/`, the tile layer, a Mac tile build, a PR |
+| T1796 | Named fishing spots on rivers, shown when zoomed in | IN PROGRESS | — | the phone look on the Mac (cloud-mac-checks 75) |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 ## Owner
@@ -27,6 +27,22 @@ Affects: both apps
   Province dropped stay out.
 - [x] 2026-12-29 — the words of the switch and the key, asked with pictures (card `ui-next-names`): he picked A,
   "River place names".
+- [x] 2026-12-31 — "Also none of the river spots show up on the map? That we added river names..", and, asked which release: "Both in 1.1".
+
+## Built (2026-12-31)
+- **531 places** in `app/packages/map/src/river-places.json`: 183 BC Fishing Journal, 16 OpenStreetMap, 332 BC Gazetteer (file of 2026-08-12).
+  Drawn from the app itself, as the towns are: no tiles and no Mac data build. Each place keeps its source and its page, element or map sheet.
+- The layer is `river-places.ts`: marks from z11, names from z12, on the side of the mark with room. Its switch is `overlay.riverPlaces` (group
+  `river_places`), on by default; its key row shows once the map is close enough to draw the marks. A water's own map draws none, as with
+  every switch (T1825). A tap on a mark is a tap on the water under it.
+- **One place, two sources**: listed once, at the website's position (40 of OpenStreetMap's, 2 of the Gazetteer's).
+- **Names trimmed so the map states no rule**: Ruskin Spawning Channel (was "(NO FISHING ALLOWED)"), BCR Train Bridge ("(Tidal begins)"), Powerline at
+  9 Mile ("Fishing Boundary -"), Red Bridge ("Chinook Boundary"), Ruskin Dam ("/ Stave Boundary"). Typing slips: Tamihi (was "Tamahi"), Calamity Point
+  (was "Calmity point"), and the "-B" after Vaux/Jimy Run and Road Bridge.
+- **Left out**: two pins called only "Boat Launch", Silvermere Lake (a lake), four OpenStreetMap points that name no river place; of the Gazetteer, narrows and
+  reaches of the sea and of lakes, and about 19 canyons and bars whose official point lies over 400 m from any river drawn (such as Fraser Canyon,
+  Hagwilget Canyon, Black Canyon on the Thompson, Liard Canyon, Nechako Canyon, Cottonwood Canyon, Deserters Canyon).
+- **Credits**: a line on the map while it is on, a row on the Sources page for BC Fishing Journal (credited by name; no licence is claimed).
 
 ## The look (his pick A)
 A small dark diamond with a paper edge on the river, and the spot's name beside it in the place-name ink. In the test build the mark showed
@@ -44,8 +60,3 @@ from zoom 11 and the name from zoom 12. No status colour: a colour on this map i
   A seventh river, the Capilano, has its spots in a Google map that is not collected yet.
 - 37 of that site's 50 Vedder and Chilliwack names are also in OpenStreetMap. Where OpenStreetMap's came from is not known.
 
-## Before it ships
-- Every spot stays, on reserve, private or closed land too (the owner's word above): a name is a reference, not a place to fish.
-- The website's pin positions stand as they are (the owner's word above): no position check.
-- Each spot keeps its source, id, licence and link.
-- The words of the map key and the Layers switch are pick A of the card `ui-next-names`.

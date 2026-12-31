@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { generatedImages, isGeneratedImage, type GeneratedImage } from "../images";
 import { accessPngs } from "../access-pngs";
 import { OBSTACLE_IMAGE_PREFIX } from "../obstacle-icons";
+import { RIVER_PLACE_IMAGE } from "../river-places";
 import { pngDataUri } from "../png";
 
 /**
@@ -31,7 +32,7 @@ export function nativeImages(theme: string, access = true): Record<string, Nativ
     out[nativeImageName(g.id, theme)] = g.stretchX && g.stretchY && g.content
       ? stretchBox({ ...g, stretchX: g.stretchX, stretchY: g.stretchY, content: g.content })
       : { source: { uri: pngDataUri(g.width, g.height, g.data),
-                    scale: g.id.startsWith(OBSTACLE_IMAGE_PREFIX) ? obstacleScale(g.pixelRatio) : g.pixelRatio } };
+                    scale: trueSize(g.id) ? obstacleScale(g.pixelRatio) : g.pixelRatio } };
   }
   if (access) for (const p of accessPngs(theme)) out[nativeImageName(p.id, theme)] = { source: { uri: p.uri, scale: p.pixelRatio } };
   madeImages.set(key, out);
@@ -45,6 +46,8 @@ const madeImages = new Map<string, Record<string, NativeImage>>();
  * Only these: the boat launch, dock and campground marks stay small (owner 2026-12-31: "I would rather keep them small on facts page").
  */
 export const obstacleScale = (pixelRatio: number): number => Math.sqrt(pixelRatio);
+/** (T1796) and the river places' diamond, by the same root */
+const trueSize = (id: string): boolean => id.startsWith(OBSTACLE_IMAGE_PREFIX) || id === RIVER_PLACE_IMAGE;
 
 /** `v` with every reference to a generated image (a string anywhere in a paint/layout value) renamed for `theme`. */
 export function themedImageRefs(v: unknown, theme: string): unknown {

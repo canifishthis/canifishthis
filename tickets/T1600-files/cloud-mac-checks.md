@@ -519,6 +519,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     d. Facts, Depth and Stocked, zoomed out: every number stands inside its box, with one, two and three digits, also with the phone's largest text.
     e. Indoors for a few minutes with the location on: no "Weak GPS signal" unless the place stays rough for half a minute.
     f. A stocked lake (Buntzen): the scale from Now to 10 years, also with the phone's largest text.
+75. T1796, on the Android test phone and an iPhone or simulator, a build with the names: Rules at Chilliwack River, zoom 11 to 14. Diamonds from 11 (about 12 dp
+    across, not specks), names beside them from 12, light, dark and satellite. A pinch hides them and they come back. Layers, River place names off takes them
+    away at once, on brings them back, also after a theme change. The Key's row is there only while close in. Airplane mode: they still draw.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

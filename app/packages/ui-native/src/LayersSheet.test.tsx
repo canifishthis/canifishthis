@@ -27,7 +27,7 @@ describe("the layer registry against the style", () => {
   it("every group an entry sets is a TOGGLEABLE style group — never protected, access or admin", () => {
     const set = LAYERS.flatMap((e) => (e.sets?.groups ?? []).map((g) => `${e.id}:${g}:${groups.get(g)?.toggleable}`));
     expect(set).toEqual(["overlay.private:ownership:true",
-                        "overlay.obstacles:obstacles:true"]);
+                        "overlay.obstacles:obstacles:true", "overlay.riverPlaces:river_places:true"]);
   });
 
   it("every toggleable style group has a switch (a group with no switch can never be seen)", () => {
@@ -105,7 +105,7 @@ describe("the Layers sheet, mounted", () => {
     expect(radios()).toEqual(["Map *", "Satellite", "Corridors"]);
     expect(screen.getByRole("radio", { name: "Corridors" }).textContent)
       .toBe("CorridorsClose-up photos of rivers. Download them to use offline.None saved");
-    expect(switches()).toEqual(["Spots on", "Private land", "Fish obstacles"]);
+    expect(switches()).toEqual(["Spots on", "Private land", "Fish obstacles", "River place names on"]);
     expect([text("layers-always"), text("water-legend"), text("obstacle-key"), text("lake-modes-note")]).toEqual([null, null, null, null]);
   });
 
@@ -139,7 +139,7 @@ describe("the Layers sheet, mounted", () => {
       cleanup();
       return r;
     };
-    const one = [["Layers", "Map", "On the map"], ["Map *", "Satellite", "Corridors"], ["Spots on", "Private land", "Fish obstacles"]];
+    const one = [["Layers", "Map", "On the map"], ["Map *", "Satellite", "Corridors"], ["Spots on", "Private land", "Fish obstacles", "River place names on"]];
     expect([rows("map"), rows("info"), rows("water")]).toEqual([one, one, one]);
   });
 
@@ -178,7 +178,7 @@ describe("the Layers sheet, mounted", () => {
     expect([screen.getAllByRole("heading").map((h) => h.textContent), radios(), switches()]).toEqual([
       ["Layers", "Map", "On the map", "This tab"],
       ["Map *", "Satellite", "Corridors"],
-      ["Spots on", "Private land", "Fish obstacles", "Gauges on", "Flow arrows on"]]);
+      ["Spots on", "Private land", "Fish obstacles", "River place names on", "Gauges on", "Flow arrows on"]]);
   });
 
   it("carries no data sources, live data, credits or palette any more (they moved to the menu and the map)", () => {

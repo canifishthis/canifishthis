@@ -52,6 +52,7 @@ import { INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE } from "../..
 import { STRETCH_SOURCE } from "../corridorStretch";
 import { LIT_LINE_SOURCE } from "../litLine";
 import { REGION_LABEL_DATA, REGION_LABEL_SOURCE, TOWN_DATA, TOWN_SOURCE } from "../../look-a";
+import { RIVER_PLACE_DATA, RIVER_PLACE_SOURCE } from "../../river-places";
 import type { ClusterSource, PressEvent, RegionEvent, MapboxViewProps } from "./types";
 import type { EngineCredits } from "../../chrome";
 import { atlasHandle, bindingRefs, cameraHandle, clusterHandle, copyHandle, mapHandle } from "./handle";
@@ -239,6 +240,10 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       </ShapeSource>
       <ShapeSource id={REGION_LABEL_SOURCE} existing={has(REGION_LABEL_SOURCE)} shape={shape(REGION_LABEL_SOURCE, REGION_LABEL_DATA)}>
         <HeldLabels store={hold} ids={adopted[REGION_LABEL_SOURCE]} now={heldNow[REGION_LABEL_SOURCE]} />
+      </ShapeSource>
+      {/* (T1796) the named river places, likewise */}
+      <ShapeSource id={RIVER_PLACE_SOURCE} existing={has(RIVER_PLACE_SOURCE)} shape={shape(RIVER_PLACE_SOURCE, RIVER_PLACE_DATA)}>
+        <HeldLabels store={hold} ids={adopted[RIVER_PLACE_SOURCE]} now={heldNow[RIVER_PLACE_SOURCE]} />
       </ShapeSource>
       {/* (T831) the route map's lines and pins; (T175) the water copy: the style's own sources by id */}
       <ShapeSource id={TRACE_SOURCE} existing={has(TRACE_SOURCE)} shape={shape(TRACE_SOURCE, trace)} />
