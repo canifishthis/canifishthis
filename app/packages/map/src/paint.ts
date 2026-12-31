@@ -135,11 +135,11 @@ export function glowPaint(streamWidth: unknown, tokens: Tokens): Record<string, 
  */
 const ringedAt = (z: number) => ["any", ["!", ["has", "lz"]], [">", ["number", ["get", "lz"]], z]];
 /** The ring's opacity: OUTLINE_SHOWN where `ringedAt` the tile's zoom, 0 elsewhere (`perTileZoom`). */
-const RING_SHOWN = perTileZoom((z) => ["case", ringedAt(z), OUTLINE_SHOWN, 0]);
+const ringShown = (opacity: number) => perTileZoom((z) => ["case", ringedAt(z), opacity === 1 ? OUTLINE_SHOWN : ["*", opacity, OUTLINE_SHOWN], 0]);
 
 /** A selected lake's or wetland's ring (and a stream polygon's, where its line is not drawn: `ringedAt`). */
-export function ringPaint(tokens: Tokens): Record<string, unknown> {
-  return { "line-color": outlineColour(tokens), "line-width": RING_PX, "line-opacity": RING_SHOWN };
+export function ringPaint(tokens: Tokens, px = RING_PX, opacity = 1): Record<string, unknown> {
+  return { "line-color": outlineColour(tokens), "line-width": px, "line-opacity": ringShown(opacity) };
 }
 
 /**

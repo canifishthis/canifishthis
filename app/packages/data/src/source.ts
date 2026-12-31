@@ -17,6 +17,11 @@ export interface WaterPlace {
   readonly name?: string;
 }
 
+/** What `WaterSource.sameNames` answers: the waters of one name, their points, and the towns a line may name. */
+export interface SameNames {
+  readonly waters: readonly IndexWater[]; readonly points: ReadonlyMap<string, readonly [number, number]>; readonly places: readonly PlaceHit[];
+}
+
 export interface WaterSource {
   /**
    * (T287) The section numbering every answer is in (the release's `section_handles`), when the source knows it. Two
@@ -53,6 +58,8 @@ export interface WaterSource {
    * none (a core cut before `item_area`).
    */
   searchIndex(): Promise<SearchIndexData<IndexWater, PlaceHit>>;
+  /** What tells one water from the others of its name: `searchIndex` and `itemPoints` for those alone. Null: no other has its name. */
+  sameNames(id: ItemId): Promise<SameNames | null>;
   /**
    * (T1425) The point of every search water whose display name another shares (core `item_place`, pipeline
    * `answers/place/facts.py`): item id -> [lon, lat], the app's `pointOfGeoRows` to 6 decimals, for `tellPlacesApart`.

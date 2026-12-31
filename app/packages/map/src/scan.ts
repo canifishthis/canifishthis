@@ -6,9 +6,11 @@
  *   white paper off   the ink alone over the app's depth colours. The land goes pale and the lake's own outline goes, so the ink is
  *                     the darkest thing on the map; in the dark theme the ink is turned white and the depth colours dimmed under it.
  *
- * Either way the app's own depth lines and every word go: two sets of lines and numbers on one lake cannot be read.
+ * Either way the lake's outline lies over the ink, thin and see-through, so the edge is easy to see and the ink still reads (the owner's pick,
+ * 2026-12-31); the map's own are under the paper or gone. The app's own depth lines and every word go too: two sets of lines and numbers on one lake cannot be read.
  */
 import type { SheetCorners } from "@app/core";
+import { ringPaint, SELECTION_RINGS } from "./paint";
 import { resolveTheme } from "./style";
 
 export interface MapScan {
@@ -25,15 +27,15 @@ export interface MapScan {
 
 /** its sources and layers, named once */
 export const SCAN_SOURCE = "scan", SCAN_FAR_SOURCE = "scan-far", SCAN_PAPER_SOURCE = "scan-paper";
-export const SCAN_LAYERS = { veil: "scan-veil", dim: "scan-dim", paper: "scan-paper", far: "scan-far", ink: "scan-ink" } as const;
+export const SCAN_LAYERS = { veil: "scan-veil", dim: "scan-dim", paper: "scan-paper", far: "scan-far", ink: "scan-ink", shore: "scan-shore", marsh: "scan-shore-wetland" } as const;
 /** the first water layer: the veil lies under it, over the land */
 export const SCAN_VEIL_UNDER = "wetland";
 /** the app's depth lines */
 const DEPTH_LINES: readonly string[] = ["contour", "contour_index"];
-/** the lake's own outline and its ring: beside the chart's shore they are a second one */
-const SHORE: readonly string[] = ["lake__edge", "selection-ring-lake"];
+/** the lake's own outline and its ring: they would cover the ink (`SHORE_PX`) */
+const SHORE: readonly string[] = ["lake__edge", ...Object.values(SELECTION_RINGS)];
 
-export interface ScanLayer { readonly id: string; readonly type: "raster" | "fill" | "background"; readonly source?: string; readonly minzoom?: number; readonly maxzoom?: number; readonly paint: Record<string, unknown> }
+export interface ScanLayer { readonly id: string; readonly type: "raster" | "fill" | "background" | "line"; readonly source?: string; readonly "source-layer"?: string; readonly layout?: Record<string, unknown>; readonly minzoom?: number; readonly maxzoom?: number; readonly paint: Record<string, unknown> }
 export interface ScanLook {
   /** layers of the map that are not drawn while the chart is on */
   readonly hide: readonly string[];
@@ -42,12 +44,17 @@ export interface ScanLook {
   readonly layers: readonly { readonly layer: ScanLayer; readonly under?: string }[];
 }
 
+/** the outline over the chart: its width in px, and how much of it is seen, so the chart's own shore reads through it */
+const SHORE_PX = 2, SHORE_OPACITY = 0.5;
 /** the sheet's width on the screen, px, from which the fine picture is drawn */
 const FINE_FROM = 700;
+/** (T1910) a screen of one dot a pixel: the engine shrinks a picture without averaging, and there the 3,600 dots of the fine one lose more lines; the bold one is 1,000 dots wide */
+const FINE_FROM_COARSE = 1000;
+const fineFrom = () => { const d = (globalThis as { devicePixelRatio?: unknown }).devicePixelRatio; return typeof d === "number" && d < 1.5 ? FINE_FROM_COARSE : FINE_FROM; };
 /** The zoom at which the sheet is that wide (a 512 px world at zoom 0). */
 export function scanFineZoom([a, b]: SheetCorners): number {
   const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);
-  return Math.log2(FINE_FROM / (512 * Math.hypot((b[0] - a[0]) / 360, y(b[1]) - y(a[1]))));
+  return Math.log2(fineFrom() / (512 * Math.hypot((b[0] - a[0]) / 360, y(b[1]) - y(a[1]))));
 }
 
 /** `layers`: the map's own, as its style has them (the marks added at run time are the caller's to keep on top). */
@@ -69,6 +76,8 @@ export function scanLook(layers: readonly { readonly id: string; readonly type: 
       [SCAN_FAR_SOURCE]: { type: "image", url: scan.far, coordinates: place },
     },
     layers: [...over, { layer: { id: SCAN_LAYERS.far, type: "raster", source: SCAN_FAR_SOURCE, maxzoom: fine, paint } },
-             { layer: { id: SCAN_LAYERS.ink, type: "raster", source: SCAN_SOURCE, minzoom: fine, paint } }],
+             { layer: { id: SCAN_LAYERS.ink, type: "raster", source: SCAN_SOURCE, minzoom: fine, paint } },
+             ...([[SCAN_LAYERS.shore, "lake"], [SCAN_LAYERS.marsh, "wetland"]] as const).map(([id, sourceLayer]) => ({   // a few charted lakes are filed as wetlands
+               layer: { id, type: "line" as const, source: "atlas", "source-layer": sourceLayer, layout: { "line-join": "round" }, paint: ringPaint(T, SHORE_PX, SHORE_OPACITY) } }))],
   };
 }

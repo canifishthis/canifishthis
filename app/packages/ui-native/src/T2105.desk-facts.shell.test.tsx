@@ -106,7 +106,8 @@ it("no big button beside the rules; the card's line lights the list of parts for
 }, 60_000);
 
 it("a list left open on Rules takes neither the first Back nor the first Escape on Facts; on Rules again it does", async () => {
-  for (const leave of [() => { act(() => { back(); }); }, () => { fireEvent.keyDown(document.body, { key: "Escape" }); }]) {
+  const goBack = () => { act(() => { back(); }); }, escape = () => { fireEvent.keyDown(document.body, { key: "Escape" }); };
+  for (const leave of [goBack, escape]) {
     mount(1440, "regs");
     await steps();
     fireEvent.click(pane().getByTestId("water-map-parts-toggle"));
@@ -121,6 +122,16 @@ it("a list left open on Rules takes neither the first Back nor the first Escape 
     await tab("Facts");
     expect([live("stub-facts"), pane().queryByTestId("water-map-parts-list") !== null]).toEqual([1, true]);
     leave();
+    if (leave === goBack) {
+      // (T2168) Back on Facts is the tab before, the list there still open: it was not the list that took it. Then the list, then the water
+      await settle();
+      const at = () => [card().getByRole("tab", { name: "Rules" }).getAttribute("aria-selected"), screen.queryByTestId("water-map-parts-list") !== null];
+      expect(at()).toEqual(["true", true]);
+      leave();
+      await settle();
+      expect(at()).toEqual(["true", false]);
+      leave();
+    }
     await waitFor(() => expect(screen.queryByTestId("desk-card")).toBeNull());
     cleanup();
   }

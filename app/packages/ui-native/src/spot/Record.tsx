@@ -63,6 +63,8 @@ export function WaterRecord({ spot: visit, palette, names }: {
           <DonorPanel palette={palette} value={spot.panel}
                       day={new Date(spot.visitedAt)} />
           {small}
+          {/* (T2165) a computer model that counted in the estimate is credited wherever the estimate stands */}
+          {spot.panel.basis?.credits.map((c) => <Text key={c} style={{ ...TYPE.meta, color: palette.faint }}>{c}</Text>)}
           {gauges === "day" ? (
             <Text selectable testID="spot-gauges-day" style={{ ...TYPE.small, color: palette.sub }}>
               {DAY_PANEL_WORDS.ofTheDay(visitDay(spot))}

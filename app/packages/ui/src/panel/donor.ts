@@ -491,7 +491,8 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     diversion: diversionNote(rows),
     throughLake: throughLakeNote(rows),
     // not where a gauge of its own river is in the list: that one fits, also while it is silent
-    alone: value.alone ? CONDITIONS_WORDS.nearbyRivers : near && !rows.some((r) => r.sameRiver) ? CONDITIONS_WORDS.nearbyRiversUnfit : null,
+    // (T2165) a list of the feed's own says itself what the estimate rests on
+    alone: value.basis?.note ?? (value.alone ? CONDITIONS_WORDS.nearbyRivers : near && !rows.some((r) => r.sameRiver) ? CONDITIONS_WORDS.nearbyRiversUnfit : null),
     disagree: disagreeNote(e, o.horizon),
     far: doubt,
     lowWater: o.horizon === "change" ? lowWaterNote(shown, rise) : null,

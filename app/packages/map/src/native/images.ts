@@ -2,6 +2,8 @@
 import { Platform } from "react-native";
 import { generatedImages, isGeneratedImage, type GeneratedImage } from "../images";
 import { accessPngs } from "../access-pngs";
+import { OBSTACLE_IMAGE_PREFIX } from "../obstacle-icons";
+import { RIVER_PLACE_IMAGE } from "../river-places";
 import { pngDataUri } from "../png";
 
 /**
@@ -29,13 +31,23 @@ export function nativeImages(theme: string, access = true): Record<string, Nativ
   for (const g of generatedImages(theme, false)) {
     out[nativeImageName(g.id, theme)] = g.stretchX && g.stretchY && g.content
       ? stretchBox({ ...g, stretchX: g.stretchX, stretchY: g.stretchY, content: g.content })
-      : { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio } };
+      : { source: { uri: pngDataUri(g.width, g.height, g.data),
+                    scale: trueSize(g.id) ? obstacleScale(g.pixelRatio) : g.pixelRatio } };
   }
   if (access) for (const p of accessPngs(theme)) out[nativeImageName(p.id, theme)] = { source: { uri: p.uri, scale: p.pixelRatio } };
   madeImages.set(key, out);
   return out;
 }
 const madeImages = new Map<string, Record<string, NativeImage>>();
+
+/**
+ * (T2122) A FISH OBSTACLE'S MARK AT ITS DESIGNED SIZE. Both bindings multiply the scale by itself (`bindingScale` below), so the 3x mark given
+ * 3 was drawn at 9x: about 5 dp for 14, a speck that read as "the switch does nothing" (owner 2026-12-31). The root makes the product the ratio.
+ * Only these: the boat launch, dock and campground marks stay small (owner 2026-12-31: "I would rather keep them small on facts page").
+ */
+export const obstacleScale = (pixelRatio: number): number => Math.sqrt(pixelRatio);
+/** (T1796) and the river places' diamond, by the same root */
+const trueSize = (id: string): boolean => id.startsWith(OBSTACLE_IMAGE_PREFIX) || id === RIVER_PLACE_IMAGE;
 
 /** `v` with every reference to a generated image (a string anywhere in a paint/layout value) renamed for `theme`. */
 export function themedImageRefs(v: unknown, theme: string): unknown {
@@ -60,6 +72,14 @@ export function bindingScale(pixelRatio: number, os: string = Platform.select({ 
   if (os === "ios") return Math.sqrt(pixelRatio);
   return pixelRatio;
 }
+
+/**
+ * (T1910, owner 2026-12-31: "Numbers overflow in depth") THE `scale` THAT DRAWS AN IMAGE AT ITS OWN SIZE, on both phones: the binding multiplies it by itself, so the root of the
+ * ratio makes the ratio. `bindingScale`'s Android figure was fitted to 2x images: a 3x box round a number came out 27 dp wide for 50 (measured on rc 4's screenshots) with
+ * its number at full size. Only a picture that must fit its text takes this: the single marks keep the size they have on a phone (owner: "keep them small").
+ */
+export const trueScale = (pixelRatio: number, os: string = Platform.select({ android: "android", ios: "ios", default: "other" })): number =>
+  os === "other" ? pixelRatio : Math.sqrt(pixelRatio);
 
 /** A stretchable image: its zones in the image's own pixels, as the web's map takes them (`pillImage`, `markBoxImage`). */
 type StretchImage = Pick<GeneratedImage, "width" | "height" | "data" | "pixelRatio"> & Required<Pick<NativeImage, "stretchX" | "stretchY" | "content">>;

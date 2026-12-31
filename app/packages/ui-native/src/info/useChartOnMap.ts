@@ -14,8 +14,8 @@ import { chartFile, openDepthChart } from "./chartFile";
 
 /** the charts of one lake, and where their files are */
 export interface LakeCharts { readonly item: ItemId; readonly list: readonly DepthChart[]; readonly url: (file: string) => string }
-/** px: the bar that names the chart while the menu is shut, with its edge; the menu before it is measured */
-const BAR = 52, MENU = 168;
+/** px: the credits row's room at the map's foot while the menu is shut; the menu before it is measured */
+const CREDITS = 52, MENU = 168;
 
 export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
   charts: LakeCharts | null;
@@ -63,7 +63,7 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
   const scan = useMemo<MapScan | null>(() => (on?.corners && laid
     ? { key: on.sheet, image: laid.image, far: laid.far, corners: on.corners, paper } : null), [laid, on, paper]);
   const height = chartMapHeight({ rest, page: fill ? null : page, open: active && open });
-  const foot = open ? menu : on ? BAR : 0;
+  const foot = open ? menu : on ? CREDITS : 0;
   // keyed by what is shown, never by the room round it: a reader who has zoomed into a bay keeps it when the menu opens or shuts (the map
   // frames its subject again by itself when its size changes and nobody has moved it, with the newest `cover`)
   const fit = useMemo<MapProps["fit"]>(() => {

@@ -217,7 +217,8 @@ deploy/staging/site-all.sh
 It runs quick checks, builds the web app and the water pages on LATEST, deploys them to staging.canifishthis.ca and
 runs the smoke test, which prints the release the site shows. It refuses uncommitted changes under `app/`. If only the
 app changed (the water pages were already built on LATEST), `deploy/staging/site-all.sh --relink` is faster.
-`--dry-run` deploys nothing.
+`--dry-run` deploys nothing. A pushed rc tag starts the same deploy on GitHub (`staging-deploy.yml`, about 90 minutes), so
+`make rc` does not run this: its last step waits for that run.
 
 **Feeds worker, when it changed** (`git log --oneline -5 -- app/workers/feeds`), or when the release adds closed areas:
 

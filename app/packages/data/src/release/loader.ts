@@ -13,13 +13,14 @@
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
 import { decodeTileKeys, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
-import { decodeAccessFile, decodeAgeClosed, withAgeClosed, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn, decodeFlowNear, type FlowNear,
+import { layRiverLists, type RiverLists, decodeAccessFile, decodeAgeClosed, withAgeClosed, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn, decodeFlowNear, type FlowNear,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
          type SectionAccess, now, reportFailure, environmentError, loadOnce, loadOnceBy } from "@app/core";
 import { NetError } from "../net/fetch";
 import type { Db } from "../sql/db";
 import type { Manifest } from "../manifest";
 import { type Region } from "../pack.generated";
+import type { RiverFeed } from "../feed/rivers";
 import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focus";
 
 /** (T211) the DFO salmon: a head (`salmon/4`) and one slice per bundle region (`salmon-<r>`, `x`: a section in none —
@@ -80,7 +81,7 @@ export interface ReleaseLoader {
    */
   flowOwn(): Promise<Uint32Array | null>;
   /** (T2143) The gauges nearby, for the streams no gauge of their own fits (`flow-near`). Null when the manifest names no such file. */
-  flowNear(): Promise<FlowNear | null>;
+  flowNear(): Promise<(FlowNear & Partial<RiverLists>) | null>;
   /** The lake modes' values (`lakes`), checked against the release's handles; null when the manifest names none. */
   lakes(): Promise<LakeFacts | null>;
   /**
@@ -179,7 +180,7 @@ function decoded<T>(label: string, now: () => T, sliced: () => Promise<T>): Prom
 }
 
 export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
-                              o: { now?: () => number } = {}): ReleaseLoader {
+                              o: { now?: () => number; /** (T2165) the lists the gauge feed gave, laid over `flow-near` */ rivers?: Pick<RiverFeed, "lists"> } = {}): ReleaseLoader {
   const clock = o.now ?? now;
   const handles = Object.values(m.files)[0]?.section_handles ?? "";
   const order: FileName[] = [];
@@ -371,6 +372,13 @@ const WATER_SHARED: DbName = "water-shared";
   /** `read`'s answer, or null where the release has no such file. */
   const ifHeld = <T>(name: FileName, read: () => Promise<T>): Promise<T | null> => (m.files[name] ? read() : Promise.resolve(null));
 
+  // (T2165) ONE ANSWER for as long as the release is open: the feed's lists as the phone kept them when they were first asked for, so the map
+  // and the sheet never read two. None kept: the release's own, with nothing waited for
+  const rivers = loadOnce(async () => {
+    const [own, feed] = await Promise.all([ifHeld("flow-near", near), o.rivers ? o.rivers.lists(handles) : null]);
+    return feed ? layRiverLists(own, feed) : own;
+  });
+
   const loader: ReleaseLoader = {
     release: m.data_release,
     manifest: m,
@@ -380,7 +388,7 @@ const WATER_SHARED: DbName = "water-shared";
     flowArea: () => area(),
     flowSmall: () => ifHeld("flow-small", small),
     flowOwn: () => ifHeld("flow-own", own),
-    flowNear: () => ifHeld("flow-near", near),
+    flowNear: () => rivers(),
     // (T1269) the file is `lake-facts`, never `lakes`: apps up to 0.9.0 read `lakes` and carry no depth credit
     lakes: () => ifHeld("lake-facts", lakes),
     waterFacts: () => ifHeld(WATER_FACTS_FILE, facts),

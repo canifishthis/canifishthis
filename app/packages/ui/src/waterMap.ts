@@ -51,6 +51,9 @@ export interface WaterMapState {
   /** (T150) The list of the water's parts under the map is open. Closed at the start; (T1833) open, it stays open while the
    *  reader moves between the parts, until they close it. */
   readonly list: boolean;
+  /** (T2168, owner 2026-12-31: "Yes fix it") The open list came with the water (a search result, a plain link), the reader did not open it: back
+   *  and Escape go past it. Until they close it; opened again it is theirs. */
+  readonly given?: true;
 }
 
 export type WaterMapAction =
@@ -65,10 +68,11 @@ export type WaterMapAction =
   | { type: "list" };
 
 /** (T1140) `list`: the list of parts opens open (the Regulations or Conditions head's line: `WaterFrame.parts`). */
-export const waterMapStart = (at: number, whole = false, list = false): WaterMapState => ({ at, whole, mark: null, list });
+export const waterMapStart = (at: number, whole = false, list = false, given = false): WaterMapState =>
+  ({ at, whole, mark: null, list, ...(list && given ? { given: true as const } : {}) });
 
 /** Another part: its own frame and no open mark; (T1833) an open list stays open, so the next part is one press away. */
-const go = (s: WaterMapState, at: number): WaterMapState => waterMapStart(at, false, s.list);
+const go = (s: WaterMapState, at: number): WaterMapState => waterMapStart(at, false, s.list, s.given);
 /** (T750) The one next part that way (the water's one line), or null at its end. */
 const next = (g: WaterGroup, at: number, dir: "up" | "down") => (dir === "up" ? stepUp(g, at) : stepDown(g, at));
 
@@ -93,7 +97,7 @@ export function waterMapStep(g: WaterGroup, s: WaterMapState, a: WaterMapAction)
       return { ...s, mark: s.mark === a.ix ? null : a.ix };        // a second tap closes it
     case "whole": return { ...s, whole: !s.whole, mark: null };
     // a water of one part has no list to open
-    case "list": return g.parts.length > 1 ? { ...s, list: !s.list, mark: null } : s;
+    case "list": return g.parts.length > 1 ? waterMapStart(s.at, s.whole, !s.list) : s;
   }
 }
 
@@ -206,6 +210,8 @@ export interface WaterMapVM {
     /** The toggle's words: "Show all 15 parts" while closed, "Hide the list of parts" while open. */
     readonly toggle: string;
     readonly open: boolean;
+    /** (T2168) open since the water was opened, not by the reader (`WaterMapState.given`): no back step */
+    readonly given: boolean;
     readonly rows: readonly (WaterMapPartVM & { readonly aria: string; readonly here: boolean })[];
   } | null;
   /** (T875) A water of one part (`list` null): the quiet line that holds the list toggle's place ("This river is one
@@ -321,7 +327,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     selected, water,
     regs: { item: current.item, partIx: current.partIx },
     list: g.parts.length > 1
-      ? { title: W.parts, toggle: s.list ? W.partsHide : W.partsShow(g.parts.length), open: s.list,
+      ? { title: W.parts, toggle: s.list ? W.partsHide : W.partsShow(g.parts.length), open: s.list, given: !!s.given,
           // a row names its water only where the list holds more than one (a split lake's areas): one river's name
           // under every row says nothing the title does not
           rows: g.parts.map((_, i) => ({ ...partVM(g, i), ...(oneWater ? { note: "" } : {}), aria: partRowAria(g, i),
@@ -336,7 +342,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
 /**
  * "Show regulations for this part": the Regulations view of the water on screen at that part. A split lake's other
  * closure area is the SAME water (owner 2026-10-22 late: a move within a water is no layer), so the frame moves there
- * exactly as a step does (`partAction`) — back leaves the water, it does not return to this map. (T2100) `view`: the tab the
+ * exactly as a step does (`partAction`) — (T2168) back returns to this map once, on that part, then leaves the water. (T2100) `view`: the tab the
  * water was opened from (`tabView`), Conditions and Facts too.
  */
 export function showRegsActions(onScreen: ItemId, item: ItemId, partIx: number, view: View = "regs"): readonly RouteAction[] {
@@ -599,8 +605,8 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
                             salmon: SalmonLoader | null = null,
                             /** (T1140) the frame asks for the list of parts open (`WaterFrame.parts`): the map starts with it
                              *  open, on a water of several parts (one of one part has no list). (T1687) A number counts the presses that
-                             *  asked for it: the next one opens a list the reader has closed */
-                            list: boolean | number = false,
+                             *  asked for it: the next one opens a list the reader has closed. (T2168) `true`: the water was opened with it (`given`) */
+                            list: boolean | number | "asked" = false,
                             /** (T1545) an UNNAMED reach (no item): its group of one part (`reachMap.ts`), read by the caller */
                             reach: Async<WaterGroup | null> | null = null): Async<WaterMap | null> {
   const read = useRef<{ item: ItemId; g: WaterGroup } | null>(null);
@@ -622,7 +628,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // (`useFeedVersion("dfo")`) hands a new reading that most often groups the pieces exactly as before, and keyed on its
   // identity that reset an open mark and the parts list under the reader's finger
   const grouping = useMemo(() => (g ? g.parts.map((p) => `${p.item}/${p.pieces.join("+")}/${p.sids.length}:${p.sids[0] ?? ""}`).join(",") : ""), [g]);
-  const key = `${group.state}:${gKey ?? ""}:${startPart ?? ""}:${grouping}:${list ? `list${Number(list)}` : ""}`;
+  const key = `${group.state}:${gKey ?? ""}:${startPart ?? ""}:${grouping}:${list ? `list${list === "asked" ? list : Number(list)}` : ""}`;
   // THIS FRAME's visit: a new number each time the key changes, so what was held on an EARLIER visit to the same frame
   // (A → B → back to A by Show regulations and back) is never taken for this one's
   const visit = useRef({ key, n: 0 });
@@ -633,8 +639,8 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   const latest = useRef<{ at: number; s: WaterMapState } | null>(null);
   // (T1833) the water whose list of parts the reader left open: a move to another of its parts is a new frame, and the
   // list starts open there too. Another water starts closed
-  const listOf = useRef<string | null>(null);
-  if (grouping && listOf.current !== null && listOf.current !== grouping) listOf.current = null;
+  const listOf = useRef<{ of: string; given: boolean } | null>(null);
+  if (grouping && listOf.current !== null && listOf.current.of !== grouping) listOf.current = null;
   // THE PLACE IS THE FRAME'S (owner 2026-11-03, one load path): the part comes from the frame alone
   // (`waterMapStartIx`); what is held here is only what the reader opened on THIS frame (a mark, the list,
   // ⤢), dropped the moment the frame changes
@@ -645,7 +651,8 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // (T1687) nor does a tidal part of a river that has others: no list holds it, and the same hook frames it alone
   const tidalPart = !!g && startPart !== null && !!g.tidal?.includes(`${gKey}/${startPart}`);
   try { heldS = held && held.at === at ? held.s : g && gKey && g.parts.length && !tidalPart
-    ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, (!!list || listOf.current === grouping) && g.parts.length > 1) : null; }
+    ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, (!!list || listOf.current !== null) && g.parts.length > 1,
+                    list ? list === true : !!listOf.current?.given) : null; }
   // (no silent fallbacks) a frame on a part its group does not hold: the map is FAILED (shown unavailable) and reported
   catch (e) { startFailed = releaseFault(e instanceof Error ? e : new Error(String(e))); reportOnce(`waterMapStart:${startFailed.message}`, e); }
   // (T369 D7) ⤢ is the FRAME's (`whole`), never held: a view switch, back and a reload keep it
@@ -676,7 +683,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
     const next = waterMapStep(g, from, a);
     if (next === from) return;
     latest.current = { at, s: next };
-    listOf.current = next.list ? grouping : null;
+    listOf.current = next.list ? { of: grouping, given: !!next.given } : null;
     setHeld(latest.current);
     // every move to another part is the frame's (T345): the frame is the one place the map is on. A
     // part picked while the whole water is framed is a move too, onto the part the map already stood on (the frame's

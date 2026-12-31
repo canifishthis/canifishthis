@@ -223,7 +223,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
    */
   useEscapeCloses(open && panel !== null, onClose);
 
-  const rows = open ? sheetRows(pick, session, recents) : [];
+  const rows = useMemo(() => (open ? sheetRows(pick, session, recents) : []), [open, pick, session, recents]);
   // (T2125) aloud: what was found once the typing rests, and what a tap showed on the map behind
   const found = open && session.typed && !pick.town && !pick.selected && !session.busy && !session.failed ? session.results : null;
   const to = pick.selected, chosen = !to || to.kind === "point" ? null : to.kind === "water" ? to.name : to.kind === "place" ? to.place.name : to.cut.words;

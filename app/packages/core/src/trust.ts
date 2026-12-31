@@ -192,6 +192,8 @@ export interface Contribution {
   throughLake?: boolean;
   /** (T2143) Its share in a list of gauges nearby (`PanelMember.near`): such a list is answered by `nearAnswering`. Absent: a panel's donor. */
   near?: number;
+  /** (T2165) `true` only: a computer model's value at a place, not a gauge (`Panel.points`). It counts, and never answers alone. */
+  point?: true;
 }
 
 /**
@@ -441,12 +443,12 @@ type Vote = { z: number; w: number; ratio: number; sameRiver: boolean; lead: num
  * vote stands back first, then the next, until the answer is usable or no reserve vote is left. A table under the
  * answer gives those zero, as the answer did.
  */
-export function answering(targetAreaKm2: number | null, contributions: readonly Contribution[]):
+export function answering(targetAreaKm2: number | null, contributions: readonly Contribution[], rule?: NearRule):
     { answer: Answer; stoodBack: ReadonlySet<number> } {
   const stoodBack = new Set<number>();
   if (!contributions.length) return { answer: { ok: false, why: "no-station" }, stoodBack };
   if (!targetAreaKm2 || targetAreaKm2 <= 0) return { answer: { ok: false, why: "no-station" }, stoodBack };
-  if (contributions.some((c) => c.near !== undefined)) return nearAnswering(targetAreaKm2, contributions);
+  if (contributions.some((c) => c.near !== undefined)) return nearAnswering(targetAreaKm2, contributions, rule);
 
   const votes: Vote[] = [];
   contributions.forEach((c, at) => {
@@ -472,27 +474,43 @@ export function answering(targetAreaKm2: number | null, contributions: readonly 
   return { answer, stoodBack };
 }
 
+/** (T2165) How the feed's own list for a stretch is counted (`RiverEstimate`, riverLists.ts), for one day. Absent: the release's list, as T2143. */
+export interface NearRule {
+  /** every gauge of the list counts by its share, also beside one on the same river */
+  readonly pool: boolean;
+  /** the shares that must be reporting, in all, for an answer */
+  readonly least: number;
+  /** the shares of the whole list, reporting or not */
+  readonly whole: number;
+  /** how far off the answer of the WHOLE list usually is, in points, where the list says so; with part of it silent, never under the usual table's */
+  readonly plusMinus: number | null;
+}
+
 /**
  * (T2143, owner q-donors-1 "Wide") THE GAUGES NEARBY → one answer, exactly as the method was tested against the past (ticket T2143): of those
  * reporting, only the ones on the same river where one is; the best `NEAR_SPEAK`; the plain mean of their percentiles by share. It never
  * refuses for their spread, as the test did not: how far apart they are is in the interval (`interval`).
  */
-function nearAnswering(target: number, contributions: readonly Contribution[]): ReturnType<typeof answering> {
+function nearAnswering(target: number, contributions: readonly Contribution[], rule?: NearRule): ReturnType<typeof answering> {
   const all = contributions.flatMap((c, at) => ((c.near ?? 0) > 0 && c.percentile >= 0 && c.percentile <= 1 && c.areaKm2 > 0 ? [{ c, at, w: c.near! }] : []));
   const same = all.filter((v) => v.c.sameRiver);
-  const used = (same.length ? same : [...all]).sort((a, b) => b.w - a.w || a.at - b.at).slice(0, NEAR_SPEAK);
+  const used = (same.length && !rule?.pool ? same : [...all]).sort((a, b) => b.w - a.w || a.at - b.at).slice(0, NEAR_SPEAK);
   const speaks = new Set(used.map((v) => v.at));
   const stoodBack = new Set(contributions.flatMap((_, at) => (speaks.has(at) ? [] : [at])));
   const total = used.reduce((a, v) => a + v.w, 0);
-  if (!total) return { answer: { ok: false, why: "no-record" }, stoodBack };
+  // (T2165) a model's points never answer alone
+  if (!total || used.every((v) => v.c.point)) return { answer: { ok: false, why: "no-record" }, stoodBack };
+  const reporting = all.reduce((a, v) => a + v.w, 0);
+  if (rule && reporting < rule.least) return { answer: { ok: false, why: "too-uncertain" }, stoodBack };
   const over = (f: (v: (typeof used)[number]) => number) => used.reduce((a, v) => a + f(v) * v.w, 0) / total;
   const percentile = over((v) => v.c.percentile);
-  const plusMinus = over((v) => errorFor(Math.max(target, v.c.areaKm2) / Math.min(target, v.c.areaKm2)));
+  const usual = over((v) => errorFor(Math.max(target, v.c.areaKm2) / Math.min(target, v.c.areaKm2)));
+  const plusMinus = rule?.plusMinus == null ? usual : reporting > rule.whole - 1e-9 ? rule.plusMinus : Math.max(rule.plusMinus, usual);
   return { stoodBack, answer: { ok: true, value: {
     percentile, plusMinus,
     trust: ERROR_BY_RATIO.find(([, , e]) => plusMinus <= e)?.[1] ?? ERROR_BY_RATIO[ERROR_BY_RATIO.length - 1]![1],
     spread: 200 * Math.sqrt(over((v) => (v.c.percentile - percentile) ** 2)),
-    donors: used.length } } };
+    donors: used.filter((v) => !v.c.point).length } } };
 }
 
 function combineVotes(votes: readonly Vote[]): Answer {

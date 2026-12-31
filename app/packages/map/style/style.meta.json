@@ -126,6 +126,13 @@
       "toggleable": true,
       "defaultVisible": false,
       "$comment": "(T173) Falls, cascades, canyons, velocity barriers, culverts and dams (pipeline/deliver/tiles/obstacles.py: FISS + WRIS, Open Government Licence – BC). A switch in the Layers sheet (`overlay.obstacles`), off by default: context about the water, never part of its answer."
+    },
+    {
+      "id": "river_places",
+      "label": "River place names",
+      "toggleable": true,
+      "defaultVisible": false,
+      "$comment": "(T1796) The pools, bars, runs, canyons and falls anglers know by name: one layer, drawn at run time from data in the package (`@app/map` `river-places.ts`, `$runtimeGroups` below). A switch in the Layers sheet (`overlay.riverPlaces`), on by default there; a map that hands no groups draws none."
     }
   ],
   "views": [
@@ -545,7 +552,8 @@
     "stream__label": "water",
     "stream__arrows": "water",
     "region-band": "admin",
-    "region-names": "admin"
+    "region-names": "admin",
+    "river-places": "river_places"
   },
   "follows": {
     "basin__edge": "basin",
@@ -4526,8 +4534,8 @@
       "color.flow.f7": "#A8B8FF",
       "color.change.fall2": "#8A5524",
       "color.change.fall1": "#D8C27C",
-      "color.change.steady": "#948F7A",
-      "color.change.rise1": "#8FC5FF",
+      "color.change.steady": "#3FCBAE",
+      "color.change.rise1": "#B7CFF9",
       "color.change.rise2": "#8488FF",
       "color.gauge.only": "#F4F8F5",
       "color.gauge.dot": "#F4F8F5",
@@ -4829,7 +4837,7 @@
       "color.flow.f7": "#122A8F",
       "color.change.fall2": "#5C3A12",
       "color.change.fall1": "#B98443",
-      "color.change.steady": "#7C9081",
+      "color.change.steady": "#4E7860",
       "color.change.rise1": "#1E86B8",
       "color.change.rise2": "#122A8F",
       "color.gauge.only": "#0A1116",

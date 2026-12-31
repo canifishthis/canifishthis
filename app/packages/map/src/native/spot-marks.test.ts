@@ -6,6 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { SPOT_PIN, spotFace, spotMarkers, type SpotPoint } from "@app/core";
 import { SCALE } from "../raster";
+import { chartImages } from "../chart-marks";
+import { GROUP_WIDTHS, stockedImages } from "../stocked-marks";
 import { colour } from "../chrome";
 import { SPOT_FACE, SPOT_LABEL, SPOT_SOURCE, SPOT_TEXT, spotFaceImage, spotImageName, spotImages, spotLabelText,
          spotsData, spotsLayers } from "./spot-marks";
@@ -58,6 +60,13 @@ describe("(T316) spot marks as map layers", () => {
 });
 
 describe("(T1471) the scale the phone's binding is given for the marks' images", () => {
+  // MUTATION: a box round a number takes `bindingScale` -> 27 dp wide for 50 on Android, its number hanging out (rc 4)
+  it("(T1910) a box round a number is drawn at its own size on both phones: the binding squares what it is given", async () => {
+    const { trueScale } = await import("./images");
+    expect([trueScale(3, "android") ** 2, trueScale(3, "ios") ** 2, trueScale(3, "other")].map((n) => +n.toFixed(6))).toEqual([3, 3, 3]);
+    const boxed = [...stockedImages("light"), ...chartImages("light")].filter((i) => i.boxed).map((i) => i.id);
+    expect([boxed.length, boxed.every((id) => /-(group|both|all-lines|all-only)-[1-4]$/.test(id))]).toEqual([4 * GROUP_WIDTHS.length, true]);
+  });
   it("Android's binding is given the measured scale for a 2x image (it squares the scale and applies the bitmap's density); the iPhone's the ratio's root (T1596)", async () => {
     const { bindingScale, ANDROID_SCALE_FOR_2X } = await import("./images");
     // (T1596) the iPhone binding multiplies the entry's scale by the image's: the product is the ratio

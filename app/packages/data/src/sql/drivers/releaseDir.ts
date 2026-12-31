@@ -21,6 +21,7 @@ import { releaseLoader, type DbName, type FileName, type Opener, type ReleaseLoa
 import { encodeLineBlock, LINE_OPEN, type SectionLine } from "../../regs/line";
 import { openLineReads } from "../../regs/place";
 import { BLOCK_BITS } from "../../regs/reads";
+import type { RiverFeed } from "../../feed/rivers";
 
 /**
  * Where the committed regs fixture release lives (the folder holds exactly one `r-*` release). `__dirname`, not
@@ -125,6 +126,8 @@ export interface ReleaseTamper {
   files?: Partial<Record<DbName, Db>>;
   /** (T823) a file's bytes as the loader receives them, after they were held to the manifest (a corrupt binary file) */
   bytes?(name: FileName, b: Uint8Array): Uint8Array;
+  /** (T2165) the river lists the gauge feed sent, as the app hands them to the loader */
+  rivers?: RiverFeed;
 }
 
 /**
@@ -144,7 +147,7 @@ export function openReleaseDir(dir: string, tamper: ReleaseTamper = {}): Release
   };
   const disk = nodeOpener(), wrap = tamper.db, given = tamper.files ?? {};
   const open: Opener = async (name, bytes) => given[name] ?? disk(name, bytes);
-  return releaseLoader(m, source, wrap ? async (name, bytes) => wrap(name, await open(name, bytes)) : open);
+  return releaseLoader(m, source, wrap ? async (name, bytes) => wrap(name, await open(name, bytes)) : open, { rivers: tamper.rivers });
 }
 
 /** The regs fixture release, opened as the app opens a release. */

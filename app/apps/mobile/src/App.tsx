@@ -21,11 +21,11 @@ import { FONT_SOURCES } from "./fonts";
 import { useBrowserLook } from "./browserLook";
 import "./highContrast";
 import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
-import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
+import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, httpFeed, httpRivers, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type DownloadControls, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, type ThemePick, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
@@ -214,8 +214,10 @@ export default function App() {
   // reader (the capture answers) and raises the update prompt (`updates.needsApp`). The web is gated the same (T1465):
   // a tab left open across a site deploy runs old code against newer feeds
   const feedGate = useMemo(() => appFeedGate(APP_VERSION), []);
+  // (T2165) which gauges answer a stretch of river, where the gauge feed says so; nothing gives it yet, and then nothing is asked for
+  const rivers = useMemo(() => httpRivers(FEED, openRiverStore(), fetch, { onPoints: () => feedMoved("gauges") }), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
-    indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
+    rivers, indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
     online: () => !devOffline.on && connectivity.online(), gate: feedGate,
     onLate: () => feedMoved("gauges") }), []);   // (T1951) the saved copy stood in on a weak line; the feed's own is in now
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
@@ -263,7 +265,7 @@ export default function App() {
   const download = useFirstDownload({ phone: !WEB, firstStart, updates: updatesRef });
   useEffect(() => { firstStart.reportLoadFailure(); }, []);
   const boot = useReleaseBoot(useMemo(() => ({
-    manifestUrl: ENDPOINTS.manifest, releaseBase: ENDPOINTS.release, wasmBase: ENDPOINTS.sqlWasm, platform, feed,
+    manifestUrl: ENDPOINTS.manifest, releaseBase: ENDPOINTS.release, wasmBase: ENDPOINTS.sqlWasm, platform, feed, rivers,
     salmonFeed, deferUpdate: true, net: NET, background: backgroundDownloads, mobileData: download.gate, beforeBackground: download.beforeBackground, onControls: setControls,
     // (T722 F6) iOS: the release is kept out of the device's backup (null on Android and the web)
     noBackup: excludeFromBackup,

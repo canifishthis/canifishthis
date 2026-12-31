@@ -7,10 +7,9 @@
  */
 import { CHARTS_NEAR_Z, LAKE_RINGS } from "@app/core";
 import { colour } from "./chrome";
-import type { MarkImage } from "./here-mark";
 import type { ChartMapMark } from "./map-props";
 import { rgb } from "./raster";
-import { BADGE, CLEAR, SHADOW, dotShape, inkOver, markNameLayer, paint, shape, toEdge, type Rgb } from "./stocked-marks";
+import { BADGE, CLEAR, GROUP_ROW, GROUP_TEXT, GROUP_TEXT_X, GROUP_WIDTHS, SHADOW, dotShape, groupDigits, groupSize, inkOver, markNameLayer, paint, shape, toEdge, type GroupedImage, type Rgb } from "./stocked-marks";
 
 export const CHART_SOURCE = "t2125-charts";
 export const CHART_NAME = "t2125-chart-name";
@@ -22,7 +21,7 @@ export const CHART_LAYER_IDS: readonly string[] = [CHART_GROUP, CHART_BADGE, CHA
 /** `lines`: how many of a group's lakes have depth lines */
 export const CHART_CLUSTER = { cluster: true, clusterRadius: 46, clusterMaxZoom: CHARTS_NEAR_Z - 1, clusterProperties: { lines: ["+", ["get", "l"]] } };
 
-const EDGE = 1.5, GROUP_W = 50, ROW = 23;
+const EDGE = 1.5;
 const name = (theme: string, what: string) => `t2125-chart-${theme}-${what}`;
 
 export function chartData(marks: readonly ChartMapMark[] | null | undefined, theme: string): { type: "FeatureCollection"; features: unknown[] } {
@@ -44,10 +43,10 @@ export const chartLayers = (theme: string) => {
     { id: CHART_BADGE, type: "symbol" as const, source: CHART_SOURCE, filter: one,
       layout: { "icon-image": ["get", "badge"], "icon-padding": 3, "symbol-sort-key": ["-", 0, ["get", "l"]] } },
     { id: CHART_GROUP, type: "symbol" as const, source: CHART_SOURCE, filter: ["has", "point_count"],
-      layout: { "icon-image": ["case", both, name(theme, "both"), blue, name(theme, "all-lines"), name(theme, "all-only")],
+      layout: { "icon-image": ["concat", ["case", both, name(theme, "both-"), blue, name(theme, "all-lines-"), name(theme, "all-only-")], groupDigits(l, white)],
                 "text-field": ["case", both, ["format", ["concat", text(l), "\n"], { "text-color": onBlue }, text(white), { "text-color": ink }],
                                blue, ["format", text(l), { "text-color": onBlue }], ["format", text(white), { "text-color": ink }]],
-                "text-line-height": 1.55, "text-offset": [0.78, 0], "text-font": ["Noto Sans Medium"], "text-size": ["step", ["length", text(n)], 13, 4, 11.5],
+                "text-line-height": GROUP_ROW / GROUP_TEXT, "text-offset": [GROUP_TEXT_X, 0], "text-font": ["Noto Sans Medium"], "text-size": groupSize(n),
                 "icon-allow-overlap": true, "text-allow-overlap": true },
       paint: { "text-color": ink } },
   ];
@@ -100,24 +99,24 @@ const markShape = (k: Kind) => shape(`chart-${k}`, BADGE, () => {
   };
 });
 /** the groups' badge of one or two rows, in the stocked groups' frame: a thin line of card, then ink */
-function rowsShape(ks: readonly Kind[]) {
-  const tall = ROW * ks.length + 1;
-  return shape(`chart-rows-${ks.join("-")}`, GROUP_W, () => {
+function rowsShape(ks: readonly Kind[], w: number) {
+  const tall = GROUP_ROW * ks.length + 1;
+  return shape(`chart-rows-${ks.join("-")}-${w}`, w, () => {
     const signs = ks.map(signOf);
     return (x, y) => {
-      const edge = toEdge(x, y, GROUP_W, tall);
+      const edge = toEdge(x, y, w, tall);
       if (edge < 1) return CARD;
-      if (edge < 2.5) return INK;
-      const i = Math.min(ks.length - 1, Math.floor((y - 0.5) / ROW)), k = ks[i]!, down = y - 0.5 - i * ROW;
+      if (edge < 2.2) return INK;
+      const i = Math.min(ks.length - 1, Math.floor((y - 0.5) / GROUP_ROW)), k = ks[i]!, down = y - 0.5 - i * GROUP_ROW;
       if (i > 0 && down < 1.2) return INK;
-      return signs[i]!((x - 5) / 0.68, (down - 3.3) / 0.68) ? SIGNED[k] : GROUND[k];
+      return signs[i]!((x - 4) / 0.48, (down - 3.24) / 0.48) ? SIGNED[k] : GROUND[k];
     };
   }, tall);
 }
-/** Every image the marks wear in one theme: a lake's mark and its small square, and the groups' badge of one or two rows. */
-export function chartImages(theme: string): readonly (MarkImage & { id: string })[] {
+/** Every image the marks wear in one theme: a lake's mark and its small square, and the groups' badges of one or two rows. */
+export function chartImages(theme: string): readonly GroupedImage[] {
   const { ink, card, blue, onBlue } = paints(theme), all = [ink, card, blue, onBlue];
   const one = (k: Kind) => [{ id: name(theme, k), ...paint(markShape(k), all) }, { id: name(theme, `dot-${k}`), ...paint(dotShape(), [ink, all[GROUND[k]]!]) }];
-  const rows = (id: string, ks: readonly Kind[]) => ({ id: name(theme, id), ...paint(rowsShape(ks), all) });
-  return [...one("lines"), ...one("only"), rows("both", ["lines", "only"]), rows("all-lines", ["lines"]), rows("all-only", ["only"])];
+  const rows = (id: string, ks: readonly Kind[]) => GROUP_WIDTHS.map((w, i) => ({ id: name(theme, `${id}-${i + 1}`), boxed: true, ...paint(rowsShape(ks, w), all) }));
+  return [...one("lines"), ...one("only"), ...rows("both", ["lines", "only"]), ...rows("all-lines", ["lines"]), ...rows("all-only", ["only"])];
 }

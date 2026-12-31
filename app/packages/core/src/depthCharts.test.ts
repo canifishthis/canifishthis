@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHART_MAP_LOCK, chartCover, chartMapHeight, chartTiles, DEPTH_CHART_WORDS, depthChartFile, depthChartName, depthChartsRefusal, parseDepthCharts, sheetBox, type SheetCorners } from "./depthCharts";
+import { CHART_MAP_LOCK, chartCover, chartMapHeight, chartTiles, DEPTH_CHART_WORDS, depthChartFile, depthChartName, depthChartsMade, depthChartsRefusal, parseDepthCharts, sheetBox, type SheetCorners } from "./depthCharts";
 
 const Q: SheetCorners = [[-120, 50.01], [-119.98, 50.01], [-119.98, 50], [-120, 50]];
 const row = (o: object = {}) => ({ year: 1974, unit: "feet", regions: ["3"], lakes: { 11: Q }, ...o });
@@ -26,6 +26,13 @@ describe("the depth charts' index (T1910)", () => {
       "not a readable depth-charts/1 index (region 3)", "not a readable depth-charts/1 index (region 3)"]);
     expect(parseDepthCharts(index({ "00000001": row({ unit: "fathoms" }) }))).toBeNull();
   });
+});
+
+it("(T1910) the making is another one when any region's files are, and the same in any order", () => {
+  const of = (...p: [string, string][]) => depthChartsMade({ packs: new Map(p.map(([r, s]) => [r, { sha256: s.repeat(64) }])) } as never);
+  expect(of(["1", "a"], ["2", "b"])).toMatch(/^[0-9a-f]{8}$/);
+  expect(of(["2", "b"], ["1", "a"])).toBe(of(["1", "a"], ["2", "b"]));
+  expect(new Set([of(["1", "a"], ["2", "b"]), of(["1", "a"], ["2", "c"]), of(["1", "b"], ["2", "a"]), of(["1", "a"])]).size).toBe(4);
 });
 
 describe("a chart's name", () => {

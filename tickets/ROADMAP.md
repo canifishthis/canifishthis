@@ -128,6 +128,7 @@ need to look to see." So no audit finding is built before he has gone through it
 - Tooling: T1327 the credit-saving picks (A to F), T560, T603, T667, T1089, T1141, T1455, T1539, T1158, T178, T240 (with T404).
 - T1984 add a new spot by the name of a water near it (owner 2026-12-25: "Yes, after 1.1.0"; pictures first).
 - T2142 check every stocked lake match and every name variant (owner 2026-12-29: "We want to do this after 1.1.0 is out").
+- Added 2026-12-30 (owner: "Fix it after 1.1.0"): T2160 the satellite limit counts the save that is being replaced.
 
 ## Future work (no release; pulled in by the owner's word)
 - Regulation correctness, the rest. Rules and places: T797, T840, T885, T1257, T1259, T1279, T1359,

@@ -121,6 +121,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    5. Do 1 once with a swipe that goes up, then right: no jump. Then Rules, Conditions and Facts: the edge swipe goes back as before.
    6. Hold the phone sideways: the map stands at the right, and a drag from its left edge moves it.
    7. An Android phone: on the same map a drag from just inside the left edge moves the map as before, and the system's back swipe goes back.
+- #1570 (T1493, `make rc` runs the gate and both phone builds side by side; repo only): on a release branch with it, `make rc DRY=1` lists gate,
+  android and ios and builds nothing. `pytest pipeline/tests/test_rc.py pipeline/tests/test_deploy_gates.py pipeline/tests/test_soft_gate.py`
+  passes (six need `rsync`). With `n1_pixel_mapbox` up on the gate's port, `TESTBED_AVD=n1_pixel scripts/release-gate.sh` refuses before it
+  builds. At the next rc: neither build uploads before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
@@ -505,6 +509,33 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     f. A screen reader: each end is read with its km and moves 1 km with the adjust gesture.
     g. The Back swipe (Android, gestures on, also with the Back area at its widest): slides from each end of the bar, and from a ring moved to the map's edge, slide and never
        close the window; a swipe from the edge above or below the bar still goes back. iPhone: the same from the left end.
+73. T2164, release pass, on a phone: Conditions, Change, near Manning Park, dark and light: rivers with little change, their gauge dots, the Key and the
+    zoomed-out areas are teal in dark and dark green in light.
+
+73. T2122, on the Android test phone and an iPhone or simulator: Layers, Fish obstacles on, Chilliwack at about z12. The falls and culvert marks are about
+    14 to 16 dp across, as on the website, not specks; a tap on one opens its sheet; off takes them away. The boat launch and dock marks of a lake's Facts
+    are the size they were in rc 4.
+74. T1910, the second round. First `brew install jbig2enc`, then `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files --fresh`, then `deploy/staging/charts.sh`.
+    Say the sizes it prints (before: map about 145 MB). On an Android phone and an iPhone or simulator, on staging's data:
+    a. "Open the chart" on Buntzen Lake and Babine Lake: the page shows (it is packed another way, JBIG2), and a pinch goes to 8 times. The rule book still stops at 3.
+    b. Buntzen Lake's 1979 chart on the map is as sharp as its PDF, white paper on and off, and no slower to come. A chart opened before the upload is the new one.
+    c. Babine Lake: the chart lies on the map, its shore on ours, and its name says metres.
+    d. Facts, Depth and Stocked, zoomed out: every number stands inside its box, with one, two and three digits, also with the phone's largest text.
+    e. Indoors for a few minutes with the location on: no "Weak GPS signal" unless the place stays rough for half a minute.
+    f. A stocked lake (Buntzen): the scale from Now to 10 years, also with the phone's largest text.
+75. T1796, on the Android test phone and an iPhone or simulator, a build with the names: Rules at Chilliwack River, zoom 11 to 14. Diamonds from 11 (about 12 dp
+    across, not specks), names beside them from 12, light, dark and satellite. A pinch hides them and they come back. Layers, River place names off takes them
+    away at once, on brings them back, also after a theme change. The Key's row is there only while close in. Airplane mode: they still draw.
+76. T2168, on the Android test phone, with the Back button and with the edge gesture: open a river from the map (Rules), scroll down, tap Map, Back: the Rules
+    again, at the same place; Back: the map. Rules, Conditions, Map, then Back twice: Conditions, then the map. On the Map pick another part, Back: the Rules of
+    that part. The ‹ on the Map leaves the water in one tap. On a lake's Facts with its map, Back to Rules and out again: no flash of the wrong map.
+    Search, open the Fraser River: its Map with the list of parts open. Back once: the browse map. Again, pick a part from that list, Back once: the browse map.
+    Again, close the list and open it: Back closes it, Back leaves. On its Rules, "Other parts have different rules", Back: the list closes, Back: the Rules.
+    iPhone or simulator: the same with the left-edge swipe; the page comes back whole, not part-way across.
+77. T1910, the follow-up of line 74, after `chart_files --fresh` and `deploy/staging/charts.sh`, on the Android test phone and an iPhone or simulator, a build with it:
+    a. Babine Lake: the chart follows the shore, also at Lakehead in the south and at the north end. Nilkitkwa Lake: the entire 1964 sheet, in the same place.
+    b. The scroll icon is under Layers, clear of the Mapbox logo; with a chart on, its bar is there too.
+    c. A thin see-through pink line on the lake's edge over the chart (Buntzen): white paper on and off, light and dark. It goes with the chart.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

@@ -126,7 +126,7 @@
     "color.flow.f7": "#122A8F",
     "color.change.fall2": "@color.flow.f1",
     "color.change.fall1": "@color.flow.f2",
-    "color.change.steady": "#7C9081",
+    "color.change.steady": "#4E7860",
     "color.change.rise1": "@color.flow.f5",
     "color.change.rise2": "@color.flow.f7",
     "color.gauge.only": "@color.gauge.dot",

@@ -131,6 +131,16 @@ export function depthChartName(list: readonly DepthChart[], c: DepthChart): Char
   return { title, unit, line: unit ? `${title}, ${unit}` : title };
 }
 
+/**
+ * (T1910) WHICH MAKING of the files an index stands for: charts made again keep their names, so a file is asked for with this (`?v=`), and neither a phone nor a server
+ * on the way answers with the older one. From every region's sha256.
+ */
+export function depthChartsMade(index: DepthChartIndex): string {
+  let h = 0x811c9dc5;
+  for (const [region, p] of [...index.packs].sort(([a], [b]) => (a < b ? -1 : 1))) for (const c of region + p.sha256) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, "0");
+}
+
 /** The files beside the index, by what they are for. */
 export const depthChartFile = {
   /** the whole chart, to read */
@@ -166,7 +176,7 @@ export function chartTiles(o: { readonly count: number; readonly width: number; 
 export function chartMapHeight(o: { readonly rest: number; readonly page: number | null; readonly open: boolean }): number {
   return o.open && o.page !== null ? Math.max(o.rest, Math.round(o.page)) : o.rest;
 }
-/** What stands over the map while a sheet is framed: the name box at its top, and `foot` px of the menu or the chart's bar. */
+/** What stands over the map while a sheet is framed: the name box at its top, and `foot` px of the menu, or of the credits when it is shut (the chart's bar is under the Layers button). */
 const NAME_ROOM = 44;
 /** Less clear room than this (a phone held sideways) frames nothing a reader can see: the whole map is used, and the menu shut shows it. */
 const LEAST_ROOM = 150;

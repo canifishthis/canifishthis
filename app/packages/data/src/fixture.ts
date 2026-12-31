@@ -178,6 +178,9 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     async itemPoints() {
       return new Map<string, readonly [number, number]>();
     },
+    async sameNames() {
+      return null;
+    },
     async otherNames() {
       return [];
     },

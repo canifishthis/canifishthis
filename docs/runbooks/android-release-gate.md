@@ -9,6 +9,9 @@ scripts/release-gate.sh               # builds the release APK (R8 on) from this
 scripts/release-gate.sh --reuse-apk   # the APK session.sh kept, when its stamp names this commit (a stale one is refused)
 ```
 
+`make rc` runs it too, beside the Play and TestFlight builds, on the `n1_pixel` emulator: both builds wait before their upload
+until it has passed on the rc's commit, and nothing goes up when it fails.
+
 It goes through `scripts/heavy.sh` (one lane; the emulator and Gradle), with `--no-r2` (nothing is written to staging), and runs
 `saved-spots`, `spots`, `new-screens` (a smoke over every screen a release adds), the `explore` tour, then `crash` last (it ends
 the app on purpose, so the device log is kept before it). `app/tools/testbed/release-gate.mjs` reads the run folder

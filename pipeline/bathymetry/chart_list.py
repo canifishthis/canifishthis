@@ -15,6 +15,13 @@ One row per printed chart (its 8-digit sheet number, the PDF's name):
           top left, top right, bottom right, bottom left, as a viewer shows it (the PDF's CropBox), [lon, lat]. null: no sure place, so the chart
           is opened as a file and never laid on the map
 
+`cut`     only on a sheet far bigger than its lake (Babine Lake, 60 inches): the part of the page the map lays down, [left, top, right, bottom] as
+          shares of the page; the corners in `lakes` are then this part's. "Open the chart" shows the whole page
+
+`bend`    only on a sheet whose drawing is uneven, so that no four corners fit it (Babine Lake, 155 km long): pins [x, y, u, v], at x, y of the
+          laid picture stands the place u, v of the page (or of its `cut`), all as shares; between the pins the page is bent smoothly.
+          The map's pictures are bent, never "Open the chart"
+
 `left_out` names the charts not shown, with the reason (surveyed before a dam changed the lake; the lake is not sure).
 The places were made by a program and looked at by hand (`tickets/T1912-…`): never re-made; a row is edited through
 `pipeline.common.curated_write`.
@@ -38,6 +45,12 @@ _BOX = (-142.0, 47.0, -112.0, 61.5)
 _SKEW = 0.04
 #: and a corner may be off square by this (the cosine of its angle)
 _LEAN = 0.05
+
+
+#: a bent page is still the page: nowhere squeezed or stretched past this, and never folded
+_STRETCH = (0.7, 1.4)
+#: dots a side of the grid a bend is worked out on (`bent`); between them it is a straight line
+BEND_GRID = 121
 
 
 class ChartListError(ValueError):
@@ -67,6 +80,49 @@ def check_corners(who: str, q: object) -> None:
         raise ChartListError(f"{who}: the page is laid mirrored")
 
 
+def check_cut(sheet: str, r: dict) -> None:
+    """The part of the page that is laid down: inside the page, of some size, and only on a sheet with a place."""
+    c = r["cut"]
+    if not isinstance(c, list) or len(c) != 4 or any(type(v) not in (int, float) for v in c) \
+            or not (0 <= c[0] and c[2] <= 1 and c[2] - c[0] >= 0.05 and 0 <= c[1] and c[3] <= 1 and c[3] - c[1] >= 0.05):
+        raise ChartListError(f"{sheet}: `cut` is left, top, right and bottom as shares of the page")
+    if not any(r["lakes"].values()):
+        raise ChartListError(f"{sheet}: a `cut` on a sheet with no place")
+
+
+def bent(pins: List[List[float]]):
+    """Where the page is under each dot of a BEND_GRID square grid over the laid picture: [row, column, (u, v)], shares of the page."""
+    import numpy as np
+    from scipy.interpolate import RBFInterpolator
+    p, t = np.asarray(pins, float), np.linspace(0, 1, BEND_GRID)
+    at = np.stack(np.meshgrid(t, t), -1).reshape(-1, 2)
+    return RBFInterpolator(p[:, :2], p[:, 2:], kernel="thin_plate_spline", degree=1)(at).reshape(BEND_GRID, BEND_GRID, 2)
+
+
+def check_bend(sheet: str, r: dict) -> None:
+    """The pins are pins, and the page between them is neither folded nor pulled out of shape."""
+    import numpy as np
+    b = r["bend"]
+    if not isinstance(b, list) or len(b) < 4 or any(
+            not isinstance(p, list) or len(p) != 4 or any(type(v) not in (int, float) or not -0.05 <= v <= 1.05 for v in p) for p in b):
+        raise ChartListError(f"{sheet}: `bend` is four or more pins [x, y, u, v], shares of the picture and of the page")
+    q = next(filter(None, r["lakes"].values()), None)
+    if not q:
+        raise ChartListError(f"{sheet}: a `bend` on a sheet with no place")
+    if len({(p[0], p[1]) for p in b}) != len(b):
+        raise ChartListError(f"{sheet}: two pins of the `bend` at one place")
+    w, h = _side(q[0], q[1]), _side(q[0], q[3])
+    try:
+        g = bent(b) * (w, h) * (BEND_GRID - 1)
+    except np.linalg.LinAlgError:
+        raise ChartListError(f"{sheet}: the pins of the `bend` stand in one line") from None
+    over, down = np.diff(g, axis=1)[:-1] / w, np.diff(g, axis=0)[:, :-1] / h
+    J = np.stack([over, down], -1)
+    pull = np.linalg.svd(J, compute_uv=False)
+    if np.linalg.det(J).min() <= 0 or pull.min() < _STRETCH[0] or pull.max() > _STRETCH[1]:
+        raise ChartListError(f"{sheet}: the `bend` folds the page or pulls it out of shape ({pull.min():.2f} to {pull.max():.2f} of its size)")
+
+
 def check(doc: object, where: str = "the chart list") -> dict:
     """The whole document, checked; -> it."""
     if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("charts"), dict) \
@@ -79,8 +135,8 @@ def check(doc: object, where: str = "the chart list") -> dict:
             if not _SHEET.fullmatch(sheet):
                 raise ChartListError(f"{sheet}: not a sheet number")
     for sheet, r in doc["charts"].items():
-        if not isinstance(r, dict) or set(r) != {"year", "unit", "regions", "lakes"}:
-            raise ChartListError(f"{sheet}: a row holds year, unit, regions, lakes")
+        if not isinstance(r, dict) or set(r) - {"cut", "bend"} != {"year", "unit", "regions", "lakes"}:
+            raise ChartListError(f"{sheet}: a row holds year, unit, regions, lakes (and cut, bend)")
         if r["year"] is not None and (type(r["year"]) is not int or not 1900 <= r["year"] <= 2100):
             raise ChartListError(f"{sheet}: `year` is a year, or null")
         if r["unit"] is not None and r["unit"] not in UNITS:
@@ -94,6 +150,10 @@ def check(doc: object, where: str = "the chart list") -> dict:
                 raise ChartListError(f"{sheet}: {wbk} is not a WATERBODY_KEY")
             if q is not None:
                 check_corners(f"{sheet} on {wbk}", q)
+        if "cut" in r:
+            check_cut(sheet, r)
+        if "bend" in r:
+            check_bend(sheet, r)
     for sheet, why in doc["left_out"].items():
         if sheet in doc["charts"] or not isinstance(why, str) or not why.strip():
             raise ChartListError(f"{sheet}: left out with a reason, and not shown")

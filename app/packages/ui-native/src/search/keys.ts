@@ -44,7 +44,7 @@ function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: n
 
 /** (T1418) The row holding the picked water's (or place's) open action, or -1: what the sheet scrolls to the list's top. */
 export function pickedRow(rows: readonly Row[], pick: SearchPick): number {
-  return stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"))?.row ?? -1;
+  return pick.selected === null ? -1 : stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"))?.row ?? -1;
 }
 
 /**

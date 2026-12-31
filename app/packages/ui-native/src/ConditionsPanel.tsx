@@ -394,6 +394,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const notes: React.ReactNode[] = [];
   if (disclaimer) notes.push(<Text key="disclaimer" testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
   if (change?.attribution) notes.push(<Text key="attribution" style={{ ...TYPE.meta, color: palette.faint }}>{change.attribution}</Text>);
+  // (T2165) a computer model that counts in the estimate is credited in its own words, which the feed's list brings
+  for (const c of vm.panel.basis?.credits ?? []) notes.push(<Text key={c} style={{ ...TYPE.meta, color: palette.faint }}>{c}</Text>);
   if (horizon === "change") notes.push(<Text key="lowwater" testID="change-legend-low-water" style={{ ...TYPE.meta, color: palette.faint }}>{CHANGE_LEGEND.lowWater}</Text>);
   if (credits?.length) notes.push(<Credits key="credits" palette={palette} lines={credits} />);
   const small = notes.length ? <View style={{ gap: SPACE.s3 }}>{notes}</View> : undefined;

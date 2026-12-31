@@ -5,7 +5,7 @@
  * As the other feeds (`./stocking.ts`): a phone keeps the last copy and answers it at once; a fetch that fails, or an index this app
  * does not read, leaves it. NO FILE (404) IS NOT A FAILURE: no charts are published there, and the app shows none.
  */
-import { depthChartsRefusal, isFeedTooNew, parseDepthCharts, reportFailure, type DepthChartIndex, type FeedGate } from "@app/core";
+import { depthChartsMade, depthChartsRefusal, isFeedTooNew, parseDepthCharts, reportFailure, type DepthChartIndex, type FeedGate } from "@app/core";
 
 export interface DepthChartStore { read(): string | null; write(text: string): void }
 export interface DepthChartSource {
@@ -15,7 +15,7 @@ export interface DepthChartSource {
   latest(anew?: boolean): Promise<DepthChartIndex | null>;
   /** the last ask got no answer (not: there is no file). True until one does: the page asks again. */
   lost(): boolean;
-  /** where a file named beside the index is (core `depthChartFile`) */
+  /** where a file named beside the index is (core `depthChartFile`), and of which making (`depthChartsMade`): the index read last says so */
   url(file: string): string;
 }
 
@@ -26,7 +26,8 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
                                 opts: { ttlMs?: number; now?: () => number; gate?: FeedGate } = {}): DepthChartSource {
   const root = base.replace(/\/$/, ""), ttl = opts.ttlMs ?? DEPTH_CHARTS_TTL_MS, now = opts.now ?? Date.now;
   let held: { at: number; p: Promise<DepthChartIndex | null> } | null = null;
-  let mine: { text: string; index: DepthChartIndex } | null = null;
+  let mine: { text: string; index: DepthChartIndex; made: string } | null = null;
+  const as = (text: string, index: DepthChartIndex) => ({ text, index, made: depthChartsMade(index) });
   let looked = false, lost = false;
   const parse = (raw: unknown): DepthChartIndex => {
     const index = parseDepthCharts(raw);
@@ -37,7 +38,7 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
     if (mine || looked) return mine?.index ?? null;
     looked = true;                                    // a damaged copy is said once, not at every ask
     const text = store?.read();
-    if (text) try { mine = { text, index: parse(JSON.parse(text)) }; } catch (e) { reportFailure(e); }
+    if (text) try { mine = as(text, parse(JSON.parse(text))); } catch (e) { reportFailure(e); }
     return mine?.index ?? null;
   };
   /** reads the index into `mine`; throws when it cannot be had or read */
@@ -51,13 +52,14 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
     if (mine?.text === text) return;                  // unchanged: the same object, so nothing on screen moves
     const raw: unknown = JSON.parse(text);
     opts.gate?.check(raw, "charts");
-    mine = { text, index: parse(raw) };
+    mine = as(text, parse(raw));
     try { store?.write(text); } catch (e) { reportFailure(e); }   // costs the next offline open
   };
   return {
     kept,
     lost: () => lost,
-    url: (file) => `${root}/${file}`,
+    // a region's own file is never kept on the way (`deploy/lib/charts.sh`) and is checked by its sha256
+    url: (file) => `${root}/${file}${mine && !file.startsWith("region/") ? `?v=${mine.made}` : ""}`,
     latest(anew = false) {
       const t = now();
       if (anew || !held || t - held.at > ttl || held.at > t) {
