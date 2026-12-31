@@ -121,6 +121,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    5. Do 1 once with a swipe that goes up, then right: no jump. Then Rules, Conditions and Facts: the edge swipe goes back as before.
    6. Hold the phone sideways: the map stands at the right, and a drag from its left edge moves it.
    7. An Android phone: on the same map a drag from just inside the left edge moves the map as before, and the system's back swipe goes back.
+- #1570 (T1493, `make rc` runs the gate and both phone builds side by side; repo only): on a release branch with it, `make rc DRY=1` lists gate,
+  android and ios and builds nothing. `pytest pipeline/tests/test_rc.py pipeline/tests/test_deploy_gates.py pipeline/tests/test_soft_gate.py`
+  passes (six need `rsync`). With `n1_pixel_mapbox` up on the gate's port, `TESTBED_AVD=n1_pixel scripts/release-gate.sh` refuses before it
+  builds. At the next rc: neither build uploads before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
