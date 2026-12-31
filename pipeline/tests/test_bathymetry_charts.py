@@ -24,6 +24,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PAGE = [[-120.0, 50.01], [-119.98, 50.01], [-119.98, 50.0], [-120.0, 50.0]]
 
 
+#: the pins of a page that is not bent
+FLAT = [[0, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [0, 1, 0, 1]]
+
+
 def _doc(**rows):
     base = {"year": 1974, "unit": "feet", "regions": ["3"], "lakes": {"11": PAGE}}
     return {"_about": "test", "format": L.FORMAT, "left_out": {"00000009": "The lake is not sure."},
@@ -77,6 +81,12 @@ def test_a_row_out_of_shape_is_refused_and_named():
                        ({"lakes": {"x1": None}}, "not a WATERBODY_KEY"), ({"more": 1}, "a row holds"),
                        ({"cut": [0.2, 0.1, 0.1, 0.9]}, "`cut` is left, top"), ({"cut": [0, 0, 1.2, 1]}, "`cut` is left, top"),
                        ({"cut": [0, 0, 0.5, 0.5], "lakes": {"11": None}}, "a `cut` on a sheet with no place"),
+                       ({"bend": FLAT[:3]}, "`bend` is four or more pins"), ({"bend": FLAT[:3] + [[1, 1, 1.2, 1]]}, "`bend` is four or more pins"),
+                       ({"bend": FLAT, "lakes": {"11": None}}, "a `bend` on a sheet with no place"),
+                       ({"bend": FLAT + [[0, 0, 0.1, 0]]}, "two pins of the `bend` at one place"),
+                       ({"bend": [[x, 0.5, x, 0.5] for x in (0, 0.2, 0.7, 1)]}, "stand in one line"),
+                       ({"bend": FLAT + [[0.4, 0.5, 0.6, 0.5], [0.6, 0.5, 0.4, 0.5]]}, "folds the page or pulls it out of shape"),
+                       ({"bend": FLAT + [[0.5, 0.5, 0.7, 0.5]]}, "folds the page or pulls it out of shape"),
                        ({"lakes": {"11": PAGE[:3]}}, "four [lon, lat] corners"),
                        ({"lakes": {"11": mirrored}}, "laid mirrored"),
                        ({"lakes": {"11": [[-12.0, 50.01], *PAGE[1:]]}}, "outside British Columbia"),
@@ -89,6 +99,25 @@ def test_a_row_out_of_shape_is_refused_and_named():
         L.check(_doc(s00000009={}))
     with pytest.raises(L.ChartListError, match="written twice"):
         L.check_text('{"format": "x", "format": "y"}')
+
+
+def test_a_bent_page_is_the_page_moved_by_its_pins_and_no_pins_is_the_page():
+    page = np.full((200, 400), 255, np.uint8)
+    page[98:103, 198:203] = 0                                               # a mark in the middle
+    assert F.laid(page) is page
+    assert (F.laid(page, FLAT) == page).all()
+    ys, xs = np.nonzero(F.laid(page, FLAT + [[0.55, 0.45, 0.5, 0.5]]) < 128)    # at 0.55, 0.45 of the picture stands the page's middle
+    assert abs(xs.mean() - 220) < 1.5 and abs(ys.mean() - 90) < 1.5
+    assert F.laid(np.zeros((200, 400), np.uint8), [[x, y, x * 1.04 - 0.02, y] for x, y, _, _ in FLAT])[100, 0] == 255    # past the page: paper
+
+
+def test_babine_lakes_page_is_bent_and_only_its():
+    rows = L.load()["charts"]
+    assert [s for s, r in rows.items() if "bend" in r] == ["00329001"]
+    babine, nilkitkwa = rows["00329001"]["lakes"].values()
+    assert babine == nilkitkwa, "both lakes are on the sheet at one scale, so one place serves both"
+    g = L.bent(rows["00329001"]["bend"])
+    assert np.abs(g[:, 0, 0]).max() < 0.02 and np.abs(g[:, -1, 0] - 1).max() < 0.02       # the sheet's ends stay the sheet's ends
 
 
 def _core(path: Path, areas: dict) -> Path:
@@ -252,6 +281,16 @@ def test_a_chart_that_fails_is_named_and_leaves_no_index(made):
     assert bad.startswith("00000002: ") and not (out / "index.json").exists()
     assert F.problems(doc, out) == [f"{out}: no index.json (the set was never finished)"]
     assert F.run(doc, src, out, {11: lakes[11]}, 1) == ["lake 12: no outline in the source"]
+
+
+def test_a_sheets_bend_reaches_both_map_pictures_and_never_its_pdf(made):
+    doc, src, out, lakes = made
+    read = lambda: {d: (out / d).read_bytes() for d in ("map/00000001.webp", "far/00000001.webp", "pdf/00000001.pdf")}  # noqa: E731
+    assert F.run(doc, src, out, lakes, 1) == []
+    flat = read()
+    doc["charts"]["00000001"]["bend"] = FLAT + [[0.55, 0.55, 0.5, 0.5]]
+    assert F.run(doc, src, out, lakes, 1, fresh=True) == []
+    assert [d for d, b in read().items() if b != flat[d]] == ["map/00000001.webp", "far/00000001.webp"]
 
 
 def test_a_sheets_cut_is_what_the_map_lays_down_and_its_pdf_stays_whole(made):

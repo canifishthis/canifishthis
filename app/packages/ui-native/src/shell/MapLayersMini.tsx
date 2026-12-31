@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icons";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
-import { hitProps } from "../regs/hit";
+import { hitProps, MIN_HIT } from "../regs/hit";
 import { useMapGround } from "./MapGround";
 
 /** drawn size, px: about two thirds of the rail's 44 */
@@ -21,6 +21,11 @@ const STACK = ON_WEB ? WEB_STACK : PHONE_ZOOM;
 /** where the button starts: under the stack, or alone in the map's corner */
 const UNDER_STACK = { top: STACK.foot + 8, right: STACK.edge };
 const ALONE = { top: MAP_EDGE, right: MAP_EDGE };
+/** (T1910) where the charts' button stands, right under this one: far enough that a finger's 44 px of each do not meet. The bar of a chart that is on stands there too */
+export const underLayers = (belowZoom: boolean) => {
+  const at = belowZoom ? UNDER_STACK : ALONE;
+  return { top: at.top + Math.max(MIN_HIT, MINI_LAYERS_SIZE + SPACE.s2), right: at.right };
+};
 /**
  * (T2050, Dawson 2026-12-26, isbug-facts-name-1: "The layers button can be pressed") what a name at the map's top left leaves free at its right for
  * this button, or for the + / − stack over it, and a gap; inside `MAP_EDGE`. At the largest text a name lay over the button.
