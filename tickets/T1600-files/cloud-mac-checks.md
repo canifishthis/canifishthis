@@ -514,6 +514,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 75. T1796, on the Android test phone and an iPhone or simulator, a build with the names: Rules at Chilliwack River, zoom 11 to 14. Diamonds from 11 (about 12 dp
     across, not specks), names beside them from 12, light, dark and satellite. A pinch hides them and they come back. Layers, River place names off takes them
     away at once, on brings them back, also after a theme change. The Key's row is there only while close in. Airplane mode: they still draw.
+76. T2168, on the Android test phone, with the Back button and with the edge gesture: open a river from the map (Rules), scroll down, tap Map, Back: the Rules
+    again, at the same place; Back: the map. Rules, Conditions, Map, then Back twice: Conditions, then the map. On the Map pick another part, Back: the Rules of
+    that part. The ‹ on the Map leaves the water in one tap. On a lake's Facts with its map, Back to Rules and out again: no flash of the wrong map.
+    iPhone or simulator: the same with the left-edge swipe; the page comes back whole, not part-way across.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

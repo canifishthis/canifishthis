@@ -20,7 +20,7 @@ import { EDGE_BACK, classifySwipe, edgeBackCommits, edgeBackEnabled, edgeBackSta
          stepView, viewSwipeStarts, type SwipeStep, type WaterView } from "@app/core";
 import { frameViews, reduce, type Route, type RouteAction, type View } from "./route";
 
-const BACK: RouteAction = { type: "back" };
+const BACK: RouteAction = { type: "back" }, LEAVE: RouteAction = { type: "back", leave: true };
 
 /**
  * How many times back would do something from here: the route's own depth, counted by the reducer that pops it (so it
@@ -53,7 +53,8 @@ export interface Back {
    * (the browse root, no sheet): Android then leaves the app as usual.
    */
   back: () => boolean;
-  /** (T2101) The water header's ‹: the same, but it goes past a layer that says so (`passed`: the open list of parts), which the page it leaves takes with it. */
+  /** (T2101) The water header's ‹: the same, but it goes past a layer that says so (`passed`: the open list of parts), which the page it leaves takes with it,
+   *  and (T2168) past the view held, which the phone's own back returns to first: one tap leaves the water. */
   leave: () => boolean;
   /** The back steps held: the route's own (`backDepth`) plus one per open back layer. */
   depth: number;
@@ -128,10 +129,10 @@ export function useBack(route: Route, go: (a: RouteAction) => void, system?: Sys
       return true;
     }
     const r = latest.current;
-    const next = reduce(r, BACK);
+    const a = leaves ? LEAVE : BACK, next = reduce(r, a);
     if (next === r) return false;
     latest.current = next;
-    go(BACK);
+    go(a);
     return true;
   }, [go]);
   const back = useCallback(() => step(false), [step]), leave = useCallback(() => step(true), [step]);

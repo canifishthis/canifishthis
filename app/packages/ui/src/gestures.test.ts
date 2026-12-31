@@ -67,7 +67,7 @@ function app(b: ReturnType<typeof browser>) {
 }
 
 describe("backDepth: how many backs the route holds, counted by the reducer that pops it", () => {
-  it("browse root 0; the Conditions tab 1 (back goes to the Map tab first); a water tapped there 2; its map view still 2 (views are lateral); a flow 3", () => {
+  it("browse root 0; the Conditions tab 1 (back goes to the Map tab first); a water tapped there 2; its map view 3 (T2168: the view before); a flow from there 3 (that memory is spent)", () => {
     const tap: RouteAction[] = [{ type: "tab", tab: "conditions" },
                                 { type: "openWater", item: VEDDER, tapSid: 5 as never, view: "conditions" }];
     const rows: [string, RouteAction[]][] = [
@@ -78,7 +78,7 @@ describe("backDepth: how many backs the route holds, counted by the reducer that
       ["flow", [...tap, { type: "view", view: "map" }, { type: "flowInto", item: FRASER, part: 0 }]],
     ];
     expect(rows.map(([k, as]) => [k, backDepth(as.reduce(reduce, HOME as Route))]))
-      .toEqual([["root", 0], ["conditions tab", 1], ["water", 2], ["map", 2], ["flow", 3]]);
+      .toEqual([["root", 0], ["conditions tab", 1], ["water", 2], ["map", 3], ["flow", 3]]);
   });
 
   it("(T48) search over the map is one back; over Conditions two (search, then the Map tab); a water opened there, three", () => {
@@ -199,7 +199,7 @@ describe("the browser's history stays in step with the route", () => {
       .toEqual({ frames: ["browse:map"], history: { entries: [null, 1, 2], at: 0, left: false }, pops: 2 });
   });
 
-  it("(owner 2026-10-22 late) moves inside a water add no entry; one browser back leaves it; close drops every water's entries in one traversal", () => {
+  it("moves inside a water hold ONE entry, the view before (T2168): a browser back is that view, the next leaves; close drops every water's entries in one traversal", () => {
     const moves: RouteAction[] = [{ type: "part", part: 2 }, { type: "view", view: "map" }, { type: "part", part: 3 },
                                   { type: "view", view: "conditions" }, { type: "view", view: "regs" }];
     const b = browser(); const a = app(b);
@@ -207,6 +207,8 @@ describe("the browser's history stays in step with the route", () => {
     const moved = { frames: a.frames(), history: b.state };
     b.userBack();
     const backed = { frames: a.frames(), history: b.state, pops: a.pops };
+    b.userBack();
+    const out = { frames: a.frames(), history: b.state, pops: a.pops };
 
     const b2 = browser(); const c = app(b2);
     c.go({ type: "openWater", item: VEDDER }, { type: "openWater", item: FRASER, view: "map" }, ...moves,
@@ -214,9 +216,10 @@ describe("the browser's history stays in step with the route", () => {
     const deep = { frames: c.frames(), history: b2.state };
     c.go({ type: "close" }); b2.flush();
     const closed = { frames: c.frames(), history: b2.state, pops: c.pops };
-    expect({ moved, backed, deep, closed }).toEqual({
-      moved: { frames: [`${VEDDER}/regs`], history: { entries: [null, 1], at: 1, left: false } },
-      backed: { frames: ["browse:map"], history: { entries: [null, 1], at: 0, left: false }, pops: 1 },
+    expect({ moved, backed, out, deep, closed }).toEqual({
+      moved: { frames: [`${VEDDER}/regs`], history: { entries: [null, 1, 2], at: 2, left: false } },
+      backed: { frames: [`${VEDDER}/conditions`], history: { entries: [null, 1, 2], at: 1, left: false }, pops: 1 },
+      out: { frames: ["browse:map"], history: { entries: [null, 1, 2], at: 0, left: false }, pops: 2 },
       deep: { frames: [`${VEDDER}/regs`, `${FRASER}/regs`, `${HARRISON}/regs`],
               history: { entries: [null, 1, 2, 3], at: 3, left: false } },
       // the traversal's popstate lands on the index already held: no route pop rides on it

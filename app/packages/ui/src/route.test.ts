@@ -15,11 +15,12 @@ describe("route (P13): one value, one back rule", () => {
     expect(reduce(water, { type: "back" })).toBe(browse);
   });
 
-  it("the views are lateral: water regs -> map view -> back is browse, whole (back never walks the strip)", () => {
+  it("(T2168) water regs -> map view -> back is regs, back again is browse, whole; `leave` is browse at once", () => {
     const w = run(HOME, { type: "openWater", item: VEDDER }, { type: "view", view: "map" });
-    expect(reduce(w, { type: "back" })).toBe(HOME);
+    expect(reduce(w, { type: "back" })).toEqual(run(HOME, { type: "openWater", item: VEDDER }));
+    expect([run(w, { type: "back" }, { type: "back" }), reduce(w, { type: "back", leave: true })]).toEqual([HOME, HOME]);
     const c = run(HOME, { type: "openWater", item: VEDDER, view: "conditions" }, { type: "view", view: "regs" });
-    expect(reduce(c, { type: "back" })).toBe(HOME);
+    expect([waterFrame(reduce(c, { type: "back" }))?.view, run(c, { type: "back" }, { type: "back" })]).toEqual(["conditions", HOME]);
   });
 
   it("(T58) a split lake's areas are one water: either frame's group matches; a group of one is not kept", () => {
@@ -37,10 +38,10 @@ describe("route (P13): one value, one back rule", () => {
     ]);
   });
 
-  it("flowing into two waters, back twice returns to the first water at its part", () => {
+  it("flowing into two waters, back three times (a view, a water, a water) returns to the first water at its part", () => {
     const w = run(HOME, { type: "openWater", item: VEDDER, part: 1 },
                   { type: "flowInto", item: FRASER, part: 4 }, { type: "flowInto", item: HARRISON, part: 0 });
-    const back2 = run(w, { type: "view", view: "map" }, { type: "back" }, { type: "back" });
+    const back2 = run(w, { type: "view", view: "map" }, { type: "back" }, { type: "back" }, { type: "back" });
     expect(back2.mode === "water" && back2.stack).toEqual([{ item: VEDDER, part: 1, tapSid: null, at: null, view: "regs" }]);
   });
 
@@ -60,13 +61,13 @@ describe("route (P13): one value, one back rule", () => {
   });
 
   it("(T131) a spot's pin tapped on a water's map opens the spot OVER the water: ONE back layer — back is the water's " +
-     "map as it was, back again leaves the water; × leaves it all; the spot's tab bar leaves for that tab", () => {
+     "map as it was (and the view it holds, T2168); × leaves it all; the spot's tab bar leaves for that tab", () => {
     const w = run(HOME, { type: "openWater", item: VEDDER, part: 2 }, { type: "view", view: "map" });
     const spot = reduce(w, { type: "openSpot", id: "s1" });
-    expect([spot, reduce(spot, { type: "back" }), run(spot, { type: "back" }, { type: "back" }),
+    expect([spot, reduce(spot, { type: "back" }), run(spot, { type: "back" }, { type: "back" }, { type: "back" }),
             reduce(spot, { type: "close" }), reduce(spot, { type: "tab", tab: "spots" }),
             reduce(spot, { type: "openSpot", id: "s2" }), backDepth(w), backDepth(spot)]).toEqual([
-      { ...w, spot: "s1" }, w, HOME, HOME, { ...HOME, tab: "spots" }, { ...w, spot: "s2" }, 1, 2]);
+      { ...w, spot: "s1" }, w, HOME, HOME, { ...HOME, tab: "spots" }, { ...w, spot: "s2" }, 2, 3]);
   });
 
   it("(T2099) the pin on a water's page adds a spot OVER that water: one back is the page as it was; saved, a tab, or a link leaves it", () => {
@@ -75,7 +76,7 @@ describe("route (P13): one value, one back rule", () => {
     const from = { ...HOME, tab: "conditions" };
     expect([add, backDepth(add), reduce(add, { type: "back" }), reduce(add, { type: "tab", tab: "spots" }), reduce(add, { type: "savedSpot", id: "s1" }),
             reduce(add, { type: "view", view: "map" }), bottomBarShown(add)]).toEqual([
-      { ...w, adding: { at: null, visitOf: null, water } }, 3, w, { ...HOME, tab: "spots" }, { ...HOME, tab: "spots", spot: "s1" }, add, false]);
+      { ...w, adding: { at: null, visitOf: null, water } }, 4, w, { ...HOME, tab: "spots" }, { ...HOME, tab: "spots", spot: "s1" }, add, false]);
     expect(reduce(add, { type: "openWater", item: "gnis:2" as ItemId })).toEqual(reduce(w, { type: "openWater", item: "gnis:2" as ItemId }));
     // a data update without that water: what is being written stays, over the map
     expect(reduce(add, { type: "carry", stack: [] })).toEqual({ ...from, adding: { at: null, visitOf: null, water } });
@@ -292,17 +293,21 @@ describe("waterFrame (T01): what the water screen is handed — the water, its p
   });
 });
 
-describe("the views are lateral: the strip or a swipe moves them, back leaves the water for where it came from", () => {
+describe("the strip or a swipe moves the views; back returns to the one before, once, then leaves the water for where it came from (T2168)", () => {
   const AT = { lat: 49.1, lon: -121.9 };
-  it("a Conditions-map tap -> Regulations -> Map -> Conditions keeps the tap; back is that same Conditions map", () => {
+  it("a Conditions-map tap -> Regulations -> Map -> Conditions keeps the tap; back is the view before with it, then that same Conditions map", () => {
     const condMap = reduce(HOME, { type: "tab", tab: "conditions" });
     const reach = reduce(condMap, { type: "openWater", item: VEDDER, tapSid: 77 as SectionId, at: AT, view: "conditions" });
     expect(waterFrame(reach)).toEqual({ item: VEDDER, part: null, tapSid: 77, at: AT, view: "conditions" });
     const views = [reach];
     for (const v of ["regs", "map", "conditions"] as const) views.push(reduce(views.at(-1)!, { type: "view", view: v }));
     expect(views.map((r) => waterFrame(r)!.view)).toEqual(["conditions", "regs", "map", "conditions"]);
-    expect(views.map((r) => reduce(r, { type: "back" }))).toEqual([condMap, condMap, condMap, condMap]);
-    expect(reduce(views.at(-1)!, { type: "back" })).toBe(condMap);
+    const back = views.map((r) => reduce(r, { type: "back" }));
+    expect(back[0]).toBe(condMap);
+    expect(back.slice(1).map((r) => waterFrame(r))).toEqual((["conditions", "regs", "map"] as const).map((view) =>
+      ({ item: VEDDER, part: null, tapSid: 77, at: AT, view })));
+    // one memory: however many views were seen, the second back is the map
+    for (const r of back.slice(1)) expect(reduce(r, { type: "back" })).toBe(condMap);
   });
 
   it("a tap point without its section is dropped (it would place \"you are here\" on no reach)", () => {
@@ -324,11 +329,12 @@ describe("an unnamed reach (no registry item) offers every view, its Map of its 
     expect(frameViews(waterFrame(r)!)).toEqual(["regs", "conditions", "info", "map"]);
     const regs = reduce(r, { type: "view", view: "regs" });
     expect([waterFrame(regs), waterFrame(reduce(r, { type: "view", view: "map" }))]).toEqual([
-      { item: null, part: null, tapSid: 501, at: AT, view: "regs" }, { item: null, part: null, tapSid: 501, at: AT, view: "map" }]);
+      { item: null, part: null, tapSid: 501, at: AT, view: "regs", last: "conditions" },
+      { item: null, part: null, tapSid: 501, at: AT, view: "map", last: "conditions" }]);
     expect(reduce(r, { type: "part", part: 1 })).toBe(r);
-    // a view move replaces the frame, so back from Regulations is still the Conditions map (back steps out one layer)
-    expect([reduce(r, { type: "back" }), reduce(regs, { type: "back" }), reduce(regs, { type: "close" })])
-      .toEqual([condMap, condMap, condMap]);
+    // (T2168) back from Regulations is Conditions, as opened; then, as × at once, the Conditions map
+    expect([reduce(r, { type: "back" }), reduce(regs, { type: "back" }), run(regs, { type: "back" }, { type: "back" }), reduce(regs, { type: "close" })])
+      .toEqual([condMap, r, condMap, condMap]);
   });
 
   it("opened from the Map tab it is the same frame; asked for its Map it opens there; with no section it is refused", () => {
@@ -359,18 +365,39 @@ describe("back steps out one layer: moves inside a water replace, a different wa
   const from = { ...HOME, tab: "conditions" as const, search: true };
   const opened = reduce(from, { type: "openWater", item: CHW, part: 1, view: "map" });
 
-  it("N moves inside one water: ONE frame, the last move's; ONE back is where the water was opened from", () => {
+  it("N moves inside one water: ONE frame, the last move's; back is the view before it, then where the water was opened from", () => {
     const moved = run(opened, { type: "part", part: 2 }, { type: "part", part: 3 }, { type: "view", view: "regs" },
                       { type: "view", view: "conditions" }, { type: "part", part: 0 }, { type: "view", view: "map" },
                       { type: "openWater", item: CHW, part: 2, view: "regs" });
-    expect([moved, reduce(moved, { type: "back" })]).toEqual([
-      { mode: "water", from, stack: [frame(CHW, 2, "regs")] }, from]);
+    expect([moved, reduce(moved, { type: "back" }), run(moved, { type: "back" }, { type: "back" })]).toEqual([
+      { mode: "water", from, stack: [{ ...frame(CHW, 2, "regs"), last: "map" }] }, { mode: "water", from, stack: [frame(CHW, 2, "map")] }, from]);
   });
 
-  it("the same water opened again from inside it (a tap on its own section) replaces its frame, tap and all", () => {
+  it("the same water opened again from inside it (a tap on its own section) replaces its frame, tap and all; back is the view it was tapped on (T2168)", () => {
     const r = reduce(opened, { type: "openWater", item: CHW, tapSid: 9 as SectionId, at: { lat: 49, lon: -121 }, view: "regs" });
     expect(r).toEqual({ mode: "water", from,
-                        stack: [{ item: CHW, part: null, tapSid: 9, at: { lat: 49, lon: -121 }, view: "regs" }] });
+                        stack: [{ item: CHW, part: null, tapSid: 9, at: { lat: 49, lon: -121 }, view: "regs", last: "map" }] });
+  });
+
+  it("(T2168) ONE memory: only the water in front holds a view, so another water opened on top spends it; a part step keeps it and its part", () => {
+    const w = run(HOME, { type: "openWater", item: CHW, part: 1 }, { type: "view", view: "map" });
+    const top = run(w, { type: "flowInto", item: VEDDER, part: 0 }, { type: "view", view: "info" });
+    const backs = [top];
+    while (backs.at(-1)!.mode === "water") backs.push(reduce(backs.at(-1)!, { type: "back" }));
+    expect(backs.map((r) => (r.mode === "water" ? r.stack.map((f) => `${f.item}/${f.view}`).join(" > ") : r.mode))).toEqual([
+      `${CHW}/map > ${VEDDER}/info`, `${CHW}/map > ${VEDDER}/regs`, `${CHW}/map`, "browse"]);
+    // a part picked on the map stays picked; a view already in front is no move
+    expect([waterFrame(run(w, { type: "part", part: 3 }, { type: "back" })), reduce(w, { type: "view", view: "map" })])
+      .toEqual([frame(CHW, 3, "regs"), w]);
+    // out at once from under another water: that water, on the view it was left on
+    expect(reduce(top, { type: "back", leave: true })).toEqual({ mode: "water", from: HOME, stack: [frame(CHW, 1, "map")] });
+  });
+
+  it("(T2168) what the view in front was opened with (the whole water, its open list, a link's gauge) is not carried to the view gone back to", () => {
+    const list = run(HOME, { type: "openWater", item: CHW, part: 1 }, { type: "view", view: "map", parts: true }, { type: "whole" }, { type: "back" });
+    const gauge = run(HOME, { type: "openWater", item: CHW, part: 1, view: "map" },
+                      { type: "openWater", item: CHW, part: 1, view: "conditions", gauge: "08MH001" as never }, { type: "back" });
+    expect([list, gauge]).toEqual([{ mode: "water", from: HOME, stack: [frame(CHW, 1, "regs")] }, { mode: "water", from: HOME, stack: [frame(CHW, 1, "map")] }]);
   });
 
   it("a split lake's other closure area is the same water: a part move, never a layer", () => {
@@ -380,13 +407,14 @@ describe("back steps out one layer: moves inside a water replace, a different wa
       { mode: "water", from: HOME, stack: [frame(LAKE_A, 1, "map")] }, HOME]);
   });
 
-  it("a tributary chain A -> B: back is A, back again is the main view", () => {
+  it("a tributary chain A -> B: back is B's view before, then A, then the main view", () => {
     const b = run(opened, { type: "openWater", item: VEDDER, tapSid: 5 as SectionId, view: "regs" },
                   { type: "view", view: "map" }, { type: "part", part: 1 });
-    const back1 = reduce(b, { type: "back" });
-    expect([b, back1, reduce(back1, { type: "back" })]).toEqual([
+    const back0 = reduce(b, { type: "back" }), back1 = reduce(back0, { type: "back" });
+    expect([b, back0, back1, reduce(back1, { type: "back" })]).toEqual([
       // (T369 D1/D2) the step to part 1 left the tap (part 0's) behind: the frame is part 1's
-      { mode: "water", from, stack: [frame(CHW, 1, "map"), frame(VEDDER, 1, "map")] },
+      { mode: "water", from, stack: [frame(CHW, 1, "map"), { ...frame(VEDDER, 1, "map"), last: "regs" }] },
+      { mode: "water", from, stack: [frame(CHW, 1, "map"), frame(VEDDER, 1, "regs")] },
       { mode: "water", from, stack: [frame(CHW, 1, "map")] },
       from]);
   });
@@ -416,10 +444,11 @@ describe("back steps out one layer: moves inside a water replace, a different wa
     const tribUnder = run(reduce(from, { type: "openWater", item: FRASER, view: "regs" }),
                           { type: "flowInto", item: CHW, part: 1 }, cross(VEDDER, 0), cross(CHW, 1));
     const backTo = run(opened, { type: "flowInto", item: FRASER, part: 0 }, cross(CHW, 3));
-    expect([over, reduce(over, { type: "back" }), tribUnder, reduce(tribUnder, { type: "back" }), backTo,
+    // (T2168) the mouth's water was on its Rules when it was crossed out of: that view is the one held, spent by the first back
+    expect([over, reduce(over, { type: "back" }), tribUnder, run(tribUnder, { type: "back" }, { type: "back" }), backTo,
             reduce(from, cross(VEDDER, 0)) === from]).toEqual([
       { mode: "water", from, stack: [frame(CHW, 1, "map")] }, from,
-      { mode: "water", from, stack: [frame(FRASER, null, "regs"), frame(CHW, 1, "map")] },
+      { mode: "water", from, stack: [frame(FRASER, null, "regs"), { ...frame(CHW, 1, "map"), last: "regs" }] },
       { mode: "water", from, stack: [frame(FRASER, null, "regs")] },
       { mode: "water", from, stack: [frame(CHW, 3, "map")] },
       true]);
