@@ -536,6 +536,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     a. Babine Lake: the chart follows the shore, also at Lakehead in the south and at the north end. Nilkitkwa Lake: the entire 1964 sheet, in the same place.
     b. The scroll icon is under Layers, clear of the Mapbox logo; with a chart on, its bar is there too.
     c. A thin see-through pink line on the lake's edge over the chart (Buntzen): white paper on and off, light and dark. It goes with the chart.
+78. T1796, release pass, on the Android test phone and an iPhone or simulator: Conditions, Flow, centre -121.842, 49.0667, zoom 11, River place names on: the
+    small teal flow arrow on the Chilliwack near -121.804, 49.080 is drawn beside the diamonds, and "Chilliwack River Park" is named. With Fish obstacles on,
+    the dam mark at the outlet of Cowichan Lake shows over the diamond. Names beside the diamonds from 12. A pinch hides both and they come back; the switch
+    takes both away and brings both back, also after a theme change.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
