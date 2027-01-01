@@ -102,7 +102,7 @@ describe("(T716) tapAhead: the open starts at the lift, is shown at the click, i
         release = () => { if (answer instanceof Error) no(answer); else { open = answer; ok(answer); } };
       }),
       dropLookup: () => said.push("cancel"),
-      back: () => { said.push("back"); open = false; },
+      back: (done) => { said.push("back"); open = false; done(); },
       stillOpen: () => open,
     }, { set: (f) => { fs.push(f); return fs.length; }, clear: (i) => { fs[(i as number) - 1] = () => {}; } });
     const settle = async () => { release?.(); await new Promise((r) => setTimeout(r, 0)); };
@@ -136,6 +136,27 @@ describe("(T716) tapAhead: the open starts at the lift, is shown at the click, i
     await b.settle();
     b.fire();
     expect([b.t.awaiting(), b.isOpen(), b.said]).toEqual([false, false, ["lit 5", "open 5", "cancel", "back", "lit null"]]);
+  });
+
+  it.each(["lift", "click", "timer", "two lifts"] as const)("an open taken back (another water's %s): the other opens once the route is back, never before (it would count as overtaken)", async (how) => {
+    const { tapAhead } = await import("./pressCue");
+    const said: string[] = [];
+    const waits: (() => void)[] = [];
+    let route = "map", back = () => {};
+    // the one opener's rule: an open whose route changed under it opens nothing
+    const t = tapAhead({ cue: pressCue(() => {}, { set: () => 0, clear: () => {} }), dropLookup: () => {}, stillOpen: (s) => route === `water ${s}`,
+                         open: async (s) => { const at = route; await null; await null; if (route !== at) { said.push(`dropped ${s}`); return false; } route = `water ${s}`; return true; },
+                         back: (done) => { back = () => { route = "map"; done(); }; } }, { set: (f) => { waits.push(f); return 0; }, clear: () => {} });
+    const turn = () => new Promise((r) => setTimeout(r, 0));
+    t.lift(1, null, "regs");
+    await turn();
+    if (how === "timer") waits[0]!();
+    if (how === "two lifts") t.lift(3, null, "regs");
+    if (how !== "click") t.lift(2, null, "regs");
+    const ok = t.click(2, null, "regs");
+    await turn();
+    back();
+    expect([await ok, route, said]).toEqual([true, "water 2", []]);
   });
 
   it("a lift whose lookup is still out when the wait ends: dropped (cancel), nothing to undo", async () => {

@@ -9,11 +9,13 @@
  * page's web fonts have loaded. Prints `[<the expression's value, JSON-parsed>, …]` in the jobs' order.
  */
 import { pathToFileURL } from "node:url";
+import { endWithParent } from "./chrome-run.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 process.env.CHROME ??= existsSync(MAC_CHROME) ? MAC_CHROME : "google-chrome";
 const { open } = await import("./regs-web/cdp.mjs");
+endWithParent();
 
 const FONTS = `Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(() => document.fonts.ready)
   .then(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family).sort().join(","))`;

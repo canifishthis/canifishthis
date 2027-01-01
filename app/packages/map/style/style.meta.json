@@ -132,7 +132,7 @@
       "label": "River place names",
       "toggleable": true,
       "defaultVisible": false,
-      "$comment": "(T1796) The pools, bars, runs, canyons and falls anglers know by name: one layer, drawn at run time from data in the package (`@app/map` `river-places.ts`, `$runtimeGroups` below). A switch in the Layers sheet (`overlay.riverPlaces`), on by default there; a map that hands no groups draws none."
+      "$comment": "(T1796) The pools, bars, runs, canyons and falls anglers know by name: two layers (marks, names), drawn at run time from data in the package (`@app/map` `river-places.ts`, `$runtimeGroups` below). A switch in the Layers sheet (`overlay.riverPlaces`), on by default there; a map that hands no groups draws none."
     }
   ],
   "views": [
@@ -553,6 +553,7 @@
     "stream__arrows": "water",
     "region-band": "admin",
     "region-names": "admin",
+    "river-place-marks": "river_places",
     "river-places": "river_places"
   },
   "follows": {
