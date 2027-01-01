@@ -14,11 +14,10 @@
  * reproduces the crash and NEW has none; if OLD does not crash the proof says so (it proved nothing) and exits 3.
  */
 import { createServer } from "node:http";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { startChrome } from "./chrome-run.mjs";
 import { transformSync } from "esbuild";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
@@ -93,18 +92,14 @@ async function run(variant) {
     res.writeHead(200, { "Content-Type": f[1] }); res.end(readFileSync(f[0]));
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const profile = mkdtempSync(join(tmpdir(), "state-paint-"));
-  const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-    "--ignore-gpu-blocklist", "--no-first-run", ...(process.env.PROOF_LOG ? ["--enable-logging=stderr", "--v=0"] : []), `--user-data-dir=${profile}`, "--window-size=900,700",
+  const chrome = startChrome(chromePath(), "state-paint-", ["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist", "--no-first-run", ...(process.env.PROOF_LOG ? ["--enable-logging=stderr", "--v=0"] : []), "--window-size=900,700",
     `http://127.0.0.1:${server.address().port}/?v=${variant}`], { stdio: process.env.PROOF_LOG ? ["ignore", "inherit", "inherit"] : "ignore" });
   const timer = setTimeout(() => finish({ variant, errors: ["timed out"], timedOut: true }), Number(arg("timeout", 120)) * 1000);
   const out = await done;
   clearTimeout(timer);
-  const exited = new Promise((r) => chrome.once("exit", r));
-  chrome.kill("SIGTERM");
-  await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
+  await chrome.close();
   server.close();
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome's helpers may still hold it */ }
   return out;
 }
 
