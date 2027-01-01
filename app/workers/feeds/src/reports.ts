@@ -189,6 +189,8 @@ export async function capEvents(bucket: R2BucketLike, now: Date, at: string): Pr
     // (T1386) new installs counted by the Mapbox guard: junk ids would raise the count and false alarms
     ["new map installs", LIMIT_PREFIXES[3], MAP_NEW_PER_DAY_TOTAL, "map/start", "A refused phone asks again at its next start",
      "the month's markers (wrangler r2 object list on private/mapguard/months/)"],
+    ["clarity answers", LIMIT_PREFIXES[4], CLARITY_PER_DAY_TOTAL, "clarity", "The app keeps a refused answer and sends it again later",
+     `GET /clarity/list?since=<day> (Bearer RUN_TOKEN)`],
   ] as const;
   for (const [what, prefix, cap, route, kept, look] of CAPS) {
     for (const day of days2) {
@@ -218,6 +220,9 @@ export const CRASH_KINDS_PER_DAY_TOTAL = 500;
 export const PUSH_NEW_TOKENS_PER_DAY_TOTAL = 1_000;
 /** (T1386) at most this many NEW installs a day from everyone (src/mapguard.ts): 1,500 a day would take 17 days to reach Mapbox's free tier */
 export const MAP_NEW_PER_DAY_TOTAL = 1_500;
+
+/** (T2171) at most this many clarity answers stored a day, from everyone (src/clarity.ts) */
+export const CLARITY_PER_DAY_TOTAL = 1_000;
 
 export async function sha256hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -355,7 +360,8 @@ export async function purgeReports(bucket: R2BucketLike, now: Date = new Date())
 /** (T559) the per-address counters of POST /report and POST /crash (a salted hash of the address, last time, day, count) */
 /** (T739) and of POST /push/register|unregister (src/push.ts) */
 /** (T1386) and of POST /map/start (src/mapguard.ts) */
-export const LIMIT_PREFIXES = [LIMITS_PREFIX, "private/crashes/limits/", "private/push/limits/", "private/mapguard/limits/"] as const;
+/** (T2171) and of POST /clarity (src/clarity.ts) */
+export const LIMIT_PREFIXES = [LIMITS_PREFIX, "private/crashes/limits/", "private/push/limits/", "private/mapguard/limits/", "private/clarity/limits/"] as const;
 
 /** (T2128) R2 deletes this many keys in one call */
 const DELETE_AT_ONCE = 1000;
