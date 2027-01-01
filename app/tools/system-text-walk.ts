@@ -167,7 +167,7 @@ const RUNS: RunsDoc = {
                     observed: "Seen in this stream (DFO spawner surveys)" },
   sources: {
     psf: { credit: "Pacific Salmon Foundation (Salmon Watersheds Program)", title: "t", dataset: "d", updated: null,
-           fetched: null, terms: "Used with the written permission of the Pacific Salmon Foundation.", url: "u" },
+           fetched: null, terms: "From the Pacific Salmon Explorer.", url: "u" },
     dfo: { credit: "Fisheries and Oceans Canada", title: "t", dataset: "d", updated: null, fetched: null,
            terms: "Contains information licensed under the Open Government Licence – Canada.", url: "u" },
   },

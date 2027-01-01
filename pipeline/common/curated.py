@@ -960,7 +960,7 @@ class Source(BaseModel):
     #: The steelhead records of the Province's fish observations (SPECIES_CODE ST) and what was fetched
     #: (`pipeline.regs.steelhead.known_waters`).
     steelhead_observations: Annotated[Path, At("bc/steelhead_observations.json")]
-    #: The saved Salmon Explorer pages and the run timings parsed from them (`pipeline.runtiming`; PSF's permission).
+    #: The saved Salmon Explorer pages and the run timings parsed from them (`pipeline.runtiming`).
     run_timing: Annotated[Path, At("psf/run_timing")]
 
     _names = field_validator("*", mode="before")(_under("source"))

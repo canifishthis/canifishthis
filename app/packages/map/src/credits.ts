@@ -108,9 +108,9 @@ const credit = (id: string, label: string, parts: readonly CreditPart[], drawn: 
 export const MAP_CREDITS_DRAWN: readonly MapCredit[] = [
   credit("salmon", "Salmon", [{ text: PUBLISHERS.dfo, href: rowOf("dfo").page }, " (not an official version)"],
          (l) => inMode(l, "salmon")),
-  credit("runs", "Run timing", [{ text: PUBLISHERS.psf, href: rowOf("runs").page }, ` (with permission) · ${PUBLISHERS.dfo}`,
+  credit("runs", "Run timing", [{ text: PUBLISHERS.psf, href: rowOf("runs").page }, ` · ${PUBLISHERS.dfo}`,
          ...shortLicence("oglCanada")], (l) => inMode(l, "runs")),
-  credit("stocking", "Stocking", [{ text: PUBLISHERS.ffsbc, href: rowOf("stocking").page }, " (GoFishBC, with permission)"],
+  credit("stocking", "Stocking", [{ text: PUBLISHERS.ffsbc, href: rowOf("stocking").page }, " (GoFishBC)"],
          (l) => inMode(l, "stocked") || l.view === "stocked"),
   // (T1270) drawn whenever depth lines (the switch) or the Depth colouring are on screen; (owner 2026-11-30, T1333) the
   // vector charts are credited OGL-BC, as the Province's other depth data

@@ -16,8 +16,7 @@ surveys are an anecdote, not a timing.
 COUNTS (T261): each DFO record also carries DFO's spawner estimate (`COUNT_FIELD`) per year, from EVERY row of its
 stream, species and run — a counted year need not be a dated one — the most recent `COUNT_YEARS`, ascending, as
 `counts: [[year, n], ...]`. An empty or unreadable value is no count; 0 is a count (the survey found none). PSF runs
-carry NO counts: PSF's written permission covers run-timing curves and CU reach assignments only
-(`fetch.explorer.PERMISSION`); its catch, run-size and spawner-abundance series are never read into anything.
+carry NO counts: only PSF's run-timing curves and CU reach assignments are read; its catch, run-size and spawner-abundance series are never read into anything.
 """
 from __future__ import annotations
 
