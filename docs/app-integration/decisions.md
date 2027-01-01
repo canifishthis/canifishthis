@@ -57,7 +57,7 @@ struck out; the tickets and git hold the history. Verbatim words appear only whe
 - Feb 29 reads Feb 28's regulations with its own weekday; the year stays 365 days. (owner 2026-10-20, D31)
 - Tidal water shows "Tidal water" and its stored tidal gear and licence words, not "closed". (owner 2026-10-22, D20, D33)
 - A closed day still shows the Licence selectors with an empty answer. (owner 2026-10-20, D16)
-- Fish stand-ins are captioned as the manifest says; no picture ships without a cleared credit row. Image permission is held. (owner 2026-10-20, D15)
+- Fish stand-ins are captioned as the manifest says; no picture ships without a credit row. (owner 2026-10-20, D15; corrected 2027-01-01)
 - Bait `also_allowed` is shown as a note under the allowed item. (owner 2026-11-16, T797)
 - Every kind line of a trout card names the total it is part of: "Of your 5 trout and char a day in streams, up to 2 may be hatchery brook, brown or cutthroat trout." (owner 2026-10-22, T128)
 - Size bands read "between A and B"; a size rule with no count reads "Lake trout must be 50 cm (20 in) or less; release any longer." No "Keep only". (owner 2026-10-28, T103)
