@@ -37,6 +37,10 @@ const DAY_MAX_H = 24 + 11 + 24 + 1;
 /** The weather run whose forecast is kept for the scores (T2181): one a day, and an early one. A later run of ours knows water that the Centre's did not. */
 export const SCORED_CYCLE = "T06Z";
 
+/** (T2183) A gauge below a dam or a weir, whose water people let go. `warns`: how well a release can be told there; at "no" RIFFLE has no flow for it. `by`: a big rise
+ *  is likely by that day (the limit is the model's own, `dam.warning`). `low` and `top`: how low and how high each day could go, as far as the model tells it. */
+export interface Dam { readonly kind: "dam" | "weir"; readonly warns: "well" | "roughly" | "no"; readonly by?: string; readonly low?: readonly (number | null)[]; readonly top?: readonly (number | null)[] }
+
 export interface Riffle {
   readonly madeAt: string; readonly day: string; readonly days: readonly string[];
   /** the U.S. weather run it was made with, `2027-01-02T06Z` */
@@ -44,9 +48,27 @@ export interface Riffle {
   /** m3/s */ readonly flow: Readonly<Record<string, readonly number[]>>;
   /** metres, as the gauge reads them: gauges that measure only their level have no flow */ readonly level: Readonly<Record<string, readonly number[]>>;
   /** gauges where the model itself is less certain */ readonly unsure: ReadonlySet<string>;
+  readonly dam: Readonly<Record<string, Dam>>;
 }
 
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
+
+/** A station's `dam`, checked; `rise`, the chance behind the warning, stays in the private file: a low one must never read as "no rise", for many releases come unannounced. */
+function damOf(d: any, days: readonly string[], fail: (why: string) => never): Dam {
+  if (!d || typeof d !== "object" || !["dam", "weir"].includes(d.kind) || !["well", "roughly", "no"].includes(d.warns)) return fail("has no kind, or does not say how well it warns");
+  if (d.warning !== undefined && typeof d.warning !== "boolean") return fail("has a warning that is not true or false");
+  // null is Python's word for "none"
+  const by = d.by ?? undefined, low = d.low ?? undefined, top = d.top ?? undefined;
+  if (d.warning ? !days.includes(by) : by !== undefined) return fail("names no day of the run for its warning, or a day without one");
+  if (d.warns === "no" && (d.warning || low !== undefined || top !== undefined)) return fail("warns or has a range where nothing can be told");
+  if ((low === undefined) !== (top === undefined)) return fail("has half a range");
+  if (low !== undefined) {
+    const ok = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v) && v >= 0;
+    if (![low, top].every((x) => Array.isArray(x) && x.length === days.length)) return fail(`has a range that is not ${days.length} days`);
+    if (!days.every((_, i) => (low[i] === null && top[i] === null) || (ok(low[i]) && ok(top[i]) && low[i] <= top[i]))) return fail("has a day whose range is not one");
+  }
+  return { kind: d.kind, warns: d.warns, ...(d.warning ? { by } : {}), ...(low !== undefined ? { low, top } : {}) };
+}
 
 /** RIFFLE's file, checked whole: one wrong number refuses it, for a forecast that is half right can't be told from a right one. Throws, naming what is wrong. */
 export function riffleOf(doc: unknown): Riffle {
@@ -59,16 +81,23 @@ export function riffleOf(doc: unknown): Riffle {
   const days: unknown = d.days;
   if (!Array.isArray(days) || !days.length || days.some((x, i) => x !== addDays(d.day, i + 1))) return fail(`days do not follow ${d.day}`);
   if (!d.stations || typeof d.stations !== "object" || Array.isArray(d.stations) || !Object.keys(d.stations).length) return fail("has no stations");
-  const flow: Record<string, readonly number[]> = {}, level: Record<string, readonly number[]> = {}, unsure = new Set<string>();
+  const flow: Record<string, readonly number[]> = {}, level: Record<string, readonly number[]> = {}, unsure = new Set<string>(), dam: Record<string, Dam> = {};
   const row = (st: string, what: string, v: unknown, least: number): readonly number[] =>
     Array.isArray(v) && v.length === days.length && v.every((x) => typeof x === "number" && Number.isFinite(x) && x >= least) ? v as number[] : fail(`${st}'s ${what} is not ${days.length} numbers`);
   for (const [st, s] of Object.entries(d.stations as Record<string, any>)) {
+    if (s?.dam !== undefined) dam[st] = damOf(s.dam, days as string[], (why) => fail(`${st}'s dam ${why}`));
+    if (dam[st]?.warns === "no") {
+      if (s.flow !== undefined || s.level !== undefined) return fail(`${st} has days below a dam that can't be told`);
+      if (s.unsure !== undefined) return fail(`${st} has unsure without days`);
+      continue;
+    }
+    if (dam[st]?.low && s.flow === undefined) return fail(`${st}'s dam has a range of flow for a gauge without one`);
     if (s?.level === undefined || s.flow !== undefined) flow[st] = row(st, "flow", s?.flow, 0);
     if (s?.level !== undefined) level[st] = row(st, "level", s.level, -Infinity);
     if (s.unsure !== undefined && typeof s.unsure !== "boolean") return fail(`${st}'s unsure is not true or false`);
     if (s.unsure) unsure.add(st);
   }
-  return { madeAt: d.madeAt, day: d.day, days: days as string[], weather: d.weather, flow, level, unsure };
+  return { madeAt: d.madeAt, day: d.day, days: days as string[], weather: d.weather, flow, level, unsure, dam };
 }
 
 /** May this forecast still be shown, by when it was made and by the day it starts from? (An hour of a clock ahead is let through.) */
@@ -94,9 +123,9 @@ export async function readRiffle(store: Pick<Store, "get">, now: number, log: (s
 export function riffleRun(r: Riffle, station: string): Run | null {
   const mid = Object.hasOwn(r.flow, station) ? r.flow[station]! : null, level = Object.hasOwn(r.level, station) ? r.level[station]! : null;
   if (!mid && !level) return null;
-  const none = r.days.map(() => null), top = mid && Math.max(...mid);
+  const none = r.days.map(() => null), dam = Object.hasOwn(r.dam, station) ? r.dam[station] : undefined, top = mid && Math.max(...mid);
   return { model: OWN_MODEL, issuedAt: r.madeAt, horizonDays: r.days.length, value: top, extreme: "max", min: mid && Math.min(...mid), ave: mid && mid.reduce((a, v) => a + v, 0) / mid.length, max: top, observed: null, unit: "m3/s",
-           series: { at: r.days, mid: mid ?? none, lo: none, hi: none, level_mid: level ?? none, level_lo: none, level_hi: none, observed: none, level_observed: none, step: "1d" } };
+           series: { at: r.days, mid: mid ?? none, lo: dam?.low ?? none, hi: dam?.top ?? none, level_mid: level ?? none, level_lo: none, level_hi: none, observed: none, level_observed: none, step: "1d" } };
 }
 
 /** The Centre's runs with ours beside them, for the archive the scores read (`appendRuns`, score.ts): the one run a day that is scored, and flow only. */
@@ -126,7 +155,8 @@ export interface GaugeNow {
 }
 
 /** The forecast parts of an index row, by one forecast. */
-export type ModelRow = Partial<Record<"ahead" | "aheadDays" | "change", Record<string, any>>> & { changeUnknown?: true; floodLate?: true };
+export type ModelRow = Partial<Record<"ahead" | "aheadDays" | "change", Record<string, any>>> & { changeUnknown?: true; floodLate?: true;
+  /** (T2183) ours only: the gauge is below a dam, and a big rise is likely by that day */ dam?: Pick<Dam, "kind" | "warns">; warning?: { by: string } };
 export interface Alone { readonly row: ModelRow; /** the change a gauge's own page reads (`changeBy`) */ readonly change: Record<string, any> | null; /** the run's own change, as the chart's list of runs has it (`forecasts[model].change`) */ readonly own?: Record<string, any> }
 
 /** One forecast at one gauge, worked out as the joined one is, with every doubt about it (`far`, old flow, a peak still to come). */
@@ -157,6 +187,12 @@ export function aloneLevel(run: Run, g: GaugeNow): Alone {
   return { row: Object.keys(ahead).length ? { ahead, aheadDays: { from: forecastFrom(g.now), discharge: [], model: [] } } : {}, change: null };
 }
 
+/** What RIFFLE says of a gauge below a dam, beside its days (`told`); none where the release can't be told. */
+export const withDam = ({ kind, warns, by }: Dam, today: string, told: Alone = { row: {}, change: null }): Alone => ({ ...told, row: { ...told.row, dam: { kind, warns }, ...(by && by >= today ? { warning: { by } } : {}) } });
+
+/** The same words for the run in the gauge's own file: a reader of the chart alone never opens `models.json`, and must not see a wide range without them. */
+export const damWords = (row: ModelRow | undefined): Pick<ModelRow, "dam" | "warning"> => ({ ...(row?.dam ? { dam: row.dam } : {}), ...(row?.warning ? { warning: row.warning } : {}) });
+
 /** The model is less certain of this gauge: the app says "The app is not sure of this forecast." beside each day and the change. */
 export function doubtful(a: Alone): Alone {
   const sure = (c: Record<string, any>) => ({ ...c, apart: true });
@@ -172,7 +208,9 @@ export function again(model: string, row: ModelRow, change: Record<string, any> 
 /** A row as it may be shown beside the gauge's entry in the index, null: not at all. Ice lifts the reading that RIFFLE starts from, so it has none there; the Centre's
  *  are held to the joined forecast's rule (`iceGate`: only one that stands `far` from the reading, `ageGate`: not one that is put on a reading too old). */
 export function shownRow(model: string, row: ModelRow, entry: Record<string, any>, now: number, far: readonly string[]): ModelRow | null {
-  if (entry.ice && model === OWN_MODEL) return null;
+  // below a dam stays true in ice; a warning goes with its day
+  if (entry.ice && model === OWN_MODEL) return row.dam ? { dam: row.dam } : null;
+  if (row.warning && row.warning.by < dayOf(centreWall(now))) { const { warning: _w, ...rest } = row; row = rest; }
   if (row.aheadDays && !row.aheadDays.discharge.length) return row;   // a level alone (`aloneLevel`): nothing in it is put on the reading
   let out: ModelRow = entry.ice ? offReading(row, (m) => !far.includes(m)) : row;
   if (!readingCurrent(entry.dischargeAt ?? entry.observedAt, now)) out = offReading(out);
@@ -192,7 +230,8 @@ export function offer(rows: Readonly<Record<string, Readonly<Record<string, Mode
   const models: Record<string, unknown> = {};
   for (const m of OFFERED) {
     const stations = Object.fromEntries(Object.entries(rows).flatMap(([st, by]) => (by[m] ? [[st, by[m]]] : [])));
-    if (Object.keys(stations).length) models[m] = { ...(m === OWN_MODEL ? { near: RIFFLE_NEAR } : {}), stations };
+    // (T2183) words about a dam alone are no forecast to choose
+    if (Object.values(stations).some(({ dam: _d, warning: _w, ...days }) => Object.keys(days).length)) models[m] = { ...(m === OWN_MODEL ? { near: RIFFLE_NEAR } : {}), stations };
   }
   const names = Object.keys(models);
   return names.length ? { names, models } : null;

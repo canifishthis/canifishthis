@@ -27,7 +27,7 @@ export const BUNDLE_OWNED = ["name", "at", "areaKm2", "area_km2", "river", "sect
 /** (T2169) models.json: each forecast by itself (`ModelsFile` in packages/data feed/models.ts), and the parts of an index entry that a row may hold. */
 export const MODELS_KEYS = ["format", "minAppVersion", "fetchedAt", "models"] as const;
 export const MODEL_KEYS = ["near", "stations"] as const;
-export const MODEL_ROW_KEYS = ["ahead", "aheadDays", "change", "changeUnknown", "floodLate"] as const;
+export const MODEL_ROW_KEYS = ["ahead", "aheadDays", "change", "changeUnknown", "floodLate", "dam", "warning"] as const;
 /** A station file's keys (`StationFile`) and its `now`; `changeBy` (T2169) is the change by one forecast alone, `ownForecasts` (T2175) our own run, which an app
  *  before 1.1.0 would draw under the Province's credit if it stood in `forecasts`. */
 export const STATION_KEYS = ["format", "minAppVersion", "fetchedAt", "station", "now", "recent", "daily", "priorYears", "forecasts",

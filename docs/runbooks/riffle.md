@@ -36,6 +36,7 @@ First the worker that reads levels (T2181) must be merged and deployed: the one 
 
 5. **Showing it in the app** (T2175, apps from 1.1.0 on; the owner, 2027-01-01: "As soon as 1.1.0 is out"; the card said: marked BETA, once it has run well on staging for a few days): the same way, `RIFFLE_SHOW = "on"`. The next gauge run writes `feeds/live/models.json`, and "Forecast from" appears in the app with
    RIFFLE, CLEVER, COFFEE and ELF. Look at `/status.json`: the gauge run's `counts.models` is 4. Out of the app again: `"off"` and deploy; the blend was never touched.
+   Not before the app says in words that a gauge is below a dam (T2183): 1.1.0 draws the wide range of such a gauge by itself, without them.
    The last `models.json` stays on R2, but no index names it, so no app reads it.
 
 Off again: `RIFFLE_RUN = "off"` and deploy.
@@ -75,6 +76,8 @@ The workflow refuses production until all of this is done, and the production wo
   90 days it is left out.
 - **"RIFFLE ran without …"** (told once a month for each): a stand-in was used. `hrdps` is Canada's 2.5 km forecast (then the U.S. one alone), `final rain <day>` the
   final rain analysis (then the early one), `temperature <day>` a U.S. analysis (then the forecast 6 hours before it). Any other missing input stops the run.
+- **"RIFFLE ran without dam"** (T2183): the step that warns of releases failed. Gauges below dams still say that they are below one, with no warning and no range.
+  The chance behind a warning is only in the private file, never in what an app reads: many releases come on days called quiet, so a low one is not "no rise".
 - **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other: the run refuses a state
   made with another bundle. It tells them apart by
   the version in the bundle's `about.json`, so every new bundle needs a new one.

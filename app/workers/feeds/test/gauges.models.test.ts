@@ -281,6 +281,70 @@ describe("alone", () => {
   });
 });
 
+describe("a gauge below a dam (T2183)", () => {
+  const five = (v: number) => [v, v, v, v, v, null, null, null, null], by = addDays(TODAY, 2), today = result(flows);
+  const warned = { kind: "dam", warns: "well", warning: true, by, rise: 0.9, low: five(1), top: five(90) };
+  const withDams = (dams: Record<string, [Record<string, unknown>, boolean]>) => ({ ...today, stations: { ...today.stations, ...Object.fromEntries(Object.entries(dams).map(([st, [dam, flow]]) => [st, { ...(flow ? { flow: flows[st] } : {}), dam }])) } });
+  const [B, C] = [RANKED[1]!, RANKED[2]!];
+  it("hands on the warning with its day, the range in the chart's run, and never the chance; where nothing can be told, only that", async () => {
+    const at = await place(), r = await run(at, { doc: withDams({ [A]: [warned, true], [B]: [{ kind: "weir", warns: "roughly", warning: false, rise: 0.4 }, true], [C]: [{ kind: "dam", warns: "no" }, false] }) });
+    const row = (st: string) => r.models.models.RIFFLE.stations[st], was = (st: string) => shown.models.models.RIFFLE.stations[st];
+    expect(row(A)).toEqual({ ...was(A), dam: { kind: "dam", warns: "well" }, warning: { by } });
+    expect(row(B)).toEqual({ ...was(B), dam: { kind: "weir", warns: "roughly" } });
+    expect(row(C)).toEqual({ dam: { kind: "dam", warns: "no" } });
+    expect(r.files[A].ownForecasts.RIFFLE).toMatchObject({ dam: { kind: "dam", warns: "well" }, warning: { by } });
+    expect([r.files[B].ownForecasts.RIFFLE.dam, "warning" in r.files[B].ownForecasts.RIFFLE, "dam" in r.files[RANKED[3]!].ownForecasts.RIFFLE]).toEqual([{ kind: "weir", warns: "roughly" }, false, false]);
+    const over = { ...warned, by: today.days[0] }, late = await run(await place(), { doc: withDams({ [A]: [over, true] }) }, new Date(NOW.getTime() + 24 * HOUR));
+    expect([late.files[A].ownForecasts.RIFFLE.dam, late.files[A].ownForecasts.RIFFLE.warning]).toEqual([{ kind: "dam", warns: "well" }, undefined]);
+    expect(r.files[A].ownForecasts.RIFFLE.series).toMatchObject({ lo: five(1), hi: five(90) });
+    expect([r.files[C].ownForecasts, r.files[C].changeBy?.RIFFLE]).toEqual([undefined, undefined]);
+    expect(JSON.stringify([r.models, r.files])).not.toContain('"rise":0');
+    expect(r.index.stations).toEqual(plain.index.stations);
+    expect(gaugeFeedContract({ "index.json": r.index, [MODELS_FILE]: r.models })).toEqual([]);
+  });
+  it("a gauge that does not answer keeps its words", async () => {
+    const silent = new Set<string>(), fetch = remembering(silent), at = await place(), doc = withDams({ [C]: [{ kind: "dam", warns: "no" }, false] });
+    await run(at, { doc }, NOW, fetch);
+    silent.add(C);
+    expect((await run(at, { doc }, new Date(NOW.getTime() + HOUR), fetch)).models.models.RIFFLE.stations[C]).toEqual({ dam: { kind: "dam", warns: "no" } });
+  });
+  it("drops a warning once its day is over, and in ice says only that there is a dam", () => {
+    const now = NOW.getTime(), fresh = { observedAt: NOW.toISOString() }, dam = { kind: "dam", warns: "well" } as const;
+    const say = (day: string, e: object = fresh) => shownRow("RIFFLE", { dam, warning: { by: day } }, e, now, []);
+    expect([say(TODAY), say(addDays(TODAY, -1)), say(TODAY, { ...fresh, ice: true })]).toEqual([{ dam, warning: { by: TODAY } }, { dam }, { dam }]);
+  });
+  it("refuses the file where a dam's part is not whole", () => {
+    const bad = (dam: unknown, why: string, flow = true) => expect(() => riffleOf({ ...today, stations: { a: { ...(flow ? { flow: nine(1) } : {}), dam } } }), JSON.stringify(dam)).toThrow(why);
+    bad({ kind: "lake", warns: "well" }, "no kind"); bad({ kind: "dam", warns: "maybe" }, "no kind"); bad(null, "no kind");
+    bad({ ...warned, warning: "yes" }, "not true or false"); bad({ ...warned, by: undefined }, "names no day"); for (const by of ["2020-01-01", "2031-01-01"]) bad({ ...warned, by }, "names no day"); bad({ ...warned, warning: false }, "a day without one");
+    bad({ kind: "dam", warns: "no" }, "can't be told"); bad({ kind: "dam", warns: "no", low: five(1), top: five(2) }, "nothing can be told", false); bad({ ...warned, warns: "no" }, "nothing can be told", false);
+    bad({ ...warned, top: undefined }, "half a range"); bad({ ...warned, low: [1] }, "not 9 days"); bad({ ...warned, low: five(91) }, "not one"); bad({ ...warned, low: five(-1) }, "not one");
+    bad({ ...warned, low: [null, 1, 1, 1, 1, null, null, null, null] }, "not one"); bad({ ...warned }, "range of flow for a gauge without one", false);
+    bad({ kind: "dam", warns: "well" }, "flow is not 9", false);
+    expect(() => riffleOf({ ...today, stations: { a: { unsure: "yes", dam: { kind: "dam", warns: "no" } } } })).toThrow("unsure without days");
+    const none = { kind: "dam", warns: "roughly", warning: false, by: null, low: null, top: null };
+    expect(riffleOf({ ...today, stations: { a: { flow: nine(1), dam: none } } }).dam).toEqual({ a: { kind: "dam", warns: "roughly" } });
+  });
+  it("keeps the words of a gauge whose readings did not change through a new run of ours", async () => {
+    const at = await place(), fetch = remembering(), doc = withDams({ [C]: [{ kind: "dam", warns: "no" }, false] });
+    const soon = (min: number) => new Date(NOW.getTime() + min * 60_000), newer = { ...doc, madeAt: soon(-60).toISOString() };
+    // only a run that reuses the forecasts, after one that did, leaves an unchanged gauge alone
+    await run(at, { doc }, NOW, fetch); await run(at, { doc }, soon(5), fetch);
+    const later = await run(at, { doc: newer }, soon(10), fetch);
+    expect(later.summary.forecastReused).toBe(true);
+    expect(later.models.models.RIFFLE.stations[C]).toEqual({ dam: { kind: "dam", warns: "no" } });
+  });
+  it("is no forecast to choose where it has only words about dams", () => {
+    const dam = { kind: "dam", warns: "no" } as const;
+    expect(offer({ [A]: { RIFFLE: { dam } } })).toBeNull();
+    expect(offer({ [A]: { RIFFLE: { dam } }, [B]: { RIFFLE: { changeUnknown: true } } })?.names).toEqual(["RIFFLE"]);
+  });
+  it("ends a warning by the Centre's day, not by the clock in England", () => {
+    const night = Date.parse(`${addDays(TODAY, 1)}T05:00:00Z`), dam = { kind: "dam", warns: "well" } as const;
+    expect(shownRow("RIFFLE", { dam, warning: { by: TODAY } }, { observedAt: new Date(night).toISOString() }, night, [])).toEqual({ dam, warning: { by: TODAY } });
+  });
+});
+
 describe("aloneLevel", () => {
   // one record for every date: its middle 80 in 100 from 1 m to 2 m
   const envelope = Object.fromEntries(Array.from({ length: 73 }, (_, i) => [String(i), [1, 1.25, 1.5, 1.75, 2]]));
@@ -318,7 +382,7 @@ describe("shownRow, rowsNow and offer", () => {
     expect(shownRow("RIFFLE", row, old, now, [])).toEqual(row);
   });
   it("rows of another day, or of another run of ours, are not today's", () => {
-    const own = { riffle: { madeAt: "m", day: "d", days: [], weather: "w", flow: {}, level: {}, unsure: new Set<string>() } }, kept = { day: TODAY, madeAt: "m", rows: { RIFFLE: row, ELF: {} } };
+    const own = { riffle: { madeAt: "m", day: "d", days: [], weather: "w", flow: {}, level: {}, unsure: new Set<string>(), dam: {} } }, kept = { day: TODAY, madeAt: "m", rows: { RIFFLE: row, ELF: {} } };
     expect(rowsNow(kept, TODAY, own).map(([m]) => m)).toEqual(["RIFFLE", "ELF"]);
     expect(rowsNow({ ...kept, madeAt: "older" }, TODAY, own).map(([m]) => m)).toEqual(["ELF"]);
     expect(rowsNow(kept, TODAY, { riffle: null, why: "" }).map(([m]) => m)).toEqual(["ELF"]);
