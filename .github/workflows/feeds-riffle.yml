@@ -9,6 +9,9 @@ name: feeds — RIFFLE, our own river forecast
 #   2. `python -m pipeline.gauges.riffle.run`: reads the gauges, the rain that fell and the weather forecasts, all open data
 #   3. (upload: true) put riffle.json at private/feeds/riffle/runs/<day>.json and latest.json, then the new state, LAST (a later
 #      day's latest.json and state stay)
+#   4. (clarity: true, T2177) `python -m pipeline.gauges.silt.run`: how clear the rivers are, from the files step 2 left and its own bundle
+#      (private/feeds/clarity/bundle.zip); with upload: private/feeds/clarity/<section handles>.json, then latest.json, LAST. Its steps may
+#      fail without failing RIFFLE, which is kept by then (docs/runbooks/silt.md)
 # The repository is public, so the forecast and the bundle are never attached to the run.
 #
 # TARGET: staging by default and, for now, ONLY staging (as feeds-hydat.yml). Production is commented out below until
@@ -31,6 +34,10 @@ on:
           # - production   # OWNER: uncomment to enable
       upload:
         description: "Keep the forecast and the new state on R2 (false = the run's summary only)"
+        type: boolean
+        default: false
+      clarity:
+        description: "Also work out how clear the rivers are (SILT)"
         type: boolean
         default: false
       day:
@@ -117,6 +124,50 @@ jobs:
           put out/riffle.json latest.json application/json
           # a run that stops before this line is simply made again from the old state
           put out/state.npz state.npz application/octet-stream
+
+      # (T2177) how clear the rivers are. RIFFLE's forecast is kept by now, so nothing here may fail the job: a failed step shows in the run,
+      # and the file the feeds worker reads simply stays yesterday's.
+      - name: clarity 1/3, what SILT learned (R2 private/feeds/clarity/)
+        id: silt_in
+        if: inputs.clarity
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          aws s3 cp "s3://$BUCKET/private/feeds/clarity/bundle.zip" in/silt.zip --endpoint-url "$R2_ENDPOINT" --only-show-errors \
+            || { echo "::error::private/feeds/clarity/bundle.zip could not be read (docs/runbooks/silt.md puts it there)"; exit 1; }
+
+      - name: clarity 2/3, today and three days
+        id: silt
+        if: inputs.clarity && steps.silt_in.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          DATA: https://data-staging.canifishthis.ca
+        run: |
+          python -m pipeline.gauges.silt.run --bundle in/silt.zip --riffle out/riffle.json --shared out/shared.npz --data "$DATA" --out out/clarity > silt.txt
+          cat silt.txt
+          cat silt.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: clarity 3/3, keep it on R2 (private/feeds/clarity/), latest.json last
+        if: inputs.clarity && env.UPLOAD == 'true' && steps.silt.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          # SILT writes nothing where RIFFLE left no weather, or for a day that is not today: then what is there stays
+          [ -f out/clarity/latest.json ] || { echo "SILT made no file; the last one stays."; exit 0; }
+          put() { aws s3 cp "$1" "s3://$BUCKET/private/feeds/clarity/$2" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-store --only-show-errors; }
+          for f in out/clarity/*.json; do
+            [ "$f" = out/clarity/latest.json ] || put "$f" "$(basename "$f")"
+          done
+          put out/clarity/latest.json latest.json
 
   # (T1493 step 0) one gate-log line per job of this run, as feeds-hydat.yml. Measurement only: no environment, no secret.
   gate-log:
