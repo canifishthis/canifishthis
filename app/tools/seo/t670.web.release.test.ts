@@ -18,6 +18,7 @@ import { openRegsStore, type RegsStore } from "@app/data/regs";
 import { openReleaseDir, sectionNames, type SectionNames } from "@app/data/release/node";
 import { liveRelease } from "../../conformance/src/fixtureRelease";
 import { buildAll } from "./build";
+import { bcNoon, pinClock } from "./buildClock";
 import { appPage, buildDayOf, partModel, type BuildDay } from "./model";
 
 const LIVE = liveRelease();
@@ -93,7 +94,10 @@ describe.skipIf(!LIVE)(`T672: the site's model carries what T670 put on the app'
 
   it("the prerendered pane (the visible page) draws them, for the waters whose first part carries the line", async () => {
     const first = CASES.filter(([, , ends, day]) => ends === null && day === JUL15);
-    const built = await buildAll({ loader: openReleaseDir(LIVE!), on: JUL15, only: new Set(first.map(([, item]) => item)), gauges: null });
+    // the pane asks the clock for its day (buildClock.ts): on the real one, lines of Jul 1-Dec 31 are gone from Jan 1
+    const undo = pinClock(bcNoon(new Date("2026-07-15T12:00:00")));
+    const built = await buildAll({ loader: openReleaseDir(LIVE!), on: JUL15, only: new Set(first.map(([, item]) => item)), gauges: null })
+      .finally(undo);
     const text = (html: string) => squash(html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ")
       .replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&"));
     const missing: string[] = [];
