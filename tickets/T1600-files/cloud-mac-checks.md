@@ -548,8 +548,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 80. T542, the same on the iPhone: a screen Maestro could not read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the newest simulator build
     already on the Mac (only the tools changed; no `--build`; `app/dist/ios-sim/` must be in the checkout it runs from: copy it there). First a Maestro that always
     fails must print `ok: ScreenUnread`, then the three pass (modal-back may skip its photo step without a saved "kb probe" spot):
-    `scripts/heavy.sh t542c 30 -- bash app/tools/testbed/session-ios.sh --max-min 60 -- bash -c 'MAESTRO_BIN=/usr/bin/false node -e
-    "import(\"./app/tools/testbed/lib/device-ios.mjs\").then((d) => { d.screenText(); console.log(\"BAD: an answer\"); }).catch((e) => console.log(\"ok:\", e.constructor.name, e.message))" &&
+    `scripts/heavy.sh t542c 30 -- bash app/tools/testbed/session-ios.sh --max-min 60 -- bash -c '
+    MAESTRO_BIN=/usr/bin/false node -e "import(\"./app/tools/testbed/lib/device-ios.mjs\").then((d) => { d.screenText(); console.log(\"BAD: an answer\"); }).catch((e) => console.log(\"ok:\", e.constructor.name, e.message))" &&
     node app/tools/testbed/run-ios.mjs tap-water pdf modal-back'`
     Say how many `[screen] not read` lines it printed, and which reason they gave.
 
