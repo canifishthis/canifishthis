@@ -4,7 +4,7 @@
  * `index.json` carries for each gauge the forecast days of the publisher's mix (CLEVER, COFFEE, ELF, joined). Its `models` names the forecasts a
  * reader can pick instead, and `models.json` beside it holds each one's days in the index's own shape. Laid over the index ONCE, here, every
  * reader follows: the map, the days, a creek with no gauge, a saved spot. What is not a forecast (the reading, its rank, the temperature)
- * stays the index's.
+ * stays the index's, and so does a forecast of a LEVEL: the models here are of flow, and under Level there is nothing to pick.
  *
  * A GAUGE THE MODEL DOES NOT FORECAST HAS NO FORECAST DAYS: never the mix's under the model's name. And where the model's file is not here the
  * index stays the mix's whole, with no `model` on it, so the control names the mix.
@@ -44,6 +44,23 @@ export interface ForecastChoices {
 export const offered = (idx: { readonly models?: unknown } | null): readonly string[] =>
   (Array.isArray(idx?.models) ? idx.models.filter((m): m is string => typeof m === "string" && m !== "") : []);
 
+const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+/** The row's own level days, keyed from the day the model's are (`from`); none where the two can't be set side by side. */
+function levelDays(s: Station, from: string | undefined): NonNullable<Station["ahead"]> {
+  const to = from === undefined ? 0 : s.aheadDays ? day(s.aheadDays.from) - day(from) : NaN, out: NonNullable<Station["ahead"]> = {};
+  for (const [n, d] of Object.entries(s.ahead ?? {}))
+    if (typeof d.level === "number" && Number(n) + to >= 1) out[String(Number(n) + to)] = { level: d.level, ...(d.levelModel ? { levelModel: d.levelModel } : {}) };
+  return out;
+}
+/** A row's days: the model's flow, and the index's level. */
+function daysOf(s: Station, r: ModelRow | undefined): Pick<Station, "ahead" | "aheadDays"> {
+  const own = r?.aheadDays, level = levelDays(s, own?.from);
+  if (!own) return Object.keys(level).length ? { ahead: level, ...(s.aheadDays ? { aheadDays: { from: s.aheadDays.from, discharge: [], model: [] } } : {}) } : {};
+  const ahead = Object.keys(level).length || r.ahead ? { ...level, ...r.ahead } : undefined;
+  for (const n of Object.keys(level)) ahead![n] = { ...level[n], ...r.ahead?.[n] };
+  return { aheadDays: own, ...(ahead ? { ahead } : {}) };
+}
+
 /** one overlay per index, file and model: the same object while neither file moves (`ageIndex` keeps its work by it) */
 const made = new WeakMap<IndexFile, Map<string, { file: ModelsFile; out: IndexFile }>>();
 
@@ -55,10 +72,10 @@ export function withModel(idx: IndexFile, file: ModelsFile | null, model: string
   const stations: IndexFile["stations"] = {};
   for (const [id, s] of Object.entries(idx.stations)) {
     const { ahead: _a, aheadDays: _d, change: _c, changeUnknown: _u, floodLate: _f, forecast: _h, ...now } = s;
-    const r = own.stations[id];
-    stations[id] = r ? { ...now, forecast: true, ...(r.aheadDays ? { aheadDays: r.aheadDays, ...(r.ahead ? { ahead: r.ahead } : {}) } : {}), ...(r.change ? { change: r.change } : {}),
+    const r = own.stations[id], days = daysOf(s, r);
+    stations[id] = r ? { ...now, forecast: true, ...days, ...(r.change ? { change: r.change } : {}),
                          ...(r.changeUnknown ? { changeUnknown: true } : {}), ...(r.floodLate ? { floodLate: true } : {}) }
-      : { ...now, forecast: false };
+      : { ...now, ...days, forecast: days.ahead !== undefined };
   }
   const { forecastAttribution: credit, ...rest } = idx as IndexFile & { forecastAttribution?: string };
   const near = nearAhead(own.near);

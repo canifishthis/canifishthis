@@ -48,9 +48,16 @@ export function ForecastModelRoot({ setting, children }: { setting: ForecastMode
 const never = () => () => undefined;
 
 /** The model the reader picked; null: the blend (or an app that keeps no pick). */
-export function usePickedModel(): string | null {
+function usePickedModel(): string | null {
   const s = useContext(Ctx), read = () => s?.get() ?? null;
   return useSyncExternalStore(s?.subscribe ?? never, read, read);
+}
+
+/** The model the days are of: the pick, and null where the feed no longer offers it or the blend stands in (the pick, for the moment that is not known yet). */
+export function useModelInUse(index: (() => Promise<{ readonly model?: string } | null>) | undefined): string | null {
+  const pick = usePickedModel(), v = useFeedVersion("gauges");
+  const got = useAsync(async () => (await index!())?.model ?? null, `model-in-use:${pick ?? ""}#${v}`, pick !== null && index !== undefined, "model-in-use");
+  return pick === null || !index ? null : got.state === "ready" ? got.value : pick;
 }
 
 /** The place the list's days are of: a watershed group (the map) or a section of water (its page). */

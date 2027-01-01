@@ -1,9 +1,10 @@
 /** (T2169) "Forecast from" by the real hooks: no control without models, the list with each forecast's days, a pick kept and told, a lost file said. */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { OWN_MODEL } from "@app/core";
 import type { SectionId, WaterSource } from "@app/data";
-import { clearAnswers, createForecastModelSetting, feedMoved, ForecastModelRoot, resetFeedVersions, useForecastFrom, type ForecastModelSetting, type PanelFeed } from "@app/ui";
+import { clearAnswers, createForecastModelSetting, feedMoved, ForecastModelRoot, resetFeedVersions, useForecastFrom, useModelInUse, type ForecastModelSetting, type PanelFeed } from "@app/ui";
 import { ForecastFromLine, OwnForecastNote } from "./ForecastFrom";
 import { LIGHT } from "./theme";
 
@@ -33,6 +34,18 @@ it("the feed offers nothing: no control, and nothing said", async () => {
   await waitFor(() => expect(asked).toHaveBeenCalled());
   await act(async () => { await Promise.resolve(); });
   expect(container.textContent).toBe("");
+});
+
+it("a kept pick counts only while the feed offers it: else the chart opens as it does for everybody", async () => {
+  kept = "RIFFLE"; setting = createForecastModelSetting({ read: () => kept, write: (t) => { kept = t; } }, () => feedMoved("gauges"));
+  const Use = ({ model }: { model: string | undefined }) => { const [index] = useState(() => async () => ({ ...(model ? { model } : {}) })); return <>{useModelInUse(index) ?? "none"}</>; };
+  const at = (model?: string) => render(<ForecastModelRoot setting={setting}><Use model={model} /></ForecastModelRoot>).container;
+  const gone = at();
+  await waitFor(() => expect(gone.textContent).toBe("none"));
+  cleanup(); clearAnswers();
+  const there = at("RIFFLE");
+  await act(async () => { await Promise.resolve(); });
+  expect(there.textContent).toBe("RIFFLE");
 });
 
 it("closed it names the blend; opened, a row for each with its days; a pick is kept, told to the feed, named, and closes the list", async () => {

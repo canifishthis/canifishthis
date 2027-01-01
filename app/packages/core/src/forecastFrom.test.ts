@@ -1,6 +1,7 @@
 /** (T2169) "Forecast from": its words, its order and what each row says, as whole strings. */
 import { describe, expect, it } from "vitest";
 import { FORECAST_FROM_WORDS, forecastFromName, forecastFromVM, type ForecastFromDay } from "./forecastFrom";
+import { donorReason } from "./conditions";
 import { gaugeFeedRefusal, GAUGE_FEED_FORMAT } from "./gaugeFeed";
 
 const FRI = new Date(2027, 0, 1, 12);
@@ -41,4 +42,9 @@ it("the models file: read with its models, refused without them or in another fo
   for (const models of [undefined, [], { RIFFLE: {} }, { RIFFLE: null }])
     expect(gaugeFeedRefusal({ ...ok, models }, "models")).toBe("the gauge feed's models file has no models");
   expect(gaugeFeedRefusal({ models: {} }, "models")).toContain("names no format");
+});
+
+it("no change under a picked forecast: the Province's months are not the reason", () => {
+  expect(donorReason("no-forecast", "change", "discharge", "river", "RIFFLE")).toBe("The app cannot show an expected change now. The gauges here have no forecast running.");
+  expect(donorReason("no-forecast", "change")).toBe("The app cannot show an expected change now. The gauges here have no forecast running. The River Forecast Centre makes forecasts only in some months.");
 });

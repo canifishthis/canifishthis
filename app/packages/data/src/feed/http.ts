@@ -240,7 +240,7 @@ function daysFrom(s: IndexFile["stations"][string], today: number, published: nu
     const h = Number(n) + base - today;
     if (h >= 1) ahead[String(h)] = day;
   }
-  return { ...s, ahead };
+  return { ...s, ahead, ...(today > base ? { aheadAge: today - base } : {}) };
 }
 /** The day a station's forecasts were written for, as a day number. */
 const madeOn = (s: IndexFile["stations"][string], published: number | null): number | null =>
@@ -635,8 +635,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   let laid: { idx: IndexFile; points: IndexFile["stations"]; out: IndexFile } | null = null;
   const withPoints = (idx: IndexFile | null): IndexFile | null => {
     const got = idx && opts.rivers ? opts.rivers.points() : null;
-    // (T2169) a model's places have a forecast of their own, not the picked one: with one picked they speak of now alone
-    const points = idx && got && idx.model === undefined ? ageIndex(got as unknown as IndexFile, clockNow())!.stations : null;
+    const points = idx && got ? ageIndex(got as unknown as IndexFile, clockNow())!.stations : null;
     if (!idx || !points) return idx;
     if (!laid || laid.idx !== idx || laid.points !== points) laid = { idx, points, out: { ...idx, points } };
     return laid.out;
@@ -924,7 +923,9 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     async observations(station) {
       if (!(await this.published(station))) return null;
-      const f = await load<StationFile>(`${station}.json`, keep), model = (await indexNow(keep))?.model;
+      const f = await load<StationFile>(`${station}.json`, keep), idx = await indexNow(keep), model = idx?.model;
+      // (T2169) under a picked forecast the change is that forecast's own, or none: never the mix's
+      const told = model === undefined ? f : { change: f?.changeBy?.[model], changeUnknown: idx?.stations[station]?.changeUnknown };
       const rows = f?.recent ?? [];
       if (!rows.length) return null;
       return {
@@ -941,7 +942,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         daily: [...(f?.lastYear ?? []), ...(f?.daily ?? [])],
         forecasts: f?.forecasts ?? {},
         priorYears: f?.priorYears ?? {},
-        change: (model !== undefined ? f?.changeBy?.[model] : null) ?? f?.change ?? null, ...(f?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
+        change: told?.change ?? null, ...(told?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
       };
     },
   });

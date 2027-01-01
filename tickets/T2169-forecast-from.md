@@ -25,14 +25,15 @@ Source: the owner, 2027-01-01: "I think we might want to put the new model as an
 - `models.json` beside it: `{ format, fetchedAt, models: { <name>: { own?: true, stations: { <station>: { ahead, aheadDays, change, changeUnknown, floodLate } } } } }`, each row in the index's own
   shape, flow only. `own` leaves the Province's credit off. `ahead` counts only with its dated `aheadDays`. Four models are 0.5 MB, 54 kB on the wire, read only once a model is picked or the list opened.
 - **Streams with no gauge.** A model's entry may say `near: { days, plusMinus }`: for that many days ahead the release's gauges nearby (T2143) speak with that model's forecasts, each answer at least
-  `plusMinus[day - 1]` points off. Without it they speak for today only, as before. Tested by hiding whole areas (345 rivers, 2016 to 2024): in the right group 67, 66 and 65 times in 100 on days 1 to 3;
+  `plusMinus[day - 1]` points off. Without it they speak for today only, as before. The days count from the day the forecast
+  was made. The same switch rules a list of the feed's own (T2165) under a picked model; one with model points says nothing of the coming days then. Tested by hiding whole areas (345 rivers, 2016 to 2024): in the right group 67, 66 and 65 times in 100 on days 1 to 3;
   today's value held, 63, 61 and 59. Change stays refused there.
-- A station's file may say `changeBy`, its expected change by one model alone.
+- A station's file says `changeBy: { <name>: change }`, its expected change by one model alone. Under a picked model the gauge's own Change is that one or none, never the blend's.
+- A forecast of a level stays the blend's: the models are of flow, and Level has nothing to pick.
 - A gauge the picked model does not forecast has no forecast days, never the blend's. Where the file is not here the blend stands in, under its own name.
 - RIFFLE has its own colour (green) and dash on a gauge's chart, and under its answers a line that it is new.
 
-Known limits: a saved spot's page follows the pick and does not name it. With no signal at the app's start the pick's file is not kept, so the blend shows. A computer model's places (T2165) say
-nothing of the coming days while a model is picked.
+Known limits: a saved spot's page follows the pick and does not name it. With no signal at the app's start the pick's file is not kept, so the blend shows.
 
 ## Test
 `core/src/forecastFrom.test.ts`, `data/src/feed/models.test.ts`, `ui-native/src/ForecastFrom.test.tsx`, `tools/forecast-models-cvd.test.ts`. Release pass, on a phone: Conditions looks as
