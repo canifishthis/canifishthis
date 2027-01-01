@@ -41,6 +41,7 @@ import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
 import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
+import { HatchBody, hatchLook } from "./info/HatchProto";
 import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
 import { useFactsWindowClaimed } from "./shell/factsWindow";
 import { Text } from "./Text";
@@ -516,6 +517,11 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
                          open={!doubt} summary={doubt?.brief}>
               {doubt && line(doubt.why, "info-runs-doubt")}
               {runsBody}
+            </InfoSection>
+          )}
+          {section !== null && hatchLook() && (
+            <InfoSection testID="info-hatch" title="Insect hatches" palette={palette}>
+              <HatchBody look={hatchLook()!} kind={waterKind} month={new Date().getMonth()} palette={palette} />
             </InfoSection>
           )}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
