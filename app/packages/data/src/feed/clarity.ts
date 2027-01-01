@@ -5,9 +5,12 @@
  * READ ONLY WHEN ASKED FOR: `latest` fetches the file the newest index names for the sections in use, verified and checked whole, and keeps it on
  * the device. With no signal the kept one answers, while it is still current: a reader at a river has often none. TAKEN BACK at once when the
  * feed's own index names none for these sections any more. A file that cannot be used is reported, never kept, and not asked for again.
+ *
+ * (T2180) `places` gives the points along the stretches an answer tells of. They change only with the model, so the device's copy serves until an
+ * answer names another set.
  */
-import { clarityCurrent, clarityRef, decodeRiverClarity, isEnvironment, loadOnceBy, now as clockNow, reportFailure, reportOnce, trimTrailingSlashes,
-         type FeedFile, type RiverClarity } from "@app/core";
+import { clarityCurrent, clarityPlacesRef, clarityRef, decodeClarityPlaces, decodeRiverClarity, isEnvironment, loadOnceBy, now as clockNow, reportFailure, reportOnce, trimTrailingSlashes,
+         type ClarityPlaces, type FeedFile, type RiverClarity } from "@app/core";
 import { fetchVerifiedResilient } from "../net/verified";
 import type { RiverStore } from "./rivers";
 
@@ -18,18 +21,22 @@ export interface ClarityFeed {
   offered(handles: string): boolean;
   /** The newest answer that may still be read, or null. Never rejects. */
   latest(handles: string): Promise<RiverClarity | null>;
+  /** Where the stretches of this answer are, or null: it tells of none, or their file is not to be had. Never rejects. */
+  places(c: RiverClarity): Promise<ClarityPlaces | null>;
 }
 
 interface Held { readonly sha256: string; readonly clarity: RiverClarity }
 const decoder = new TextDecoder();
 
 export function httpClarity(base: string, store: RiverStore | null, fetchImpl: typeof fetch = fetch,
-                            opts: { sleep?: (ms: number) => Promise<void> } = {}): ClarityFeed {
+                            opts: { sleep?: (ms: number) => Promise<void>; places?: RiverStore } = {}): ClarityFeed {
   const root = trimTrailingSlashes(base);
   let index: { readonly of: unknown } | null = null;   // the feed's own newest; null: none yet
   let held: Held | null = null;
   /** the device's copy was dropped this session, or never was one */
   let dropped = false;
+  let along: ClarityPlaces | null = null;
+  const placeFiles = loadOnceBy<string, ClarityPlaces>({ newest: 1, keep: (e) => !isEnvironment(e) });
   /** one read a file; one that can't be used fails the same way again, so that failure is kept and told once */
   const files = loadOnceBy<string, Held>({ newest: 2, keep: (e) => !isEnvironment(e) });
 
@@ -41,7 +48,9 @@ export function httpClarity(base: string, store: RiverStore | null, fetchImpl: t
       return null;
     }
   };
-  const keep = async (text: string): Promise<void> => { try { await store?.write(text); } catch (e) { reportFailure(e); } };
+  const keep = async (text: string, to = store): Promise<void> => { try { await to?.write(text); } catch (e) { reportFailure(e); } };
+  const readFile = async (f: FeedFile): Promise<unknown> =>
+    JSON.parse(decoder.decode(await fetchVerifiedResilient(`${root}/${f.url}`, f, { fetchImpl, ...(opts.sleep ? { sleep: opts.sleep } : {}) })));
   const readKept = async (handles: string): Promise<void> => {
     try {
       const text = await store?.read();
@@ -51,14 +60,41 @@ export function httpClarity(base: string, store: RiverStore | null, fetchImpl: t
     } catch (e) { reportFailure(e); }
   };
   const fetched = (f: FeedFile, handles: string): Promise<Held> => files.get(f.sha256, async () => {
-    const doc: unknown = JSON.parse(decoder.decode(await fetchVerifiedResilient(`${root}/${f.url}`, f, { fetchImpl, ...(opts.sleep ? { sleep: opts.sleep } : {}) })));
+    const doc = await readFile(f);
     const clarity = decodeRiverClarity(doc, handles);
     dropped = false;
     void keep(JSON.stringify({ sha256: f.sha256, doc }));
     return { sha256: f.sha256, clarity };
   });
 
+  const keptPlaces = async (set: string): Promise<void> => {
+    try {
+      const text = await opts.places?.read();
+      if (!text) return;
+      const doc = JSON.parse(text) as { set?: unknown };
+      if (doc.set === set) along = decodeClarityPlaces(doc, set);
+    } catch (e) { reportFailure(e); }
+  };
+  const fetchedPlaces = (f: FeedFile, set: string): Promise<ClarityPlaces> => placeFiles.get(f.sha256, async () => {
+    const doc = await readFile(f), p = decodeClarityPlaces(doc, set);
+    void keep(JSON.stringify(doc), opts.places ?? null);
+    return p;
+  });
+
   return {
+    async places(c) {
+      const set = c.stretches?.set;
+      if (!set) return null;
+      if (along?.set !== set) await keptPlaces(set);
+      if (along?.set === set) return along;
+      try {
+        const f = index && clarityPlacesRef(index.of, set);
+        return f ? along = await fetchedPlaces(f, set) : null;
+      } catch (e) {
+        reportOnce(`clarity places ${set}`, e);
+        return null;
+      }
+    },
     note(next) { index = { of: next }; },
     offered: (handles) => !!named(handles),
     async latest(handles) {
