@@ -41,6 +41,16 @@ First the workers that read levels (T2181) and gauges below dams (`tickets/T2184
 
 Off again: `RIFFLE_RUN = "off"` and deploy.
 
+## SILT, how clear the rivers are, by the worker (T2179, the owner, staging)
+
+After steps 1 to 4 above, and with SILT's `bundle.zip` in `private/feeds/clarity/` (`silt.md`, T2177). Each step is a merged pull request and `bash deploy/staging/feeds.sh`.
+
+1. `SILT_RUN = "on"`: the morning run makes the clarity file too. The next morning `private/feeds/clarity/latest.json` is of today. If not, the daily email says so.
+2. `SILT_SHOW = "on"`: the next gauge run names the file in the index, and an app that can read it does. On `/status.json` the gauge run's `counts.clarity` is 1. At 0 the
+   feed is "degraded", and its `held` line says why.
+
+Off again: `SILT_SHOW = "off"` takes it out of the app at the next gauge run, `SILT_RUN = "off"` stops making it; deploy. Files left in `feeds/live/clarity/` are read by nobody.
+
 ## Production, once 1.1.0 is out and staging has run well for a few days (the owner)
 
 The workflow refuses production until all of this is done, and the production worker then says so by email, never writing to staging.

@@ -21,6 +21,8 @@ locally (`parity/gauges/dev-feed.ts`).
   `private/feeds/riffle/latest.json`. OFF until the owner sets `RIFFLE_RUN = "on"` and deploys (`docs/runbooks/riffle.md`). The gauge run then keeps each
   forecast for the scores, and each morning it is held against the river. Published only with `RIFFLE_SHOW = "on"` (T2175, `src/gauges/models.ts`): `feeds/live/models.json`, RIFFLE and
   each of the Centre's forecasts by itself, which the app lists under "Forecast from" (T2169).
+- SILT, how clear the rivers are (T2179, `src/gauges/clarity.ts`): `SILT_RUN = "on"` asks RIFFLE's morning run for it, `SILT_SHOW = "on"` publishes it as
+  `feeds/live/clarity/<hash>.json`, named in the index. Both OFF until the owner turns them on (`docs/runbooks/riffle.md`).
 - Entry: `src/index.ts` (fetch handler: `POST /run/gauges|dfo|inseason` with the bearer run token; scheduled handler: the
   `[triggers]` crons in `wrangler.toml`). Dev: `pnpm exec wrangler dev -c wrangler.toml` (`package.json` `dev`).
 - Reads: R2 (`BUCKET`, the staging or production bucket) for `private/feeds/*` state and `feeds/live/clim.json`; the upstream
