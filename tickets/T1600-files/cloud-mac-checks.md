@@ -536,7 +536,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     a. Babine Lake: the chart follows the shore, also at Lakehead in the south and at the north end. Nilkitkwa Lake: the entire 1964 sheet, in the same place.
     b. The scroll icon is under Layers, clear of the Mapbox logo; with a chart on, its bar is there too.
     c. A thin see-through pink line on the lake's edge over the chart (Buntzen): white paper on and off, light and dark. It goes with the chart.
-78. T1796, release pass, on the Android test phone and an iPhone or simulator: Conditions, Flow, centre -121.842, 49.0667, zoom 11, River place names on: the
+78. No hidden Chrome is left behind (`app/tools/chrome-run.mjs`), before merge, in `app/`, with the owner's own Chrome open throughout:
+    a. `node tools/smoke-staging.mjs --chrome` says Chrome starts. Then `ps -axww -o command= | grep -c 'user-data-di[r]=.*regs-web-'` is 0.
+    b. Start `npx vitest run tools/regs-wide-layout.test.ts` and press Ctrl-C while it runs; again, and `kill -9` its
+       `wide-measure.mjs` by number. About 5 s after each, the count is 0 and the owner's Chrome is still open.
+    c. `node tools/label-shots.mjs --out <scratch> --places osoyoos --zooms 9 --themes light` writes its picture; the same count with `label-shots-` is 0.
+79. T1796, release pass, on the Android test phone and an iPhone or simulator: Conditions, Flow, centre -121.842, 49.0667, zoom 11, River place names on: the
     small teal flow arrow on the Chilliwack near -121.804, 49.080 is drawn beside the diamonds, and "Chilliwack River Park" is named. With Fish obstacles on,
     the dam mark at the outlet of Cowichan Lake shows over the diamond. Names beside the diamonds from 12. A pinch hides both and they come back; the switch
     takes both away and brings both back, also after a theme change.

@@ -8,11 +8,13 @@
  * Prints `{ "<w>x<h>": { "<view>": { back: [x, y], strip: [x, y], title: [x, y], left: x } } }`.
  */
 import { pathToFileURL } from "node:url";
+import { endWithParent } from "./chrome-run.mjs";
 import { existsSync } from "node:fs";
 
 const MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 process.env.CHROME ??= existsSync(MAC_CHROME) ? MAC_CHROME : "google-chrome";
 const { open } = await import("./regs-web/cdp.mjs");
+endWithParent();
 
 /** Each box's left/top; the content's left edge is the leftmost line of text under the water's name row. (T1140) The
  *  part's head — its name (`regs-place`) and the line to the other parts — is drawn at the frame's gutter
