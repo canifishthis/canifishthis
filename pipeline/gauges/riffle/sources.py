@@ -1,8 +1,11 @@
 """What RIFFLE reads each morning: river gauges, the rain and warmth that were, and the forecasts (T2174).
 
 All open data, no key. A day here runs from midnight to midnight Pacific STANDARD time (08 UTC), summer too, as the model learned it.
-Every reader raises on a missing or odd file, naming it. Only Canada's 2.5 km forecast may be missing (`hrdps` returns None, and
-the run says so in its file): the model did without it until 2027.
+Every reader raises on a missing or odd file, naming it, but for three inputs that have a stand-in the model was tested with. Each use of
+one is named in the run's file (`without`) and told to the owner by the worker:
+- Canada's 2.5 km forecast (`hrdps` returns None): the U.S. forecast alone;
+- the final rain analysis of a day before the newest: the early one. For the newest day the early one is normal;
+- a U.S. temperature analysis: the run before it, 6 hours ahead.
 """
 
 from __future__ import annotations
@@ -112,8 +115,9 @@ def utc(day: np.datetime64, hour: int) -> np.datetime64:
 
 
 @cache
-def temperature_grid(day: np.datetime64) -> Grid:
-    """The day's mean temperature, C: the U.S. analysis at 12, 18, 00 and 06 UTC."""
+def temperature_grid(day: np.datetime64) -> tuple[Grid, bool]:
+    """The day's mean temperature, C: the U.S. analysis at 12, 18, 00 and 06 UTC. Also whether a forecast stood in for one of them."""
+    late = []
     lat, lon = np.arange(90, -90.1, -0.25), np.arange(880, 1001)
     la = np.flatnonzero((lat >= 47.5) & (lat <= 61))
 
@@ -122,16 +126,18 @@ def temperature_grid(day: np.datetime64) -> Grid:
         try:
             x = gfs(t, 0, "0p25", [":TMP:2 m above ground:"])[0]
         except Missing:  # the newest analysis is late now and then: the run before it, 6 h ahead, as in the tests
+            late.append(hour)
             x = gfs(t - np.timedelta64(6, "h"), 6, "0p25", [":TMP:2 m above ground:"])[0]
         return x[np.ix_(la, lon)] - 273.15
 
-    return Grid(lat[la], lon / 4 - 360, np.mean(many(one, (12, 18, 24, 30)), 0))
+    x = np.mean(many(one, (12, 18, 24, 30)), 0)
+    return Grid(lat[la], lon / 4 - 360, x), bool(late)
 
 
-def temperature(b: Bundle, day: np.datetime64) -> np.ndarray:
-    """The day's mean temperature per map cell, set to the record the model learned on."""
-    g = temperature_grid(day)
-    return g.v.ravel() @ b.cells(g.lat, g.lon, 0.26, 0.32) + b["ana_temp"][stamp_month(day)]
+def temperature(b: Bundle, day: np.datetime64) -> tuple[np.ndarray, bool]:
+    """The day's mean temperature per map cell, set to the record the model learned on, and whether a forecast stood in."""
+    g, late = temperature_grid(day)
+    return g.v.ravel() @ b.cells(g.lat, g.lon, 0.26, 0.32) + b["ana_temp"][stamp_month(day)], late
 
 
 @cache
@@ -157,8 +163,11 @@ def rain(b: Bundle, day: np.datetime64) -> tuple[np.ndarray, str]:
     """The day's rain per map cell, mm, set to the record the model learned on, and which analysis it is."""
     g, kind = rain_grid(day)
     x = g.v.ravel()[b["rdpa_from"]]
-    if not np.isfinite(x).mean() > 0.95:
-        raise ValueError(f"rain analysis {kind} of {day}: {np.isnan(x).mean():.0%} missing")
+    gaps = np.isnan(x).mean()
+    if gaps > 0.05:
+        raise ValueError(f"rain analysis {kind} of {day}: {gaps:.0%} missing")
+    if gaps:
+        print(f"rain analysis {kind} of {day}: {gaps:.1%} of its points are unknown and count as dry")
     return np.nan_to_num(x) @ b.cells(g.lat, g.lon, 0.26, 0.32) * b["rdpa_rain"][stamp_month(day)], kind
 
 
@@ -273,7 +282,7 @@ def shared(b: Bundle, state: State, day: np.datetime64, past: int = 7, ahead: in
     `*_ends` is the hour a day ends. Temperature is the mean of 4 readings a day (past) or 2 (ahead) around that day."""
     one = np.timedelta64(1, "D")
     days = day - one * np.arange(past)[::-1]
-    fell, was = [rain_grid(d)[0] for d in days], [temperature_grid(d) for d in days]
+    fell, was = [rain_grid(d)[0] for d in days], [temperature_grid(d)[0] for d in days]
     wet, warm = forecast_grids(day)
     f4 = lambda x: np.asarray(x, "f4")  # noqa: E731
     return {

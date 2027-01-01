@@ -7,7 +7,8 @@ name: feeds — RIFFLE, our own river forecast
 # What it does (pipeline/gauges/riffle/, docs/runbooks/riffle.md):
 #   1. fetch what the model learned (bundle.zip) and its state of two days ago (state.npz) from <bucket>/private/feeds/riffle/
 #   2. `python -m pipeline.gauges.riffle.run`: reads the gauges, the rain that fell and the weather forecasts, all open data
-#   3. (upload: true) put riffle.json at private/feeds/riffle/runs/<day>.json and latest.json, then the new state, LAST
+#   3. (upload: true) put riffle.json at private/feeds/riffle/runs/<day>.json and latest.json, then the new state, LAST (a later
+#      day's latest.json and state stay)
 # The repository is public, so the forecast and the bundle are never attached to the run.
 #
 # TARGET: staging by default and, for now, ONLY staging (as feeds-hydat.yml). Production is commented out below until
@@ -104,6 +105,15 @@ jobs:
           made=$(python3 -c 'import json; print(json.load(open("out/riffle.json"))["day"])')
           put() { aws s3 cp "$1" "s3://$BUCKET/private/feeds/riffle/$2" --endpoint-url "$R2_ENDPOINT" --content-type "$3" --cache-control no-store --only-show-errors; }
           put out/riffle.json "runs/$made.json" application/json
+          # a hand run for an earlier day never takes the place of a later forecast, or of its state. Only "no such file" means there is none
+          if aws s3 cp "s3://$BUCKET/private/feeds/riffle/latest.json" now.json --endpoint-url "$R2_ENDPOINT" --only-show-errors 2> err.txt; then
+            there=$(python3 -c 'import json; print(json.load(open("now.json"))["day"])')
+            if [[ "$there" > "$made" ]]; then
+              echo "latest.json is from $there, later than $made: it and the state stay as they are." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+          elif ! grep -qE '\((404|NoSuchKey)\)' err.txt; then
+            cat err.txt; echo "::error::latest.json could not be read, so it is not replaced"; exit 1
+          fi
           put out/riffle.json latest.json application/json
           # a run that stops before this line is simply made again from the old state
           put out/state.npz state.npz application/octet-stream

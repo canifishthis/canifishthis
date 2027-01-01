@@ -26,8 +26,10 @@ run it hidden every day after 1.1.0: "Yes you can do all those steps".
 - What the model learned is not in this public repository: a 9 MB bundle in `private/feeds/riffle/`.
 
 ## Why it is done so
-- A missing input stops the run: no forecast is better than a guess. The one exception is Canada's 2.5 km forecast, which the model did without until December; the file says so.
+- A missing input stops the run: no forecast is better than a guess. Three inputs have a stand-in the model was tested with (Canada's 2.5 km forecast, the final rain
+  analysis, a U.S. temperature analysis). The file names each use and the worker tells the owner, once a month for each.
 - Last night's rain analysis is an early version. The state is kept two days back, and those days are read again each morning with the final one.
+- A state says which bundle made it; the run refuses another.
 - The state is saved last. A run that stops earlier is simply made again.
 
 ## Checked

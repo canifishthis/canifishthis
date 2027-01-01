@@ -25,7 +25,7 @@ const posts = (status = 204) => {
   const calls: { url: string; body: unknown }[] = [];
   return { calls, f: async (url: string, init?: RequestInit) => { calls.push({ url, body: JSON.parse(String(init!.body)) }); return new Response(status === 204 ? null : "no", { status }); } };
 };
-const result = (day: unknown, format: string = FEED_FORMATS.riffleRun) => store({ [LATEST_KEY]: JSON.stringify({ format, day }) });
+const result = (day: unknown, without: unknown = [], format: string = FEED_FORMATS.riffleRun) => store({ [LATEST_KEY]: JSON.stringify({ format, day, without }) });
 const TOKEN = { GITHUB_DISPATCH_TOKEN: "t" };
 const at = (h: number, m = 12) => new Date(Date.UTC(2027, 0, 5, h, m));
 
@@ -66,6 +66,33 @@ describe("checkRiffle", () => {
     expect(e!.text).toContain(BUTTON);
   });
 
+  it("a cron some seconds early still makes the second start, and the words say the two hours it had", async () => {
+    const g = posts(), s = store(), b = store(), late = new Date(at(12).getTime() + 40_000), look = (h: number) => checkRiffle(TOKEN, g.f, b, s, new Date(at(h).getTime() - 20_000));
+    await checkRiffle(TOKEN, g.f, b, s, late);
+    for (const h of [13, 14, 15]) expect(await look(h)).toEqual([]);
+    expect(g.calls).toHaveLength(2);
+    expect((await look(16))[0]!.key).toBe("riffle:2027-01-04:overdue");
+  });
+
+  it("a refused start is tried again at the next look", async () => {
+    const s = store(), bad = posts(502), good = posts();
+    const [e] = await checkRiffle(TOKEN, bad.f, store(), s, new Date(at(12).getTime() + 40_000));
+    expect(e!.text).toContain("It tries again every hour until 18:12 UTC");
+    expect(await checkRiffle(TOKEN, good.f, store(), s, at(13))).toEqual([]);
+    expect([bad.calls.length, good.calls.length]).toEqual([1, 1]);
+    // the second start refused: the words give the run's own two hours
+    const [f] = await checkRiffle(TOKEN, bad.f, store(), s, at(15));
+    expect(f!.text).toContain("did not finish its work within 2 h");
+    await checkRiffle(TOKEN, good.f, store(), s, at(16));
+    expect(good.calls).toHaveLength(2);
+  });
+
+  it("stand-ins are told once a month for each kind, as news that needs nothing", async () => {
+    const evs = await checkRiffle(TOKEN, posts().f, result("2027-01-04", ["final rain 2027-01-02", "final rain 2027-01-03", "hrdps"]), store(), at(13));
+    expect(evs.map((e) => [e.key, e.need])).toEqual([["riffle-without:final rain:2027-01", "fyi"], ["riffle-without:hrdps:2027-01", "fyi"]]);
+    expect(evs[0]!.text).toContain("final rain 2027-01-02, final rain 2027-01-03, hrdps");
+  });
+
   it("a start GitHub refuses, and a missing token, are told", async () => {
     const [e] = await checkRiffle(TOKEN, posts(422).f, store(), store(), at(12));
     expect(e!.key).toBe("riffle:2027-01-04:failed");
@@ -77,7 +104,7 @@ describe("checkRiffle", () => {
 
   it("a result of another shape throws and starts nothing", async () => {
     const g = posts();
-    for (const b of [result("2027-01-04", "riffle-run/0"), result(5), result("soon"), store({ [LATEST_KEY]: "{nope" })])
+    for (const b of [result("2027-01-04", [], "riffle-run/0"), result("2027-01-04", "hrdps"), result("2027-01-04", [1]), result(5), result("soon"), store({ [LATEST_KEY]: "{nope" })])
       await expect(checkRiffle(TOKEN, g.f, b, store(), at(12))).rejects.toThrow(LATEST_KEY);
     expect(g.calls).toHaveLength(0);
   });
@@ -102,6 +129,17 @@ describe("the switch", () => {
     expect(r.calls).toEqual([expect.stringContaining(`/workflows/${WORKFLOW}/dispatches`)]);
     expect(r.keys).toContain(`private/feeds/dispatch/${WORKFLOW}.json`);
     expect(r.out).toMatchObject({ ok: true, events: [] });
+  });
+
+  it("a result it cannot read is a failed look, told, and answers 500", async () => {
+    const told: string[] = [], BUCKET = new MemBucket();
+    vi.stubGlobal("fetch", async (_: unknown, init?: RequestInit) => { told.push(String(init?.body)); return new Response("ok"); });
+    BUCKET.m.set(LATEST_KEY, "{nope");
+    const r = await worker.fetch(new Request("https://w/run/riffle", { method: "POST", headers: { Authorization: "Bearer t" } }),
+      { BUCKET, RUN_TOKEN: "t", RIFFLE_RUN: "on", GITHUB_DISPATCH_TOKEN: "t" } as never);
+    expect(r.status).toBe(500);
+    expect(await r.json()).toMatchObject({ ok: false, error: expect.stringContaining(LATEST_KEY) });
+    expect([...BUCKET.m.keys()].some((k) => k.includes("dispatch"))).toBe(false);
   });
 
   it("the route needs the token", async () => {

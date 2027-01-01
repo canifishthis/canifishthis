@@ -106,16 +106,19 @@ def test_the_state_comes_back_as_saved_and_one_of_another_bundle_is_refused(b, t
     p = str(tmp_path / "state.npz")
     s = start(b)
     s.flow[3, 4] = np.nan  # a gauge's missing day is normal
-    s.save(p)
+    s.save(p, b)
     r = State.load(p, b)
     assert r.day == s.day and all(np.array_equal(getattr(r, k), getattr(s, k), equal_nan=True) for k in State.FIELDS)
+    b.version = "another"
+    with pytest.raises(ValueError, match="made with bundle test"):
+        State.load(p, b)
     s.flow = s.flow[:, :-1]
-    s.save(p)
+    s.save(p, b)
     with pytest.raises(ValueError, match="flow"):
         State.load(p, b)
     s = start(b)
     s.swe[0] = np.nan
-    s.save(p)
+    s.save(p, b)
     with pytest.raises(ValueError, match="gaps"):
         State.load(p, b)
 
@@ -215,7 +218,7 @@ def calm(b, monkeypatch):
     """Every source answers: 2 mm of rain a day, 8 m3/s everywhere."""
     asked = []
     monkeypatch.setattr(sources, "rain", lambda b, d: (asked.append(str(d)) or np.full(CELLS, 2.0), "24p" if d == DAY else "24f"))
-    monkeypatch.setattr(sources, "temperature", lambda b, d: np.full(CELLS, 5.0))
+    monkeypatch.setattr(sources, "temperature", lambda b, d: (np.full(CELLS, 5.0), False))
     monkeypatch.setattr(sources, "readings", lambda b, first, last: np.full((int((last - first).astype(int) + 1) * 24 + 3, N), 8.0))
     monkeypatch.setattr(sources, "hrdps", lambda b, d: np.full((2, N), 4.0))
     monkeypatch.setattr(sources, "upper", lambda d: (np.arange(46.0, 63), np.arange(-146.0, -108), np.full((12, 8, 17, 38), 1.0)))
@@ -260,7 +263,13 @@ def test_with_too_few_gauges_there_is_no_forecast(b, calm, monkeypatch):
         run.run(b, start(b), DAY)
 
 
-def test_only_canadas_fine_forecast_may_be_missing_and_the_file_says_so(b, calm, monkeypatch):
+def test_every_stand_in_is_named_in_the_file(b, calm, monkeypatch):
+    monkeypatch.setattr(sources, "rain", lambda b, d: (np.full(CELLS, 2.0), "24f" if d == DAY - ONE else "24p"))
+    monkeypatch.setattr(sources, "temperature", lambda b, d: (np.full(CELLS, 5.0), d == DAY))
+    assert run.run(b, start(b), DAY)[0]["without"] == ["final rain 2026-11-18", "temperature 2026-11-20"]
+
+
+def test_a_missing_input_stops_the_run_but_for_canadas_fine_forecast(b, calm, monkeypatch):
     monkeypatch.setattr(sources, "hrdps", lambda b, d: None)
     assert run.run(b, start(b), DAY)[0]["without"] == ["hrdps"]
     for name in ("rain", "temperature", "readings", "upper", "forecast"):
@@ -274,9 +283,9 @@ def test_the_command_writes_the_forecast_the_state_and_what_the_next_step_reads(
     monkeypatch.setattr(Bundle, "load", classmethod(lambda c, p: b))
     grid = lambda *n: sources.Grid(np.arange(2.0), np.arange(3.0), np.ones((*n, 2, 3)))  # noqa: E731
     monkeypatch.setattr(sources, "rain_grid", lambda d: (grid(), "24f"))
-    monkeypatch.setattr(sources, "temperature_grid", lambda d: grid())
+    monkeypatch.setattr(sources, "temperature_grid", lambda d: (grid(), False))
     monkeypatch.setattr(sources, "forecast_grids", lambda d: (grid(DAYS), grid(DAYS)))
-    start(b).save(str(tmp_path / "state.npz"))
+    start(b).save(str(tmp_path / "state.npz"), b)
     args = ["--bundle", "x", "--state", str(tmp_path / "state.npz"), "--out", str(tmp_path / "out"), "--shared", "--day"]
     run.main([*args, str(DAY)])
     out = json.loads((tmp_path / "out/riffle.json").read_text())
@@ -286,6 +295,10 @@ def test_the_command_writes_the_forecast_the_state_and_what_the_next_step_reads(
         assert z["past_rain"].shape == (7, 2, 3) and z["ahead_temp"].shape == (4, 2, 3) and z["flow"].shape == (KEEP, N) and np.allclose(z["flow"], 8)
         assert z["past_ends"][-1] == np.datetime64("2026-11-21T06") and z["ahead_ends"][0] == np.datetime64("2026-11-22T06") and z["flow_days"][-1] == DAY
     assert "300 of 300 gauges" in capsys.readouterr().out
+    monkeypatch.setattr(sources, "rain_grid", lambda d: (_ for _ in ()).throw(RuntimeError("away")))
+    (tmp_path / "out/shared.npz").unlink()
+    run.main([*args, str(DAY)])  # the forecast stands without what only the next step reads, and the log says so
+    assert not (tmp_path / "out/shared.npz").exists() and "::warning::shared.npz was not made: RuntimeError: away" in capsys.readouterr().out
     with pytest.raises(ValueError, match="not over yet"):
         run.main([*args, "2999-01-01"])
 
@@ -369,3 +382,103 @@ def test_a_missing_file_is_told_at_once_and_a_broken_service_after_its_tries(mon
             sources.get("https://x/y", tries=3)
         assert len(calls) == (1 if code == 404 else 3)
     assert waits == [1, 2]
+
+
+@pytest.fixture
+def gfs(monkeypatch):
+    """The U.S. files: each field is its lead hour everywhere. Every (run, lead, grid, word) asked is kept."""
+    asked = []
+
+    def read(at, lead, grid, wanted):
+        asked.extend((str(at), lead, grid, w) for w in wanted)
+        return [np.full((721, 1440) if grid == "0p25" else (181, 360), 273.15 + lead if "TMP" in w and grid == "0p25" else float(lead)) for w in wanted]
+
+    clear = lambda: [f.cache_clear() for f in (sources.temperature_grid, sources.forecast_grids)]  # noqa: E731
+    clear()
+    monkeypatch.setattr(sources, "gfs", read)
+    yield asked
+    clear()
+
+
+def test_which_hours_of_the_forecast_make_a_day(gfs):
+    rain, temp = sources.forecast_grids(DAY)
+    assert {a[0] for a in gfs} == {"2026-11-20T12"}  # the run of 4 a.m. that day
+    assert sorted(a[1] for a in gfs if "APCP" in a[3]) == [18 + 24 * k for k in range(DAYS + 1)]  # the first day starts 06 UTC the next day
+    assert all(a[3] == f":APCP:surface:0-{a[1]} hour acc" for a in gfs if "APCP" in a[3])
+    assert rain.v.shape == (DAYS, len(rain.lat), len(rain.lon)) and np.allclose(rain.v, 24)
+    assert np.allclose(temp.v[:, 0, 0], [30 + 24 * k for k in range(DAYS)])  # the mean of leads 24 and 36, and so on
+
+
+def test_which_hours_make_the_day_that_was(gfs, monkeypatch):
+    g, late = sources.temperature_grid(DAY)
+    assert sorted(gfs) == [(t, 0, "0p25", ":TMP:2 m above ground:") for t in ("2026-11-20T12", "2026-11-20T18", "2026-11-21T00", "2026-11-21T06")] and not late
+    sources.temperature_grid.cache_clear()
+    read = sources.gfs
+    monkeypatch.setattr(sources, "gfs", lambda at, lead, *a: (_ for _ in ()).throw(sources.Missing("x")) if (str(at), lead) == ("2026-11-21T06", 0) else read(at, lead, *a))
+    g, late = sources.temperature_grid(DAY)
+    assert late and np.allclose(g.v, 6 / 4) and ("2026-11-21T00", 6, "0p25", ":TMP:2 m above ground:") in gfs
+
+
+def test_which_hours_of_the_upper_air_are_read(gfs):
+    lat, lon, x = sources.upper(DAY)
+    assert {a[:1] + a[2:3] for a in gfs} == {("2026-11-20T12", "1p00")} and x.shape == (12, 8, len(lat), len(lon))
+    assert x[:, 0, 0, 0].tolist() == [24 + 6 * i for i in range(12)]
+    assert list(dict.fromkeys(a[3] for a in gfs if a[1] == 24)) == [f":{v}:{p} mb:" for v, p in sources.UPPER]
+
+
+def test_only_a_fields_own_bytes_are_read(monkeypatch):
+    asked = []
+
+    def get(url, headers=None, **k):
+        asked.append((url, (headers or {}).get("Range")))
+        return b"1:0:d=x:AAA:surface:\n2:100:d=x:TMP:2 m above ground:anl:\n3:250:d=x:LAST:surface:\n" if url.endswith(".idx") else b""
+
+    monkeypatch.setattr(sources, "get", get)
+    monkeypatch.setattr(sources, "grib", lambda raw: np.zeros(181 * 360))
+    sources.gfs(np.datetime64("2026-11-20T06"), 24, "1p00", [":TMP:2 m above ground:", ":LAST:"])
+    url = "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20261120/06/atmos/gfs.t06z.pgrb2.1p00.f024"
+    assert asked == [(url + ".idx", None), (url, "bytes=100-249"), (url, "bytes=250-")]
+    with pytest.raises(ValueError, match="no field ':GONE:'"):
+        sources.gfs(np.datetime64("2026-11-20T06"), 24, "1p00", [":GONE:"])
+
+
+def test_canadas_fine_forecast_is_the_next_mornings_run_and_only_a_missing_file_is_none(b, monkeypatch):
+    b.tables |= {"hrdps_points": np.array(2), "hrdps_river": np.array([0, 1]), "hrdps_point": np.array([0, 1]), "hrdps_weight": np.ones(2), "hrdps_rain": np.ones((2, N))}
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        return int(url.split("_PT")[1][:3])
+
+    monkeypatch.setattr(sources, "get", get)
+    monkeypatch.setattr(sources, "grib", lambda lead: np.array([lead, 2.0 * lead]))
+    r = sources.hrdps(b, DAY)
+    assert np.allclose(r[:, :2], [[24, 48], [24, 48]])  # hours 2 to 26, then 26 to 48 stretched to a whole day
+    assert sorted(u.split("/")[-1] for u in asked) == [f"20261121T06Z_MSC_HRDPS_APCP_Sfc_RLatLon0.0225_PT{h}H.grib2" for h in ("002", "026", "048")]
+    monkeypatch.setattr(sources, "get", lambda url: (_ for _ in ()).throw(sources.Missing(url)))
+    assert sources.hrdps(b, DAY) is None
+    monkeypatch.setattr(sources, "get", lambda url: (_ for _ in ()).throw(RuntimeError("503")))
+    with pytest.raises(RuntimeError):
+        sources.hrdps(b, DAY)
+
+
+def test_melt_ahead_follows_the_calendar_from_the_day_after(b, gfs):
+    b.tables["melt"] = np.repeat(np.arange(1.0, 366)[:, None], N, 1)  # the day of the year, in mm per degree
+    f = sources.forecast(b, np.datetime64("2026-12-30"), np.full(2 * N, 1e6), None)
+    warm = np.array([30 + 24 * k for k in range(DAYS)]) - 2.75  # the mean of the two heights
+    assert np.allclose(f["mel"][:, 0] / warm, [365, 1, 2, 3, 4, 5, 6, 7, 8])
+
+
+def test_the_last_day_of_a_leap_year_is_read_as_the_365th(b):
+    last = np.datetime64("2028-12-31")
+    s = start(b, last - ONE).step(b, np.zeros(CELLS), np.full(CELLS, 9.0), np.full(N, 3.0))
+    far, _, _ = features.table(b, s, np.full((123, N), 3.0), weather(), np.zeros((3, N, 13)))
+    assert s.day == last and np.isfinite(col(far, "dclim")).all()
+
+
+def test_the_flood_model_is_heard_from_a_chance_of_one_in_ten(b):
+    wet = np.zeros((NEAR_DAYS, N, 90))
+    wet[..., NAMES.index("extm")] = 1
+    for chance, share in ((0.1, 0), (0.25, 0.5), (0.4, 1)):
+        f = answers(b, near_rows=wet, near_l1=0.2, near_over2=np.log(chance / (1 - chance)), wet_r80=2.0)
+        assert np.allclose(f.flow[:4], 3.2 + share * 1.8)

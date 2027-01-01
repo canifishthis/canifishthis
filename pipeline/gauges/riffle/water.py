@@ -101,12 +101,14 @@ class State:
         return State(day, swe, bk, bq, rs, rq, self.smooth * al + (1 - al) * w["liq"], add(self.liq, w["liq"]), add(self.mel, w["mel"]),
                      add(self.temp, w["T"]), w["P"], w["swe"], add(self.flow, flow))
 
-    def save(self, path: str) -> None:
-        np.savez_compressed(path, day=self.day, **{k: getattr(self, k).astype("f4") for k in self.FIELDS})
+    def save(self, path: str, b: Bundle) -> None:
+        np.savez_compressed(path, day=self.day, bundle=b.version, **{k: getattr(self, k).astype("f4") for k in self.FIELDS})
 
     @classmethod
     def load(cls, path: str, b: Bundle) -> State:
         with np.load(path) as z:
+            if str(z["bundle"]) != b.version:
+                raise ValueError(f"state {path} was made with bundle {z['bundle']}, not {b.version}: the two go up together (docs/runbooks/riffle.md)")
             s = cls(z["day"][()].astype("M8[D]"), **{k: z[k].astype("f8") for k in cls.FIELDS})
         want = {"swe": (len(b["band_cell"]),), "bucket": (3, b.rivers), "rise": (3, b.rivers), "smooth": (len(SMOOTH), b.rivers), "flow": (KEEP, b.rivers),
                 "liq": (KEEP, b.rivers), "mel": (KEEP, b.rivers), "temp": (KEEP, b.rivers)}

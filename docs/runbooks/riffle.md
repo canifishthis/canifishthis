@@ -15,15 +15,16 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
 
 ## Turning it on (the owner, staging)
 
-1. Put the two files up, from the folder they were saved in:
+1. Put the two files up, from the repo's root (here they were saved in `~/Downloads`):
    ```
    B=bc-fishing-regulations-staging/private/feeds/riffle
-   npx --prefix app wrangler r2 object put --remote $B/bundle.zip --file bundle.zip
-   npx --prefix app wrangler r2 object put --remote $B/state.npz --file state0.npz
+   npx --prefix app wrangler@4.171.1 r2 object put --remote $B/bundle.zip --file ~/Downloads/bundle.zip
+   npx --prefix app wrangler@4.171.1 r2 object put --remote $B/state.npz --file ~/Downloads/state.npz
    ```
 2. One run by hand that keeps nothing: `gh workflow run feeds-riffle.yml --ref main -f upload=false`. Its summary says
    `RIFFLE after <yesterday>: 333 of 387 gauges …`. Under 250 gauges it fails on purpose.
-3. Set `RIFFLE_RUN = "on"` in `app/workers/feeds/wrangler.toml` and deploy: `bash deploy/staging/feeds.sh`.
+3. Merge a pull request that sets `RIFFLE_RUN = "on"` in `app/workers/feeds/wrangler.toml`, then deploy from main: `bash deploy/staging/feeds.sh`. Unmerged,
+   the next deploy turns it off again. The worker starts the job with its `GITHUB_DISPATCH_TOKEN` (`secrets.md`), as it does the others.
 4. The next morning `latest.json` is of yesterday. If not, the daily email says why.
 
 Off again: `RIFFLE_RUN = "off"` and deploy. Production is refused by the workflow until its option is uncommented there.
@@ -33,5 +34,7 @@ Off again: `RIFFLE_RUN = "off"` and deploy. Production is refused by the workflo
 - **A day was missed:** nothing to do. The next run reads the missed days first (up to 90; 88 days took 2 minutes).
 - **"the state is of …, it must be 1 to 90":** put an older or newer `state.npz` up. The daily backup holds 30 days of them.
 - **"only N of 387 gauges":** Water Office answers badly. The worker starts the run once more two hours later.
-- **Only `hrdps` may be missing:** Canada's 2.5 km forecast. The file then says `"without": ["hrdps"]`, and that day's rain is the U.S. forecast alone.
-- **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other.
+- **"RIFFLE ran without …"** (told once a month for each): a stand-in was used. `hrdps` is Canada's 2.5 km forecast (then the U.S. one alone), `final rain <day>` the
+  final rain analysis (then the early one), `temperature <day>` a U.S. analysis (then the forecast 6 hours before it). Any other missing input stops the run.
+- **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other: the run refuses a state
+  made with another bundle.

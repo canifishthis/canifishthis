@@ -1,6 +1,6 @@
 """The numbers RIFFLE's trees read, for one issue day: one row per river and day ahead (T2174).
 
-Column by column the same as the tables it learned on; `test_riffle.py` pins a day of them. Flows are log2 m3/s.
+Column by column the same as the tables it learned on: compared outside this repo on two days (T2174), since those tables are not in git. Flows are log2 m3/s.
 """
 
 from __future__ import annotations

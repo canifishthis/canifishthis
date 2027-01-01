@@ -40,17 +40,22 @@ def run(b: Bundle, state: State, day: np.datetime64) -> tuple[dict, State, State
         raise ValueError(f"the state is of {state.day}, {behind} days before {day}: it must be 1 to {MOST}")
     first = min(state.day + DAY, day - DAY * (features.HOURS // 24 - 1))
     hourly = sources.readings(b, first, day)
-    keep, kinds = state, {}
+    keep, without = state, []
     while state.day < day:
         d = state.day + DAY
         i = int((d - first).astype(int)) * 24
-        rain, kinds[str(d)] = sources.rain(b, d)
-        state = state.step(b, rain, sources.temperature(b, d), sources.daily(hourly[i : i + 24]))
+        rain, kind = sources.rain(b, d)
+        temp, late = sources.temperature(b, d)
+        if kind != "24f" and d < day:  # the early analysis is normal for the newest day alone
+            without.append(f"final rain {d}")
+        if late:
+            without.append(f"temperature {d}")
+        state = state.step(b, rain, temp, sources.daily(hourly[i : i + 24]))
         if d <= day - DAY * BACK:
             keep = state
     fine = sources.hrdps(b, day)
     f = forecast(b, state, sources.window(hourly), sources.forecast(b, day, state.swe, fine), sources.upper(day))
-    return as_file(b, f, day, kinds[str(day)], [] if fine is not None else ["hrdps"]), keep, state
+    return as_file(b, f, day, kind, without if fine is not None else [*without, "hrdps"]), keep, state
 
 
 def forecast(b: Bundle, s: State, hourly: np.ndarray, weather: dict[str, np.ndarray], upper: tuple) -> model.Forecast:
@@ -95,10 +100,13 @@ def main(argv: list[str] | None = None) -> None:
     out = {"format": out.pop("format"), "madeAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **out}
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "riffle.json").write_text(json.dumps(out, separators=(",", ":"), allow_nan=False))
-    state.save(str(a.out / "state.npz"))
+    state.save(str(a.out / "state.npz"), b)
     if a.shared:
-        np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, day))
-    print(f"RIFFLE after {day}: {len(out['stations'])} of {b.rivers} gauges, rain analysis {out['rain']}, without {out['without'] or 'nothing'}; state of {state.day}")
+        try:
+            np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, day))
+        except Exception as e:  # the forecast is made: another step's input must not take it down. That step finds no file, and the log says why
+            print(f"::warning::shared.npz was not made: {type(e).__name__}: {e}")
+    print(f"RIFFLE after {day}: {len(out['stations'])} of {b.rivers} gauges, rain analysis {out['rain']}, without {', '.join(out['without']) or 'nothing'}; state of {state.day}")
 
 
 if __name__ == "__main__":
