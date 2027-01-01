@@ -2,7 +2,7 @@
 
 What it is: each morning a GitHub job (`.github/workflows/feeds-riffle.yml`) reads the gauges, the rain that fell and the weather forecasts, and writes
 nine days of flow for each of 387 B.C. gauges to one private file. The feeds worker starts it (`app/workers/feeds/src/riffle.ts`), from 12:12 UTC (5:12 a.m.
-in summer, 4:12 in winter). Nothing of it is in the app. The code is `pipeline/gauges/riffle/`.
+in summer, 4:12 in winter). It is in the app only once `RIFFLE_SHOW` is on. The code is `pipeline/gauges/riffle/`.
 
 Files, all in the bucket's `private/feeds/riffle/`, never served:
 
@@ -27,10 +27,26 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
    the next deploy turns it off again. The worker starts the job with its `GITHUB_DISPATCH_TOKEN` (`secrets.md`), as it does the others.
 4. The next morning `latest.json` is of yesterday. If not, the daily email says why.
 
-Off again: `RIFFLE_RUN = "off"` and deploy. Production is refused by the workflow until its option is uncommented there.
+5. **Showing it in the app** (T2175, apps from 1.1.0 on; the owner, 2027-01-01: "As soon as 1.1.0 is out", once it has run well on staging for a few days): the same way, `RIFFLE_SHOW = "on"`. The next gauge run writes `feeds/live/models.json`, and "Forecast from" appears in the app with
+   RIFFLE, CLEVER, COFFEE and ELF. Look at `/status.json`: the gauge run's `models` names the four. Out of the app again: `"off"` and deploy; the blend was never touched.
+
+Off again: `RIFFLE_RUN = "off"` and deploy.
+
+## Production, once 1.1.0 is out and staging has run well for a few days (the owner)
+
+The workflow refuses production until all of this is done, and the production worker then says so by email, never writing to staging.
+
+1. Make R2 keys for the production bucket only, and set them as `PROD_R2_ACCESS_KEY_ID` and `PROD_R2_SECRET_ACCESS_KEY` in the GitHub Environment `feeds` (`secrets.md`).
+2. Put `bundle.zip` and staging's newest `state.npz` into `bc-fishing-regulations/private/feeds/riffle/`, as in step 1 above with that bucket's name.
+3. Merge a pull request (one review: it opens a guard) that uncomments `production` in `feeds-riffle.yml`, lets its guard pass the production bucket, and uses the two new keys for it.
+4. In the same pull request `RIFFLE_RUN = "on"` in `wrangler.prod.toml`; then `bash deploy/prod/feeds.sh` from main. The next morning its `latest.json` is of yesterday.
+5. `RIFFLE_SHOW = "on"` there and deploy once more. Out again: `"off"` and deploy.
 
 ## When something is wrong
 
+- **"RIFFLE has been worse than no change since …":** three days in a row the middle gauge was further from RIFFLE than from the flow two days before. By chance once or twice a year. Look at
+  the run's summary on GitHub and at `private/feeds/riffle/check.json`; if in doubt set `RIFFLE_SHOW = "off"`.
+- **The app lists no RIFFLE though it is switched on:** its forecast is over 30 hours old or its file was refused; `/status.json` says which (`riffleRefused`).
 - **A day was missed:** nothing to do. The next run reads the missed days first (up to 90; 88 days took 2 minutes).
 - **"the state is of …, it must be 1 to 90":** put an older or newer `state.npz` up. The daily backup holds 30 days of them.
 - **"only N of 387 gauges":** Water Office answers badly. The worker starts the run once more two hours later.

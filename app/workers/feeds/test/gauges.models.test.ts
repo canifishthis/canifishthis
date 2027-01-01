@@ -1,0 +1,188 @@
+// T2175: each forecast by itself (`models.json`), our own (RIFFLE) beside the Centre's, in the gauge run. Switched off nothing of it is written (the saved run,
+// gauges.golden.test.ts, holds the rest); switched on the joined forecast stays as it was to the letter, and a broken, late or iced forecast of ours is not offered.
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { gaugeFeedContract } from "../../../tools/gauge-feed-contract";
+import { FORECAST_DAYS } from "../../../packages/core/src/gauge-policy.generated";
+import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
+import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
+import { MODELS_FILE, offer, readRiffle, RIFFLE_LATEST, riffleCurrent, riffleOf, riffleRun, rowsNow, shownRow } from "../src/gauges/models";
+import { runGauges } from "../src/gauges/publish";
+import { addDays, centreWall, dayOf } from "../src/gauges/time";
+
+const FIX = join(__dirname, "fixtures/gauges"), HOUR = 3_600_000;
+const rec = loadRecording(FIX), NOW = new Date(rec.now), TODAY = dayOf(centreWall(NOW.getTime()));
+const ROSTER = JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8"));
+const dirs: string[] = [];
+afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
+
+const result = (flows: Record<string, number[]>, over: Record<string, unknown> = {}, day = addDays(TODAY, -1)) => ({
+  format: FEED_FORMATS.riffleRun, madeAt: new Date(NOW.getTime() - 2 * HOUR).toISOString(), model: "RIFFLE", version: "v", day,
+  days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), rain: "24f", without: [],
+  stations: Object.fromEntries(Object.entries(flows).map(([st, flow]) => [st, { flow, high: null }])), ...over,
+});
+const nine = (v: number, step = 1) => Array.from({ length: 9 }, (_, i) => v * step ** i);
+
+async function place() {
+  const dir = mkdtempSync(join(tmpdir(), "gauges-models-"));
+  dirs.push(dir);
+  cpSync(join(FIX, "seed"), dir, { recursive: true });
+  return { feed: dirStore(join(dir, "feed")), priv: dirStore(join(dir, "priv")) };
+}
+async function run(at: Awaited<ReturnType<typeof place>>, own?: { doc: unknown; show?: boolean }, now = NOW, fetch = fixtureFetch(rec).fetch) {
+  const summary = await runGauges({ fetch, ...at, now, sleep: async () => {}, roster: ROSTER,
+    ...(own ? { riffle: { show: own.show ?? true, store: { get: async (k: string) => (k === RIFFLE_LATEST && own.doc !== null ? (typeof own.doc === "string" ? own.doc : JSON.stringify(own.doc)) : null) } } } : {}) });
+  const get = async (n: string) => JSON.parse((await at.feed.get(n)) ?? "null");
+  const index = await get("index.json"), models = await get(MODELS_FILE);
+  const files: Record<string, any> = {};
+  for (const st of Object.keys(index.stations)) files[st] = JSON.parse((await readStation(at.feed, st))!);
+  return { summary, index, models, files, obs: await get("obs.json") };
+}
+const without = (o: Record<string, any>, ...keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+
+const plain = await run(await place());
+/** gauges with a flow now, a record and a flow forecast of the Centre's */
+const RANKED = Object.keys(plain.index.stations).filter((st) => plain.index.stations[st].discharge !== null && plain.files[st].now.discharge > 0 && plain.index.stations[st].ahead);
+const A = RANKED[0]!;
+const flows = Object.fromEntries(RANKED.map((st) => [st, nine(plain.files[st].now.discharge, 1.2)]));
+const shown = await run(await place(), { doc: result(flows) });
+
+describe("the gauge run with each forecast offered", () => {
+  it("leaves the joined forecast, every gauge's file and the readings exactly as they are without it", () => {
+    expect(RANKED.length).toBeGreaterThan(3);
+    expect(without(shown.index, "models")).toEqual(plain.index);
+    expect(plain.index.models).toBeUndefined();
+    expect(plain.models).toBeNull();
+    for (const st of Object.keys(plain.files)) expect(without(shown.files[st], "changeBy", "ownForecasts"), st).toEqual(plain.files[st]);
+  });
+
+  it("names ours first, then the Centre's, in a file that keeps the app's contract", () => {
+    expect(shown.index.models).toEqual(["RIFFLE", "CLEVER", "COFFEE", "ELF"]);
+    expect(shown.summary.models).toEqual({ names: shown.index.models });
+    expect(shown.models.models.RIFFLE.near).toEqual({ days: 3, plusMinus: [12.3, 12.6, 13.1] });
+    expect(shown.models.models.CLEVER.near).toBeUndefined();
+    const files = { "index.json": shown.index, "obs.json": shown.obs, [MODELS_FILE]: shown.models, ...Object.fromEntries(Object.entries(shown.files).map(([st, f]) => [`${st}.json`, f])) };
+    expect(gaugeFeedContract(files)).toEqual([]);
+    // the check bites
+    expect(gaugeFeedContract({ ...files, "index.json": { ...shown.index, models: ["CLEVER"] } })).toHaveLength(1);
+  });
+
+  it("works RIFFLE's row out of its own days alone: a flow up by a fifth a day", () => {
+    const row = shown.models.models.RIFFLE.stations[A];
+    // ranks of its record, from tomorrow on, never falling for a flow that only rises; its nine days end before the ten that a row has room for
+    const told = row.aheadDays.discharge.filter((v: number | null) => v !== null);
+    expect(row.aheadDays.from).toBe(addDays(TODAY, 1));
+    expect(told).toHaveLength(8);
+    expect(told).toEqual([...told].sort((x, y) => x - y));
+    expect(row.aheadDays.model.filter(Boolean)).toEqual(told.map(() => "RIFFLE"));
+    expect(row.ahead["1"].discharge).toBeCloseTo(told[0], 3);
+    expect(Object.keys(row.ahead)).toEqual(FORECAST_DAYS.filter((n) => n <= 8).map(String));
+    for (const d of Object.values(row.ahead) as any[]) { expect(d.model).toBe("RIFFLE"); expect(d.level).toBeUndefined(); expect(d.move).toBeGreaterThan(1.1); }
+    expect(shown.files[A].changeBy.RIFFLE).toMatchObject({ models: ["RIFFLE"], reach: { RIFFLE: expect.any(String) } });   // the app's Change words read both
+    expect(shown.files[A].ownForecasts.RIFFLE.series.mid).toEqual(flows[A]);
+    expect(shown.files[A].ownForecasts.RIFFLE.change).toMatchObject({ dir: "rise" });
+    // never where the app of today draws it under the Province's credit
+    expect(Object.values(shown.files).some((f: any) => "RIFFLE" in f.forecasts)).toBe(false);
+  });
+
+  it("gives a forecast that the joined one is made of alone the same row", () => {
+    // day by day: where the joined forecast names one model, that model's own row says the same rank
+    let same = 0;
+    for (const [st, e] of Object.entries<any>(shown.index.stations)) (e.aheadDays?.model ?? []).forEach((m: string | null, i: number) => {
+      if (!m || m.includes("+")) return;
+      same++;
+      expect(shown.models.models[m].stations[st].aheadDays.discharge[i], `${st} ${i}`).toBe(e.aheadDays.discharge[i]);
+    });
+    expect(same).toBeGreaterThan(5);
+  });
+
+  it("keeps each run of ours once for the scores, also while it is not shown", async () => {
+    const at = await place(), hidden = await run(at, { doc: result(flows), show: false });
+    expect(hidden.index).toEqual(plain.index);
+    expect(hidden.models).toBeNull();
+    for (const st of Object.keys(plain.files)) expect(hidden.files[st]).toEqual(plain.files[st]);
+    expect(hidden.summary.runArchive.added).toBe(plain.summary.runArchive.added + RANKED.length);
+    const lines = (await at.priv.get(hidden.summary.runArchive.file))!.trim().split("\n").map((l) => JSON.parse(l)).filter((r) => r.model === "RIFFLE");
+    expect(lines.find((r) => r.station === A)).toMatchObject({ scale: 1, days: { [addDays(TODAY, 1)]: expect.closeTo(flows[A]![1]!, 3) } });
+    expect((await run(at, { doc: result(flows), show: false })).summary.runArchive.added).toBe(0);
+  });
+
+  it("a later run that finds nothing new keeps the rows; a new run of ours replaces them; one too old takes it away", async () => {
+    const at = await place(), later = (h: number) => new Date(NOW.getTime() + h * HOUR);
+    await run(at, { doc: result(flows) });
+    const again = await run(at, { doc: result(flows) }, later(0.5));
+    expect(again.models.models).toEqual(shown.models.models);
+    const doubled = Object.fromEntries(Object.entries(flows).map(([st, f]) => [st, f.map((v) => v * 2)]));
+    const newer = await run(at, { doc: result(doubled, { madeAt: later(0.4).toISOString() }) }, later(0.6));
+    expect(newer.models.models.RIFFLE.stations[A].aheadDays.discharge[0]).toBeGreaterThan(shown.models.models.RIFFLE.stations[A].aheadDays.discharge[0]);
+    expect(newer.files[A].ownForecasts.RIFFLE.series.mid).toEqual(doubled[A]);
+    expect(newer.models.models.CLEVER).toEqual(shown.models.models.CLEVER);
+    const gone = await run(at, { doc: result(flows, { madeAt: new Date(NOW.getTime() - 30 * HOUR).toISOString() }) }, later(0.7));
+    expect(gone.index.models).toEqual(["CLEVER", "COFFEE", "ELF"]);
+    expect(gone.models.models.RIFFLE).toBeUndefined();
+    expect(gone.files[A].ownForecasts).toBeUndefined();
+    expect(gone.files[A].changeBy?.RIFFLE).toBeUndefined();
+    expect(gone.summary.riffleRefused).toContain("too old");
+  });
+
+  it("a broken or missing file of ours never stops the gauges, and is said", async () => {
+    for (const [doc, why] of [[null, "no run has been kept yet"], ["{", "JSON"], [result({ [A]: nine(1).slice(1) }), "is not 9 numbers"]] as const) {
+      const r = await run(await place(), { doc });
+      expect(r.index.stations).toEqual(plain.index.stations);
+      expect(r.index.models).toEqual(["CLEVER", "COFFEE", "ELF"]);
+      expect(r.summary.riffleRefused).toContain(why);
+    }
+  });
+});
+
+describe("riffleOf and riffleCurrent", () => {
+  const ok = result({ "08AA001": nine(5) });
+  it("refuses anything that is not whole", () => {
+    expect(riffleOf(ok).flow["08AA001"]).toEqual(nine(5));
+    const bad: [unknown, string][] = [[null, "is not"], [{ ...ok, format: "x" }, "is not"], [{ ...ok, madeAt: "soon" }, "madeAt"], [{ ...ok, day: "2026-13-41" }, "no day"],
+      [{ ...ok, days: ok.days.slice(1) }, "do not follow"], [{ ...ok, stations: {} }, "no stations"], [result({ a: [...nine(1).slice(1), -1] }), "9 numbers"],
+      [result({ a: [...nine(1).slice(1), null as never] }), "9 numbers"]];
+    for (const [doc, why] of bad) expect(() => riffleOf(doc)).toThrow(why);
+  });
+  it("goes by when it was made and by its day", () => {
+    const now = Date.parse("2027-01-05T20:00:00Z"), at = (madeAt: string, day: string) => riffleCurrent({ madeAt, day }, now);
+    expect(at("2027-01-05T12:20:00Z", "2027-01-04")).toBe(true);
+    expect(at("2027-01-04T14:00:00Z", "2027-01-03")).toBe(true);     // 30 hours
+    expect(at("2027-01-04T13:59:00Z", "2027-01-03")).toBe(false);
+    expect(at("2027-01-05T12:20:00Z", "2027-01-02")).toBe(false);    // made today by hand, for an old day
+    expect(at("2027-01-05T21:30:00Z", "2027-01-04")).toBe(false);    // from a clock far ahead
+  });
+  it("a gauge it has no days for has no run; a name of an object's own is none", async () => {
+    const r = riffleOf(ok);
+    expect(riffleRun(r, "08ZZ999")).toBeNull();
+    expect(riffleRun(r, "constructor")).toBeNull();
+    expect(riffleRun(r, "08AA001")).not.toHaveProperty("disclaimer");
+    expect(await readRiffle({ get: async () => null }, NOW.getTime(), () => {})).toEqual({ riffle: null, why: "no run has been kept yet" });
+  });
+});
+
+describe("shownRow, rowsNow and offer", () => {
+  const now = NOW.getTime(), fresh = { observedAt: new Date(now - HOUR).toISOString(), dischargeAt: new Date(now - HOUR).toISOString() };
+  const row = { ahead: { "1": { discharge: 0.5, model: "RIFFLE" } }, aheadDays: { from: TODAY, discharge: [1, 2], model: ["RIFFLE", "RIFFLE"] } };
+  it("in ice ours is not shown, and one of the Centre's only while it stands apart from the reading", () => {
+    const iced = { ...fresh, ice: true }, c = { ahead: { "1": { discharge: 0.5, model: "CLEVER" } }, aheadDays: { from: TODAY, discharge: [1], model: ["CLEVER"] } };
+    expect(shownRow("RIFFLE", row, fresh, now, [])).toEqual(row);
+    expect(shownRow("RIFFLE", row, iced, now, ["RIFFLE"])).toBeNull();
+    expect(shownRow("CLEVER", c, iced, now, ["CLEVER"])).toEqual(c);
+    expect(shownRow("CLEVER", c, iced, now, [])).toBeNull();
+  });
+  it("rows of another day, or of another run of ours, are not today's", () => {
+    const own = { riffle: { madeAt: "m", day: "d", days: [], flow: {} } }, kept = { day: TODAY, madeAt: "m", rows: { RIFFLE: row, ELF: {} } };
+    expect(rowsNow(kept, TODAY, own).map(([m]) => m)).toEqual(["RIFFLE", "ELF"]);
+    expect(rowsNow({ ...kept, madeAt: "older" }, TODAY, own).map(([m]) => m)).toEqual(["ELF"]);
+    expect(rowsNow(kept, TODAY, { riffle: null, why: "" }).map(([m]) => m)).toEqual(["ELF"]);
+    expect(rowsNow(kept, addDays(TODAY, 1), own)).toEqual([]);
+    expect(rowsNow(undefined, TODAY, own)).toEqual([]);
+  });
+  it("a forecast with no row is not offered, none at all: no file", () => {
+    expect(offer({ a: { ELF: row }, b: {} })).toEqual({ names: ["ELF"], models: { ELF: { stations: { a: row } } } });
+    expect(offer({ a: {} })).toBeNull();
+  });
+});

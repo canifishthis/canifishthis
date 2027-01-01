@@ -39,7 +39,7 @@ import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./map
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { checkSynopsis, weekOf } from "./synopsis";
-import { checkRiffle } from "./riffle";
+import { checkAgainstRiver, checkRiffle } from "./riffle";
 import { runStocking, STOCKING_STATUS_KEY, type StockingStatus } from "./stocking";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, realDay, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
@@ -76,6 +76,8 @@ export interface Env extends ReportEnv, DispatchEnv, PushEnv {
   STOCKING_LIVE?: string;
   /** (T2174) "on": the daily start of our own river forecast. Anything else: nothing is started or read. The OWNER turns it on (var) */
   RIFFLE_RUN?: string;
+  /** (T2175) "on": the app is offered our own forecast and each of the Centre's by itself (`models.json`). Anything else: nothing of it is published. The OWNER turns it on (var) */
+  RIFFLE_SHOW?: string;
   /** the deployed version ([version_metadata] in wrangler.toml): every job's reuse key carries it (`rev`, io.ts) */
   CF_VERSION_METADATA?: { id: string };
 }
@@ -343,8 +345,9 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
         limit: opts.limit,
         meter: m,
         log,
+        ...(env.RIFFLE_RUN === "on" || env.RIFFLE_SHOW === "on" ? { riffle: { store: meteredStore(r2Store(env.BUCKET, "private/feeds/riffle/"), m), show: env.RIFFLE_SHOW === "on" } } : {}),
       });
-      summary = { asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
+      summary = { ...(s.models ? { models: s.models.names } : {}), ...(s.riffleRefused ? { riffleRefused: s.riffleRefused } : {}), asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
       counts = { stations: s.answered, asked: s.asked, withPercentile: s.withPercentile, oldReadings: s.oldReadings, forecastRuns: s.forecastRuns, unchanged: m.sourcesUnchanged, forecastReused: s.forecastReused ? 1 : 0,
                  temperatures: s.temperatures.read, temperaturesKept: s.temperatures.kept };
       // (T633 item 8) daily records with a gap whose refill waits for ECCC's daily files (before 03:00 UTC): shown on /status
@@ -934,9 +937,12 @@ async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; o
     return { ok: true, off: true };
   }
   let evs: FeedEvent[] = [];
-  let error: string | undefined;
+  let error: string | undefined, checked: string | undefined;
   try {
     evs = await checkRiffle(env, (u, i) => fetch(u, i), r2Store(env.BUCKET, ""), r2Store(env.BUCKET, "private/feeds/dispatch/"), now);
+    const c = await checkAgainstRiver(r2Store(env.BUCKET, "private/feeds/riffle/"), r2Store(env.BUCKET, "feeds/live/"), now);
+    checked = c.did;
+    evs.push(...c.events);
   } catch (e) {
     error = String((e as Error)?.message ?? e).slice(0, 500);
     const at = now.toISOString();
@@ -944,7 +950,7 @@ async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; o
              text: `${error}\n\nRetry: POST /run/riffle on the feeds worker (Bearer RUN_TOKEN).` }];
   }
   const told = await tell("riffle", env, now, evs);
-  (error ? console.error : console.log)(JSON.stringify({ job: "riffle", ok: !error, events: evs.map((e) => e.key), error, told }));
+  (error ? console.error : console.log)(JSON.stringify({ job: "riffle", ok: !error, checked, events: evs.map((e) => e.key), error, told }));
   return error ? { ok: false, error, told } : { ok: true, events: evs.map((e) => e.key), told };
 }
 

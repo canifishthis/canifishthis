@@ -1,13 +1,19 @@
 // T2174: RIFFLE, our own river forecast, run once a day. The model is Python (pipeline/gauges/riffle/), so the run is a GitHub
 // workflow and the worker starts it (owner 2026-11-05: GitHub is never the scheduler). Every hour from 12:12 to 18:12 UTC the
 // worker reads the last result; while that is not of the newest whole day it starts the day's run (once, and once more when two
-// hours brought nothing). It publishes nothing yet: the result is private.
+// hours brought nothing). The result is private; the gauge run reads it (gauges/models.ts, T2175).
+//
+// AND IT IS HELD AGAINST THE RIVER EVERY DAY (T2175, `checkAgainstRiver`), beside the monthly score (gauges/score.ts): a model that has gone wrong,
+// by a bad input or a broken state, is known in days and not in weeks.
 //
 // OFF UNLESS `RIFFLE_RUN` IS "on" (wrangler vars). The OWNER turns it on.
 import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
 import { dispatchOnce, dispatchSteps, type DispatchEnv } from "./dispatch";
 import type { FeedEvent } from "./events";
 import { readStored, type Store } from "./io";
+import { riffleOf, RIFFLE_LATEST } from "./gauges/models";
+import { feedObserved } from "./gauges/score";
+import { addDays } from "./gauges/time";
 
 export const WORKFLOW = "feeds-riffle.yml";
 export const LATEST_KEY = "private/feeds/riffle/latest.json";
@@ -37,7 +43,7 @@ function standIns(day: string, without: string[], now: Date): FeedEvent[] {
 }
 
 /** One look: what to tell (nothing on a good morning). */
-export async function checkRiffle(env: DispatchEnv, fetch_: (url: string, init?: RequestInit) => Promise<Response>, bucket: Pick<Store, "get">,
+export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string }, fetch_: (url: string, init?: RequestInit) => Promise<Response>, bucket: Pick<Store, "get">,
                                   dispatchStore: Store, now: Date): Promise<FeedEvent[]> {
   const last = await readStored<{ format?: unknown; day?: unknown; without?: unknown }>(bucket, LATEST_KEY);
   if (last && (last.format !== FEED_FORMATS.riffleRun || typeof last.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(last.day) ||
@@ -50,7 +56,57 @@ export async function checkRiffle(env: DispatchEnv, fetch_: (url: string, init?:
   return [{
     key: `riffle:${day}:${d.state === "started" ? "overdue" : d.state}`, kind: "health", urgent: false, at: now.toISOString(),
     title: `RIFFLE has no forecast from ${day}`,
-    text: `The last one is ${last ? `from ${last.day as string}` : "not there: none was ever made"}. No angler sees it: RIFFLE is not in the app yet. ` +
+    text: `The last one is ${last ? `from ${last.day as string}` : "not there: none was ever made"}. ${env.RIFFLE_SHOW === "on" ? "The app drops RIFFLE once its forecast is 30 hours old and shows the B.C. blend." : "No angler sees it: RIFFLE is not in the app yet."} ` +
       `A missed day is caught up by the next run.\n\n${dispatchSteps(d, BUTTON, "every hour until 18:12 UTC", LATE_H).map((s) => s.text).join("\n")}`,
   }];
+}
+
+/** what each day's look came to, beside the runs */
+export const CHECK_KEY = "check.json";
+const CHECK_DAYS = 60;
+/** fewer gauges than this with a forecast and a reading say nothing about the model */
+export const CHECK_MIN = 100;
+/** This many days in a row worse than "the river stays as it is": told. On the model's own forecasts for 2016 to 2026 it happened about 1.4 times a year by chance. */
+export const WORSE_DAYS = 3;
+export interface DayCheck { day: string; n: number; /** the middle gauge's miss, as |log2(told / came)| */ riffle: number; noChange: number }
+
+const middle = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h]! : (s[h - 1]! + s[h]!) / 2; };
+
+/** The newest whole day at every gauge, against what RIFFLE told for it two days before (the day after its own morning) and against no change. `riffle`: the store
+ *  `private/feeds/riffle/`. Once a day; `did` says what came of it. A latest.json that the gauge run would refuse throws here, so the owner hears of it. */
+export async function checkAgainstRiver(riffle: Store, feed: Store, now: Date): Promise<{ did: string; events: FeedEvent[] }> {
+  const day = wholeDay(now), from = addDays(day, -2);
+  const last = await readStored(riffle, RIFFLE_LATEST);
+  if (last === null) return { did: "no run yet", events: [] };
+  riffleOf(last);
+  const kept = (await readStored<{ days: DayCheck[] }>(riffle, CHECK_KEY))?.days ?? [];
+  if (kept.some((d) => d.day === day)) return { did: `${day} is done`, events: [] };
+  const doc = await readStored(riffle, `runs/${from}.json`);
+  if (doc === null) return { did: `no run of ${from} to hold against ${day}`, events: [] };
+  const run = riffleOf(doc), at = run.days.indexOf(day);
+  if (run.day !== from || at < 0) throw new Error(`runs/${from}.json is of ${run.day} and does not tell ${day}`);
+  const river = await feedObserved(feed, Object.keys(run.flow));
+  const own: number[] = [], same: number[] = [];
+  for (const [st, flow] of Object.entries(run.flow)) {
+    const came = river[st]?.[day], was = river[st]?.[from], told = flow[at]!;
+    if (!came || !was || !(came > 0 && was > 0 && told > 0)) continue;
+    own.push(Math.abs(Math.log2(told / came)));
+    same.push(Math.abs(Math.log2(was / came)));
+  }
+  if (own.length < CHECK_MIN) return { did: `${day}: only ${own.length} gauges to compare`, events: [] };
+  const days = [...kept, { day, n: own.length, riffle: +middle(own).toFixed(4), noChange: +middle(same).toFixed(4) }].slice(-CHECK_DAYS);
+  await riffle.put(CHECK_KEY, JSON.stringify({ days }), { contentType: "application/json" });
+  const worse = (d: DayCheck) => d.riffle > d.noChange;
+  let n = 0;
+  for (let i = days.length - 1, want = day; i >= 0 && days[i]!.day === want && worse(days[i]!); i--, want = addDays(want, -1)) n++;
+  const did = `${day}: ${own.length} gauges, off by ${days[days.length - 1]!.riffle}, no change ${days[days.length - 1]!.noChange}`;
+  if (n < WORSE_DAYS) return { did, events: [] };
+  const off = (x: number) => `${Math.round((2 ** x - 1) * 100)} %`, first = days[days.length - n]!.day;
+  return { did, events: [{
+    key: `riffle-worse:${first}`, kind: "health", urgent: false, at: now.toISOString(),
+    title: `RIFFLE has been worse than "no change" since ${first}`,
+    text: `For ${n} days in a row the middle gauge was further from RIFFLE's forecast than from the flow two days before:\n` +
+      days.slice(-n).map((d) => `${d.day}: RIFFLE off by ${off(d.riffle)}, no change by ${off(d.noChange)}, at ${d.n} gauges`).join("\n") +
+      `\n\nBy chance this happens once or twice a year. Look at the run's summary on GitHub first. To take RIFFLE out of the app: RIFFLE_SHOW = "off" and deploy the worker.`,
+  }] };
 }

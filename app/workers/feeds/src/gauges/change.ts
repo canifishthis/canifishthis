@@ -16,6 +16,12 @@ export {
 };
 
 /** `rank(flow, day)`: that day's percentile for a flow, or null. */
+/**
+ * (T2175) Our own forecast (T2174, gauges/models.ts). IT IS NEVER JOINED WITH THE CENTRE'S: it is worked out alone, in a set of runs that holds
+ * nothing else, and only there do `combineDay` and `changeSource` read it.
+ */
+export const OWN_MODEL = "RIFFLE";
+
 export type Rank = (v: number, day: string) => number | null;
 /** A forecast day: its lowest, its highest and (T2113) its last value. */
 type Day = [string, number, number, number];
@@ -233,7 +239,7 @@ function ofRun(run: Run, got: [number, Day[]], observed: number | null, rank: Ra
 
 export function changeSource(runs: Map<string, [number, Day[]]>): { models: string[]; lowWater: boolean; days: Day[]; reach: Record<string, string> } | null {
   const flood = FLOOD_MODELS.filter((m) => runs.has(m)) as string[];
-  const use = flood.length ? flood : runs.has(LOW_WATER_MODEL) ? [LOW_WATER_MODEL] : [];
+  const use = flood.length ? flood : runs.has(LOW_WATER_MODEL) ? [LOW_WATER_MODEL] : runs.size === 1 && runs.has(OWN_MODEL) ? [OWN_MODEL] : [];
   if (!use.length) return null;
   const byDay = new Map<string, Map<string, [number, number, number]>>();
   for (const m of use) {
@@ -255,7 +261,7 @@ export function changeSource(runs: Map<string, [number, Day[]]>): { models: stri
     reach[m] = ds[ds.length - 1]![0];
   }
   return {
-    models: use, lowWater: !flood.length,
+    models: use, lowWater: use[0] === LOW_WATER_MODEL,
     days: [...byDay.keys()].sort().map((d) => [d, joined(d, 0), joined(d, 1), joined(d, 2)] as Day),
     reach,
   };
@@ -276,6 +282,8 @@ export function combineDay(values: Record<string, number | null | undefined>): [
   }
   const low = values[LOW_WATER_MODEL];
   if (low !== null && low !== undefined) return [[LOW_WATER_MODEL], low, true];
+  const own = values[OWN_MODEL];
+  if (own !== null && own !== undefined && Object.keys(values).length === 1) return [[OWN_MODEL], own, false];
   return null;
 }
 
