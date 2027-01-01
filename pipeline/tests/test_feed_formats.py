@@ -30,6 +30,7 @@ def test_every_python_writer_reads_the_table():
         # (T2165) read by the app; nothing writes them yet, and their first writer reads the table here
         "riffle_run": FF.FEED_FORMATS["riffle_run"],
         "river_lists": FF.FEED_FORMATS["river_lists"], "river_points": FF.FEED_FORMATS["river_points"],
+        "river_clarity": FF.FEED_FORMATS["river_clarity"],   # (T2178) the same
     } == FF.FEED_FORMATS
 
 

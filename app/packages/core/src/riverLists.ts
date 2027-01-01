@@ -16,6 +16,7 @@
  * addition is a new format, named beside the old one. Anything out of shape throws, and the caller reports it and keeps the release's lists.
  */
 import { FEED_FORMATS } from "./feedFormats.generated";
+import { feedFileOf, type FeedFile } from "./feedFile";
 import { FORECAST_DAYS, NEAR_SPEAK, NEAR_STEPS } from "./gauge-policy.generated";
 import type { FlowNear } from "./paint";
 
@@ -39,8 +40,6 @@ export interface RiverLists extends FlowNear {
   points: readonly (readonly RiverPoint[])[];
 }
 
-/** A file the index names: beside it under the feed's own address, held to its size and hash. */
-export interface FeedFile { readonly url: string; readonly bytes: number; readonly sha256: string }
 export interface RiversRef { readonly section_handles: string; readonly lists: FeedFile; readonly points: FeedFile | null }
 
 type Obj = Record<string, unknown>;
@@ -52,23 +51,13 @@ const int = (v: unknown, what: string, lo: number, hi: number): number => (Numbe
 const str = (v: unknown, what: string): string => (typeof v === "string" && v ? v : fail(`${what} is ${JSON.stringify(v)}`));
 const arr = (v: unknown, what: string): readonly unknown[] => (Array.isArray(v) ? v : fail(`${what} is no list`));
 
-function fileOf(v: unknown, what: string): FeedFile {
-  if (!isObj(v)) return fail(`${what} is no file`);
-  const url = str(v.url, `${what} url`);
-  // one name in one folder at most, never another host or a way up
-  if (!/^[\w-]+(\/[\w-]+)?\.json$/.test(url)) fail(`${what} url is ${JSON.stringify(url)}`);
-  const sha256 = str(v.sha256, `${what} sha256`);
-  if (!/^[0-9a-f]{64}$/.test(sha256)) fail(`${what} sha256 is ${JSON.stringify(sha256)}`);
-  return { url, bytes: int(v.bytes, `${what} bytes`, 1, 4_000_000), sha256 };
-}
-
 /** The index's `rivers`. Null: it names none for these sections in a format this app reads. Throws on one out of shape. */
 export function riversRef(index: unknown, handles: string): RiversRef | null {
   const all = isObj(index) ? index.rivers : undefined;
   if (all === undefined || all === null) return null;
   const r = arr(all, "the index's rivers").find((x) => isObj(x) && x.format === FEED_FORMATS.riverLists && x.section_handles === handles);
   if (!isObj(r)) return null;
-  return { section_handles: str(r.section_handles, "section_handles"), lists: fileOf(r.lists, "lists"), points: r.points == null ? null : fileOf(r.points, "points") };
+  return { section_handles: str(r.section_handles, "section_handles"), lists: feedFileOf(r.lists, "river lists: lists"), points: r.points == null ? null : feedFileOf(r.points, "river lists: points") };
 }
 
 const known = (o: Obj, keys: readonly string[], what: string): void => {

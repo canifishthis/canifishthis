@@ -25,6 +25,8 @@ export const FEED_FORMATS = {
   riverPoints: "river-points/1",
   /** R2 private/feeds/riffle/latest.json (T2174): gauges/riffle/run.py writes our own river forecast, the feeds worker reads it (riffle.ts); never served */
   riffleRun: "riffle-run/1",
+  /** feeds/live/, the file index.json names under `clarity` (T2178): how clear each stretch of river is, today and the days after; the app reads (core riverClarity.ts). Nothing writes it yet */
+  riverClarity: "river-clarity/1",
   /** R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes it from the reviewed match file, the feeds worker reads it; never served */
   stockingLakes: "stocking-lakes/1",
   /** R2 private/feeds/stocking/state.json (T200): the feeds worker (stocking.ts) writes and reads back every row of GoFishBC's list with the day it first saw it; never served */
