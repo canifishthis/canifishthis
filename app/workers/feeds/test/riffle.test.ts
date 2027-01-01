@@ -188,6 +188,8 @@ describe("the switch", () => {
         expect(JSON.stringify(out).includes("no run has been kept yet")).toBe(asked);
         expect(JSON.parse(BUCKET.m.get("feeds/live/index.json")!).models).toEqual(offered);
         expect(BUCKET.m.has("feeds/live/models.json")).toBe(offered !== undefined);
+        const last = JSON.parse(BUCKET.m.get("private/feeds/status.json")!).feeds.gauges.lastRun;      // what /status and the alert read
+        expect([last.counts.models, last.held.filter((h: { where: string }) => h.where === "RIFFLE")]).toEqual(offered ? [3, [{ where: "RIFFLE", why: expect.stringContaining("no run has been kept yet") }]] : [undefined, []]);
       }
     } finally { vi.useRealTimers(); }
   }, 30_000);

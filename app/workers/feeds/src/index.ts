@@ -430,6 +430,11 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
       if (s.seriesFailed?.length)
         held.push({ where: "forecast series", why: `${s.seriesFailed.length} not read (${s.seriesFailed.slice(0, 5).join(", ")}${s.seriesFailed.length > 5 ? ", ..." : ""}): no forecast there until a later run reads them` });
+      // (T2175) the app is meant to have our forecast and does not: degraded, so the page and the alert say why. `models` is how many it can pick from
+      if (env.RIFFLE_SHOW === "on") {
+        counts.models = s.models?.names.length ?? 0;
+        if (s.riffleRefused) held.push({ where: "RIFFLE", why: `${s.riffleRefused}; the app is not offered it` });
+      }
       if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last good list ${s.listShrunk.was}: not believed, the roster's realtime stations asked. If the list stays this short it is believed from ${s.listShrunk.until.slice(0, 16)}Z, and the gauges it leaves out go from the app` });
       if (s.answered === 0 && !turn) throw new Error(`no station answered (asked ${s.asked}); index.json ${s.indexKept ? "kept (last good)" : "rewritten"}`);
       if (s.rankDrop) throw new Error(`${s.rankDrop.lost} of ${s.rankDrop.had} stations ranked last run lost their rank with a current reading (clim.json broken or for another roster); index.json kept (last good)`);

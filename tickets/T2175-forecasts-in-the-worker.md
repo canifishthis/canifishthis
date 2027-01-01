@@ -24,7 +24,7 @@ Source: the owner, 2027-01-01: "Also another agent needs to work out how our for
   draws every run there, under the Province's credit.
 - **The joined forecast does not change**, to the letter, on or off: RIFFLE is never mixed into it. Both are tests.
 - **No old forecast is shown as new.** RIFFLE leaves the list 30 hours after it was made, or 72 hours after its day began, if somebody made it by hand for an earlier day. Then the app shows the
-  blend by its own name. A file with one wrong number is refused whole. Neither stops the gauges; `/status.json` says it, and with `RIFFLE_RUN` on the morning look tells the owner.
+  blend by its own name. A file with one wrong number is refused whole. Neither stops the gauges; the feed is then "degraded" with the reason on `/status` and in the alert, and with `RIFFLE_RUN` on the morning look tells the owner.
 - In ice RIFFLE shows no days at that gauge (it starts from the reading, which ice lifts).
 - **Every day** the newest whole day at every gauge is held against what RIFFLE told for it on the morning before, and against "the river stays as it is" (`private/feeds/riffle/check.json`, 60
   days). Worse at the middle gauge three days in a row: the owner is told. On RIFFLE's own forecasts for 2016 to 2026 that came about 1.4 times a year by chance.
