@@ -541,6 +541,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     b. Start `npx vitest run tools/regs-wide-layout.test.ts` and press Ctrl-C while it runs; again, and `kill -9` its
        `wide-measure.mjs` by number. About 5 s after each, the count is 0 and the owner's Chrome is still open.
     c. `node tools/label-shots.mjs --out <scratch> --places osoyoos --zooms 9 --themes light` writes its picture; the same count with `label-shots-` is 0.
+79. T1796, release pass, on the Android test phone and an iPhone or simulator: Conditions, Flow, centre -121.842, 49.0667, zoom 11, River place names on: the
+    small teal flow arrow on the Chilliwack near -121.804, 49.080 is drawn beside the diamonds, and "Chilliwack River Park" is named. With Fish obstacles on,
+    the dam mark at the outlet of Cowichan Lake shows over the diamond. Names beside the diamonds from 12. A pinch hides both and they come back; the switch
+    takes both away and brings both back, also after a theme change.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

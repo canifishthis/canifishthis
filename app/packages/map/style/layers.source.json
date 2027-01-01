@@ -89,7 +89,7 @@
       "label": "River place names",
       "toggleable": true,
       "defaultVisible": false,
-      "$comment": "(T1796) The pools, bars, runs, canyons and falls anglers know by name: one layer, drawn at run time from data in the package (`@app/map` `river-places.ts`, `$runtimeGroups` below). A switch in the Layers sheet (`overlay.riverPlaces`), on by default there; a map that hands no groups draws none."
+      "$comment": "(T1796) The pools, bars, runs, canyons and falls anglers know by name: two layers (marks, names), drawn at run time from data in the package (`@app/map` `river-places.ts`, `$runtimeGroups` below). A switch in the Layers sheet (`overlay.riverPlaces`), on by default there; a map that hands no groups draws none."
     }
   ],
   "layers": [
@@ -3454,7 +3454,8 @@
   "$toggleable_groups": "WHAT MAY BE SWITCHED OFF, and what may not.\n\n`protected` and `access` are NOT toggleable and are ON by default. A national park, an ecological reserve, an Indian reserve and land the public may not enter are all reasons a person can be somewhere they should not be, and none of them is a preference. They were both toggleable and hidden by default, which meant the map's normal state was one that showed none of them.\n\n`ownership` IS toggleable and off by default, and that asymmetry is the point: title is context, not an instruction. It carries private land ONLY — most of British Columbia is Crown land, so drawing that would be a wash over the whole province saying almost nothing. Private title on the bank you meant to walk down is worth looking up deliberately.",
   "$comment_order": "DRAW ORDER IS SOURCE ORDER. Areas, then the water's fills, then the administrative boundaries, then the water's LINES (the lake shoreline via `outline.drawAfter`, then the streams), and labels last (the generator appends those itself). A boundary painted under a lake is a boundary nobody can trace; a boundary painted over a status line hides the answer (T83, tools/layer-order.test.ts).",
   "$runtimeGroups": {
-    "$comment": "(T1796) A layer runtime-style.ts draws whole, and the group whose switch turns it on (build-style: `layerGroup`).",
+    "$comment": "(T1796) The layers runtime-style.ts draws whole, and the group whose switch turns each on (build-style: `layerGroup`).",
+    "river-place-marks": "river_places",
     "river-places": "river_places"
   },
   "$runtimeCompanions": {
