@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { appUp, logStatus, openLog } from './common.mjs';
+import { orUnread } from '../lib/dump.mjs';
 
 export const install = {
   id: 'install',
@@ -36,7 +37,8 @@ export const install = {
       // and the step fails on the crash (the runner reads the crash buffer) while the rest of the run goes on
       while (Date.now() - t0 < 20 * 60_000) {
         // the map's tab bar, or the first-run notice over it (a cleared app): the download is done
-        const w = ctx.device.screenText();
+        const w = orUnread(() => ctx.device.screenText());
+        if (!w) { if (!ctx.device.pidOf()) { relaunched++; ctx.device.launch(); } await ctx.device.sleep(1000); continue; }   // poll interval: unread, looked at again
         // (T298) a first install asks to notify (Android 13+): allowed, as a reader would
         if (w.some((x) => /send you notifications/i.test(x))) { ctx.flow('tap-text', { TEXT: 'Allow' }); continue; }
         // (T1603) a new install asks before its first download, on Wi-Fi too: answered as a reader would

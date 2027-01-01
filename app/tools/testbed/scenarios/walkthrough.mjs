@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
+import { screenNow } from '../lib/screen.mjs';
 
 /** the card's count line: "Find a water · 2 of 5" (upper-cased on screen) */
 const COUNT = /(\d+) of (\d+)$/i;
@@ -23,14 +24,10 @@ const STEPS = 5;
 
 /** uiautomator's bounds for each resource-id we ask for: { id: {x, y, w, h} } (first match) */
 function boundsOf(d, ids) {
-  const r = d.sh('uiautomator dump /sdcard/tb-ui.xml 2>&1');
-  if (!/dumped to/.test(r)) return null;
-  const x = d.sh('cat /sdcard/tb-ui.xml');
   const out = {};
-  for (const m of x.matchAll(/resource-id="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)) {
-    const [, id, x0, y0, x1, y1] = m;
-    if (out[id] || !ids.some((want) => (want instanceof RegExp ? want.test(id) : want === id))) continue;
-    out[id] = { x: +x0, y: +y0, w: +x1 - +x0, h: +y1 - +y0 };
+  for (const { id, box: b } of screenNow(d)) {
+    if (!id || b.x0 < 0 || b.y0 < 0 || out[id] || !ids.some((want) => (want instanceof RegExp ? want.test(id) : want === id))) continue;
+    out[id] = { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
   }
   return out;
 }

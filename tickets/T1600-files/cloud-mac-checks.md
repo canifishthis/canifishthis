@@ -545,6 +545,22 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     small teal flow arrow on the Chilliwack near -121.804, 49.080 is drawn beside the diamonds, and "Chilliwack River Park" is named. With Fish obstacles on,
     the dam mark at the outlet of Cowichan Lake shows over the diamond. Names beside the diamonds from 12. A pinch hides both and they come back; the switch
     takes both away and brings both back, also after a theme change.
+80. T542, the test bed never reads an earlier screen. BEFORE MERGE, on the branch's last commit, rc.5's test-bed APK kept (only the tools changed). It puts a false
+    "unfinished spot" dump on the phone first, then runs the speed step's first bench on its own (it waits for the new install's download; the suites do not) and three suites; all pass, and no finding says an unfinished spot was discarded:
+    `TESTBED_AVD=n1_pixel scripts/heavy.sh t542 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 90 -- bash -c
+    'adb -s "$TESTBED_SERIAL" shell "echo \"<hierarchy><node resource-id=\\\"unfinished-spot\\\" /></hierarchy>\" > /sdcard/tb-dump.xml"; node app/tools/testbed/run.mjs tab-times --no-r2; node app/tools/testbed/run.mjs water-nav gestures saved-spots --no-r2 --keep-going'`
+    (The old tools on release/1.1.0 fail two `gestures` steps too, "no map on screen".) Say how many `[screen] ... read through maestro hierarchy` lines it printed, and whether the run took longer than rc.5's.
+81. T542, the follow-up of line 80: a screen nobody can read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the same kept APK. Both pass:
+    `TESTBED_AVD=n1_pixel scripts/heavy.sh t542b 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 30 -- bash -c
+    'node app/tools/testbed/run.mjs new-screens --no-r2 && node app/tools/testbed/explore.mjs'`
+    Say how many `the screen could not be read` lines it printed.
+82. T542, the same on the iPhone: a screen Maestro could not read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the newest simulator build
+    already on the Mac (only the tools changed; no `--build`; `app/dist/ios-sim/` must be in the checkout it runs from: copy it there). First a Maestro that always
+    fails must print `ok: ScreenUnread`, then the four pass (offline's second step ends with `Simulate offline: on`; modal-back may skip its photo step without a saved "kb probe" spot):
+    `scripts/heavy.sh t542c 30 -- bash app/tools/testbed/session-ios.sh --max-min 60 -- bash -c '
+    MAESTRO_BIN=/usr/bin/false node -e "import(\"./app/tools/testbed/lib/device-ios.mjs\").then((d) => { d.screenText(); console.log(\"BAD: an answer\"); }).catch((e) => console.log(\"ok:\", e.constructor.name, e.message))" &&
+    node app/tools/testbed/run-ios.mjs tap-water offline pdf modal-back'`
+    Say how many `[screen] not read` lines it printed, and which reason they gave.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

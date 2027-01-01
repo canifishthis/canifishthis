@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { closeWaters, coldStart, toMap } from './common.mjs';
+import { screenNow } from '../lib/screen.mjs';
 
 /** The App Summary rows, MB (null when the app is not running). */
 function summary(ctx) {
@@ -32,10 +33,7 @@ function summary(ctx) {
 const line = (m) => m ? `anon+swap ${m.anonSwap} · bitmaps ${m.bitmaps} · PSS ${m.total} · java ${m.java} · native ${m.native} · graphics ${m.graphics} · code ${m.code} · other ${m.other}` : 'not running';
 
 /** The resource-ids (RN testIDs) on screen. */
-function ids(ctx) {
-  ctx.device.sh('uiautomator dump /sdcard/tb-ids.xml >/dev/null 2>&1');
-  return [...ctx.device.sh('cat /sdcard/tb-ids.xml').matchAll(/resource-id="([^"]+)"/g)].map((m) => m[1]);
-}
+const ids = (ctx) => screenNow(ctx.device).map((n) => n.id).filter(Boolean);
 
 /** One Layers row tapped by its id (a switch flips; a ground is chosen), the sheet closed. */
 function layer(ctx, id) {

@@ -1,5 +1,6 @@
 // (T313) THE iOS SIMULATOR: simctl for one booted simulator (its UDID from session-ios.sh, `TESTBED_UDID`, or
-// out/UDID). The app's lifecycle, screenshots, the screen's text (Maestro's hierarchy), location and privacy. What the
+// out/UDID). The app's lifecycle, screenshots, the screen's text (Maestro's hierarchy; a screen it could not read throws
+// ScreenUnread, T542), location and privacy. What the
 // simulator cannot do is said, not faked: it shares the Mac's network (no airplane mode, no link shaping from simctl),
 // so `net('offline')` throws a skip and the scenarios use the app's own "Simulate offline" (Updates log) instead.
 // Nothing here kills a process it did not start; the simulator's lifetime is session-ios.sh's.
@@ -7,7 +8,9 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ScreenUnread } from './dump.mjs';
 import { maestroCmd } from './maestro.mjs';
+import { pause700 } from './screen.mjs';
 
 export const APP_ID = 'ca.canifishthis.app';
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'out');
@@ -65,20 +68,47 @@ export function screenshot(file) {
   return file;
 }
 
-/** Maestro's view of the screen (XCUITest's accessibility tree) as its JSON root; null when Maestro did not answer. */
+/** Maestro's view of the screen (XCUITest's accessibility tree) as its JSON root. Throws with Maestro's own words when it
+ *  did not answer. */
 function hierarchy() {
+  const bin = process.env.MAESTRO_BIN ?? path.join(os.homedir(), '.maestro/maestro/bin/maestro');
+  const [cmd, argv] = maestroCmd(bin, ['--device', udid(), 'hierarchy']);   // off the emulator ports (lib/maestro.mjs)
+  let json;
   try {
-    const bin = process.env.MAESTRO_BIN ?? path.join(os.homedir(), '.maestro/maestro/bin/maestro');
-    const [cmd, argv] = maestroCmd(bin, ['--device', udid(), 'hierarchy']);   // off the emulator ports (lib/maestro.mjs)
-    const json = execFileSync(cmd, argv, {
-      encoding: 'utf8', timeout: 90_000, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'],
+    json = execFileSync(cmd, argv, {
+      encoding: 'utf8', timeout: 90_000, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1', JAVA_HOME: process.env.JAVA_HOME ?? '/Applications/Android Studio.app/Contents/jbr/Contents/Home' } });
-    return JSON.parse(json.slice(json.indexOf('{')));
-  } catch { return null; }
+  } catch (e) {
+    if (e.code === 'ETIMEDOUT') throw new Error('no answer in 90 s');
+    // Maestro's first word on it (its JVM WARNING lines and stack frames left out), as device.mjs
+    const said = String(e.stderr ?? '').split('\n').map((l) => l.trim()).find((l) => l && !/^(WARNING|at |\.\.\. \d+ more)/.test(l));
+    throw new Error(said ?? e.message);
+  }
+  return JSON.parse(json.slice(json.indexOf('{')));
 }
 
-/** Every text / accessibility label on screen (Maestro's view of it: XCUITest's accessibility tree). */
-export function screenText() {
+/** (T542) `take(root)` of Maestro's tree (`read`, which throws when Maestro does not answer), looked at up to 3 times (none
+ *  begun after a minute: Maestro can take one and a half to give up). A tree without one word in it is what Maestro
+ *  gives now and then under load: unread too. Then ScreenUnread (dump.mjs): a screen that could not be read never comes
+ *  back as an empty one, which a "the word is gone" check would pass on. */
+function readTree(read, take, pause) {
+  const worded = (n) => ['text', 'accessibilityText', 'hintText', 'value'].some((k) => n.attributes?.[k])
+    || (n.children ?? []).some(worded);
+  const t0 = Date.now();
+  let last;
+  for (let i = 0; i < 3 && (i === 0 || Date.now() - t0 < 60_000); i++) {
+    if (i) { console.log(`[screen] not read (${last.message}); looking again`); pause(); }
+    let root;
+    try { root = read(); } catch (e) { last = new ScreenUnread(`maestro hierarchy failed: ${e.message.slice(0, 160)}`); continue; }
+    const got = worded(root) ? take(root) : [];
+    if (got.length) return got;
+    last = new ScreenUnread('maestro hierarchy gave an empty tree');
+  }
+  throw last;
+}
+
+/** `screenText` off any reader of the tree (the tests' too). */
+export const treeWords = (read, pause = pause700) => readTree(read, (root) => {
   const out = [], ids = [];
   const walk = (n) => {
     const a = n.attributes ?? {};
@@ -86,17 +116,13 @@ export function screenText() {
     if (a['resource-id']) ids.push(a['resource-id']);
     (n.children ?? []).forEach(walk);
   };
-  const root = hierarchy();
-  if (root) walk(root);
+  walk(root);
   // (T313) the RN testIDs on screen ride along (not words: a scenario's text match never sees them)
   return Object.defineProperty(out, 'ids', { value: ids, enumerable: false });
-}
+}, pause);
 
-/** (T721-T723) THE SCREEN AS NODES, the iOS stand-in for lib/screen.mjs's uiautomator dump: the same row shape
- *  { id, cls, text, desc, box } in document order (box in iOS points, from Maestro's `bounds` "[x0,y0][x1,y1]"), so
- *  screen.mjs's pure helpers (find, all, shown, inside, within, squeezed, labelProblem) read it unchanged. `text` is
- *  the element's text (or value), `desc` its accessibility label. Empty when Maestro did not answer (never a guess). */
-export function nodes() {
+/** `nodes` off any reader of the tree (the tests' too). */
+export const treeNodes = (read, pause = pause700) => readTree(read, (root) => {
   const out = [];
   const walk = (n) => {
     const a = n.attributes ?? {};
@@ -105,11 +131,20 @@ export function nodes() {
                       box: { x0: +b[1], y0: +b[2], x1: +b[3], y1: +b[4] } });
     (n.children ?? []).forEach(walk);
   };
-  const root = hierarchy();
-  if (root) walk(root);
+  walk(root);
   return out;
-}
-/** (T542 waits on iOS) a testID on screen */
+}, pause);
+
+/** Every text / accessibility label on screen (Maestro's view of it: XCUITest's accessibility tree), the testIDs as `.ids`.
+ *  Throws ScreenUnread when the screen could not be read: never an empty list. */
+export const screenText = () => treeWords(hierarchy);
+
+/** (T721-T723) THE SCREEN AS NODES, the iOS stand-in for lib/screen.mjs's uiautomator dump: the same row shape
+ *  { id, cls, text, desc, box } in document order (box in iOS points, from Maestro's `bounds` "[x0,y0][x1,y1]"), so
+ *  screen.mjs's pure helpers (find, all, shown, inside, within, squeezed, labelProblem) read it unchanged. `text` is
+ *  the element's text (or value), `desc` its accessibility label. Throws ScreenUnread as `screenText`. */
+export const nodes = () => treeNodes(hierarchy);
+/** (T542 waits on iOS) a testID on screen. Throws ScreenUnread as `screenText`. */
 export const hasId = (id) => screenText().ids.includes(id);
 /** The screen's pixels as a PNG buffer (a frame-equal check: `settle({ frame })`). */
 export function screenFrame() {

@@ -4,6 +4,7 @@
 // large = 1.0, extra-extra-extra-large = 1.353 about 1.3), put back in `finally`.
 // Pictures: T1563-ios-<size>-<name>.png.   node app/tools/testbed/run-ios.mjs t1563-stamps-ios
 import path from 'node:path';
+import { ScreenUnread } from '../lib/dump.mjs';
 import { runYaml } from '../lib/ios-flow.mjs';
 
 const DATE = process.env.T1563_DATE ?? '2027-01-15';
@@ -89,23 +90,23 @@ export const t1563StampsIos = {
           const out = [];
           await fold(/^Trout and char/, /^Steelhead/, 'Trout and char');
           // at text 1.3 the sub-line sits below the row's first screen (T1563 ios4): bring the line itself
-          await bring(/^You need Steelhead/).catch(() => { throw new Error('the steelhead stamp sub-line is not on the screen'); });
+          await bring(/^You need Steelhead/).catch((e) => { throw e instanceof ScreenUnread ? e : new Error('the steelhead stamp sub-line is not on the screen'); });
           out.push(await shot(size, 'vedder-trout'));
           await fold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
           { const bad = salmonLineOk(has(/^You need Conservation Surcharge Stamp for salmon/)); if (bad) throw new Error(bad); }
           out.push(await shot(size, 'vedder-salmon'));
           // (T1551) the white sturgeon row's licence line, as the Android scenario shoots it
           await bring(/^White sturgeon/);
-          await bring(/^You need White Sturgeon Conservation Licence/).catch(() => { throw new Error('the white sturgeon licence line is not on the screen'); });
+          await bring(/^You need White Sturgeon Conservation Licence/).catch((e) => { throw e instanceof ScreenUnread ? e : new Error('the white sturgeon licence line is not on the screen'); });
           out.push(await shot(size, 'vedder-sturgeon'));
           return out.join(', ');
         });
         await ctx.step(`size ${NAME[size] ?? size}: Shuswap Lake`, async () => {
           await open(WATERS[1]);
           await fold(/^Trout and char/, /^Rainbow trout/, 'Trout and char');
-          await bring(/^You need Conservation Surcharge Stamp for Shuswap rainbow trout/).catch(() => { throw new Error('the rainbow stamp sub-line is not on the screen'); });
+          await bring(/^You need Conservation Surcharge Stamp for Shuswap rainbow trout/).catch((e) => { throw e instanceof ScreenUnread ? e : new Error('the rainbow stamp sub-line is not on the screen'); });
           const out = [await shot(size, 'shuswap')];
-          await bring(/^You need Conservation Surcharge Stamp for Shuswap Lake char/).catch(() => { throw new Error('the Shuswap char stamp sub-line is not on the screen'); });
+          await bring(/^You need Conservation Surcharge Stamp for Shuswap Lake char/).catch((e) => { throw e instanceof ScreenUnread ? e : new Error('the Shuswap char stamp sub-line is not on the screen'); });
           out.push(await shot(size, 'shuswap-char'));
           return out.join(', ');
         });

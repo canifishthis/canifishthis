@@ -7,6 +7,7 @@
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
 import { changed, readPng } from '../lib/png.mjs';
+import { screenNow } from '../lib/screen.mjs';
 
 const WATER = process.env.GESTURE_WATER ?? 'Vedder River';
 
@@ -45,10 +46,8 @@ export function pinch(ctx, ts, size, cx, cy, d0, d1, steps = 12) {
 
 /** Every MapLibre view on screen (`Showing a Map…`), its box in px. */
 function mapBoxes(ctx) {
-  ctx.device.sh('uiautomator dump /sdcard/tb-g.xml');
-  const x = ctx.device.sh('cat /sdcard/tb-g.xml');
-  return [...x.matchAll(/content-desc="Showing a Map[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)]
-    .map((m) => ({ x: +m[1], y: +m[2], w: +m[3] - +m[1], h: +m[4] - +m[2] }));
+  return screenNow(ctx.device).filter((n) => n.desc.startsWith('Showing a Map') && n.box.x0 >= 0 && n.box.y0 >= 0)   // one off the screen's top or left is no map to drive
+    .map(({ box: b }) => ({ x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }));
 }
 
 /** The small map: the map box that is not the full-screen one (smallest area on screen). */

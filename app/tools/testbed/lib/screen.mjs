@@ -9,7 +9,9 @@
 //
 // The pure parts (parse, find, shown, inside, squeezed, blankShare, bcDay) are tested in screen.test.mjs.
 import { readFileSync } from 'node:fs';
+import { dumpXml, ScreenUnread } from './dump.mjs';
 import { readPng } from './png.mjs';
+import { parseNodes } from './ui-nodes.mjs';
 
 const unxml = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
@@ -140,11 +142,70 @@ export function chipProblem(nodes, chip, { screenW, what = chip?.id || 'chip' } 
 
 // ---------- the device ----------
 /** The screen now, as nodes. Throws when uiautomator cannot dump (a spinner turning): the caller waits and asks again. */
-export function nodes(device) {
-  const r = device.sh('uiautomator dump /sdcard/tb-screen.xml 2>&1');
-  if (!/dumped to/.test(r)) throw new Error(`uiautomator: ${r.trim().slice(0, 120)}`);
-  return parse(device.sh('cat /sdcard/tb-screen.xml'));
+export const nodes = (device) => parse(dumpXml(device));
+
+/** The screen through Maestro's hierarchy, after uiautomator refused it (`refused`, its error): said in the log. Throws
+ *  ScreenUnread when Maestro cannot read it either. */
+function throughMaestro(device, refused) {
+  let ns;
+  // Maestro's cause first: a step's message is cut short, and uiautomator's part is always the same words
+  try { ns = parseHierarchy(device.hierarchy()); } catch (e) { throw new ScreenUnread(`maestro hierarchy failed: ${e.message.slice(0, 160)} (after ${refused.message})`); }
+  if (!ns.length) throw new ScreenUnread(`maestro hierarchy gave no nodes (after ${refused.message})`);
+  const why = /idle state/.test(refused.message) ? 'uiautomator: could not get idle state' : refused.message;
+  console.log(`[screen] ${why}; read through maestro hierarchy (${ns.length} nodes)`);
+  return ns;
 }
+
+/** (T542) One look, now, for a step that asks a question of the screen: uiautomator, or Maestro's hierarchy when uiautomator
+ *  refuses. Throws ScreenUnread when neither reads it: never an earlier screen, never "nothing there". */
+export function screenNow(device) {
+  try { return nodes(device); } catch (e) {
+    if (!(e instanceof ScreenUnread)) throw e;
+    return throughMaestro(device, e);
+  }
+}
+/** uiautomator's reading, or Maestro's when that fails; both again up to 3 times (none begun after a minute: Maestro can take
+ *  one to give up), for a screen that is just changing. Then ScreenUnread: a screen that could not be read never comes back
+ *  as an empty one, which a "the spot is gone" check would pass on. */
+function readEither(device, fromXml, fromTree, pause) {
+  const t0 = Date.now();
+  let last;
+  for (let i = 0; i < 3 && (i === 0 || Date.now() - t0 < 60_000); i++) {
+    if (i) pause();
+    let refused;
+    try { return fromXml(dumpXml(device)); } catch (e) { refused = e; }
+    try {
+      const root = device.hierarchy();
+      if (parseHierarchy(root).length) return fromTree(root);
+      last = new ScreenUnread(`maestro hierarchy gave no nodes (after ${refused.message})`);
+    } catch (e) { last = new ScreenUnread(`maestro hierarchy failed: ${e.message.slice(0, 160)} (after ${refused.message})`); }
+  }
+  throw last;
+}
+/** The wait between two looks of a reader that is not async. */
+export const pause700 = () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 700); };
+
+/** Every text / content-description on screen (device.mjs `screenText`). [] only for a screen that was read and has no words. */
+export const screenWords = (device, pause = pause700) => readEither(device,
+  (x) => [...x.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => unxml(m[1])),
+  (root) => {
+    const out = [];
+    const walk = (n) => {
+      const a = n.attributes ?? {};
+      for (const k of ['text', 'accessibilityText', 'hintText']) if (a[k]) out.push(a[k]);
+      (n.children ?? []).forEach(walk);
+    };
+    walk(root);
+    return out;
+  }, pause);
+
+/** The nodes with words and where to tap them, in `parseNodes`' shape (device.mjs `screenNodes`). */
+export const wordNodes = (device, pause = pause700) => readEither(device, parseNodes,
+  (root) => parseHierarchy(root).filter((n) => (n.text || n.desc) && n.box.x0 >= 0 && n.box.y0 >= 0).map((n) => {
+    const { x0: x1, y0: y1, x1: x2, y1: y2 } = n.box;
+    return { text: n.text || n.desc, x1, y1, x2, y2, cx: Math.round((x1 + x2) / 2), cy: Math.round((y1 + y2) / 2) };
+  }), pause);
+
 /** `nodes`, tried again while the screen will not go idle (5 tries, 700 ms apart). `busyOk` (T1451): a screen that keeps
  *  moving by design (Help's "Checking" example spins for as long as it is shown) is then read through Maestro's
  *  hierarchy instead, said in the log; without it, or when Maestro cannot read it either, the error is thrown. */
@@ -154,12 +215,7 @@ export async function look(device, { busyOk = false } = {}) {
     try { return nodes(device); } catch (e) { last = e; await device.sleep(700); }   // poll interval
   }
   if (!busyOk || !/idle state/.test(last.message)) throw last;
-  let ns;
-  // Maestro's cause first: a step's message is cut short, and uiautomator's part is always the same words
-  try { ns = parseHierarchy(device.hierarchy()); } catch (e) { throw new Error(`maestro hierarchy failed: ${e.message.slice(0, 160)} (after ${last.message})`); }
-  if (!ns.length) throw new Error(`maestro hierarchy gave no nodes (after ${last.message})`);
-  console.log(`[screen] uiautomator: could not get idle state; read through maestro hierarchy (${ns.length} nodes)`);
-  return ns;
+  return throughMaestro(device, last);
 }
 
 /**

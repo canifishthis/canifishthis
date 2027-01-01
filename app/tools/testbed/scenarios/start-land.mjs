@@ -15,6 +15,7 @@
 //   START_LAND_VARIANTS=a,b (each run's link carries `#<variant>`, alternated: a fragment the link reader ignores)
 import fs from 'node:fs';
 import path from 'node:path';
+import { dumpXml } from '../lib/dump.mjs';
 import { startThrottleProxy } from '../lib/throttle-proxy.mjs';
 
 const RUNS = Number(process.env.START_LAND_RUNS ?? 6);
@@ -80,9 +81,7 @@ export function verdict(lines, tab, t0) {
 /** The tab's section and the scroll view on screen (device px), from one uiautomator dump. */
 function onScreen(ctx, tab) {
   try {
-    const r = ctx.device.sh('uiautomator dump /sdcard/tb-start.xml 2>&1');
-    if (!/dumped to/.test(r)) return null;
-    const x = ctx.device.sh('cat /sdcard/tb-start.xml');
+    const x = dumpXml(ctx.device);
     const box = (id) => {
       const m = new RegExp(`resource-id="${id}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(x);
       return m ? { y0: Number(m[2]), y1: Number(m[4]) } : null;
