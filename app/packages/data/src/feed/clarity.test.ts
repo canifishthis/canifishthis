@@ -89,3 +89,35 @@ it("a file that can't be used is reported once, never kept and not asked for aga
   expect([c.offered(H), await c.latest(H), said.length]).toEqual([false, null, 2]);
   expect([await httpClarity(BASE, memory("{"), o.fetchImpl).latest(H), said.length]).toEqual([null, 3]);
 });
+
+it("reads the places once for a set, keeps them for the next start, and asks again only for another set", async () => {
+  const S = "0123456789ab", T = "ba9876543210", o = origin(), s = memory();
+  const along = (set: string) => ({ stretches: { set, steps: ["0", "1"] } }), at = (set: string, over = {}) => ({ format: "clarity-places/1", set, n: [1], lat: [497_000], lon: [-1_231_000], ...over });
+  const c = httpClarity(BASE, memory(), o.fetchImpl, { sleep, places: s });
+  const daily = async (name: string, set: string, places?: unknown, more = {}) => {
+    c.note({ ...names(await o.file(name, doc(more))), ...(places ? { clarity_places: [{ format: "clarity-places/1", set, file: places }] } : {}) });
+    return (await c.latest(H))!;
+  };
+  expect(await c.places(await daily("a.json", S))).toBeNull();   // the answer tells of sections alone
+  const first = await daily("b.json", S, undefined, along(S));
+  expect([await c.places(first), s.text]).toEqual([null, null]);   // the index names no places
+  const named = await daily("b.json", S, await o.file("p.json", at(S)), along(S));
+  const [x, y] = await Promise.all([c.places(named), c.places(named)]);
+  expect([x!.set, y === x, await c.places(named) === x, o.asked.filter((u) => u === "p.json").length]).toEqual([S, true, true, 1]);
+
+  o.line.down = true;
+  const away = httpClarity(BASE, memory(), o.fetchImpl, { sleep, places: s });   // the next start, no signal
+  expect((await away.places(named))?.set).toBe(S);
+  o.line.down = false;
+  const other = await daily("c.json", T, await o.file("q.json", at(T)), along(T));
+  expect([(await c.places(other))?.set, s.text!.includes(T), said]).toEqual([T, true, []]);
+});
+
+it("places that can't be used are reported once, and never kept", async () => {
+  const S = "0123456789ab", o = origin(), s = memory(), c = httpClarity(BASE, memory(), o.fetchImpl, { sleep, places: s });
+  c.note({ ...names(await o.file("a.json", doc({ stretches: { set: S, steps: ["0", "1"] } }))),
+    clarity_places: [{ format: "clarity-places/1", set: S, file: await o.file("p.json", { format: "clarity-places/1", set: "ba9876543210", n: [1], lat: [497_000], lon: [-1_231_000] }) }] });
+  const got = (await c.latest(H))!;
+  expect([await c.places(got), await c.places(got), o.asked, said.length, s.text]).toEqual([null, null, ["a.json", "p.json"], 1, null]);
+  expect([await httpClarity(BASE, memory(), o.fetchImpl, { places: memory("{") }).places(got), said.length]).toEqual([null, 2]);
+});

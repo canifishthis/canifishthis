@@ -1,7 +1,7 @@
 """What RIFFLE learned, as one file: every table the daily run reads that is not today's weather or a gauge (T2174).
 
 The bundle is made outside this repo, from the model's training data, and lies on R2 (`private/feeds/riffle/bundle.zip`): `tables.npz`
-and one LightGBM text file per tree model. It is not in git: 11 MB, and it changes once a year.
+and one LightGBM text file per tree model. It is not in git: 12 MB, and it changes once a year.
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from functools import cached_property
 
 import numpy as np
 
-FORMAT = 2
+FORMAT = 3
 NEAR = ("near_l1", "near_over", "near_over2", "near_q80", "near_sz", "wet_r80")  # up to NEAR_DAYS
 FAR = ("far_l1", "far_over", "far_q80")
-REST = ("gap", "level", "moved", "moved_over")  # gaps.py, levels.py and moved.py (T2182)
+REST = ("gap", "level", "moved", "moved_over", "range_low", "range_high")  # gaps, levels, moved, ranges
 NEAR_DAYS = 4  # k: days after the last whole day. k = 1 is today
 DAYS = 9
 

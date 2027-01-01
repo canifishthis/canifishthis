@@ -21,7 +21,7 @@ import numpy as np
 from pipeline.common.feed_formats import FEED_FORMATS
 from pipeline.common.safe_write import atomic_write
 
-from . import features, gaps, levels, model, moved, sources
+from . import features, gaps, levels, model, moved, ranges, sources
 from .bundle import DAYS, Bundle
 from .water import State
 
@@ -106,7 +106,8 @@ def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarr
     morning = levels.into(b, morning, height)
     f = moved.move(b, morning, hourly, us["P"], sources.newest_rain(b, day, at.cycle), at.cycle, features.day_of_year(day) + 1)
     height = levels.after(b, height, morning, f)
-    out = {**as_file(b, f, height, gap, at), "rain": kind, "without": without if fine is not None else [*without, "hrdps"]}
+    off = ranges.ranges(b, told, f, hourly, us)
+    out = {**as_file(b, f, height, off, gap, at), "rain": kind, "without": without if fine is not None else [*without, "hrdps"]}
     return out, keep, state, moved.held(hourly)[-1]
 
 
@@ -115,20 +116,25 @@ def forecast(b: Bundle, s: State, hourly: np.ndarray, weather: dict[str, np.ndar
     return model.predict(b, far, near, told, s.flow[-1])
 
 
-def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, gap: np.ndarray, at: When) -> dict:
-    """What the worker reads. A station has `flow` in m3/s, or `level` in metres where it is a level gauge, and `unsure` where the forecast is rough. A gauge silent
+def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, off: tuple[np.ndarray, np.ndarray], gap: np.ndarray, at: When) -> dict:
+    """What the worker reads. A station has `flow` in m3/s, or `level` in metres where it is a level gauge, and `unsure` where the forecast is rough.
+    `from` and `to`, in the same unit, hold 8 of 10 days (ranges.py); never at an unsure gauge or one with no whole last day, where that was not tested. A gauge silent
     for longer than a gap can be filled is left out: never a guess."""
     sig = lambda x: float(f"{x:.3g}")  # noqa: E731
     place = {int(r): j for j, r in enumerate(b["level_river"])}
+    ends = levels.ends(b, height, f, *off)
     stations = {}
     for i, s in enumerate(b.stations):
         x = height[:, place[i]] if i in place else f.flow[:, i]
         if not np.isfinite(x).all():
             continue
-        row: dict = {"level": [round(float(v), 3) for v in x]} if i in place else {"flow": [sig(2**v) for v in x]}
+        told = (lambda x: [round(float(v), 3) for v in x]) if i in place else (lambda x: [sig(2**v) for v in x])
+        row: dict = {"level" if i in place else "flow": told(x)}
         row["high"] = [round(float(v), 2) for v in f.high[:, i]] if np.isfinite(b["q98"][i]) else None
         if b["unsure"][i] or gap[i] > gaps.UNSURE:
             row["unsure"] = True
+        elif gap[i] == 0:
+            row["from"], row["to"] = (told(e[:, place[i]] if i in place else x + o[:, i]) for e, o in zip(ends, off, strict=True))
         stations[s] = row
     return {
         "format": FEED_FORMATS["riffle_run"],

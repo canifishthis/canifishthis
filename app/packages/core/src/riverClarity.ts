@@ -32,6 +32,8 @@ export interface RiverClarity {
   /** by day, then section: the step, or `NONE` */
   readonly steps: readonly Uint8Array[];
   readonly sure: Uint8Array;
+  /** (T2180) the same by stretch of river, finer than a section: for the map's drops (clarityPlaces.ts says where each stretch is) */
+  readonly stretches: { readonly set: string; readonly steps: readonly Uint8Array[] } | null;
 }
 
 const NONE = 255;
@@ -54,7 +56,10 @@ export function clarityRef(index: unknown, handles: string): FeedFile | null {
   return r ? feedFileOf(r.file, "river clarity: the file's") : null;
 }
 
-const KEYS = ["format", "section_handles", "made_at", "from", "sid", "steps", "sure"];
+const KEYS = ["format", "section_handles", "made_at", "from", "sid", "steps", "sure", "stretches"];
+/** the name of a set of stretches: a daily file and a places file that carry the same one speak of the same stretches, in the same order */
+export const CLARITY_SET = /^[0-9a-f]{12}$/;
+const MOST_STRETCHES = 50_000;
 
 /** One digit a section: `most` the highest, "-" none (where it may be). */
 function digits(v: unknown, what: string, n: number, most: number, none: boolean): Uint8Array {
@@ -67,6 +72,17 @@ function digits(v: unknown, what: string, n: number, most: number, none: boolean
     else fail(`${what} holds ${JSON.stringify(v[i])}`);
   }
   return out;
+}
+
+function stretchesOf(v: unknown, days: number): RiverClarity["stretches"] {
+  if (v === undefined) return null;
+  if (!isObj(v) || Object.keys(v).some((k) => k !== "set" && k !== "steps")) return fail("stretches is not a set and its steps");
+  if (typeof v.set !== "string" || !CLARITY_SET.test(v.set)) return fail(`the set of stretches is ${JSON.stringify(v.set)}`);
+  const steps = v.steps;
+  if (!Array.isArray(steps) || steps.length !== days) return fail(`the stretches are not told for ${days} days`);
+  const n = typeof steps[0] === "string" ? steps[0].length : 0;
+  if (!n || n > MOST_STRETCHES) return fail(`${n} stretches`);
+  return { set: v.set, steps: steps.map((d, i) => digits(d, `stretches of day ${i}`, n, 3, true)) };
 }
 
 /** `river-clarity/1`, whole and checked. Throws on anything out of shape, and on a file cut for other sections than `handles`. */
@@ -92,7 +108,8 @@ export function decodeRiverClarity(doc: unknown, handles: string): RiverClarity 
   });
   return { section_handles: handles, madeAt, sids,
     days: Array.from({ length: count }, (_, i) => new Date(from + i * 24 * HOUR).toISOString().slice(0, 10)),
-    steps: (doc.steps as unknown[]).map((d, i) => digits(d, `steps of day ${i}`, n, 3, true)), sure: digits(doc.sure, "sure", n, 2, false) };
+    steps: (doc.steps as unknown[]).map((d, i) => digits(d, `steps of day ${i}`, n, 3, true)), sure: digits(doc.sure, "sure", n, 2, false),
+    stretches: stretchesOf(doc.stretches, count) };
 }
 
 /** May it still be read at `now` (epoch ms)? Made ahead of the clock by more than an hour counts as not. */

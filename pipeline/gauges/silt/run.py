@@ -2,7 +2,8 @@
 
     python -m pipeline.gauges.silt.run --bundle bundle.zip --riffle out/riffle.json --shared out/shared.npz --data https://data-staging.canifishthis.ca --out out/clarity
 
-Writes one `river-clarity/1` file for the cut of the sections the live release has (`<section_handles>.json`), and `latest.json`, which names it.
+Writes one `river-clarity/1` file for the cut of the sections the live release has (`<section_handles>.json`), the points along
+the model's own stretches (`places-<set>.json`, the same until the model changes), and `latest.json`, which names both.
 It reads nothing of the weather or the gauges itself. No `shared.npz`, or a RIFFLE run of another day than today: it says so and writes nothing.
 """
 
@@ -133,15 +134,33 @@ def release_lines(data: str) -> tuple[str, sqlite3.Connection]:
     return f["section_handles"], con
 
 
-def as_file(b: Bundle, handles: str, made_at: str, day: np.datetime64, steps: np.ndarray, sid: np.ndarray, which: np.ndarray) -> dict:
-    """What the app reads (core riverClarity.ts). A section with no answer on any day is left out."""
+def places(b: Bundle) -> dict:
+    """Points along every stretch, for the map (core clarityPlaces.ts). The same file each day, until a new bundle. Its name is made of the points and of
+    the stretches themselves, so two files with one name always mean the same rivers in the same order."""
+    n, lat, lon = (b[k].tolist() for k in ("point_count", "point_lat", "point_lon"))
+    if len(n) != b.stretches or not sum(n) == len(lat) == len(lon):
+        raise ValueError(f"the bundle has {len(lat)} and {len(lon)} places for {sum(n)} points of {len(n)} stretches, of {b.stretches}")
+    of = json.dumps([n, lat, lon, *(b[k].tolist() for k in ("blue_line", "from_m", "to_m"))], separators=(",", ":"))
+    steps = lambda v: np.diff(v, prepend=0).tolist()  # noqa: E731
+    return {"format": FEED_FORMATS["clarity_places"], "set": hashlib.sha256(of.encode()).hexdigest()[:12], "n": n, "lat": steps(lat), "lon": steps(lon)}
+
+
+def digits(steps: np.ndarray) -> list[str]:
+    """One string a day, one character each: the step, or "-" for none."""
+    return ["".join("-" if x < 0 else str(x) for x in d) for d in steps.tolist()]
+
+
+def as_file(b: Bundle, handles: str, made_at: str, day: np.datetime64, steps: np.ndarray, sid: np.ndarray, which: np.ndarray, stretches: str) -> dict:
+    """What the app reads (core riverClarity.ts). A section with no answer on any day is left out; a stretch never is, its place in the row
+    is its name (`stretches`: the set they belong to)."""
     some = (steps[:, which] >= 0).any(0)
     sid, which = sid[some], which[some]
     return {
         "format": FEED_FORMATS["river_clarity"], "section_handles": handles, "made_at": made_at, "from": str(day),
         "sid": np.diff(sid, prepend=0).tolist(),
-        "steps": ["".join("-" if x < 0 else str(x) for x in d) for d in steps[:, which].tolist()],
+        "steps": digits(steps[:, which]),
         "sure": "".join(map(str, b["sure"][which, model.season(day)].tolist())),
+        "stretches": {"set": stretches, "steps": digits(steps)},
     }
 
 
@@ -169,10 +188,12 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> None:
         raise ValueError(f"only {known:.0%} of the stretches have an answer for {day}; {FEWEST:.0%} are needed")
     handles, con = release_lines(a.data.rstrip("/"))
     made_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    f = as_file(b, handles, made_at, day, steps, *sections(b, con))
+    along = places(b)
+    f = as_file(b, handles, made_at, day, steps, *sections(b, con), along["set"])
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    for name, doc in ((handles, f), ("latest", {"format": FEED_FORMATS["clarity_run"], "madeAt": made_at, "handles": [handles]})):
+    latest = {"format": FEED_FORMATS["clarity_run"], "madeAt": made_at, "handles": [handles], "places": along["set"]}
+    for name, doc in ((f"places-{along['set']}", along), (handles, f), ("latest", latest)):
         atomic_write(out / f"{name}.json", json.dumps(doc, separators=(",", ":"), allow_nan=False))
     share = [" / ".join(f"{100 * (s == k).sum() / max((s >= 0).sum(), 1):.0f}" for k in range(4)) for s in steps]
     print(f"SILT {b.version} for {day}: {len(f['sid'])} sections, {known:.0%} of {b.stretches} stretches answered; very clear / clear / coloured / muddy, %: {'; '.join(share)}")

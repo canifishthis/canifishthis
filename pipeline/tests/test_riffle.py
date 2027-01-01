@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from pipeline.common.feed_formats import FEED_FORMATS
-from pipeline.gauges.riffle import features, gaps, levels, model, moved, run, sources
+from pipeline.gauges.riffle import features, gaps, levels, model, moved, ranges, run, sources
 from pipeline.gauges.riffle.bundle import DAYS, NEAR_DAYS, Bundle
 from pipeline.gauges.riffle.water import KEEP, LEVELS, SMOOTH, State, bucket, rise, snow
 
@@ -58,7 +58,7 @@ def make() -> Bundle:
         t |= {f"{m}_{k}": np.full(N, v) for k, v in dict(X=100.0, b=1.0, kf=3.0, f=0.6, ks=60.0, c=0.1, g=1.0, m=1.0, gm=0.0).items()}
     b = Bundle(t, {}, NAMES, "test")
     b._trees = {"near_l1": Tree(0.1), "near_over": Tree(-9), "near_over2": Tree(-9), "near_q80": Tree(0.5), "near_sz": Tree(0.0), "wet_r80": Tree(0.0),
-                "far_l1": Tree(0.2), "far_over": Tree(-9), "far_q80": Tree(0.6), "gap": Tree(0.5), "level": Tree(1.0), "moved": Tree(0.0), "moved_over": Tree(-9)}
+                "far_l1": Tree(0.2), "far_over": Tree(-9), "far_q80": Tree(0.6), "gap": Tree(0.5), "level": Tree(1.0), "moved": Tree(0.0), "moved_over": Tree(-9), "range_low": Tree(-1.0), "range_high": Tree(0.5)}
     return b
 
 
@@ -214,7 +214,7 @@ def test_a_river_with_no_high_water_line_has_no_chance_of_it(b):
     b.tables["q2"] = np.where(np.arange(N) == 3, np.nan, 6.0)
     f = answers(b, near_over=9)
     assert (f.high[:4, 3] == 0).all() and np.allclose(f.flow[:4, 3], 3.1)
-    out = run.as_file(b, f, np.ones((DAYS, 2)), np.zeros(N), run.When(DAY, 0, 0))
+    out = run.as_file(b, f, np.ones((DAYS, 2)), (f.flow * 0, f.flow * 0), np.zeros(N), run.When(DAY, 0, 0))
     assert out["stations"]["08AA003"]["high"] is None and out["stations"]["08AA004"]["high"][0] == 1
 
 
@@ -455,6 +455,44 @@ def test_a_level_gauge_is_told_in_metres_and_its_flow_never(b, calm, monkeypatch
     assert out["stations"]["08AA299"]["level"] == [1.5] * DAYS and out["stations"]["08AA298"]["level"] == [0.5] * DAYS
     assert np.allclose(last.level[-1], [1.5, 0.5]) and np.allclose(last.flow[-3:, -2:], [2.5, 3.5]) and last.flow.max() < 4
     assert all("flow" not in out["stations"][s] for s in ("08AA298", "08AA299"))
+
+
+# ---- how low and how high (T2185) ----
+
+
+def test_a_range_goes_with_the_forecast_but_not_with_an_unsure_one_or_a_silent_gauge(b, calm, monkeypatch):
+    b._trees |= {"near_l1": Tree(0.0), "far_l1": Tree(0.0), "level": Tree(0.0)}
+
+    def some(b, first, hours):
+        v = steady(hours)
+        v[-3 - 24 :, 3] = np.nan  # the last day is missing: told, but no range was tested for that
+        return v, np.full((hours, 2), 1.0)
+
+    monkeypatch.setattr(sources, "readings", some)
+    out = run.run(b, start(b), MORNING)[0]["stations"]
+    row = out["08AA000"]
+    assert row["flow"] == [8.0] * DAYS and row["from"] == [4.0] * 5 + [3.68] * 4 and row["to"] == [11.3] * 5 + [11.8] * 4  # the last days a little wider
+    assert out["08AA299"]["level"] == [1.0] * DAYS and out["08AA299"]["from"] == [0.0] * 5 + [-0.12] * 4 and out["08AA299"]["to"] == [1.5] * 5 + [1.56] * 4
+    for s in ("08AA003", "08AA009"):
+        assert "flow" in out[s] and "from" not in out[s] and "to" not in out[s]
+    b._trees |= {"range_low": Tree(0.2), "range_high": Tree(-0.2)}  # never on the wrong side of the forecast
+    row = run.run(b, start(b), MORNING)[0]["stations"]["08AA000"]
+    assert row["from"] == row["flow"] == row["to"]
+
+
+def test_the_range_trees_see_the_forecast_the_rain_to_come_and_the_newest_reading(b):
+    seen, s = [], start(b)
+    b._trees["range_low"] = Tree(lambda x: seen.append(x) or np.zeros(len(x)))
+    s.flow[-2], s.flow[-4] = 2.5, 3.5
+    hourly = np.full((features.HOURS + features.AFTER + 4, N), 3.0)
+    hourly[-3:, 1], hourly[-9:, 2] = np.nan, np.nan
+    w = weather(7.0)
+    w["mel"] = w["mel"] + 1
+    ranges.ranges(b, s, morning(flow=3.5, middle=3.1), hourly, w)
+    x = seen[0].reshape(DAYS, N, -1)
+    row = dict(zip(ranges.NAMES, x[1, 1], strict=True))
+    assert [row[k] for k in ("k", "a", "f0", "f98", "q98", "lc", "l1", "l0", "t", "d1", "d3", "now")] == pytest.approx([2, 4, 0.1, -1.9, -2, np.log2(15), 3, 3, 6, 0.5, -0.5, -0.1], abs=1e-5)
+    assert row["p"] == pytest.approx(0.3) and row["mc"] == pytest.approx(np.log2(3)) and np.isnan(x[0, 2, ranges.NAMES.index("now")])
 
 
 # ---- moved by new readings and new weather (T2182) ----
