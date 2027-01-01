@@ -29,7 +29,7 @@ export const RIFFLE_NEAR = { days: 3, plusMinus: [12.3, 12.6, 13.1] } as const;
 /** A run comes every 24 hours; the worker starts a missing one again and has told the owner by 28. */
 export const RIFFLE_MAX_AGE_H = 30;
 /** A run of day D is started on D + 1, from 12:12 to 18:12 UTC (wrangler.toml): this many hours after D began (UTC) the last of them is as old as `RIFFLE_MAX_AGE_H`
- *  allows. So a run made today by hand FOR AN EARLIER DAY is not taken for today's. */
+ *  allows. So a run made by hand today for a day long past is not taken for a new one. */
 const DAY_MAX_H = 24 + 18 + RIFFLE_MAX_AGE_H;
 
 export interface Riffle { readonly madeAt: string; readonly day: string; readonly days: readonly string[]; readonly flow: Readonly<Record<string, readonly number[]>> }
@@ -143,8 +143,8 @@ export function shownRow(model: string, row: ModelRow, entry: Record<string, any
   return Object.keys(out).length ? out : null;
 }
 
-/** The rows of every gauge as the cache keeps them, and what they were worked out from: rows of another day count their days from another morning, so a gauge that
- *  did not answer today has none (`rowsNow`). */
+/** The rows of every gauge as the cache keeps them, and what they were worked out from: rows of another day of the Centre's count their days
+ *  from another morning, so a gauge that has not answered since then has none (`rowsNow`). `day`: that day, never the UTC one, which turns at 4 in the afternoon. */
 export interface KeptRows { readonly day: string; readonly madeAt?: string; readonly rows: Record<string, ModelRow> }
 export function rowsNow(kept: KeptRows | undefined, day: string, own: OwnForecast): [string, ModelRow][] {
   return kept && kept.day === day ? Object.entries(kept.rows).filter(([m]) => m !== OWN_MODEL || (own.riffle !== null && own.riffle.madeAt === kept.madeAt)) : [];

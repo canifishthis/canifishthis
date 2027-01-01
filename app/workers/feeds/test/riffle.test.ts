@@ -1,6 +1,10 @@
 // T2174: the morning look at our own river forecast. The worker starts the day's run once, once more when it brought nothing, tells the
 // owner when it stays missing, and does nothing at all while RIFFLE_RUN is not "on".
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { join } from "node:path";
+import { shardKeyOfStation } from "../../../packages/core/src/gaugeShards";
+import { fixtureFetch, loadRecording, readTree } from "../parity/gauges/node";
+import { addDays } from "../src/gauges/time";
 import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
 import worker from "../src/index";
 import { BUTTON, checkRiffle, LATEST_KEY, wholeDay, WORKFLOW } from "../src/riffle";
@@ -9,7 +13,7 @@ import type { R2BucketLike } from "../src/io";
 class MemBucket implements R2BucketLike {
   m = new Map<string, string>();
   async head(k: string) { return this.m.has(k) ? {} : null; }
-  async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => v }; }
+  async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => v, etag: "e" }; }
   async put(k: string, b: string) { this.m.set(k, b); }
   async delete(k: string | string[]) { for (const x of [k].flat()) this.m.delete(x); }
   async list(o: { prefix: string }) {
@@ -141,6 +145,52 @@ describe("the switch", () => {
     expect(await r.json()).toMatchObject({ ok: false, error: expect.stringContaining(LATEST_KEY) });
     expect([...BUCKET.m.keys()].some((k) => k.includes("dispatch"))).toBe(false);
   });
+
+  it("a start that failed is told also when the check against the river stumbles; its alarm reaches the owner too", async () => {
+    const look = async (files: Record<string, string>, status: number) => {
+      const BUCKET = new MemBucket();
+      for (const [k, v] of Object.entries(files)) BUCKET.m.set(k, v);
+      vi.stubGlobal("fetch", async () => new Response(status === 204 ? null : "no", { status }));
+      const r = await worker.fetch(new Request("https://w/run/riffle", { method: "POST", headers: { Authorization: "Bearer t" } }), { BUCKET, RUN_TOKEN: "t", RIFFLE_RUN: "on", GITHUB_DISPATCH_TOKEN: "t" } as never);
+      return [r.status, (await r.json() as { told: object }), BUCKET] as const;
+    };
+    const day = wholeDay(new Date()), old = { format: FEED_FORMATS.riffleRun, day: addDays(day, -1), without: [] };
+    const [status, , b] = await look({ [LATEST_KEY]: JSON.stringify(old) }, 401);   // refused start, and a file with no flows
+    expect(status).toBe(500);
+    const outbox = [...b.m.entries()].filter(([k]) => k.startsWith("private/feeds/notify/")).map(([, v]) => v).join();
+    expect(outbox).toContain(`riffle:${day}:failed`);
+    expect(outbox).toContain("riffle-look-failed:");
+    // three worse days: in the outbox
+    const ids = Array.from({ length: 100 }, (_, i) => `08AA${String(i).padStart(3, "0")}`), from = addDays(day, -2);
+    const doc = (d: string) => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: new Date().toISOString(), day: d, days: Array.from({ length: 9 }, (_, i) => addDays(d, i + 1)), without: [], stations: Object.fromEntries(ids.map((s) => [s, { flow: Array(9).fill(99) }])) });
+    const files: Record<string, string> = { [LATEST_KEY]: doc(day), [`private/feeds/riffle/runs/${from}.json`]: doc(from),
+      "private/feeds/riffle/check.json": JSON.stringify({ days: [-2, -1].map((n) => ({ day: addDays(day, n), n: 100, riffle: 1, noChange: 0.1 })) }) };
+    for (const st of ids) { const k = `feeds/live/${shardKeyOfStation(st)}`, was = files[k] ? JSON.parse(files[k]!) : {}; files[k] = JSON.stringify({ ...was, [st]: JSON.stringify({ daily: [[from, 1, 10], [day, 1, 11]] }) }); }
+    const [ok, , c] = await look(files, 204);
+    expect(ok).toBe(200);
+    expect([...c.m.entries()].filter(([k]) => k.startsWith("private/feeds/notify/")).map(([, v]) => v).join()).toContain(`riffle-worse:${from}`);
+  });
+
+  it("the gauge run reads our forecast only when a switch is on, and offers it only when RIFFLE_SHOW is", async () => {
+    const FIX = join(__dirname, "fixtures/gauges"), rec = loadRecording(FIX), now = Date.parse(rec.now);
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    vi.stubGlobal("fetch", fixtureFetch(rec).fetch);
+    for (const m of ["log", "error"] as const) vi.spyOn(console, m).mockImplementation(() => {});
+    try {
+      for (const [env, asked, offered] of [[{}, false, undefined], [{ RIFFLE_RUN: "off", RIFFLE_SHOW: "off" }, false, undefined], [{ RIFFLE_RUN: "on", RIFFLE_SHOW: "off" }, true, undefined], [{ RIFFLE_SHOW: "on" }, true, ["CLEVER", "COFFEE", "ELF"]]] as const) {
+        const BUCKET = new MemBucket(), gets: string[] = [], get = BUCKET.get.bind(BUCKET);
+        for (const [k, v] of readTree(join(FIX, "seed/feed"))) BUCKET.m.set(`feeds/live/${k}`, v);
+        for (const [k, v] of readTree(join(FIX, "seed/priv"))) BUCKET.m.set(`private/feeds/gauges/${k}`, v);
+        BUCKET.get = async (k) => { gets.push(k); return get(k); };
+        const r = await worker.fetch(new Request("https://w/run/gauges", { method: "POST", headers: { Authorization: "Bearer t" } }), { BUCKET, RUN_TOKEN: "t", ...env } as never);
+        const out = await r.json() as { riffleRefused?: string };
+        expect(gets.includes(LATEST_KEY), JSON.stringify(env)).toBe(asked);
+        expect(JSON.stringify(out).includes("no run has been kept yet")).toBe(asked);
+        expect(JSON.parse(BUCKET.m.get("feeds/live/index.json")!).models).toEqual(offered);
+        expect(BUCKET.m.has("feeds/live/models.json")).toBe(offered !== undefined);
+      }
+    } finally { vi.useRealTimers(); }
+  }, 30_000);
 
   it("the route needs the token", async () => {
     const post = (auth: string, RIFFLE_RUN: string) => worker.fetch(new Request("https://w/run/riffle", { method: "POST", headers: { Authorization: `Bearer ${auth}` } }),

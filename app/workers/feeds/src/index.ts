@@ -938,17 +938,18 @@ async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; o
   }
   let evs: FeedEvent[] = [];
   let error: string | undefined, checked: string | undefined;
+  const stumbled = (e: unknown): string => String((e as Error)?.message ?? e).slice(0, 500);
   try {
     evs = await checkRiffle(env, (u, i) => fetch(u, i), r2Store(env.BUCKET, ""), r2Store(env.BUCKET, "private/feeds/dispatch/"), now);
+  } catch (e) { error = stumbled(e); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
+  // on its own: what it stumbles over never hides that the day's run did not start
+  try {
     const c = await checkAgainstRiver(r2Store(env.BUCKET, "private/feeds/riffle/"), r2Store(env.BUCKET, "feeds/live/"), now);
     checked = c.did;
     evs.push(...c.events);
-  } catch (e) {
-    error = String((e as Error)?.message ?? e).slice(0, 500);
-    const at = now.toISOString();
-    evs = [{ key: `riffle-look-failed:${at.slice(0, 10)}`, kind: "health", urgent: false, at, title: "The morning look at RIFFLE's run failed",
-             text: `${error}\n\nRetry: POST /run/riffle on the feeds worker (Bearer RUN_TOKEN).` }];
-  }
+  } catch (e) { error = [error, stumbled(e)].filter(Boolean).join("\n"); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
+  if (error !== undefined) evs.push({ key: `riffle-look-failed:${now.toISOString().slice(0, 10)}`, kind: "health", urgent: false, at: now.toISOString(), title: "The morning look at RIFFLE's run failed",
+                                      text: `${error}\n\nRetry: POST /run/riffle on the feeds worker (Bearer RUN_TOKEN).` });
   const told = await tell("riffle", env, now, evs);
   (error ? console.error : console.log)(JSON.stringify({ job: "riffle", ok: !error, checked, events: evs.map((e) => e.key), error, told }));
   return error ? { ok: false, error, told } : { ok: true, events: evs.map((e) => e.key), told };

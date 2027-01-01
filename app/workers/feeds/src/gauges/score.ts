@@ -238,7 +238,7 @@ export const NO_CHANGE = "no change";
 /** `{lead: {issue day: {rival: Versus}}}` */
 export type OwnScores = Record<string, Record<string, Record<string, Versus>>>;
 
-/** Our own forecast against each of the Centre's and against no change, case by case. `all`: every model's cases. No part of the blend's score above reads it. */
+/** Our own forecast against each of the Centre's and against no change, case by case. `read`: the reading when ours was archived, so "no change" knows no later water. `all`: every model's cases. No part of the blend's score above reads it. */
 export function ownScores(all: Case[], { read, late }: ReturnType<typeof readings>, rankFor: (st: string) => Rank | null, leads: readonly number[] = LEADS): OwnScores {
   const out: OwnScores = {};
   const isLate = (c: Case, m: string) => late.has(`${caseKey(c.station, c.issued)}\u0000${m}`);
@@ -483,7 +483,7 @@ export async function runSkill(a: { feed: Store; priv: Store; now: Date; month?:
   const rankFor = climRanks(clim);
   const at = a.now.toISOString();
   const kept: MonthScores = { v: 1, month, at, before: today, runs: records.length, cases: found.length, stations: theirs.size, days: dayScores(found, readings(records), rankFor),
-    ...(ours ? { own: ownScores(cases(every, observed, today), readings(every), rankFor) } : {}) };
+    ...(ours ? { own: ownScores(cases(every, observed, today), { read: readings(every.filter((r) => r.model === OWN_MODEL)).read, late: readings(every).late }, rankFor) } : {}) };
   const all: MonthScores[] = [];
   for (let n = ARCHIVE_MONTHS - 1; n >= 1; n--) {
     const text = await a.priv.get(monthKey(shiftMonth(month, -n)));
@@ -516,7 +516,7 @@ export function skillText(s: SkillReport): string {
     lines.push("", `Our own forecast, ${OWN_MODEL}, on the same gauges and days as each of the others (COFFEE tells a day's highest hour, so a day's mean flatters ${OWN_MODEL} against it):`);
     for (const [lead, rivals] of Object.entries(s.own))
       for (const [m, d] of Object.entries(rivals))
-        lines.push(`${ahead(lead)}, against ${m}: ${d.why}. Right ${pct(d.ownRight)} against ${pct(d.rivalRight)}, over ${d.issueDays} days. High water came ${d.high} times: caught ${d.ownCaught} against ${d.rivalCaught}, false ${d.ownFalse} against ${d.rivalFalse}.`);
+        lines.push(`${ahead(lead)}, against ${m}: ${d.why}. Right ${pct(d.ownRight)} against ${pct(d.rivalRight)}, over ${d.issueDays} days. Above normal (the top quarter of its record) came ${d.high} times: caught ${d.ownCaught} against ${d.rivalCaught}, false ${d.ownFalse} against ${d.rivalFalse}.`);
   }
   lines.push("", `The feed ships CLEVER ${s.current.CLEVER}, COFFEE ${s.current.COFFEE}.`);
   lines.push(

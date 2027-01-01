@@ -27,8 +27,9 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
    the next deploy turns it off again. The worker starts the job with its `GITHUB_DISPATCH_TOKEN` (`secrets.md`), as it does the others.
 4. The next morning `latest.json` is of yesterday. If not, the daily email says why.
 
-5. **Showing it in the app** (T2175, apps from 1.1.0 on; the owner, 2027-01-01: "As soon as 1.1.0 is out", once it has run well on staging for a few days): the same way, `RIFFLE_SHOW = "on"`. The next gauge run writes `feeds/live/models.json`, and "Forecast from" appears in the app with
+5. **Showing it in the app** (T2175, apps from 1.1.0 on; the owner, 2027-01-01: "As soon as 1.1.0 is out"; the card said: marked BETA, once it has run well on staging for a few days): the same way, `RIFFLE_SHOW = "on"`. The next gauge run writes `feeds/live/models.json`, and "Forecast from" appears in the app with
    RIFFLE, CLEVER, COFFEE and ELF. Look at `/status.json`: the gauge run's `models` names the four. Out of the app again: `"off"` and deploy; the blend was never touched.
+   The last `models.json` stays on R2, but no index names it, so no app reads it.
 
 Off again: `RIFFLE_RUN = "off"` and deploy.
 
@@ -44,7 +45,8 @@ The workflow refuses production until all of this is done, and the production wo
 
 ## When something is wrong
 
-- **"RIFFLE has been worse than no change since …":** three days in a row the middle gauge was further from RIFFLE than from the flow two days before. By chance once or twice a year. Look at
+- **"RIFFLE has been worse than no change since …":** three days in a row the middle gauge was further from what RIFFLE told the
+  morning before than from the flow it started from. By chance once or twice a year. Look at
   the run's summary on GitHub and at `private/feeds/riffle/check.json`; if in doubt set `RIFFLE_SHOW = "off"`.
 - **The app lists no RIFFLE though it is switched on:** its forecast is over 30 hours old or its file was refused; `/status.json` says which (`riffleRefused`).
 - **A day was missed:** nothing to do. The next run reads the missed days first (up to 90; 88 days took 2 minutes).

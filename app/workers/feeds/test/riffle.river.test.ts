@@ -39,6 +39,13 @@ describe("checkAgainstRiver", () => {
     expect(WORSE_DAYS).toBe(3);
     expect(keys).toEqual([[], [], ["riffle-worse:2027-01-03"], ["riffle-worse:2027-01-03"], ["riffle-worse:2027-01-03"], [], [], [], ["riffle-worse:2027-01-09"]]);
   });
+  it("a day with no check between two worse ones breaks the spell; a dry gauge is not compared", async () => {
+    const bad = (d: string) => rising(d) * 3, r = store({ ...runs(bad), "latest.json": run("2027-01-04", rising) });
+    const keys: number[] = [];
+    for (const d of [4, 5, 7, 8]) keys.push((await checkAgainstRiver(r, river(rising), now(d))).events.length);
+    expect(keys).toEqual([0, 0, 0, 0]);
+    expect((await checkAgainstRiver(r, river((d) => (d === "2027-01-08" ? 0 : 5)), now(9))).did).toBe("2027-01-08: only 0 gauges to compare");
+  });
   it("nothing to compare: says so, and keeps no day", async () => {
     const last = { "latest.json": run("2027-01-04", rising) };
     expect((await checkAgainstRiver(store(), river(rising), now(5))).did).toBe("no run yet");
@@ -57,8 +64,8 @@ describe("RIFFLE in the monthly score", () => {
   const rank = () => (v: number) => Math.min(1, v / 100);   // 75 and over is high
   const c = (station: string, obs: number, by: Record<string, number>, issued = "2026-10-05"): Case => ({ station, issued, lead: 1, day: addDays(issued, 1), obs, by });
   it("counts each rival on the gauges both told, and high water caught and told for nothing", () => {
-    const all = [c("a", 80, { RIFFLE: 80, CLEVER: 40 }), c("b", 40, { RIFFLE: 80, CLEVER: 40, ELF: 20 }), c("c", 80, { CLEVER: 80 }), c("d", 80, { RIFFLE: 40, CLEVER: 80 })];
-    const read = { read: new Map([["a\u00002026-10-05", 20]]), late: new Set(["d\u00002026-10-05\u0000CLEVER"]) };
+    const all = [c("a", 80, { RIFFLE: 80, CLEVER: 40 }), c("b", 40, { RIFFLE: 80, CLEVER: 40, ELF: 20 }), c("c", 80, { CLEVER: 80 }), c("d", 80, { RIFFLE: 40, CLEVER: 80 }), c("e", 80, { RIFFLE: 80, CLEVER: 80 })];
+    const read = { read: new Map([["a\u00002026-10-05", 20]]), late: new Set(["d\u00002026-10-05\u0000CLEVER", "e\u00002026-10-05\u0000RIFFLE"]) };
     expect(ownScores(all, read, rank, [1])).toEqual({ "1": { "2026-10-05": {
       CLEVER: { n: 2, own: 0.5, rival: 0.5, nr: 2, ownRight: 1, rivalRight: 1, high: 1, ownCaught: 1, rivalCaught: 0, ownFalse: 1, rivalFalse: 0 },
       ELF: { n: 1, own: 1, rival: 1, nr: 1, ownRight: 0, rivalRight: 0, high: 0, ownCaught: 0, rivalCaught: 0, ownFalse: 1, rivalFalse: 0 },
@@ -71,6 +78,13 @@ describe("RIFFLE in the monthly score", () => {
     expect(poolOwn([month(0, 20, 0.2), month(19, 20, 0.2)], [1])["1"]!.CLEVER).toMatchObject({ issueDays: 39, n: 400, ownRight: 0.8, rivalRight: 0.6, high: 40, ownCaught: 40, rivalFalse: 40, why: "RIFFLE is better" });
     expect(poolOwn([month(0, 39, 0.8)], [1])["1"]!.CLEVER!.why).toBe("RIFFLE IS WORSE");
     expect(poolOwn([month(0, 2, 0.2)], [1])["1"]!.CLEVER!.why).toContain("too few days");
+    // a day in two months: its errors weighed by its gauges, never counted as two days
+    const v = { nr: 0, ownRight: 0, rivalRight: 0, high: 0, ownCaught: 0, rivalCaught: 0, ownFalse: 0, rivalFalse: 0 };
+    expect(poolOwn([{ "1": { d: { ELF: { ...v, n: 30, own: 0.1, rival: 0.5 } } } }, { "1": { d: { ELF: { ...v, n: 10, own: 0.5, rival: 0.1 } } } }], [1])["1"]!.ELF).toMatchObject({ issueDays: 1, n: 40, own: 0.2, rival: 0.4 });
+    // enough days, and too few gauges on them; and a difference inside its own error
+    const thin = (diff: (i: number) => number, n: number) => ({ "1": Object.fromEntries(Array.from({ length: 25 }, (_, i) => [addDays("2026-10-01", i), { ELF: { ...v, n, own: 0.5 + diff(i), rival: 0.5 } }])) });
+    expect(poolOwn([thin(() => -0.2, 2)], [1])["1"]!.ELF!.why).toContain("too few forecasts");
+    expect(poolOwn([thin((i) => (i % 2 ? 0.3 : -0.28), 20)], [1])["1"]!.ELF!.why).toBe("no clear difference");
   });
   it("leaves the Centre's score as it is without our runs, and reports ours beside it", async () => {
     const days = Array.from({ length: 20 }, (_, i) => addDays("2026-10-01", i)), ids = IDS.slice(0, 20), flow = (d: string) => 20 + 5 * Math.sin(dayNo(d));
@@ -87,6 +101,6 @@ describe("RIFFLE in the monthly score", () => {
     expect(Object.keys(own!["1"]!).sort()).toEqual(["CLEVER", "COFFEE", "no change"]);
     expect(own!["1"]!.CLEVER).toMatchObject({ issueDays: 20, own: 0.07, rival: 0.585, why: "RIFFLE is better" });
     expect(skillText(before)).not.toContain("RIFFLE");
-    expect(skillText(after)).toMatch(/1 day ahead, against CLEVER: RIFFLE is better\. Right \d+ % against \d+ %, over 20 days\. High water came \d+ times/);
+    expect(skillText(after)).toMatch(/1 day ahead, against CLEVER: RIFFLE is better\. Right \d+ % against \d+ %, over 20 days\. Above normal \(the top quarter of its record\) came \d+ times/);
   });
 });

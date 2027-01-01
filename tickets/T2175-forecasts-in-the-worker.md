@@ -23,12 +23,12 @@ Source: the owner, 2027-01-01: "Also another agent needs to work out how our for
   the joined forecast (`src/gauges/models.ts`); the index names them (`models`); a gauge's file gets `changeBy` and RIFFLE's line in `ownForecasts`. Never in `forecasts`: the 1.0.0 app
   draws every run there, under the Province's credit.
 - **The joined forecast does not change**, to the letter, on or off: RIFFLE is never mixed into it. Both are tests.
-- **No old forecast is shown as new.** RIFFLE leaves the list 30 hours after it was made, or when its day is too old, also if somebody made it again by hand today. Then the app shows the
-  blend by its own name. A file with one wrong number is refused whole. Neither stops the gauges; `/status.json` says it, and the morning look tells the owner.
+- **No old forecast is shown as new.** RIFFLE leaves the list 30 hours after it was made, or 72 hours after its day began, if somebody made it by hand for an earlier day. Then the app shows the
+  blend by its own name. A file with one wrong number is refused whole. Neither stops the gauges; `/status.json` says it, and with `RIFFLE_RUN` on the morning look tells the owner.
 - In ice RIFFLE shows no days at that gauge (it starts from the reading, which ice lifts).
-- **Every day** the newest whole day at every gauge is held against what RIFFLE told for it two days before, and against "the river stays as it is" (`private/feeds/riffle/check.json`, 60
+- **Every day** the newest whole day at every gauge is held against what RIFFLE told for it on the morning before, and against "the river stays as it is" (`private/feeds/riffle/check.json`, 60
   days). Worse at the middle gauge three days in a row: the owner is told. On RIFFLE's own forecasts for 2016 to 2026 that came about 1.4 times a year by chance.
-- **Every month** the score's email holds RIFFLE against CLEVER, COFFEE, ELF and no change on the same gauges and days, with high water caught and told for nothing. The Centre's own
+- **Every month** the score's email holds RIFFLE against CLEVER, COFFEE, ELF and no change on the same gauges and days, with days above normal (the top quarter of the record) caught and told for nothing. The Centre's own
   score and its verdict are made without RIFFLE, as before.
 
 ## Cost
@@ -36,7 +36,9 @@ Measured on the recorded run, every gauge worked out anew: 2.2 ms of processor t
 run, about 1,300 writes a month; nothing is read from or written for it while both switches are off.
 
 ## Checked
-- The app's own reader of T2169's branch (`httpFeed`) read this worker's files for 20 recorded gauges under each of the four forecasts, with no refusal.
+- The app's own reader of T2169's branch (`httpFeed`) read this worker's files for 20 recorded gauges under each of the four forecasts, with no refusal and nothing left out.
+- An independent review (2027-01-01) found nothing that blocks; its three findings are fixed: days lost at 4 p.m. by a gauge that missed a run, a failed start hidden by an error of the
+  river check, and too few tests of runs that reuse.
 - Not checked: a run on Cloudflare with the switch on, and a phone. The first is the owner's step 5 on staging.
 
 ## Test

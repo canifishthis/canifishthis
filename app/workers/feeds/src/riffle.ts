@@ -72,7 +72,7 @@ export interface DayCheck { day: string; n: number; /** the middle gauge's miss,
 
 const middle = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h]! : (s[h - 1]! + s[h]!) / 2; };
 
-/** The newest whole day at every gauge, against what RIFFLE told for it two days before (the day after its own morning) and against no change. `riffle`: the store
+/** The newest whole day at every gauge, against what RIFFLE told for it on the morning before (the run of two days before) and against no change. `riffle`: the store
  *  `private/feeds/riffle/`. Once a day; `did` says what came of it. A latest.json that the gauge run would refuse throws here, so the owner hears of it. */
 export async function checkAgainstRiver(riffle: Store, feed: Store, now: Date): Promise<{ did: string; events: FeedEvent[] }> {
   const day = wholeDay(now), from = addDays(day, -2);
@@ -105,7 +105,7 @@ export async function checkAgainstRiver(riffle: Store, feed: Store, now: Date): 
   return { did, events: [{
     key: `riffle-worse:${first}`, kind: "health", urgent: false, at: now.toISOString(),
     title: `RIFFLE has been worse than "no change" since ${first}`,
-    text: `For ${n} days in a row the middle gauge was further from RIFFLE's forecast than from the flow two days before:\n` +
+    text: `For ${n} days in a row the middle gauge was further from what RIFFLE told the morning before than from the last whole day's flow it knew then:\n` +
       days.slice(-n).map((d) => `${d.day}: RIFFLE off by ${off(d.riffle)}, no change by ${off(d.noChange)}, at ${d.n} gauges`).join("\n") +
       `\n\nBy chance this happens once or twice a year. Look at the run's summary on GitHub first. To take RIFFLE out of the app: RIFFLE_SHOW = "off" and deploy the worker.`,
   }] };
