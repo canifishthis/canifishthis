@@ -78,11 +78,11 @@ describe("a stream with no gauge, under the picked forecast", () => {
     expect(answerFrom(panel, under({ days: 1, plusMinus: [33] }), "discharge", 0)).toEqual(answerFrom(panel, INDEX, "discharge", 0));
   });
   it("days counted from the day the forecast was made: an older one speaks for fewer, and is as far off as its own day", () => {
-    const at = (d: number) => ageIndex(under({ days: 2, plusMinus: [15, 25] }), NOW + d * 24 * 3_600_000);
+    const at = (d: number) => ageIndex(under({ days: 2, plusMinus: [15, 25] }), NOW + d * 24 * 3_600_000)!;
     const off = (i: ReturnType<typeof at>) => { const a = answerFrom(panel, i, "discharge", 1).answer; return a.ok ? a.value.plusMinus : a.why; };
     expect([off(at(0)), off(at(1))]).toEqual([15, 25]);
     const old = withModel(INDEX, { models: { RIFFLE: { near: { days: 1, plusMinus: [15] }, stations: { A: row(0.9, 0.8), B: row(0.7, 0.6) } } } } as unknown as ModelsFile, "RIFFLE");
-    expect(panelStanding(panel, ageIndex(old, NOW + 24 * 3_600_000), "discharge", 1)).toBeNull()!;
+    expect(panelStanding(panel, ageIndex(old, NOW + 24 * 3_600_000)!, "discharge", 1)).toBeNull();
   });
   it("a list of the feed's own asks the forecast too, and its points still count today", () => {
     const estimate = { pool: true, days: 3, change: true, least: 0, plusMinus: [12, 18, 20, 22], note: "", credits: [] };
