@@ -63,11 +63,11 @@ BACKUP_BUCKET_NAME = "bc-fishing-regulations-staging-backup"
 SITE_ORIGIN = "https://staging.canifishthis.ca"
 # (T200) "on": the daily read of GoFishBC's stocking list (src/stocking.ts). THE OWNER turns it on; no agent does.
 STOCKING_LIVE = "on"
-# (T2174) "on": every morning the worker starts our own river forecast (src/riffle.ts, feeds-riffle.yml). THE OWNER turns it on; no agent does.
+# (T2174) "on": the worker starts our own river forecast after each new U.S. weather run (src/riffle.ts, feeds-riffle.yml). THE OWNER turns it on; no agent does.
 RIFFLE_RUN = "off"
 # (T2175) "on": the app may pick RIFFLE, or one of the River Forecast Centre's forecasts, in place of the blend (src/gauges/models.ts). THE OWNER turns it on; no agent does.
 RIFFLE_SHOW = "off"
-# (T2179) SILT, how clear the rivers are. "on": RIFFLE's morning run makes it too (src/riffle.ts); and the app is given it (src/gauges/clarity.ts). THE OWNER turns them on; no agent does.
+# (T2179) SILT, how clear the rivers are. "on": RIFFLE's first run of each day makes it too (src/riffle.ts); and the app is given it (src/gauges/clarity.ts). THE OWNER turns them on; no agent does.
 SILT_RUN = "off"
 SILT_SHOW = "off"
 
@@ -83,7 +83,7 @@ SILT_SHOW = "off"
 #   :20 Mapbox guard hourly: distinct phone installs that started a map this UTC month, told at 25 / 50 / 75 % of the free 25,000 (T1386; src/mapguard.ts)
 #   :40 run timing   weekly, Monday 10:40 UTC: a newer NuSEDS, or kept sources 30 days old (T485 step 3), starts feeds-runtiming.yml (T412; src/runtiming.ts)
 #   :30 stocking     daily 15:30 UTC (08:30 PDT): GoFishBC's stocking list, only when STOCKING_LIVE is "on" (T200; src/stocking.ts)
-#   :12 RIFFLE       hourly 12:12 to 18:12 UTC (from 05:12 PDT): starts the day's feeds-riffle.yml until its result is there, only when RIFFLE_RUN is "on" (T2174; src/riffle.ts)
+#   :12 RIFFLE       hourly: starts feeds-riffle.yml once for each new U.S. weather run (four a day), only when RIFFLE_RUN is "on" (T2174, T2181; src/riffle.ts)
 # HYDAT (a new release, asked once a day) and ECCC roster drift are checked inside the gauge run — no cron of their own.
 # Status: GET /status on the worker; stale = no success for 2.5 cadences (gauges 30 min by day, 60 min at night).
 [triggers]
@@ -100,7 +100,7 @@ crons = [
   "40 10 * * 1",                 # T412: the weekly run-timing source check (NuSEDS), src/runtiming.ts
   "10 11 * * *",                 # T1166: daily, the weekly synopsis check (result read; Monday starts the week's run), src/synopsis.ts
   "30 15 * * *",                 # T200: daily, GoFishBC's stocking list, only when STOCKING_LIVE is "on", src/stocking.ts
-  "12 12-18 * * *",              # T2174: hourly 12:12 to 18:12 UTC, our own river forecast, only when RIFFLE_RUN is "on", src/riffle.ts
+  "12 * * * *",                  # T2174, T2181: hourly, our own river forecast after each new U.S. weather run, only when RIFFLE_RUN is "on", src/riffle.ts
   "20 * * * *",                  # T1386: hourly, the month's Mapbox phone users counted; 25 / 50 / 75 % of 25,000 told (src/mapguard.ts)
   "50 * * * *",                  # T851: hourly, the DFO regions the last run could not read (only when retry.json says so)
 ]

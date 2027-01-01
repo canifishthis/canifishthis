@@ -79,7 +79,7 @@ export interface Env extends ReportEnv, DispatchEnv, PushEnv {
   RIFFLE_RUN?: string;
   /** (T2175) "on": the app is offered our own forecast and each of the Centre's by itself (`models.json`). Anything else: nothing of it is published. The OWNER turns it on (var) */
   RIFFLE_SHOW?: string;
-  /** (T2179) "on": RIFFLE's morning run also works out how clear the rivers are. Anything else: it does not. The OWNER turns it on (var) */
+  /** (T2179) "on": RIFFLE's first run of a day also works out how clear the rivers are. Anything else: it does not. The OWNER turns it on (var) */
   SILT_RUN?: string;
   /** (T2179) "on": the app is given how clear the rivers are (`clarity` in the index). Anything else: nothing of it is published. The OWNER turns it on (var) */
   SILT_SHOW?: string;
@@ -944,7 +944,7 @@ async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolea
   return out;
 }
 
-/** (T2174) the morning look at our own river forecast (src/riffle.ts): starts the day's run until its result is there. Off unless RIFFLE_RUN is "on". */
+/** (T2174, T2181) the hourly look at our own river forecast (src/riffle.ts): starts a run after each new weather forecast. Off unless RIFFLE_RUN is "on". */
 async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; off?: true; error?: string; events?: string[]; told?: { failed: number; error?: string } }> {
   if (env.RIFFLE_RUN !== "on") {
     console.log(JSON.stringify({ job: "riffle", ok: true, off: true }));
@@ -966,7 +966,7 @@ async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; o
     checked = c.did;
     evs.push(...c.events);
   } catch (e) { error = [error, stumbled(e)].filter(Boolean).join("\n"); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
-  if (error !== undefined) evs.push({ key: `riffle-look-failed:${now.toISOString().slice(0, 10)}`, kind: "health", urgent: false, at: now.toISOString(), title: "The morning look at RIFFLE's run failed",
+  if (error !== undefined) evs.push({ key: `riffle-look-failed:${now.toISOString().slice(0, 10)}`, kind: "health", urgent: false, at: now.toISOString(), title: "The hourly look at RIFFLE's run failed",
                                       text: `${error}\n\nRetry: POST /run/riffle on the feeds worker (Bearer RUN_TOKEN).` });
   const told = await tell("riffle", env, now, evs);
   (error ? console.error : console.log)(JSON.stringify({ job: "riffle", ok: !error, checked, events: evs.map((e) => e.key), error, told }));
@@ -981,7 +981,7 @@ export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | 
   if (cron.startsWith("40 ")) return "runtiming";
   if (cron.startsWith("10 ")) return "synopsis"; // (T1166) daily: the weekly synopsis check's result read, this week's started
   if (cron.startsWith("30 ")) return "stocking"; // (T200) daily: GoFishBC's stocking list, when STOCKING_LIVE is "on"
-  if (cron.startsWith("12 ")) return "riffle";   // (T2174) mornings: our own river forecast, when RIFFLE_RUN is "on"
+  if (cron.startsWith("12 ")) return "riffle";   // (T2174) hourly: our own river forecast, when RIFFLE_RUN is "on"
   if (cron.startsWith("20 ")) return "mapguard"; // (T1386) hourly: the month's Mapbox phone users counted, the marks told
   return cron.startsWith("15 ") ? "dfo" : cron.startsWith("45 ") ? "inseason" : "gauges";
 }
@@ -1166,7 +1166,7 @@ async function route(req: Request, env: Env): Promise<Response> {
       return Response.json(r, { status: r.ok ? 200 : 502 });
     }
     if (url.pathname === "/run/riffle" && req.method === "POST") {
-      // (T2174) the morning look at our own river forecast by hand
+      // (T2174) the same look by hand
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
       const r = await riffleCheck(env);
       return Response.json(r, { status: r.ok ? 200 : 500 });

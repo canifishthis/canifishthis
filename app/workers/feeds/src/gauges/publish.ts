@@ -9,7 +9,7 @@ import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from
 import { sendDueChecked } from "../notify";
 import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, OWN_MODEL, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
 import { publishClarity, type ClarityDeps } from "./clarity";
-import { again, alone, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
+import { again, alone, aloneLevel, doubtful, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
@@ -1405,7 +1405,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   const ctxOf = (st: string, at: { flow: boolean; level: boolean }) =>
     contentHash(JSON.stringify([at.flow, at.level, nowDay, pent, release, climSig(st), Object.keys(forecast[st] || {}).length ? (a.reuse ? fsigOf(forecast[st], now) : now) : null,
       // (T2175) a new run of ours, and a new Centre day, work out a gauge that has one; and so does the switch
-      ...(a.own ? [a.own.riffle?.flow[st] ? [a.own.riffle.madeAt, centreDay] : "models"] : [])]));
+      ...(a.own ? [a.own.riffle?.flow[st] || a.own.riffle?.level[st] ? [a.own.riffle.madeAt, centreDay] : "models"] : [])]));
   // (T1685) a reuse run that got a series the last file lacks writes that file, whatever the station's own CSV answers
   const gotSeries = (st: string) => !!a.reuse && Object.values(forecast[st] || {}).some((run) => truthy(run.series));
   const unchanged = new Set<string>();
@@ -1640,10 +1640,13 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const by: Record<string, Alone> = {};
     const ownRun = a.own?.riffle ? riffleRun(a.own.riffle, st) : null;
     if (a.own) {
-      const g: GaugeNow = { now, flow: flowNow, rankNow: flowNow === null ? null : per.discharge ?? null, envelope: truthy(flowEnv) ? flowEnv : undefined, rank: rankDay, high, lastFlow: sent, today: nowDay };
+      const g: GaugeNow = { now, flow: flowNow, rankNow: flowNow === null ? null : per.discharge ?? null, envelope: truthy(flowEnv) ? flowEnv : undefined, rank: rankDay, high, lastFlow: sent, today: nowDay, level: { now: levelNow === null ? null : rankedLevel, silent: r.level === null || now - Date.parse(r.levelAt ?? r.at) > FLOW_SILENT_DAYS * 24 * HOUR, envelope: truthy(have.level) ? have.level : undefined } };
       if (reuseF) for (const [m, row] of Object.entries(cprev!.by?.rows ?? {})) { if (m in MODELS) by[m] = again(m, row, prevFile!.changeBy?.[m] ?? null, far); }
       else for (const [m, run] of Object.entries(runsNow || {})) if (truthy(run.series)) by[m] = alone(m, run, g);
-      if (ownRun) by[OWN_MODEL] = alone(OWN_MODEL, ownRun, g);
+      if (ownRun) {
+        const ours = a.own.riffle!, told = Object.hasOwn(ours.flow, st) ? alone(OWN_MODEL, ownRun, g) : aloneLevel(ownRun, g);
+        by[OWN_MODEL] = ours.unsure.has(st) ? doubtful(told) : told;
+      }
     }
     const ownShown = ownRun !== null && !index[st].ice;
     const changeBy = Object.fromEntries(Object.entries(by).flatMap(([m, { change: c }]) => (c && (m !== OWN_MODEL || ownShown) ? [[m, index[st].ice ? withoutRanks(c) : c]] : [])));

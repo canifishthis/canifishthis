@@ -14,8 +14,11 @@ import { readingCurrent } from "../../../../packages/core/src/freshness";
 import { readStored, type Store } from "../io";
 import { changeUnknown, farModels, floodLate, forecastDays, forecastStarts, markDaysFar, markFar, offStepModels, OWN_MODEL, silentPeaks, stationChange, type Rank } from "./change";
 import { MODELS, type Run, type Runs, type Summary } from "./forecast";
-import { forecastPercentiles, offReading, oldFlowModels, withoutFlowOf, withoutRanks } from "./publish";
-import { addDays, HOUR } from "./time";
+import { bandFor, forecastPercentiles, offReading, oldFlowModels, rankWhen, withoutFlowOf, withoutRanks } from "./publish";
+import { addDays, centreWall, dayOf, HOUR } from "./time";
+
+/** the first day ahead: tomorrow, on the Centre's clock (`dayValues`) */
+const forecastFrom = (now: number): string => addDays(dayOf(centreWall(now)), 1);
 
 export const MODELS_FILE = "models.json";
 /** the order the app lists them in, after the blend */
@@ -26,13 +29,22 @@ export const RIFFLE_LATEST = "latest.json";
 /** How far RIFFLE may speak for a stream with no gauge, and how far off it is there, in points of its record: 1, 2 and 3 days ahead by the app's own nearby-gauge
  *  rule (round 12 of its tests, 345 rivers, 2016-2024; the app's contract is `near` in packages/data feed/models.ts). The Centre's were not tested so: none. */
 export const RIFFLE_NEAR = { days: 3, plusMinus: [12.3, 12.6, 13.1] } as const;
-/** A run comes every 24 hours; the worker starts a missing one again and has told the owner by 28. */
+/** Four runs a day (T2181), so one this old means that several failed; the owner was told after two (`checkRiffle`). */
 export const RIFFLE_MAX_AGE_H = 30;
-/** A run of day D is started on D + 1, from 12:12 to 18:12 UTC (wrangler.toml): this many hours after D began (UTC) the last of them is as old as `RIFFLE_MAX_AGE_H`
- *  allows. So a run made by hand today for a day long past is not taken for a new one. */
-const DAY_MAX_H = 24 + 18 + RIFFLE_MAX_AGE_H;
+/** A run starts from the last whole day D, which ends at 11:00 UTC on D + 1 (`last_whole_day`, run.py), so it is made at most this many hours after D began (UTC),
+ *  with an hour to spare. A run made by hand for a day before that is not taken for a new one. */
+const DAY_MAX_H = 24 + 11 + 24 + 1;
+/** The weather run whose forecast is kept for the scores (T2181): one a day, and an early one. A later run of ours knows water that the Centre's did not. */
+export const SCORED_CYCLE = "T06Z";
 
-export interface Riffle { readonly madeAt: string; readonly day: string; readonly days: readonly string[]; readonly flow: Readonly<Record<string, readonly number[]>> }
+export interface Riffle {
+  readonly madeAt: string; readonly day: string; readonly days: readonly string[];
+  /** the U.S. weather run it was made with, `2027-01-02T06Z` */
+  readonly weather: string;
+  /** m3/s */ readonly flow: Readonly<Record<string, readonly number[]>>;
+  /** metres, as the gauge reads them: gauges that measure only their level have no flow */ readonly level: Readonly<Record<string, readonly number[]>>;
+  /** gauges where the model itself is less certain */ readonly unsure: ReadonlySet<string>;
+}
 
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
 
@@ -43,21 +55,26 @@ export function riffleOf(doc: unknown): Riffle {
   if (!d || typeof d !== "object" || d.format !== FEED_FORMATS.riffleRun) return fail(`is not ${FEED_FORMATS.riffleRun}`);
   if (typeof d.madeAt !== "string" || !Number.isFinite(Date.parse(d.madeAt))) return fail("has no madeAt");
   if (!isDay(d.day)) return fail("has no day");
+  if (typeof d.weather !== "string" || !/^\d{4}-\d{2}-\d{2}T(00|06|12|18)Z$/.test(d.weather) || !isDay(d.weather.slice(0, 10))) return fail("does not name its weather run");
   const days: unknown = d.days;
   if (!Array.isArray(days) || !days.length || days.some((x, i) => x !== addDays(d.day, i + 1))) return fail(`days do not follow ${d.day}`);
   if (!d.stations || typeof d.stations !== "object" || Array.isArray(d.stations) || !Object.keys(d.stations).length) return fail("has no stations");
-  const flow: Record<string, readonly number[]> = {};
+  const flow: Record<string, readonly number[]> = {}, level: Record<string, readonly number[]> = {}, unsure = new Set<string>();
+  const row = (st: string, what: string, v: unknown, least: number): readonly number[] =>
+    Array.isArray(v) && v.length === days.length && v.every((x) => typeof x === "number" && Number.isFinite(x) && x >= least) ? v as number[] : fail(`${st}'s ${what} is not ${days.length} numbers`);
   for (const [st, s] of Object.entries(d.stations as Record<string, any>)) {
-    if (!Array.isArray(s?.flow) || s.flow.length !== days.length || s.flow.some((v: unknown) => typeof v !== "number" || !Number.isFinite(v) || v < 0)) return fail(`${st}'s flow is not ${days.length} numbers`);
-    flow[st] = s.flow;
+    if (s?.level === undefined || s.flow !== undefined) flow[st] = row(st, "flow", s?.flow, 0);
+    if (s?.level !== undefined) level[st] = row(st, "level", s.level, -Infinity);
+    if (s.unsure !== undefined && typeof s.unsure !== "boolean") return fail(`${st}'s unsure is not true or false`);
+    if (s.unsure) unsure.add(st);
   }
-  return { madeAt: d.madeAt, day: d.day, days: days as string[], flow };
+  return { madeAt: d.madeAt, day: d.day, days: days as string[], weather: d.weather, flow, level, unsure };
 }
 
 /** May this forecast still be shown, by when it was made and by the day it starts from? (An hour of a clock ahead is let through.) */
 export function riffleCurrent(r: Pick<Riffle, "madeAt" | "day">, now: number): boolean {
-  const age = (now - Date.parse(r.madeAt)) / HOUR;
-  return age >= -1 && age <= RIFFLE_MAX_AGE_H && (now - Date.parse(`${r.day}T00:00:00Z`)) / HOUR <= DAY_MAX_H;
+  const made = Date.parse(r.madeAt), age = (now - made) / HOUR;
+  return age >= -1 && age <= RIFFLE_MAX_AGE_H && (made - Date.parse(`${r.day}T00:00:00Z`)) / HOUR <= DAY_MAX_H;
 }
 
 export type OwnForecast = { readonly riffle: Riffle } | { readonly riffle: null; readonly why: string };
@@ -73,19 +90,19 @@ export async function readRiffle(store: Pick<Store, "get">, now: number, log: (s
   return riffleCurrent(riffle, now) ? { riffle } : refused(`the last run is of ${riffle.day}, made ${riffle.madeAt}: too old to show`);
 }
 
-/** RIFFLE's days at one gauge as a run in the shape of the Centre's (`forecast.ts`): the mean flow of each Centre day. No `disclaimer`: that is the Centre's. */
+/** RIFFLE's days at one gauge as a run in the shape of the Centre's (`forecast.ts`): the mean flow of each Centre day, its mean level where the gauge has no flow. No `disclaimer`: that is the Centre's. */
 export function riffleRun(r: Riffle, station: string): Run | null {
-  const mid = Object.hasOwn(r.flow, station) ? r.flow[station]! : null;
-  if (!mid) return null;
-  const none = mid.map(() => null), top = Math.max(...mid);
-  return { model: OWN_MODEL, issuedAt: r.madeAt, horizonDays: mid.length, value: top, extreme: "max", min: Math.min(...mid), ave: mid.reduce((a, v) => a + v, 0) / mid.length, max: top, observed: null, unit: "m3/s",
-           series: { at: r.days, mid, lo: none, hi: none, level_mid: none, level_lo: none, level_hi: none, observed: none, level_observed: none, step: "1d" } };
+  const mid = Object.hasOwn(r.flow, station) ? r.flow[station]! : null, level = Object.hasOwn(r.level, station) ? r.level[station]! : null;
+  if (!mid && !level) return null;
+  const none = r.days.map(() => null), top = mid && Math.max(...mid);
+  return { model: OWN_MODEL, issuedAt: r.madeAt, horizonDays: r.days.length, value: top, extreme: "max", min: mid && Math.min(...mid), ave: mid && mid.reduce((a, v) => a + v, 0) / mid.length, max: top, observed: null, unit: "m3/s",
+           series: { at: r.days, mid: mid ?? none, lo: none, hi: none, level_mid: level ?? none, level_lo: none, level_hi: none, observed: none, level_observed: none, step: "1d" } };
 }
 
-/** The Centre's runs with ours beside them, for the archive the scores read (`appendRuns`, score.ts). */
+/** The Centre's runs with ours beside them, for the archive the scores read (`appendRuns`, score.ts): the one run a day that is scored, and flow only. */
 export function withOwnRuns(forecast: Summary | null, own: OwnForecast | undefined): Summary | null {
   const r = own?.riffle;
-  if (!r) return forecast;
+  if (!r || !r.weather.endsWith(SCORED_CYCLE)) return forecast;
   const out: Summary = { ...forecast };
   for (const st of Object.keys(r.flow)) out[st] = { ...out[st], [OWN_MODEL]: riffleRun(r, st)! };
   return out;
@@ -99,6 +116,8 @@ export interface GaugeNow {
   /** the rank of that flow */
   readonly rankNow: number | null;
   readonly envelope: Record<string, any> | undefined;
+  /** the same for its level, for a forecast of ours that has no flow */
+  readonly level?: { readonly now: number | null; /** no level came for over `FLOW_SILENT_DAYS` */ readonly silent: boolean; readonly envelope: Record<string, any> | undefined };
   readonly rank: Rank | null;
   /** today's highest flow so far (`dayHigh`) */
   readonly high: number | null;
@@ -127,6 +146,23 @@ export function alone(model: string, run: Run, g: GaugeNow): Alone {
   return { row, change: whole && old ? withoutRanks(whole) : whole, ...(per[model] ? { own: per[model] } : {}) };
 }
 
+/** Our forecast at a gauge that measures only its level: each day's level in its record. The app reads the days only beside the day they count from. It shows no
+ *  doubt about a level, so a doubtful one has no ranks at all: where the gauge has been silent for long, or the forecast's own number for today stands further from the
+ *  reading than the whole usual width of this date's record (its middle 80 in 100). Its line stays on the chart, beside the reading. */
+export function aloneLevel(run: Run, g: GaugeNow): Alone {
+  const lv = g.level, today = dayOf(centreWall(g.now)), at = (run.series.at as string[]).indexOf(today), told: number | null = at < 0 ? null : run.series.level_mid[at];
+  const band = lv?.envelope ? bandFor(lv.envelope, rankWhen(today)) : null, [low, high] = [band?.[0] ?? null, band?.[band.length - 1] ?? null];
+  const off = lv && lv.now !== null && told !== null && low !== null && high !== null && Math.abs(told - lv.now) > high - low;
+  const ahead = lv?.envelope && !lv.silent && !off ? forecastPercentiles({ [OWN_MODEL]: run }, { level: lv.envelope }, g.now, { level: lv.now }) : {};
+  return { row: Object.keys(ahead).length ? { ahead, aheadDays: { from: forecastFrom(g.now), discharge: [], model: [] } } : {}, change: null };
+}
+
+/** The model is less certain of this gauge: the app says "The app is not sure of this forecast." beside each day and the change. */
+export function doubtful(a: Alone): Alone {
+  const sure = (c: Record<string, any>) => ({ ...c, apart: true });
+  return { ...a, row: { ...a.row, ...(a.row.ahead ? { ahead: Object.fromEntries(Object.entries(a.row.ahead).map(([n, d]) => [n, sure(d)])) } : {}), ...(a.row.change ? { change: sure(a.row.change) } : {}) }, change: a.change && sure(a.change) };
+}
+
 /** A row and a change of an earlier run today, for the same run and the same flow: only the hour has moved, and with it how far the forecast stands from the river. */
 export function again(model: string, row: ModelRow, change: Record<string, any> | null, far: readonly string[]): Alone {
   const doubted = far.filter((m) => m === model);
@@ -137,6 +173,7 @@ export function again(model: string, row: ModelRow, change: Record<string, any> 
  *  are held to the joined forecast's rule (`iceGate`: only one that stands `far` from the reading, `ageGate`: not one that is put on a reading too old). */
 export function shownRow(model: string, row: ModelRow, entry: Record<string, any>, now: number, far: readonly string[]): ModelRow | null {
   if (entry.ice && model === OWN_MODEL) return null;
+  if (row.aheadDays && !row.aheadDays.discharge.length) return row;   // a level alone (`aloneLevel`): nothing in it is put on the reading
   let out: ModelRow = entry.ice ? offReading(row, (m) => !far.includes(m)) : row;
   if (!readingCurrent(entry.dischargeAt ?? entry.observedAt, now)) out = offReading(out);
   if (out.ahead && !Object.keys(out.ahead).length) { const { ahead: _a, ...rest } = out; out = rest; }

@@ -13,7 +13,7 @@ import { CLARITY_KEPT, CLARITY_LATEST, publishClarity } from "../src/gauges/clar
 import worker from "../src/index";
 import { runGauges } from "../src/gauges/publish";
 import { addDays } from "../src/gauges/time";
-import { checkRiffle, checkSilt, LATEST_KEY } from "../src/riffle";
+import { checkSilt, LATEST_KEY } from "../src/riffle";
 
 const HOUR = 3_600_000, NOW = Date.parse("2027-01-02T14:00:00Z"), H = "a1e635866d66bbbd";
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -90,7 +90,7 @@ it("the gauge run: off, nothing; on, the index names the file and is else the sa
 }, 20_000);
 
 describe("the morning look", () => {
-  const riffle = (made: number, day = "2027-01-01") => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: iso(made), day, days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), without: [], stations: { "08AA001": { flow: Array(9).fill(1) } } });
+  const riffle = (made: number, day = "2027-01-01") => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: iso(made), day, days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), weather: `${addDays(day, 1)}T06Z`, without: [], stations: { "08AA001": { flow: Array(9).fill(1) } } });
   const look = (r: string | null, s: string | null) => checkSilt(store({ ...(r ? { "riffle/latest.json": r } : {}), ...(s ? { "clarity/latest.json": s } : {}) }), new Date(NOW), true).then((e) => e.map((x) => x.key));
   it("tells a morning on which RIFFLE came and SILT did not", async () => {
     const made = NOW - HOUR;
@@ -102,11 +102,6 @@ describe("the morning look", () => {
     expect(await look(riffle(made - 24 * HOUR, "2026-12-31"), null)).toEqual([]);       // RIFFLE itself is late: told by its own look
     expect(await look(null, null)).toEqual([]);
     await expect(look(riffle(made), "{}")).rejects.toThrow("is not clarity-run/1");
-  });
-  it("asks GitHub for clarity only when SILT_RUN is on", async () => {
-    const inputs = async (SILT_RUN?: string) => { let body = ""; await checkRiffle({ GITHUB_DISPATCH_TOKEN: "t", SILT_RUN }, async (_, i) => { body = String(i!.body); return new Response(null, { status: 204 }); }, store({ [LATEST_KEY]: riffle(NOW - 24 * HOUR, "2026-12-31") }), store(), new Date(NOW)); return JSON.parse(body).inputs; };
-    expect(await inputs("on")).toEqual({ upload: "true", day: "2027-01-01", clarity: "true" });
-    for (const v of [undefined, "off"]) expect(await inputs(v)).toEqual({ upload: "true", day: "2027-01-01" });
   });
 });
 
@@ -140,7 +135,7 @@ describe("the switches, through the worker", () => {
   it("SILT_RUN: only \"on\" looks for the day's file, and its words follow SILT_SHOW", async () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); quiet();
     const made = NOW - HOUR, day = "2027-01-01";
-    const run = JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: iso(made), day, days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), without: [], stations: { "08AA001": { flow: Array(9).fill(1) } } });
+    const run = JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: iso(made), day, days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), weather: `${addDays(day, 1)}T06Z`, without: [], stations: { "08AA001": { flow: Array(9).fill(1) } } });
     try {
       for (const [SILT_RUN, SILT_SHOW, told] of [[undefined, "on", null], ["off", "on", null], ["on", "off", "No angler sees it"], ["on", "on", "The app shows one for 30 hours"]] as const) {
         const B = bucket({ [LATEST_KEY]: run }), sent: string[] = [];
