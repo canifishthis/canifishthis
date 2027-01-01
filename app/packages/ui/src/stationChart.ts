@@ -15,6 +15,7 @@ import { useAskAgain, useRetried } from "./askAgain";
 import type { Async } from "./async";
 import { cardParameters, cardQuantity, chartParameter } from "./answers";
 import { useChartPrefs } from "./chartPrefs";
+import { usePickedModel } from "./forecastModel";
 import { useChartView, type ChartDraft, type ChartView } from "./chart";
 import { useGaugeParameters, useSeries } from "./hooks";
 import { changeChartModel, forecastDrawn, type ModelPick } from "./panel/change";
@@ -139,7 +140,9 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   // station's change rides every series of the station, so the freshest one (the same request the default makes, shared by
   // `askOnce`) says which.
   const anyRun = useSeries(source, station, span, param, undefined, charts);
-  const drawn = changeChartModel(pickState.model, i.horizon ?? 0, anyRun.state === "ready" ? anyRun.value?.change : null);
+  // (T2169) and with no pick on the chart itself, the forecast picked for the days (a gauge it does not run for keeps its own default)
+  const from = usePickedModel();
+  const drawn = changeChartModel(pickState.model ?? from, i.horizon ?? 0, anyRun.state === "ready" ? anyRun.value?.change : null);
   // (T256) on a poor line the chart draws the feed's observations and forecast first; the normal range joins them
   const feed = i.feed;
   const draft = useMemo<ChartDraft | null>(() => (feed?.observations ? { feed: { observations: feed.observations.bind(feed) },

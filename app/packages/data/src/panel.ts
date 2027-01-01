@@ -236,6 +236,10 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           change?: StationChange }>;
                /** The Province's forecast attribution, verbatim, when any run answered a change (T52). */
                forecastAttribution?: string;
+               /** (T2169) The forecast models a reader can pick from, and the one the days above are of (absent: the publisher's mix). */
+               models?: readonly string[]; model?: string;
+               /** (T2169) Under the picked forecast the release's gauges nearby speak for days ahead too: for how many, and how far off such an answer usually is. */
+               nearAhead?: NearAhead;
                /** (T2165) What the model points of the feed's own lists say (`httpFeed` lays them beside the index); absent without such a list. */
                points?: Record<string, PointRow>;
                /** ECCC's real-time station ids on the publishing run; absent on an older feed (= all listed). */
@@ -299,18 +303,28 @@ const asked = new WeakMap<Panel, Record<Quantity, Panel>>();
 export const panelStations = (panel: Panel): readonly StationId[] =>
   [...new Set([...(panel.near?.members ?? []), ...panel.members].map((m) => m.station))];
 
-/** (T2143) Does the panel's answer in this quantity come from gauges nearby? They speak for today only: no test was made of a forecast. */
+/** (T2143) Does the panel's answer in this quantity come from gauges nearby? They speak for today; for a day ahead only as `covers` says. */
 const nearby = (panel: Panel): boolean => panel.members.some((m) => m.near !== undefined);
 
-/** (T2165) Does the feed's own list speak for this day? One of the release never does ahead (T2143). */
-const covers = (panel: Panel, horizon: Asked): boolean => {
+/** (T2169) `days`: 1 to this many ahead. `plusMinus`: for each of those days, in points, the least the answer is said to be off. */
+export interface NearAhead { readonly days: number; readonly plusMinus: readonly number[] }
+
+/**
+ * (T2165) Does a list of gauges nearby speak for this day? The feed's own says it itself. One of the release (T2143) does only under a forecast
+ * that was tested so and says for how many days (T2169, `NearAhead`), never for Change, and never under the mix.
+ */
+const covers = (panel: Panel, horizon: Asked, near: NearAhead | undefined): boolean => {
   const e = panel.estimate;
-  return !!e && (typeof horizon === "number" ? horizon <= e.days : e.change);
+  if (e) return typeof horizon === "number" ? horizon <= e.days : e.change;
+  return !!near && typeof horizon === "number" && horizon <= near.days;
 };
-/** (T2165) How the feed's own list is counted on this day; none for a list of the release. */
-function ruleOf(panel: Panel, horizon: Asked): NearRule | undefined {
+/** (T2165) How the feed's own list is counted on this day. One of the release is counted as T2143 has it, and ahead its answer is at least as far off as the forecast says. */
+function ruleOf(panel: Panel, horizon: Asked, near?: NearAhead): NearRule | undefined {
   const e = panel.estimate;
-  if (!e) return undefined;
+  if (!e) {
+    const off = near && typeof horizon === "number" && horizon > 0 && nearby(panel) ? near.plusMinus[horizon - 1] : undefined;
+    return off === undefined ? undefined : { pool: false, whole: Infinity, least: 0, plusMinus: off };
+  }
   // a model's points say nothing of a change
   const whole = [...panel.members, ...(typeof horizon === "number" ? panel.points ?? [] : [])].reduce((a, m) => a + (m.near ?? 0), 0);
   return { pool: e.pool, whole, least: e.least * whole, plusMinus: typeof horizon === "number" ? e.plusMinus[horizon] ?? null : null };
@@ -636,9 +650,9 @@ function asLastAnswered(panel: Panel, index: NonNullable<Index>, quantity: Quant
  * past are left out: "A big fall" on Wednesday is not "Little change" on Sunday when nothing new came.
  */
 function answerAt(panel: Panel, index: NonNullable<Index>, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
-  const got = answering(panel.areaKm2, contributions, ruleOf(panel, horizon));
+  const got = answering(panel.areaKm2, contributions, ruleOf(panel, horizon, index.nearAhead));
   if (!got.answer.ok || !isAhead(horizon)) return got;
-  if (nearby(panel) ? !covers(panel, horizon) : !forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
+  if (nearby(panel) ? !covers(panel, horizon, index.nearAhead) : !forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
   if (horizon === "change" && turnedByPast(panel.members, index, got.answer.value.percentile, () => {
     const whole = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeWhole"), ruleOf(panel, "change")).answer;
     return whole.ok ? whole.value.percentile : null;
@@ -662,9 +676,9 @@ const way = (coded: number): string => changeKind(changeRatio(coded)).replace("b
  */
 export function panelStanding(whole: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon): number | null {
   const panel = panelFor(whole, quantity);
-  // (T2143) the gauges nearby say nothing of level or of a day ahead, and a river below a big dam has none: uncoloured, as it always was,
+  // (T2143) the gauges nearby say nothing of level or of a day ahead that is not theirs to tell (`covers`), and a river below a big dam has none: uncoloured, as it always was,
   // and never the mark of a water with a gauge that is silent
-  if (whole !== panel && (!panel.members.length || (nearby(panel) && isAhead(horizon) && !covers(panel, horizon)))) return null;
+  if (whole !== panel && (!panel.members.length || (nearby(panel) && isAhead(horizon) && !covers(panel, horizon, index.nearAhead)))) return null;
   // `answerFrom`'s "no-forecast" (a horizon no donor reaches) is a reason for the sheet; on the map it is the same
   // -0.01 any refusal is, which `estimate` gives for no contributions anyway
   const a = answerAt(panel, index, contributionsOf(panel, index, quantity, horizon), horizon).answer;

@@ -24,7 +24,7 @@ import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
-         type AskAgain, type PanelFeed } from "@app/ui";
+         useForecastFrom, type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
 
@@ -141,6 +141,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * THE CARD'S QUANTITY (T728: the caller's pick, which opens on the map's Flow or Level). `parameter` is undefined
    * until a pick under Temperature, which is not a hydrograph.
    */
+  // (T2169) which forecast the days are from; a saved day's answer has no pick
+  const forecastFrom = useForecastFrom(source, feed, useMemo(() => (section === null || day !== null ? null : { section }), [section, day]));
   const vm = useConditionsView(source, section, day, horizon,
                                { feed, quantity: parameter ?? "discharge", start: gauge, retry: ask.n });
   // (T2005) and by itself while the app is open: a weak line loses the gauges' file and never says "offline"
@@ -426,7 +428,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
-                  own={vm.own} ownAnswer={ownAnswer} {...(noun ? { noun } : {})} />
+                  own={vm.own} ownAnswer={ownAnswer} forecastFrom={forecastFrom} {...(noun ? { noun } : {})} />
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (
         <WaterReportLink where={waterReportWhere({ view: "conditions", ...reportAbout, day: dayLabel(vm.day), station,

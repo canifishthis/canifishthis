@@ -1,0 +1,127 @@
+/** (T2169) One forecast model's days in place of the blend's: what moves, what stays, and what stands when the file is not here. */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GAUGE_FEED_FORMAT, setFailureSink } from "@app/core";
+import { httpFeed, type IndexFile } from "./http";
+import { withModel, type ModelsFile } from "./models";
+import { answerFrom, panelStanding } from "../panel";
+import type { Panel, StationId } from "../types";
+
+const NOW = Date.parse("2027-01-01T20:00:00Z");
+const days = (p: number, model: string) => ({ ahead: { 1: { discharge: p, model, move: 1 } }, aheadDays: { from: "2027-01-02", discharge: [p], model: [model] } });
+const change = { discharge: 0.8, ratio: 4, dir: "rise", day: "2027-01-02", models: ["CLEVER"] };
+const INDEX = { format: GAUGE_FEED_FORMAT, fetchedAt: "2027-01-01T19:50:00Z", forecastAttribution: "the Province", models: ["RIFFLE", "CLEVER"],
+  stations: Object.fromEntries(["A", "B"].map((s) => [s, { percentile: 0.5, discharge: 0.5, parameter: "discharge", observedAt: "2027-01-01T19:45:00Z", forecast: true,
+                                                            temperatureC: 4, temperatureAt: "2027-01-01T19:45:00Z", ...days(0.5, "CLEVER+COFFEE"), change, floodLate: true }])) } as unknown as IndexFile;
+const FILE = { format: GAUGE_FEED_FORMAT, fetchedAt: INDEX.fetchedAt, models: { RIFFLE: { own: true, stations: { A: days(0.9, "RIFFLE") } }, CLEVER: { stations: { B: days(0.1, "CLEVER") } } } } as unknown as ModelsFile;
+
+const reported = vi.fn();
+let undo: () => void;
+beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date", "setTimeout", "clearTimeout"] }); reported.mockClear(); undo = setFailureSink(reported); });
+afterEach(() => { vi.useRealTimers(); undo(); });
+
+const feedOf = (model: string | null, files: Record<string, unknown>, extra: Parameters<typeof httpFeed>[2] = {}) => {
+  const asked: string[] = [];
+  const get = vi.fn(async (u: RequestInfo | URL) => {
+    const name = String(u).split("/").at(-1)!; asked.push(name);
+    const f = files[name];
+    return f === undefined ? new Response("", { status: 404 }) : new Response(JSON.stringify(await f), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  return { feed: httpFeed("https://x/feeds/live", get as unknown as typeof fetch, { model: () => model, ...extra }), asked };
+};
+const files = { "index.json": INDEX, "models.json": FILE };
+
+describe("the overlay", () => {
+  const out = withModel(INDEX, FILE, "RIFFLE");
+  it("the picked model's days alone; the reading, its rank and the temperature stay", () => {
+    expect(out.model).toBe("RIFFLE");
+    expect(out.stations.A).toEqual({ percentile: 0.5, discharge: 0.5, parameter: "discharge", observedAt: "2027-01-01T19:45:00Z", temperatureC: 4, temperatureAt: "2027-01-01T19:45:00Z",
+                                     forecast: true, ...days(0.9, "RIFFLE") });
+  });
+  it("a gauge the model does not forecast has no forecast: never the blend's", () => {
+    expect(out.stations.B).toEqual({ percentile: 0.5, discharge: 0.5, parameter: "discharge", observedAt: "2027-01-01T19:45:00Z", temperatureC: 4, temperatureAt: "2027-01-01T19:45:00Z", forecast: false });
+  });
+  it("the Province is credited for its models, not for the app's own", () => {
+    expect("forecastAttribution" in out).toBe(false);
+    expect(withModel(INDEX, FILE, "CLEVER")).toHaveProperty("forecastAttribution", "the Province");
+  });
+  it("one object while the files stay; the index itself for a model the file has not", () => {
+    expect(withModel(INDEX, FILE, "RIFFLE")).toBe(out);
+    expect(withModel(INDEX, FILE, "constructor")).toBe(INDEX);
+  });
+  it("days with no dated list are not taken: nobody knows which day is the first", () => {
+    const f = { models: { RIFFLE: { stations: { A: { ahead: { 1: { discharge: 0.9 } } } } } } } as unknown as ModelsFile;
+    expect(withModel(INDEX, f, "RIFFLE").stations.A).not.toHaveProperty("ahead");
+  });
+});
+
+describe("a stream with no gauge, under the picked forecast", () => {
+  const panel: Panel = { areaKm2: 100, members: [], near: { members: ["A", "B"].map((s) => ({ station: s as StationId, role: "up" as const, areaKm2: 100, years: { discharge: 30, level: 0 }, regulated: false, sameRiver: false, near: 1 })) } };
+  const row = (one: number, two: number) => ({ ahead: { 1: { discharge: one }, 2: { discharge: two } }, aheadDays: { from: "2027-01-02", discharge: [one, two], model: ["RIFFLE", "RIFFLE"] }, change });
+  const under = (near?: unknown) => withModel(INDEX, { models: { RIFFLE: { own: true, near, stations: { A: row(0.9, 0.8), B: row(0.7, 0.6) } } } } as unknown as ModelsFile, "RIFFLE");
+  it("its gauges nearby speak for as many days as the forecast says, at least as far off as it says", () => {
+    const idx = under({ days: 1, plusMinus: [33] });
+    expect(panelStanding(panel, idx, "discharge", 1)).toBeCloseTo(0.8);
+    expect(answerFrom(panel, idx, "discharge", 1).answer).toMatchObject({ ok: true, value: { plusMinus: 33, donors: 2 } });
+    expect(answerFrom(panel, under({ days: 1, plusMinus: [1] }), "discharge", 1).answer).toMatchObject({ ok: true, value: { plusMinus: expect.closeTo(11.7, 1) } });
+    for (const h of [2, "change"] as const) {
+      expect(panelStanding(panel, idx, "discharge", h)).toBeNull();
+      expect(answerFrom(panel, idx, "discharge", h).answer).toEqual({ ok: false, why: "forecast-elsewhere" });
+    }
+  });
+  it("today stays as it was", () => {
+    expect(answerFrom(panel, under({ days: 1, plusMinus: [33] }), "discharge", 0)).toEqual(answerFrom(panel, INDEX, "discharge", 0));
+  });
+  it("not under the blend, nor where the file says nothing whole of it", () => {
+    for (const idx of [INDEX, under(), under({ days: 2, plusMinus: [20] }), under({ days: 1.5, plusMinus: [20, 20] }), under({ days: 1, plusMinus: [null] })])
+      expect(panelStanding(panel, idx, "discharge", 1)).toBeNull();
+  });
+});
+
+describe("the feed", () => {
+  it("nothing picked, or a pick the feed does not offer: the blend, and no second file asked for", async () => {
+    for (const [m, f] of [[null, files], ["ELF", files], ["RIFFLE", { ...files, "index.json": { ...INDEX, models: undefined } }]] as const) {
+      const { feed, asked } = feedOf(m, f);
+      const idx = await feed.index();
+      expect([idx?.model, idx?.stations.A?.ahead?.["1"]?.discharge]).toEqual([undefined, 0.5]);
+      expect(asked).toEqual(["index.json"]);
+    }
+  });
+  it("picked: its days, counted from today like the blend's", async () => {
+    const { feed } = feedOf("RIFFLE", files);
+    expect((await feed.index())?.stations.A?.ahead).toEqual({ 1: { discharge: 0.9, model: "RIFFLE", move: 1 } });
+    vi.setSystemTime(NOW + 24 * 3_600_000);
+    expect((await feed.index())?.stations.A?.ahead).toEqual({});
+  });
+  it("its file is not there: the blend under its own name, and the fault reported", async () => {
+    const { feed } = feedOf("RIFFLE", { "index.json": INDEX });
+    const idx = await feed.index();
+    expect([idx?.model, idx?.stations.A?.ahead?.["1"]?.discharge]).toEqual([undefined, 0.5]);
+    expect(reported).toHaveBeenCalledTimes(1);
+  });
+  it("a file on its way for 3 seconds holds nothing back: the blend, then the readers are told once it is in", async () => {
+    let arrive!: (v: unknown) => void;
+    const onLate = vi.fn();
+    const { feed } = feedOf("RIFFLE", { ...files, "models.json": new Promise((r) => { arrive = r; }) }, { onLate });
+    const first = feed.index();
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect((await first)?.model).toBeUndefined();
+    arrive(FILE);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => expect(onLate).toHaveBeenCalledTimes(1));
+    expect((await feed.index())?.model).toBe("RIFFLE");
+  });
+  it("the list: every model the file has, in the index's order, each as its own index; null where the feed offers none", async () => {
+    const { feed } = feedOf(null, files);
+    const got = await feed.choices!();
+    expect(got?.models).toEqual(["RIFFLE", "CLEVER"]);
+    expect([null, "RIFFLE", "CLEVER"].map((m) => [got!.by(m)?.stations.A?.ahead?.["1"]?.discharge, got!.by(m)?.stations.B?.ahead?.["1"]?.discharge])).toEqual([[0.5, 0.5], [0.9, undefined], [undefined, 0.1]]);
+    expect(await feedOf(null, { "index.json": { ...INDEX, models: undefined } }).feed.choices!()).toBeNull();
+    await expect(feedOf(null, { "index.json": INDEX }).feed.choices!()).rejects.toThrow("models file is not here");
+  });
+  it("a gauge's own change is the picked model's where its file has one, and an unknown list in a forecast is left alone", async () => {
+    const station = { format: GAUGE_FEED_FORMAT, station: "A", fetchedAt: INDEX.fetchedAt, now: { discharge: 1, level: null, at: "2027-01-01T19:45:00Z", percentile: 0.5 }, recent: [["2027-01-01T19:45:00Z", null, 1]],
+                      change: { ratio: 4 }, changeBy: { RIFFLE: { ratio: 1 } }, forecasts: { RIFFLE: { model: "RIFFLE", series: { step: "1d", at: [], mid: [], peak: [] } } } };
+    const read = async (m: string | null) => (await feedOf(m, { ...files, "A.json": station }).feed.observations("A" as never))?.change;
+    expect([await read("RIFFLE"), await read("CLEVER"), await read(null)]).toEqual([{ ratio: 1 }, { ratio: 4 }, { ratio: 4 }]);
+  });
+});

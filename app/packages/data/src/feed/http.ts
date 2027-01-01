@@ -23,9 +23,10 @@ import { CHANGE_POLICY, FeedNeedsNewerApp, changeKind, freshness, isEnvironment,
          type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
 import { reading, type AheadDays, type StationChange } from "../panel";
-import { fetchJsonResilient } from "../net/fetch";
+import { fetchJsonResilient, NetError } from "../net/fetch";
 import { keepCopy } from "../notify/conditional";
 import type { GaugeHistory, ObsFile } from "./history";
+import { MODELS_FILE, offered, withModel, type ForecastChoices, type ModelsFile } from "./models";
 import type { RiverFeed } from "./rivers";
 
 /** The forecast exactly as the publisher writes it — both quantities, unpicked. */
@@ -45,7 +46,7 @@ interface RawForecast extends Omit<Forecast, "series" | "disclaimer"> {
  *  answers cache, the sync poll, the map's feed poll and the reading poll are this, never a second `5 * 60_000`. */
 export const FEED_TTL_MS = 5 * 60_000;
 
-interface IndexFile {
+export interface IndexFile {
   /** (T557) `gauge-feed/1` (core GAUGE_FEED_FORMAT); a read refuses any other or none. A kept copy from before may lack it. */
   format?: string;
   /** (T676 item 2) the oldest app that reads this format; the feed gate refuses the index for an older app */
@@ -74,6 +75,10 @@ interface IndexFile {
    * "not a real-time gauge" rather than "not reporting". Absent on an older feed: every station reads as listed.
    */
   listed?: string[];
+  /** (T2169) The forecast models whose own days `models.json` gives, in the order the app lists them. Absent: there is nothing to pick, and no control. */
+  models?: string[];
+  /** (T2169) NEVER IN A PUBLISHED FILE: the model the forecast days below are of (`withModel`); absent, they are the publisher's mix. */
+  model?: string;
   /** (T2165) The river lists (core riverLists.ts `riversRef`), when the feed gives any. */
   rivers?: unknown;
   /** (T2165) NEVER IN A PUBLISHED FILE: what the model points of those lists say, as of now, laid beside the stations by `index()`. */
@@ -305,6 +310,8 @@ export interface StationFile {
   change?: SourceChange | null;
   /** (T2082) no `change`, and a forecast runs: it can't tell the way. Absent on a feed from before it. */
   changeUnknown?: true;
+  /** (T2169) The same change by one model alone, by its name: read in place of `change` while that model is the one picked. */
+  changeBy?: Record<string, SourceChange> | null;
   /**
    * `[day, level, discharge]` daily means for the current year, grown by the feed. A missing
    * day is absent (the chart breaks its line there); one older than ECCC's 30-day archive stays missing.
@@ -397,6 +404,8 @@ export interface GaugeFeed {
   realtime(): Promise<ReadonlySet<string> | null>;
   /** The whole index, for colouring the map. Null when it could not be fetched. */
   index(): Promise<IndexFile | null>;
+  /** (T2169) The forecasts a reader can pick from, each as an index of its own; null: the feed offers none. */
+  choices?(): Promise<ForecastChoices | null>;
   /** Whether the feed actually carries this station — see the note on the implementation. */
   published(station: string): Promise<boolean>;
   /**
@@ -565,7 +574,9 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                  /** (T676 item 2) refuses an index newer than this app: what is held answers */
                                  gate?: FeedGate;
                                  /** (T2165) told of each new index, and asked for what the model points say */
-                                 rivers?: Pick<RiverFeed, "note" | "points"> } = {}): GaugeFeed {
+                                 rivers?: Pick<RiverFeed, "note" | "points">;
+                                 /** (T2169) the forecast model the reader picked; null: the publisher's mix */
+                                 model?: () => string | null } = {}): GaugeFeed {
   const trimmed = trimTrailingSlashes(base);
   /** (T231) the update service owns the index: once read it is held until the service offers a newer one (`offer`) */
   const held = (url: string) => !!opts.indexHeld && url === `${trimmed}/index.json`;
@@ -598,23 +609,44 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   /** the index as every reader takes it: as of the clock (T1205), and with no signal said as that (T1950) */
   const indexNow = async (keep: boolean): Promise<IndexFile | null> => {
     const idx = await load<IndexFile>("index.json", keep);
-    return withPoints(ageIndex(idx, clockNow(), noSignal(idx, keep)));
+    return asOfNow(await pickedIn(idx, keep), idx, keep);
+  };
+  const asOfNow = (idx: IndexFile | null, raw: IndexFile | null, keep: boolean) => withPoints(ageIndex(idx, clockNow(), noSignal(raw, keep)));
+  /** (T2169) the index with the picked model's days in place of the mix's; the mix's own where the feed does not offer it or its file is not here */
+  const pickedIn = async (idx: IndexFile | null, keep: boolean): Promise<IndexFile | null> => {
+    const model = opts.model?.() ?? null;
+    if (!idx || model === null || !offered(idx).includes(model)) return idx;
+    const file = load<ModelsFile>(MODELS_FILE, keep);
+    const over = (f: ModelsFile | null): IndexFile => {
+      // named by the index and not there, with the line up: the publisher's fault, reported (a dead line is said by the blend's own name)
+      if (!f && !lineDead && !(opts.online && !opts.online())) reportOnce("models file", new Error(`${trimmed}/${MODELS_FILE}: the index names it and it could not be read`));
+      return withModel(idx, f, model);
+    };
+    if (keep) return over(await file);
+    // the readings of now never wait for a forecast on a weak line: the mix stands in, by its own name, and the readers ask again once the file is in
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const got = await Promise.race([file, new Promise<"late">((r) => { wait = setTimeout(() => { r("late"); }, SAVED_AFTER_MS); })]);
+    clearTimeout(wait);
+    if (got !== "late") return over(got);
+    void file.then((f) => { if (f) opts.onLate?.(); });
+    return idx;
   };
   /** (T2165) the index with the model points beside its stations, each as of now; the same object while neither moves */
   let laid: { idx: IndexFile; points: IndexFile["stations"]; out: IndexFile } | null = null;
   const withPoints = (idx: IndexFile | null): IndexFile | null => {
     const got = idx && opts.rivers ? opts.rivers.points() : null;
-    const points = idx && got ? ageIndex(got as unknown as IndexFile, clockNow())!.stations : null;
+    // (T2169) a model's places have a forecast of their own, not the picked one: with one picked they speak of now alone
+    const points = idx && got && idx.model === undefined ? ageIndex(got as unknown as IndexFile, clockNow())!.stations : null;
     if (!idx || !points) return idx;
     if (!laid || laid.idx !== idx || laid.points !== points) laid = { idx, points, out: { ...idx, points } };
     return laid.out;
   };
 
   /** (T557) which gauge feed file a path is, for its format check */
-  const kindOf = (path: string): GaugeFeedFile => (path === "index.json" ? "index" : path === "obs.json" ? "obs" : "station");
+  const kindOf = (path: string): GaugeFeedFile => (path === "index.json" ? "index" : path === "obs.json" ? "obs" : path === MODELS_FILE ? "models" : "station");
   /** (T315) a station file's name → its station; the index and obs files are not one */
   const stationOf = (path: string): string | null =>
-    path === "index.json" || path === "obs.json" || !path.endsWith(".json") ? null : path.slice(0, -5);
+    path === "index.json" || path === "obs.json" || path === MODELS_FILE || !path.endsWith(".json") ? null : path.slice(0, -5);
   /** (T315) the session's last good copy, else (a station file) the phone's kept week */
   const fallback = async <T>(path: string, url: string): Promise<T | null> => {
     const g = good.get(url) as T | undefined;
@@ -758,6 +790,17 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   const reader = (keep: boolean): GaugeFeed => ({
     index: () => indexNow(keep),
 
+    async choices() {
+      const idx = await load<IndexFile>("index.json", keep);
+      const models = offered(idx);
+      if (!idx || !models.length) return null;
+      const file = await load<ModelsFile>(MODELS_FILE, keep);
+      // not here is a failure to say, never a list of forecasts that all read "none"
+      if (!file) throw new NetError("the gauge feed's models file is not here", lineDead || (opts.online && !opts.online()) ? "offline" : "http");
+      const by = (model: string | null) => asOfNow(model === null ? idx : withModel(idx, file, model), idx, keep);
+      return { models: models.filter((m) => Object.hasOwn(file.models, m)), by };
+    },
+
     // in-flight requests are left to finish: the next ask after them is a fresh fetch
     refresh() {
       cache.clear();
@@ -881,7 +924,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     async observations(station) {
       if (!(await this.published(station))) return null;
-      const f = await load<StationFile>(`${station}.json`, keep);
+      const f = await load<StationFile>(`${station}.json`, keep), model = (await indexNow(keep))?.model;
       const rows = f?.recent ?? [];
       if (!rows.length) return null;
       return {
@@ -898,7 +941,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         daily: [...(f?.lastYear ?? []), ...(f?.daily ?? [])],
         forecasts: f?.forecasts ?? {},
         priorYears: f?.priorYears ?? {},
-        change: f?.change ?? null, ...(f?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
+        change: (model !== undefined ? f?.changeBy?.[model] : null) ?? f?.change ?? null, ...(f?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
       };
     },
   });

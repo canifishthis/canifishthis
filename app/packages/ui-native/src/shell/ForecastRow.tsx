@@ -21,7 +21,7 @@
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and one key line (two at a large text size, T1408) are reserved.
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
-import { useUnits, type ForecastRowState } from "@app/ui";
+import { useUnits, type ForecastFrom, type ForecastRowState } from "@app/ui";
 import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -29,6 +29,7 @@ import { PartPending } from "../regs/NetWaiting";
 import { hitProps, MIN_HIT } from "../regs/hit";
 import { Icon } from "../icons";
 import { LegendCount } from "../Chrome";
+import { ForecastFromLine } from "../ForecastFrom";
 import { FORECAST_PALE_ALPHA, inkOn, laid, round, satelliteKeyEdge, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -130,7 +131,7 @@ function DayTile({ tile, palette, onPick, testID, width, selectable }: {
 }
 
 /** (T1401) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
-function Foot({ vm, palette, gaugeNote, tapHint, note }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean; note: string | null }) {
+function Foot({ vm, palette, gaugeNote, tapHint, note, from }: { from: ForecastFrom | null; vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean; note: string | null }) {
   const fontScale = useCappedScale();
   const rowWidth = useAreaWidth() - 2 * LEGEND_PAD;
   return (
@@ -139,7 +140,8 @@ function Foot({ vm, palette, gaugeNote, tapHint, note }: { vm: ForecastRowVM; pa
           there whether or not either shows: the row keeps one height while the map moves */}
       <View testID="forecast-pale-slot" style={{ minHeight: keySlotHeight(fontScale, rowWidth, gaugeNote !== null), flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
                                                  alignItems: "center", columnGap: 12, rowGap: 0 }}>
-        {tapHint && (
+        {/* (T2169) where there is a forecast to pick its name stands here, in the hint's place: the row keeps its height */}
+        {tapHint && from && vm.quantity !== "level" ? <ForecastFromLine from={from} palette={palette} over /> : tapHint && (
           <Text testID="forecast-tap-hint" style={{ ...TYPE.caption, color: palette.sub }}>{BASIN_DAYS_WORDS.tapDay}</Text>
         )}
         {/* (T1933) beside the empty days: why they are empty. A row with a note has no pale day, so the slot keeps its one line */}
@@ -166,7 +168,9 @@ function Foot({ vm, palette, gaugeNote, tapHint, note }: { vm: ForecastRowVM; pa
 export interface GaugeNote { readonly label: string; readonly fill: string; readonly ring: string }
 
 /** The forecast row for Flow or Level: every state a shown one (loading, failed, in no group, offline, no reading now, no forecast). */
-export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID = "forecast-row", selectable = false }: {
+export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID = "forecast-row", selectable = false, from = null }: {
+  /** (T2169) the forecast the days are from, where the reader can pick one */
+  from?: ForecastFrom | null;
   selectable?: boolean;
   state: ForecastRowState; palette: Palette; onPick: (d: Horizon) => void;
   /** (T1283) the ring's note ("Ring: gauge reports level"), in the key line's slot; null: not shown (gauge dots off, Temperature) */
@@ -218,7 +222,7 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
           )}
         </ScrollView>
       )}
-      {!vm.offline && <Foot vm={vm} palette={palette} gaugeNote={gaugeNote} tapHint={tiles.length > 0} note={inPlace === null ? vm.note : null} />}
+      {!vm.offline && <Foot vm={vm} palette={palette} gaugeNote={gaugeNote} tapHint={tiles.length > 0} note={inPlace === null ? vm.note : null} from={from} />}
     </View>
   );
 }

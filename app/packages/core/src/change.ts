@@ -18,11 +18,13 @@ import { normCdf, probit } from "./trust";
 
 export { CHANGE_POLICY };
 
-/** (T895) A flow forecast model the publisher runs (`CHANGE_POLICY.order`): each has its own colour token and dash. */
-export type ForecastModel = (typeof CHANGE_POLICY.order)[number];
-export const FORECAST_MODELS: readonly ForecastModel[] = CHANGE_POLICY.order;
+/** (T2169) The app's own forecast. Not one of the publisher's mix (`CHANGE_POLICY.order`): it is read only where the feed gives it. */
+export const OWN_MODEL = "RIFFLE";
+/** (T895) A flow forecast model the publisher runs (`CHANGE_POLICY.order`), and the app's own (T2169): each has its own colour token and dash. */
+export type ForecastModel = (typeof CHANGE_POLICY.order)[number] | typeof OWN_MODEL;
+export const FORECAST_MODELS: readonly ForecastModel[] = [...CHANGE_POLICY.order, OWN_MODEL];
 /** (T377, T895; moved from @app/ui chart.ts, T908) each model's own dash, keyed by the model: its trace, its ribbon's edge, its switch. */
-export const FORECAST_DASH: Readonly<Record<ForecastModel, string>> = { CLEVER: "7,4", COFFEE: "0.1,4", ELF: "9,3.5,0.1,3.5" };
+export const FORECAST_DASH: Readonly<Record<ForecastModel, string>> = { CLEVER: "7,4", COFFEE: "0.1,4", ELF: "9,3.5,0.1,3.5", RIFFLE: "12,3" };
 export const OTHER_MODEL_DASH = "3,3";
 export const forecastDash = (model: string): string => (Object.hasOwn(FORECAST_DASH, model) ? FORECAST_DASH[model as ForecastModel] : OTHER_MODEL_DASH);
 

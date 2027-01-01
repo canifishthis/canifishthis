@@ -50,10 +50,11 @@ import { Pressable } from "./Pressable";
 import type { MapProps, TileEndpoints } from "@app/map";
 import type { StationId } from "@app/data";
 import { useDonorView, useHeldHeight, useUnits, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type PanelAnswer,
-         type Quantity } from "@app/ui";
+         type ForecastFrom, type Quantity } from "@app/ui";
 import { Button } from "./Button";
 import { DonorMap, routeMapHeight } from "./DonorMap";
 import { CardPicker } from "./CardPicker";
+import { OwnForecastNote } from "./ForecastFrom";
 import { useCoachTarget } from "./CoachMarks";
 import { GaugeGroups } from "./GaugeGroups";
 import { Icon } from "./icons";
@@ -106,7 +107,9 @@ const Headline = ({ palette, colour, lines, children }: { palette: Palette; colo
 
 export function DonorPanel({ palette, value, day, askedAt, at, theme, from, selected,
                              horizon = 0, onHorizon, onQuantity, chain: chainProp, standing,
-                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own, noun, ownAnswer = null }: {
+                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own, noun, ownAnswer = null, forecastFrom = null }: {
+  /** (T2169) the forecast the days ahead are from, where the reader can pick one */
+  forecastFrom?: ForecastFrom | null;
   palette: Palette; value: PanelAnswer;
   /**
    * The quantity the answer is in, when the caller knows it (the conditions sheet: the one the map paints). Only the
@@ -249,7 +252,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   // (T1956, isbug-r63-dawn-2) and whatever it refuses: on the Stamp River a press on Level took Flow, Level and Change away, and Flow had an answer.
   // Only the days go, where the refusal is not about a day.
   const picker = onHorizon && (vm.horizons || (quantity !== undefined && onQuantity !== undefined))
-    ? <CardPicker palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} /> : null;
+    ? <CardPicker palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} from={forecastFrom} /> : null;
 
   if (!vm.ok) {
     // THE NO-ESTIMATE CASE IS THE SAME LAYOUT with fewer blocks: the kicker and the reason
@@ -371,6 +374,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
         {vm.lowWater && (
           <Text testID="section-low-water" style={{ ...TYPE.meta, color: palette.ink }}>{vm.lowWater}</Text>
         )}
+        {/* (T2169) the app's own forecast is new: said beside the answers it gives, which are the coming days' */}
+        {horizon !== 0 && quantity !== "level" && <OwnForecastNote from={forecastFrom} palette={palette} />}
         {/* (T296) read only through a lake: the caution beside the answer it qualifies (never folded) */}
         {vm.throughLake && (
           <Text testID="section-through-lake" style={{ ...TYPE.meta, color: palette.ink }}>{vm.throughLake}</Text>

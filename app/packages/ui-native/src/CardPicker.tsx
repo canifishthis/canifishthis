@@ -5,10 +5,11 @@
  * (`conditionsOptionPress`, core's one rule).
  */
 import { CONDITIONS_PICKER, HORIZON_PICK, conditionsOptionOn, conditionsOptionPress } from "@app/core";
-import type { Horizon, HorizonChipVM } from "@app/ui";
+import type { ForecastFrom, Horizon, HorizonChipVM } from "@app/ui";
 import { useRef } from "react";
 import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useCoachTarget } from "./CoachMarks";
+import { ForecastFromLine } from "./ForecastFrom";
 import { PickCell, TabRow, labelScale, type PickOption } from "./PickRows";
 import { Pressable } from "./Pressable";
 import { MIN_HIT, hitProps } from "./regs/hit";
@@ -16,7 +17,9 @@ import { SPACE, type Palette } from "./theme";
 import { TYPE, labelMinWidth } from "./type";
 import { SwipeShield } from "./ViewSwipe";
 
-export function CardPicker({ palette, chips, horizon, quantity, onPick, onQuantity }: {
+export function CardPicker({ palette, chips, horizon, quantity, onPick, onQuantity, from = null }: {
+  /** (T2169) the forecast the days are from, where the reader can pick one: under the days, which are its */
+  from?: ForecastFrom | null;
   palette: Palette;
   /** the days; null (T1956): the refusal is not about a day, and only the tabs are drawn, the one way back from it */
   chips: readonly HorizonChipVM[] | null;
@@ -40,6 +43,7 @@ export function CardPicker({ palette, chips, horizon, quantity, onPick, onQuanti
       {show && <TabRow palette={palette} testID="card-show" label={CONDITIONS_PICKER.label} options={show} />}
       {chips && <View style={{ paddingVertical: SPACE.s2, borderBottomWidth: 1, borderBottomColor: palette.line }}>
         <DayRow palette={palette} chips={chips} onPick={onPick} />
+        {from && quantity !== "level" && <View style={{ paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2 }}><ForecastFromLine from={from} palette={palette} /></View>}
       </View>}
     </View>
   );

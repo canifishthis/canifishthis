@@ -67,6 +67,8 @@ export declare function openZoomButtonsStore(): { read(): string | null; write(t
 export declare function openThemeStore(): { read(): string | null; write(text: string): void };
 /** (T1458) The "Units" choice ("metric" | "imperial"; an older "feet" is imperial), as whole text. */
 export declare function openUnitsStore(): { read(): string | null; write(text: string): void };
+/** (T2169) The river forecast picked in "Forecast from" (a model's name; nothing stored = the B.C. mix). */
+export declare function openForecastModelStore(): { read(): string | null; write(text: string): void };
 /** (T2120) Where the map stood when the app was last open (`@app/ui` `lastPlace`), as whole text. */
 export declare function openLastPlaceStore(): { read(): string | null; write(text: string): void };
 /** (T2039) The unfinished spot (`@app/ui` `spotDraft`), as whole text; empty: none. */
