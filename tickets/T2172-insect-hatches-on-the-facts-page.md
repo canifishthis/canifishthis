@@ -16,15 +16,18 @@ Source: owner 2027-01-01: "Also in the facts page could we add a schedule with w
   clicks for info. Should be obvious. Also all your options above look really nice.. so keep in line with them."
 - [x] 2027-01-01 — three small pieces, each with the page it opens: "B: small year chart". The reply beside the pictures said that a pick covers the
   page's words.
-- [ ] 2027-01-01 — words that were in no picture: "From early May" (the card in winter) and "None now" (the page), "No young found in 60
-  stream surveys", "Usual dates for B.C. rivers, not checked on this river.", a month's heading ("August: 3"), the Sources page's row. Default: as built.
+- [ ] 2027-01-01 — words that were in no picture: "From early May" (the card in winter) and "None of these now" (the page), "No young found in 22
+  stream surveys", "Grannoms found in 12 of 60 stream surveys", "Some dates are for rivers with a cool spring, like this one.", "Usual dates for
+  B.C. rivers, not checked on this river.", "Usual dates, most of them for Interior lakes, not checked on this lake.", a month's heading ("August: 3",
+  "December: none of these"), where October caddis dates come from, the Sources page's row. Default: as built.
 
 ## What it does
 - Facts, under the answer tiles: a card with how many insects are likely now, the one at its best, and the year as small bars by insect group. The
   card is one button. On a narrow phone the bars go under the words.
 - It opens the hatch page over the Facts: the year as bars (a month is a button), the insect groups (a press shows one alone) and each insect with its
   year as a band. An insect opens to its best time, time of day, fly, what stream surveys of this river found, and where its dates come from.
-- Rivers and lakes have their own list. Four river insects hatch later where the spring is colder; the page says which dates a river gets.
+- Rivers and lakes have their own list. Salmonflies, yellow sallies and spring grannom hatch later where the spring is colder, October caddis earlier; the page
+  says which dates a river gets.
 - No data build: the dates are in the app (`app/packages/core/src/hatches.ts`, `hatches.json`). How they were made: [hatch-data.md](T2172-files/hatch-data.md).
 - An unnamed stream has no card: it has no facts.
 

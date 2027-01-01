@@ -19,7 +19,9 @@
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View, type ViewInstance } from "react-native";
+import { useInert } from "./inert";
+import { useGiveBack } from "./useSay";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
@@ -313,6 +315,11 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const askHatches = useAskAgain(), [hatchFor, setHatchFor] = useState<ItemId | null>(null);
   const hatchesRead = useHatches(source, { item, kind: factsRead.state === "loading" ? null : waterKind, stream: facts?.stream ?? null }, askHatches.n);
   askHatches.watch(hatchesRead.state === "failed");
+  useEffect(() => setHatchFor(null), [item]);   // gone back to later, a water shows its facts
+  // the hatch page over the facts: what is under it takes no focus and is not read out; shut, the keyboard is back on the card
+  const covered = hatchFor !== null && hatchFor === item && !!hatchesRead.value, under = useRef<ViewInstance>(null);
+  useInert(under, covered);
+  useGiveBack(covered);
   // (T1332, M2) A LAKE'S PUBLIC ACCESS POINTS (launches, docks, marinas, campgrounds) are marked on its pinned map, and an
   // uncharted lake with some gets that map too (core `lakeGetsPinnedMap`); a release without them: null, as before.
   // (T1354) a possibly private point is marked grey (its own mark and key line) and said in words under the tiles
@@ -577,8 +584,10 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
-      {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
-      {hatchFor !== null && hatchFor === item && hatchesRead.value && <HatchPage hatches={hatchesRead.value} day={hatchDay} palette={palette} onBack={() => setHatchFor(null)} />}
+      <View ref={under} collapsable={false} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
+        {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
+      </View>
+      {covered && hatchesRead.value && <HatchPage hatches={hatchesRead.value} day={hatchDay} palette={palette} onBack={() => setHatchFor(null)} />}
     </WaterFrame>
   );
 }

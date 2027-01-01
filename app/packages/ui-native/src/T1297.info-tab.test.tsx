@@ -264,9 +264,11 @@ describe("(T2172) insect hatches on the Facts page", () => {
   it("the small chart opens the hatch page over the facts, and back shuts it", async () => {
     mount(source("lake", [12]));
     fireEvent.click(await screen.findByTestId("info-hatch"));
-    expect(screen.getByTestId("hatch-note").textContent).toContain("Usual dates for B.C. lakes");
+    expect(screen.getByTestId("hatch-note").textContent).toContain("Usual dates, most of them for Interior lakes");
+    const under = () => !!screen.getByTestId("info-hatch").closest('[aria-hidden="true"], [inert]');
+    expect(under()).toBe(true);                     // the facts beneath take no focus and are not read out
     fireEvent.click(screen.getByTestId("hatch-back"));
-    expect([screen.queryByTestId("hatch-page"), !!screen.getByTestId("info-hatch")]).toEqual([null, true]);
+    expect([screen.queryByTestId("hatch-page"), !!screen.getByTestId("info-hatch"), under()]).toEqual([null, true, false]);
   });
   it("a river's point that could not be read is said, with Try again, and no dates are drawn", async () => {
     held.facts = { ...facts([]), stream: { mouth_elev: 300, source_rise: 500, length: 20 } };

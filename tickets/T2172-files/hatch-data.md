@@ -13,8 +13,8 @@ Read and worked out on 2026-12-31 and 2027-01-01. The sightings, scripts and the
 | Salmonflies | Pteronarcys | sightings, by spring air | 336 |
 | Golden stoneflies | Hesperoperla, Calineuria | sightings, one list | 94 |
 | Yellow sallies | Isoperla | sightings, by spring air | 123 |
-| Summer grannom | Brachycentrus americanus | sightings, by spring air (the first round's 6,435) | 40 |
-| October caddis | Dicosmoecus | sightings, by spring air | 190 |
+| Summer grannom | Brachycentrus americanus | sightings, one list; few are from B.C. | 22 |
+| October caddis | Dicosmoecus gilvipes | sightings, by spring air: warm 100; cool 7 and eight reports from the Elk (August 27 to October 9); none for a cold spring | 108 |
 | Net-spinning caddis | Hydropsyche | sightings, one list | 298 |
 | Pale morning duns | Ephemerella | sightings, one list | 62 |
 | Speckled mayflies (lakes) | Callibaetis | sightings, one list | 834 |
@@ -33,11 +33,14 @@ Read and worked out on 2026-12-31 and 2027-01-01. The sightings, scripts and the
 |---|---|---|---|
 | Salmonflies | 29.3 | 26.6 | 24.2 |
 | Yellow sallies | 32.2 | 28.3 | 27.6 |
-| October caddis | 26.6 | 22.9 | 21.7 |
-| Grannom | 38.2 | 31.1 | 26.2 |
+| October caddis (gilvipes) | 21.6 | not tried | 19.5, a straight line |
+| Summer grannom | 14.7 | not tried | 16.0, a straight line |
 
-- So a date here is a usual time, weeks wide, not a forecast. Golden stoneflies, net-spinning caddis, pale morning duns and speckled mayflies got no better
+- So a date here is a usual time, weeks wide, not a forecast. The cold dates of salmonflies rest on 11 sightings. Summer grannom, golden stoneflies,
+  net-spinning caddis, pale morning duns and speckled mayflies got no better
   with temperature, and have one list.
+- Corrected after review: October caddis were first cut from all Dicosmoecus. In cold places those are D. atripes, which flies in July and August; the
+  anglers' October caddis is D. gilvipes. Summer grannom first kept an older cut by another air table, which could not be worked out again.
 - August water temperature was tried too: it helped less, and not at all for salmonflies.
 
 ## Stream surveys
@@ -45,6 +48,9 @@ Read and worked out on 2026-12-31 and 2027-01-01. The sightings, scripts and the
   what lives in a river, never when it hatches.
 - A visit is a river's when its site name holds the river's name, it stands in the river's box, and a piece of the river (FWA code) lies within 1.5 km:
   2,262 visits. 207 rivers have 3 or more and are listed. Sites named for a tributary, or for no named water, are left out.
+- "No young found" is said only where every survey of the river named the genus of such insects: 623 zeros of 814 had a record with only the family or
+  the order, and have no line (-1). A count ("51 of 60") is the surveys that named it, so it can be low.
+- Surveys do not tell spring grannom from summer grannom: both have one count, and the line says "grannoms".
 - An insect counts when its genus was named. Arctopsyche, Cheumatopsyche and Parapsyche count as net-spinning caddis; Claassenia and Doroneuria as golden
   stoneflies. Pale evening duns have no line: the name could not be tied to one genus.
 

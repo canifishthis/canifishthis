@@ -28,7 +28,7 @@ describe("the hatch page", () => {
     expect(screen.getByTestId("hatch-heading").textContent).toBe("7 likely now");
     expect(screen.getByTestId("hatch-month-6").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByTestId("hatch-month-10"));
-    expect(screen.getByTestId("hatch-heading").textContent).toBe("October: 1");
+    expect(screen.getByTestId("hatch-heading").textContent).toBe("October: 2");
     expect(rows()[0]).toBe("bwo");
   });
   it("a group alone, then all again", () => {

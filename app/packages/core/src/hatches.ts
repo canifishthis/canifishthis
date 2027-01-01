@@ -42,23 +42,25 @@ const capital = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
 
 export const HATCH_WORDS = {
   title: "Insect hatches",
-  likely: (n: number) => (n ? `${n} likely now` : "None now"),
+  likely: (n: number) => (n ? `${n} likely now` : "None of these now"),
   /** the card with none on: when the next one comes, its name under it */
   from: (when: string) => `From ${when}`,
-  month: (m: number, n: number) => `${MONTHS[m]}: ${n || "none"}`,
-  monthLabel: (m: number, n: number) => `${MONTHS[m]}: ${n} ${n === 1 ? "hatch" : "hatches"}`,
+  month: (m: number, n: number) => `${MONTHS[m]}: ${n || "none of these"}`,
+  monthLabel: (m: number, n: number) => `${MONTHS[m]}: ${n || "none of these"}${n ? (n === 1 ? " hatch" : " hatches") : ""}`,
   level: ["", "Some", "Best"] as const,
   groups: { stonefly: "Stoneflies", mayfly: "Mayflies", caddis: "Caddisflies", midge: "Midges", dragon: "Dragonflies", boatman: "Water boatmen" } satisfies Record<HatchGroup, string>,
   best: "Best", time: "Time of day", fly: "Fly", river: "This river",
-  surveys: (n: number, of: number) => (n ? `Young found in ${n} of ${of} stream surveys` : `No young found in ${of} stream surveys`),
+  /** `who`: surveys do not tell the two grannoms apart */
+  surveys: (n: number, of: number, who = "young") => (n ? `${capital(who)} found in ${n} of ${of} stream surveys` : `No ${who} found in ${of} stream surveys`),
+  grannoms: "grannoms",
   key: "Thick: best time. Thin: some. Line: today.",
   spring: {
-    warm: "Dates are for rivers with a warm spring, like this one.",
-    middle: "Dates are for rivers with a cool spring, like this one.",
-    cold: "Dates are for rivers with a cold spring, like this one.",
+    warm: "Some dates are for rivers with a warm spring, like this one.",
+    middle: "Some dates are for rivers with a cool spring, like this one.",
+    cold: "Some dates are for rivers with a cold spring, like this one.",
   } satisfies Record<Spring, string>,
   anyRiver: "Usual dates for B.C. rivers, not checked on this river.",
-  lake: "Usual dates for B.C. lakes, not checked on this lake.",
+  lake: "Usual dates, most of them for Interior lakes, not checked on this lake.",
   back: "Facts",
   /** in "The app could not load ..." */
   what: "the insect hatches",
@@ -67,6 +69,7 @@ export const HATCH_WORDS = {
     rivers: "Dates: sightings of adult insects in B.C. and nearby. One list for all rivers.",
     lakes: "Dates: sightings of adult insects in B.C. and nearby. One list for all lakes.",
     guides: "Dates: B.C. fishing guides. Few sightings to check them.",
+    october: "Dates: sightings of adult insects in B.C. and nearby, and river reports from the Elk.",
     drakes: "Dates: 20 sightings, B.C. guides and river reports from the Elk.",
     lakeGuides: "Dates: B.C. lake fishing guides, for Interior lakes.",
   },
@@ -89,9 +92,9 @@ const RIVER: readonly Row[] = [
   { id: "pmd", name: "Pale morning duns", kind: "mayfly", when: ["5-19 6-8 7-14 7-27"], source: S.rivers, survey: "pmd" },
   { id: "ped", name: "Pale evening duns", kind: "mayfly", when: ["6-1 6-15 8-15 8-31"], time: "late afternoon, evening", fly: "Soft hackle wet fly", source: S.guides },
   { id: "grannom-spring", name: "Spring grannom", kind: "caddis", when: { warm: ["4-24 4-28 5-16 5-30"], middle: ["5-15 5-25 6-15 6-30"] }, fly: "Green body, grey wings, size 16", source: S.guides, survey: "grannom" },
-  { id: "grannom-summer", name: "Summer grannom", kind: "caddis", when: { warm: ["6-14 6-18 7-24 8-9"], middle: ["7-11 7-12 8-22 8-25"], cold: ["7-19 7-29 8-6 8-17"] }, fly: "Green body, grey wings, size 16", source: S.spring, survey: "grannom" },
+  { id: "grannom-summer", name: "Summer grannom", kind: "caddis", when: ["7-11 7-17 8-6 8-20"], fly: "Green body, grey wings, size 16", source: S.rivers, survey: "grannom" },
   { id: "netcaddis", name: "Net-spinning caddis", kind: "caddis", when: ["6-22 7-9 8-15 9-6"], source: S.rivers, survey: "netcaddis" },
-  { id: "october", name: "October caddis", kind: "caddis", when: { warm: ["8-17 9-5 10-12 10-28"], middle: ["8-11 8-12 9-1 9-18"], cold: ["7-20 7-30 8-20 8-26"] }, source: S.spring, survey: "october" },
+  { id: "october", name: "October caddis", kind: "caddis", when: { warm: ["8-27 9-14 10-15 10-31"], middle: ["8-27 8-31 9-26 10-9"] }, source: S.october, survey: "october" },
 ];
 const LAKE: readonly Row[] = [
   { id: "chironomid", name: "Chironomids", kind: "midge", when: ["4-1 5-1 6-15 7-31", "9-1 9-30 9-30 9-30"], time: "midday", source: S.lakeGuides },
@@ -147,7 +150,8 @@ export interface Hatches {
   readonly groups: readonly HatchGroup[];
   /** the line under the list: which dates these are */
   readonly note: string;
-  /** an insect's line from the stream surveys of this river; null: too few surveys here, or the insect is not told apart in them */
+  /** an insect's line from the stream surveys of this river; null: too few surveys here, or the insect is not told apart in them (a row's -1: none was
+   *  named, but a survey here named only its family or order, so "not found" can't be said) */
   survey(id: string): string | null;
 }
 
@@ -165,7 +169,7 @@ export function hatchesOf(w: { kind: string | null; item: string | null; /** a r
     note: !river ? HATCH_WORDS.lake : w.spring !== null ? HATCH_WORDS.spring[springWord(w.spring)] : HATCH_WORDS.anyRiver,
     survey: (id) => {
       const key = RIVER.find((r) => r.id === id)?.survey, at = key ? DATA.survey_columns.indexOf(key) : -1;
-      return seen && at >= 0 ? HATCH_WORDS.surveys(seen[at + 1]!, seen[0]!) : null;
+      return seen && at >= 0 && seen[at + 1]! >= 0 ? HATCH_WORDS.surveys(seen[at + 1]!, seen[0]!, key === "grannom" ? HATCH_WORDS.grannoms : undefined) : null;
     },
   };
 }

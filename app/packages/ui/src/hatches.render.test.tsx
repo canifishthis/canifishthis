@@ -16,7 +16,7 @@ describe("useHatches", () => {
     expect(result.current.state).toBe("loading");
     await waitFor(() => expect(result.current.state).toBe("ready"));
     expect(source.waterPoint).toHaveBeenCalledWith(item);
-    expect(result.current.value?.note).toMatch(/^Dates are for rivers with a (warm|cool|cold) spring, like this one\.$/);
+    expect(result.current.value?.note).toMatch(/^Some dates are for rivers with a (warm|cool|cold) spring, like this one\.$/);
   });
   it("a river with no point, and one with no facts, say that the dates are not its own", async () => {
     const { result } = ask(async () => null);
@@ -27,7 +27,7 @@ describe("useHatches", () => {
   });
   it("a lake asks nothing; an unnamed stream has none", () => {
     const l = ask(async () => null, { kind: "lake", stream: null }), u = ask(async () => null, { item: null });
-    expect([l.result.current.value?.note, u.result.current.value]).toEqual(["Usual dates for B.C. lakes, not checked on this lake.", null]);
+    expect([l.result.current.value?.note, u.result.current.value]).toEqual(["Usual dates, most of them for Interior lakes, not checked on this lake.", null]);
     expect([l.source.waterPoint, u.source.waterPoint].map((f) => f.mock.calls.length)).toEqual([0, 0]);
   });
   it("a failed read is failed", async () => {

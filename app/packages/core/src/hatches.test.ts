@@ -38,6 +38,10 @@ describe("a river's spring", () => {
     expect(springAir(50, -120, 375)).toBeCloseTo((a.tenths[2]![40]! + a.tenths[2]![41]!) / 20);
     expect(springAir(50, -120, 9000)).toBe(springAir(50, -120, 2500));
   });
+  it("between its places it weighs each of the four by how near it is", () => {
+    const t = (r: number, c: number) => DATA.air.tenths[r]![c * 4]! / 10;
+    expect(springAir(50.25, -119.5, 0)).toBeCloseTo(0.75 * (0.75 * t(2, 10) + 0.25 * t(2, 11)) + 0.25 * (0.75 * t(3, 10) + 0.25 * t(3, 11)));
+  });
   it("stands at a river's middle: lower on a long river, and null with no point or height", () => {
     const at = { lat: 50, lon: -120 }, s = { mouth_elev: 300, source_rise: 1000, length: 20 };
     expect(springOf(at, s)).toBeCloseTo(springAir(50, -120, 650)!);
@@ -47,9 +51,9 @@ describe("a river's spring", () => {
   it("has a word, and the page says it", () => {
     expect([4.9, 5, 8.5, 8.7].map(springWord)).toEqual(["cold", "middle", "middle", "warm"]);
     expect([2, 6, 11, null].map((t) => river(t).note)).toEqual([
-      "Dates are for rivers with a cold spring, like this one.", "Dates are for rivers with a cool spring, like this one.",
-      "Dates are for rivers with a warm spring, like this one.", "Usual dates for B.C. rivers, not checked on this river."]);
-    expect(lake.note).toBe("Usual dates for B.C. lakes, not checked on this lake.");
+      "Some dates are for rivers with a cold spring, like this one.", "Some dates are for rivers with a cool spring, like this one.",
+      "Some dates are for rivers with a warm spring, like this one.", "Usual dates for B.C. rivers, not checked on this river."]);
+    expect(lake.note).toBe("Usual dates, most of them for Interior lakes, not checked on this lake.");
   });
 });
 
@@ -61,8 +65,9 @@ describe("the dates follow the spring", () => {
     expect(best(8.6, "sally")).toBe("early June to late July");
     for (let t = 2; t < 13; t += 0.1) expect(Math.abs(of(river(t), "sally").spans[0]![1] - of(river(t + 0.1), "sally").spans[0]![1])).toBeLessThanOrEqual(3);
   });
-  it("October caddis come earlier where it is colder, as the sightings say", () => {
-    expect(of(river(3.5), "october").spans[0]![1]).toBeLessThan(of(river(10.7), "october").spans[0]![1]);
+  it("October caddis are an autumn insect, earlier where the spring is cool, and have no dates for a cold one", () => {
+    expect([6.5, 10.7].map((t) => best(t, "october"))).toEqual(["late August to late September", "mid September to mid October"]);
+    expect(river(4.9).rows.some((r) => r.id === "october")).toBe(false);
   });
   it("past the ends the dates stay; an unknown spring takes the middle's; an insect with one list does not move", () => {
     expect(of(river(-4), "sally").spans).toEqual(of(river(3.5), "sally").spans);
@@ -104,7 +109,7 @@ describe("a day and a month", () => {
       expect(b.total).toBe(r.rows.filter((x) => hatchInMonth(x, i + 1) > 0).length);
       expect(b.parts.reduce((n, p) => n + p.n, 0)).toBe(b.total);
     });
-    expect([bars[0]!.label, bars[9]!.label]).toEqual(["January: 0 hatches", "October: 1 hatch"]);
+    expect([bars[0]!.label, bars[9]!.label]).toEqual(["January: none of these", "October: 2 hatches"]);
   });
 });
 
@@ -118,7 +123,7 @@ describe("the words", () => {
   });
   it("the page's list: today's month is told for today, another for the whole month; the ones on are first", () => {
     const r = river(), now = hatchList(r.rows, 6, JUNE_12), aug = hatchList(r.rows, 8, JUNE_12), dec = hatchList(r.rows, 12, JUNE_12);
-    expect([now.heading, aug.heading, dec.heading]).toEqual(["7 likely now", `August: ${aug.rows.filter((x) => x.level > 0).length}`, "December: none"]);
+    expect([now.heading, aug.heading, dec.heading]).toEqual(["7 likely now", `August: ${aug.rows.filter((x) => x.level > 0).length}`, "December: none of these"]);
     const levels = aug.rows.map((x) => x.level);
     expect(levels).toEqual([...levels].sort((a, b) => b - a));
     expect(aug.rows).toHaveLength(r.rows.length);
@@ -133,14 +138,17 @@ describe("the words", () => {
     expect(Object.values(HATCH_WORDS.sources)).toEqual([
       "Dates: sightings of adult insects in B.C. and nearby, by how warm the spring is.", "Dates: sightings of adult insects in B.C. and nearby. One list for all rivers.",
       "Dates: sightings of adult insects in B.C. and nearby. One list for all lakes.", "Dates: B.C. fishing guides. Few sightings to check them.",
-      "Dates: 20 sightings, B.C. guides and river reports from the Elk.", "Dates: B.C. lake fishing guides, for Interior lakes."]);
+      "Dates: sightings of adult insects in B.C. and nearby, and river reports from the Elk.", "Dates: 20 sightings, B.C. guides and river reports from the Elk.", "Dates: B.C. lake fishing guides, for Interior lakes."]);
   });
 });
 
 describe("the stream surveys", () => {
   it("none found is said; a river with no list, a lake, and an insect they do not tell apart have no line", () => {
-    const none = Object.entries(DATA.surveys).find(([, n]) => n[1] === 0 && n[0] === 29)!;
-    expect(river(6.5, none[0]).survey("salmonfly")).toBe("No young found in 29 stream surveys");
+    const none = Object.entries(DATA.surveys).find(([, n]) => n[1] === 0 && n[0] === 22)!;
+    expect(river(6.5, none[0]).survey("salmonfly")).toBe("No young found in 22 stream surveys");
+    const open = Object.entries(DATA.surveys).find(([, n]) => n[1] === -1)!;   // a survey there named only its family or order
+    expect(river(6.5, open[0]).survey("salmonfly")).toBeNull();
+    expect(["grannom-spring", "grannom-summer"].map((id) => river(6.5, "gnis:16880").survey(id))).toEqual(Array(2).fill("Grannoms found in 12 of 60 stream surveys"));
     expect([river(6.5, "gnis:0").survey("drake"), river(6.5, "gnis:16880").survey("ped"), river().survey("drake"), lake.survey("damsel")]).toEqual([null, null, null, null]);
   });
   it("every river's row is whole, has 3 surveys or more, and finds no insect in more surveys than there were", () => {
