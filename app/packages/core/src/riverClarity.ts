@@ -11,6 +11,7 @@
  * ITS DAYS ARE DATES (the province's, Vancouver), so a file of yesterday answers today with its second day. Past `CLARITY_MOST_HOURS` it
  * answers nothing: old flow costs the estimate a quarter to a third of its skill after rain.
  */
+import { isIsoDay } from "./day";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { feedFileOf, type FeedFile } from "./feedFile";
 
@@ -75,9 +76,9 @@ export function decodeRiverClarity(doc: unknown, handles: string): RiverClarity 
   const more = Object.keys(doc).filter((k) => !KEYS.includes(k));
   if (more.length) fail(`the file has ${more.join(", ")}, which this app does not know`);
   const madeAt = doc.made_at;
-  if (typeof madeAt !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(madeAt) || Number.isNaN(Date.parse(madeAt))) return fail(`made_at is ${JSON.stringify(madeAt)}`);
-  const from = typeof doc.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(doc.from) ? Date.parse(`${doc.from}T00:00:00Z`) : NaN;
-  if (Number.isNaN(from) || new Date(from).toISOString().slice(0, 10) !== doc.from) return fail(`from is ${JSON.stringify(doc.from)}`);
+  if (typeof madeAt !== "string" || !isIsoDay(madeAt.slice(0, 10)) || !/^T[\d:.]+Z$/.test(madeAt.slice(10)) || Number.isNaN(Date.parse(madeAt))) return fail(`made_at is ${JSON.stringify(madeAt)}`);
+  if (!isIsoDay(doc.from)) return fail(`from is ${JSON.stringify(doc.from)}`);
+  const from = Date.parse(`${doc.from}T00:00:00Z`);
   if (!Array.isArray(doc.sid) || !Array.isArray(doc.steps)) return fail("sid or steps is no list");
   const n = doc.sid.length, count = doc.steps.length;
   if (!n || count < 1 || count > MOST_DAYS) return fail(`${n} sections and ${count} days`);
