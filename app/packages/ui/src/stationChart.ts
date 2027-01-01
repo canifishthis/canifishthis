@@ -159,7 +159,7 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   // (T398) switched off, no run is drawn: nothing below speaks for one (the ELF note, About this forecast)
   const run = (ahead && series.state === "ready" ? series.value?.forecast : null) ?? null;
   // (T2169) the Centre's words for every run of its that is drawn, also beside the app's own, which has none
-  const disclaimers = [...new Set(ahead ? [run, ...runs.filter((r) => pickState.also.includes(r.model))].flatMap((r) => r?.disclaimer ?? []) : [])];
+  const disclaimers = [...new Set(ahead && chart.state === "ready" && chart.value?.shape.forecast ? [run, ...runs.filter((r) => pickState.also.includes(r.model))].flatMap((r) => r?.disclaimer ?? []) : [])];
   const coarseNote = coarseNoteOf(series.state === "ready" ? series.value : null);
   return { recordLost, recordAgain: ask.again, banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
            chart, series, runs, switches: span === "year" ? [] : runs, run, disclaimers, drawsForecast, coarseNote };

@@ -391,7 +391,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
      Centre's disclaimer and the credits may be folded): the Centre's disclaimer verbatim while its forecast is drawn, the
      Province's attribution, ELF's low-water statement under Change, then the data credits. */
   const notes: React.ReactNode[] = [];
-  if (chart.state === "ready" && chart.value?.shape.forecast) for (const disclaimer of disclaimers) notes.push(<Text key={`disclaimer:${disclaimer}`} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
+  for (const disclaimer of disclaimers) notes.push(<Text key={`disclaimer:${disclaimer}`} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
   if (change?.attribution) notes.push(<Text key="attribution" style={{ ...TYPE.meta, color: palette.faint }}>{change.attribution}</Text>);
   // (T2165) a computer model that counts in the estimate is credited in its own words, which the feed's list brings
   for (const c of vm.panel.basis?.credits ?? []) notes.push(<Text key={c} style={{ ...TYPE.meta, color: palette.faint }}>{c}</Text>);

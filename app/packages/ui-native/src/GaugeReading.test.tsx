@@ -3,7 +3,7 @@
  * and REPORTED, with no figure, standing or colour-bar mark; a gauge with no current reading says when it last reported.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FLOW_LEGEND, GAUGE_PAGE_WORDS, setFailureSink } from "@app/core";
 import { FEED_TTL_MS, type StationId } from "@app/data";
 import { LIGHT } from "./theme";
@@ -102,5 +102,32 @@ describe("(owner 2026-11-27) a Level reading's trend word, by the change in the 
     render(<GaugeReading source={source(level, [531.0, 531.1, 531.2, 531.25, 531.25])} station={ST} palette={LIGHT} theme="light" tidal />);
     await waitFor(() => expect(screen.getByTestId("gauge-figure").textContent).toBe("531.25 m"));
     expect(screen.queryByTestId("gauge-trend")).toBeNull();
+  });
+});
+
+describe("(T2176) the River Forecast Centre's own words under the chart", () => {
+  const at = Array.from({ length: 8 }, (_, i) => new Date(FED - (7 - i) * 6 * H).toISOString());
+  const run = (model: string, disclaimer: string | null) => ({ model, issuedAt: at[0]!, horizonDays: 2, unit: "m3/s", disclaimer,
+    series: { step: "1d", at: [FED + 24 * H, FED + 48 * H].map((t) => new Date(t).toISOString()), mid: [9, 10], lo: [8, 9], hi: [10, 11] } });
+  const drawn = (r: ReturnType<typeof run> | null): GaugeReadingSource => ({ ...source(async () => null),
+    gaugeSeries: (async () => ({ value: { step: "1h", from: "", parameter: "discharge", values: at.map(() => 8), band: [], now: null, priorYears: [], forecast: r, forecasts: r ? [r] : [], at }, fetchedAt: FED })) as never });
+  const show = async (r: ReturnType<typeof run> | null) => {
+    const { container } = render(<GaugeReading source={drawn(r)} station={ST} palette={LIGHT} theme="light" />);
+    Object.defineProperty(container.firstChild!, "offsetWidth", { value: 360 });
+    await act(async () => { await new Promise((go) => setTimeout(go, 50)); });
+  };
+  it("folded while one of its forecasts is drawn, and whole once opened", async () => {
+    await show(run("CLEVER", "USERS MUST ACCEPT"));
+    const fold = await screen.findByTestId("gauge-sources");
+    expect(fold.textContent).toBe("Sources and notes");
+    fireEvent.click(screen.getByLabelText("Sources and notes"));
+    expect(screen.getByTestId("forecast-disclaimer").textContent).toBe("USERS MUST ACCEPT");
+  });
+  it("none where no forecast is drawn, or only one that carries no such words", async () => {
+    await show(null);
+    expect(screen.queryByTestId("gauge-sources")).toBeNull();
+    cleanup();
+    await show(run("COFFEE", null));
+    expect(screen.queryByTestId("gauge-sources")).toBeNull();
   });
 });
