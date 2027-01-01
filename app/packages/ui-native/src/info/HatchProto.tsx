@@ -20,22 +20,22 @@ const SIGHT = "Dates: sightings of adult insects in B.C. and nearby, by how warm
 const ONE = "Dates: sightings of adult insects in B.C. and nearby. One list for all rivers.";
 const GUIDE = "Dates: B.C. fishing guides. Few sightings to check them.";
 const RIVER: readonly Bug[] = [
-  { name: "Salmonflies", kind: "stonefly", when: { warm: [[4.03, 4.16, 5.21, 6.04]], middle: [[5.14, 5.24, 6.14, 6.19]], cold: [[6.04, 6.19, 7.04, 7.06]] }, from: SIGHT },
-  { name: "Golden stoneflies", kind: "stonefly", when: [[4.28, 5.27, 7.26, 8.21]], from: ONE },
-  { name: "Yellow sallies", kind: "stonefly", when: { warm: [[4.23, 5.06, 7.03, 7.18]], middle: [[5.14, 6.18, 8.02, 8.06]], cold: [[7.21, 7.23, 8.15, 8.21]] }, time: "afternoon", fly: "Yellow Sally, size 14 nymph before the hatch", from: SIGHT },
+  { name: "Salmonflies", kind: "stonefly", when: { warm: [[4.09, 4.23, 5.31, 7.03]], middle: [[5.19, 5.29, 6.21, 7.11]], cold: [[5.26, 5.27, 6.22, 7.15]] }, from: SIGHT },
+  { name: "Golden stoneflies", kind: "stonefly", when: [[5.10, 6.01, 7.17, 8.13]], from: ONE },
+  { name: "Yellow sallies", kind: "stonefly", when: { warm: [[4.25, 5.16, 7.13, 7.21]], middle: [[6.26, 7.03, 7.30, 8.05]], cold: [[7.21, 7.29, 8.14, 8.24]] }, time: "afternoon", fly: "Yellow Sally, size 14 nymph before the hatch", from: SIGHT },
   { name: "Blue-winged olives", kind: "mayfly", when: [[5.01, 5.10, 7.05, 7.15], [9.01, 9.10, 10.15, 10.31]], fly: "Olive dry fly, size 18", from: GUIDE },
-  { name: "Green drakes", kind: "mayfly", when: [[6.01, 6.10, 7.20, 7.31]], time: "late afternoon", from: GUIDE },
-  { name: "Pale morning duns", kind: "mayfly", when: [[5.27, 6.16, 7.17, 7.26]], from: ONE },
+  { name: "Green drakes", kind: "mayfly", when: [[6.03, 6.15, 7.29, 8.31]], time: "late afternoon", from: "Dates: 20 sightings, B.C. guides and river reports from the Elk." },
+  { name: "Pale morning duns", kind: "mayfly", when: [[5.19, 6.08, 7.14, 7.27]], from: ONE },
   { name: "Pale evening duns", kind: "mayfly", when: [[6.01, 6.15, 8.15, 8.31]], time: "late afternoon, evening", fly: "Soft hackle wet fly", from: GUIDE },
   { name: "Spring grannom", kind: "caddis", when: { warm: [[4.24, 4.28, 5.16, 5.30]], middle: [[5.15, 5.25, 6.15, 6.30]] }, fly: "Green body, grey wings, size 16", from: GUIDE },
   { name: "Summer grannom", kind: "caddis", when: { warm: [[6.14, 6.18, 7.24, 8.09]], middle: [[7.11, 7.12, 8.22, 8.25]], cold: [[7.19, 7.29, 8.06, 8.17]] }, fly: "Green body, grey wings, size 16", from: SIGHT },
-  { name: "Net-spinning caddis", kind: "caddis", when: [[6.19, 7.01, 8.09, 8.17]], from: ONE },
-  { name: "October caddis", kind: "caddis", when: { warm: [[9.12, 9.16, 10.23, 11.07]], middle: [[8.12, 8.14, 9.26, 10.17]], cold: [[7.23, 8.07, 8.23, 9.04]] }, from: SIGHT },
+  { name: "Net-spinning caddis", kind: "caddis", when: [[6.22, 7.09, 8.15, 9.06]], from: ONE },
+  { name: "October caddis", kind: "caddis", when: { warm: [[8.17, 9.05, 10.12, 10.28]], middle: [[8.11, 8.12, 9.01, 9.18]], cold: [[7.20, 7.30, 8.20, 8.26]] }, from: SIGHT },
 ];
 const LG = "Dates: B.C. lake fishing guides, for Interior lakes.";
 const LAKE: readonly Bug[] = [
   { name: "Chironomids", kind: "midge", when: [[4.01, 5.01, 6.15, 7.31], [9.01, 9.30, 9.30, 9.30]], time: "midday", from: LG },
-  { name: "Speckled mayflies", kind: "mayfly", when: [[5.01, 5.25, 6.20, 7.31]], time: "midday", from: LG + " Sightings also show many in July and August." },
+  { name: "Speckled mayflies", kind: "mayfly", when: [[4.21, 5.09, 8.05, 9.03]], time: "midday", from: ONE.replace("rivers", "lakes") },
   { name: "Damselflies", kind: "damsel", when: [[5.15, 6.08, 7.20, 7.31]], time: "daytime", from: LG },
   { name: "Dragonflies", kind: "dragon", when: [[6.01, 7.01, 7.31, 8.31]], from: LG },
   { name: "Sedges", kind: "caddis", when: [[6.01, 6.20, 7.15, 9.10]], time: "evening, after dark", from: LG },
@@ -154,6 +154,107 @@ const warmWords: Record<Warm, string> = { warm: "Dates are for rivers with a war
 function Note({ kind, palette }: { kind: string | null; palette: Palette }) {
   return <Text style={{ ...TYPE.small, color: palette.sub }}>{kind === "lake" ? "Usual dates for B.C. lakes, not checked on this lake. Some of these insects may not live here."
     : `${warmWords[g.__warm ?? "middle"]} Some of these insects may not live here.`}</Text>;
+}
+
+/** the Elk River's 73 federal stream surveys with insects: how many held the insect's young */
+const ELK: Record<string, number> = { Salmonflies: 1, "Golden stoneflies": 26, "Yellow sallies": 5, "Blue-winged olives": 68, "Green drakes": 62, "Pale morning duns": 30, "Pale evening duns": 0, "Spring grannom": 13, "Summer grannom": 13, "Net-spinning caddis": 22, "October caddis": 1 };
+const fnow = () => { const n = new Date(), m = n.getMonth(); return { m, d: CUM[m]! + n.getDate(), n }; };
+function YearBars({ rows, pick, onPick, H, palette, count = true }: { rows: Row[]; pick: number; onPick?: (m: number) => void; H: number; palette: Palette; count?: boolean }) {
+  const groups = GROUPS.filter((x) => rows.some((r) => x.kinds.includes(r.b.kind)));
+  const counts = MONTHS.map((_, m) => groups.map((gr) => rows.filter((r) => gr.kinds.includes(r.b.kind) && inMonth(r, m, false)).length));
+  const sum = counts.map((c) => c.reduce((a, b) => a + b, 0)), top = Math.max(...sum);
+  return <View style={{ flexDirection: "row", gap: 3 }}>{MONTHS.map((m, i) => {
+    const on = i === pick, body = <>
+      <View style={{ height: H + (count ? 20 : 0), justifyContent: "flex-end" }}>
+        {on && count && <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, textAlign: "center", color: palette.ink }}>{sum[i]}</Text>}
+        {sum[i] === 0 ? <View style={{ height: 3, backgroundColor: palette.line2 }} /> : <View style={{ height: (H * sum[i]!) / top, opacity: on ? 1 : 0.38, gap: 1 }}>
+          {groups.map((gr, k) => counts[i]![k]! > 0 && <View key={gr.key} style={{ flex: counts[i]![k]!, backgroundColor: palette.runSpecies[gr.hue] }} />)}</View>}
+      </View>
+      <View style={{ borderTopWidth: onPick ? 3 : 1, borderTopColor: on && onPick ? palette.accent : "transparent", justifyContent: "center", minHeight: onPick ? 24 : 18 }}>
+        <Text {...LABEL_PROPS} style={{ ...TYPE.small, textAlign: "center", color: on ? palette.ink : palette.sub, fontWeight: on ? "700" : "400" }}>{m[0]}</Text></View></>;
+    return onPick ? <Pressable key={m} testID={`hatch-month-${i}`} accessibilityRole="button" accessibilityLabel={`${m}: ${sum[i]} hatches`} aria-pressed={on} onPress={() => onPick(i)} style={{ flex: 1 }}>{body}</Pressable>
+      : <View key={m} style={{ flex: 1 }}>{body}</View>;
+  })}</View>;
+}
+const nowOf = (kind: string | null) => { const { d, m } = fnow(), rows = rowsOf(kind); const on = rows.filter((r) => onDay(r, d) > 0).sort((a, b) => onDay(b, d) - onDay(a, d));
+  const ahead = rows.flatMap((r) => r.spans.map((s) => ({ r, at: doy(s[0]), s }))).sort((a, b) => +(a.at < d) - +(b.at < d) || a.at - b.at)[0]!; return { rows, on, m, d, ahead }; };
+/** the small piece on the Facts page: one press target, opens the hatch page */
+export function HatchSmall({ look, kind, palette, onOpen }: { look: string; kind: string | null; palette: Palette; onOpen: (group: string | null) => void }) {
+  const { rows, on, m, ahead } = nowOf(kind), groups = GROUPS.filter((x) => rows.some((r) => x.kinds.includes(r.b.kind)));
+  const frame = { borderWidth: 1, borderColor: palette.accent, backgroundColor: palette.card } as const;
+  const names = on.slice(0, look === "B" ? 1 : 2).map((r, i) => (i ? r.b.name.toLowerCase() : r.b.name)).join(", ");
+  const big = on.length ? `${on.length} likely now` : "None likely now", sub = on.length ? names : `First: ${ahead.r.b.name.toLowerCase()}, ${say(ahead.s[0])}`;
+  const kinds = [...new Set(on.map((r) => r.b.kind))].slice(0, 3);
+  const go = <Icon name="next" colour={palette.accent} size={20} />;
+  if (look === "C") return (
+    <View testID="info-hatch" style={{ gap: SPACE.s1 }}>
+      <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>Insects likely now</Text>
+      <View style={{ flexDirection: "row", gap: SPACE.s2, flexWrap: kind === "lake" ? "wrap" : "nowrap" }}>
+        {groups.filter((gr) => kind !== "lake" || !on.length || on.some((r) => gr.kinds.includes(r.b.kind))).map((gr) => { const n = on.filter((r) => gr.kinds.includes(r.b.kind)).length, c = palette.runSpecies[gr.hue]!; return (
+          <Pressable key={gr.key} testID={`hatch-open-${gr.key}`} accessibilityRole="button" accessibilityLabel={`${gr.words}: ${n} likely now`} onPress={() => onOpen(gr.key)}
+                     style={{ ...frame, ...(kind === "lake" ? { width: "48.5%" } : { flex: 1 }), padding: SPACE.s2, opacity: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <BugArt kind={gr.kinds[gr.kinds.length - 1]!} colour={n ? c : palette.sub} size={32} />
+              <Text style={{ ...TYPE.figureBig, color: n ? palette.ink : palette.sub }}>{n}</Text>
+              <Icon name="next" colour={palette.accent} size={16} /></View>
+            <Text style={{ ...TYPE.small, color: palette.ink }}>{gr.key === "dragon" ? "Dragonflies" : gr.key === "boatman" ? "Boatmen" : gr.words}</Text>
+          </Pressable>); })}
+      </View>
+    </View>);
+  return (
+    <Pressable testID="info-hatch" accessibilityRole="button" accessibilityLabel={`Insect hatches: ${big}. ${sub}`} onPress={() => onOpen(null)}
+               style={{ ...frame, padding: SPACE.s2, flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: MIN_HIT }}>
+      {look === "A" && <View style={{ flexDirection: "row" }}>{(kinds.length ? kinds : [ahead.r.b.kind]).map((k) => <BugArt key={k} kind={k} colour={hue(k, palette)} size={34} />)}</View>}
+      <View style={{ flex: 1 }}>
+        <Text style={{ ...TYPE.small, color: palette.sub }}>Insect hatches</Text>
+        <Text style={{ ...TYPE.figureBig, color: palette.ink }}>{big}</Text>
+        <Text style={{ ...TYPE.small, color: palette.sub }}>{sub}</Text>
+      </View>
+      {look === "B" && <View style={{ width: 150 }}><YearBars rows={rows} pick={m} H={44} palette={palette} count={false} /></View>}
+      {go}
+    </Pressable>);
+}
+/** the page behind the small piece: the year chart (D), the insects with their bands (E), what is on now (F) */
+export function HatchPage({ kind, group, palette, onBack }: { kind: string | null; group: string | null; palette: Palette; onBack: () => void }) {
+  const { rows: all, m, d } = nowOf(kind), [pick, setPick] = useState(m), [only, setOnly] = useState(group), [open, setOpen] = useState<string | null>(null);
+  const groups = GROUPS.filter((x) => all.some((r) => x.kinds.includes(r.b.kind))), sel = groups.find((x) => x.key === only), rows = sel ? all.filter((r) => sel.kinds.includes(r.b.kind)) : all;
+  const val = (r: Row): number => (pick === m ? onDay(r, d) : inMonth(r, pick, true) ? 2 : inMonth(r, pick, false) ? 1 : 0);
+  const list = [...rows].sort((a, b) => val(b) - val(a)), n = list.filter((r) => val(r) > 0).length;
+  const row = (r: Row) => { const v = val(r), o = open === r.b.name, seen = ELK[r.b.name]; return (
+    <View key={r.b.name}><Divider palette={palette} />
+      <Pressable testID={`hatch-row-${r.b.name}`} accessibilityRole="button" accessibilityLabel={r.b.name} aria-expanded={o} onPress={() => setOpen(o ? null : r.b.name)}
+                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, paddingVertical: SPACE.s2, minHeight: MIN_HIT }}>
+        <BugArt kind={r.b.kind} colour={hue(r.b.kind, palette)} size={40} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: SPACE.s2 }}>
+            <Text style={{ ...TYPE.bodyStrong, color: v ? palette.ink : palette.sub }}>{r.b.name}</Text>
+            {v > 0 && <Text style={{ ...TYPE.small, color: palette.ink, fontWeight: v === 2 ? "700" : "400" }}>{v === 2 ? "Best" : "Some"}</Text>}</View>
+          <Band r={r} day={d} palette={palette} height={12} />
+        </View>
+        <Icon name={o ? "collapse" : "expand"} colour={palette.sub} size={16} />
+      </Pressable>
+      {o && <View style={{ paddingBottom: SPACE.s2, gap: SPACE.s1 }}>
+        {[["Best", bestOf(r, d).replace(/^./, (c) => c.toUpperCase())], ["Time of day", r.b.time && r.b.time[0]!.toUpperCase() + r.b.time.slice(1)], ["Fly", r.b.fly], ["This river", kind === "lake" || seen === undefined ? null : `Young found in ${seen} of 73 stream surveys`]].map(([k, w]) => w ? (
+          <View key={k} style={{ flexDirection: "row", gap: SPACE.s2 }}><Text style={{ ...TYPE.small, color: palette.sub, width: 76 }}>{k}</Text><Text style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{w}</Text></View>) : null)}
+        <Text style={{ ...TYPE.small, color: palette.sub }}>{r.b.from}</Text></View>}
+    </View>); };
+  return (
+    <View testID="hatch-page" style={{ gap: SPACE.s3 }}>
+      <Pressable testID="hatch-back" accessibilityRole="button" accessibilityLabel="Back to Facts" onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: MIN_HIT }}>
+        <Icon name="back" colour={palette.accent} size={20} /><Text style={{ ...TYPE.screen, color: palette.ink }}>Insect hatches</Text></Pressable>
+      <YearBars rows={rows} pick={pick} onPick={setPick} H={96} palette={palette} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.s2 }}>
+        {groups.map((gr) => { const on = only === gr.key; return (
+          <Pressable key={gr.key} testID={`hatch-group-${gr.key}`} accessibilityRole="button" accessibilityLabel={gr.words} aria-pressed={on} onPress={() => setOnly(on ? null : gr.key)}
+                     style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1, minHeight: MIN_HIT, paddingHorizontal: SPACE.s2, borderWidth: on ? 2 : 1, borderColor: on ? palette.accent : palette.line2 }}>
+            <View style={{ width: 12, height: 12, backgroundColor: palette.runSpecies[gr.hue] }} /><Text style={{ ...TYPE.small, color: palette.ink, fontWeight: on ? "700" : "400" }}>{gr.key === "dragon" ? "Dragonflies" : gr.words}</Text></Pressable>); })}
+      </View>
+      <View>
+        <Text style={{ ...TYPE.sectionHead, color: palette.ink, paddingBottom: SPACE.s1 }}>{pick === m ? (n ? `${n} likely now` : "None likely now") : `${MONTHS[pick]}: ${n || "none"}`}</Text>
+        {list.map(row)}<Divider palette={palette} />
+      </View>
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{`Thick: best time. Thin: some. Line: today. ${kind === "lake" ? "Usual dates for B.C. lakes, not checked on this lake." : warmWords[g.__warm ?? "middle"]}`}</Text>
+    </View>);
 }
 
 export function HatchBody({ look, kind, palette }: { look: string; kind: string | null; palette: Palette }) {

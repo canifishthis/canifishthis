@@ -41,7 +41,7 @@ import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
 import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
-import { HatchBody, hatchLook } from "./info/HatchProto";
+import { HatchPage, HatchSmall, hatchLook } from "./info/HatchProto";
 import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
 import { useFactsWindowClaimed } from "./shell/factsWindow";
 import { Text } from "./Text";
@@ -451,6 +451,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const windowed = useFactsWindowClaimed();   // the slot's own `on` (a lake's, or a stream's), not a guess from the store, the pin map and the split
   // (T1910) a page once drawn round a window keeps that shape when the slot stops being one (the depth charts are open): another shape
   // would mount the page again and shut them
+  const [hatch, setHatch] = useState<{ group: string | null } | null>(null);
   const [shaped, setShaped] = useState(false);
   if (windowed && !shaped) setShaped(true);
   const round = windowed || shaped;
@@ -509,6 +510,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
+          {section !== null && hatchLook() && <HatchSmall look={hatchLook()!} kind={waterKind} palette={palette} onOpen={(group) => setHatch({ group })} />}
           {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} />}
           {/* (T2104) the months of the runs before the fish seen here: they were more than two screens down */}
           {section !== null && (
@@ -517,11 +519,6 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
                          open={!doubt} summary={doubt?.brief}>
               {doubt && line(doubt.why, "info-runs-doubt")}
               {runsBody}
-            </InfoSection>
-          )}
-          {section !== null && hatchLook() && (
-            <InfoSection testID="info-hatch" title="Insect hatches" palette={palette}>
-              <HatchBody look={hatchLook()!} kind={waterKind} palette={palette} />
             </InfoSection>
           )}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
@@ -555,6 +552,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
         </Inset>
       </PageScroll>
   );
+  const hatchPage = hatch && <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: palette.card }}><PageScroll testID="hatch-scroll" contentContainerStyle={{ flexGrow: 1 }}><WaterInset style={{ paddingTop: 4, paddingBottom: 32 }}><HatchPage kind={waterKind} group={hatch.group} palette={palette} onBack={() => setHatch(null)} /></WaterInset></PageScroll></View>;
   const page = sideways && pinMap ? <SidewaysSplit palette={palette} testID="water-info-sideways" text={factsPane} map={pinMap} /> : splitMap ? (
     // (T1366) the Map tab's own split, by the same pieces: the text column (420) on the left, the bordered map on the right
     <WaterSplit palette={palette} testID="water-info-split" text={factsPane} map={pinMap} />
@@ -570,6 +568,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
+      {hatchPage}
     </WaterFrame>
   );
 }
