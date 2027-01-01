@@ -108,7 +108,7 @@ def render_odbl() -> str:
         "",
         "Each file below holds its own licence record in a top-level `_licence` key (a fetched file: in the `<stem>.source.json`",
         "beside it): `spdx`, `attribution`, `applies_to` (which entries or fields), `url`, `publisher`. Loaders skip it",
-        "(`pipeline/common/licence.py`, with tests in `pipeline/tests/test_licence_records.py`).",
+        "(`pipeline/common/licensed_file.py`, with tests in `pipeline/tests/test_licence_records.py`).",
         "",
         "## Committed files",
         "",

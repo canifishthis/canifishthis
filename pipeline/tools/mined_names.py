@@ -137,7 +137,7 @@ ABOUT = ("THE FOUND NAMES (was mined_names.json; T324): water names found in cit
 
 
 def document(got: list[dict]) -> dict:
-    """The file: the header, the ODbL record, then the entries (readers take them through `licence.entries`)."""
+    """The file: the header, the ODbL record, then the entries (readers take them through `licensed_file.entries`)."""
     from pipeline.common.licence import odbl
     return {"_about": ABOUT, "_licence": odbl(LICENCE_APPLIES_TO), "entries": got}
 
