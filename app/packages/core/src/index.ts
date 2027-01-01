@@ -118,6 +118,7 @@ export * from "./tone";
 export * from "./format";
 export * from "./a11y";
 export * from "./spotVisits";
+export * from "./clarityAnswer";
 export * from "./gestures";
 export * from "./waterViews";
 export * from "./tabs";

@@ -56,6 +56,7 @@ describe("rate-limit counters (T559)", () => {
     await rateLimit({ BUCKET: b, REPORT_SALT: "s" }, "1.2.3.4", NOW, { prefix: LIMIT_PREFIXES[1], gapMs: 1000, perDay: 40, edge: false });
     await rateLimit({ BUCKET: b, REPORT_SALT: "s" }, "1.2.3.4", NOW, { prefix: LIMIT_PREFIXES[2], gapMs: 1000, perDay: 20, edge: false });
     await rateLimit({ BUCKET: b, REPORT_SALT: "s" }, "1.2.3.4", NOW, { prefix: LIMIT_PREFIXES[3], gapMs: 1000, perDay: 20, edge: false });   // (T1386) POST /map/start's
+    await rateLimit({ BUCKET: b, REPORT_SALT: "s" }, "1.2.3.4", NOW, { prefix: LIMIT_PREFIXES[4], gapMs: 0, perDay: 50, edge: false });   // (T2171) POST /clarity
     expect([...b.m.keys()].map((k) => k.slice(0, k.lastIndexOf("/") + 1)).sort()).toEqual(LIMIT_PREFIXES.map((p) => `${p}${NOW.toISOString().slice(0, 10)}/`).sort());
   });
   it("deletes yesterday's counters and those with no day in the name, keeps today's, leaves reports alone", async () => {

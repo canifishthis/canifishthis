@@ -36,16 +36,37 @@ export interface OwnGaugedSection {
   own: readonly { station: StationId; areaKm2: number }[];
 }
 
+type OwnGauge = OwnGaugedSection["own"][number];
+
+/**
+ * EVERY GAUGE OF THE RIVER, from any section's own few. A panel holds at most a dozen gauges, picked for flow, so a section of a long river can
+ * lack the gauge next to it: the Fraser at Agassiz lacked Hunter Creek's and wore Hope's reading, past it (2027-01-01). Two gauges that one
+ * section has on its own water stand on one river, and so do all that are linked that way.
+ */
+function wholeRivers(sections: readonly OwnGaugedSection[]): (own: readonly OwnGauge[]) => readonly OwnGauge[] {
+  const riverOf = new Map<StationId, Map<StationId, OwnGauge>>();
+  for (const { own } of sections) {
+    const into = own.map((g) => riverOf.get(g.station)).find((r) => r) ?? new Map<StationId, OwnGauge>();
+    for (const g of own) {
+      const r = riverOf.get(g.station);
+      if (r === into) continue;
+      for (const m of r?.values() ?? [g]) { into.set(m.station, m); riverOf.set(m.station, into); }
+    }
+  }
+  return (own) => (own.length ? [...riverOf.get(own[0]!.station)!.values()] : own);
+}
+
 /** `at`: each gauge's place. A gauge with none stands in for no other. */
 export function buildTemperatureClasses(release: string, sections: Iterable<OwnGaugedSection>, at: ReadonlyMap<StationId, LatLon>): TemperatureClasses {
   const close = (a: StationId, b: StationId) => {
     const p = at.get(a), q = at.get(b);
     return a === b || (p !== undefined && q !== undefined && distanceKm(p, q) <= MAX_STAND_IN_KM);
   };
+  const all = [...sections], river = wholeRivers(all);
   const classes: (readonly StationId[])[] = [], byKey = new Map<string, number>(), of = new Map<number, number>();
-  for (const s of sections) {
+  for (const s of all) {
     const far = (g: { areaKm2: number }) => Math.abs(Math.log(g.areaKm2 / s.areaKm2));
-    const near = s.own.filter((g) => far(g) <= Math.log(MAX_RATIO))
+    const near = river(s.own).filter((g) => far(g) <= Math.log(MAX_RATIO))
       .sort((a, b) => far(a) - far(b) || (a.station < b.station ? -1 : 1)).map((g) => g.station)
       .filter((g, _, all) => close(all[0]!, g));
     if (!near.length) continue;

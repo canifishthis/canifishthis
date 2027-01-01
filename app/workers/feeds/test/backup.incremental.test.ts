@@ -254,3 +254,32 @@ describe("the backup copies personal records incrementally (T999)", () => {
     expect(d.m.has("monthly/2026-11/private/reports/2026-11-02/aaaaaaaaaaaaaaaa.json")).toBe(false);
   });
 });
+
+// T2171: one object per clarity answer, for ever: copied whole each day and in key order they came before private/feeds/ and spent the budget
+describe("the clarity answers in the backup (T2171)", () => {
+  const clarity = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => {
+    const id = i.toString(16).padStart(16, "0");
+    return [`private/clarity/2027-01-10/${id}.json`, JSON.stringify({ id, clarity: 1 + i % 5 })];
+  }));
+  const reports = Object.fromEntries(Array.from({ length: 5 }, (_, i) => report(i, "2027-01-20T12:00:00Z")));
+
+  it("more answers than the budget holds: the state and every report are copied, only answers are left, and it is said", async () => {
+    const s = liveBucket({ ...STATE, ...reports, ...clarity(5_000) }), d = backupBucket();
+    const r = await runBackup(s, d, new Date("2027-02-01T09:25:00Z"));
+    expect(r.partial?.from).toMatch(/^private\/clarity\//);
+    const named = Object.keys(manifest(d, "daily/2027-02-01/").objects);
+    for (const k of [...Object.keys(STATE), ...Object.keys(reports)]) expect(named).toContain(k);
+    expect(named.filter((k) => k.startsWith("private/clarity/")).length + r.partial!.left).toBe(5_000);
+  });
+
+  it("an answer is copied once and then named, never monthly; the prune neither reads nor drops a copy, and it restores", async () => {
+    const s = liveBucket({ ...STATE, ...clarity(700) }), d = backupBucket();
+    expect((await runBackup(s, d, new Date("2027-01-31T09:25:00Z"))).ok).toBe(true);
+    const r = await runBackup(s, d, new Date("2027-02-01T09:25:00Z"));
+    expect([r.ok, r.pruned]).toEqual([true, 0]);
+    expect(r.reused).toBeGreaterThan(700 * (1 - 1.5 / REFRESH_DAYS));
+    expect(r.subrequests).toBeLessThan(2 * r.copied + 50);
+    expect([...d.m.keys()].filter((k) => k.startsWith("monthly/") && k.includes("private/clarity/"))).toEqual([]);
+    expect(restore(d, "daily/2027-02-01/")).toEqual(storeNow(s));
+  });
+});
