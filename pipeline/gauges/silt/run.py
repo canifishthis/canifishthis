@@ -13,7 +13,6 @@ import gzip
 import hashlib
 import json
 import sqlite3
-import tempfile
 import time
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -23,6 +22,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 
 from pipeline.common.feed_formats import FEED_FORMATS
+from pipeline.common.safe_write import atomic_write
 from pipeline.deliver.release.lines import BLOCK_BITS, OPEN, decode_block
 
 from . import model
@@ -128,12 +128,8 @@ def release_lines(data: str) -> tuple[str, sqlite3.Connection]:
     raw = gzip.decompress(r.content) if r.content[:2] == b"\x1f\x8b" else r.content
     if hashlib.sha256(raw).hexdigest() != f["sha256"]:
         raise ValueError(f"{f['url']} is not the file its manifest names")
-    with tempfile.NamedTemporaryFile(suffix=".sqlite") as t:
-        t.write(raw)
-        t.flush()
-        disk, con = sqlite3.connect(t.name), sqlite3.connect(":memory:")
-        disk.backup(con)
-        disk.close()
+    con = sqlite3.connect(":memory:")
+    con.deserialize(raw)
     return f["section_handles"], con
 
 
@@ -177,7 +173,7 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for name, doc in ((handles, f), ("latest", {"format": FEED_FORMATS["clarity_run"], "madeAt": made_at, "handles": [handles]})):
-        (out / f"{name}.json").write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False))
+        atomic_write(out / f"{name}.json", json.dumps(doc, separators=(",", ":"), allow_nan=False))
     share = [" / ".join(f"{100 * (s == k).sum() / max((s >= 0).sum(), 1):.0f}" for k in range(4)) for s in steps]
     print(f"SILT {b.version} for {day}: {len(f['sid'])} sections, {known:.0%} of {b.stretches} stretches answered; very clear / clear / coloured / muddy, %: {'; '.join(share)}")
 

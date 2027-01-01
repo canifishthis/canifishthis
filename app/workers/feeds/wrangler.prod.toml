@@ -61,6 +61,8 @@ SITE_ORIGIN = "https://canifishthis.ca"
 STOCKING_LIVE = "off"
 # (T2174) "on": every morning the worker starts our own river forecast (src/riffle.ts, feeds-riffle.yml). THE OWNER turns it on; no agent does.
 RIFFLE_RUN = "off"
+# (T2175) "on": the app may pick RIFFLE, or one of the River Forecast Centre's forecasts, in place of the blend (src/gauges/models.ts). THE OWNER turns it on; no agent does.
+RIFFLE_SHOW = "off"
 
 # The same schedule as staging (wrangler.toml explains each minute).
 [triggers]
