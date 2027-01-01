@@ -18,7 +18,9 @@ locally (`parity/gauges/dev-feed.ts`).
   (`private/feeds/stocking/lakes.json`) go up: the sync refuses an input that the deployed worker does not list. Then, by hand:
   `POST /run/stocking` (`?whole=1` every year since 2020; `?accept=1` takes a list the job stopped at because too many rows were new or gone).
 - RIFFLE, our own river forecast (T2174, `src/riffle.ts`, `12 12-18 * * *`): starts `feeds-riffle.yml` for yesterday until its result is at
-  `private/feeds/riffle/latest.json`. OFF until the owner sets `RIFFLE_RUN = "on"` and deploys (`docs/runbooks/riffle.md`). Nothing of it is published yet.
+  `private/feeds/riffle/latest.json`. OFF until the owner sets `RIFFLE_RUN = "on"` and deploys (`docs/runbooks/riffle.md`). The gauge run then keeps each
+  forecast for the scores, and each morning it is held against the river. Published only with `RIFFLE_SHOW = "on"` (T2175, `src/gauges/models.ts`): `feeds/live/models.json`, RIFFLE and
+  each of the Centre's forecasts by itself, which the app lists under "Forecast from" (T2169).
 - Entry: `src/index.ts` (fetch handler: `POST /run/gauges|dfo|inseason` with the bearer run token; scheduled handler: the
   `[triggers]` crons in `wrangler.toml`). Dev: `pnpm exec wrangler dev -c wrangler.toml` (`package.json` `dev`).
 - Reads: R2 (`BUCKET`, the staging or production bucket) for `private/feeds/*` state and `feeds/live/clim.json`; the upstream

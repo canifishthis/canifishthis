@@ -39,7 +39,7 @@ import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./map
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { checkSynopsis, weekOf } from "./synopsis";
-import { checkRiffle } from "./riffle";
+import { checkAgainstRiver, checkRiffle } from "./riffle";
 import { runStocking, STOCKING_STATUS_KEY, type StockingStatus } from "./stocking";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { handleClarity, isPage, listClarity } from "./clarity";
@@ -77,6 +77,8 @@ export interface Env extends ReportEnv, DispatchEnv, PushEnv {
   STOCKING_LIVE?: string;
   /** (T2174) "on": the daily start of our own river forecast. Anything else: nothing is started or read. The OWNER turns it on (var) */
   RIFFLE_RUN?: string;
+  /** (T2175) "on": the app is offered our own forecast and each of the Centre's by itself (`models.json`). Anything else: nothing of it is published. The OWNER turns it on (var) */
+  RIFFLE_SHOW?: string;
   /** the deployed version ([version_metadata] in wrangler.toml): every job's reuse key carries it (`rev`, io.ts) */
   CF_VERSION_METADATA?: { id: string };
 }
@@ -344,8 +346,9 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
         limit: opts.limit,
         meter: m,
         log,
+        ...(env.RIFFLE_RUN === "on" || env.RIFFLE_SHOW === "on" ? { riffle: { store: meteredStore(r2Store(env.BUCKET, "private/feeds/riffle/"), m), show: env.RIFFLE_SHOW === "on" } } : {}),
       });
-      summary = { asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
+      summary = { ...(s.models ? { models: s.models.names } : {}), ...(s.riffleRefused ? { riffleRefused: s.riffleRefused } : {}), asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
       counts = { stations: s.answered, asked: s.asked, withPercentile: s.withPercentile, oldReadings: s.oldReadings, forecastRuns: s.forecastRuns, unchanged: m.sourcesUnchanged, forecastReused: s.forecastReused ? 1 : 0,
                  temperatures: s.temperatures.read, temperaturesKept: s.temperatures.kept };
       // (T633 item 8) daily records with a gap whose refill waits for ECCC's daily files (before 03:00 UTC): shown on /status
@@ -428,6 +431,11 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
       if (s.seriesFailed?.length)
         held.push({ where: "forecast series", why: `${s.seriesFailed.length} not read (${s.seriesFailed.slice(0, 5).join(", ")}${s.seriesFailed.length > 5 ? ", ..." : ""}): no forecast there until a later run reads them` });
+      // (T2175) the app is meant to have our forecast and does not: degraded, so the page and the alert say why. `models` is how many it can pick from
+      if (env.RIFFLE_SHOW === "on") {
+        counts.models = s.models?.names.length ?? 0;
+        if (s.riffleRefused) held.push({ where: "RIFFLE", why: `${s.riffleRefused}; the app is not offered it` });
+      }
       if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last good list ${s.listShrunk.was}: not believed, the roster's realtime stations asked. If the list stays this short it is believed from ${s.listShrunk.until.slice(0, 16)}Z, and the gauges it leaves out go from the app` });
       if (s.answered === 0 && !turn) throw new Error(`no station answered (asked ${s.asked}); index.json ${s.indexKept ? "kept (last good)" : "rewritten"}`);
       if (s.rankDrop) throw new Error(`${s.rankDrop.lost} of ${s.rankDrop.had} stations ranked last run lost their rank with a current reading (clim.json broken or for another roster); index.json kept (last good)`);
@@ -935,17 +943,21 @@ async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; o
     return { ok: true, off: true };
   }
   let evs: FeedEvent[] = [];
-  let error: string | undefined;
+  let error: string | undefined, checked: string | undefined;
+  const stumbled = (e: unknown): string => String((e as Error)?.message ?? e).slice(0, 500);
   try {
     evs = await checkRiffle(env, (u, i) => fetch(u, i), r2Store(env.BUCKET, ""), r2Store(env.BUCKET, "private/feeds/dispatch/"), now);
-  } catch (e) {
-    error = String((e as Error)?.message ?? e).slice(0, 500);
-    const at = now.toISOString();
-    evs = [{ key: `riffle-look-failed:${at.slice(0, 10)}`, kind: "health", urgent: false, at, title: "The morning look at RIFFLE's run failed",
-             text: `${error}\n\nRetry: POST /run/riffle on the feeds worker (Bearer RUN_TOKEN).` }];
-  }
+  } catch (e) { error = stumbled(e); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
+  // on its own: what it stumbles over never hides that the day's run did not start
+  try {
+    const c = await checkAgainstRiver(r2Store(env.BUCKET, "private/feeds/riffle/"), r2Store(env.BUCKET, "feeds/live/"), now);
+    checked = c.did;
+    evs.push(...c.events);
+  } catch (e) { error = [error, stumbled(e)].filter(Boolean).join("\n"); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
+  if (error !== undefined) evs.push({ key: `riffle-look-failed:${now.toISOString().slice(0, 10)}`, kind: "health", urgent: false, at: now.toISOString(), title: "The morning look at RIFFLE's run failed",
+                                      text: `${error}\n\nRetry: POST /run/riffle on the feeds worker (Bearer RUN_TOKEN).` });
   const told = await tell("riffle", env, now, evs);
-  (error ? console.error : console.log)(JSON.stringify({ job: "riffle", ok: !error, events: evs.map((e) => e.key), error, told }));
+  (error ? console.error : console.log)(JSON.stringify({ job: "riffle", ok: !error, checked, events: evs.map((e) => e.key), error, told }));
   return error ? { ok: false, error, told } : { ok: true, events: evs.map((e) => e.key), told };
 }
 
