@@ -68,8 +68,8 @@ def when(now: np.datetime64, day: np.datetime64 | None = None) -> When:
     return When(newest, min(later, moved.LATEST), cycle)
 
 
-def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State]:
-    """The forecast, the state to keep for the next run, and the state at the end of the last whole day."""
+def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarray]:
+    """The forecast, the state to keep for the next run, the state at the end of the last whole day, and each gauge's newest reading (log2 m3/s)."""
     day = at.day
     behind = int((day - state.day).astype(int))
     if not 1 <= behind <= MOST:
@@ -108,7 +108,7 @@ def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State]:
     height = levels.after(b, height, morning, f)
     off = ranges.ranges(b, told, f, hourly, us)
     out = {**as_file(b, f, height, off, gap, at), "rain": kind, "without": without if fine is not None else [*without, "hrdps"]}
-    return out, keep, state
+    return out, keep, state, moved.held(hourly)[-1]
 
 
 def forecast(b: Bundle, s: State, hourly: np.ndarray, weather: dict[str, np.ndarray], upper: tuple) -> model.Forecast:
@@ -159,14 +159,14 @@ def main(argv: list[str] | None = None) -> None:
     now = datetime.now(UTC)
     at = when(np.datetime64(now.replace(tzinfo=None), "m"), np.datetime64(a.day, "D") if a.day else None)
     b = Bundle.load(a.bundle)
-    out, state, now_state = run(b, State.load(a.state, b), at)
+    out, state, now_state, newest = run(b, State.load(a.state, b), at)
     out = {"format": out.pop("format"), "madeAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **out}
     a.out.mkdir(parents=True, exist_ok=True)
     atomic_write(a.out / "riffle.json", json.dumps(out, separators=(",", ":"), allow_nan=False))
     state.save(str(a.out / "state.npz"), b)
     if a.shared:
         try:
-            np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, at.day))
+            np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, at.day, newest))
         except Exception as e:  # the forecast is made: another step's input must not take it down. That step finds no file, and the log says why
             print(f"::warning::shared.npz was not made: {type(e).__name__}: {e}")
     rows = out["stations"].values()

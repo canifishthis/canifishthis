@@ -8,6 +8,8 @@ name: feeds — RIFFLE, our own river forecast
 # What it does (pipeline/gauges/riffle/, docs/runbooks/riffle.md):
 #   1. fetch what the model learned (bundle.zip) and its state of two days ago (state.npz) from <bucket>/private/feeds/riffle/
 #   2. `python -m pipeline.gauges.riffle.run`: reads the gauges, the rain that fell and the weather forecasts, all open data
+#      then `python -m pipeline.gauges.dams.run` (T2184): the gauges below dams get their words, a warning and a range, or lose a forecast that can't be told.
+#      It keeps RIFFLE's own file as riffle-all.json, for step 4
 #   3. (upload: true) put riffle.json at private/feeds/riffle/runs/<day>.json (the day's later runs: runs/<day>T<hour of the weather>.json) and
 #      latest.json, then the new state, LAST (a latest.json of newer weather stays, and its state too)
 #   4. (clarity: true, T2177) `python -m pipeline.gauges.silt.run`: how clear the rivers are, from the files step 2 left and its own bundle
@@ -96,12 +98,22 @@ jobs:
             aws s3 cp "s3://$BUCKET/private/feeds/riffle/$f" "in/$f" --endpoint-url "$R2_ENDPOINT" --only-show-errors \
               || { echo "::error::private/feeds/riffle/$f could not be read (docs/runbooks/riffle.md puts it there)"; exit 1; }
           done
+          # without it the forecast is still right: the step below names the dams, and says that the warnings are missing
+          aws s3 cp "s3://$BUCKET/private/feeds/riffle/dams.zip" in/dams.zip --endpoint-url "$R2_ENDPOINT" --only-show-errors \
+            || echo "::warning::private/feeds/riffle/dams.zip could not be read (docs/runbooks/riffle.md puts it there)"
 
       - name: 2/3 the forecast
         run: |
           python -m pipeline.gauges.riffle.run --bundle in/bundle.zip --state in/state.npz --out out --shared ${DAY:+--day "$DAY"} > out.txt
           cat out.txt
           cat out.txt >> "$GITHUB_STEP_SUMMARY"
+
+      # (T2184) it fails only where the list of dams can't be used: then nothing is kept, since a river below a dam would show a forecast that is a guess
+      - name: 2/3 the gauges below dams
+        run: |
+          python -m pipeline.gauges.dams.run --bundle in/dams.zip --riffle out/riffle.json --shared out/shared.npz > dams.txt
+          cat dams.txt
+          cat dams.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: 3/3 keep it on R2 (private/feeds/riffle/), the state last
         if: env.UPLOAD == 'true'
@@ -150,7 +162,7 @@ jobs:
         env:
           DATA: https://data-staging.canifishthis.ca
         run: |
-          python -m pipeline.gauges.silt.run --bundle in/silt.zip --riffle out/riffle.json --shared out/shared.npz --data "$DATA" --out out/clarity > silt.txt
+          python -m pipeline.gauges.silt.run --bundle in/silt.zip --riffle out/riffle-all.json --shared out/shared.npz --data "$DATA" --out out/clarity > silt.txt
           cat silt.txt
           cat silt.txt >> "$GITHUB_STEP_SUMMARY"
 

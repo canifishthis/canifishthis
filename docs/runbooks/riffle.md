@@ -11,6 +11,7 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
 | file | what |
 |---|---|
 | `bundle.zip` (12 MB) | everything the model learned; made outside this repo, changes about once a year |
+| `dams.zip` (0.8 MB) | what the step for the 53 gauges below dams learned (`pipeline/gauges/dams/`); made outside this repo too |
 | `state.npz` (1.3 MB) | snow, soil and the last 98 days of flow, two days behind; each run starts from it and replaces it last |
 | `latest.json` | the newest forecast (`riffle-run/1`): nine days per gauge, with `from` and `to`, between which 8 of 10 days come out |
 | `runs/<day>.json` | the day's first forecast (weather of 06 UTC), kept for scoring. `<day>` is the last whole day before it |
@@ -18,13 +19,15 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
 
 ## Turning it on (the owner, staging)
 
-First the worker that reads levels (T2181) must be merged and deployed: the one before it refuses the whole file for its first level gauge.
+First the workers that read levels (T2181) and gauges below dams (`tickets/T2184-gauges-below-dams.md`) must be merged and deployed: the ones before them refuse the whole file. And before
+`RIFFLE_SHOW` goes on, the app must say "below a dam" where a gauge is (the same ticket).
 
-1. Put the two files up, from the repo's root (here they were saved in `~/Downloads`):
+1. Put the three files up, from the repo's root (here they were saved in `~/Downloads`):
    ```
    B=bc-fishing-regulations-staging/private/feeds/riffle
    npx --prefix app wrangler@4.171.1 r2 object put --remote $B/bundle.zip --file ~/Downloads/bundle.zip
    npx --prefix app wrangler@4.171.1 r2 object put --remote $B/state.npz --file ~/Downloads/state.npz
+   npx --prefix app wrangler@4.171.1 r2 object put --remote $B/dams.zip --file ~/Downloads/dams.zip
    ```
 2. One run by hand that keeps nothing: `gh workflow run feeds-riffle.yml --ref main -f upload=false`. Its summary says
    `RIFFLE after <yesterday>, weather of …: 421 of 439 gauges …`. Under 250 gauges with a whole last day it fails on purpose.
@@ -71,6 +74,9 @@ The workflow refuses production until all of this is done, and the production wo
 - **"level of …: N hours are left out":** the gauge sent a number far outside its record. Nothing to do.
 - **A gauge is `unsure`:** it has sent nothing for more than 3 days (its flow today is told from like gauges, rain and melt), or the model knows it only roughly. After
   90 days it is left out.
+- **`dam` in `without`, or "no warnings below dams":** the trees for dams could not be used (`dams.zip` is missing or of another list, or `shared.npz` was not made). The forecast
+  is good; the gauges below dams show no warning and no range until the next run that has them. 25 of them never show a forecast: nobody can tell there what the dam does.
+- **The step "the gauges below dams" is red:** nothing was kept, and the last forecast stays. Its message names what is wrong with `gauges.json` or with RIFFLE's file.
 - **"RIFFLE ran without …"** (told once a month for each): a stand-in was used. `hrdps` is Canada's 2.5 km forecast (then the U.S. one alone), `final rain <day>` the
   final rain analysis (then the early one), `temperature <day>` a U.S. analysis (then the forecast 6 hours before it). Any other missing input stops the run.
 - **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other: the run refuses a state
