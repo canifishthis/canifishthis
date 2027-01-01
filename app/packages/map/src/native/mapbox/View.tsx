@@ -114,7 +114,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              info, lockTo, stretch, lit }: MapboxViewProps) {
   const binding = bindingRefs(refs);
   const step = useFirstSteps();
-  const { touches, many } = useStillTap(onTapUp, onTouchDown);
+  const { touches, isClick } = useStillTap(onTapUp, onTouchDown);
   useEffect(() => { step("map mounted"); }, [step]);
   const heldIds = useMemo(() => Object.values(adopted).flat(), [adopted]);
   // (T2151) section labels wait while Temp's colours are taken in
@@ -214,7 +214,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       attributionPosition={attributionAt ?? undefined}
       scaleBarEnabled={false}
       {...touches}
-      onPress={(f) => { if (!many()) onPress(pressOf(f)); }}
+      onPress={(f) => { if (isClick(f.properties.screenPointX, f.properties.screenPointY)) onPress(pressOf(f)); }}
       onLongPress={onLongPress ? (f) => onLongPress(pressOf(f)) : undefined}
       onCameraChanged={onCameraChanged}
       onMapIdle={onMapIdle}
