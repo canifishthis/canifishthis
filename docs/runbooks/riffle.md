@@ -12,9 +12,9 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
 
 | file | what |
 |---|---|
-| `bundle.zip` (11 MB) | everything the model learned; made outside this repo, changes about once a year |
+| `bundle.zip` (12 MB) | everything the model learned; made outside this repo, changes about once a year |
 | `state.npz` (1.3 MB) | snow, soil and the last 98 days of flow, two days behind; each run starts from it and replaces it last |
-| `latest.json` | the newest forecast (`riffle-run/1`) |
+| `latest.json` | the newest forecast (`riffle-run/1`): nine days per gauge, with `from` and `to`, between which 8 of 10 days come out |
 | `runs/<day>.json` | the day's first forecast (weather of 06 UTC), held against the river two days on. `<day>` is the last whole day before it |
 | `runs/<day>T<hour>.json` | the later ones, by the hour of their weather: 12, 18 and 00 (the evening after) |
 
