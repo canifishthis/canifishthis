@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
+import { dumpXml, ScreenUnread } from '../lib/dump.mjs';
 
 /** the card's count line: "Find a water · 2 of 5" (upper-cased on screen) */
 const COUNT = /(\d+) of (\d+)$/i;
@@ -23,9 +24,8 @@ const STEPS = 5;
 
 /** uiautomator's bounds for each resource-id we ask for: { id: {x, y, w, h} } (first match) */
 function boundsOf(d, ids) {
-  const r = d.sh('uiautomator dump /sdcard/tb-ui.xml 2>&1');
-  if (!/dumped to/.test(r)) return null;
-  const x = d.sh('cat /sdcard/tb-ui.xml');
+  let x;
+  try { x = dumpXml(d); } catch (e) { if (e instanceof ScreenUnread) return null; throw e; }
   const out = {};
   for (const m of x.matchAll(/resource-id="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)) {
     const [, id, x0, y0, x1, y1] = m;

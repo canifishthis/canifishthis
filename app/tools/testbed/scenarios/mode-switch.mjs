@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
 import { cameraTo } from './perf.mjs';
+import { screenNow } from '../lib/screen.mjs';
 import { mapFrames, mapLayer, presents } from './pan.mjs';
 import { applyLab, parseLab } from '../lib/lab.mjs';
 
@@ -38,11 +39,9 @@ const TABS = ['Rules', 'Conditions', 'Info'];
 
 /** Each control's centre (px), from the screen's own layout. */
 function controls(d) {
-  d.sh('uiautomator dump /sdcard/tb-ms.xml >/dev/null 2>&1');
-  const x = d.sh('cat /sdcard/tb-ms.xml');
   const out = {};
-  for (const m of x.matchAll(/<node [^>]*?(?:text|content-desc)="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)) {
-    const label = m[1].replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&').trim(), [x0, y0, x1, y1] = m.slice(2).map(Number);
+  for (const n of screenNow(d)) {
+    const label = (n.text || n.desc).replace(/&apos;/g, "'").trim(), { x0, y0, x1, y1 } = n.box;
     for (const [k, said] of Object.entries(SAID)) {
       if (out[k] || label.toUpperCase() !== said.toUpperCase()) continue;
       if (TABS.includes(k) && y0 < 1200) continue;   // the bottom bar's tabs, not a heading

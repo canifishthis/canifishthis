@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { appUp, coldStart, toMap } from './common.mjs';
 import { settledTarget } from './regs-open.mjs';
+import { find, screenNow } from '../lib/screen.mjs';
 
 const Q = process.env.NAV_Q ?? 'Coquitlam River';
 const ROW = process.env.NAV_ROW ?? '.* · Region 2 · MU 2-8.*';
@@ -24,10 +25,8 @@ export const waterNav = {
   async run(ctx) {
     let n = 0;
     const name = () => {
-      ctx.device.sh('uiautomator dump /sdcard/tb-nav.xml >/dev/null 2>&1');
-      const x = ctx.device.sh('cat /sdcard/tb-nav.xml');
-      return /resource-id="water-map-name"[^>]*?(?:text|content-desc)="([^"]*)"/.exec(x)?.[1]
-        ?? /(?:text|content-desc)="([^"]*)"[^>]*resource-id="water-map-name"/.exec(x)?.[1] ?? '?';
+      const n = find(screenNow(ctx.device), 'resource-id="water-map-name"');
+      return n?.text || n?.desc || '?';
     };
     const shot = async (what) => {
       await ctx.settle({ ms: 2500, frame: true });             // the camera's fly and the highlight settle
@@ -46,8 +45,7 @@ export const waterNav = {
     const tapIn = async () => {
       // a water still open from before (its screen hides the tab bar): closed by its own ✕
       for (let i = 0; i < 3; i++) {
-        ctx.device.sh('uiautomator dump /sdcard/tb-nav.xml >/dev/null 2>&1');
-        if (!ctx.device.sh('cat /sdcard/tb-nav.xml').includes('resource-id="water-close"')) break;
+        if (!ctx.hasId('water-close')) break;
         ctx.flow('tap-id', { ID: 'water-close' }); await ctx.until(() => !ctx.hasId('water-close'), { ms: 6000, what: 'the water closed', soft: true });
       }
       await toMap(ctx);
@@ -73,16 +71,12 @@ export const waterNav = {
       }
       // the water's own screen (its view strip), and the water tapped is the one searched (not a neighbour; the search
       // field keeps the query, so the title alone proves nothing)
-      const end = Date.now() + 30_000;
       let words = [];
-      while (Date.now() < end) {
-        ctx.device.sh('uiautomator dump /sdcard/tb-nav.xml >/dev/null 2>&1');
-        const x = ctx.device.sh('cat /sdcard/tb-nav.xml');
+      const opened = await ctx.until(() => {
         words = ctx.device.screenText();
-        if (x.includes('resource-id="water-view-regs"') && words.some((w) => TITLE.test(w))) break;
-        await ctx.device.sleep(1500);   // poll interval
-      }
-      if (!words.some((w) => TITLE.test(w)) || !ctx.device.sh('cat /sdcard/tb-nav.xml').includes('water-view-regs'))
+        return words.some((w) => TITLE.test(w)) && ctx.hasId('water-view-regs');
+      }, { ms: 30_000, every: 1500, what: `${Q}'s screen (water-view-regs)`, soft: true });
+      if (!opened)
         throw new Error(`the tap did not open ${Q} (rows: ${rows.join(' / ')}; saw: ${words.slice(0, 10).join(' | ')})`);
       const regs = await shot('regs');
       ctx.flow('tap-id', { ID: 'water-view-map' });

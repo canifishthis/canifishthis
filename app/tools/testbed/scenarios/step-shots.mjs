@@ -28,7 +28,6 @@ export const stepShots = {
     const flow = (name, env) => { gather(); ctx.flow(name, env); gather(); };
     const cams = () => { gather(); return log.flatMap((l) => { const m = /\[cam\] (\{.*\})/.exec(l); try { return m ? [JSON.parse(m[1])] : []; } catch { return []; } }); };
     const part = () => d.screenText().find((w) => /part \d+ of \d+/i.test(w)) ?? '?';
-    const dump = () => d.sh('uiautomator dump /sdcard/tb-ss.xml >/dev/null 2>&1; cat /sdcard/tb-ss.xml');
     const shot = (dir, name) => { fs.mkdirSync(path.join(OUT, dir), { recursive: true }); d.screenshot(path.join(OUT, dir, name)); };
     const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
     const night = (on) => d.sh(`cmd uimode night ${on ? 'yes' : 'no'}`);
@@ -39,8 +38,7 @@ export const stepShots = {
       await toMap(ctx);
       flow('search', { Q: q });
       flow('open-result', { LINE: row });
-      const end = Date.now() + 30_000;
-      while (Date.now() < end && !dump().includes('water-view-map')) await d.sleep(1500);
+      await ctx.until(() => ctx.hasId('water-view-map'), { ms: 30_000, every: 1500, what: `the water screen of ${q} (water-view-map)` });
       flow('tap-id', { ID: 'water-view-map' });
       await ctx.waitText(/Upstream|Downstream|Lowest part|Highest part/, 30_000);
       await d.sleep(3000);

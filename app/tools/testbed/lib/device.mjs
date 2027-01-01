@@ -6,6 +6,7 @@ import { keptDevice, newUser } from './mapbox-users.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { dumpXml } from './dump.mjs';
 import { KEPT_TAGS, keptLog } from './kept-log.mjs';
 import { parseNodes } from './ui-nodes.mjs';
 
@@ -186,9 +187,7 @@ export function screenshot(file) {
  */
 export function screenText() {
   try {
-    const r = sh('uiautomator dump /sdcard/tb-ui.xml 2>&1');
-    if (!/dumped to/.test(r)) throw new Error(r);
-    const x = sh('cat /sdcard/tb-ui.xml');
+    const x = dumpXml({ sh });
     const out = [];
     for (const m of x.matchAll(/(?:text|content-desc)="([^"]+)"/g)) out.push(unxml(m[1]));
     return out;
@@ -197,11 +196,7 @@ export function screenText() {
 /** (T760) The screen's nodes with their text and where to tap them (`{ text, x1, y1, x2, y2, cx, cy }`), from one
  *  uiautomator dump: no Maestro flow (several seconds each). [] when the dump is refused (a screen never idle). */
 export function screenNodes() {
-  try {
-    const r = sh('uiautomator dump /sdcard/tb-ui.xml 2>&1');
-    if (!/dumped to/.test(r)) return [];
-    return parseNodes(sh('cat /sdcard/tb-ui.xml'));
-  } catch { return []; }
+  try { return parseNodes(dumpXml({ sh })); } catch { return []; }
 }
 /** A tap at a screen position (pixels). */
 export const tapAt = (x, y) => sh(`input tap ${x} ${y}`);

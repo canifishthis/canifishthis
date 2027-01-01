@@ -1,4 +1,5 @@
 // (T255) Steps several scenarios share.
+import { dumpXml, ScreenUnread } from '../lib/dump.mjs';
 import { barTab, look, tap } from '../lib/screen.mjs';
 
 /**
@@ -13,23 +14,28 @@ export async function appUp(ctx, { launch = true, ms = 120_000 } = {}) {
   while (Date.now() < end) {
     w = ctx.device.screenText();
     if (w.includes('More') || w.includes('MORE')) break;
-    // (T298) a first install asks to notify (Android 13+): allowed, as a reader would
-    if (w.some((x) => /send you notifications/i.test(x))) ctx.flow('tap-text', { TEXT: 'Allow' });
-    // (T1603) a new install asks before its first download, on Wi-Fi too: answered as a reader would
-    else if (w.some((x) => /^Download the map and rules\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'Download now' });
-    // (T384, T1957) a new install asks for the location once the first-run notice is closed: allowed, as a reader would
-    else if (w.some((x) => /^Allow .* location\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'While using the app' });
-    // a cleared app shows the first-run notice and the tour over the map: closed as a reader would
-    else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it|Choose your units)$/.test(x))) ctx.flow('dismiss-first-run');
-    // (T706) the notification inbox's sheet, which opens by itself once at a cold start for an unread in-season notice not
-    // on the map (it replaced T360's "In-season changes" sheet): detected by its testID, closed as a reader would
-    else if (w.includes('Done') && ctx.hasId('inseason-notice')) await closeInbox(ctx);
-    // (T2087) a walk that left the add page half-written with the app in the background: the app offers it at the next start. Thrown away, and said
-    else if (ctx.hasId('unfinished-spot')) {
-      ctx.finding('an unfinished spot of an earlier walk was offered (unfinished-spot): discarded');
-      for (let i = 0; i < 2; i++) { ctx.flow('tap-id', { ID: 'unfinished-spot-discard' }); await ctx.device.sleep(1500); }   // the second press is its question's
+    try {
+      // (T298) a first install asks to notify (Android 13+): allowed, as a reader would
+      if (w.some((x) => /send you notifications/i.test(x))) ctx.flow('tap-text', { TEXT: 'Allow' });
+      // (T1603) a new install asks before its first download, on Wi-Fi too: answered as a reader would
+      else if (w.some((x) => /^Download the map and rules\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'Download now' });
+      // (T384, T1957) a new install asks for the location once the first-run notice is closed: allowed, as a reader would
+      else if (w.some((x) => /^Allow .* location\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'While using the app' });
+      // a cleared app shows the first-run notice and the tour over the map: closed as a reader would
+      else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it|Choose your units)$/.test(x))) ctx.flow('dismiss-first-run');
+      // (T706) the notification inbox's sheet, which opens by itself once at a cold start for an unread in-season notice not
+      // on the map (it replaced T360's "In-season changes" sheet): detected by its testID, closed as a reader would
+      else if (w.includes('Done') && ctx.hasId('inseason-notice')) await closeInbox(ctx);
+      // (T2087) a walk that left the add page half-written with the app in the background: the app offers it at the next start. Thrown away, and said
+      else if (ctx.hasId('unfinished-spot')) {
+        ctx.finding('an unfinished spot of an earlier walk was offered (unfinished-spot): discarded');
+        for (let i = 0; i < 2; i++) { ctx.flow('tap-id', { ID: 'unfinished-spot-discard' }); await ctx.device.sleep(1500); }   // the second press is its question's
+      }
+      else if (!ctx.device.pidOf()) ctx.device.launch();
+    } catch (e) {
+      if (!(e instanceof ScreenUnread)) throw e;               // (T542) a starting app's screen not readable yet: looked at again, until the limit
+      if (!ctx.device.pidOf()) ctx.device.launch();
     }
-    else if (!ctx.device.pidOf()) ctx.device.launch();
     await ctx.device.sleep(3000);
   }
   // (T440) one last look: `dismiss-first-run` (Maestro, six optional taps) can outlast the whole wait, and the words
@@ -120,11 +126,13 @@ export async function checkNow(ctx, re, ms = 60_000) {
 async function listUp(ctx) {
   let r = '';
   for (let i = 0; i < 5; i++) {
-    r = ctx.device.sh('rm -f /sdcard/tb-list.xml; uiautomator dump /sdcard/tb-list.xml 2>&1');
-    if (/dumped to/.test(r)) return ctx.device.sh('cat /sdcard/tb-list.xml').includes('resource-id="search-list"');
+    try { return dumpXml(ctx.device).includes('resource-id="search-list"'); } catch (e) {
+      if (!(e instanceof ScreenUnread)) throw e;
+      r = e.message;
+    }
     await ctx.device.sleep(700);                               // not idle yet: tried again, 5 times
   }
-  throw new Error(`toMap: uiautomator could not read the screen (${r.trim().slice(0, 120)})`);
+  throw new Error(`toMap: uiautomator could not read the screen (${r})`);
 }
 
 /**
@@ -160,8 +168,7 @@ export async function toMap(ctx) {
 export async function closeWaters(ctx) {
   let closed = 0;
   for (let i = 0; i < 3; i++) {
-    try { ctx.device.sh('uiautomator dump /sdcard/tb-cw.xml >/dev/null 2>&1'); } catch { /* (T1565) a screen that never goes idle refuses the dump: read the last good one */ }
-    if (!ctx.device.sh('cat /sdcard/tb-cw.xml').includes('resource-id="water-close"')) return closed;
+    if (!ctx.hasId('water-close')) return closed;              // (T1565) a screen that never goes idle is read through Maestro
     ctx.flow('tap-id', { ID: 'water-close' }); closed++; await ctx.device.sleep(1500);
   }
   return closed;

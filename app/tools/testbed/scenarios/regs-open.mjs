@@ -21,6 +21,7 @@ import { coldStart, toMap } from './common.mjs';
 import { recordOpen } from './pane.mjs';
 import { touchscreen } from './gestures.mjs';
 import { play, touchFiles } from './zoom-flick.mjs';
+import { screenNow } from '../lib/screen.mjs';
 
 const TAPS = Number(process.env.OPEN_TAPS ?? 3);
 const COLD = process.env.OPEN_COLD !== '0';
@@ -73,11 +74,8 @@ function targetPoint(ctx, tag = '[target] ') {
   const k = density(ctx);
   let org = t.win ? { x: t.win.x * k, y: t.win.y * k } : null;
   if (!org) {
-    try {
-      ctx.device.sh('uiautomator dump /sdcard/tb-map.xml');
-      const m = /content-desc="Showing a Map[^"]*"[^>]*bounds="\[(\d+),(\d+)\]/.exec(ctx.device.sh('cat /sdcard/tb-map.xml'));
-      if (m) org = { x: Number(m[1]), y: Number(m[2]) };
-    } catch { /* no dump */ }
+    const m = screenNow(ctx.device).find((n) => n.desc.startsWith('Showing a Map') && n.box.x0 >= 0 && n.box.y0 >= 0);
+    if (m) org = { x: m.box.x0, y: m.box.y0 };
   }
   org ??= { x: 0, y: 0 };
   return { x: Math.round(org.x + t.x * k), y: Math.round(org.y + t.y * k) };

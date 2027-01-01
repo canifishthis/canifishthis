@@ -6,6 +6,7 @@
 //
 //   PAN_LAB=stateGapMs=250,streamsOneBucket=true   (the `pan` scenario; parseLab below)
 import * as device from './device.mjs';
+import { dumpXml } from './dump.mjs';
 
 /** The switch each key's value means ON (MapLab.tsx's ROWS). */
 const ON = { pixelCap: true, prefetch: 2, stateGapMs: 250, streamsOneBucket: true, roads: true, landuse: true, labels: true, hideInvisible: true,
@@ -32,9 +33,7 @@ export function parseLab(s) {
 
 /** The screen's nodes: resource-id, checked, bounds centre, text. */
 function nodes(d = device) {
-  const r = d.sh('uiautomator dump /sdcard/tb-lab.xml 2>&1');
-  if (!/dumped to/.test(r)) throw new Error(`lab: uiautomator dump failed: ${r.trim()}`);
-  const x = d.sh('cat /sdcard/tb-lab.xml');
+  const x = dumpXml(d);
   return [...x.matchAll(/<node [^>]*>/g)].map(([n]) => {
     const a = (k) => new RegExp(` ${k}="([^"]*)"`).exec(n)?.[1] ?? '';
     const b = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(a('bounds'))?.slice(1).map(Number) ?? [0, 0, 0, 0];
