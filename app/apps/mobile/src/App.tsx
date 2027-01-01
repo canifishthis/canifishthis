@@ -21,7 +21,7 @@ import { FONT_SOURCES } from "./fonts";
 import { useBrowserLook } from "./browserLook";
 import "./highContrast";
 import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
-import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, httpFeed, httpRivers, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
+import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, forecastModels, httpFeed, httpRivers, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type DownloadControls, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
@@ -220,7 +220,7 @@ export default function App() {
   const rivers = useMemo(() => httpRivers(FEED, openRiverStore(), fetch, { onPoints: () => feedMoved("gauges") }), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
     rivers, indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
-    online: () => !devOffline.on && connectivity.online(), gate: feedGate, model: forecastModel.get,
+    online: () => !devOffline.on && connectivity.online(), gate: feedGate, models: forecastModels(forecastModel.get),
     onLate: () => feedMoved("gauges") }), []);   // (T1951) the saved copy stood in on a weak line; the feed's own is in now
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
   // T211: the live DFO salmon rules, the last capture kept on the device for offline

@@ -10,11 +10,8 @@
  * index stays the mix's whole, with no `model` on it, so the control names the mix.
  */
 import type { NearAhead } from "../panel";
-import type { IndexFile } from "./http";
-import { modelRow, type ModelRow } from "./modelChecks";
-
-/** beside `index.json`; asked for only once a model is picked or the list of them is opened */
-export const MODELS_FILE = "models.json";
+import type { IndexFile, RawForecast, StationFile } from "./http";
+import { modelChange, modelRow, ownRunChange, ownRuns, type ModelRow } from "./modelChecks";
 
 type Station = IndexFile["stations"][string];
 export interface ModelsFile {
@@ -39,7 +36,7 @@ export interface ForecastChoices {
   by(model: string | null): IndexFile | null;
 }
 
-export const offered = (idx: { readonly models?: unknown } | null): readonly string[] =>
+const offered = (idx: { readonly models?: unknown } | null): readonly string[] =>
   (Array.isArray(idx?.models) ? idx.models.filter((m): m is string => typeof m === "string" && m !== "") : []);
 
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
@@ -82,3 +79,21 @@ export function withModel(idx: IndexFile, file: ModelsFile | null, model: string
   by.set(model, { file, out });
   return out;
 }
+
+/**
+ * (T2169) The Province's runs, and the app's own while the index offers them by name. A run that is not of the forecast in use (under the
+ * mix: one of the app's own) keeps its line and is `aside`: the Change block does not list it where the one in use has nothing to tell.
+ */
+function runsOf(f: StationFile | null, idx: IndexFile | null): Record<string, RawForecast> {
+  const model = idx?.model, names = offered(idx), out: Record<string, RawForecast> = {};
+  for (const [m, r] of Object.entries(f?.forecasts ?? {})) out[m] = model === undefined || m === model ? r : { ...r, aside: true };
+  for (const [m, r] of ownRuns(f?.ownForecasts)) if (names.includes(m)) out[m] = { ...r as unknown as RawForecast, model: m, own: true, change: ownRunChange(r.change, m), ...(m === model ? {} : { aside: true as const }) };
+  return out;
+}
+
+/** What `httpFeed` reads the models with. `picked`: the one the reader picked; null: the mix. */
+export interface ForecastModels {
+  picked(): string | null;
+  readonly offered: typeof offered; readonly withModel: typeof withModel; readonly runsOf: typeof runsOf; readonly change: typeof modelChange;
+}
+export const forecastModels = (picked: () => string | null): ForecastModels => ({ picked, offered, withModel, runsOf, change: modelChange });

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAUGE_FEED_FORMAT, setFailureSink } from "@app/core";
 import { modelChange, ownRuns } from "./modelChecks";
 import { ageIndex, httpFeed, type IndexFile } from "./http";
-import { withModel, type ModelsFile } from "./models";
+import { forecastModels, withModel, type ModelsFile } from "./models";
 import { answerFrom, panelStanding } from "../panel";
 import type { Panel, StationId } from "../types";
 
@@ -27,7 +27,7 @@ const feedOf = (model: string | null, files: Record<string, unknown>, extra: Par
     const f = files[name];
     return f === undefined ? new Response("", { status: 404 }) : new Response(JSON.stringify(await f), { status: 200, headers: { "content-type": "application/json" } });
   });
-  return { feed: httpFeed("https://x/feeds/live", get as unknown as typeof fetch, { model: () => model, ...extra }), asked };
+  return { feed: httpFeed("https://x/feeds/live", get as unknown as typeof fetch, { models: forecastModels(() => model), ...extra }), asked };
 };
 const files = { "index.json": INDEX, "models.json": FILE };
 
