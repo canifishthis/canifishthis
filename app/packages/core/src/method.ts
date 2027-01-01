@@ -54,15 +54,18 @@ export function decodeMethodAsync(b: Uint8Array, handles: string): Promise<Metho
   return runSliced(methodSteps(b, handles));
 }
 
-/** Gaps and lengths made each run's first section and the section after its last, in place; each run's profile checked. */
-function runEnds(starts: Float64Array, ends: Float64Array, prof: Float64Array, nProfiles: number): void {
-  for (let k = 0, end = 0, n = starts.length; k < n; k++) {
+/** Runs `from` to `to`: gaps and lengths made their first section and the section after their last, in place, and their profiles
+ *  checked. `after`: the section after the run before; returns the one after the last. */
+function runEnds(starts: Float64Array, ends: Float64Array, prof: Float64Array, nProfiles: number, from: number, to: number, after: number): number {
+  let end = after;
+  for (let k = from; k < to; k++) {
     if (prof[k]! >= nProfiles) throw new MethodError("method: a run names no profile");
     const first = starts[k]! + end;
     end = first + ends[k]!;
     starts[k] = first;
     ends[k] = end;
   }
+  return end;
 }
 
 /** The decoder as steps (`runNow` / `runSliced`). */
@@ -110,8 +113,10 @@ export function* methodSteps(b: Uint8Array, handles: string): Steps<MethodFacts>
   const ends = yield* column(count);            // each run's length, then the section after its last
   yield;
   const prof = yield* column(count);
-  yield;
-  runEnds(starts, ends, prof, nProfiles);
+  for (let from = 0, end = 0; from < count; from += YIELD_EVERY) {
+    yield;
+    end = runEnds(starts, ends, prof, nProfiles, from, Math.min(from + YIELD_EVERY, count), end);
+  }
   if (i !== b.length) throw new MethodError(`method: ${b.length - i} trailing bytes`);
   return {
     handles: digest, profiles: nProfiles,
