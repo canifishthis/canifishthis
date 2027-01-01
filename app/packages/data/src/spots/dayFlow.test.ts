@@ -2,7 +2,7 @@
  * T170: a spot gets the flow of its own day — from the feed's daily series, else HYDAT from our data host when online;
  * never over a reading taken on the day; discharge only; offline waits. Whole values, LOCAL timestamps.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { percentileInBand, setFailureSink, type Band } from "@app/core";
 import { capturePanelOnDay, dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, panelOnDay, readingIsTheDays, savedGauges,
          type HydatDaily, type HydatDay } from "./dayFlow";
@@ -153,6 +153,8 @@ describe("flowOnDay — the feed's record first, then HYDAT when online", () => 
   });
 
   it("(T2116) a day the archive has not published at any gauge is read and marked for later; one flow, or an old day, is final", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });   // the day the feed below was read: its days are over for good, whatever the real year
+    onTestFinished(() => { vi.useRealTimers(); });
     const src = { gaugeParameters: async () => ["discharge"], gaugeSeries: async () => series({}) } as unknown as WaterSource;
     const panel = { areaKm2: 40, members: ["08MH001", "08MH999"].map((station) => ({ station, role: "up", areaKm2: 60,
       years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true })) } as never;
