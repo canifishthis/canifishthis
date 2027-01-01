@@ -21,7 +21,6 @@ import { coldStart, toMap } from './common.mjs';
 import { recordOpen } from './pane.mjs';
 import { touchscreen } from './gestures.mjs';
 import { play, touchFiles } from './zoom-flick.mjs';
-import { screenNow } from '../lib/screen.mjs';
 
 const TAPS = Number(process.env.OPEN_TAPS ?? 3);
 const COLD = process.env.OPEN_COLD !== '0';
@@ -68,16 +67,10 @@ function targetPoint(ctx, tag = '[target] ') {
   const tall = Math.max(0, ...all.map((x) => x.win?.h ?? 0));
   const t = all.filter((x) => (x.win?.h ?? 0) === tall).at(-1);
   if (!t || t.none) return null;
-  // the map view's top-left on screen, px: the app's own measure of THIS map (`win`, dp) first; the accessibility tree's
-  // first "Showing a Map" only without it (0.5.0: that matched another map view mounted off screen, y −428 px, and the
-  // tap opened a neighbouring stream)
+  // the map view's top-left on screen, px: the app's own measure of THIS map (`win`, dp); the screen's own corner
+  // without it (the accessibility tree's "Showing a Map" was MapLibre's label, gone with T1433)
   const k = density(ctx);
-  let org = t.win ? { x: t.win.x * k, y: t.win.y * k } : null;
-  if (!org) {
-    const m = screenNow(ctx.device).find((n) => n.desc.startsWith('Showing a Map') && n.box.x0 >= 0 && n.box.y0 >= 0);
-    if (m) org = { x: m.box.x0, y: m.box.y0 };
-  }
-  org ??= { x: 0, y: 0 };
+  const org = t.win ? { x: t.win.x * k, y: t.win.y * k } : { x: 0, y: 0 };
   return { x: Math.round(org.x + t.x * k), y: Math.round(org.y + t.y * k) };
 }
 

@@ -48,8 +48,9 @@ export function pinch(ctx, ts, size, cx, cy, d0, d1, steps = 12) {
 const px = (b) => (b && b.x1 > b.x0 && b.y1 > b.y0 ? { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 } : null);
 
 /** The water's Map view: the map from the view's top (`water-map`) down to its bar (`water-map-bar`), px; null when either is not
- *  on screen. By the app's own ids: the map's spoken label ("Showing a Map…") was MapLibre's, gone from the phones with T1433. */
+ *  on screen, and while the waiting cover lies over the map (its going would read as a pan). By the app's own ids: the map's spoken label ("Showing a Map…") was MapLibre's, gone from the phones with T1433. */
 export function waterMapBox(nodes) {
+  if (shown(find(nodes, 'resource-id="water-map-cover"')) || shown(find(nodes, 'resource-id="water-map-waiting"'))) return null;
   const view = find(nodes, 'resource-id="water-map"'), bar = find(nodes, 'resource-id="water-map-bar"');
   return shown(view) && shown(bar) ? px({ ...view.box, y1: bar.box.y0 }) : null;
 }
@@ -117,6 +118,7 @@ export const gestures = {
       await ctx.settle({ ms: 5000, frame: true });
       const boxOf = () => waterMapBox(screenNow(ctx.device));
       await ctx.until(boxOf, { ms: 20_000, what: 'the water\'s map over its bar (water-map, water-map-bar)' });
+      await ctx.settle({ ms: 5000, frame: true });                            // drawn and at rest before the first shot
       return drive(ctx, 'mapview', size, ts, boxOf);
     });
     await ctx.step('the Conditions route map: pan + pinch', async () => {

@@ -561,10 +561,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     MAESTRO_BIN=/usr/bin/false node -e "import(\"./app/tools/testbed/lib/device-ios.mjs\").then((d) => { d.screenText(); console.log(\"BAD: an answer\"); }).catch((e) => console.log(\"ok:\", e.constructor.name, e.message))" &&
     node app/tools/testbed/run-ios.mjs tap-water offline pdf modal-back'`
     Say how many `[screen] not read` lines it printed, and which reason they gave.
-83. T542, two suites that looked for words the app no longer says. BEFORE MERGE, on its branch's last commit, with the newest test-bed APK and simulator build on the Mac.
+83. T542, two suites that looked for words the app no longer says. BEFORE MERGE, on its branch's last commit, with the newest test-bed APK and simulator build on the Mac,
+    both in the checkout it runs from (`app/tools/testbed/out/`, `app/dist/ios-sim/`: copy them there).
     `gestures` passes all its steps (the pinch may say "not driven" on a Google Play image), `route-scroll` passes as before:
-    `TESTBED_AVD=n1_pixel scripts/heavy.sh t542d 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 60 -- bash -c
-    'node app/tools/testbed/run.mjs tab-times --no-r2; node app/tools/testbed/run.mjs gestures route-scroll --no-r2 --keep-going'`
+    `TESTBED_AVD=n1_pixel scripts/heavy.sh t542d 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 60 -- bash -c '
+    node app/tools/testbed/run.mjs tab-times --no-r2; node app/tools/testbed/run.mjs gestures route-scroll --no-r2 --keep-going'`
     In `T300-mapview-a.png` and `T300-route-a.png` the box named in the step's note is the map. iPhone: both pass (modal-back may skip its photo step), About and Help say CLOSED:
     `scripts/heavy.sh t542e 30 -- bash app/tools/testbed/session-ios.sh --max-min 45 -- node app/tools/testbed/run-ios.mjs first-open modal-back`
 
