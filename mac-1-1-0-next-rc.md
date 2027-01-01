@@ -1,32 +1,28 @@
-# 1.1.0: rc 7 in progress (2027-01-01, 08:45 MST)
+# 1.1.0: rc 7 is out (2027-01-01, 12:25 MST)
 
 ## State
-- rc 6 is out: tag v1.1.0-rc.6 (6dc1e0d0c), data r-320ad7c78d1a, build 68 on Play internal and TestFlight internal.
-  Speed report: nothing more than 10 % slower than rc 5. origin/release/1.1.0 = 2820e50b3.
-- rc 7 was asked for by the owner (14:19Z: "Yes new build for 1.1 before release for credit changes etc").
-- Main checkout: release/1.1.0 at dc35d508f, 17 picks from main (PRs 1577, 1578, 1589, 1585, 1581, 1583, 1584), NOT pushed.
-  App tests 13,087 pass; pipeline tests of the picks 350 pass.
-- New atlas promoted 08:25 without --accept-unplaced-cuts; registry, sections, geometry and every rules file = rc 6's.
-- Stages after it: `python -m pipeline build`, started 08:27; tiles take about 40 min, then deliver.
+- rc 7: tag v1.1.0-rc.7 (e4ce72b7d), data r-320ad7c78d1a (same id as rc 6), build 69 on Play internal and TestFlight internal.
+  Gate PASS, speed report nothing more than 10 % slower than rc 6, staging deploy green on its third try (12:21).
+- release/1.1.0 = 1fedb3ae0 (the build-number commit), pushed. Next build number: 70.
+- PR 1592 merges the branch back into main (build number, Mahood page test), from claude/project-thread-japei7. Not queued.
+- One more 1.1.0 build is coming (the coordinator, 19:18Z): RIFFLE, clarity, maybe the Conditions tab. Nothing to start yet.
 
-## Next, in order
-1. After the tiles: the PR 1577 check. Add a comment line to pipeline/common/sources.py: `python -m pipeline.atlas.inputs`
-   says nothing is behind, `python -m pipeline build --dry-run` reruns neither reach nor tiles. Undo the line.
-2. PR 1587 on Android, in ../mac-speed (20610c924): line 83 of tickets/T1600-files/cloud-mac-checks.md. iPhone part passed.
-3. PR 1586 (two-finger touch): df8a59845 does not work on the iPhone simulator, because React Native reports one finger only.
-   A new commit is coming; check it on both phones. Steps: the coordinator's message. iPhone touch tool:
-   ~/dev/personal/rc5-tools/rc6/xui
-4. Once both PRs are merged and the coordinator says so: pick them, run the touched tests, push release/1.1.0.
-5. `deploy/staging/feeds.sh`, then `.venv/bin/python -m pipeline release --staging --push`. Check that the run timing workflow
-   ran; if it says "workflow not started", start feeds-runtiming on release/1.1.0 with upload=true and no tiles input.
-   The river page must say "From the Pacific Salmon Explorer" and no longer claim written permission.
-6. `make rc FROM=claim`, push the versionCode commit (next build number 69), read the speed report, short phone repeat.
+## Known
+- The staging smoke test (app/tools/smoke-staging.mjs) fails by timing: it counts a download the app cancels on purpose
+  (packages/data/src/release/lane.ts) as a failed request. From this Mac it fails every time. The change needs the owner's yes and
+  a review. Until then: read the failed request; if it is a cancelled *.sqlite.gz that is fetched again, rerun the red job.
+- cond-open's first Chilliwack tap fails in rc 5, 6 and 7. Likely the "outside British Columbia" notice over the tap point.
+- The staging release with --push also makes the rc tag at HEAD: have every pick in first.
+- When the data id does not change nothing is uploaded, so the run timing workflow does not start by itself.
+
+## Steps for the next candidate
+1. Pick from main, run the touched tests, push release/1.1.0. Map data first if a pick needs it (atlas, promote, build).
+2. The staging feeds script, then the staging release with --push (42 min for rc 7).
+3. make rc FROM=claim (26 min of code tests, 30 min gate and builds, 40 min speed); push the versionCode commit.
+4. Staging deploy green, then make rc FROM=site. Short phone repeat. iPhone touch tool: ~/dev/personal/rc5-tools/rc6/xui
 
 ## Rules
-Nothing on production. No parser. No guard skipped: no --accept-unplaced-cuts, --ship-stale-atlas, --no-fast-fail.
-If a rule, boundary or map line moves, stop and tell the coordinator first. New bugs need the owner's yes.
+Nothing on production. No parser. No guard skipped. New bugs need the owner's yes.
 
 ## Still owed
-- rc 5, rc 6 and rc 7 step times in T1493 (times are in this chat's summary). Merge release/1.1.0 back into main (ask first);
-  main lacks 6dc1e0d0c, the Mahood page test.
-- Production charts (`deploy/prod/charts.sh`) are the owner's.
+- rc 5, 6 and 7 step times in T1493. The production charts script is the owner's.
