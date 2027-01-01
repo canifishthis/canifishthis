@@ -23,6 +23,9 @@ export const REPORTS_PREFIX = "private/reports/";
  *  default review list, deleted after TEST_RETENTION_DAYS. Honoured only by the staging worker (FEEDS_ENV = "staging"); a
  *  production worker ignores the field, so a real user can never tag a report. */
 export const TEST_REPORTS_PREFIX = "private/reports-test/";
+/** (T2171) the clarity answers (clarity.ts), and a tool's on staging: here, as `purgeTestReports` and the backup read them too */
+export const CLARITY_PREFIX = "private/clarity/";
+export const TEST_CLARITY_PREFIX = "private/clarity-test/";
 export const TEST_RETENTION_DAYS = 7;
 const LIMITS_PREFIX = `${REPORTS_PREFIX}limits/`;
 /** (T352) the newest format; report/2 adds the map facts and the install id to the context */
@@ -504,7 +507,7 @@ export function reportEvent(r: StoredReport, at: string): FeedEvent {
   };
 }
 
-/** (T291) delete test reports received more than TEST_RETENTION_DAYS ago (by their day folder). (T558 W9) The result says
+/** (T291) delete test reports, and (T2171) test clarity answers, received more than TEST_RETENTION_DAYS ago (by their day folder). (T558 W9) The result says
  *  what could not be deleted; the worker keeps it beside the report purge's and tells a failure. */
 export async function purgeTestReports(bucket: R2BucketLike, now: Date = new Date()): Promise<PurgeResult> {
   const at = now.toISOString();
@@ -512,8 +515,8 @@ export async function purgeTestReports(bucket: R2BucketLike, now: Date = new Dat
   const cutoff = now.getTime() - TEST_RETENTION_DAYS * 86_400_000;
   const res: PurgeResult = { ok: true, at, deleted: 0, kept: 0, failed: 0 };
   try {
-    for (const k of await listKeys(bucket, TEST_REPORTS_PREFIX, Infinity)) {
-      const day = k.slice(TEST_REPORTS_PREFIX.length).match(/^(\d{4}-\d{2}-\d{2})\//)?.[1];
+    for (const k of [...await listKeys(bucket, TEST_REPORTS_PREFIX, Infinity), ...await listKeys(bucket, TEST_CLARITY_PREFIX, Infinity)]) {
+      const day = /^private\/[^/]+\/(\d{4}-\d{2}-\d{2})\//.exec(k)?.[1];
       if (!(day && Date.parse(day) + 86_400_000 < cutoff)) { res.kept++; continue; }
       try { await bucket.delete(k); res.deleted++; } catch { res.failed++; }
     }

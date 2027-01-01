@@ -5,22 +5,22 @@
 //                       enforced again here since anyone can POST), counted per address and per day as a report is, stored at
 //                       private/clarity/<received day>/<id>.json. Answers {ok, id}. The same id re-sent (the app's outbox after
 //                       a lost answer, across midnight too) is stored once.
-//   GET /clarity/list   (Bearer RUN_TOKEN) every stored answer since `?since=YYYY-MM-DD` (default: 30 days), newest first.
+//   GET /clarity/list   (Bearer RUN_TOKEN) every stored answer since `?since=YYYY-MM-DD` (default: 30 days), newest first. 500 at a time: `next` is
+//                       the `&before=` of the next page. An id stored twice (sent again two days or more later) is listed once.
 //
 // PRIVACY: what is stored is the payload and the time it arrived: no IP, no User-Agent, no install id, no coordinates. A key the
 // app never sends is refused, so none of these can slip in.
 import { jsonResponse, readJsonBody, type R2BucketLike } from "./io";
-import { CORS, CLARITY_PER_DAY_TOTAL, dailyTotal, LIMIT_PREFIXES, listKeys, noSalt, rateLimit, TEST_PER_DAY_TOTAL, TEST_TOTAL_PREFIX, type ReportEnv } from "./reports";
+import { CORS, CLARITY_PER_DAY_TOTAL, CLARITY_PREFIX, dailyTotal, LIMIT_PREFIXES, listKeys, noSalt, rateLimit, TEST_CLARITY_PREFIX, TEST_PER_DAY_TOTAL, TEST_TOTAL_PREFIX, type ReportEnv } from "./reports";
 
-export const CLARITY_PREFIX = "private/clarity/";
-/** a tool's answers (`test: true`), honoured on staging alone, as a report's is (T291) */
-export const TEST_CLARITY_PREFIX = "private/clarity-test/";
 export const CLARITY_LIMITS_PREFIX = LIMIT_PREFIXES[4];
 export const CLARITY_FORMAT = "clarity/1";
 /** the app's limits (core CLARITY_LIMITS), and the body's size */
 export const CLARITY_LIMITS = { bytes: 2048, cm: [1, 1000], ntu: [0, 4000], field: 200 } as const;
 /** one address's answers a day. No gap between two: a day's answers made with no signal arrive together */
 export const CLARITY_PER_DAY = 50;
+/** the time as the app writes it (`toISOString`): Date.parse alone also takes free text such as "1 (any words)" */
+const CREATED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const KEYS = ["format", "id", "created", "water", "section", "release", "clarity", "measured", "app", "test"] as const;
 
 export interface StoredClarity {
@@ -54,7 +54,7 @@ export function validateClarity(raw: unknown): { ok: true; answer: Omit<StoredCl
   const unknown = Object.keys(r).find((k) => !(KEYS as readonly string[]).includes(k));
   if (unknown) return no("an unknown field");
   if (typeof r.id !== "string" || !/^[0-9a-f]{16}$/.test(r.id)) return no("bad id");
-  if (typeof r.created !== "string" || Number.isNaN(Date.parse(r.created)) || r.created.length > 40) return no("bad created");
+  if (typeof r.created !== "string" || !CREATED.test(r.created) || Number.isNaN(Date.parse(r.created))) return no("bad created");
   if (r.water !== null && !short(r.water)) return no("bad water");
   if (r.section !== null && !(typeof r.section === "number" && Number.isSafeInteger(r.section) && r.section >= 0)) return no("bad section");
   if (r.water === null && r.section === null) return no("no place");
@@ -103,10 +103,15 @@ export async function handleClarity(req: Request, env: ReportEnv, now: Date = ne
 }
 
 const READS_AT_ONCE = 6;
-/** GET /clarity/list (authed): the answers received since a day, newest first; `truncated` and `skipped` say when the list is not whole. */
-export async function listClarity(bucket: R2BucketLike, since: string, max = 500): Promise<{ answers: StoredClarity[]; truncated: boolean; skipped: number }> {
-  const keys = (await listKeys(bucket, CLARITY_PREFIX, Infinity))
-    .filter((k) => { const day = /^(\d{4}-\d{2}-\d{2})\//.exec(k.slice(CLARITY_PREFIX.length))?.[1]; return day !== undefined && day >= since; }).sort().reverse();
+const PAGE = /^\d{4}-\d{2}-\d{2}\/[0-9a-f]{16}$/;
+export const isPage = (s: string): boolean => PAGE.test(s);
+/** GET /clarity/list (authed): the answers received since a day, newest day first, `max` at a time; `next` is the `before` of the next page (null: the
+ *  last), `skipped` counts what could not be read. An id stored twice is listed once, as it first came (the handler looks back one day only). */
+export async function listClarity(bucket: R2BucketLike, since: string, before: string | null = null, max = 500): Promise<{ answers: StoredClarity[]; next: string | null; skipped: number }> {
+  const seen = new Set<string>();
+  const first = (await listKeys(bucket, CLARITY_PREFIX, Infinity)).map((k) => k.slice(CLARITY_PREFIX.length).replace(/\.json$/, "")).filter(isPage).sort()
+    .filter((p) => { const id = p.slice(11); return !seen.has(id) && !!seen.add(id); });
+  const keys = first.filter((p) => p >= since && (before === null || p < before)).reverse().map((p) => `${CLARITY_PREFIX}${p}.json`);
   const want = keys.slice(0, max), answers: StoredClarity[] = [];
   const read = async (k: string): Promise<StoredClarity | null> => {
     const o = await bucket.get(k);
@@ -117,5 +122,5 @@ export async function listClarity(bucket: R2BucketLike, since: string, max = 500
   };
   for (let i = 0; i < want.length; i += READS_AT_ONCE)
     for (const a of await Promise.all(want.slice(i, i + READS_AT_ONCE).map(read))) if (a) answers.push(a);
-  return { answers: answers.sort((a, b) => (a.received < b.received ? 1 : a.received > b.received ? -1 : 0)), truncated: keys.length > max, skipped: want.length - answers.length };
+  return { answers: answers.sort((a, b) => (a.received < b.received ? 1 : a.received > b.received ? -1 : 0)), next: keys.length > max ? want.at(-1)!.slice(CLARITY_PREFIX.length, -".json".length) : null, skipped: want.length - answers.length };
 }

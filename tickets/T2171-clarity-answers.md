@@ -18,16 +18,19 @@ Source: the owner, 2027-01-01: "Also we want to add our clarity model to 1.1 too
 - [ ] 2027-01-01 — Before the store release: add the clarity answer to the store forms, as `docs/play/data-safety.md` row 11 and `privacy-labels-draft.md` say.
 
 ## What changed
-- The feeds worker takes an answer at `POST /clarity` and keeps it at `private/clarity/<day>/<id>.json`; `GET /clarity/list` (run token) lists them
-  (`src/clarity.ts`). No app sends one yet.
+- The feeds worker takes an answer at `POST /clarity` and keeps it at `private/clarity/<day>/<id>.json`; `GET /clarity/list` (run token) lists them,
+  500 a page, an id stored twice once (`src/clarity.ts`). No app sends one yet.
 - An answer (`core/src/clarityAnswer.ts`) holds the river, the stretch tapped with its data release, the time, one of five answers, a white card's depth or a
   meter's reading if typed, and the app version. No name, install id, address or coordinates. No photos: the privacy page says that they never leave the phone.
 - To come with the app's part: an outbox of its own, so an answer made with no signal waits on the device; the privacy page's new part.
 
+- The nightly backup copies the answers last, each again about once a week, and never monthly: they can not crowd out the reports or the state (`src/backup.ts`).
+
 ## Limits
+- An answer sent again two days or more after it first came is stored twice; the list shows it once.
 - The stretch is known only when the river was tapped on the map. Opened by its name, the river goes alone.
 - An app newer than the worker gets a 404 and keeps the answer, so the worker is deployed first.
 
 ## Test
-`core/src/clarityAnswer.test.ts`, `workers/feeds/test/clarity.test.ts`.
+`core/src/clarityAnswer.test.ts`, `workers/feeds/test/clarity.test.ts`, `workers/feeds/test/backup.incremental.test.ts`.
 Release pass, on a phone: answer in airplane mode, close the app, open it with signal, and see the answer in `GET /clarity/list`.

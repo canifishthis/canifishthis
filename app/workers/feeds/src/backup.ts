@@ -15,6 +15,9 @@
 // a restore would fail naming any link that is gone. The state (non-personal) is copied
 // whole every day as before. A copy the prune deletes is taken out of EVERY manifest that names it.
 //
+// (T2171) THE CLARITY ANSWERS (private/clarity/) hold nothing of a person, but their number only grows: they are copied
+// incrementally too, daily/ only, and LAST of all, so that however many there are they never crowd out the state or a report.
+//
 // Retention is the backup bucket's lifecycle rules (daily/ 30 days, monthly/ 400 days; set by wrangler, see T246). The
 // last result is kept at private/feeds/backup.json and shown in GET /status.json (`backup`); a failure is told at once.
 //
@@ -37,7 +40,7 @@
 // the curated data (git; the uncommitted review marks are the owner's to keep).
 
 import { CRASH_RETENTION_DAYS, CRASHES_PREFIX, TEST_CRASHES_PREFIX } from "./crashes";
-import { REPORTS_PREFIX, RETENTION_DAYS, TEST_REPORTS_PREFIX } from "./reports";
+import { CLARITY_PREFIX, REPORTS_PREFIX, RETENTION_DAYS, TEST_CLARITY_PREFIX, TEST_REPORTS_PREFIX } from "./reports";
 import { dropPending, NOTIFY_STATE, PERSONAL_EVENT_KINDS } from "./events";
 import type { Store } from "./io";
 import { APNS_JWT_KEY } from "./push";
@@ -71,16 +74,17 @@ export function scrubOutbox(text: string): { text: string; dropped: number } {
 }
 
 /** (T559) what kind of personal record a key is: a report, an error kind, one that is never copied (the rate-limit
- *  counters, the staging test stores, anything else in a personal store), or null: not personal data */
-export function personalKind(key: string): "report" | "crash" | "never" | null {
+ *  counters, the staging test stores, anything else in a personal store), or null: not personal data. (T2171) "answer": a
+ *  clarity answer, not personal but copied as these are (incrementally, daily/ only), with no date it must be gone by */
+export function personalKind(key: string): "report" | "crash" | "answer" | "never" | null {
   if (key.startsWith(TEST_REPORTS_PREFIX) || key.startsWith(TEST_CRASHES_PREFIX)) return "never";
   // (T739) the push tokens and their counters: never copied (a phone with notifications on registers its token again at
   // every app start, app/packages/data/src/notify/push.ts, so a lost store fills again)
   if (key.startsWith("private/push/tokens/") || key.startsWith("private/push/limits/")) return "never";
   // (T1386) the map-start install files, month markers and counters: never copied (the privacy page: not backed up)
   if (key.startsWith("private/mapguard/ids/") || key.startsWith("private/mapguard/months/") || key.startsWith("private/mapguard/limits/")) return "never";
-  // (T2171) clarity answers hold nothing of a person and are copied as any private file is; a tool's and the counters never
-  if (key.startsWith("private/clarity/limits/") || key.startsWith("private/clarity-test/")) return "never";
+  if (key.startsWith(TEST_CLARITY_PREFIX)) return "never";
+  if (key.startsWith(CLARITY_PREFIX)) return /^\d{4}-\d{2}-\d{2}\/[^/]+\.json$/.test(key.slice(CLARITY_PREFIX.length)) ? "answer" : "never";   // (T2171) its counters: never
   // (T994 #23) the kept APNs provider token: a credential (an hour's life), never copied
   if (key === APNS_JWT_KEY) return "never";
   if (key.startsWith(REPORTS_PREFIX)) return /^\d{4}-\d{2}-\d{2}\/[^/]+\.json$/.test(key.slice(REPORTS_PREFIX.length)) ? "report" : "never";
@@ -90,13 +94,14 @@ export function personalKind(key: string): "report" | "crash" | "never" | null {
 
 /**
  * (T559) When the privacy page says every copy of this object is gone (epoch ms); -Infinity = never copied (`personalKind`
- * "never", or an error kind that cannot be read); null = not personal data. A report with no readable body is aged by the
+ * "never", or an error kind that cannot be read); Infinity = no such date (a clarity answer); null = not personal data. A report with no readable body is aged by the
  * end of its folder day.
  */
 export function goneBy(key: string, body: string | null): number | null {
   const kind = personalKind(key);
   if (kind === null) return null;
   if (kind === "never") return -Infinity;
+  if (kind === "answer") return Infinity;
   const field = (f: string) => { try { return body === null ? NaN : Date.parse(JSON.parse(body)[f]); } catch { return NaN; } };
   if (kind === "report") {
     const t = field("received");
@@ -271,13 +276,13 @@ export async function runBackup(src: SrcBucket, dst: DstBucket, now: Date, sourc
     const dayNo = Math.floor(now.getTime() / DAY);
     for (const k of all) {
       const kind = personalKind(k.key);
-      if (kind !== "report" && kind !== "crash") continue;
+      if (kind === null || kind === "never") continue;
       const p = prev?.objects[k.key];
       const base = p ? (p.in ?? prev!.snap) : null;
       const age = base ? Math.round((Date.parse(`${day}T00:00:00Z`) - dayOf(base)) / DAY) : NaN;
-      if (!p || !base || p.etag !== k.etag || typeof p.gone !== "number" || !(age >= 0 && age <= MAX_REUSE_DAYS)) { fresh.push(k); continue; }
+      if (!p || !base || p.etag !== k.etag || (kind !== "answer" && typeof p.gone !== "number") || !(age >= 0 && age <= MAX_REUSE_DAYS)) { fresh.push(k); continue; }
       // a copy taken now could not keep the page's date: not named either (held back, as a copy would be)
-      if (!mayCopy(p.gone, today, now)) { res.personalHeldBack++; continue; }
+      if (!mayCopy(p.gone ?? Infinity, today, now)) { res.personalHeldBack++; continue; }
       const due = age >= 1 && (age >= REFRESH_DAYS || (await refreshSlot(k.key)) === dayNo % REFRESH_DAYS);
       reuse.set(k.key, { ...p, in: base === today ? undefined : base });
       if (due) refresh.push({ ...k, age });
@@ -287,7 +292,10 @@ export async function runBackup(src: SrcBucket, dst: DstBucket, now: Date, sourc
     // (review) the refreshes OLDEST COPY FIRST (then by key): in key order a short budget deferred the same tail every
     // day until its copies were 28 days old, and every snapshot naming them was whole for a day or two
     refresh.sort((a, b) => b.age - a.age || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-    const keys = [...all.filter((k) => personalKind(k.key) === null), ...all.filter((k) => personalKind(k.key) === "never"), ...fresh, ...refresh];
+    // (T2171) the clarity answers after every other record, new and due alike: their number grows without end
+    const isAnswer = (k: { key: string }) => personalKind(k.key) === "answer";
+    const records = [...fresh, ...refresh];
+    const keys = [...all.filter((k) => personalKind(k.key) === null), ...all.filter((k) => personalKind(k.key) === "never"), ...records.filter((k) => !isAnswer(k)), ...records.filter(isAnswer)];
     const isRefresh = new Set(refresh.map((k) => k.key));
     for (const [i, { key, size, etag }] of keys.entries()) {
       if (used.n + 1 + prefixes.length > copyCap) {
@@ -321,7 +329,7 @@ export async function runBackup(src: SrcBucket, dst: DstBucket, now: Date, sourc
       for (const p of to) {
         await dst.put(p + key, body, { httpMetadata: o.httpMetadata, sha256: sha });
         objects[p]![key] = { size: body.byteLength, sha256: sha, contentType: o.httpMetadata?.contentType ?? null,
-                             ...(kind ? { etag, gone: gone! } : {}) };
+                             ...(kind ? { etag, ...(Number.isFinite(gone) ? { gone: gone! } : {}) } : {}) };
       }
       reuse.delete(key);
       res.copied++;
@@ -448,8 +456,9 @@ export async function pruneBackups(dst: DstBucket, now: Date): Promise<{ deleted
       if (inner === OUTBOX_KEY) { outboxes.push(key); continue; }          // (T994 #3) scrubbed below
       const kind = personalKind(inner);
       if (kind === null) continue;                                          // not personal data
-      if (root === "monthly/") { drop.push({ key, why: "personal data is never kept monthly" }); continue; }
+      if (root === "monthly/") { drop.push({ key, why: "never kept monthly" }); continue; }
       if (kind === "never") { drop.push({ key, why: "never backed up" }); continue; }
+      if (kind === "answer") continue;                                      // (T2171) no date: the bucket's lifecycle ends it
       // a report copy by its folder day, a day early (no read); an error kind by its manifest's date, else the `last` in the copy
       const e = dated.get(m[1]!)?.[inner];
       const gone = kind === "report" ? goneBy(inner, null)! - DAY

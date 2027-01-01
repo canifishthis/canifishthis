@@ -41,7 +41,7 @@ import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { checkSynopsis, weekOf } from "./synopsis";
 import { runStocking, STOCKING_STATUS_KEY, type StockingStatus } from "./stocking";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
-import { handleClarity, listClarity } from "./clarity";
+import { handleClarity, isPage, listClarity } from "./clarity";
 import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, realDay, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
 
 /** (T739) PushEnv: the APNs secrets (APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID; src/push.ts; iPhone only, no FCM) */
@@ -966,7 +966,9 @@ async function route(req: Request, env: Env): Promise<Response> {
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
       const since = url.searchParams.get("since") ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
       if (!realDay(since)) return new Response("since must be a real day, YYYY-MM-DD", { status: 400 });
-      return Response.json(await listClarity(env.BUCKET, since), { headers: { "Cache-Control": "no-store" } });
+      const before = url.searchParams.get("before");
+      if (before !== null && !isPage(before)) return new Response("before must be the `next` of a page, YYYY-MM-DD/<id>", { status: 400 });
+      return Response.json(await listClarity(env.BUCKET, since, before), { headers: { "Cache-Control": "no-store" } });
     }
     // (T242) app error reports: public POST (validated, rate-limited, folded into one object per error kind), authed GET
     if (url.pathname === "/crash") {
