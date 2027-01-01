@@ -5090,7 +5090,8 @@
      "kind": "lake",
      "anchor": {
       "type": "lake",
-      "wbk": "329262655"
+      "wbk": "329262655",
+      "edge": "inlet"
      },
      "note": "",
      "_note": "[owner 2026-10-26] the Hwy 6 bridge is at Burton Creek's mouth into the Caribou Creek slough (wbk 329262655): bound to that edge; old coord [-117.88905, 49.98135]. [auto-proposal L] Hwy 6 bridge over Burton Creek on Burton Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Confirm Hwy 6 bridge over Burton Creek; VERIFY correct Burton Creek (FWA name collision).. Reach = 'from Woden Creek to Hwy 6 bridge'. The FWA 'Burton Creek' match (51.48N,-119.46, Adams Lake area) is likely the wrong creek; the reg creek is on Hwy 6 (Arrow Lakes / Nakusp corridor). Public highway -> map-only. [structural-split 2026-08-05 from “from Woden Creek to Hwy 6 bridge”] boundary=Hwy 6 bridge [curated 2026-08-11 needs-pin batch5] [OSM way 66745479; downstream of Burton->Caribou confl; = reg terminus. Reach from Woden Ck ~6.6km]",
@@ -5518,25 +5519,6 @@
      ],
      "applies_to": {
       "wsc": "300-992449"
-     }
-    },
-    {
-     "id": "dutch_creek__dutch_creek_into_columbia_river",
-     "label": "Dutch Creek → Columbia River",
-     "kind": "confluence",
-     "anchor": {
-      "type": "confluence",
-      "tributary_wsc": "300-992449-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
-      "_name": "Dutch Creek"
-     },
-     "note": "",
-     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-dutch): \"Leave it as lake\", and his note \"No we are just using the fwa. It is mostly just a reference that a user with validate against in person.\" The point stays. FOR a move: the photo of 2023 and OpenStreetMap (way 373901944) run the creek on to the lake's outlet channel, 322 m from here (-115.85661, 50.29455). AGAINST: the Freshwater Atlas ends the creek here, inside the lake, and the official name record has it flow into Columbia Lake. HOW SURE: medium. BEFORE: LAKE split: Dutch Creek reaches Columbia Lake/River here [-115.86053,50.29318]. Author as a LAKE anchor (Columbia Lake wbk), NOT a stream confluence — lake splitting not yet implemented (docs/15). Coord recorded for when it is.",
-     "_coord": [
-      -115.86053,
-      50.29318
-     ],
-     "applies_to": {
-      "wsc": "300"
      }
     }
    ]
@@ -10814,7 +10796,8 @@
      "kind": "lake",
      "anchor": {
       "type": "lake",
-      "wbk": "329451883"
+      "wbk": "329451883",
+      "edge": "inlet"
      },
      "note": "",
      "_note": "[geo-a 2026-10-07] Book p.31 PENNASK CREEK 'No Fishing upstream of Pennask Lake'. FWA: Pennask Creek (blk 356344849, wsc 100-190442-244975-651947-946536) is an INLET: it enters Pennask Lake (wbk 329451883, on Spahomin Creek's line 651947) at its mouth; lake run 0-1447 m, wetland 329451889 1447-3980 m, source 33,640 m."
@@ -11420,33 +11403,6 @@
      "_coord": [
       -119.54771,
       49.08493
-     ]
-    }
-   ]
-  },
-  {
-   "name": "OKANAGAN RIVER OXBOWS (channel 300-432687-459615)",
-   "applies_to": {
-    "blk": "356529638"
-   },
-   "splits": [
-    {
-     "id": "okanagan_river_oxbows__459615_foot_of_east_slope",
-     "label": "foot of the east slope (Okanagan River Oxbows channel)",
-     "kind": "point",
-     "anchor": {
-      "type": "point",
-      "coord": [
-       -119.51926,
-       49.08505
-      ],
-      "is_lonlat": true
-     },
-     "note": "",
-     "_note": "T637 (owner 2026-11-11, accepted): hillside cut on an Okanagan River Oxbows channel line — the last point within 400 m of the Okanagan mainstem or 150 m of an oxbow polygon; above it the line climbs the east slope and is not oxbow water (the lake end stays whole). Map: handoff/PLAN/app-integration/T637-shots/fix-cut-459615.png. Coord on the FWA line at route measure 1967 m.",
-     "_coord": [
-      -119.51926,
-      49.08505
      ]
     }
    ]

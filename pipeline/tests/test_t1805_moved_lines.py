@@ -66,7 +66,20 @@ def test_the_columbias_boat_rules_end_at_the_federal_donald():
         ("r12", "r13", "r14"), "columbia_river__donald")
 
 
-@pytest.mark.parametrize("cut", ["gold_river__muchalat_river_into_gold_river", "dutch_creek__dutch_creek_into_columbia_river"])
-def test_a_line_the_owner_kept_says_so(cut):
-    note = _cuts()[cut]["_note"]
+def test_a_line_the_owner_kept_says_so():
+    note = _cuts()["gold_river__muchalat_river_into_gold_river"]["_note"]
     assert note.startswith("T1805. OWNER 2026-12-24 (findings page, ") and "The point stays." in note
+
+
+def test_the_two_cuts_that_made_no_boundary_are_gone():
+    """T1710 (owner 2026-12-31, "Remove both splits"; for Dutch Creek this reverses 2026-12-24)."""
+    cuts = _cuts()
+    assert "dutch_creek__dutch_creek_into_columbia_river" not in cuts
+    assert "okanagan_river_oxbows__459615_foot_of_east_slope" not in cuts
+    assert "dutch_creek__ben_abel_creek_into_dutch_creek" in cuts          # the cut the catch and release starts at
+
+
+@pytest.mark.parametrize("cut", ["burton_creek__hwy_6_bridge", "pennask_creek__pennask_lake"])
+def test_a_rule_that_ends_where_the_creek_meets_the_lake_asks_for_that_edge_only(cut):
+    """T1710: the other edge is the creek's mouth inside the lake, where no boundary can be made."""
+    assert _cuts()[cut]["anchor"]["edge"] == "inlet"
