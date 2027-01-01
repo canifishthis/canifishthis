@@ -28,3 +28,7 @@ Nothing on production. No parser. No guard skipped. New bugs need the owner's ye
 
 ## Still owed
 - rc 5, 6 and 7 step times in T1493. The production charts script is the owner's.
+
+## Update, 2027-01-01 15:20 MST
+- PR 1592 merged. The smoke change merged as PR 1599 and is on release/1.1.0 (5da358624, pushed): a cancelled release file passes only
+  when the same file then came in whole. The step times of rc 5 to 7 are in T1493-files/rc-times.md. These replace older lines above.
