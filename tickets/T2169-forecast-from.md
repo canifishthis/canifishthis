@@ -36,6 +36,8 @@ Source: the owner, 2027-01-01: "I think we might want to put the new model as an
   that measures nothing else) is that day the model's; the control is still not shown under Level.
 - A row, run or change that is not whole is left out and reported, as if the model had none there (`feed/modelChecks.ts`). `change` in a `models.json` row counts only beside `aheadDays`.
 - `RIFFLE` is the key the app knows as its own beta forecast. A later own model under another name is read and never credited to the Province, but the app would not mark it as beta.
+- Below a dam (T2183): a row, and the run in `ownForecasts`, may say `dam: { kind: "dam" | "weir", warns: "well" | "roughly" | "no" }` and `warning: { by: <day> }`. At "no", or where
+  `dam` can't be read, no days and no line are taken; a warning goes once its day is past. **Nothing draws the words yet: they must be in the app before RIFFLE is switched on.**
 - A gauge the picked model does not forecast has no forecast days, never the blend's. Where the file is not here the blend stands in, under its own name.
 - RIFFLE has its own colour (green) and dash on a gauge's chart, and under its answers a line that it is new.
 

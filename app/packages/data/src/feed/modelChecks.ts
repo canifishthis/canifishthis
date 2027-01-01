@@ -4,11 +4,12 @@
  * where it comes in: one that is not whole is left out, as if the model had none there, and reported once.
  */
 import { reportOnce, type RunChange, type SourceChange } from "@app/core";
+import type { BelowDam, RiseWarning } from "../types";
 import type { IndexFile } from "./http";
 
 type Station = IndexFile["stations"][string];
 /** The forecast parts of an index row, as one model gives them. `ahead` and `change` count only with the dated list: without it nobody knows the day they are from. */
-export type ModelRow = Pick<Station, "ahead" | "aheadDays" | "change" | "changeUnknown" | "floodLate">;
+export type ModelRow = Pick<Station, "ahead" | "aheadDays" | "change" | "changeUnknown" | "floodLate" | "dam" | "warning">;
 
 const map = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -28,6 +29,9 @@ const isRowChange = (v: unknown): boolean => map(v) && num(v.discharge) && num(v
 const isDays = (v: unknown): boolean => map(v) && date(v.from) && list(v.discharge, (x) => x === null || num(x)) && list(v.model, (x) => x === null || text(x)) && maybe(v.lowWater, (x) => list(x, num));
 const isAhead = (v: unknown): boolean => map(v) && Object.entries(v).every(([n, d]) => /^[1-9]\d*$/.test(n) && map(d) && maybe(d.discharge, num) && (d.level === undefined || num(d.level)) && maybe(d.move, num) && maybe(d.model, text));
 
+const isDam = (v: unknown): boolean => map(v) && (v.kind === "dam" || v.kind === "weir") && (v.warns === "well" || v.warns === "roughly" || v.warns === "no");
+const isWarning = (v: unknown): boolean => map(v) && date(v.by);
+
 function part<T>(v: unknown, is: (v: unknown) => boolean, what: string): T | undefined {
   if (v === undefined || v === null) return undefined;
   if (is(v)) return v as T;
@@ -35,14 +39,27 @@ function part<T>(v: unknown, is: (v: unknown) => boolean, what: string): T | und
   return undefined;
 }
 
+/**
+ * (T2183) What a row or a run says of a dam above its gauge. null: it is not to be read at all, for the numbers below a dam mean little without
+ * the words: a mark that can't be read, or one that says no forecast holds there.
+ */
+export function damOf(v: { readonly dam?: unknown; readonly warning?: unknown }, model: string): { dam?: BelowDam; warning?: RiseWarning } | null {
+  if (v.dam === undefined || v.dam === null) return {};
+  const dam = part<BelowDam>(v.dam, isDam, `the dam above a gauge of ${model}`), warning = part<RiseWarning>(v.warning, isWarning, `the warning of ${model}`);
+  return !dam || dam.warns === "no" ? null : { dam, ...(warning ? { warning } : {}) };
+}
+
 /** One station's row of `models.json`, with only its whole parts; undefined: no row. */
 export function modelRow(v: unknown, model: string): ModelRow | undefined {
   const r = part<ModelRow>(v, map, `a row of ${model}`);
   if (!r) return undefined;
+  const dam = damOf(r, model);
+  // no forecast holds there: the words alone stay
+  if (!dam) return isDam(r.dam) ? { dam: r.dam! } : undefined;
   const aheadDays = part<NonNullable<ModelRow["aheadDays"]>>(r.aheadDays, isDays, `the dated days of ${model}`);
   const ahead = aheadDays && part<NonNullable<ModelRow["ahead"]>>(r.ahead, isAhead, `the days ahead of ${model}`);
   const change = aheadDays && part<NonNullable<ModelRow["change"]>>(r.change, isRowChange, `the change of ${model}`);
-  return { ...(aheadDays ? { aheadDays } : {}), ...(ahead ? { ahead } : {}), ...(change ? { change } : {}),
+  return { ...dam, ...(aheadDays ? { aheadDays } : {}), ...(ahead ? { ahead } : {}), ...(change ? { change } : {}),
            ...(r.changeUnknown === true ? { changeUnknown: true } : {}), ...(r.floodLate === true ? { floodLate: true } : {}) };
 }
 /** A station file's change by one model (`changeBy`). */

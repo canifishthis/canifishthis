@@ -412,6 +412,11 @@ export interface Series {
   yearBand?: readonly (Band | null)[];
 }
 
+/** (T2169, T2183) A gauge below a dam or a weir: how well a big rise can be warned of there. "no": the app gives no forecast of its own. */
+export interface BelowDam { readonly kind: "dam" | "weir"; readonly warns: "well" | "roughly" | "no" }
+/** (T2169, T2183) A big rise is likely by this B.C. day. Absent is never "no rise": it means that nobody can say. */
+export interface RiseWarning { readonly by: string }
+
 /**
  * A BC River Forecast Centre run. A PREDICTION, and never rendered as an observation.
  *
@@ -448,6 +453,8 @@ export interface Forecast {
   own?: true;
   /** (T2169) Not of the forecast in use: its line may be drawn, and its change is not listed. */
   aside?: true;
+  /** (T2169) The gauge is below a dam, and a big rise is likely there by that day (the app's own run only). */
+  dam?: BelowDam; warning?: RiseWarning;
   /**
    * What this run expects over the next ten days, read day by day (T52, the feed's `forecasts[model].change`): its peak
    * and trough, each dated, spike or step. Absent on a run that cannot say (stale, no series, a zero today) and on a

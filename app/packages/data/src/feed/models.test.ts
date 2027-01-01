@@ -190,4 +190,20 @@ describe("the feed", () => {
     expect(await read("RIFFLE")).toEqual([["CLEVER", false], ["RIFFLE", true]]);
     expect(await read("RIFFLE", { ...INDEX, models: undefined })).toEqual([["CLEVER", true]]);
   });
+  it("below a dam: its words stay beside the days, no forecast where none holds, and a warning only until its day", async () => {
+    const dam = { kind: "dam", warns: "roughly" }, no = { kind: "weir", warns: "no" }, row = (x: object) => ({ ...days(0.9, "RIFFLE"), ...x });
+    const A = (x: object) => withModel(INDEX, { models: { RIFFLE: { stations: { A: row(x) } } } } as unknown as ModelsFile, "RIFFLE");
+    const warned = A({ dam, warning: { by: "2027-01-02" } });
+    expect(warned.stations.A).toMatchObject({ dam, warning: { by: "2027-01-02" }, ahead: { 1: { discharge: 0.9 } } });
+    expect([0, 1, 2].map((d) => ageIndex(warned, NOW + d * 86_400_000)!.stations.A!.warning?.by)).toEqual(["2027-01-02", "2027-01-02", undefined]);
+    expect(ageIndex(warned, NOW + 2 * 86_400_000)!.stations.A!.dam).toEqual(dam);
+    expect(A({ dam: no, warning: { by: "2027-01-02" } }).stations.A).toMatchObject({ dam: no, forecast: false });
+    for (const x of [{ dam: no }, { dam: { kind: "dam", warns: "often" } }]) expect(A(x).stations.A).not.toHaveProperty("ahead");
+    expect(A({ dam, warning: { by: "Wed" } }).stations.A).not.toHaveProperty("warning");
+    const station = (x: object) => ({ format: GAUGE_FEED_FORMAT, station: "A", fetchedAt: INDEX.fetchedAt, now: { discharge: 1, level: null, at: "2027-01-01T19:45:00Z", percentile: 0.5 }, recent: [["2027-01-01T19:45:00Z", null, 1]], ownForecasts: { RIFFLE: { model: "RIFFLE", series: null, ...x } } });
+    const run = async (x: object) => (await feedOf(null, { ...files, "A.json": station(x) }).feed.observations("A" as never))!.forecasts.RIFFLE;
+    expect(await run({ dam, warning: { by: "2027-01-01" } })).toMatchObject({ dam, warning: { by: "2027-01-01" } });
+    expect(await run({ dam, warning: { by: "2026-12-31" } })).not.toHaveProperty("warning");
+    expect([await run({ dam: no }), await run({ dam: 7 })]).toEqual([undefined, undefined]);
+  });
 });

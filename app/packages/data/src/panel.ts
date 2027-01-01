@@ -14,7 +14,7 @@
  */
 import { answering, changeKind, changeRatio, CORE_MEMBERS, donorCounted, forecastFits, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
          type AheadWhy, type Contribution, type NearRule, type TrustClass } from "@app/core";
-import type { Panel, PanelRoute, StationId } from "./index";
+import type { BelowDam, Panel, PanelRoute, RiseWarning, StationId } from "./index";
 
 /** One row of the table under the answer — a donor, and what it contributed. */
 export interface DonorRow {
@@ -234,6 +234,8 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           aheadDays?: AheadDays;
                                           /** (T2169) How many days ago the day was that `ahead` was written for (`ageIndex`; never in a published file). Absent: none. */
                                           aheadAge?: number;
+                                          /** (T2169) Of a picked forecast (`withModel`; never in the index as published): the gauge is below a dam, and the rise it warns of. */
+                                          dam?: BelowDam; warning?: RiseWarning;
                                           /** Whether any forecast run is held for it (the series is in its own file). */
                                           forecast?: boolean;
                                           /** The expected change over the next ten days (T52). Flow only. */

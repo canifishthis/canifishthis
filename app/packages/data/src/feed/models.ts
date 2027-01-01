@@ -10,9 +10,10 @@
  * A GAUGE THE MODEL DOES NOT FORECAST HAS NO FORECAST DAYS: never the mix's under the model's name. And where the model's file is not here the
  * index stays the mix's whole, with no `model` on it, so the control names the mix.
  */
+import { bcToday, wallIso } from "@app/core";
 import type { NearAhead } from "../panel";
 import type { IndexFile, RawForecast, StationFile } from "./http";
-import { modelChange, modelRow, ownRunChange, ownRuns, type ModelRow } from "./modelChecks";
+import { damOf, modelChange, modelRow, ownRunChange, ownRuns, type ModelRow } from "./modelChecks";
 
 type Station = IndexFile["stations"][string];
 export interface ModelsFile {
@@ -69,9 +70,11 @@ export function withModel(idx: IndexFile, file: ModelsFile | null, model: string
   for (const [id, s] of Object.entries(idx.stations)) {
     const { ahead: _a, aheadDays: _d, change: _c, changeUnknown: _u, floodLate: _f, forecast: _h, ...now } = s;
     const r = modelRow(own.stations[id], model), days = daysOf(s, r);
-    stations[id] = r ? { ...now, forecast: true, ...days, ...(r.change ? { change: r.change } : {}),
+    // below a dam that no forecast holds for the row is its words alone, and the gauge has no forecast
+    const none = r?.dam?.warns === "no";
+    stations[id] = r && !none ? { ...now, forecast: true, ...days, ...(r.dam ? { dam: r.dam } : {}), ...(r.warning ? { warning: r.warning } : {}), ...(r.change ? { change: r.change } : {}),
                          ...(r.changeUnknown ? { changeUnknown: true } : {}), ...(r.floodLate ? { floodLate: true } : {}) }
-      : { ...now, ...days, forecast: days.ahead !== undefined };
+      : { ...now, ...days, forecast: days.ahead !== undefined, ...(none ? { dam: r.dam } : {}) };
   }
   const near = nearAhead(own.near);
   const out: IndexFile = { ...idx, model, stations, ...(near ? { nearAhead: near } : {}) } as IndexFile;
@@ -88,7 +91,12 @@ export function withModel(idx: IndexFile, file: ModelsFile | null, model: string
 function runsOf(f: StationFile | null, idx: IndexFile | null): Record<string, RawForecast> {
   const model = idx?.model, names = offered(idx), out: Record<string, RawForecast> = {};
   for (const [m, r] of Object.entries(f?.forecasts ?? {})) out[m] = model === undefined || m === model ? r : { ...r, aside: true };
-  for (const [m, r] of ownRuns(f?.ownForecasts)) if (names.includes(m)) out[m] = { ...r as unknown as RawForecast, model: m, own: true, change: ownRunChange(r.change, m), ...(m === model ? {} : { aside: true as const }) };
+  for (const [m, r] of ownRuns(f?.ownForecasts)) {
+    const dam = names.includes(m) ? damOf(r, m) : null;
+    if (!dam) continue;
+    const { dam: _d, warning: _w, ...run } = r, past = dam.warning && dam.warning.by < wallIso(bcToday());
+    out[m] = { ...run as unknown as RawForecast, model: m, own: true, ...(dam.dam ? { dam: dam.dam } : {}), ...(dam.warning && !past ? { warning: dam.warning } : {}), change: ownRunChange(r.change, m), ...(m === model ? {} : { aside: true as const }) };
+  }
   return out;
 }
 

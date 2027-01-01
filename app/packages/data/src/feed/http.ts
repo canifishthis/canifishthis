@@ -21,7 +21,7 @@
 // would eventually disagree about the same reading (AGENTS rule 23).
 import { CHANGE_POLICY, FeedNeedsNewerApp, changeKind, freshness, isEnvironment, readingCurrent, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
          type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
-import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
+import type { Aged, BelowDam, Forecast, Parameter, Reading, RiseWarning, StationId } from "../index";
 import { reading, type AheadDays, type StationChange } from "../panel";
 import { fetchJsonResilient, NetError } from "../net/fetch";
 import { keepCopy } from "../notify/conditional";
@@ -163,6 +163,8 @@ export interface IndexFile {
     change?: StationChange;
     /** Every forecast day's discharge percentile (T171, publish `change.forecast_days`); read by spots' `flowAhead`. */
     aheadDays?: AheadDays;
+    /** (T2169) NEVER IN A PUBLISHED FILE: of the picked model's row (`withModel`) */
+    dam?: BelowDam; warning?: RiseWarning;
   }>;
 }
 
@@ -189,7 +191,7 @@ export function ageIndex(idx: IndexFile | null, nowMs: number, noSignal = false)
   let until = nextBcMidnight(nowMs) - 1;   // the days ahead count from another day then
   const today = dayNumber(localDate(nowMs)), published = centreDay(idx.fetchedAt);
   for (const [id, entry] of Object.entries(idx.stations)) {
-    const s = changeFrom(daysFrom(entry, today, published), entry, today, published);
+    const s = warned(changeFrom(daysFrom(entry, today, published), entry, today, published), today);
     if (s !== entry) (out ??= { ...idx.stations })[id] = s;
     const old = (stamp: string | null | undefined): boolean => {
       const last = readingCurrentUntil(stamp);
@@ -244,6 +246,12 @@ function daysFrom(s: IndexFile["stations"][string], today: number, published: nu
     if (h >= 1) ahead[String(h)] = day;
   }
   return { ...s, ahead, ...(today > base ? { aheadAge: today - base } : {}) };
+}
+/** (T2169) The warning of a rise is taken away once its last day is past: a feed that stopped, or a phone with no signal, would tell it for ever. */
+function warned(s: IndexFile["stations"][string], today: number): IndexFile["stations"][string] {
+  if (!s.warning || dayNumber(s.warning.by) >= today) return s;
+  const { warning: _past, ...rest } = s;
+  return rest;
 }
 /** The day a station's forecasts were written for, as a day number. */
 const madeOn = (s: IndexFile["stations"][string], published: number | null): number | null =>
