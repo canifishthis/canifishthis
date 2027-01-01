@@ -16,6 +16,7 @@ describe("the test bed reads the app's screens as they are now", () => {
     const view = node("water-map", 0, 300, 1080, 2300), bar = node("water-map-bar", 0, 1700, 1080, 2300);
     expect(waterMapBox([view, bar])).toEqual({ x: 0, y: 300, w: 1080, h: 1400 });
     expect(waterMapBox([view])).toBeNull();
+    for (const cover of ["water-map-cover", "water-map-waiting"]) expect(waterMapBox([view, node(cover, 0, 300, 1080, 1700), bar])).toBeNull();
     expect(waterMapBox([bar])).toBeNull();
     expect(waterMapBox([view, node("water-map-bar", 0, 300, 1080, 2300)])).toBeNull();   // no room for a map over it
   });
