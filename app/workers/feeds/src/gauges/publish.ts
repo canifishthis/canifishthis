@@ -855,7 +855,7 @@ export interface GaugeSummary {
   /** (T2175) why our own forecast could not be used this run */
   riffleRefused?: string;
   /** (T2179) the clarity files the index names, and why one is left out. Absent: switched off */
-  clarity?: { files: number; refused?: string[] };
+  clarity?: { files: number; /** with the places of its stretches (T2186) */ places?: true; refused?: string[] };
   /** forecast models whose summary query failed (their last good runs were carried) */
   forecastFailed?: string[];
   /** (T1685) "station MODEL" of each forecast CSV that failed (not a 404): asked again next run */
@@ -1784,7 +1784,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     maintenance,
     ...(newest ? { forecastAttribution: ATTRIBUTION } : {}),
     ...(offered ? { models: offered.names } : {}),
-    ...(clear?.refs.length ? { clarity: clear.refs } : {}),
+    ...(clear?.refs.length ? { clarity: clear.refs } : {}), ...(clear?.places.length ? { clarity_places: clear.places } : {}),
     stations: index,
     ...(a.listed !== null ? { listed: [...a.listed].sort() } : {}),
   }), JSON_CT);
@@ -1811,7 +1811,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     ...(refused.length ? { refused } : {}),
     ...(a.own ? { models: { names: offered?.names ?? [] } } : {}),
-    ...(clear ? { clarity: { files: clear.refs.length, ...(clear.refused.length ? { refused: clear.refused } : {}) } } : {}),
+    ...(clear ? { clarity: { files: clear.refs.length, ...(clear.places.length ? { places: true as const } : {}), ...(clear.refused.length ? { refused: clear.refused } : {}) } } : {}),
     ...(a.riffle && !a.riffle.riffle ? { riffleRefused: a.riffle.why } : {}),
     temperatures,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },

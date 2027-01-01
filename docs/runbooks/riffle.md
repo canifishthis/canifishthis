@@ -36,7 +36,7 @@ First the worker that reads levels (T2181) must be merged and deployed: the one 
 
 5. **Showing it in the app** (T2175, apps from 1.1.0 on; the owner, 2027-01-01: "As soon as 1.1.0 is out"; the card said: marked BETA, once it has run well on staging for a few days): the same way, `RIFFLE_SHOW = "on"`. The next gauge run writes `feeds/live/models.json`, and "Forecast from" appears in the app with
    RIFFLE, CLEVER, COFFEE and ELF. Look at `/status.json`: the gauge run's `counts.models` is 4. Out of the app again: `"off"` and deploy; the blend was never touched.
-   Not before the app says in words that a gauge is below a dam (T2183): 1.1.0 draws the wide range of such a gauge by itself, without them.
+   Not before the sources that the job reads are in the source list with their credits, for this and for `SILT_SHOW`; nor before the app says in words that a gauge is below a dam (T2183): 1.1.0 draws the wide range of such a gauge by itself, without them.
    The last `models.json` stays on R2, but no index names it, so no app reads it.
 
 Off again: `RIFFLE_RUN = "off"` and deploy.
@@ -47,7 +47,7 @@ After steps 1 to 4 above, and with SILT's `bundle.zip` in `private/feeds/clarity
 
 1. `SILT_RUN = "on"`: the first run of each day (about 12:12 UTC) makes the clarity file too. The next morning `private/feeds/clarity/latest.json` is of today. If not, the daily email says so.
 2. `SILT_SHOW = "on"`: the next gauge run names the file in the index, and an app that can read it does. On `/status.json` the gauge run's `counts.clarity` is 1. At 0 the
-   feed is "degraded", and its `held` line says why.
+   feed is "degraded", and its `held` line says why. `clarity_places` in the index names the file for the drops along the rivers (T2186); missing, `held` says why and the rest still shows.
 
 Off again: `SILT_SHOW = "off"` takes it out of the app at the next gauge run, `SILT_RUN = "off"` stops making it; deploy. Files left in `feeds/live/clarity/` are read by nobody.
 

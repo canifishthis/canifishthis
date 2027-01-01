@@ -13,9 +13,10 @@ import { FORECAST_DAYS } from "../packages/core/src/gauge-policy.generated";
 import { gaugeFeedRefusal, type GaugeFeedFile } from "../packages/core/src/gaugeFeed";
 
 /** index.json's own keys (`IndexFile`; `forecastAttribution` is read by the panel's credits line; `minAppVersion` by the feed gate, T676;
- *  `rivers`, T2165, names the lists of core riverLists.ts, and nothing writes it yet; `models`, T2169, the forecasts of models.json a reader can pick; `clarity`, T2178, the files of core riverClarity.ts). */
+ *  `rivers`, T2165, names the lists of core riverLists.ts, and nothing writes it yet; `models`, T2169, the forecasts of models.json a reader can pick; `clarity`, T2178, the files of core riverClarity.ts;
+ *  `clarity_places`, T2180, the one of core clarityPlaces.ts). */
 export const INDEX_KEYS = ["format", "minAppVersion", "fetchedAt", "forecastIssuedAt", "forecastOldestAt", "hydat", "maintenance", "forecastAttribution",
-                           "stations", "listed", "rivers", "models", "clarity"] as const;
+                           "stations", "listed", "rivers", "models", "clarity", "clarity_places"] as const;
 /** One station's entry in the index (`IndexFile.stations`): what colours a dot and when it was read. `temperature` is the
  *  temperature's place in its own envelope, written by the publisher and not read by the app yet. */
 export const INDEX_STATION_KEYS = ["percentile", "parameter", "reports", "discharge", "level", "observedAt", "dischargeAt", "levelAt",
