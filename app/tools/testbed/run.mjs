@@ -15,6 +15,7 @@ import * as device from './lib/device.mjs';
 import { stampLine, readStamp } from './lib/build-stamp.mjs';
 import { checkChannel } from './lib/channel.mjs';
 import { flow } from './lib/maestro.mjs';
+import { orUnread } from './lib/dump.mjs';
 import { makeWaits } from './lib/waits.mjs';
 import { blame, blameLine, scenarioFile } from './lib/blame.mjs';
 import { writeReport } from './lib/report.mjs';
@@ -116,14 +117,16 @@ function makeCtx(sc) {
     /** Wait until the screen's words match `re` (uiautomator; host side, no flow). */
     async waitText(re, ms = 30_000) {
       const end = Date.now() + ms;
-      let words = [];
+      let words = [], unread = false;
       while (Date.now() < end) {
-        words = device.screenText();
-        const hit = words.find((w) => re.test(w));
+        const now = orUnread(() => device.screenText());
+        unread = now === null;
+        words = now ?? words;
+        const hit = now?.find((w) => re.test(w));
         if (hit) return hit;
         await device.sleep(1500);
       }
-      throw new Error(`no text ${re} on screen in ${ms / 1000} s (saw: ${words.slice(0, 12).join(' | ').slice(0, 300)})`);
+      throw new Error(`no text ${re} on screen in ${ms / 1000} s (${unread ? 'the last look could not read the screen; before it ' : ''}saw: ${words.slice(0, 12).join(' | ').slice(0, 300)})`);
     },
     /** One step: run, screenshot, record. A failed step fails the scenario; the rest still run unless `stop`. */
     async step(title, fn, { stop = false, shot = true } = {}) {

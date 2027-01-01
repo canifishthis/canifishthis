@@ -42,6 +42,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    `6:yukon-river-drainage:notice` (about 305 waters, none outside Region 6) and `6:silver-salmon-river:notice`. In the salmon
    diff chinook goes to closed on the first; every salmon goes to closed May 15 to March 31 on the second; nothing else changes. Atlin Lake reads chinook closed with "DFO fishery notice FN0495, 2026"; its other fish are unchanged.
 
+3c. T1493 (a credit asks for no new atlas, `pipeline/common/licensed_file.py`): merge it ONLY together with a data build that
+   rebuilds the atlas anyway, since it moves files the live atlas recorded. After that atlas is promoted,
+   `python -m pipeline.atlas.inputs` says nothing is behind; add a comment line to `pipeline/common/sources.py`: it still says so, and
+   `python -m pipeline build --dry-run` reruns neither reach nor tiles (facts and deliver, yes). Undo the line. (A new
+   licence record written INTO a curated file the atlas reads, as `added_streams.json`, still asks for an atlas: that file is hashed whole.)
+
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1179 (December 2026 book, branch `claude/project-thread-h8h7d7`): build beside live (AGENTS 17) and read the binding diff. Only these
@@ -536,6 +542,31 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     a. Babine Lake: the chart follows the shore, also at Lakehead in the south and at the north end. Nilkitkwa Lake: the entire 1964 sheet, in the same place.
     b. The scroll icon is under Layers, clear of the Mapbox logo; with a chart on, its bar is there too.
     c. A thin see-through pink line on the lake's edge over the chart (Buntzen): white paper on and off, light and dark. It goes with the chart.
+78. No hidden Chrome is left behind (`app/tools/chrome-run.mjs`), before merge, in `app/`, with the owner's own Chrome open throughout:
+    a. `node tools/smoke-staging.mjs --chrome` says Chrome starts. Then `ps -axww -o command= | grep -c 'user-data-di[r]=.*regs-web-'` is 0.
+    b. Start `npx vitest run tools/regs-wide-layout.test.ts` and press Ctrl-C while it runs; again, and `kill -9` its
+       `wide-measure.mjs` by number. About 5 s after each, the count is 0 and the owner's Chrome is still open.
+    c. `node tools/label-shots.mjs --out <scratch> --places osoyoos --zooms 9 --themes light` writes its picture; the same count with `label-shots-` is 0.
+79. T1796, release pass, on the Android test phone and an iPhone or simulator: Conditions, Flow, centre -121.842, 49.0667, zoom 11, River place names on: the
+    small teal flow arrow on the Chilliwack near -121.804, 49.080 is drawn beside the diamonds, and "Chilliwack River Park" is named. With Fish obstacles on,
+    the dam mark at the outlet of Cowichan Lake shows over the diamond. Names beside the diamonds from 12. A pinch hides both and they come back; the switch
+    takes both away and brings both back, also after a theme change.
+80. T542, the test bed never reads an earlier screen. BEFORE MERGE, on the branch's last commit, rc.5's test-bed APK kept (only the tools changed). It puts a false
+    "unfinished spot" dump on the phone first, then runs the speed step's first bench on its own (it waits for the new install's download; the suites do not) and three suites; all pass, and no finding says an unfinished spot was discarded:
+    `TESTBED_AVD=n1_pixel scripts/heavy.sh t542 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 90 -- bash -c
+    'adb -s "$TESTBED_SERIAL" shell "echo \"<hierarchy><node resource-id=\\\"unfinished-spot\\\" /></hierarchy>\" > /sdcard/tb-dump.xml"; node app/tools/testbed/run.mjs tab-times --no-r2; node app/tools/testbed/run.mjs water-nav gestures saved-spots --no-r2 --keep-going'`
+    (The old tools on release/1.1.0 fail two `gestures` steps too, "no map on screen".) Say how many `[screen] ... read through maestro hierarchy` lines it printed, and whether the run took longer than rc.5's.
+81. T542, the follow-up of line 80: a screen nobody can read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the same kept APK. Both pass:
+    `TESTBED_AVD=n1_pixel scripts/heavy.sh t542b 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 30 -- bash -c
+    'node app/tools/testbed/run.mjs new-screens --no-r2 && node app/tools/testbed/explore.mjs'`
+    Say how many `the screen could not be read` lines it printed.
+82. T542, the same on the iPhone: a screen Maestro could not read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the newest simulator build
+    already on the Mac (only the tools changed; no `--build`; `app/dist/ios-sim/` must be in the checkout it runs from: copy it there). First a Maestro that always
+    fails must print `ok: ScreenUnread`, then the four pass (offline's second step ends with `Simulate offline: on`; modal-back may skip its photo step without a saved "kb probe" spot):
+    `scripts/heavy.sh t542c 30 -- bash app/tools/testbed/session-ios.sh --max-min 60 -- bash -c '
+    MAESTRO_BIN=/usr/bin/false node -e "import(\"./app/tools/testbed/lib/device-ios.mjs\").then((d) => { d.screenText(); console.log(\"BAD: an answer\"); }).catch((e) => console.log(\"ok:\", e.constructor.name, e.message))" &&
+    node app/tools/testbed/run-ios.mjs tap-water offline pdf modal-back'`
+    Say how many `[screen] not read` lines it printed, and which reason they gave.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

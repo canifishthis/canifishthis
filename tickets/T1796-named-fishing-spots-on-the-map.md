@@ -28,11 +28,16 @@ Affects: both apps
 - [x] 2026-12-29 — the words of the switch and the key, asked with pictures (card `ui-next-names`): he picked A,
   "River place names".
 - [x] 2026-12-31 — "Also none of the river spots show up on the map? That we added river names..", and, asked which release: "Both in 1.1".
+- [x] 2027-01-01 — river place marks hid flow arrows, obstacle marks and some names (found by the Mac's check of rc 5), asked on a card: he picked
+  "Fix it for the next 1.1.0 build", and wrote "Yes you can fix it". Asked with pictures how the marks lie (A under the other marks, B on top): he picked "A: Underneath".
+- [x] 2027-01-01 — with Fish obstacles on, a place's name can still hide a dam mark (at Cowichan Lake's outlet, until about z13). Asked with pictures
+  (B place names last, A dam marks first, or no change): he picked "Leave it as it is".
 
 ## Built (2026-12-31)
 - **531 places** in `app/packages/map/src/river-places.json`: 183 BC Fishing Journal, 16 OpenStreetMap, 332 BC Gazetteer (file of 2026-08-12).
   Drawn from the app itself, as the towns are: no tiles and no Mac data build. Each place keeps its source and its page, element or map sheet.
-- The layer is `river-places.ts`: marks from z11, names from z12, on the side of the mark with room. Its switch is `overlay.riverPlaces` (group
+- The layers are in `river-places.ts`: marks from z11, names from z12, on the side of the mark with room. (2027-01-01) The marks are a layer of their own,
+  under every other mark and name, and take no room from them: in one layer with the names, a diamond hid the flow arrows, dams and park names beside it. Its switch is `overlay.riverPlaces` (group
   `river_places`), on by default; its key row shows once the map is close enough to draw the marks. A water's own map draws none, as with
   every switch (T1825). A tap on a mark is a tap on the water under it.
 - **One place, two sources**: listed once, at the website's position (40 of OpenStreetMap's, 2 of the Gazetteer's).
