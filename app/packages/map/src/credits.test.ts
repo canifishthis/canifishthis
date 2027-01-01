@@ -85,7 +85,7 @@ describe("the map's credits (T235)", () => {
         + "Synopsis · some names, waters, places and access land © OpenStreetMap contributors",
       "Gauges: Environment and Climate Change Canada",
       "Salmon: Fisheries and Oceans Canada (not an official version)",
-      "Stocking: Freshwater Fisheries Society of BC (GoFishBC, with permission)",
+      "Stocking: Freshwater Fisheries Society of BC (GoFishBC)",
       "Lake depth: Province of British Columbia (OGL-BC)",
       "Fish obstacles: Province of British Columbia — FISS, WRIS, PSCIS (OGL-BC)",
     ]);

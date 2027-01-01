@@ -104,8 +104,8 @@ _L = (
     Licence("Mapbox-Terms", "Mapbox Terms of Service", "https://www.mapbox.com/legal/tos", None, app="mapbox"),
     # (T162) credited by name: no open licence is published for it, so the row claims none
     Licence("PSF-Copyright", "© Pacific Salmon Foundation", None, None, app="psfCopyright"),
-    # (T200, owner 2026-11-26: "i got permission to use go fish bc data we are ok") no record of it is in the repo, so not "written"
-    Licence("Permission-Owner", "Used with the publisher's permission", None, None, app="permissionOwner"),
+    # (T200) credited by name, as PSF
+    Licence("FFSBC-Copyright", "© Freshwater Fisheries Society of BC", None, None, app="ffsbcCopyright"),
     # (T1796) credited by name: no licence or reuse terms are published, so the row claims none
     Licence("BCFJ-Copyright", "© BC Fishing Journal", "https://www.bcfishingjournal.com/", None, app="bcfjCopyright"),
     # (T1428) the two painted fish on the map's Game fish | Salmon switch: works of US federal employees, no copyright
@@ -367,7 +367,7 @@ _C = (
     Credit("cabd", "Canadian Aquatic Barriers Database", (("cwf", None),), "CC-BY-NC-SA-4.0",
            "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)",
            "https://aquaticbarriers.ca"),
-    Credit("stocking", "Fish stocking records", (("ffsbc", "GoFishBC"),), "Permission-Owner",
+    Credit("stocking", "Fish stocking records", (("ffsbc", "GoFishBC"),), "FFSBC-Copyright",
            "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", "https://www.gofishbc.com/stocked-fish/"),
     # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
     # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record is gone (3b)
@@ -497,11 +497,11 @@ Where: data/source/psf/run_timing/ (timing.json, the parsed curves, and fetched.
        are not in git), data/curated/runtiming/.
 Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. See T162.
 Attribution: "Pacific Salmon Foundation (Salmon Watersheds Program)", from the Pacific Salmon Explorer, shown in the app.""", ("PSF-Copyright",)),
-    NoticeSection("ffsbc", "Freshwater Fisheries Society of BC -- GoFishBC stocking records (permission, no open licence)", """\
+    NoticeSection("ffsbc", "Freshwater Fisheries Society of BC -- GoFishBC stocking records (no open licence)", """\
 What: the fish stocking records since 2020 that www.gofishbc.com shows, read by the feeds worker (not committed), and
       GoFishBC's lake numbers, names and towns in data/curated/stocking/matches.json.
-Terms: (c) Freshwater Fisheries Society of BC, all rights reserved by default. Used with permission (owner, 2026-11-26).
-Attribution: "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", shown in the app.""", ("Permission-Owner",)),
+Terms: (c) Freshwater Fisheries Society of BC, all rights reserved by default; no reuse grant is published. See T200.
+Attribution: "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", shown in the app.""", ("FFSBC-Copyright",)),
     NoticeSection("bcfj", "BC Fishing Journal -- names of river places (no open licence)", """\
 What: the names and positions of river places in the river guides of www.bcfishingjournal.com, read 2026-12-31: the
       entries under `bcfj` in app/packages/map/src/river-places.json. No words or photos.
@@ -805,7 +805,7 @@ _D = (
     Dataset("fishways", FILE, _at("fishways"), "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
             page="https://cabd-web.azurewebsites.net", covers="every fishway of the file",
             shows=("fishways on a stream (the list is not complete)",)),
-    Dataset("stocking", LIVE, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
+    Dataset("stocking", LIVE, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "FFSBC-Copyright", "ffsbc",
             ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
     # (T1796) the named river places, copied by hand into app/packages/map/src/river-places.json (2026-12-31)
     Dataset("bcfj_river_places", BUILD, "https://www.bcfishingjournal.com/", "BCFJ-Copyright", "bcfj", ("river_places",), "bcfj",

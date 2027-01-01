@@ -58,6 +58,13 @@ export const LICENCES = {
     "short": null,
     "url": "https://www.esri.com/en-us/legal/terms/full-master-agreement"
   },
+  "ffsbcCopyright": {
+    "attribution": null,
+    "label": "© Freshwater Fisheries Society of BC",
+    "link": null,
+    "short": null,
+    "url": null
+  },
   "isc": {
     "attribution": null,
     "label": "ISC licence",
@@ -141,13 +148,6 @@ export const LICENCES = {
     "link": null,
     "short": null,
     "url": "https://www.usa.gov/government-copyright"
-  },
-  "permissionOwner": {
-    "attribution": null,
-    "label": "Used with the publisher's permission",
-    "link": null,
-    "short": null,
-    "url": null
   },
   "psfCopyright": {
     "attribution": null,
@@ -613,7 +613,7 @@ export const CREDITS = {
     "files": [],
     "from": "Freshwater Fisheries Society of BC (GoFishBC)",
     "heading": "Freshwater Fisheries Society of BC",
-    "licence": "permissionOwner",
+    "licence": "ffsbcCopyright",
     "name": "Fish stocking records",
     "shows": "The fish stocked in a lake, and when.",
     "url": "https://www.gofishbc.com/stocked-fish/",

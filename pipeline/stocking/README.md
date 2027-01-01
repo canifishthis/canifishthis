@@ -9,5 +9,5 @@ The rows themselves come from GoFishBC's stocking list, which the feeds worker r
 The matcher that stood here (`generate/match.py`) picked by nearest lake and by name, which the owner's rules forbid. It is
 retired: the match is a reviewed file, never a run.
 
-- Licence: GoFishBC's list by the owner's permission (T200). The Province's FIDQ counts are "Access Only" and are not shipped.
+- Licence: GoFishBC's list is credited by name; no open licence is published for it (T200). The Province's FIDQ counts are "Access Only" and are not shipped.
 - Tests: `pipeline/tests/test_stocking_matches.py`.
