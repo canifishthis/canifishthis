@@ -1,0 +1,127 @@
+name: feeds — RIFFLE, our own river forecast
+
+# T2174 (owner 2026-12-31: "We will need to have a way to run our model even if it is a gha or something that pushes to r2").
+# MANUAL ONLY (workflow_dispatch): no schedule, no push trigger. The feeds worker starts it each morning once the owner turns
+# RIFFLE_RUN on (app/workers/feeds/src/riffle.ts). Its result is private: nothing here reaches the app.
+#
+# What it does (pipeline/gauges/riffle/, docs/runbooks/riffle.md):
+#   1. fetch what the model learned (bundle.zip) and its state of two days ago (state.npz) from <bucket>/private/feeds/riffle/
+#   2. `python -m pipeline.gauges.riffle.run`: reads the gauges, the rain that fell and the weather forecasts, all open data
+#   3. (upload: true) put riffle.json at private/feeds/riffle/runs/<day>.json and latest.json, then the new state, LAST
+# The repository is public, so the forecast and the bundle are never attached to the run.
+#
+# TARGET: staging by default and, for now, ONLY staging (as feeds-hydat.yml). Production is commented out below until
+# the owner enables it.
+#
+# SECRETS (the GitHub Environment `feeds`, main only, as feeds-hydat.yml), in the env of the steps that talk to R2 only:
+#   CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+#
+# By hand: GitHub → Actions → this workflow, or `gh workflow run feeds-riffle.yml --ref main -f upload=false`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which R2 bucket"
+        type: choice
+        default: staging
+        options:
+          - staging
+          # - production   # OWNER: uncomment to enable
+      upload:
+        description: "Keep the forecast and the new state on R2 (false = the run's summary only)"
+        type: boolean
+        default: false
+      day:
+        description: "The last whole day to start from (YYYY-MM-DD; the worker sets it). Empty = the newest"
+        type: string
+        default: ""
+
+# (T994 6) least privilege
+permissions:
+  contents: read
+
+concurrency:
+  group: feeds-riffle
+  cancel-in-progress: false
+
+jobs:
+  riffle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: feeds
+    env:
+      BUCKET: ${{ inputs.target == 'production' && 'bc-fishing-regulations' || 'bc-fishing-regulations-staging' }}
+      UPLOAD: ${{ inputs.upload }}
+      DAY: ${{ inputs.day }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - name: Guard — staging only until the owner enables production
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+        run: |
+          case "$BUCKET" in
+            bc-fishing-regulations-staging) echo "target bucket: $BUCKET" ;;
+            *) echo "::error::only bc-fishing-regulations-staging is allowed (got $BUCKET)"; exit 1 ;;
+          esac
+          case "$DAY" in
+            ""|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *) echo "::error::day must be YYYY-MM-DD (got '$DAY')"; exit 1 ;;
+          esac
+          # the bundle is read from R2, so the key is needed also without an upload
+          [ -n "${AWS_ACCESS_KEY_ID:-}" ] || { echo "::error::R2 keys are not set (see the header)"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "requirements.txt\nconstraints.txt\npipeline/gauges/riffle/requirements.txt" }
+      - run: pip install -r requirements.txt -r pipeline/gauges/riffle/requirements.txt -c constraints.txt
+
+      - name: 1/3 what RIFFLE learned, and its state (R2 private/feeds/riffle/)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          mkdir -p in
+          for f in bundle.zip state.npz; do
+            aws s3 cp "s3://$BUCKET/private/feeds/riffle/$f" "in/$f" --endpoint-url "$R2_ENDPOINT" --only-show-errors \
+              || { echo "::error::private/feeds/riffle/$f could not be read (docs/runbooks/riffle.md puts it there)"; exit 1; }
+          done
+
+      - name: 2/3 today's forecast
+        run: |
+          python -m pipeline.gauges.riffle.run --bundle in/bundle.zip --state in/state.npz --out out --shared ${DAY:+--day "$DAY"} > out.txt
+          cat out.txt
+          cat out.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 3/3 keep it on R2 (private/feeds/riffle/), the state last
+        if: env.UPLOAD == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          made=$(python3 -c 'import json; print(json.load(open("out/riffle.json"))["day"])')
+          put() { aws s3 cp "$1" "s3://$BUCKET/private/feeds/riffle/$2" --endpoint-url "$R2_ENDPOINT" --content-type "$3" --cache-control no-store --only-show-errors; }
+          put out/riffle.json "runs/$made.json" application/json
+          put out/riffle.json latest.json application/json
+          # a run that stops before this line is simply made again from the old state
+          put out/state.npz state.npz application/octet-stream
+
+  # (T1493 step 0) one gate-log line per job of this run, as feeds-hydat.yml. Measurement only: no environment, no secret.
+  gate-log:
+    needs: [riffle]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: "scripts/gate_log.py", sparse-checkout-cone-mode: false }
+      - name: Gate log
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run feeds-riffle
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "gate-log-feeds-riffle-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }

@@ -1,0 +1,113 @@
+// T2174: the morning look at our own river forecast. The worker starts the day's run once, once more when it brought nothing, tells the
+// owner when it stays missing, and does nothing at all while RIFFLE_RUN is not "on".
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
+import worker from "../src/index";
+import { BUTTON, checkRiffle, LATEST_KEY, wholeDay, WORKFLOW } from "../src/riffle";
+import type { R2BucketLike } from "../src/io";
+
+class MemBucket implements R2BucketLike {
+  m = new Map<string, string>();
+  async head(k: string) { return this.m.has(k) ? {} : null; }
+  async get(k: string) { const v = this.m.get(k); return v === undefined ? null : { text: async () => v }; }
+  async put(k: string, b: string) { this.m.set(k, b); }
+  async delete(k: string | string[]) { for (const x of [k].flat()) this.m.delete(x); }
+  async list(o: { prefix: string }) {
+    return { objects: [...this.m.keys()].filter((k) => k.startsWith(o.prefix)).sort().map((key) => ({ key })), truncated: false };
+  }
+}
+
+const store = (o: Record<string, string> = {}) => {
+  const m = new Map(Object.entries(o));
+  return { m, get: async (k: string) => m.get(k) ?? null, put: async (k: string, b: string) => void m.set(k, b) };
+};
+const posts = (status = 204) => {
+  const calls: { url: string; body: unknown }[] = [];
+  return { calls, f: async (url: string, init?: RequestInit) => { calls.push({ url, body: JSON.parse(String(init!.body)) }); return new Response(status === 204 ? null : "no", { status }); } };
+};
+const result = (day: unknown, format: string = FEED_FORMATS.riffleRun) => store({ [LATEST_KEY]: JSON.stringify({ format, day }) });
+const TOKEN = { GITHUB_DISPATCH_TOKEN: "t" };
+const at = (h: number, m = 12) => new Date(Date.UTC(2027, 0, 5, h, m));
+
+describe("wholeDay", () => {
+  it("is yesterday in Pacific standard time once 11:00 UTC has passed, the day before until then", () => {
+    expect([wholeDay(at(10, 59)), wholeDay(at(11, 0)), wholeDay(at(12)), wholeDay(at(18)), wholeDay(new Date("2027-07-01T12:12:00Z"))])
+      .toEqual(["2027-01-03", "2027-01-04", "2027-01-04", "2027-01-04", "2027-06-30"]);
+  });
+});
+
+describe("checkRiffle", () => {
+  it("no result of yesterday: starts the run for that day once, and says nothing", async () => {
+    for (const b of [store(), result("2027-01-03")]) {
+      const g = posts(), s = store();
+      expect(await checkRiffle(TOKEN, g.f, b, s, at(12))).toEqual([]);
+      expect(await checkRiffle(TOKEN, g.f, b, s, at(13))).toEqual([]);
+      expect(g.calls).toEqual([{ url: `https://api.github.com/repos/canifishthis/canifishthis/actions/workflows/${WORKFLOW}/dispatches`,
+                                 body: { ref: "main", inputs: { upload: "true", day: "2027-01-04" } } }]);
+    }
+  });
+
+  it("yesterday's result is there: nothing started, nothing said", async () => {
+    const g = posts();
+    expect(await checkRiffle(TOKEN, g.f, result("2027-01-04"), store(), at(13))).toEqual([]);
+    expect(g.calls).toHaveLength(0);
+  });
+
+  it("nothing after two hours: one more start; still nothing: told, and not started again", async () => {
+    const g = posts(), s = store(), b = result("2027-01-02");
+    await checkRiffle(TOKEN, g.f, b, s, at(12));
+    expect(await checkRiffle(TOKEN, g.f, b, s, at(14))).toEqual([]);
+    expect(g.calls).toHaveLength(2);
+    expect(await checkRiffle(TOKEN, g.f, b, s, at(15))).toEqual([]);
+    const [e] = await checkRiffle(TOKEN, g.f, b, s, at(16));
+    expect(g.calls).toHaveLength(2);
+    expect(e).toMatchObject({ key: "riffle:2027-01-04:overdue", kind: "health", urgent: false, title: "RIFFLE has no forecast from 2027-01-04" });
+    expect(e!.text).toContain("The last one is from 2027-01-02.");
+    expect(e!.text).toContain(BUTTON);
+  });
+
+  it("a start GitHub refuses, and a missing token, are told", async () => {
+    const [e] = await checkRiffle(TOKEN, posts(422).f, store(), store(), at(12));
+    expect(e!.key).toBe("riffle:2027-01-04:failed");
+    expect(e!.text).toContain("GitHub answered 422");
+    const g = posts();
+    expect((await checkRiffle({}, g.f, store(), store(), at(12)))[0]!.key).toBe("riffle:2027-01-04:no-token");
+    expect(g.calls).toHaveLength(0);
+  });
+
+  it("a result of another shape throws and starts nothing", async () => {
+    const g = posts();
+    for (const b of [result("2027-01-04", "riffle-run/0"), result(5), result("soon"), store({ [LATEST_KEY]: "{nope" })])
+      await expect(checkRiffle(TOKEN, g.f, b, store(), at(12))).rejects.toThrow(LATEST_KEY);
+    expect(g.calls).toHaveLength(0);
+  });
+});
+
+describe("the switch", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  const run = async (RIFFLE_RUN: string | undefined) => {
+    const calls: string[] = [], BUCKET = new MemBucket(), jobs: Promise<unknown>[] = [];
+    vi.stubGlobal("fetch", async (u: string | URL | Request) => { calls.push(String(u instanceof Request ? u.url : u)); return new Response(null, { status: 204 }); });
+    await worker.scheduled({ cron: "12 12-18 * * *" }, { BUCKET, GITHUB_DISPATCH_TOKEN: "t", RIFFLE_RUN } as never, { waitUntil: (p) => void jobs.push(p) });
+    const out = await jobs[0];
+    return { calls, keys: [...BUCKET.m.keys()], out };
+  };
+
+  it("anything but \"on\": no request, nothing written", async () => {
+    for (const v of [undefined, "off", "ON", "1"]) expect(await run(v)).toEqual({ calls: [], keys: [], out: { ok: true, off: true } });
+  });
+
+  it("\"on\": the cron starts the run and keeps the record of it", async () => {
+    const r = await run("on");
+    expect(r.calls).toEqual([expect.stringContaining(`/workflows/${WORKFLOW}/dispatches`)]);
+    expect(r.keys).toContain(`private/feeds/dispatch/${WORKFLOW}.json`);
+    expect(r.out).toMatchObject({ ok: true, events: [] });
+  });
+
+  it("the route needs the token", async () => {
+    const post = (auth: string, RIFFLE_RUN: string) => worker.fetch(new Request("https://w/run/riffle", { method: "POST", headers: { Authorization: `Bearer ${auth}` } }),
+      { BUCKET: new MemBucket(), RUN_TOKEN: "t", RIFFLE_RUN } as never);
+    expect((await post("no", "on")).status).toBe(403);
+    expect(await (await post("t", "off")).json()).toEqual({ ok: true, off: true });
+  });
+});

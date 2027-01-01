@@ -39,6 +39,7 @@ import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./map
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { checkSynopsis, weekOf } from "./synopsis";
+import { checkRiffle } from "./riffle";
 import { runStocking, STOCKING_STATUS_KEY, type StockingStatus } from "./stocking";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, realDay, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
@@ -73,6 +74,8 @@ export interface Env extends ReportEnv, DispatchEnv, PushEnv {
   SITE_ORIGIN?: string;
   /** (T200) "on": the daily read of GoFishBC's stocking list. Anything else: no read at all. The OWNER turns it on (var) */
   STOCKING_LIVE?: string;
+  /** (T2174) "on": the daily start of our own river forecast. Anything else: nothing is started or read. The OWNER turns it on (var) */
+  RIFFLE_RUN?: string;
   /** the deployed version ([version_metadata] in wrangler.toml): every job's reuse key carries it (`rev`, io.ts) */
   CF_VERSION_METADATA?: { id: string };
 }
@@ -924,14 +927,36 @@ async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolea
   return out;
 }
 
+/** (T2174) the morning look at our own river forecast (src/riffle.ts): starts the day's run until its result is there. Off unless RIFFLE_RUN is "on". */
+async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; off?: true; error?: string; events?: string[]; told?: { failed: number; error?: string } }> {
+  if (env.RIFFLE_RUN !== "on") {
+    console.log(JSON.stringify({ job: "riffle", ok: true, off: true }));
+    return { ok: true, off: true };
+  }
+  let evs: FeedEvent[] = [];
+  let error: string | undefined;
+  try {
+    evs = await checkRiffle(env, (u, i) => fetch(u, i), r2Store(env.BUCKET, ""), r2Store(env.BUCKET, "private/feeds/dispatch/"), now);
+  } catch (e) {
+    error = String((e as Error)?.message ?? e).slice(0, 500);
+    const at = now.toISOString();
+    evs = [{ key: `riffle-look-failed:${at.slice(0, 10)}`, kind: "health", urgent: false, at, title: "The morning look at RIFFLE's run failed",
+             text: `${error}\n\nRetry: POST /run/riffle on the feeds worker (Bearer RUN_TOKEN).` }];
+  }
+  const told = await tell("riffle", env, now, evs);
+  (error ? console.error : console.log)(JSON.stringify({ job: "riffle", ok: !error, events: evs.map((e) => e.key), error, told }));
+  return error ? { ok: false, error, told } : { ok: true, events: evs.map((e) => e.key), told };
+}
+
 /** (T431) which job a cron string starts: its minute field names it (wrangler.toml [triggers]; test/scheduled.test.ts). */
-export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" | "synopsis" | "stocking" {
+export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" | "synopsis" | "stocking" | "riffle" {
   if (cron.startsWith("25 ")) return "backup";   // + the report purge
   if (cron.startsWith("50 ")) return "dfo-retry"; // (T851) hourly: a failed DFO run's regions again, only when one is due
   if (cron.startsWith("55 ")) return "skill";
   if (cron.startsWith("40 ")) return "runtiming";
   if (cron.startsWith("10 ")) return "synopsis"; // (T1166) daily: the weekly synopsis check's result read, this week's started
   if (cron.startsWith("30 ")) return "stocking"; // (T200) daily: GoFishBC's stocking list, when STOCKING_LIVE is "on"
+  if (cron.startsWith("12 ")) return "riffle";   // (T2174) mornings: our own river forecast, when RIFFLE_RUN is "on"
   if (cron.startsWith("20 ")) return "mapguard"; // (T1386) hourly: the month's Mapbox phone users counted, the marks told
   return cron.startsWith("15 ") ? "dfo" : cron.startsWith("45 ") ? "inseason" : "gauges";
 }
@@ -1101,6 +1126,12 @@ async function route(req: Request, env: Env): Promise<Response> {
       const r = await stockingCheck(env, new Date(), { accept: url.searchParams.get("accept") === "1", whole: url.searchParams.get("whole") === "1" });
       return Response.json(r, { status: r.ok ? 200 : 502 });
     }
+    if (url.pathname === "/run/riffle" && req.method === "POST") {
+      // (T2174) the morning look at our own river forecast by hand
+      if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
+      const r = await riffleCheck(env);
+      return Response.json(r, { status: r.ok ? 200 : 500 });
+    }
     if (url.pathname === "/run/forget-report" && req.method === "POST") {
       // (T559) a report deleted on request (privacy page: "within 30 days"): the live object and every backup copy
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
@@ -1140,13 +1171,14 @@ export default {
     // cron strings are in wrangler.toml [triggers]: the minute field names the job
     //   "15 …" DFO, "45 …" in-season, "25 …" the daily backup (T246) + report purge (T271), "55 …" the monthly model
     //   score (T178), "40 …" the weekly run-timing source check (T412), "10 …" the daily synopsis look (T1166),
-    //   "30 …" the daily stocking list (T200), anything else the gauges
+    //   "30 …" the daily stocking list (T200), "12 …" our own river forecast (T2174), anything else the gauges
     const job = cronJob(ev.cron);
     if (job === "backup") { ctx.waitUntil(Promise.allSettled([backup(env), purge(env)])); return; }
     if (job === "skill") { ctx.waitUntil(skill(env)); return; }
     if (job === "runtiming") { ctx.waitUntil(runTimingCheck(env)); return; }
     if (job === "synopsis") { ctx.waitUntil(synopsisCheck(env)); return; }
     if (job === "stocking") { ctx.waitUntil(stockingCheck(env)); return; }
+    if (job === "riffle") { ctx.waitUntil(riffleCheck(env)); return; }
     if (job === "mapguard") { ctx.waitUntil(mapGuard(env)); return; }
     if (job === "dfo-retry") {
       ctx.waitUntil(dfoRetry(env).then((r) => console.log(JSON.stringify({ job: "dfo-retry", ...r })),
