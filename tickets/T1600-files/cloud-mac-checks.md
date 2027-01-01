@@ -546,10 +546,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the dam mark at the outlet of Cowichan Lake shows over the diamond. Names beside the diamonds from 12. A pinch hides both and they come back; the switch
     takes both away and brings both back, also after a theme change.
 80. T542, the test bed never reads an earlier screen. BEFORE MERGE, on the branch's last commit, rc.5's test-bed APK kept (only the tools changed). It puts a false
-    "unfinished spot" dump on the phone first, then runs the speed step's first bench and three suites; all pass, and no finding says an unfinished spot was discarded:
+    "unfinished spot" dump on the phone first, then runs the speed step's first bench on its own (it waits for the new install's download; the suites do not) and three suites; all pass, and no finding says an unfinished spot was discarded:
     `TESTBED_AVD=n1_pixel scripts/heavy.sh t542 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 90 -- bash -c
-    'adb -s "$TESTBED_SERIAL" shell "echo \"<hierarchy><node resource-id=\\\"unfinished-spot\\\" /></hierarchy>\" > /sdcard/tb-dump.xml"; node app/tools/testbed/run.mjs tab-times water-nav gestures saved-spots --no-r2 --keep-going'`
-    Say how many `[screen] ... read through maestro hierarchy` lines it printed, and whether the run took longer than rc.5's.
+    'adb -s "$TESTBED_SERIAL" shell "echo \"<hierarchy><node resource-id=\\\"unfinished-spot\\\" /></hierarchy>\" > /sdcard/tb-dump.xml"; node app/tools/testbed/run.mjs tab-times --no-r2; node app/tools/testbed/run.mjs water-nav gestures saved-spots --no-r2 --keep-going'`
+    (The old tools on release/1.1.0 fail two `gestures` steps too, "no map on screen".) Say how many `[screen] ... read through maestro hierarchy` lines it printed, and whether the run took longer than rc.5's.
 81. T542, the follow-up of line 80: a screen nobody can read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the same kept APK. Both pass:
     `TESTBED_AVD=n1_pixel scripts/heavy.sh t542b 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 30 -- bash -c
     'node app/tools/testbed/run.mjs new-screens --no-r2 && node app/tools/testbed/explore.mjs'`
