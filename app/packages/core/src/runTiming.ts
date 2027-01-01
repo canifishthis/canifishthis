@@ -56,7 +56,7 @@ export interface RunRecord {
   /** 73 bits as hex, pentad 0 (Jan 1–5) = bit 0 */
   readonly pentads: string;
   /** (T261) DFO: the spawners counted, [year, count], the latest 12 counted years ascending; absent: no counts (every
-   *  PSF run — its permission covers the timing, not abundance) */
+   *  PSF run — only its timing is read, never abundance) */
   readonly n?: readonly (readonly [number, number])[];
   /** (T261, owner 2026-10-29) DFO: the ADULT spawners counted (NATURAL_ADULT_SPAWNERS), same shape, a separate series —
    *  never summed or merged with `n`; it leads the sheet only where `n` is missing */

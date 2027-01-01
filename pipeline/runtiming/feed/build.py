@@ -18,7 +18,7 @@ ADDED IN T261 (optional keys; every format stays /1 and a reader that ignores th
          one. Owner 2026-10-29: also `na`, the same shape from NATURAL_ADULT_SPAWNERS, a SECOND series kept beside `n`
          (never summed or merged; the doc's `counts.dfo.adult` names it). `n` is preferred for the headline; `na` stands
          in when `n` is missing. PSF runs never carry
-         one: PSF's permission covers the timing curves and CU reach assignments, not its abundance series.
+         one: only PSF's timing curves and CU reach assignments are read, never its abundance series.
   paint  `basins` (only when the base has its `wg` column): the ZOOMED-OUT FIELD — per FWA watershed group (the tiles'
          `basin` layer, `basin_id`), per slot, the pentads (19-hex, `pentads_of`'s 73 bits) a LOCAL run (spawning or
          observed) and a PASSING run is in the water on the group's painted sections: {"ids": [sorted basin ids],
@@ -57,8 +57,8 @@ PRESENT_YEARS = 2
 #: (T1868, owner 2026-12-24) so many counts of 0 on end, and the run is not in the water any more. Not fewer: sockeye come
 #: back strong only one year in four
 GONE_COUNTS = 8
-#: what every surface showing a timing credits, and on what terms (T162: PSF's reply is never stored or quoted)
-TERMS = {"psf": {"terms": "Used with the written permission of the Pacific Salmon Foundation.",
+#: what every surface showing a timing credits, and the words after it (T162)
+TERMS = {"psf": {"terms": "From the Pacific Salmon Explorer.",
                  "url": "https://www.salmonexplorer.ca"},
          "dfo": {"terms": "Contains information licensed under the Open Government Licence – Canada.",
                  "url": "https://open.canada.ca/en/open-government-licence-canada"}}
@@ -138,7 +138,7 @@ def run_record(r: TimedRun) -> dict:
          "months": months_of(r), "pentads": pentads_of(r)}
     for k, v in (("label", r.label), ("peak", r.peak), ("window", list(r.window) if r.window else None),
                  ("q", r.quality), ("years", [r.years, r.first_year, r.last_year] if r.years else None),
-                 # DFO only: a PSF run's abundance is never read (its permission covers timing alone)
+                 # DFO only: a PSF run's abundance is never read (timing alone is)
                  ("n", [[y, c] for y, c in r.counts] if r.counts and r.source == "dfo" else None),
                  # the adult-spawner series beside it, never merged: the app prefers `n` and falls back to `na`
                  ("na", [[y, c] for y, c in r.adults] if r.adults and r.source == "dfo" else None)):

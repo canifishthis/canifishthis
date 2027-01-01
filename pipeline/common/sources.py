@@ -102,7 +102,8 @@ _L = (
             "https://www.esri.com/en-us/legal/terms/full-master-agreement", None, app="esri"),
     # (T1411) the phone apps' satellite on a Mapbox build (Mapbox Satellite through the Maps SDK)
     Licence("Mapbox-Terms", "Mapbox Terms of Service", "https://www.mapbox.com/legal/tos", None, app="mapbox"),
-    Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
+    # (T162) credited by name: no open licence is published for it, so the row claims none
+    Licence("PSF-Copyright", "© Pacific Salmon Foundation", None, None, app="psfCopyright"),
     # (T200, owner 2026-11-26: "i got permission to use go fish bc data we are ok") no record of it is in the repo, so not "written"
     Licence("Permission-Owner", "Used with the publisher's permission", None, None, app="permissionOwner"),
     # (T1796) credited by name: no licence or reuse terms are published, so the row claims none
@@ -381,8 +382,9 @@ _C = (
            "river-forecast-centre",
            # (T347) the Centre issues on working days: said where the sources are explained
            note="River forecasts are updated on weekdays."),
-    Credit("runs", "Salmon run timing", (("psf", "Pacific Salmon Explorer"), ("dfo", "NuSEDS")), "Permission",
-           "Pacific Salmon Foundation, used with permission. NuSEDS: " + _OGL_CA_WORDS, "https://www.salmonexplorer.ca",
+    Credit("runs", "Salmon run timing", (("psf", "Pacific Salmon Explorer"), ("dfo", "NuSEDS")), "PSF-Copyright",
+           "Run timing from the Pacific Salmon Explorer, Pacific Salmon Foundation (Salmon Watersheds Program). NuSEDS: " + _OGL_CA_WORDS,
+           "https://www.salmonexplorer.ca",
            also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # NuSEDS
     Credit("weather", "Weather", (("open_meteo", None),), "CC-BY-4.0", "Weather data by Open-Meteo.com",
            "https://open-meteo.com"),
@@ -489,14 +491,12 @@ Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojso
 - City of Chilliwack (four nature areas' outlines, in data/curated/waters/added_areas.geojson): {LICENCES["OGL-Chilliwack"].name},
   {LICENCES["OGL-Chilliwack"].url}
   {_words("OGL-Chilliwack")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish", "OGL-Chilliwack")),
-    NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
+    NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
 Where: data/source/psf/run_timing/ (timing.json, the parsed curves, and fetched.json; the saved pages
        are not in git), data/curated/runtiming/.
-Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. Used with
-       PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
-Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
-Note: the permission covers use in the free app; it is not a licence to redistribute the saved pages.""", ("Permission",)),
+Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. See T162.
+Attribution: "Pacific Salmon Foundation (Salmon Watersheds Program)", from the Pacific Salmon Explorer, shown in the app.""", ("PSF-Copyright",)),
     NoticeSection("ffsbc", "Freshwater Fisheries Society of BC -- GoFishBC stocking records (permission, no open licence)", """\
 What: the fish stocking records since 2020 that www.gofishbc.com shows, read by the feeds worker (not committed), and
       GoFishBC's lake numbers, names and towns in data/curated/stocking/matches.json.
@@ -858,7 +858,7 @@ _D = (
     Dataset("rfc_forecast_layers", LIVE, "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services",
             "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
     # ---- run timing ----
-    Dataset("runtiming", FILE, _at("run_timing"), "Permission", "psf", ("runs",), "psf",
+    Dataset("runtiming", FILE, _at("run_timing"), "PSF-Copyright", "psf", ("runs",), "psf",
             page="https://www.salmonexplorer.ca", covers="the run-timing curves parsed from the Salmon Explorer "
             "(its saved pages are not in git)", shows=("the Run timing map and lines",)),
     Dataset("nuseds", LIVE, "https://open.canada.ca/data/api/action/package_show?id=c48669a3-045b-400d-b730-"
@@ -900,25 +900,7 @@ def record(dataset: str) -> dict:
     if d.kind != FILE:
         raise ValueError(f"{dataset} is a {d.kind}: only a source file carries a licence record")
     out = licence_record(d.licence, d.publisher, d.page, d.covers, credit=d.credits[0])
-    if d.licence == "Permission":
-        if dataset not in _PERMISSIONS:
-            raise ValueError(f"{dataset}: a dataset used by permission says where the permission is recorded "
-                             "(sources._PERMISSIONS)")
-        out.update(_PERMISSIONS[dataset]())
     return out
-
-
-def _psf_permission() -> dict:
-    """(T162) Run timing: PSF's permission as its fetch record states it (`psf/run_timing/fetched.json` `permission`)."""
-    import json
-    from pipeline.common.curated import SOURCE
-    rec = json.loads((SOURCE.run_timing / "fetched.json").read_text(encoding="utf-8"))["permission"]
-    return {"permission": {"record": "psf/run_timing/fetched.json `permission`", "granted": rec["granted"],
-                           "what": rec["what"]}}
-
-
-#: where each dataset used by permission records it
-_PERMISSIONS = {"runtiming": _psf_permission}
 
 
 def credit_line(dataset: str) -> str:

@@ -72,7 +72,7 @@ class TimedRun:
     lat: Optional[float] = None
     site_kind: Optional[str] = None     # dfo: DFO's site type ("Stream", "Lake", "Artificial Channel" …)
     #: dfo only (T261): ((year, spawners counted), ...) ascending, the most recent `parse.COUNT_YEARS` counted years.
-    #: NEVER on a psf run: PSF's permission covers the curves and CU reach assignments, not its abundance series.
+    #: NEVER on a psf run: only PSF's curves and CU reach assignments are read, never its abundance series.
     counts: Optional[Tuple[Tuple[int, int], ...]] = None
     #: dfo only: the same shape for NATURAL_ADULT_SPAWNERS (owner 2026-10-29): a second series, never merged with `counts`
     adults: Optional[Tuple[Tuple[int, int], ...]] = None
@@ -100,7 +100,7 @@ def _run(d: dict) -> TimedRun:
         d["adults"] = None
     r = TimedRun(**d)
     if (r.counts or r.adults) and r.source != "dfo":
-        raise ValueError(f"timing: {r.key} — only DFO runs carry counts (PSF's permission covers timing, not abundance)")
+        raise ValueError(f"timing: {r.key} — only DFO runs carry counts (PSF's timing is read, never its abundance)")
     if len(r.curve) != PENTADS or any(not (0 <= v <= 100) for v in r.curve):
         raise ValueError(f"timing: {r.key} has no 73-pentad 0..100 curve")
     if r.slot not in SLOTS:

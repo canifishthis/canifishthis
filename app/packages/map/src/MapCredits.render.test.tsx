@@ -43,7 +43,7 @@ describe("the one list of credits (T424)", () => {
     expect(sat).toContain("Imagery: Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community");
     expect(text(PLAIN)).toContain("Province of British Columbia (OGL-BC)");
     expect(text({ ...PLAIN, modes: { stream: "runs" } })).toContain(
-      "Run timing: Pacific Salmon Foundation (with permission) · Fisheries and Oceans Canada (OGL-Canada)");
+      "Run timing: Pacific Salmon Foundation · Fisheries and Oceans Canada (OGL-Canada)");
     expect(text(PLAIN)).toContain("Gauges: Environment and Climate Change Canada");
   });
 

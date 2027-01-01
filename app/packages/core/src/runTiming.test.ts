@@ -12,7 +12,7 @@ const runs: RunsDoc = {
                     observed: "Seen in this stream (DFO spawner surveys)" },
   sources: {
     psf: { credit: "Pacific Salmon Foundation (Salmon Watersheds Program)", title: "t", dataset: "d", updated: null,
-           fetched: null, terms: "Used with the written permission of the Pacific Salmon Foundation.", url: "u" },
+           fetched: null, terms: "From the Pacific Salmon Explorer.", url: "u" },
     dfo: { credit: "Fisheries and Oceans Canada", title: "t", dataset: "d", updated: null, fetched: null,
            terms: "Contains information licensed under the Open Government Licence – Canada.", url: "u" },
   },
@@ -200,8 +200,7 @@ describe("run timing", () => {
     expect(vm.countsNote).toBe("Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
       + "separate estimates. The app shows the two estimates apart. PSF runs have no counts here.");
     expect(vm.credit).toBe("Run timing: Fisheries and Oceans Canada — Contains information licensed under the Open "
-      + "Government Licence – Canada. Pacific Salmon Foundation (Salmon Watersheds Program) — Used with the written "
-      + "permission of the Pacific Salmon Foundation.");
+      + "Government Licence – Canada. Pacific Salmon Foundation (Salmon Watersheds Program) — From the Pacific Salmon Explorer.");
   });
 
   it("(T1682) pink of the other brood line are not in the water this year, as the map paints them; their dates stay listed", () => {

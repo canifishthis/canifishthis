@@ -249,7 +249,7 @@ struck out; the tickets and git hold the history. Verbatim words appear only whe
 - Hidden DFO tables are still read for provenance but marked hidden. Detail: RULINGS D8.
 - Run timing is its own map mode with its own feed (not the bundle or release); steelhead is the default species; spawning reaches draw solid, passage dashed; a tap opens the runs sheet. (owner 2026-10-28, T199)
 - PSF is the primary run-timing curve; DFO surveys are shown in addition, never instead. (owner 2026-11-09, T552)
-- PSF permission is granted; their reply is not stored; the app credits "Pacific Salmon Foundation (Salmon Watersheds Program)" and DFO; only parsed data is kept, not PSF pages. (owner 2026-10-24, T162)
+- The app credits "Pacific Salmon Foundation (Salmon Watersheds Program)", from the Pacific Salmon Explorer, and DFO (credit corrected 2027-01-01); only parsed data is kept, not PSF pages. (owner 2026-10-24, T162)
 - Run timing must always be synced with the release, and a failed refresh emails the owner and never blocks a release. (owner 2026-11-03 / 2026-11-07, T373, T485)
 - In-season notices are BC Fish and Wildlife, not DFO. A notice with a printed window shows "While the Province lists it"; no seasonal filter. (owner 2026-11-20, T548) Detail: RULINGS O6-O8.
 - The notice inbox is built all four ways; a web tab whose data was replaced reloads itself at once onto the live release. (owner 2026-11-22 / 2026-11-24, T867, T1016)
