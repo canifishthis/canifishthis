@@ -12,7 +12,7 @@ import zipfile
 
 import numpy as np
 
-FORMAT = 1
+FORMAT = 2  # 2 (T2180): with the points along each stretch
 FLOW_DAYS = 31
 RAIN_DAYS = 3
 GAUGES = 5  # the most gauges that answer for a stretch: the first of its 8 that have a flow
