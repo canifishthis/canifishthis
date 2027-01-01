@@ -31,7 +31,6 @@ export interface Hatch {
   readonly source: string;
 }
 
-const LETTERS = MONTHS.map((m) => m[0]!);
 /** the days of the year before each month, and the year's last */
 const BEFORE = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365] as const;
 const dayOf = (m: number, d: number): number => BEFORE[m - 1]! + d;
@@ -39,6 +38,17 @@ const dayOf = (m: number, d: number): number => BEFORE[m - 1]! + d;
 const span = (s: string): HatchSpan => s.split(" ").map((x) => { const [m, d] = x.split("-").map(Number) as [number, number]; return dayOf(m, d); }) as unknown as HatchSpan;
 
 const capital = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
+
+/** where an insect's dates come from */
+const SOURCES = {
+  spring: "Dates: sightings of adult insects in B.C. and nearby, by how warm the spring is.",
+  rivers: "Dates: sightings of adult insects in B.C. and nearby. One list for all rivers.",
+  lakes: "Dates: sightings of adult insects in B.C. and nearby. One list for all lakes.",
+  guides: "Dates: B.C. fishing guides. Few sightings to check them.",
+  october: "Dates: sightings of adult insects in B.C. and nearby, and river reports from the Elk.",
+  drakes: "Dates: 20 sightings, B.C. guides and river reports from the Elk.",
+  lakeGuides: "Dates: B.C. lake fishing guides, for Interior lakes.",
+} as const;
 
 export const HATCH_WORDS = {
   title: "Insect hatches",
@@ -64,17 +74,8 @@ export const HATCH_WORDS = {
   back: "Facts",
   /** in "The app could not load ..." */
   what: "the insect hatches",
-  sources: {
-    spring: "Dates: sightings of adult insects in B.C. and nearby, by how warm the spring is.",
-    rivers: "Dates: sightings of adult insects in B.C. and nearby. One list for all rivers.",
-    lakes: "Dates: sightings of adult insects in B.C. and nearby. One list for all lakes.",
-    guides: "Dates: B.C. fishing guides. Few sightings to check them.",
-    october: "Dates: sightings of adult insects in B.C. and nearby, and river reports from the Elk.",
-    drakes: "Dates: 20 sightings, B.C. guides and river reports from the Elk.",
-    lakeGuides: "Dates: B.C. lake fishing guides, for Interior lakes.",
-  },
+  sources: SOURCES,
 } as const;
-const S = HATCH_WORDS.sources;
 
 /**
  * The air (°C, March to June) each column of dates stands for: the middle of the sightings it was cut from (under 5, 5 to 7.5, over 7.5 °C). A
@@ -83,26 +84,28 @@ const S = HATCH_WORDS.sources;
  */
 const COLUMNS = { cold: 3.5, middle: 6.5, warm: 10.7 } as const satisfies Record<Spring, number>;
 interface Row { id: string; name: string; kind: HatchKind; when: readonly string[] | Partial<Record<Spring, readonly string[]>>; time?: string; fly?: string; source: string; survey?: string }
-const RIVER: readonly Row[] = [
-  { id: "salmonfly", name: "Salmonflies", kind: "stonefly", when: { warm: ["4-9 4-23 5-31 7-3"], middle: ["5-19 5-29 6-21 7-11"], cold: ["5-26 5-27 6-22 7-15"] }, source: S.spring, survey: "salmonfly" },
-  { id: "golden", name: "Golden stoneflies", kind: "stonefly", when: ["5-10 6-1 7-17 8-13"], source: S.rivers, survey: "golden" },
-  { id: "sally", name: "Yellow sallies", kind: "stonefly", when: { warm: ["4-25 5-16 7-13 7-21"], middle: ["6-26 7-3 7-30 8-5"], cold: ["7-21 7-29 8-14 8-24"] }, time: "afternoon", fly: "Yellow Sally, size 14 nymph before the hatch", source: S.spring, survey: "sally" },
-  { id: "bwo", name: "Blue-winged olives", kind: "mayfly", when: ["5-1 5-10 7-5 7-15", "9-1 9-10 10-15 10-31"], fly: "Olive dry fly, size 18", source: S.guides, survey: "bwo" },
-  { id: "drake", name: "Green drakes", kind: "mayfly", when: ["6-3 6-15 7-29 8-31"], time: "late afternoon", source: S.drakes, survey: "drake" },
-  { id: "pmd", name: "Pale morning duns", kind: "mayfly", when: ["5-19 6-8 7-14 7-27"], source: S.rivers, survey: "pmd" },
-  { id: "ped", name: "Pale evening duns", kind: "mayfly", when: ["6-1 6-15 8-15 8-31"], time: "late afternoon, evening", fly: "Soft hackle wet fly", source: S.guides },
-  { id: "grannom-spring", name: "Spring grannom", kind: "caddis", when: { warm: ["4-24 4-28 5-16 5-30"], middle: ["5-15 5-25 6-15 6-30"] }, fly: "Green body, grey wings, size 16", source: S.guides, survey: "grannom" },
-  { id: "grannom-summer", name: "Summer grannom", kind: "caddis", when: ["7-11 7-17 8-6 8-20"], fly: "Green body, grey wings, size 16", source: S.rivers, survey: "grannom" },
-  { id: "netcaddis", name: "Net-spinning caddis", kind: "caddis", when: ["6-22 7-9 8-15 9-6"], source: S.rivers, survey: "netcaddis" },
-  { id: "october", name: "October caddis", kind: "caddis", when: { warm: ["8-27 9-14 10-15 10-31"], middle: ["8-27 8-31 9-26 10-9"] }, source: S.october, survey: "october" },
+// The lists are functions, and nothing in this file runs as it loads: a page's own script (a gauge's chart, a shared spot) that shows no hatches then
+// leaves the whole file out of its bundle (their size limits, tools/seo).
+const riverRows = (): readonly Row[] => [
+  { id: "salmonfly", name: "Salmonflies", kind: "stonefly", when: { warm: ["4-9 4-23 5-31 7-3"], middle: ["5-19 5-29 6-21 7-11"], cold: ["5-26 5-27 6-22 7-15"] }, source: SOURCES.spring, survey: "salmonfly" },
+  { id: "golden", name: "Golden stoneflies", kind: "stonefly", when: ["5-10 6-1 7-17 8-13"], source: SOURCES.rivers, survey: "golden" },
+  { id: "sally", name: "Yellow sallies", kind: "stonefly", when: { warm: ["4-25 5-16 7-13 7-21"], middle: ["6-26 7-3 7-30 8-5"], cold: ["7-21 7-29 8-14 8-24"] }, time: "afternoon", fly: "Yellow Sally, size 14 nymph before the hatch", source: SOURCES.spring, survey: "sally" },
+  { id: "bwo", name: "Blue-winged olives", kind: "mayfly", when: ["5-1 5-10 7-5 7-15", "9-1 9-10 10-15 10-31"], fly: "Olive dry fly, size 18", source: SOURCES.guides, survey: "bwo" },
+  { id: "drake", name: "Green drakes", kind: "mayfly", when: ["6-3 6-15 7-29 8-31"], time: "late afternoon", source: SOURCES.drakes, survey: "drake" },
+  { id: "pmd", name: "Pale morning duns", kind: "mayfly", when: ["5-19 6-8 7-14 7-27"], source: SOURCES.rivers, survey: "pmd" },
+  { id: "ped", name: "Pale evening duns", kind: "mayfly", when: ["6-1 6-15 8-15 8-31"], time: "late afternoon, evening", fly: "Soft hackle wet fly", source: SOURCES.guides },
+  { id: "grannom-spring", name: "Spring grannom", kind: "caddis", when: { warm: ["4-24 4-28 5-16 5-30"], middle: ["5-15 5-25 6-15 6-30"] }, fly: "Green body, grey wings, size 16", source: SOURCES.guides, survey: "grannom" },
+  { id: "grannom-summer", name: "Summer grannom", kind: "caddis", when: ["7-11 7-17 8-6 8-20"], fly: "Green body, grey wings, size 16", source: SOURCES.rivers, survey: "grannom" },
+  { id: "netcaddis", name: "Net-spinning caddis", kind: "caddis", when: ["6-22 7-9 8-15 9-6"], source: SOURCES.rivers, survey: "netcaddis" },
+  { id: "october", name: "October caddis", kind: "caddis", when: { warm: ["8-27 9-14 10-15 10-31"], middle: ["8-27 8-31 9-26 10-9"] }, source: SOURCES.october, survey: "october" },
 ];
-const LAKE: readonly Row[] = [
-  { id: "chironomid", name: "Chironomids", kind: "midge", when: ["4-1 5-1 6-15 7-31", "9-1 9-30 9-30 9-30"], time: "midday", source: S.lakeGuides },
-  { id: "callibaetis", name: "Speckled mayflies", kind: "mayfly", when: ["4-21 5-9 8-5 9-3"], time: "midday", source: S.lakes },
-  { id: "damsel", name: "Damselflies", kind: "damsel", when: ["5-15 6-8 7-20 7-31"], time: "daytime", source: S.lakeGuides },
-  { id: "dragon", name: "Dragonflies", kind: "dragon", when: ["6-1 7-1 7-31 8-31"], source: S.lakeGuides },
-  { id: "sedge", name: "Sedges", kind: "caddis", when: ["6-1 6-20 7-15 9-10"], time: "evening, after dark", source: S.lakeGuides },
-  { id: "boatman", name: "Water boatmen", kind: "boatman", when: ["4-1 4-30 4-30 4-30", "8-15 9-1 9-30 10-31"], time: "midday", source: S.lakeGuides },
+const lakeRows = (): readonly Row[] => [
+  { id: "chironomid", name: "Chironomids", kind: "midge", when: ["4-1 5-1 6-15 7-31", "9-1 9-30 9-30 9-30"], time: "midday", source: SOURCES.lakeGuides },
+  { id: "callibaetis", name: "Speckled mayflies", kind: "mayfly", when: ["4-21 5-9 8-5 9-3"], time: "midday", source: SOURCES.lakes },
+  { id: "damsel", name: "Damselflies", kind: "damsel", when: ["5-15 6-8 7-20 7-31"], time: "daytime", source: SOURCES.lakeGuides },
+  { id: "dragon", name: "Dragonflies", kind: "dragon", when: ["6-1 7-1 7-31 8-31"], source: SOURCES.lakeGuides },
+  { id: "sedge", name: "Sedges", kind: "caddis", when: ["6-1 6-20 7-15 9-10"], time: "evening, after dark", source: SOURCES.lakeGuides },
+  { id: "boatman", name: "Water boatmen", kind: "boatman", when: ["4-1 4-30 4-30 4-30", "8-15 9-1 9-30 10-31"], time: "midday", source: SOURCES.lakeGuides },
 ];
 const GROUPS: readonly HatchGroup[] = ["stonefly", "mayfly", "caddis", "midge", "dragon", "boatman"];
 const groupOf = (k: HatchKind): HatchGroup => (k === "damsel" ? "dragon" : k);
@@ -159,7 +162,7 @@ export interface Hatches {
 export function hatchesOf(w: { kind: string | null; item: string | null; /** a river's (`springOf`) */ spring: number | null }): Hatches | null {
   const river = w.kind === "stream";
   if (!river && w.kind !== "lake") return null;
-  const rows = (river ? RIVER : LAKE).flatMap((r): Hatch[] => {
+  const rows = (river ? riverRows() : lakeRows()).flatMap((r): Hatch[] => {
     const spans = spansAt(r.when, w.spring);
     return spans ? [{ id: r.id, name: r.name, kind: r.kind, group: groupOf(r.kind), spans, time: r.time ? capital(r.time) : null, fly: r.fly ?? null, source: r.source }] : [];
   });
@@ -168,7 +171,7 @@ export function hatchesOf(w: { kind: string | null; item: string | null; /** a r
     rows, groups: GROUPS.filter((g) => rows.some((r) => r.group === g)),
     note: !river ? HATCH_WORDS.lake : w.spring !== null ? HATCH_WORDS.spring[springWord(w.spring)] : HATCH_WORDS.anyRiver,
     survey: (id) => {
-      const key = RIVER.find((r) => r.id === id)?.survey, at = key ? DATA.survey_columns.indexOf(key) : -1;
+      const key = riverRows().find((r) => r.id === id)?.survey, at = key ? DATA.survey_columns.indexOf(key) : -1;
       return seen && at >= 0 && seen[at + 1]! >= 0 ? HATCH_WORDS.surveys(seen[at + 1]!, seen[0]!, key === "grannom" ? HATCH_WORDS.grannoms : undefined) : null;
     },
   };
@@ -203,9 +206,9 @@ export function hatchBest(h: Hatch, d: HatchDay): string {
 export interface HatchBar { readonly letter: string; readonly total: number; readonly label: string; readonly parts: readonly { readonly group: HatchGroup; readonly n: number }[] }
 /** The year as twelve bars, each split by insect group. */
 export function hatchBars(rows: readonly Hatch[]): readonly HatchBar[] {
-  return LETTERS.map((letter, i) => {
+  return MONTHS.map((name, i) => {
     const on = rows.filter((r) => hatchInMonth(r, i + 1) > 0);
-    return { letter, total: on.length, label: HATCH_WORDS.monthLabel(i, on.length),
+    return { letter: name[0]!, total: on.length, label: HATCH_WORDS.monthLabel(i, on.length),
              parts: GROUPS.map((group) => ({ group, n: on.filter((r) => r.group === group).length })).filter((p) => p.n > 0) };
   });
 }

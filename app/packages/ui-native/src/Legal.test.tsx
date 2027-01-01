@@ -87,6 +87,8 @@ describe("Sources and licences (T235)", () => {
     // (T1647) the parks and land row holds the federal map of the reserves
     expect(screen.getByTestId("licence-also-access").textContent).toBe("Licence: Open Government Licence – Canada ↗"
       + "Contains information licensed under the Open Government Licence – Canada.");
-    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(3);
+    // (T2172) the insect hatches stand on three licences: the sightings' own, and these two
+    expect(screen.getAllByTestId("licence-also-hatches").map((e) => e.textContent)).toEqual(["Licence: Open Government Licence – Canada ↗", "Licence: Public domain (a work of the United States federal government) ↗"]);
+    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(5);
   });
 });

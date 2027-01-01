@@ -758,3 +758,10 @@ export const CREDIT_ORDER = [
   "access_icons",
   "switch_fish"
 ] as const;
+
+/** The two values of `CREDITS` the menu's words read, alone: a bundle that holds those words (the shared spot's
+ *  page, which has a size limit) then leaves the credits out (T2172). */
+export const MENU_CREDITS = {
+  "fwa_name": "Freshwater Atlas",
+  "inseason_url": "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations#In-Season-changes"
+} as const;
