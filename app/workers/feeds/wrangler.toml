@@ -67,6 +67,9 @@ STOCKING_LIVE = "on"
 RIFFLE_RUN = "off"
 # (T2175) "on": the app may pick RIFFLE, or one of the River Forecast Centre's forecasts, in place of the blend (src/gauges/models.ts). THE OWNER turns it on; no agent does.
 RIFFLE_SHOW = "off"
+# (T2179) SILT, how clear the rivers are. "on": RIFFLE's morning run makes it too (src/riffle.ts); and the app is given it (src/gauges/clarity.ts). THE OWNER turns them on; no agent does.
+SILT_RUN = "off"
+SILT_SHOW = "off"
 
 # T225 Phase A (owner 2026-10-28): the schedule. Cron times are UTC; the MINUTE names the job (src/index.ts `scheduled`):
 #   :05 + :35 gauges   every 30 min 13–05 UTC (06–22 PDT / 05–21 PST), hourly (:05) at night 06–12 UTC (owner 2026-10-28);

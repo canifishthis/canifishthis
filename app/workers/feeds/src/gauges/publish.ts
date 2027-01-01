@@ -8,6 +8,7 @@
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
 import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, OWN_MODEL, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
+import { publishClarity, type ClarityDeps } from "./clarity";
 import { again, alone, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
@@ -814,6 +815,8 @@ export interface GaugeDeps {
   /** (T2175) `private/feeds/riffle/`, when our own forecast runs (RIFFLE_RUN "on"): its runs are archived for scoring. `show` (RIFFLE_SHOW "on"): it and each of the
    *  Centre's may be picked in the app too. Absent: nothing of it is read or written */
   riffle?: { readonly store: Pick<Store, "get">; readonly show: boolean };
+  /** (T2179) `private/feeds/clarity/`, when the app may read how clear the rivers are (SILT_SHOW "on"). Absent: nothing of it is read or written */
+  clarity?: ClarityDeps;
 }
 
 export interface GaugeSummary {
@@ -851,6 +854,8 @@ export interface GaugeSummary {
   models?: { names: string[] };
   /** (T2175) why our own forecast could not be used this run */
   riffleRefused?: string;
+  /** (T2179) the clarity files the index names, and why one is left out. Absent: switched off */
+  clarity?: { files: number; refused?: string[] };
   /** forecast models whose summary query failed (their last good runs were carried) */
   forecastFailed?: string[];
   /** (T1685) "station MODEL" of each forecast CSV that failed (not a 404): asked again next run */
@@ -1128,7 +1133,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   }
 
   const own = deps.riffle ? await readRiffle(deps.riffle.store, now, log) : undefined;
-  const summary = await publish({ ...(own ? { riffle: own, ...(deps.riffle!.show ? { own } : {}) } : {}), partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, latestError, now, listed: listed_, places: stationPlaces(listText), drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
+  const summary = await publish({ ...(deps.clarity ? { clarity: deps.clarity } : {}), ...(own ? { riffle: own, ...(deps.riffle!.show ? { own } : {}) } : {}), partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, latestError, now, listed: listed_, places: stationPlaces(listText), drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
   // written AFTER the station files, so that what it says they lack is what they lack
   const made = new Set(summary.stationFiles);
   // (and not where the index was kept: the station cache was not written either, so the next run does this one's work again)
@@ -1231,6 +1236,8 @@ interface PublishArgs {
   own?: OwnForecast;
   /** (T2175) present: our own forecast runs, and is archived for scoring */
   riffle?: OwnForecast;
+  /** (T2179) present: how clear the rivers are is published */
+  clarity?: ClarityDeps;
 }
 
 // ── change-aware runs (owner 2026-10-28) ───────────────────────────────────────────────────────────────────────────
@@ -1758,6 +1765,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     return [st, Object.fromEntries(rowsNow(c?.by, centreDay, a.own!).flatMap(([m, row]) => { const x = shownRow(m, row, e, now, far); return x ? [[m, x]] : []; }))];
   })));
   if (offered && !indexKept) await feed.put(MODELS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, models: offered.models }), JSON_CT);
+  const clear = a.clarity && !indexKept ? await publishClarity(a.clarity, feed, now, log) : undefined;
   if (!indexKept) await feed.put("index.json", JSON.stringify({
     format: GAUGE_FEED_FORMAT,
     minAppVersion: FEED_MIN_APP.gaugeFeed,   // (T676 item 2) the oldest app that reads it
@@ -1771,6 +1779,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     maintenance,
     ...(newest ? { forecastAttribution: ATTRIBUTION } : {}),
     ...(offered ? { models: offered.names } : {}),
+    ...(clear?.refs.length ? { clarity: clear.refs } : {}),
     stations: index,
     ...(a.listed !== null ? { listed: [...a.listed].sort() } : {}),
   }), JSON_CT);
@@ -1797,6 +1806,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     ...(refused.length ? { refused } : {}),
     ...(a.own ? { models: { names: offered?.names ?? [] } } : {}),
+    ...(clear ? { clarity: { files: clear.refs.length, ...(clear.refused.length ? { refused: clear.refused } : {}) } } : {}),
     ...(a.riffle && !a.riffle.riffle ? { riffleRefused: a.riffle.why } : {}),
     temperatures,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },
