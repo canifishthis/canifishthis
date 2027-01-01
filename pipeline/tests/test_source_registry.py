@@ -283,7 +283,8 @@ LIVE_READS = {
 #: Province's copyright page, which the forecast credit links)
 NOT_DATA = {"canifishthis.ca", "api.github.com", "api.push.apple.com", "api.sandbox.push.apple.com",
             "errors.pydantic.dev",
-            "notices.dfo-mpo.gc.ca"}     # (T1645) a link in the owner's reminder; the worker reads no notice yet
+            "notices.dfo-mpo.gc.ca",     # (T1645) a link in the owner's reminder; the worker reads no notice yet
+            "noaa-gfs-bdp-pds.s3.amazonaws.com"}   # (T2181) a HEAD only: is the newest U.S. weather run out? RIFFLE's job on GitHub reads the run itself
 
 
 def _host(url: str) -> str:

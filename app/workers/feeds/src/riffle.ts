@@ -72,7 +72,7 @@ export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string; SIL
   // a file from before T2181 names no weather: older than any, so the next run replaces it. One from before the day's turn does not count as the day's first
   const named = last?.weather === undefined ? -Infinity : cycleMs(last.weather as string), had = last && (last.day as string) < day ? Math.min(named, due - CYCLE_MS) : named;
   if (had >= due) return standIns(last!.day as string, last!.without as string[], now);
-  // the newest one that is out; the one before it where that is late, but none from before the day is over (6 UTC of the next): the job refuses that
+  // the newest one that is out; the one before it where that is late, but none older than the 06 UTC run after `day`: the job refuses that
   const first = Date.parse(day) + 30 * 3600_000;
   let out: string | undefined, seen = "";
   for (const c of [due, due - CYCLE_MS]) {
