@@ -468,7 +468,8 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 - On the phone map a water starts opening the moment the finger lifts (the pick "Yes, in 1.1.0"). T716, PR 1575.
 - Search's list is not made ahead of time in 1.1.0: that held up the salmon closures' colours on a slow phone (the pick "Smaller version in 1.1.0").
   PR 1575.
-- PR 1575 gets one more 1.1.0 build after rc 5, once it passes the Mac's slowed tap test (the pick "Yes, one more 1.1.0 build").
+- PR 1575 goes into one more 1.1.0 build after rc 5 ("Yes they will go into 1.1", 2027-01-01), told that one tap of ten on the slowed
+  phone took 4.38 s (limit 4.3), that the first search is up to a second slower, and that no iPhone has tried it.
 
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".
