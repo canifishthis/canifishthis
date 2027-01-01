@@ -521,7 +521,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           )}
           {section !== null && hatchLook() && (
             <InfoSection testID="info-hatch" title="Insect hatches" palette={palette}>
-              <HatchBody look={hatchLook()!} kind={waterKind} month={new Date().getMonth()} palette={palette} />
+              <HatchBody look={hatchLook()!} kind={waterKind} palette={palette} />
             </InfoSection>
           )}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
