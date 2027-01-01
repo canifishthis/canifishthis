@@ -6,7 +6,7 @@ import { changeView } from "./panel/change";
 const TODAY = new Date(2027, 0, 1, 12), CREDIT = "the Province";
 const change = { model: "x", issuedAt: null, base: 1, dir: "rise", days: [["2027-01-01", 1, 1], ["2027-01-02", 4, 4]],
                  peak: { day: "2027-01-02", ratio: 4, value: 4, back: null }, trough: { day: "2027-01-01", ratio: 1, value: 1, back: null } } as unknown as RunChange;
-const given = (...models: string[]) => ({ ...change, models }) as unknown as SourceChange;
+const given = (...models: string[]) => ({ ...change, models, lowWater: false, reach: Object.fromEntries(models.map((m) => [m, "2027-01-02"])) }) as unknown as SourceChange;
 const credit = (c: SourceChange) => changeView([], TODAY, CREDIT, undefined, c).attribution;
 
 it("the Province is credited for a change its models tell, and not for the app's own", () => {
