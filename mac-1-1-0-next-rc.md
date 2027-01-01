@@ -4,8 +4,10 @@
 - rc 7: tag v1.1.0-rc.7 (e4ce72b7d), data r-320ad7c78d1a (same id as rc 6), build 69 on Play internal and TestFlight internal.
   Gate PASS, speed report nothing more than 10 % slower than rc 6, staging deploy green on its third try (12:21).
 - release/1.1.0 = 1fedb3ae0 (the build-number commit), pushed. Next build number: 70.
-- PR 1592 merges the branch back into main (build number, Mahood page test), from claude/project-thread-japei7. Not queued.
-- One more 1.1.0 build is coming (the coordinator, 19:18Z): RIFFLE, clarity, maybe the Conditions tab. Nothing to start yet.
+- PR 1592 merges the branch back into main (build number, Mahood page test), from claude/project-thread-japei7. Queued 12:39.
+- One more 1.1.0 build is coming (the coordinator, 19:18Z): RIFFLE, clarity, maybe the Conditions tab. Wait for the full list.
+  Pick list so far: PR 1593, Fraser temperature colours (e9bb35798, b622764cd, bc5d94a18, in that order; the owner said yes). Its phone
+  check is on T1600's cloud page.
 
 ## Known
 - The staging smoke test (app/tools/smoke-staging.mjs) fails by timing: it counts a download the app cancels on purpose
