@@ -6,8 +6,7 @@
  * swatches and isolate-on-tap as the bar had); a second press closes it. Prototyped and measured in T1200 (round 3: the bar
  * hid 66 px of map at 412 wide; the chip hides none of the map's height, 758 px of 915 shown against 692).
  *
- * WHERE IT SITS. It is the Shell's map foot (`map-foot`), so the scale bar and the attribution, which sit above the foot's
- * height (T275), are never under it, and the card never reaches the rail: its width stops `RAIL_CLEAR` short of the right
+ * WHERE IT SITS. It is the Shell's map foot (`map-foot`). (T2170) Open, it lies over the map's attribution, which does not move. The card never reaches the rail: its width stops `RAIL_CLEAR` short of the right
  * edge. The chip is at least 44 x 44 (a thumb's target) and is named aloud with what a press does (`MAP_KEY.chip`). Its
  * word is one line and grows with the system text up to `LABEL_SCALE` (type.ts, T1201): the chip has no fixed width, so it
  * grows round its word, never cuts it.
@@ -93,8 +92,8 @@ export function useMapKey(desktop = false, low = false): { open: boolean; toggle
 export type KeyIsolated = { label: string; colour: string } | null;
 
 /**
- * The opened key: every entry, in a card over the line (never past the rail's room at the right). (T1431) The map's row (the
- * credits, the scale, Esri's badge) stands over the whole foot, this card included, so the card never covers a credit.
+ * The opened key: every entry, in a card over the line (never past the rail's room at the right). (T2170) On a phone it lies over the map's
+ * credits row, which stays where it is.
  */
 export function MapKeyCard({ palette, rows = [], groups, lines, showAll }: {
   palette: Palette;
