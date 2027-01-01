@@ -180,15 +180,10 @@ function changeDays(runs: Iterable<readonly number[]>): number[] {
   return [...s].sort((a, b) => a - b);
 }
 
-/** Each change day with the day after its span (`changeDays`), last one to `DAYS`. */
-function spans(days: readonly number[]): [number, number][] {
-  return days.map((d, i) => [d, days[i + 1] ?? DAYS]);
-}
-
-function runsOf(values: readonly number[]): number[] {
+/** The year's runs (day, value, ...) of `values`, one per day of `days` (the days it can change on), each held to the next. */
+function runsOf(days: readonly number[], values: readonly number[]): number[] {
   const out: number[] = [];
-  let prev: number | undefined;
-  values.forEach((v, i) => { if (i === 0 || v !== prev) { out.push(i, v); prev = v; } });
+  for (let i = 0; i < days.length; i++) if (i === 0 || values[i] !== values[i - 1]) out.push(days[i]!, values[i]!);
   return out;
 }
 
@@ -309,7 +304,7 @@ function answeringPlaces(sp: readonly (readonly number[])[], lids: readonly stri
                          V: readonly { readonly s: string; readonly w?: 1 }[], groups: readonly (readonly number[])[] | undefined,
                          daysOf: (runs: Iterable<readonly number[]>) => number[]): number[][] {
   const gs = groups ?? [places.map((_, i) => i)];
-  return sp.map((runs, k) => runsOf(byChangeDay(daysOf([runs, ...places.flatMap((p) => (p ? [p.sp[k]!] : []))]), (day) => {
+  return sp.map((runs, k) => { const days = daysOf([runs, ...places.flatMap((p) => (p ? [p.sp[k]!] : []))]); return runsOf(days, days.map((day) => {
     const want = at(runs, day);
     for (const g of gs) {
       const own = speakerOf(g, lids, places, k, day, V);
@@ -317,14 +312,7 @@ function answeringPlaces(sp: readonly (readonly number[])[], lids: readonly stri
       else if (want === own[1]) return own[0];
     }
     return groups ? -2 : -1;
-  })));
-}
-
-/** A value per day of the year, asked only on `days` (the days it can change on, `changeDays`) and held to the next. */
-function byChangeDay(days: readonly number[], f: (day: number) => number): number[] {
-  const out: number[] = new Array<number>(DAYS);
-  for (const [from, to] of spans(days)) out.fill(f(from), from, to);
-  return out;
+  })); });
 }
 
 /** One release chain's year, from the feed (the pipeline's `live.compose`). `undrawn`: the chain's `u` — a DFO place
@@ -354,35 +342,34 @@ function composeChainOn(daysOf: (runs: Iterable<readonly number[]>) => number[],
   const subs = gs0.map((g) => g.map((i) => feed.locs[lids[i]!]).filter((c): c is SalmonFeedLocation => !!c));
   // (T669 item 3, LF) each group's region, the key of the pair table's `named` answers (`live.compose` `labels`)
   const labels = groups ? groups.map((g) => regionLabel(g.map((i) => lids[i]!))) : [];
-  const sp: number[][] = [[], [], [], [], []].map(() => new Array<number>(DAYS)), g = new Array<number>(DAYS),
-        o = new Array<number>(DAYS), m = new Array<number>(DAYS);
-  // (T716) asked on the days the places' calendars can change on, held to the next: the same arrays as day by day
+  const sp: number[][] = [[], [], [], [], []], g: number[] = [], o: number[] = [], m: number[] = [];   // one value per day of `days`
+  // (T716) asked on the days the places' calendars can change on, held to the next: the same runs as day by day
   const days = daysOf(subs.flatMap((cals) => cals.flatMap((c) => [...c.sp, c.g, ...(c.o ? [c.o] : [])])));
-  for (const [day, to] of spans(days)) {
+  for (const day of days) {
     const ss: string[] = [];
     for (let k = 0; k < 5; k++) {
       const ixs = gs0.map((group) => speakerOf(group, lids, places, k, day, V)?.[1] ?? 0);
       const ix = ixs.length === 1 ? ixs[0]! : strictestIx(ixs, tables, V, labels);
-      sp[k]!.fill(ix, day, to);
+      sp[k]!.push(ix);
       ss.push(V[ix]!.s);          // every feed index checked by parseSalmonFeed; a merged one is ours
     }
     // (T770) every place's gear lines that day, narrowest first, a line once — then two regions' groups the same way
     const gs = subs.map((cals) => gearOf(cals.map((c) => at(c.g, day)), tables, G));
-    g.fill(gs.length === 1 ? gs[0]! : gearOf(gs, tables, G), day, to);
+    g.push(gs.length === 1 ? gs[0]! : gearOf(gs, tables, G));
     // (T770, `live.compose` `o`) another fish's closure lines: every place's, then every group's, exactly as the gear
     const os = subs.map((cals) => gearOf(cals.map((c) => (c.o ? at(c.o, day) : -1)), tables, G));
-    o.fill(os.length === 1 ? os[0]! : gearOf(os, tables, G), day, to);
-    m.fill(MAP_CODES.indexOf(mapStatus(ss)), day, to);
+    o.push(os.length === 1 ? os[0]! : gearOf(os, tables, G));
+    m.push(MAP_CODES.indexOf(mapStatus(ss)));
   }
-  const spr = sp.map(runsOf);
+  const spr = sp.map((x) => runsOf(days, x));
   // (T356) closed by the region header every day, and so is every undrawn place the feed lists: `c`, never partial
   const shut = undrawn.every((l) => !feed.locs[l] || closedByHeader(feed.locs[l]!.sp, V).length);
   const c = shut ? closedByHeader(spr, V) : [];
   // (T372, owner 2026-11-04: the trout way) an undrawn place never paints the map — it is the card's caveat; `n`: the
   // pipeline's `speaks_runs`, a day some species has DFO's own verdict
-  const n = speaks ? runsOf(sp[0]!.map((_, day) => (sp.some((x) => !V[x[day]!]!.d) ? 1 : 0))) : null;
+  const n = speaks ? runsOf(days, days.map((_, i) => (sp.some((x) => !V[x[i]!]!.d) ? 1 : 0))) : null;
   const a = who ? answeringPlaces(spr, lids, places, V, groups, daysOf) : null;
-  return { sp: spr, g: runsOf(g), ...(o.some((x) => x >= 0) ? { o: runsOf(o) } : {}), m: runsOf(m),
+  return { sp: spr, g: runsOf(days, g), ...(o.some((x) => x >= 0) ? { o: runsOf(days, o) } : {}), m: runsOf(days, m),
            ...(c.length ? { c } : {}), ...(n ? { n } : {}), ...(a ? { a } : {}) };
 }
 

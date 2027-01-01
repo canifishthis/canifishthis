@@ -12,7 +12,7 @@
  */
 import { useMemo, useState } from "react";
 import { bookHalves, finfishDayLabels, salmonIssueItems, type MethodFacts, type SalmonFacts } from "@app/core";
-import type { WaterSource } from "@app/data";
+import type { ItemId, WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
 import { answerFor, askedFor, useAsync, useBoundedHold, type Async } from "./async";
 import { FINFISH_FEED_MS } from "./regs";
@@ -154,15 +154,12 @@ export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | nu
                                     /** (T2125) false: the waters are not asked for (the web, until Salmon is pressed) */ wanted?: boolean }): IssueFeedVM | null {
   const items = useMemo(() => (i.facts ? [...salmonIssueItems(i.facts.payload)] : []), [i.facts]);
   const key = `issuesections:${sourceKey(i.source)}:${items.join(",")}`;
-  // (T2149) asked once and kept, as the gear marks are: two reads a water, for hundreds of waters, on every way back to the tab were
-  // 0.4 s of a phone's database. The feed is one object while it is kept, so the map does not label its tiles again either
+  // (T2149) asked once and kept, as the gear marks are: read a water at a time, hundreds of waters on every way back to the tab were
+  // 0.4 s of a phone's database, and soon after a start a tapped river waited behind them all: they are one read now. The feed is one object while it is kept, so the map does not label its tiles again either
   const [asked, setAsked] = useState<string | null>(null);
   if (i.mapTab && i.wanted !== false && items.length > 0 && asked !== key) setAsked(key);
   const ask = useAskAgain();
-  const read = useAsync(async () => {
-    const waters = await Promise.all(items.map((it) => i.source.water(it as never)));
-    return new Set(waters.flatMap((w) => (w ? w.sections.map((s) => Number(s)) : [])));
-  }, `${key}${triesOf(ask.n)}`, asked === key);
+  const read = useAsync(() => i.source.sectionsOfAll(items as ItemId[]), `${key}${triesOf(ask.n)}`, asked === key);
   useRetried(ask, asked === key ? read.state : "loading", key);
   const sections = read.state === "ready" ? read.value : null;
   const feed = useMemo(() => (sections && sections.size ? { sections } : null), [sections]);

@@ -15,7 +15,6 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { areaPhrase, buildSearchIndex, describeBy, queryIndex, type IndexWater, type NearPlace, type SearchIndexData } from "@app/core";
 import { namedRelease } from "../conformance/src/fixtureRelease";
-import { CROSS } from "../packages/data/src/release/queries";
 
 const ROOT = resolve(__dirname, "../..");
 function corePath(): string | null {
@@ -33,24 +32,25 @@ type Row = Record<string, unknown>;
 const all = (sql: string): Row[] => db!.prepare(sql).all() as Row[];
 const has = (t: string) => !!db!.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
 
-/** The same reads `WaterSource.searchIndex` makes (release/source.ts), through node:sqlite. */
+/** What `WaterSource.searchIndex` (release/source.ts) must give, by plain reads of its own through node:sqlite. */
 function data(): SearchIndexData {
   const near = new Map<number, NearPlace[]>();
-  if (has("item_near")) for (const r of all(CROSS.INDEX_NEAR.sql)) {
+  if (has("item_near")) for (const r of all("SELECT n.ord, p.name, p.kind, p.lat, p.lon, n.ckm FROM item_near n JOIN place p ON p.place_id = n.place_id " +
+                                                 "WHERE p.lat IS NOT NULL ORDER BY n.ord, n.ckm, p.place_id")) {
     const l = near.get(Number(r.ord)) ?? [];
     l.push({ name: String(r.name), kind: String(r.kind), lat: Number(r.lat), lon: Number(r.lon), km: Number(r.ckm) / 100 });
     near.set(Number(r.ord), l);
   }
-  const area = new Map(has("item_area") ? all(CROSS.INDEX_AREA.sql).map((r) => [Number(r.ord), r]) : []);
+  const area = new Map(has("item_area") ? all("SELECT ord, regions, mus FROM item_area").map((r) => [Number(r.ord), r]) : []);
   const csv = (v: unknown) => (v ? String(v).split(",") : []);
   return {
-    waters: all(CROSS.INDEX_ITEMS.sql).map((r): IndexWater => ({
+    waters: all("SELECT ord, item_id, name, kind, area_ha, size, pieces FROM item WHERE pieces > 0 ORDER BY ord").map((r): IndexWater => ({
       item: String(r.item_id), name: String(r.name), kind: String(r.kind), size: r.size == null ? null : Number(r.size),
       areaHa: r.area_ha == null ? null : Number(r.area_ha), pieces: Number(r.pieces),
       regions: csv(area.get(Number(r.ord))?.regions), mus: csv(area.get(Number(r.ord))?.mus),
       near: describeBy(near.get(Number(r.ord)) ?? []) })),
-    aliases: all(CROSS.INDEX_ALIASES.sql).map((r) => ({ item: String(r.item_id), alias: String(r.alias), source: null })),
-    places: all(CROSS.INDEX_PLACES.sql).map((r) => ({ place: String(r.place_id), name: String(r.name), kind: String(r.kind),
+    aliases: all("SELECT a.item_id, a.alias FROM alias a JOIN item i ON i.item_id = a.item_id WHERE i.pieces > 0 ORDER BY a.rowid").map((r) => ({ item: String(r.item_id), alias: String(r.alias), source: null })),
+    places: all("SELECT place_id, name, kind, pop, lat, lon FROM place WHERE lat IS NOT NULL AND name IS NOT NULL ORDER BY place_id").map((r) => ({ place: String(r.place_id), name: String(r.name), kind: String(r.kind),
                                                      lat: Number(r.lat), lon: Number(r.lon), pop: r.pop == null ? null : Number(r.pop) })),
   };
 }
