@@ -1,19 +1,19 @@
-# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2026-12-31, 15:40 MST)
+# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2026-12-31, 17:20 MST)
 Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, docs/runbooks/release.md, release-by-hand.md. DO NOT START until the coordinator says the set is complete.
 
 ## Where things stand
 - rc.4 is out: data r-320ad7c78d1a (LATEST on staging), tag v1.1.0-rc.4 = 29d2436e6, 1.1.0 build 66 on Play internal and TestFlight internal. Production untouched.
 - `release/1.1.0` = a8ce789ff: main (ffc69e51f) merged in, no conflicts, PUSHED with the owner's yes (2026-12-31 14:53 MST). Same files as main, where CI is green.
-- ATLAS REBUILD running in the main checkout since 15:31: `python -m pipeline build --atlas --promote --hold-latest` (sources.py's new credit from #1569 made the atlas stale; the coordinator chose the rebuild, never `--ship-stale-atlas`).
-  Local only, no upload. Then compare the new release with r-320ad7c78d1a: only the credit and the chart stage should differ. If an angler answer changed or a fixture must be re-cut: STOP and tell the coordinator.
+- DATA DONE: atlas rebuilt and promoted (seven unplaced cuts accepted by the owner, the same seven as rc 4), then `pipeline build --hold-latest` rc 0. It made r-320ad7c78d1a AGAIN (the id is a content hash): no answer changed, no fixture re-cut.
+  CANDIDATE and LATEST both name it; nothing uploaded, nothing new to upload. The cuts of #1710 (branch project-thread-58x8lu, eb45bac72) were probed on this atlas: 33 ok.
 - Depth charts on staging: the set of PR 1574 (2,652 charts), uploaded 2026-12-31. rc.4 opens them.
 
 ## What goes onto release/1.1.0
 - In already: #1566, #1567, #1568, #1569, #1570, #1571, #1572, #1573, #1574, #1576.
-- Open: #1575, the smaller version the owner picked: 4cd3f075e. Tests H (slowed emulator) and I (normal speed, A, B, C1-C4, F, Salmon picture, iPhone); if H or a gesture fails it stays out of 1.1.0. If it passes, its thread merges it and the coordinator sends the commit; ask for the owner's words for the second push.
-- THE RC (`make rc`) WAITS for that and for the coordinator's word. No rc, tag or upload before it. In it (#1570 step 4): neither build may upload before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
-- Stay OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561.
-- `make rc DRY=1` on a8ce789ff was seen only as far as the preflight: it would stop on the atlas (being rebuilt) and on the unpushed branch (pushed since). Its later steps are not rehearsed on this merge.
+- #1575 is OUT (failed the slowed test, no more tuning). Slowed test of a8ce789ff, 10 river taps at 9 s: median 3.4 s, build 66 2.8 s, ranges overlap; at 12 s 1.9 / 1.7 s; `babine lake` late 0.4 s. Sent to the coordinator.
+- THE RC (`make rc`) WAITS for the coordinator's word. No rc, tag or upload before it. The owner said "Sure" (12-31) to pushing the rest of this rc to release/1.1.0 when ready. Neither build may upload before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
+- Stay OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561, 1575.
+- `make rc DRY=1` was seen only as far as the preflight (its two stops, atlas and unpushed branch, are settled since). Run it again first; its later steps are not rehearsed on this merge.
 
 ## Slow-phone test (search and taps), numbers to beat
 - `TESTBED_EMU_ARGS="-cores 2" TESTBED_EMU_ECORES=1` before session.sh with the kept emulator. Scripts and build 66's test APK: `~/dev/personal/rc5-tools/` (their paths point at the old chat's scratchpad: fix OUT first).
@@ -35,8 +35,8 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 ## Only on this Mac
 - `~/data-offgit/bc-depth-charts`: the new chart set. The owner's production command (`CONFIRM_PROD=... deploy/prod/charts.sh`) reads this folder and passes its check only on code with #1574.
 - `~/data-offgit/bc-depth-charts-rc4`: an older set. Ask before deleting, after the rc.
-- `~/dev/personal/mac-data`: side copy, detached at e7564c8cd (#1575's head), with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
-- `~/dev/personal/mac-speed`: side copy of this chat, detached at a4e447e89 (#1575's older head). Can go once #1575 is merged.
+- `~/dev/personal/mac-data`: side copy, detached at a8ce789ff, with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
+- `~/dev/personal/mac-speed`: side copy of this chat, detached at a4e447e89 (#1575's older head). Can go after the rc.
 - `~/data-offgit/bc-depth-charts-1567`: this chat's copy of the chart set before #1574. Ask before deleting, after the rc.
 - `~/dev/personal/feeds-storm`: for the owner's own production feeds command. Do not run it. Never print the feeds run tokens.
 
