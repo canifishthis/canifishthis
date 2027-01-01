@@ -22,8 +22,8 @@ Files, all in the bucket's `private/feeds/clarity/`, never served:
    RIFFLE has a `bundle.zip` of its own (9 MB) in another folder: the size tells them apart, and each step refuses the other's file.
 2. One run by hand that keeps nothing: `gh workflow run feeds-riffle.yml --ref main -f upload=false -f clarity=true`. Its summary has a second line,
    `SILT … for <today>: about 9,800 sections, 93% of 10452 stretches answered`.
-3. Every morning by itself: only once the feeds worker asks for it (its own switch, `SILT_RUN`, comes with its own pull request). Until then the worker
-   starts RIFFLE without it.
+3. Every morning by itself: only once the feeds worker asks for it. Its switch `SILT_RUN`, and `SILT_SHOW` for the app, are in [riffle.md](riffle.md), "SILT".
+   While it is off the worker starts RIFFLE without it.
 
 ## When something is wrong
 

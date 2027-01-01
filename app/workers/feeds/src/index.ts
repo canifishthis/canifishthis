@@ -39,7 +39,7 @@ import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./map
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { checkSynopsis, weekOf } from "./synopsis";
-import { checkAgainstRiver, checkRiffle } from "./riffle";
+import { checkAgainstRiver, checkRiffle, checkSilt } from "./riffle";
 import { runStocking, STOCKING_STATUS_KEY, type StockingStatus } from "./stocking";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { handleClarity, isPage, listClarity } from "./clarity";
@@ -79,6 +79,10 @@ export interface Env extends ReportEnv, DispatchEnv, PushEnv {
   RIFFLE_RUN?: string;
   /** (T2175) "on": the app is offered our own forecast and each of the Centre's by itself (`models.json`). Anything else: nothing of it is published. The OWNER turns it on (var) */
   RIFFLE_SHOW?: string;
+  /** (T2179) "on": RIFFLE's morning run also works out how clear the rivers are. Anything else: it does not. The OWNER turns it on (var) */
+  SILT_RUN?: string;
+  /** (T2179) "on": the app is given how clear the rivers are (`clarity` in the index). Anything else: nothing of it is published. The OWNER turns it on (var) */
+  SILT_SHOW?: string;
   /** the deployed version ([version_metadata] in wrangler.toml): every job's reuse key carries it (`rev`, io.ts) */
   CF_VERSION_METADATA?: { id: string };
 }
@@ -346,9 +350,10 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
         limit: opts.limit,
         meter: m,
         log,
+        ...(env.SILT_SHOW === "on" ? { clarity: { store: meteredStore(r2Store(env.BUCKET, "private/feeds/clarity/"), m), has: async (k: string) => (await env.BUCKET.head(`feeds/live/${k}`)) !== null, remove: (k: string) => r2Store(env.BUCKET, "feeds/live/").delete(k) } } : {}),
         ...(env.RIFFLE_RUN === "on" || env.RIFFLE_SHOW === "on" ? { riffle: { store: meteredStore(r2Store(env.BUCKET, "private/feeds/riffle/"), m), show: env.RIFFLE_SHOW === "on" } } : {}),
       });
-      summary = { ...(s.models ? { models: s.models.names } : {}), ...(s.riffleRefused ? { riffleRefused: s.riffleRefused } : {}), asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
+      summary = { ...(s.clarity ? { clarity: s.clarity } : {}), ...(s.models ? { models: s.models.names } : {}), ...(s.riffleRefused ? { riffleRefused: s.riffleRefused } : {}), asked: s.asked, answered: s.answered, withPercentile: s.withPercentile, maintenance: s.maintenance, runArchive: s.runArchive, forecastReused: s.forecastReused };
       counts = { stations: s.answered, asked: s.asked, withPercentile: s.withPercentile, oldReadings: s.oldReadings, forecastRuns: s.forecastRuns, unchanged: m.sourcesUnchanged, forecastReused: s.forecastReused ? 1 : 0,
                  temperatures: s.temperatures.read, temperaturesKept: s.temperatures.kept };
       // (T633 item 8) daily records with a gap whose refill waits for ECCC's daily files (before 03:00 UTC): shown on /status
@@ -436,6 +441,9 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
         counts.models = s.models?.names.length ?? 0;
         if (s.riffleRefused) held.push({ where: "RIFFLE", why: `${s.riffleRefused}; the app is not offered it` });
       }
+      // (T2179) the same for how clear the rivers are
+      for (const why of s.clarity?.refused ?? []) held.push({ where: "SILT", why });
+      if (s.clarity) counts.clarity = s.clarity.files;
       if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last good list ${s.listShrunk.was}: not believed, the roster's realtime stations asked. If the list stays this short it is believed from ${s.listShrunk.until.slice(0, 16)}Z, and the gauges it leaves out go from the app` });
       if (s.answered === 0 && !turn) throw new Error(`no station answered (asked ${s.asked}); index.json ${s.indexKept ? "kept (last good)" : "rewritten"}`);
       if (s.rankDrop) throw new Error(`${s.rankDrop.lost} of ${s.rankDrop.had} stations ranked last run lost their rank with a current reading (clim.json broken or for another roster); index.json kept (last good)`);
@@ -948,7 +956,11 @@ async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; o
   try {
     evs = await checkRiffle(env, (u, i) => fetch(u, i), r2Store(env.BUCKET, ""), r2Store(env.BUCKET, "private/feeds/dispatch/"), now);
   } catch (e) { error = stumbled(e); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
-  // on its own: what it stumbles over never hides that the day's run did not start
+  // each on its own: what one stumbles over never hides what another has to tell
+  if (env.SILT_RUN === "on") {
+    try { evs.push(...await checkSilt(r2Store(env.BUCKET, "private/feeds/"), now, env.SILT_SHOW === "on")); }
+    catch (e) { error = [error, stumbled(e)].filter(Boolean).join("\n"); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
+  }
   try {
     const c = await checkAgainstRiver(r2Store(env.BUCKET, "private/feeds/riffle/"), r2Store(env.BUCKET, "feeds/live/"), now);
     checked = c.did;
