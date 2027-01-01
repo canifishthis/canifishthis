@@ -32,6 +32,7 @@ export * from "./waterFacts";
 export * from "./infoWords";
 export * from "./borderLakes";
 export * from "./infoCard";
+export * from "./hatches";
 export * from "./infoReach";
 export * from "./infoAlong";
 export * from "./infoRuns";

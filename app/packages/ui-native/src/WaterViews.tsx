@@ -23,11 +23,11 @@ import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
-import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
-import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
+import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useHatches, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
          faultState, useRetried, useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -39,6 +39,8 @@ import { DEPTH_MAP_HEIGHT, DepthMap, InfoLink, InfoRow, InfoSection } from "./In
 import { StockedFish } from "./info/StockedFish";
 import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
 import { FishSeenSection } from "./info/FishSeen";
+import { HatchCard } from "./info/HatchCard";
+import { HatchPage } from "./info/HatchPage";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
 import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
@@ -307,6 +309,10 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const factsRead = useItemFacts(source, store.value ?? null, item, askFacts.n);
   askFacts.watch(factsRead.state === "failed");
   const facts = factsRead.value;
+  // (T2172) the insect hatches: asked once the facts are in (a river's dates follow its heights)
+  const askHatches = useAskAgain(), [hatchFor, setHatchFor] = useState<ItemId | null>(null);
+  const hatchesRead = useHatches(source, { item, kind: factsRead.state === "loading" ? null : waterKind, stream: facts?.stream ?? null }, askHatches.n);
+  askHatches.watch(hatchesRead.state === "failed");
   // (T1332, M2) A LAKE'S PUBLIC ACCESS POINTS (launches, docks, marinas, campgrounds) are marked on its pinned map, and an
   // uncharted lake with some gets that map too (core `lakeGetsPinnedMap`); a release without them: null, as before.
   // (T1354) a possibly private point is marked grey (its own mark and key line) and said in words under the tiles
@@ -342,7 +348,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species, facts?.reach ?? null, infoNoun(waterKind, facts?.stream ?? null)), [facts, waterKind]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
-  const today = useBcToday();
+  const today = useBcToday(), hatchDay = { month: today.getMonth() + 1, day: today.getDate() };
   // (T200) and so is its stocking: listed, and alerted, by the whole lake
   const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);
   const wholeName = facts?.whole?.name ?? name;
@@ -359,7 +365,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   usePaneReady(section === null ? !waiting
     : !runs.loading && !(waterKind === "lake" && (stocking?.loading
       // (T1910) only a lake with no map of its own yet: its charts would give it one, and the page would move down
-      || (depthCharts?.loading && !lakeGetsPinnedMap({ charted: chart !== null, access })))) && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
+      || (depthCharts?.loading && !lakeGetsPinnedMap({ charted: chart !== null, access })))) && (item === null || factsRead.state !== "loading") && hatchesRead.state !== "loading" && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
       // (T1535) a lake's map: the lake file and the lake's box are in, so the map's place is held in the first frame shown
       && !(waterKind === "lake" && lakes && (lakes.file === "loading" || lakes.file === "idle")) && !(lakeMap && boxRead.state === "loading"));
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
@@ -508,6 +514,14 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
+          {/* (T2172, owner 2027-01-01 "B: small year chart") what hatches through the year; its page opens over the facts */}
+          {section !== null && hatchesRead.state === "ready" && hatchesRead.value && (
+            <HatchCard hatches={hatchesRead.value} day={hatchDay} palette={palette} onOpen={() => setHatchFor(item)} />
+          )}
+          {section !== null && hatchesRead.state === "failed" && (
+            <ErrorState palette={palette} size="small" message={NET_WORDS.part.failed(HATCH_WORDS.what)} testID="info-hatch-failed"
+                        onRetry={askHatches.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-hatch-retry" />
+          )}
           {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} />}
           {/* (T2104) the months of the runs before the fish seen here: they were more than two screens down */}
           {section !== null && (
@@ -564,6 +578,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
+      {hatchFor !== null && hatchFor === item && hatchesRead.value && <HatchPage hatches={hatchesRead.value} day={hatchDay} palette={palette} onBack={() => setHatchFor(null)} />}
     </WaterFrame>
   );
 }
