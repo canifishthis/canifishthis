@@ -1,19 +1,24 @@
-# RIFFLE, our own river forecast: the daily run
+# RIFFLE, our own river forecast: its run at each weather forecast
 
-What it is: each morning a GitHub job (`.github/workflows/feeds-riffle.yml`) reads the gauges, the rain that fell and the weather forecasts, and writes
-nine days of flow for each of 387 B.C. gauges to one private file. The feeds worker starts it (`app/workers/feeds/src/riffle.ts`), from 12:12 UTC (5:12 a.m.
-in summer, 4:12 in winter). It is in the app only once `RIFFLE_SHOW` is on. The code is `pipeline/gauges/riffle/`.
+What it is: a GitHub job (`.github/workflows/feeds-riffle.yml`) reads the gauges, the rain that fell and the weather forecasts, and writes nine days of flow (or of
+level, where a gauge sends only that) for 439 B.C. gauges to one private file. It is made to run at each new U.S. weather forecast: the one of 06 UTC from 12:12 UTC
+(5:12 a.m. in summer, 4:12 in winter: the gauges' readings to 11 UTC must be in), those of 12, 18 and 00 UTC about 4 h 35 min after their hour. The feeds worker
+starts it (`app/workers/feeds/src/riffle.ts`; its part for more than one run a day is T2181). The newest weather
+forecast adds its first 48 hours of rain, which with the new readings moves today and the next days; the rest stays on the forecast of 12 UTC of the last whole day. It is in the app only once `RIFFLE_SHOW` is on. The code is `pipeline/gauges/riffle/`.
 
 Files, all in the bucket's `private/feeds/riffle/`, never served:
 
 | file | what |
 |---|---|
-| `bundle.zip` (9 MB) | everything the model learned; made outside this repo, changes about once a year |
-| `state.npz` (0.2 MB) | snow, soil and recent flow, two days behind; each run starts from it and replaces it last |
+| `bundle.zip` (11 MB) | everything the model learned; made outside this repo, changes about once a year |
+| `state.npz` (1.3 MB) | snow, soil and the last 98 days of flow, two days behind; each run starts from it and replaces it last |
 | `latest.json` | the newest forecast (`riffle-run/1`) |
-| `runs/<day>.json` | every forecast kept, for scoring later |
+| `runs/<day>.json` | the day's first forecast (weather of 06 UTC), kept for scoring. `<day>` is the last whole day before it |
+| `runs/<day>T<hour>.json` | the later ones, by the hour of their weather: 12, 18 and 00 (the evening after) |
 
 ## Turning it on (the owner, staging)
+
+First the worker that reads levels (T2181) must be merged and deployed: the one before it refuses the whole file for its first level gauge.
 
 1. Put the two files up, from the repo's root (here they were saved in `~/Downloads`):
    ```
@@ -22,7 +27,7 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
    npx --prefix app wrangler@4.171.1 r2 object put --remote $B/state.npz --file ~/Downloads/state.npz
    ```
 2. One run by hand that keeps nothing: `gh workflow run feeds-riffle.yml --ref main -f upload=false`. Its summary says
-   `RIFFLE after <yesterday>: 333 of 387 gauges …`. Under 250 gauges it fails on purpose.
+   `RIFFLE after <yesterday>, weather of …: 421 of 439 gauges …`. Under 250 gauges with a whole last day it fails on purpose.
 3. Merge a pull request that sets `RIFFLE_RUN = "on"` in `app/workers/feeds/wrangler.toml`, then deploy from main: `bash deploy/staging/feeds.sh`. Unmerged,
    the next deploy turns it off again. The worker starts the job with its `GITHUB_DISPATCH_TOKEN` (`secrets.md`), as it does the others.
 4. The next morning `latest.json` is of yesterday. If not, the daily email says why.
@@ -51,7 +56,11 @@ The workflow refuses production until all of this is done, and the production wo
 - **The app lists no RIFFLE though it is switched on:** its forecast is over 30 hours old or its file was refused; the gauge feed is "degraded" and its `held` line says which, on `/status` and in the alert.
 - **A day was missed:** nothing to do. The next run reads the missed days first (up to 90; 88 days took 2 minutes).
 - **"the state is of …, it must be 1 to 90":** put an older or newer `state.npz` up. The daily backup holds 30 days of them.
-- **"only N of 387 gauges":** Water Office answers badly. The worker starts the run once more two hours later.
+- **"only N of 439 gauges":** Water Office answers badly. The worker starts the run once more two hours later.
+- **"no U.S. weather run after … is out yet":** the run of 06 UTC is late. The next start finds it.
+- **"level of …: N hours are left out":** the gauge sent a number far outside its record. Nothing to do.
+- **A gauge is `unsure`:** it has sent nothing for more than 3 days (its flow today is told from like gauges, rain and melt), or the model knows it only roughly. After
+  90 days it is left out.
 - **"RIFFLE ran without …"** (told once a month for each): a stand-in was used. `hrdps` is Canada's 2.5 km forecast (then the U.S. one alone), `final rain <day>` the
   final rain analysis (then the early one), `temperature <day>` a U.S. analysis (then the forecast 6 hours before it). Any other missing input stops the run.
 - **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other: the run refuses a state

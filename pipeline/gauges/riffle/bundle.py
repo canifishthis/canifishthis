@@ -1,7 +1,7 @@
 """What RIFFLE learned, as one file: every table the daily run reads that is not today's weather or a gauge (T2174).
 
 The bundle is made outside this repo, from the model's training data, and lies on R2 (`private/feeds/riffle/bundle.zip`): `tables.npz`
-and one LightGBM text file per tree model. It is not in git: 9 MB, and it changes once a year.
+and one LightGBM text file per tree model. It is not in git: 11 MB, and it changes once a year.
 """
 
 from __future__ import annotations
@@ -13,9 +13,10 @@ from functools import cached_property
 
 import numpy as np
 
-FORMAT = 1
+FORMAT = 2
 NEAR = ("near_l1", "near_over", "near_over2", "near_q80", "near_sz", "wet_r80")  # up to NEAR_DAYS
 FAR = ("far_l1", "far_over", "far_q80")
+REST = ("gap", "level", "moved", "moved_over")  # gaps.py, levels.py and moved.py (T2182)
 NEAR_DAYS = 4  # k: days after the last whole day. k = 1 is today
 DAYS = 9
 
@@ -38,7 +39,7 @@ class Bundle:
                 raise ValueError(f"{path}: format {about['format']}, this code reads {FORMAT}")
             with np.load(io.BytesIO(z.read("tables.npz"))) as t:
                 tables = {k: (t[k].astype("f8") if t[k].dtype.kind == "f" else t[k]) for k in t.files}
-            models = {n: z.read(f"{n}.txt").decode() for n in (*NEAR, *FAR)}
+            models = {n: z.read(f"{n}.txt").decode() for n in (*NEAR, *FAR, *REST)}
         return cls(tables, models, about["features"], about["version"])
 
     @cached_property
@@ -47,6 +48,12 @@ class Bundle:
 
         n = len(self["band_cell"])
         return csr_matrix((self["band_weight"], (self["band_river"], np.arange(n))), (self.rivers, n))
+
+    @cached_property
+    def apart(self) -> tuple[np.ndarray, np.ndarray]:
+        """Between every two rivers: kilometres, and how alike their size is (1 = the same)."""
+        km = np.hypot((self["lat"][:, None] - self["lat"]) * 111, (self["lon"][:, None] - self["lon"]) * 72)
+        return km, np.exp(-np.abs(np.log(self["area"])[:, None] - np.log(self["area"])) / 2)
 
     def basin(self, x: np.ndarray) -> np.ndarray:
         """Height bands to rivers."""
