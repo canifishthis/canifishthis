@@ -6,9 +6,8 @@ import { keptDevice, newUser } from './mapbox-users.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { dumpXml } from './dump.mjs';
 import { KEPT_TAGS, keptLog } from './kept-log.mjs';
-import { parseNodes } from './ui-nodes.mjs';
+import { screenWords, wordNodes } from './screen.mjs';
 
 export const APP_ID = 'ca.canifishthis.app';
 const SDK = process.env.ANDROID_HOME ?? path.join(os.homedir(), 'Library/Android/sdk');
@@ -184,26 +183,16 @@ export function screenshot(file) {
 /**
  * Every text / content-description on screen, for host-side asserts. uiautomator first (fast); it refuses a screen that
  * never goes idle (a spinner turning: "could not get idle state"), so then Maestro's own view of it (`maestro hierarchy`).
+ * (T542) Throws ScreenUnread when neither reads it, never []: "no words" would pass every "it is gone" check.
  */
-export function screenText() {
-  try {
-    const x = dumpXml({ sh });
-    const out = [];
-    for (const m of x.matchAll(/(?:text|content-desc)="([^"]+)"/g)) out.push(unxml(m[1]));
-    return out;
-  } catch { return hierarchyText(); }
-}
+export const screenText = () => screenWords({ sh, hierarchy });
 /** (T760) The screen's nodes with their text and where to tap them (`{ text, x1, y1, x2, y2, cx, cy }`), from one
- *  uiautomator dump: no Maestro flow (several seconds each). [] when the dump is refused (a screen never idle). */
-export function screenNodes() {
-  try { return parseNodes(dumpXml({ sh })); } catch { return []; }
-}
+ *  uiautomator dump: no Maestro flow (several seconds each). Refused: as `screenText`. */
+export const screenNodes = () => wordNodes({ sh, hierarchy });
 /** A tap at a screen position (pixels). */
 export const tapAt = (x, y) => sh(`input tap ${x} ${y}`);
 /** The device's clock as the log stamps it: "MM-DD HH:MM:SS". */
 export const deviceStamp = () => sh('date +%m-%d\\ %H:%M:%S').trim();
-const unxml = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-  .replace(/&#10;/g, '\n');
 
 /** (T1451) Maestro's view of the screen (`maestro hierarchy`) as its JSON root. It reads a screen uiautomator refuses
  *  (a looping animation: "could not get idle state"). `--platform android`: with another lane's iOS simulator booted,
@@ -223,19 +212,6 @@ export function hierarchy() {
     throw new Error(said ?? e.message);
   }
   return JSON.parse(json.slice(json.indexOf('{')));
-}
-
-function hierarchyText() {
-  try {
-    const out = [];
-    const walk = (n) => {
-      const a = n.attributes ?? {};
-      for (const k of ['text', 'accessibilityText', 'hintText']) if (a[k]) out.push(a[k]);
-      (n.children ?? []).forEach(walk);
-    };
-    walk(hierarchy());
-    return out;
-  } catch { return []; }
 }
 
 /** Push a file into the device's gallery (the photo picker lists MediaStore). */

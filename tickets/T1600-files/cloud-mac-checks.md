@@ -541,6 +541,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     `TESTBED_AVD=n1_pixel scripts/heavy.sh t542 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 90 -- bash -c
     'adb -s "$TESTBED_SERIAL" shell "echo \"<hierarchy><node resource-id=\\\"unfinished-spot\\\" /></hierarchy>\" > /sdcard/tb-dump.xml"; node app/tools/testbed/run.mjs tab-times water-nav gestures saved-spots --no-r2 --keep-going'`
     Say how many `[screen] ... read through maestro hierarchy` lines it printed, and whether the run took longer than rc.5's.
+79. T542, the follow-up of line 78: a screen nobody can read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the same kept APK. Both pass:
+    `TESTBED_AVD=n1_pixel scripts/heavy.sh t542b 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 30 -- bash -c
+    'node app/tools/testbed/run.mjs new-screens --no-r2 && node app/tools/testbed/explore.mjs'`
+    Say how many `the screen could not be read` lines it printed.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

@@ -4,11 +4,13 @@
  * then reads the screen through Maestro's hierarchy, in the same node shape; without `busyOk`, or when Maestro cannot
  * read it either, the error is thrown. A fake device here; no emulator.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs, no types
-import { look, parse, parseHierarchy, screenNow } from "./testbed/lib/screen.mjs";
+import { look, parse, parseHierarchy, screenNow, screenWords, wordNodes } from "./testbed/lib/screen.mjs";
 // @ts-expect-error plain .mjs, no types
-import { dumpXml, ScreenUnread } from "./testbed/lib/dump.mjs";
+import { dumpXml, orUnread, ScreenUnread } from "./testbed/lib/dump.mjs";
 // @ts-expect-error plain .mjs, no types
 import { makeWaits } from "./testbed/lib/waits.mjs";
 
@@ -151,5 +153,54 @@ describe("T542 a refused dump is never answered from an earlier one", () => {
     let n = 0;
     await expect(w.until(() => { n++; throw new Error("a broken step"); }, { ms: 5000, every: 1 })).rejects.toThrow("a broken step");
     expect(n).toBe(1);
+  });
+});
+
+describe("T542 an unread screen is never an empty one (the word check)", () => {
+  const SPOT = '<hierarchy><node resource-id="" class="a.T" text="Cultus &amp; Vedder" content-desc="" bounds="[10,20][30,60]"/></hierarchy>';
+  const pause = vi.fn();
+  const none = () => ({ attributes: {} });
+
+  it("words and nodes from uiautomator; a screen that was read and has no words is []", () => {
+    const d = phone([SPOT]);
+    expect(screenWords(d, pause)).toEqual(["Cultus & Vedder"]);
+    expect(wordNodes(d, pause)).toEqual([{ text: "Cultus & Vedder", x1: 10, y1: 20, x2: 30, y2: 60, cx: 20, cy: 40 }]);
+    expect(screenWords(phone([withId("x")]), pause)).toEqual([]);
+    expect(d.hierarchy).not.toHaveBeenCalled();
+  });
+
+  it("refused: Maestro's words, and its nodes in the same shape", () => {
+    const d = phone([null], () => HIER);
+    expect(screenWords(d, pause)).toEqual(["Checking: looking for new data", "Checking", "no bounds"]);
+    expect(wordNodes(d, pause)[1]).toEqual({ text: "Checking", x1: 160, y1: 630, x2: 400, y2: 680, cx: 280, cy: 655 });
+  });
+
+  it("neither reads it, three times: ScreenUnread, never []; one good look in between is the answer", () => {
+    for (const read of [screenWords, wordNodes]) for (const h of [undefined, none]) {
+      const d = phone([null], h);
+      expect(() => read(d, pause)).toThrow(ScreenUnread);
+      expect(d.hierarchy).toHaveBeenCalledTimes(3);
+    }
+    expect(screenWords(phone([null, null, SPOT]), pause)).toEqual(["Cultus & Vedder"]);
+  });
+
+  it("\"the spot is gone\" does not pass on an unread screen, soft or not", async () => {
+    const d = phone([null]);
+    const w = makeWaits({ ...d, screenText: () => screenWords(d, pause) });
+    for (const soft of [false, true])
+      await expect(w.until(() => !screenWords(d, pause).includes("Cultus & Vedder"), { ms: 20, every: 5, what: "the spot gone", soft })).rejects.toThrow(/^no the spot gone in 0\.02 s: the screen could not be read/);
+    expect(await w.settle({ ms: 30, every: 5 })).toBe(false);
+  });
+
+  it("orUnread: null for an unread screen only; any other error is thrown", () => {
+    expect(orUnread(() => screenWords(phone([null]), pause))).toBeNull();
+    expect(orUnread(() => [])).toEqual([]);
+    expect(() => orUnread(() => { throw new Error("a broken step"); })).toThrow("a broken step");
+  });
+
+  it("device.mjs hands its words on from these readers, with no empty answer of its own", () => {
+    const src = readFileSync(join(__dirname, "testbed/lib/device.mjs"), "utf8");
+    expect(src).toContain("export const screenText = () => screenWords({ sh, hierarchy });");
+    expect(src).toContain("export const screenNodes = () => wordNodes({ sh, hierarchy });");
   });
 });

@@ -14,7 +14,7 @@
 //                                    (app/tools/testbed-static.test.ts).
 //   hasId(id)                        a testID is on screen now (`screenNow`). Throws ScreenUnread when the screen cannot be
 //                                    read: never answered from an earlier dump.
-import { ScreenUnread } from './dump.mjs';
+import { orUnread, ScreenUnread } from './dump.mjs';
 import { screenNow } from './screen.mjs';
 
 export function makeWaits(device) {
@@ -37,14 +37,14 @@ export function makeWaits(device) {
     if (soft) return null;
     throw new Error(`no ${what} in ${ms / 1000} s`);
   };
-  const look = (frame) => (frame ? device.adb(['exec-out', 'screencap', '-p']).toString('base64') : device.screenText().join('\u0001'));
+  const look = (frame) => (frame ? device.adb(['exec-out', 'screencap', '-p']).toString('base64') : orUnread(() => device.screenText().join('\u0001')));
   const settle = async ({ ms = 3000, every = 700, frame = false } = {}) => {
     const end = Date.now() + ms;
     let prev = look(frame);
     while (Date.now() + every <= end) {
       await device.sleep(every);   // poll interval
       const cur = look(frame);
-      if (cur === prev) return true;
+      if (cur !== null && cur === prev) return true;   // two unread looks are no rest
       prev = cur;
     }
     return false;
