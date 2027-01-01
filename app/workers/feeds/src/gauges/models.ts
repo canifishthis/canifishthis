@@ -31,9 +31,9 @@ export const RIFFLE_LATEST = "latest.json";
 export const RIFFLE_NEAR = { days: 3, plusMinus: [12.3, 12.6, 13.1] } as const;
 /** Four runs a day (T2181), so one this old means that several failed; the owner was told after two (`checkRiffle`). */
 export const RIFFLE_MAX_AGE_H = 30;
-/** A run starts from the last whole day D, which ends at 11:00 UTC on D + 1 (`last_whole_day`, run.py), so it is made at most this many hours after D began (UTC),
- *  with an hour to spare. A run made by hand for a day before that is not taken for a new one. */
-const DAY_MAX_H = 24 + 11 + 24 + 1;
+/** A run starts from the last whole day D, which the job takes until 12:10 UTC on D + 2 (`last_whole_day`, run.py), so it is made at most this many hours after D began
+ *  (UTC), with most of an hour to spare. A run made by hand for a day before that is not taken for a new one. */
+const DAY_MAX_H = 24 + 24 + 12 + 1;
 /** The weather run whose forecast is kept for the scores (T2181): one a day, and an early one. A later run of ours knows water that the Centre's did not. */
 export const SCORED_CYCLE = "T06Z";
 
@@ -56,7 +56,7 @@ const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2
 /** A station's `dam`, checked; `rise`, the chance behind the warning, stays in the private file: a low one must never read as "no rise", for many releases come unannounced. */
 function damOf(d: any, days: readonly string[], fail: (why: string) => never): Dam {
   if (!d || typeof d !== "object" || !["dam", "weir"].includes(d.kind) || !["well", "roughly", "no"].includes(d.warns)) return fail("has no kind, or does not say how well it warns");
-  if (d.warning !== undefined && typeof d.warning !== "boolean") return fail("has a warning that is not true or false");
+  if ((d.warning ?? undefined) !== undefined && typeof d.warning !== "boolean") return fail("has a warning that is not true or false");
   // null is Python's word for "none"
   const by = d.by ?? undefined, low = d.low ?? undefined, top = d.top ?? undefined;
   if (d.warning ? !days.includes(by) : by !== undefined) return fail("names no day of the run for its warning, or a day without one");
@@ -85,7 +85,7 @@ export function riffleOf(doc: unknown): Riffle {
   const row = (st: string, what: string, v: unknown, least: number): readonly number[] =>
     Array.isArray(v) && v.length === days.length && v.every((x) => typeof x === "number" && Number.isFinite(x) && x >= least) ? v as number[] : fail(`${st}'s ${what} is not ${days.length} numbers`);
   for (const [st, s] of Object.entries(d.stations as Record<string, any>)) {
-    if (s?.dam !== undefined) dam[st] = damOf(s.dam, days as string[], (why) => fail(`${st}'s dam ${why}`));
+    if ((s?.dam ?? undefined) !== undefined) dam[st] = damOf(s.dam, days as string[], (why) => fail(`${st}'s dam ${why}`));
     if (dam[st]?.warns === "no") {
       if (s.flow !== undefined || s.level !== undefined) return fail(`${st} has days below a dam that can't be told`);
       if (s.unsure !== undefined) return fail(`${st} has unsure without days`);

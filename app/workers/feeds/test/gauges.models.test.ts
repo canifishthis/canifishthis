@@ -313,16 +313,21 @@ describe("a gauge below a dam (T2183)", () => {
     const say = (day: string, e: object = fresh) => shownRow("RIFFLE", { dam, warning: { by: day } }, e, now, []);
     expect([say(TODAY), say(addDays(TODAY, -1)), say(TODAY, { ...fresh, ice: true })]).toEqual([{ dam, warning: { by: TODAY } }, { dam }, { dam }]);
   });
+  it("takes a run made by hand just before the day turns at 12:10 UTC", () => {
+    const at = (madeAt: string) => riffleCurrent({ madeAt, day: "2027-01-03" }, Date.parse("2027-01-05T14:00:00Z"));
+    expect([at("2027-01-05T12:09:00Z"), at("2027-01-05T13:01:00Z")]).toEqual([true, false]);
+  });
   it("refuses the file where a dam's part is not whole", () => {
     const bad = (dam: unknown, why: string, flow = true) => expect(() => riffleOf({ ...today, stations: { a: { ...(flow ? { flow: nine(1) } : {}), dam } } }), JSON.stringify(dam)).toThrow(why);
-    bad({ kind: "lake", warns: "well" }, "no kind"); bad({ kind: "dam", warns: "maybe" }, "no kind"); bad(null, "no kind");
+    bad({ kind: "lake", warns: "well" }, "no kind"); bad({ kind: "dam", warns: "maybe" }, "no kind"); bad(1, "no kind");
     bad({ ...warned, warning: "yes" }, "not true or false"); bad({ ...warned, by: undefined }, "names no day"); for (const by of ["2020-01-01", "2031-01-01"]) bad({ ...warned, by }, "names no day"); bad({ ...warned, warning: false }, "a day without one");
     bad({ kind: "dam", warns: "no" }, "can't be told"); bad({ kind: "dam", warns: "no", low: five(1), top: five(2) }, "nothing can be told", false); bad({ ...warned, warns: "no" }, "nothing can be told", false);
     bad({ ...warned, top: undefined }, "half a range"); bad({ ...warned, low: [1] }, "not 9 days"); bad({ ...warned, low: five(91) }, "not one"); bad({ ...warned, low: five(-1) }, "not one");
     bad({ ...warned, low: [null, 1, 1, 1, 1, null, null, null, null] }, "not one"); bad({ ...warned }, "range of flow for a gauge without one", false);
     bad({ kind: "dam", warns: "well" }, "flow is not 9", false);
     expect(() => riffleOf({ ...today, stations: { a: { unsure: "yes", dam: { kind: "dam", warns: "no" } } } })).toThrow("unsure without days");
-    const none = { kind: "dam", warns: "roughly", warning: false, by: null, low: null, top: null };
+    expect(riffleOf({ ...today, stations: { a: { flow: nine(1), dam: null } } }).dam).toEqual({});
+    const none = { kind: "dam", warns: "roughly", warning: null, by: null, low: null, top: null };
     expect(riffleOf({ ...today, stations: { a: { flow: nine(1), dam: none } } }).dam).toEqual({ a: { kind: "dam", warns: "roughly" } });
   });
   it("keeps the words of a gauge whose readings did not change through a new run of ours", async () => {

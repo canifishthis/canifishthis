@@ -39,8 +39,8 @@ const TOKEN = { GITHUB_DISPATCH_TOKEN: "t" };
 const at = (h: number, m = 12) => new Date(Date.UTC(2027, 0, 5, h, m));
 
 describe("wholeDay", () => {
-  it("is yesterday in Pacific standard time once 12:00 UTC has passed, the day before until then", () => {
-    expect([wholeDay(at(11, 59)), wholeDay(at(12, 0)), wholeDay(at(13)), wholeDay(at(18)), wholeDay(new Date("2027-07-01T12:12:00Z"))])
+  it("is yesterday in Pacific standard time once 12:10 UTC has passed, the day before until then", () => {
+    expect([wholeDay(at(12, 9)), wholeDay(at(12, 10)), wholeDay(at(13)), wholeDay(at(18)), wholeDay(new Date("2027-07-01T12:12:00Z"))])
       .toEqual(["2027-01-03", "2027-01-04", "2027-01-04", "2027-01-04", "2027-06-30"]);
   });
 });
@@ -78,10 +78,14 @@ describe("checkRiffle", () => {
     const g = posts(204, ["2027-01-05T06Z"]);
     expect(await checkRiffle(TOKEN, g.f, result("2027-01-05T00Z"), store(), at(13))).toEqual([]);
     expect(g.calls).toHaveLength(0);
-    const s = store();
-    expect(await checkRiffle(TOKEN, g.f, result("2027-01-04T18Z"), s, at(13))).toEqual([]);
-    expect(g.calls).toHaveLength(1);
-    expect(JSON.parse(s.m.get(`${WORKFLOW}.json`)!).version).toBe("2027-01-05T00Z");
+    // the job refuses weather from before the day is over, so the night's run is no stand-in for the day's first
+    const [e0] = await checkRiffle(TOKEN, g.f, result("2027-01-04T18Z"), store(), at(13));
+    expect(g.calls).toHaveLength(0);
+    expect(e0!.key).toBe("riffle:2027-01-05:weather");
+    const s = store(), noon = posts(204, ["2027-01-05T12Z"]);
+    expect(await checkRiffle(TOKEN, noon.f, result("2027-01-05T00Z", "2027-01-03"), s, at(18))).toEqual([]);
+    expect(noon.calls.map((c) => c.body.inputs.day)).toEqual(["2027-01-04"]);
+    expect(JSON.parse(s.m.get(`${WORKFLOW}.json`)!).version).toBe("2027-01-05T06Z");
     const none = posts(204, ["2027-01-05T06Z", "2027-01-05T00Z"]);
     const [e] = await checkRiffle(TOKEN, none.f, result("2027-01-04T18Z"), store(), at(13));
     expect(none.calls).toHaveLength(0);
@@ -103,6 +107,13 @@ describe("checkRiffle", () => {
       expect(evs[0]!.text).toContain("The last one is with that of 2027-01-04T18Z.");
       expect(evs[0]!.text).toContain(BUTTON);
     }
+  });
+
+  it("a start that brought nothing is told under its own weather, also once a newer one is due and late", async () => {
+    const g = posts(204, ["2027-01-05T12Z"]), s = store(), b = result("2027-01-04T18Z", "2027-01-03");
+    for (const h of [12, 14]) await checkRiffle(TOKEN, g.f, b, s, at(h));
+    const [e] = await checkRiffle(TOKEN, g.f, b, s, at(17));
+    expect(e!.title).toBe("RIFFLE has no forecast with the weather of 2027-01-05T06Z");
   });
 
   it("a run missed at the same hour each day, or always back with older weather, is told though RIFFLE is never two behind", async () => {

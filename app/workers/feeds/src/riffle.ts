@@ -26,12 +26,12 @@ const LATE_H = 2, EARLY_MS = 10 * 60_000;
 export const REDO_MS = LATE_H * 3600_000 - EARLY_MS;
 export const RETRY_MS = 3600_000 - EARLY_MS;
 /** a day is over at 08:00 UTC (midnight, Pacific standard time) the model reads three hours more (`last_whole_day`, run.py), and the readings need
- *  about another to come in */
-const READY_H = 8 + 4;
+ *  70 minutes to come in (`LATE`, run.py): the job refuses a day before that */
+const READY_MS = (8 + 3) * 3600_000 + 70 * 60_000;
 
 /** The newest day a run can start from, YYYY-MM-DD. */
 export function wholeDay(now: Date): string {
-  return new Date(now.getTime() - (READY_H + 24) * 3600_000).toISOString().slice(0, 10);
+  return new Date(now.getTime() - READY_MS - 24 * 3600_000).toISOString().slice(0, 10);
 }
 
 /** What the run did without (run.py `without`: "hrdps", "final rain <day>", "temperature <day>"), told once a month for each kind: one missing file is
@@ -47,7 +47,7 @@ function standIns(day: string, without: string[], now: Date): FeedEvent[] {
 
 /** The U.S. weather runs come four times a day, and RIFFLE runs after each (T2181; the owner, 2027-01-01: "Maybe only run it when a new weather forecast is released?").
  *  Its last file came 4 h 31 to 4 h 34 min after the hour the run is named for; from five hours on it is looked for. The run of 06:00
- *  waits until 12:00 UTC (`READY_H`): before that the new day's readings are not all in, and the job would answer with the day before. */
+ *  waits until 12:10 UTC (`READY_MS`): before that the new day's readings are not all in, and the job would answer with the day before. */
 const CYCLE_MS = 6 * 3600_000, OUT_MS = 5 * 3600_000;
 /** the weather runs that two starts brought nothing for, over the last three days (`private/feeds/dispatch/`) */
 const MISSED_KEY = "feeds-riffle-missed.json", MISSED_MS = 72 * 3600_000;
@@ -68,14 +68,15 @@ export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string; SIL
       !Array.isArray(last.without) || !last.without.every((w) => typeof w === "string")))
     throw new Error(`${LATEST_KEY} is not ${FEED_FORMATS.riffleRun} with a day, its weather run and its stand-ins: ${JSON.stringify(last).slice(0, 120)}`);
   const day = wholeDay(now), newest = Math.floor((now.getTime() - OUT_MS) / CYCLE_MS) * CYCLE_MS;
-  const due = new Date(newest).getUTCHours() === 6 && now.getUTCHours() < READY_H ? newest - CYCLE_MS : newest;
+  const due = new Date(newest).getUTCHours() === 6 && now.getTime() % (24 * 3600_000) < READY_MS ? newest - CYCLE_MS : newest;
   // a file from before T2181 names no weather: older than any, so the next run replaces it. One from before the day's turn does not count as the day's first
   const named = last?.weather === undefined ? -Infinity : cycleMs(last.weather as string), had = last && (last.day as string) < day ? Math.min(named, due - CYCLE_MS) : named;
   if (had >= due) return standIns(last!.day as string, last!.without as string[], now);
-  // the newest one that is out; the one before it where that is late
+  // the newest one that is out; the one before it where that is late, but none from before the day is over (6 UTC of the next): the job refuses that
+  const first = Date.parse(day) + 30 * 3600_000;
   let out: string | undefined, seen = "";
   for (const c of [due, due - CYCLE_MS]) {
-    if (c <= had) break;
+    if (c <= had || c < first) break;
     let why: string;
     try {
       const r = await fetch_(weatherUrl(cycleName(c)), { method: "HEAD", signal: AbortSignal.timeout(20_000) });
@@ -87,9 +88,9 @@ export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string; SIL
   }
   // one missed run is made good by the next, six hours on: told from the second in `MISSED_MS`, in a row or not. A start that GitHub refuses, or no token, is told at once
   const behind = had < due - CYCLE_MS;
-  const tell = (what: string, steps: string): FeedEvent[] => [{
+  const tell = (what: string, steps: string, of = cycleName(due)): FeedEvent[] => [{
     key: `riffle:${cycleName(due).slice(0, 10)}:${what}`, kind: "health", urgent: false, at: now.toISOString(),
-    title: `RIFFLE has no forecast with the weather of ${cycleName(due)}`,
+    title: `RIFFLE has no forecast with the weather of ${of}`,
     text: `The last one is ${last ? `with that of ${(last.weather as string | undefined) ?? "an unknown hour"}` : "not there: none was ever made"}. ${env.RIFFLE_SHOW === "on" ? "The app drops RIFFLE once its forecast is 30 hours old and shows the B.C. blend." : "No angler sees it: RIFFLE is not in the app yet."} ` +
       `A missed run is made good by the next, six hours on.\n\n${steps}`,
   }];
@@ -105,7 +106,7 @@ export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string; SIL
     if (missed.join() !== kept.join()) await dispatchStore.put(MISSED_KEY, JSON.stringify({ missed }), { contentType: "application/json" });
     if (!behind && missed.length < 2) return [];
   }
-  return tell(d.state === "started" ? "overdue" : d.state, dispatchSteps(d, env.SILT_RUN === "on" ? BUTTON_SILT : BUTTON, "every hour", LATE_H).map((s) => s.text).join("\n"));
+  return tell(d.state === "started" ? "overdue" : d.state, dispatchSteps(d, env.SILT_RUN === "on" ? BUTTON_SILT : BUTTON, "every hour", LATE_H).map((s) => s.text).join("\n"), out);
 }
 
 /** (T2179) SILT works after RIFFLE in the same GitHub job, and its steps may fail while the job stays green. So where RIFFLE's forecast of the newest day is there and
