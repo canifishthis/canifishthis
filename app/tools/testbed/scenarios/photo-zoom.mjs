@@ -16,7 +16,7 @@ import { coldStart, onSpotPage, toMap } from './common.mjs';
 import { addAtMine, LAKE, openSpot, saveSpot } from './spots.mjs';
 import { touchscreen, pinch } from './gestures.mjs';
 import { changed, readPng } from '../lib/png.mjs';
-import { find, look, shown, tap } from '../lib/screen.mjs';
+import { find, look, screenNow, shown, tap } from '../lib/screen.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const OUT = path.join(HERE, '..', 'out', 't454');
@@ -33,12 +33,9 @@ export const photoZoom = {
     const checks = [];
     const png = (name) => { const f = path.join(OUT, `${String(++n).padStart(2, '0')}-${name}.png`); d.screenshot(f); return readPng(f); };
     const area = () => {
-      d.sh('uiautomator dump /sdcard/tb-z.xml >/dev/null 2>&1');
-      const x = d.sh('cat /sdcard/tb-z.xml');
-      const m = /resource-id="photo-zoom-area"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(x)
-        ?? /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*resource-id="photo-zoom-area"/.exec(x);
+      const m = find(screenNow(d), 'resource-id="photo-zoom-area"')?.box;
       if (!m) throw new Error(`photo viewer not on screen (saw: ${d.screenText().slice(0, 8).join(' | ')})`);
-      return { x: +m[1], y: +m[2], w: +m[3] - +m[1], h: +m[4] - +m[2] };
+      return { x: m.x0, y: m.y0, w: m.x1 - m.x0, h: m.y1 - m.y0 };
     };
     const which = () => d.screenText().find((w) => LABEL.test(w)) ?? '?';
     /** screenshot `name`, compared with the one before inside the photo box */

@@ -6,7 +6,11 @@
  */
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs, no types
-import { look, parse, parseHierarchy } from "./testbed/lib/screen.mjs";
+import { look, parse, parseHierarchy, screenNow } from "./testbed/lib/screen.mjs";
+// @ts-expect-error plain .mjs, no types
+import { dumpXml, ScreenUnread } from "./testbed/lib/dump.mjs";
+// @ts-expect-error plain .mjs, no types
+import { makeWaits } from "./testbed/lib/waits.mjs";
 
 const HIER = {
   attributes: { bounds: "[0,0][1080,2400]", class: "android.widget.FrameLayout" },
@@ -22,7 +26,7 @@ const XML = '<hierarchy><node resource-id="more-screen" class="android.widget.Sc
 
 function fakeDevice({ dump, hierarchy }: { dump: string; hierarchy?: () => unknown }) {
   return {
-    sh: vi.fn((cmd: string) => (cmd.startsWith("uiautomator dump") ? dump : XML)),
+    sh: vi.fn((cmd: string) => (cmd.includes("uiautomator dump") ? dump : XML)),
     sleep: vi.fn(async () => {}),
     hierarchy: vi.fn(hierarchy ?? (() => HIER)),
   };
@@ -52,7 +56,7 @@ describe("look: a screen that never goes idle", () => {
   it("without busyOk the idle error is thrown after five tries, as before", async () => {
     const d = fakeDevice({ dump: IDLE });
     await expect(look(d)).rejects.toThrow("uiautomator: ERROR: could not get idle state.");
-    expect(d.sh.mock.calls.filter(([c]) => c.startsWith("uiautomator dump"))).toHaveLength(5);
+    expect(d.sh.mock.calls.filter(([c]) => c.includes("uiautomator dump"))).toHaveLength(5);
     expect(d.hierarchy).not.toHaveBeenCalled();
   });
 
@@ -72,5 +76,80 @@ describe("look: a screen that never goes idle", () => {
       .rejects.toThrow("maestro hierarchy failed: maestro: no device (after uiautomator: ERROR: could not get idle state.)");
     await expect(look(fakeDevice({ dump: IDLE, hierarchy: () => ({ attributes: {} }) }), { busyOk: true }))
       .rejects.toThrow("maestro hierarchy gave no nodes (after uiautomator: ERROR: could not get idle state.)");
+  });
+});
+
+/**
+ * (T542) A phone with a FILE SYSTEM: `uiautomator dump F` writes F only when the screen can be read, `rm -f F` removes it,
+ * `cat F` prints what is there. An earlier run left its dump in every file the bench ever used (1.1.0 rc 5: the release gate's
+ * "unfinished spot" sheet, which the speed bench then tried to close). `screens`: what each look finds, the last one kept;
+ * null = refused.
+ */
+const withId = (id: string) => `<?xml version='1.0'?><hierarchy rotation="0"><node resource-id="${id}" class="android.view.View" text="" content-desc="" bounds="[0,0][10,10]"/></hierarchy>`;
+function phone(screens: (string | null)[], hierarchy: () => unknown = () => { throw new Error("maestro: no device"); }) {
+  const left = withId("unfinished-spot"), files = new Map<string, string>();
+  let i = 0;
+  const sh = vi.fn((cmd: string) => cmd.split(";").map((part) => {
+    const file = /\/sdcard\/\S+/.exec(part)?.[0] ?? "";
+    if (/\brm -f /.test(part)) { files.set(file, ""); return ""; }
+    if (/uiautomator dump/.test(part)) {
+      const now = screens[Math.min(i++, screens.length - 1)];
+      if (now === null) return IDLE;
+      files.set(file, now);
+      return `UI hierchary dumped to: ${file}`;
+    }
+    if (/\bcat /.test(part)) return files.get(file) ?? left;
+    return "";
+  }).join(""));
+  return { sh, sleep: async () => {}, hierarchy: vi.fn(hierarchy), screenText: () => [] as string[] };
+}
+
+describe("T542 a refused dump is never answered from an earlier one", () => {
+  const quiet = () => vi.spyOn(console, "log").mockImplementation(() => {});
+
+  it("hasId: the sheet of an earlier run's dump is not on this screen (rc 5's speed step)", () => {
+    const log = quiet();
+    const { hasId } = makeWaits(phone([null], () => HIER));
+    expect(hasId("unfinished-spot")).toBe(false);
+    expect(hasId("help-sync-checking")).toBe(true);
+    log.mockRestore();
+  });
+
+  it("hasId on a screen nobody can read throws: neither there nor gone", () => {
+    const d = phone([null]);
+    expect(() => makeWaits(d).hasId("unfinished-spot")).toThrow(ScreenUnread);
+    expect(() => makeWaits(d).hasId("water-close")).toThrow("maestro hierarchy failed: maestro: no device (after uiautomator: ERROR: could not get idle state.)");
+  });
+
+  it("hasId matches the whole id, from this look's dump, without Maestro", () => {
+    const d = phone([withId("water-close")]);
+    const { hasId } = makeWaits(d);
+    expect([hasId("water-close"), hasId("water"), hasId("unfinished-spot")]).toEqual([true, false, false]);
+    expect(d.hierarchy).not.toHaveBeenCalled();
+  });
+
+  it("a dump that says written but is not whole is unread; an adb failure stays its own error", () => {
+    expect(() => dumpXml(phone(["<hierarchy><node"]))).toThrow(ScreenUnread);
+    const dead = { sh: () => { throw new Error("adb: device offline"); } };
+    expect(() => dumpXml(dead)).toThrow("adb: device offline");
+    expect(() => screenNow(dead)).toThrow("adb: device offline");
+    try { dumpXml(dead); } catch (e) { expect(e).not.toBeInstanceOf(ScreenUnread); }
+  });
+
+  it("until looks again after an unread screen, and a wait for something to GO never ends on one", async () => {
+    const w = makeWaits(phone([withId("water-close"), null, null, withId("spots-screen")]));
+    let looks = 0;
+    expect(await w.until(() => { looks++; return !w.hasId("water-close"); }, { ms: 5000, every: 1 })).toBe(true);
+    expect(looks).toBe(4);
+  });
+
+  it("until at its limit on an unread screen throws and says so, soft too; any other error is thrown at once", async () => {
+    const w = makeWaits(phone([null]));
+    for (const soft of [false, true])
+      await expect(w.until(() => !w.hasId("water-close"), { ms: 20, every: 5, what: "the water closed", soft })).rejects.toThrow(
+        "no the water closed in 0.02 s: the screen could not be read (maestro hierarchy failed: maestro: no device (after uiautomator: ERROR: could not get idle state.))");
+    let n = 0;
+    await expect(w.until(() => { n++; throw new Error("a broken step"); }, { ms: 5000, every: 1 })).rejects.toThrow("a broken step");
+    expect(n).toBe(1);
   });
 });

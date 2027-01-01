@@ -9,6 +9,7 @@
 //
 // The pure parts (parse, find, shown, inside, squeezed, blankShare, bcDay) are tested in screen.test.mjs.
 import { readFileSync } from 'node:fs';
+import { dumpXml, ScreenUnread } from './dump.mjs';
 import { readPng } from './png.mjs';
 
 const unxml = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -140,10 +141,27 @@ export function chipProblem(nodes, chip, { screenW, what = chip?.id || 'chip' } 
 
 // ---------- the device ----------
 /** The screen now, as nodes. Throws when uiautomator cannot dump (a spinner turning): the caller waits and asks again. */
-export function nodes(device) {
-  const r = device.sh('uiautomator dump /sdcard/tb-screen.xml 2>&1');
-  if (!/dumped to/.test(r)) throw new Error(`uiautomator: ${r.trim().slice(0, 120)}`);
-  return parse(device.sh('cat /sdcard/tb-screen.xml'));
+export const nodes = (device) => parse(dumpXml(device));
+
+/** The screen through Maestro's hierarchy, after uiautomator refused it (`refused`, its error): said in the log. Throws
+ *  ScreenUnread when Maestro cannot read it either. */
+function throughMaestro(device, refused) {
+  let ns;
+  // Maestro's cause first: a step's message is cut short, and uiautomator's part is always the same words
+  try { ns = parseHierarchy(device.hierarchy()); } catch (e) { throw new ScreenUnread(`maestro hierarchy failed: ${e.message.slice(0, 160)} (after ${refused.message})`); }
+  if (!ns.length) throw new ScreenUnread(`maestro hierarchy gave no nodes (after ${refused.message})`);
+  const why = /idle state/.test(refused.message) ? 'uiautomator: could not get idle state' : refused.message;
+  console.log(`[screen] ${why}; read through maestro hierarchy (${ns.length} nodes)`);
+  return ns;
+}
+
+/** (T542) One look, now, for a step that asks a question of the screen: uiautomator, or Maestro's hierarchy when uiautomator
+ *  refuses. Throws ScreenUnread when neither reads it: never an earlier screen, never "nothing there". */
+export function screenNow(device) {
+  try { return nodes(device); } catch (e) {
+    if (!(e instanceof ScreenUnread)) throw e;
+    return throughMaestro(device, e);
+  }
 }
 /** `nodes`, tried again while the screen will not go idle (5 tries, 700 ms apart). `busyOk` (T1451): a screen that keeps
  *  moving by design (Help's "Checking" example spins for as long as it is shown) is then read through Maestro's
@@ -154,12 +172,7 @@ export async function look(device, { busyOk = false } = {}) {
     try { return nodes(device); } catch (e) { last = e; await device.sleep(700); }   // poll interval
   }
   if (!busyOk || !/idle state/.test(last.message)) throw last;
-  let ns;
-  // Maestro's cause first: a step's message is cut short, and uiautomator's part is always the same words
-  try { ns = parseHierarchy(device.hierarchy()); } catch (e) { throw new Error(`maestro hierarchy failed: ${e.message.slice(0, 160)} (after ${last.message})`); }
-  if (!ns.length) throw new Error(`maestro hierarchy gave no nodes (after ${last.message})`);
-  console.log(`[screen] uiautomator: could not get idle state; read through maestro hierarchy (${ns.length} nodes)`);
-  return ns;
+  return throughMaestro(device, last);
 }
 
 /**

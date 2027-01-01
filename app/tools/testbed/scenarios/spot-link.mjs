@@ -6,6 +6,7 @@
 //
 //   node app/tools/testbed/run.mjs spot-link --no-r2
 import { coldStart, toMap } from './common.mjs';
+import { dumpXml } from '../lib/dump.mjs';
 
 const LINKS = {
   "plain": "https://canifishthis.ca/spot/#v1.NY3BCsIwEER_ZdlzG5LYFptjT14E8aAH8ZCStZbWBNJoEfHf3Ra8LMzszLwPejTY2AgtjWGGdCdoY-86wgxHi6aohawrzSKgyZVWoq5KlSG_8GDjADatpc4mguDhRM5RhKMTcLbjACU8ev9MNIELs1-j7j2QgIamtJQX6o2PYKDjUS11xZxcFWzMaC7Y-X4yG1lpNv7z_YsiS7nd76RUeP3-AA",
@@ -63,7 +64,7 @@ export const spotLink = {
       ctx.flow('tap-text', { TEXT: 'Share' }); await ctx.waitText(/Include my visits \(10\)/, 15_000); await d.sleep(1000);
     });
     await ctx.step('The visits switch reopens off', async () => {
-      const chip = () => { const x = d.sh('uiautomator dump /sdcard/tb-ui.xml >/dev/null 2>&1; cat /sdcard/tb-ui.xml'); const m = /<node[^>]*(?:text|content-desc)="Include my visits \(10\)"[^>]*>/.exec(x); return m ? (/checkable="true"/.test(m[0]) ? /checked="true"/.test(m[0]) : null) : undefined; };
+      const chip = () => { const x = dumpXml(d); const m = /<node[^>]*(?:text|content-desc)="Include my visits \(10\)"[^>]*>/.exec(x); return m ? (/checkable="true"/.test(m[0]) ? /checked="true"/.test(m[0]) : null) : undefined; };
       ctx.flow('tap-text', { TEXT: 'Include my visits (10)' }); await d.sleep(800);
       const on = chip();
       ctx.flow('tap-text', { TEXT: 'Cancel' }); await d.sleep(1200);

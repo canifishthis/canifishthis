@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { appUp, toMap } from './common.mjs';
 import { mapFrames, mapLayer, presents } from './pan.mjs';
+import { screenNow } from '../lib/screen.mjs';
 
 /** The budgets (T245; owner's proposal P11 defaults). */
 export const BUDGET = { coldStartMs: 4000, memoryMb: 400, panFps: 45 };
@@ -35,13 +36,12 @@ function pssMb(ctx) {
  * ±0.1 z over the province).
  */
 function zoomNow(ctx) {
-  ctx.device.sh('uiautomator dump /sdcard/tb-ui.xml >/dev/null 2>&1');
-  const x = ctx.device.sh('cat /sdcard/tb-ui.xml');
-  const node = /content-desc="scale"[^>]*bounds="\[(\d+),\d+\]\[(\d+),\d+\]"/.exec(x);
-  const label = /text="([\d.,]+)\s*(km|m)"/.exec(x);
+  const ns = screenNow(ctx.device);
+  const node = ns.find((n) => n.desc === 'scale')?.box;
+  const label = ns.map((n) => /^([\d.,]+)\s*(km|m)$/.exec(n.text)).find(Boolean);
   if (!node || !label) return null;
   const density = Number(/(\d+)/.exec(ctx.device.sh('wm density').split('\n').filter(Boolean).pop())?.[1] ?? 160) / 160;
-  const px = (Number(node[2]) - Number(node[1])) / density;
+  const px = (node.x1 - node.x0) / density;
   const metres = Number(label[1].replace(',', '')) * (label[2] === 'km' ? 1000 : 1);
   if (!(px > 0) || !(metres > 0)) return null;
   return Math.round(Math.log2((40075016.686 * Math.cos((51 * Math.PI) / 180) * px) / (512 * metres)) * 10) / 10;

@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
 import { cameraTo } from './perf.mjs';
+import { screenNow } from '../lib/screen.mjs';
 
 const AT = (process.env.SWITCH_AT ?? '-122.05,49.25,12.5').split(',').map(Number);
 const ROUNDS = Number(process.env.SWITCH_ROUNDS ?? 4);
@@ -21,11 +22,9 @@ const WAIT_MS = 2600;
 
 /** The bottom bar's tabs: label → centre (px), from the screen's own layout. */
 function tabCentres(d) {
-  d.sh('uiautomator dump /sdcard/tb-tabs.xml >/dev/null 2>&1');
-  const x = d.sh('cat /sdcard/tb-tabs.xml');
   const out = {};
-  for (const m of x.matchAll(/<node [^>]*?(?:text|content-desc)="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)) {
-    const label = m[1].trim(), [x0, y0, x1, y1] = m.slice(2).map(Number);
+  for (const n of screenNow(d)) {
+    const label = (n.text || n.desc).trim(), { x0, y0, x1, y1 } = n.box;
     for (const t of new Set(ORDER)) if (label.toUpperCase() === t.toUpperCase() && y0 > 1200 && !out[t]) out[t] = [(x0 + x1) >> 1, (y0 + y1) >> 1];
   }
   return out;
