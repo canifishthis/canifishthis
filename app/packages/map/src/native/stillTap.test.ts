@@ -24,6 +24,20 @@ describe("stillTap", () => {
     t.down(180, 200, 1020, 2);
     expect([t.up(180, 200, 1080, 1), t.up(100, 200, 1090, 0)]).toEqual([null, null]);
   });
+  it("many: from a second finger down until one goes down alone, lifts and cancels included", () => {
+    const t = stillTap();
+    t.down(100, 200, 1000, 1);
+    expect(t.many()).toBe(false);
+    t.down(180, 200, 1020, 2);
+    t.up(180, 200, 1080, 1);
+    t.up(100, 200, 1090, 0);
+    expect(t.many()).toBe(true);
+    t.down(180, 200, 2000, 2);           // both heard at once, as an iPhone may say them
+    t.cancel();
+    expect(t.many()).toBe(true);
+    t.down(100, 200, 3000, 1);
+    expect(t.many()).toBe(false);
+  });
   it("a double tap: only its first; a tap later or elsewhere is one again", () => {
     const t = stillTap();
     const tap = (x: number, at: number) => { t.down(x, 200, at, 1); return t.up(x, 200, at + 50, 0); };
