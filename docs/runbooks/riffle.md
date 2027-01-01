@@ -55,4 +55,5 @@ The workflow refuses production until all of this is done, and the production wo
 - **"RIFFLE ran without …"** (told once a month for each): a stand-in was used. `hrdps` is Canada's 2.5 km forecast (then the U.S. one alone), `final rain <day>` the
   final rain analysis (then the early one), `temperature <day>` a U.S. analysis (then the forecast 6 hours before it). Any other missing input stops the run.
 - **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other: the run refuses a state
-  made with another bundle.
+  made with another bundle. It tells them apart by
+  the version in the bundle's `about.json`, so every new bundle needs a new one.

@@ -180,6 +180,7 @@ CLASSIFIED = {
     "pipeline/deliver/tiles/patch.py": "a tiles patch in the release root",
     "pipeline/gauges/feed/climatology.py": "the climatology feed file at --out",
     "pipeline/gauges/feed/hydat_daily.py": "generated hydat daily files per station",
+    "pipeline/gauges/riffle/run.py": "(T2174) the forecast, state and shared weather files at --out (atomic_write); reads nothing curated",
     "pipeline/gauges/generate/promote.py": "the generated candidates; curated matches via write_any (the writer)",
     "pipeline/gauges/generate/waterbody_type.py": "the scraped waterbody types (source)",
     "pipeline/regs/dfo_salmon/fetch.py": "the fetched page cache, its manifest and the wording archive",

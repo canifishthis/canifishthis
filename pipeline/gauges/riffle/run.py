@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from pipeline.common.feed_formats import FEED_FORMATS
+from pipeline.common.safe_write import atomic_write
 
 from . import features, model, sources
 from .bundle import DAYS, Bundle
@@ -99,7 +100,7 @@ def main(argv: list[str] | None = None) -> None:
     out, state, now_state = run(b, State.load(a.state, b), day)
     out = {"format": out.pop("format"), "madeAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **out}
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "riffle.json").write_text(json.dumps(out, separators=(",", ":"), allow_nan=False))
+    atomic_write(a.out / "riffle.json", json.dumps(out, separators=(",", ":"), allow_nan=False))
     state.save(str(a.out / "state.npz"), b)
     if a.shared:
         try:
