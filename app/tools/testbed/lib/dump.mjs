@@ -8,6 +8,11 @@ const FILE = '/sdcard/tb-dump.xml';
 /** The screen could not be read NOW: neither "it is there" nor "it is not". A wait looks again; a check fails. */
 export class ScreenUnread extends Error {}
 
+/** `read()`, or null when the screen could not be read now: only for a loop that then looks again, never for a check. */
+export function orUnread(read) {
+  try { return read(); } catch (e) { if (e instanceof ScreenUnread) return null; throw e; }
+}
+
 /** The screen now as uiautomator's XML. Throws ScreenUnread with uiautomator's own words when it wrote no whole dump. */
 export function dumpXml(device) {
   // `|| true`: a refusal is read from the words below; an adb that fails still throws its own error

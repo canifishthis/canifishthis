@@ -12,9 +12,9 @@ export async function appUp(ctx, { launch = true, ms = 120_000 } = {}) {
   const end = Date.now() + ms;
   let w = [];
   while (Date.now() < end) {
-    w = ctx.device.screenText();
-    if (w.includes('More') || w.includes('MORE')) break;
     try {
+      w = ctx.device.screenText();
+      if (w.includes('More') || w.includes('MORE')) break;
       // (T298) a first install asks to notify (Android 13+): allowed, as a reader would
       if (w.some((x) => /send you notifications/i.test(x))) ctx.flow('tap-text', { TEXT: 'Allow' });
       // (T1603) a new install asks before its first download, on Wi-Fi too: answered as a reader would
