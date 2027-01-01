@@ -233,7 +233,9 @@ describe("(T2098) useSpotToday", () => {
   });
   it("a read that fails says nothing and is reported", async () => {
     const seen: unknown[] = [], undo = setFailureSink((e) => { seen.push(e); });
-    const l = { ...loader, release: "broken-today", db: () => Promise.reject(new Error("damaged")) } as never;
+    // no last day: past the book's own nothing is said without a read, so no read could fail
+    const l = { ...loader, release: "broken-today", manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: null } },
+                db: () => Promise.reject(new Error("damaged")) } as never;
     const { result } = renderHook(() => useSpotToday(l, spot));
     await waitFor(() => expect(result.current).toBeNull());
     expect(seen.length).toBeGreaterThan(0);
