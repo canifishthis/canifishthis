@@ -10,11 +10,10 @@
  * symbol layer placed, and how many basemap names sit OUTSIDE British Columbia (a point inside the outside-BC mask).
  */
 import { createServer } from "node:http";
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
-import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { startChrome } from "./chrome-run.mjs";
 import { makeRunner } from "./seo/runner.mjs";
 import { latestId } from "../conformance/src/latestRelease.mjs";
 
@@ -214,18 +213,14 @@ async function main() {
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${server.address().port}/`;
-  const profile = mkdtempSync(join(tmpdir(), "label-shots-"));
-  const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-    "--ignore-gpu-blocklist", "--no-first-run", `--user-data-dir=${profile}`, "--window-size=1000,700", url],
+  const chrome = startChrome(chromePath(), "label-shots-", ["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist", "--no-first-run", "--window-size=1000,700", url],
   { stdio: "ignore" });
   const timer = setTimeout(() => finish({ error: "timed out" }), Number(arg("timeout", 900)) * 1000);
   const end = await done;
   clearTimeout(timer);
-  const exited = new Promise((r) => chrome.once("exit", r));
-  chrome.kill("SIGTERM");
-  await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
+  await chrome.close();
   server.close();
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome's helpers may still hold it */ }
   writeFileSync(join(out, "report.json"), JSON.stringify({ basemap, atlas, shots }, null, 2));
   if (end.error) { console.error(end.error); process.exit(2); }
   console.log(`  ${shots.length} shots -> ${out}`);
