@@ -299,24 +299,43 @@ def write_resolved(points: list[SplitPoint], path: str) -> None:
 
 
 #: THE CUTS THE BUILD COULD NOT PLACE (T743, the Seton cut, 2026-11-15): every split def that resolved to no point,
-#: {split_id, anchor_type, source (curated | gauge), reason}, written by the atlas build beside `splits.resolved.json`
+#: {split_id, anchor_type, source (curated | gauge), reason}, and every one with a failed point (`not_made`), written by the atlas build beside `splits.resolved.json`
 #: (`[]` when none). A cut that drops is never silent: the build prints each one and `pipeline.atlas.promote` refuses a
-#: candidate holding an authored one (`--accept-unplaced-cuts` after reading the list).
+#: candidate holding an authored one no accepted call covers (`--accept-unplaced-cuts` after reading the list).
 UNPLACED_FILE = "split_unplaced.json"
 
 
-def not_made(missed: list[SplitPoint], applied: list[SplitPoint]) -> list[dict]:
-    """`UNPLACED_FILE` rows for the split defs that resolved to a point and yet have no boundary on the graph: every
-    point of the def is in `missed` (`sectionizer.split_graph_at`). A def that stands on one of its blue lines is
-    placed; its other points are printed by the build."""
+#: Why a resolved point made no boundary, as the build measures it on its own graph (`why_missed`).
+LINE_NOT_IN_ATLAS = "line_not_in_atlas"     # the graph holds no piece of that blue line
+NO_PIECE_THERE = "no_piece_there"           # it holds the line, but no piece there: a lake, or a part left out
+ON_A_PIECE = "on_a_piece"                   # a piece runs through the point: the cut should have been made
+WHY = (LINE_NOT_IN_ATLAS, NO_PIECE_THERE, ON_A_PIECE)
+
+
+def why_missed(graph, p: SplitPoint) -> str:
+    """Which `WHY` holds at a point the graph has no boundary for."""
+    from pipeline.atlas.splits import graph_index
+    pieces = [graph.nodes[n] for n in graph_index.stream_nids_by_blk(graph).get(p.blk, ())]
+    if not pieces:
+        return LINE_NOT_IN_ATLAS
+    return ON_A_PIECE if any(n.down_m < p.route_measure < n.up_m for n in pieces) else NO_PIECE_THERE
+
+
+def not_made(missed: list[SplitPoint], applied: list[SplitPoint], graph) -> list[dict]:
+    """`UNPLACED_FILE` rows for the split defs with a point that resolved and has no boundary on the graph (`missed`,
+    `sectionizer.split_graph_at`): EVERY such def, with each failed point and why (`points`). `placed` says whether the
+    def stands on another of its lines; `atlas.promote` refuses it either way unless each point is an accepted one
+    (`missed_point_calls`)."""
     stands = {p.split_id for p in applied}
     at: dict[str, list[SplitPoint]] = {}
     for p in missed:
-        if p.split_id not in stands:
-            at.setdefault(p.split_id, []).append(p)
+        at.setdefault(p.split_id, []).append(p)
     return [{"split_id": sid, "anchor_type": ps[0].anchor_type.value, "source": "gauge" if ps[0].anchor_type is AnchorType.gauge else "curated",
-             "reason": "resolved, but no boundary could be cut there (inside a lake, past the line's end, or on an id "
-                       "already taken): " + ", ".join(f"blk {p.blk} at {p.route_measure:.0f} m" for p in ps)}
+             "placed": sid in stands,
+             "points": [{"blk": p.blk, "at_m": round(p.route_measure, 1), "why": why_missed(graph, p)} for p in ps],
+             "reason": ("placed on another line, but no boundary could be cut at every point: " if sid in stands else
+                        "resolved, but no boundary could be cut there (inside a lake, past the line's end, or on an id "
+                        "already taken): ") + ", ".join(f"blk {p.blk} at {p.route_measure:.0f} m" for p in ps)}
             for sid, ps in sorted(at.items())]
 
 
@@ -327,7 +346,7 @@ def write_unplaced(rows: list[dict], out_dir, log=print) -> None:
     rows = sorted(rows, key=lambda r: (r["source"], r["split_id"]))
     cur = [r for r in rows if r["source"] != "gauge"]
     if rows:
-        log(f"  ** {len(cur)} curated cut(s) and {len(rows) - len(cur)} gauge cut(s) could NOT be placed "
+        log(f"  ** {len(cur)} curated cut(s) and {len(rows) - len(cur)} gauge cut(s) could NOT be placed at every point "
             f"-> {UNPLACED_FILE}:")
         for r in rows[:40]:
             log(f"      [{r['source']}/{r['anchor_type']}] {r['split_id']}: {r['reason']}")

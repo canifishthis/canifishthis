@@ -76634,7 +76634,7 @@
    {
     "name": "Okanagan River Oxbows",
     "source": "regulation",
-    "note": "T637 (owner 2026-11-11): channel 300-432687-459615 (blk 356529638) of the Okanagan River Oxbows, named from its mouth (the Osoyoos Lake end, kept whole) to the accepted hillside cut at 1967 m (cuts.json, foot of the east slope); the line above climbs the east slope and is not oxbow water. Map T637-shots/fix-cut-459615.png.",
+    "note": "T637 (owner 2026-11-11): channel 300-432687-459615 (blk 356529638) of the Okanagan River Oxbows, named from its mouth (the Osoyoos Lake end, kept whole) to 1967 m, the foot of the east slope: the last point within 400 m of the Okanagan mainstem or 150 m of an oxbow polygon ([-119.51926, 49.08505]); the line above climbs the east slope and is not oxbow water. Map T637-shots/fix-cut-459615.png. T1710 (owner 2026-12-31, \"Remove both splits\"): no cut in cuts.json stands at 1967 m any more, because the map's line already ends at about 1,636 m; were it ever drawn past 1967 m, the build warns that this reach is not aligned to a split.",
     "display": true
    }
   ],
@@ -77178,7 +77178,7 @@
    {
     "name": "Okanagan River Oxbows",
     "source": "regulation",
-    "note": "T637 (owner 2026-11-11, option A): the owner's hand-matched side channels of the Okanagan River in MU 8-1 (the OKANAGAN RIVER OXBOWS override in book_name_links.json, first matched 2026-02-08). FWA leaves these lines unnamed, so without this name the registry made no item and the override's watershed codes named no water. Exact-wsc scope (child codes only where listed). kind=stream so the name cannot land on the lakes and wetlands these channels thread. Park Rill (300-432687-516449) is not one. Six lines are named only between their accepted cuts, by the blk + reach entries that follow (500162, 466472, 461418-565942, 461418, 459615, 558447).",
+    "note": "T637 (owner 2026-11-11, option A): the owner's hand-matched side channels of the Okanagan River in MU 8-1 (the OKANAGAN RIVER OXBOWS override in book_name_links.json, first matched 2026-02-08). FWA leaves these lines unnamed, so without this name the registry made no item and the override's watershed codes named no water. Exact-wsc scope (child codes only where listed). kind=stream so the name cannot land on the lakes and wetlands these channels thread. Park Rill (300-432687-516449) is not one. Six lines are named only on a part, by the blk + reach entries that follow: 500162, 466472, 461418-565942, 461418 and 558447 between their accepted cuts, 459615 up to 1967 m.",
     "display": true,
     "one_water": true,
     "one_water_note": "T664 (owner 2026-11-11: \"the oxbows should be combined as one item\"): every STREAM item named Okanagan River Oxbows is ONE registry item (registry.one_water); lake/wetland oxbow items stay apart unless listed in one_water_takes.",

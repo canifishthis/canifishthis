@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.common.licence import entries, odbl
+from pipeline.common.licence import odbl
+from pipeline.common.licensed_file import entries
 from pipeline.tests import under_test
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -37,7 +37,9 @@ family (`lost_boundaries`), so an expected loss (a replaced shore rule) reads ap
 (T743, the Seton cut) Refuses, too, a candidate whose build could not place an AUTHORED cut (`split_unplaced.json`,
 `splits.write_unplaced`: the cut is in cuts.json, the atlas has no boundary for it, and a rule or place naming it would
 read a place that does not exist). Every unplaced row is listed, in the dry run too; `--accept-unplaced-cuts` after
-reading it. A candidate with no such record (built before the report) is refused the same way: "none recorded" is not
+reading it. A cut that stands on one of its lines and failed on another is refused too, unless an `accepted` row of
+`waters/missed_point_calls.json` names each failed point with the reason the build measured; a row that fits no failed
+point of a placed cut is stale and refuses as well (T1710). A candidate with no such record (built before the report) is refused the same way: "none recorded" is not
 "none". Gauge cuts that did not place are listed, never refused (a station's point is generated, not authored).
 """
 from __future__ import annotations
@@ -258,8 +260,8 @@ def promote(candidate: Path, name: str | None = None, *, dry_run: bool = False,
         raise SystemExit(f"promote: refused — the candidate removed {len(marked)} braid loop line(s) the owner's review "
                          "marks name (listed above). Keep the loop (a row in waters/loop_exemptions.json) or ask him")
     if unplaced and not accept_unplaced:
-        raise SystemExit(f"promote: refused — {len(unplaced)} authored cut(s) the candidate could not place (listed above): "
-                         "fix the cut or its resolver and rebuild, or promote with --accept-unplaced-cuts after reading it")
+        raise SystemExit(f"promote: refused — {len(unplaced)} authored cut(s) the candidate could not place, or not everywhere (listed above): "
+                         "fix the cut, its resolver or its row in waters/missed_point_calls.json, or promote with --accept-unplaced-cuts after reading it")
     if (dead or absorbed) and not accept_dead_ids:
         raise SystemExit(f"promote: refused — {len(dead)} curated item id(s) are gone and {len(absorbed)} absorbed in the "
                          "candidate (listed above). Resync the curated files first (regs.parsing.backfill_matched, the "
@@ -322,6 +324,7 @@ def unplaced_cuts(candidate: Path, log=print, *, made_another_way: bool = False)
     """The AUTHORED cuts the candidate's build could not place, one readable line each (logged with the gauge ones);
     one line saying so when the candidate has no record (`splits.read_unplaced` raises) — none for a candidate promoted
     with `--no-marker` (not made by the atlas build: its reason is printed, and the missing record is logged)."""
+    from pipeline.atlas.splits import missed_point_calls
     from pipeline.atlas.splits.splits import UNPLACED_FILE, read_unplaced
     try:
         rows = read_unplaced(candidate)
@@ -330,10 +333,38 @@ def unplaced_cuts(candidate: Path, log=print, *, made_another_way: bool = False)
         if made_another_way:
             return []
         return [f"(no {UNPLACED_FILE}: the candidate does not record which cuts it could not place)"]
-    lines = [f"{r['split_id']} [{r['source']}/{r['anchor_type']}]: {r['reason']}" for r in rows]
+    calls = missed_point_calls.load()
+    old = [r["split_id"] for r in rows if r.get("placed") and not r.get("points")]
+    if old:                      # `placed` without its points: nothing says what failed, so nothing accepts it
+        raise SystemExit(f"promote: {UNPLACED_FILE} names no failed point for {', '.join(old)}")
+    lines, refused = [], []
+    for r in rows:
+        line = f"{r['split_id']} [{r['source']}/{r['anchor_type']}]: {r['reason']}"
+        left = missed_point_calls.open_points(r, calls)
+        if r.get("placed") and not left:
+            log(f"promote: {r['split_id']}: {len(r['points'])} failed point(s), each accepted in "
+                "waters/missed_point_calls.json")
+            continue
+        if r.get("placed"):
+            line += "; not accepted: " + ", ".join(f"blk {p['blk']} at {p['at_m']} m ({p['why']})" for p in left)
+        lines.append(line)
+        if r["source"] != "gauge":
+            refused.append(line)
     if lines:
         log(f"promote: {len(lines)} split def(s) the candidate could not place (T743):\n  " + "\n  ".join(lines))
-    return [ln for r, ln in zip(rows, lines) if r["source"] != "gauge"]
+    gone = [f"stale row in waters/missed_point_calls.json, {c}: that point no longer fails, or not for that reason"
+            for c in missed_point_calls.stale(rows, calls, _placed_ids(candidate))]
+    if gone:
+        log("promote: " + "\n  ".join(gone))
+    return refused + gone
+
+
+def _placed_ids(candidate: Path) -> set[str]:
+    """The split ids standing somewhere in the candidate (`splits.resolved.json`; the build writes none when it placed
+    no cut)."""
+    import json
+    p = Path(candidate) / "splits.resolved.json"
+    return {r["split_id"] for r in json.loads(p.read_text(encoding="utf-8"))} if p.exists() else set()
 
 
 _BOUNDARIES = r"^boundaries\s+before ([\d,]+)\s+after ([\d,]+)"

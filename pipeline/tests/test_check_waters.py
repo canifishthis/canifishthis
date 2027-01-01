@@ -14,7 +14,7 @@ from pipeline.tests import under_test
 from pipeline.tools.audit import check_curated as C
 
 FILES = ("name_variants", "area_closures", "added_areas", "wildlife_areas", "added_lakes", "added_streams", "continuations",
-         "unmapped_waters", "cuts", "tidal_limits")
+         "unmapped_waters", "cuts", "tidal_limits", "missed_point_calls")
 
 
 @pytest.fixture
@@ -61,6 +61,8 @@ def test_the_real_files_pass_without_a_registry(waters, tmp_path):
     ("continuations", lambda d: d["reviewed"][0].update(to="Bella Coola River"), "is no item id"),
     ("unmapped_waters", lambda d: d["ungazetted"][0].update(location=[49.0, -122.4]), "inside BC"),
     ("unmapped_waters", lambda d: d["ungazetted"][0].update(id="marsh_pond"), "must start with 'ungaz:'"),
+    # T1710: a row that accepts the failed points of a cut must name a cut of cuts.json
+    ("missed_point_calls", lambda d: d["accepted"][0].update(split_id="no_such_cut"), "no cut 'no_such_cut' in cuts.json"),
     # T780: a cut label is the place's name an angler reads; the review words stay in `confidence` / `note`
     ("cuts", lambda d: d["waterbodies"][0]["splits"][0].update(
         label=d["waterbodies"][0]["splits"][0]["label"] + ", approximate location (medium confidence)"),

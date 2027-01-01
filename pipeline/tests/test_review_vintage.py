@@ -550,8 +550,8 @@ def test_no_second_copy_of_the_vintage_the_digests_or_the_counts():
     assert hits["def split_anchor("] == ["pipeline/atlas/splits/splits.py"]
     assert hits["def anchor_digest("] == ["pipeline/atlas/splits/splits.py"]
     assert hits["ON s.set_id = r.set_id GROUP BY r.entry_id, r.rule_id"] == ["pipeline/regs/review/fingerprint.py"]
-    assert hits["<newest-release picker>"] == ["pipeline/deliver/release/manifest.py"]
-    assert hits["def latest(release_root"] == ["pipeline/deliver/release/manifest.py"]
+    assert hits["<newest-release picker>"] == ["pipeline/deliver/release/folders.py"]
+    assert hits["def latest(release_root"] == ["pipeline/deliver/release/folders.py"]
     # nor in the shell: `ls -t data/release/r-*` was a second answer (by folder mtime) in
     # test-full.sh and update-hydat.sh (review T133) — they ask `latest` too
     sh = {str(p.relative_to(REPO)) for p in sorted((REPO / "scripts").glob("*.sh"))
