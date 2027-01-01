@@ -11,6 +11,7 @@
 // name only (`inAll: false`).
 import fs from 'node:fs';
 import path from 'node:path';
+import { orUnread } from '../lib/dump.mjs';
 
 const KILL_MB = Number(process.env.FIRST_RELAUNCH_KILL_MB ?? 60);
 /** "36.7 of 479.3 MB downloaded" → [36.7, 479.3] */
@@ -38,7 +39,7 @@ export const firstRelaunchIos = {
       const t0 = Date.now();
       let bar = null;
       while (Date.now() - t0 < 240_000) {
-        const w = d.screenText();
+        const w = orUnread(d.screenText) ?? [];
         if (w.some((x) => /Would Like to Send You Notifications/i.test(x))) ctx.flow('ios-alert', { BUTTON: 'Allow.*' });
         // (T1603) a new install asks before its first download, on Wi-Fi too: answered as a reader would
         if (w.some((x) => /^Download the map and rules\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'Download now' });
@@ -65,7 +66,8 @@ export const firstRelaunchIos = {
       const t0 = Date.now();
       let first = null;
       while (Date.now() - t0 < 600_000) {
-        const w = d.screenText();
+        const w = orUnread(d.screenText);
+        if (!w) { await d.sleep(500); continue; }   // not read: no sign that the install is over
         const bar = barOf(w);
         if (bar) {
           seen.push({ s: Math.round((Date.now() - t0) / 100) / 10, mb: bar[0] });

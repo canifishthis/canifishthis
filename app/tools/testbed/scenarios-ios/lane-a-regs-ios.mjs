@@ -4,6 +4,7 @@
 //   LA_TAG=before|after LA_WHAT=hatch,stamp node app/tools/testbed/run-ios.mjs lane-a-regs-ios
 import fs from 'node:fs';
 import path from 'node:path';
+import { ScreenUnread } from '../lib/dump.mjs';
 import { runYaml } from '../lib/ios-flow.mjs';
 
 const TAG = process.env.LA_TAG ?? 'run';
@@ -93,7 +94,7 @@ export const laneARegsIos = {
                 ctx.flow('tap-text', { TEXT: 'Trout and char.*' }); await d.sleep(1800);
                 await bring(/How to tell a hatchery fish/);
                 out.push(await shot(`hatch-${sc}`));
-              } catch (e) { ctx.finding(`hatch step skipped (no Trout and char fold on this date): ${String(e.message).slice(0, 90)}`); await shot(`nohatch-${sc}`); }
+              } catch (e) { if (e instanceof ScreenUnread) throw e; ctx.finding(`hatch step skipped (no Trout and char fold on this date): ${String(e.message).slice(0, 90)}`); await shot(`nohatch-${sc}`); }
             }
             if (WHAT.includes('stamp')) {
               await bring(/You need White Sturgeon Conservation Licence/, 20);
