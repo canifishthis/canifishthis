@@ -15,8 +15,11 @@ human promotes), `consume/` (needs only the frozen matches and the flow graph; f
 - Representativeness (whether a gauge may speak for a water) is policy, `consume/` and `app/packages/core/src/gauge-policy.generated.ts`
   (written by `pipeline.tools.emit.gauge_policy`).
 
+- `riffle/` is our own river forecast (T2174): one daily run from open data to one private file, started by the feeds worker, off until the owner
+  turns it on. Entry `riffle/run.py`; what it learned is a bundle on R2, not in git ([runbook](../../docs/runbooks/riffle.md)).
+
 Datum changes (a gauge's zero moved): [`pipeline/docs/GAUGE-DATUM-CHANGES.md`](../docs/GAUGE-DATUM-CHANGES.md).
 
 ## Tests
 
-`pipeline/tests/test_gauge*.py`, `test_clim*.py`, `test_feed_*.py`; the live feed's in `app/workers/feeds/test/gauges.*.test.ts`.
+`pipeline/tests/test_gauge*.py`, `test_clim*.py`, `test_feed_*.py`, `test_riffle.py`; the live feed's in `app/workers/feeds/test/gauges.*.test.ts`.

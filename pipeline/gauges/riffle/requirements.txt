@@ -1,0 +1,7 @@
+# What RIFFLE's daily run (.github/workflows/feeds-riffle.yml) needs beside the project's requirements.txt: the tree models and the weather files.
+# Every version is pinned here, since nothing else installs them; the tests do without (they stand in for the trees).
+lightgbm==4.7.0
+eccodes==2.51.0
+eccodeslib==2.50.2.38
+eckitlib==2.5.1.38
+findlibs==0.1.5

@@ -17,6 +17,8 @@ locally (`parity/gauges/dev-feed.ts`).
   `STOCKING_LIVE = "on"` (staging's `wrangler.toml` first, `wrangler.prod.toml` later) and deploys. The worker is deployed BEFORE the feed inputs
   (`private/feeds/stocking/lakes.json`) go up: the sync refuses an input that the deployed worker does not list. Then, by hand:
   `POST /run/stocking` (`?whole=1` every year since 2020; `?accept=1` takes a list the job stopped at because too many rows were new or gone).
+- RIFFLE, our own river forecast (T2174, `src/riffle.ts`, `12 12-18 * * *`): starts `feeds-riffle.yml` for yesterday until its result is at
+  `private/feeds/riffle/latest.json`. OFF until the owner sets `RIFFLE_RUN = "on"` and deploys (`docs/runbooks/riffle.md`). Nothing of it is published yet.
 - Entry: `src/index.ts` (fetch handler: `POST /run/gauges|dfo|inseason` with the bearer run token; scheduled handler: the
   `[triggers]` crons in `wrangler.toml`). Dev: `pnpm exec wrangler dev -c wrangler.toml` (`package.json` `dev`).
 - Reads: R2 (`BUCKET`, the staging or production bucket) for `private/feeds/*` state and `feeds/live/clim.json`; the upstream
@@ -29,7 +31,7 @@ locally (`parity/gauges/dev-feed.ts`).
 
 ## Rules
 
-Never a GitHub schedule: the worker's crons start workflows (`feeds-hydat.yml`, `feeds-runtiming.yml`, `feeds-synopsis.yml`) or email the
+Never a GitHub schedule: the worker's crons start workflows (`feeds-hydat.yml`, `feeds-runtiming.yml`, `feeds-synopsis.yml`, `feeds-riffle.yml`) or email the
 owner. `src/gauges/policy.generated.ts` and `glyphs.generated.ts` are generated (`pipeline.tools.emit.gauge_policy`,
 `tools/card_glyphs.py`); never edit them.
 

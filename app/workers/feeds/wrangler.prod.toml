@@ -59,6 +59,8 @@ BACKUP_BUCKET_NAME = "bc-fishing-regulations-backup"
 SITE_ORIGIN = "https://canifishthis.ca"
 # (T200) "on": the daily read of GoFishBC's stocking list (src/stocking.ts). THE OWNER turns it on; no agent does.
 STOCKING_LIVE = "off"
+# (T2174) "on": every morning the worker starts our own river forecast (src/riffle.ts, feeds-riffle.yml). THE OWNER turns it on; no agent does.
+RIFFLE_RUN = "off"
 
 # The same schedule as staging (wrangler.toml explains each minute).
 [triggers]
@@ -75,6 +77,7 @@ crons = [
   "40 10 * * 1",
   "10 11 * * *",
   "30 15 * * *",                 # T200: daily, GoFishBC's stocking list, only when STOCKING_LIVE is "on", src/stocking.ts
+  "12 12-18 * * *",              # T2174: hourly 12:12 to 18:12 UTC, our own river forecast, only when RIFFLE_RUN is "on", src/riffle.ts
   "20 * * * *",
   "50 * * * *",
 ]
