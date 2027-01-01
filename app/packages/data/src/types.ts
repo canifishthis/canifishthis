@@ -444,6 +444,10 @@ export interface Forecast {
   series: ForecastSeries | null;
   /** The Centre's own words out of the CSV header. Shown verbatim beside the chart. */
   disclaimer: string | null;
+  /** (T2169) The app's own run, not the Province's. */
+  own?: true;
+  /** (T2169) Not of the forecast in use: its line may be drawn, and its change is not listed. */
+  aside?: true;
   /**
    * What this run expects over the next ten days, read day by day (T52, the feed's `forecasts[model].change`): its peak
    * and trough, each dated, spike or step. Absent on a run that cannot say (stale, no series, a zero today) and on a

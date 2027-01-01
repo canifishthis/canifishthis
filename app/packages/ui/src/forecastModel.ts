@@ -53,11 +53,11 @@ function usePickedModel(): string | null {
   return useSyncExternalStore(s?.subscribe ?? never, read, read);
 }
 
-/** The model the days are of: the pick, and null where the feed no longer offers it or the blend stands in (the pick, for the moment that is not known yet). */
+/** The model the days are of: the pick, and null where the feed no longer offers it or the blend stands in (the pick, for the moment that is not known yet; null if it can't be known). */
 export function useModelInUse(index: (() => Promise<{ readonly model?: string } | null>) | undefined): string | null {
   const pick = usePickedModel(), v = useFeedVersion("gauges");
   const got = useAsync(async () => (await index!())?.model ?? null, `model-in-use:${pick ?? ""}#${v}`, pick !== null && index !== undefined, "model-in-use");
-  return pick === null || !index ? null : got.state === "ready" ? got.value : pick;
+  return pick === null || !index ? null : got.state === "ready" ? got.value : got.state === "failed" ? null : pick;
 }
 
 /** The place the list's days are of: a watershed group (the map) or a section of water (its page). */

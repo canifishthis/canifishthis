@@ -26,6 +26,7 @@ import { reading, type AheadDays, type StationChange } from "../panel";
 import { fetchJsonResilient, NetError } from "../net/fetch";
 import { keepCopy } from "../notify/conditional";
 import type { GaugeHistory, ObsFile } from "./history";
+import { modelChange, ownRunChange, ownRuns } from "./modelChecks";
 import { MODELS_FILE, offered, withModel, type ForecastChoices, type ModelsFile } from "./models";
 import type { RiverFeed } from "./rivers";
 
@@ -43,13 +44,14 @@ interface RawForecast extends Omit<Forecast, "series" | "disclaimer"> {
 }
 
 /**
- * (T2169) The Province's runs, and the app's own while the index offers them by name. Under a picked forecast a run of another model keeps its
- * line and tells no change: the Change block would list it where the picked one has none.
+ * (T2169) The Province's runs, and the app's own while the index offers them by name. A run that is not of the forecast in use (under the
+ * mix: one of the app's own) keeps its line and is `aside`: the Change block does not list it where the one in use has nothing to tell.
  */
 function runsOf(f: StationFile | null, idx: IndexFile | null): Record<string, RawForecast> {
-  const own = Object.entries(f?.ownForecasts ?? {}).filter(([m]) => offered(idx).includes(m));
-  const runs = own.length ? { ...f?.forecasts, ...Object.fromEntries(own) } : f?.forecasts ?? {}, model = idx?.model;
-  return model === undefined ? runs : Object.fromEntries(Object.entries(runs).map(([m, r]) => [m, m === model ? r : { ...r, change: null }]));
+  const model = idx?.model, names = offered(idx), out: Record<string, RawForecast> = {};
+  for (const [m, r] of Object.entries(f?.forecasts ?? {})) out[m] = model === undefined || m === model ? r : { ...r, aside: true };
+  for (const [m, r] of ownRuns(f?.ownForecasts)) if (names.includes(m)) out[m] = { ...r as unknown as RawForecast, model: m, own: true, change: ownRunChange(r.change, m), ...(m === model ? {} : { aside: true as const }) };
+  return out;
 }
 
 /** How long a fetched file is reused. The publisher runs every 30 minutes. THE ONE FEED LIFETIME (T125 item 6): the
@@ -937,7 +939,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       if (!(await this.published(station))) return null;
       const f = await load<StationFile>(`${station}.json`, keep), idx = await indexNow(keep), model = idx?.model;
       // (T2169) under a picked forecast the change is that forecast's own, or none: never the mix's
-      const told = model === undefined ? f : { change: f?.changeBy?.[model], changeUnknown: idx?.stations[station]?.changeUnknown };
+      const told = model === undefined ? f : { change: modelChange(f?.changeBy?.[model], model), changeUnknown: idx?.stations[station]?.changeUnknown };
       const rows = f?.recent ?? [];
       if (!rows.length) return null;
       return {

@@ -119,13 +119,13 @@ export { forecastDrawn, NO_MODEL_PICK, pickModel, realtimeOnly, type ModelPick }
  * every run is listed as it stands, as it was. `from` (T1956): the day the station's file was written, which every ratio in it compares with.
  * `unknown` (T2082): the feed says that a forecast runs here and can't tell the way, so `none` never says there is none.
  */
-export function changeView(runs: readonly { model: string; change?: RunChange | null; series?: unknown }[],
+export function changeView(runs: readonly { model: string; change?: RunChange | null; series?: unknown; own?: true; aside?: true }[],
                            today: Date, attribution: string | null, size = { width: 280, height: 44 },
                            given: SourceChange | null = null, from?: string | null, unknown = false): ChangeVM {
   const day = isoDay(today);
   // (T1956) a forecast with nothing still to come is not told: `none` says there is none now
   const over = given !== null && changePast(given, day), source = over ? null : given;
-  const said = over ? [] : runs.filter((r): r is typeof r & { change: RunChange } => !!r.change && !changePast(r.change, day))
+  const said = over ? [] : runs.filter((r): r is typeof r & { change: RunChange } => !!r.change && !r.aside && !changePast(r.change, day))
     .filter((r) => !source || (source.models.length > 1 && source.models.includes(r.model)))
     .sort((a, b) => order(a.model) - order(b.model));
   // (T367) the station's line says what will happen; who says it is the note under it, so it opens on the words
@@ -142,7 +142,7 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
     note: source ? changeReachNote(source, day) : null,
     none: lines.length ? null : unknown ? CONDITIONS_WORDS.changeUnknownGauge : CONDITIONS_WORDS.changeNone,
     // (T2169) the Province's credit, unless only the app's own forecast speaks
-    attribution: (source?.models ?? said.map((r) => r.model)).some((m) => m !== OWN_MODEL) ? attribution : null,
+    attribution: (source?.models ?? said.map((r) => r.model)).some((m) => m !== OWN_MODEL && !runs.some((r) => r.own && r.model === m)) ? attribution : null,
     models: source ? changeModelsNote(said.map((r) => ({ model: r.model, change: r.change })), day) : null,
     chart: lead ? changeChart(lead, source ? parts : [], day, size.width, size.height, from) : null,
   };

@@ -13,9 +13,16 @@ it("the Province is credited for a change its models tell, and not for the app's
   expect([credit(given("CLEVER", "COFFEE")), credit(given("RIFFLE"))]).toEqual([CREDIT, null]);
   expect(changeView([{ model: "RIFFLE", change }, { model: "CLEVER", change }], TODAY, CREDIT).attribution).toBe(CREDIT);
   expect(changeView([{ model: "RIFFLE", change }], TODAY, CREDIT).attribution).toBeNull();
+  // a later forecast of the app's own, under another name
+  expect(changeView([{ model: "EDDY", own: true }], TODAY, CREDIT, undefined, given("EDDY")).attribution).toBeNull();
+});
+
+it("a run that is not of the forecast in use is not listed: the block says what the one in use says", () => {
+  const vm = changeView([{ model: "RIFFLE", change, own: true, aside: true }], TODAY, CREDIT, undefined, null, undefined, true);
+  expect([vm.runs, vm.none, vm.attribution]).toEqual([[], "The app cannot tell from this gauge's forecast if the water will rise or fall now.", null]);
 });
 
 it("the app's own run is drawn by itself only once it is picked", () => {
-  const own = [{ model: "RIFFLE" }], both = [...own, { model: "CLEVER" }];
+  const own = [{ model: "RIFFLE", own: true as const }], both = [...own, { model: "CLEVER" }];
   expect([forecastDrawn(null, own), forecastDrawn(null, own, "RIFFLE"), forecastDrawn(null, both), forecastDrawn(false, own, "RIFFLE"), forecastDrawn(null, [{ model: "ELF" }])]).toEqual([false, true, true, false, false]);
 });

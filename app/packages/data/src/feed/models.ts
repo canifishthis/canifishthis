@@ -11,13 +11,12 @@
  */
 import type { NearAhead } from "../panel";
 import type { IndexFile } from "./http";
+import { modelRow, type ModelRow } from "./modelChecks";
 
 /** beside `index.json`; asked for only once a model is picked or the list of them is opened */
 export const MODELS_FILE = "models.json";
 
 type Station = IndexFile["stations"][string];
-/** The forecast parts of an index row, as one model gives them. `ahead` is kept only with its dated list: without it nobody knows its first day. */
-type ModelRow = Pick<Station, "ahead" | "aheadDays" | "change" | "changeUnknown" | "floodLate">;
 export interface ModelsFile {
   fetchedAt?: string;
   models: Record<string, { stations: Record<string, ModelRow>;
@@ -71,7 +70,7 @@ export function withModel(idx: IndexFile, file: ModelsFile | null, model: string
   const stations: IndexFile["stations"] = {};
   for (const [id, s] of Object.entries(idx.stations)) {
     const { ahead: _a, aheadDays: _d, change: _c, changeUnknown: _u, floodLate: _f, forecast: _h, ...now } = s;
-    const r = own.stations[id], days = daysOf(s, r);
+    const r = modelRow(own.stations[id], model), days = daysOf(s, r);
     stations[id] = r ? { ...now, forecast: true, ...days, ...(r.change ? { change: r.change } : {}),
                          ...(r.changeUnknown ? { changeUnknown: true } : {}), ...(r.floodLate ? { floodLate: true } : {}) }
       : { ...now, ...days, forecast: days.ahead !== undefined };

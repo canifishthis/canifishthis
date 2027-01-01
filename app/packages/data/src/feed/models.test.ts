@@ -1,6 +1,7 @@
 /** (T2169) One forecast model's days in place of the blend's: what moves, what stays, and what stands when the file is not here. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAUGE_FEED_FORMAT, setFailureSink } from "@app/core";
+import { modelChange, ownRuns } from "./modelChecks";
 import { ageIndex, httpFeed, type IndexFile } from "./http";
 import { withModel, type ModelsFile } from "./models";
 import { answerFrom, panelStanding } from "../panel";
@@ -56,6 +57,29 @@ describe("the overlay", () => {
   it("days with no dated list are not taken: nobody knows which day is the first", () => {
     const f = { models: { RIFFLE: { stations: { A: { ahead: { 1: { discharge: 0.9 } } } } } } } as unknown as ModelsFile;
     expect(withModel(INDEX, f, "RIFFLE").stations.A).not.toHaveProperty("ahead");
+  });
+});
+
+describe("a file that is not whole", () => {
+  const A = (row: unknown) => withModel(INDEX, { models: { RIFFLE: { stations: { A: row, B: days(0.7, "RIFFLE") } } } } as unknown as ModelsFile, "RIFFLE");
+  const whole = { ...days(0.9, "RIFFLE"), change: { ...change, models: ["RIFFLE"], shape: "open" } };
+  it("the whole row is read; each part that is not is left out alone, and nothing throws a day later", () => {
+    expect(A(whole).stations.A).toMatchObject(whole);
+    const { aheadDays, ahead, change: c } = whole;
+    for (const [bad, left] of [[{ ahead, aheadDays: { discharge: [], model: [] }, change: c }, []], [{ ahead, aheadDays: { from: "2027-01-02" }, change: c }, []], [{ ahead, change: c }, []],
+      [{ ahead: { 1: null }, aheadDays, change: {} }, ["aheadDays"]], [{ ahead, aheadDays, change: { ...c, day: 3 } }, ["ahead", "aheadDays"]], [7, []], [null, []], [[], []]] as [unknown, string[]][]) {
+      const idx = A(bad);
+      expect(["ahead", "aheadDays", "change"].filter((k) => k in idx.stations.A!)).toEqual(left);
+      for (const d of [0, 1, 30]) expect(ageIndex(idx, NOW + d * 24 * 3_600_000)!.stations.B).toBeDefined();
+    }
+    expect(reported).toHaveBeenCalled();
+  });
+  it("a gauge's change that lacks a part is none", () => {
+    const e = { day: "2027-01-02", ratio: 1, value: 1, back: null }, ok = { dir: "steady", base: 1, peak: e, trough: e, days: [["2027-01-02", 1, 1]], models: ["RIFFLE"], reach: { RIFFLE: "2027-01-02" } };
+    expect(modelChange(ok, "RIFFLE")).toBe(ok);
+    for (const k of ["dir", "base", "peak", "trough", "days", "models", "reach"]) expect(modelChange({ ...ok, [k]: undefined }, "RIFFLE")).toBeNull();
+    for (const v of [{}, true, [], "x"]) expect(modelChange(v, "RIFFLE")).toBeNull();
+    for (const v of [null, [], "x", { RIFFLE: 3 }]) expect(ownRuns(v)).toEqual([]);
   });
 });
 
@@ -144,17 +168,19 @@ describe("the feed", () => {
     await expect(feedOf(null, { "index.json": INDEX }).feed.choices!()).rejects.toThrow("models file is not here");
   });
   it("a gauge's own change is the picked model's or none, never the blend's, and an unknown list in a forecast is left alone", async () => {
+    const e = { day: "2027-01-02", ratio: 1, value: 1, back: null }, told = { dir: "steady", base: 1, peak: e, trough: e, days: [["2027-01-02", 1, 1]], models: ["RIFFLE"], reach: { RIFFLE: "2027-01-02" } };
     const station = { format: GAUGE_FEED_FORMAT, station: "A", fetchedAt: INDEX.fetchedAt, now: { discharge: 1, level: null, at: "2027-01-01T19:45:00Z", percentile: 0.5 }, recent: [["2027-01-01T19:45:00Z", null, 1]],
-                      change: { ratio: 4 }, changeBy: { RIFFLE: { ratio: 1 } }, forecasts: { RIFFLE: { model: "RIFFLE", series: { step: "1d", at: [], mid: [], peak: [] } } } };
+                      change: { ratio: 4 }, changeBy: { RIFFLE: told, CLEVER: { ratio: 1 } }, forecasts: { RIFFLE: { model: "RIFFLE", series: { step: "1d", at: [], mid: [], peak: [] } } } };
     const read = async (m: string | null) => (await feedOf(m, { ...files, "A.json": station }).feed.observations("A" as never))?.change;
-    expect([await read("RIFFLE"), await read("CLEVER"), await read(null)]).toEqual([{ ratio: 1 }, null, { ratio: 4 }]);
+    expect([await read("RIFFLE"), await read("CLEVER"), await read(null)]).toEqual([told, null, { ratio: 4 }]);
   });
   it("the app's own run comes from a list of its own, while the index offers it; under a pick another model's run tells no change", async () => {
-    const run = (m: string) => ({ model: m, change: { model: m }, series: { step: "1d", at: [], mid: [] } });
+    const e = { day: "2027-01-02", ratio: 1, value: 1, back: null }, told = { dir: "steady", base: 1, peak: e, trough: e, days: [["2027-01-02", 1, 1]] };
+    const run = (m: string) => ({ model: m, change: told, series: { step: "1d", at: [], mid: [] } });
     const station = { format: GAUGE_FEED_FORMAT, station: "A", fetchedAt: INDEX.fetchedAt, now: { discharge: 1, level: null, at: "2027-01-01T19:45:00Z", percentile: 0.5 }, recent: [["2027-01-01T19:45:00Z", null, 1]],
                       forecasts: { CLEVER: run("CLEVER") }, ownForecasts: { RIFFLE: run("RIFFLE") } };
-    const read = async (m: string | null, index: unknown = INDEX) => Object.values((await feedOf(m, { ...files, "index.json": index, "A.json": station }).feed.observations("A" as never))!.forecasts).map((r) => [r.model, !!r.change]);
-    expect(await read(null)).toEqual([["CLEVER", true], ["RIFFLE", true]]);
+    const read = async (m: string | null, index: unknown = INDEX) => Object.values((await feedOf(m, { ...files, "index.json": index, "A.json": station }).feed.observations("A" as never))!.forecasts).map((r) => [r.model, !!r.change && !r.aside]);
+    expect(await read(null)).toEqual([["CLEVER", true], ["RIFFLE", false]]);
     expect(await read("RIFFLE")).toEqual([["CLEVER", false], ["RIFFLE", true]]);
     expect(await read("RIFFLE", { ...INDEX, models: undefined })).toEqual([["CLEVER", true]]);
   });

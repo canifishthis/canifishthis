@@ -61,10 +61,10 @@ export const realtimeOnly = (p: ModelPick): ModelPick => ({ ...p, also: [], on: 
  * gauge never flashes its forecast before the runs arrive. (T2169) The app's own forecast is opt-in the same way, and the one picked for the
  * days (`picked`) is opted into.
  */
-export function forecastDrawn(on: boolean | null, runs: readonly { model: string }[] | null, picked: string | null = null): boolean {
+export function forecastDrawn(on: boolean | null, runs: readonly { model: string; own?: true }[] | null, picked: string | null = null): boolean {
   if (on !== null) return on;
   if (!runs) return false;
-  return runs.some((r) => r.model === picked) || !(runs.length > 0 && runs.every((r) => r.model === "ELF" || r.model === OWN_MODEL));
+  return runs.some((r) => r.model === picked) || !(runs.length > 0 && runs.every((r) => r.model === "ELF" || r.own));
 }
 
 /**
