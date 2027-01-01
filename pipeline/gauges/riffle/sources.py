@@ -309,10 +309,10 @@ def upper(day: np.datetime64) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return lat[la].astype("f8"), (lon - 360).astype("f8"), np.stack(x).astype("f8")
 
 
-def shared(b: Bundle, state: State, day: np.datetime64, past: int = 7, ahead: int = 4) -> dict[str, np.ndarray]:
-    """What the next step of the same job reads (river clarity), as read here and not corrected: rain and mean temperature by day on their
-    own grids, the `past` days up to `day` and the `ahead` days after it, and the gauges' daily flow (unknown
-    where a gauge sends only its level: a flow told from a level is a guess). Rain days run 06 to 06 UTC, and
+def shared(b: Bundle, state: State, day: np.datetime64, newest: np.ndarray, past: int = 7, ahead: int = 4) -> dict[str, np.ndarray]:
+    """What the next steps of the same job read (gauges below dams, river clarity), as read here and not corrected: rain and mean temperature by day on their
+    own grids, the `past` days up to `day` and the `ahead` days after it, and the gauges' daily flow and their
+    `newest` reading, m3/s (unknown where a gauge sends only its level: a flow told from a level is a guess; `newest` also where nothing came in the last 5 hours). Rain days run 06 to 06 UTC, and
     `*_ends` is the hour a day ends. Temperature is the mean of 4 readings a day (past) or 2 (ahead) around that day."""
     one = np.timedelta64(1, "D")
     days = day - one * np.arange(past)[::-1]
@@ -320,13 +320,14 @@ def shared(b: Bundle, state: State, day: np.datetime64, past: int = 7, ahead: in
     wet, warm = forecast_grids(day)
     f4 = lambda x: np.asarray(x, "f4")  # noqa: E731
     flow = 2 ** state.flow[-(BACK_30 + 1) :]
-    flow[:, b["level_river"]] = np.nan
+    now = 2**newest
+    flow[:, b["level_river"]] = now[b["level_river"]] = np.nan
     return {
         "past_ends": np.array([utc(d, 30) for d in days]), "ahead_ends": np.array([utc(day, 30 + 24 * k) for k in range(1, ahead + 1)]),
         "past_rain": f4([g.v for g in fell]), "past_rain_lat": fell[0].lat, "past_rain_lon": fell[0].lon,
         "past_temp": f4([g.v for g in was]), "past_temp_lat": was[0].lat, "past_temp_lon": was[0].lon,
         "ahead_rain": f4(wet.v[:ahead]), "ahead_temp": f4(warm.v[:ahead]), "ahead_lat": wet.lat, "ahead_lon": wet.lon,
-        "stations": b["stations"], "flow_days": state.day - one * np.arange(len(flow))[::-1], "flow": f4(flow),
+        "stations": b["stations"], "flow_days": state.day - one * np.arange(len(flow))[::-1], "flow": f4(flow), "newest": f4(now),
     }
 
 

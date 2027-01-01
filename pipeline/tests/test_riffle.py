@@ -245,7 +245,7 @@ def calm(b, monkeypatch):
 
 
 def test_a_run_reads_the_days_since_its_state_and_keeps_one_two_days_back(b, calm):
-    out, keep, last = run.run(b, start(b, DAY - ONE * 5), MORNING)
+    out, keep, last, _ = run.run(b, start(b, DAY - ONE * 5), MORNING)
     assert calm == [str(DAY - ONE * i) for i in (4, 3, 2, 1, 0)]
     assert keep.day == DAY - ONE * 2 and last.day == DAY
     assert out["day"] == "2026-11-20" and out["days"][0] == "2026-11-21" and len(out["days"]) == DAYS and out["rain"] == "24p" and out["without"] == []
@@ -253,7 +253,7 @@ def test_a_run_reads_the_days_since_its_state_and_keeps_one_two_days_back(b, cal
     assert len(out["stations"]) == N and row["flow"] == [pytest.approx(8 * 2**0.1, rel=0.01)] * 4 + [pytest.approx(8 * 2**0.2, rel=0.01)] * 5 and row["high"] == [0] * 9
     json.dumps(out, allow_nan=False)
     # the next morning starts from that state; the same morning again gives the same answer
-    again, _, _ = run.run(b, keep, MORNING)
+    again, *_ = run.run(b, keep, MORNING)
     assert again["stations"] == out["stations"]
     assert run.run(b, keep, run.When(DAY + ONE, 0, 0))[1].day == DAY - ONE * 1
 
@@ -312,6 +312,7 @@ def test_the_command_writes_the_forecast_the_state_and_what_the_next_step_reads(
     with np.load(tmp_path / "out/shared.npz") as z:
         assert z["past_rain"].shape == (7, 2, 3) and z["ahead_temp"].shape == (4, 2, 3) and z["flow"].shape == (31, N)
         assert np.allclose(z["flow"][:, :-2], 8) and np.isnan(z["flow"][:, -2:]).all()  # a flow told from a level is not handed on
+        assert np.allclose(z["newest"][:-2], 8) and np.isnan(z["newest"][-2:]).all()
         assert z["past_ends"][-1] == np.datetime64("2026-11-21T06") and z["ahead_ends"][0] == np.datetime64("2026-11-22T06") and z["flow_days"][-1] == DAY
     assert "300 of 300 gauges" in capsys.readouterr().out
     monkeypatch.setattr(sources, "rain_grid", lambda d: (_ for _ in ()).throw(RuntimeError("away")))
@@ -450,7 +451,7 @@ def test_a_level_gauge_is_told_in_metres_and_its_flow_never(b, calm, monkeypatch
         return v, h
 
     monkeypatch.setattr(sources, "readings", two)
-    out, _, last = run.run(b, start(b), MORNING)
+    out, _, last, _ = run.run(b, start(b), MORNING)
     assert out["stations"]["08AA299"]["level"] == [1.5] * DAYS and out["stations"]["08AA298"]["level"] == [0.5] * DAYS
     assert np.allclose(last.level[-1], [1.5, 0.5]) and np.allclose(last.flow[-3:, -2:], [2.5, 3.5]) and last.flow.max() < 4
     assert all("flow" not in out["stations"][s] for s in ("08AA298", "08AA299"))
