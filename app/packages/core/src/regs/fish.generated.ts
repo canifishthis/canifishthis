@@ -9,7 +9,7 @@ export interface FishImage { readonly file: string; readonly caption: string; re
 export type FishManifest = Readonly<Record<string, readonly FishImage[]>>;
 
 /** sha256 of manifest.json's bytes, for `--check`. */
-export const FISH_MANIFEST_SHA256: string = "e31f34329e6dd3ec29efa1b033b9c7eaa2a16353e5d6662365251582d6fae777";
+export const FISH_MANIFEST_SHA256: string = "a280921b793e90e588f8e1cb96e36990c3b489f7f9ab628b4aa6a01af2a70f43";
 
 export const FISH: FishManifest = {
   "BB": [

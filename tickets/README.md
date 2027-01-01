@@ -194,7 +194,7 @@ The ticket is closed and the owner never answered; the build stands on the defau
 - Delegated calls Q8, Q11, Q12, Q14–Q23, Q25 — decided by Claude (owner call 11), decisions.md 'CLAUDE 2026-10-22 (T81)'; the owner reads the record.
 - Palette D stands (T47 part 3) — decisions.md 2026-10-22.
 - D4 dark fish cut-outs with no tile are fine (T38) — owner 2026-10-22.
-- Image permissions held (T43).
+- Every fish picture carries its credit (T43; corrected 2027-01-01).
 - Main Lake applies to Mine Lake — ccea1eaf, f4552285 (ships in T56).
 - Vedder ▲ Chilliwack is one back step — 87ba267c, 7e3cd448.
 - Ambiguous cuts: the cut nearest the rule's other end — b17a1a7e, ee6b5d5f, 00057356, f2bc9fd3.
