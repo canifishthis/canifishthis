@@ -1172,8 +1172,45 @@ it("(T716) the phone map says what a tap opens at the finger's lift, off the vie
   await waitFor(() => expect(press.mock.calls).toEqual([["stream", 311274, 49.1, -122.3]]));
   expect(log.filter((l) => l.startsWith("query"))).toEqual([]);   // what the lift found, not asked again
   cleanup();
-  render(<NativeMap {...base({ data: undefined, highlight: undefined })} />);
-  expect(native.props!.onTouchStart).toBeUndefined();   // a map whose taps open nothing listens for none
+});
+
+it("a quick two-finger touch opens nothing on the phone map, though the SDK says a click for it; a tap after it does, also with a finger resting beside the map", async () => {
+  const press = vi.fn();
+  answer = (layers) => (layers.includes("stream") ? [{ id: "311274" }] : []);
+  render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressFeature: press })} />);   // no `onPressStart`, as the map a place is picked on
+  await waitFor(() => expect(native.props).toBeTruthy());
+  await act(async () => {});
+  const touch = async (on: "onTouchStart" | "onTouchEnd", fingers: number, here?: number) =>
+    act(async () => { (native.props![on] as (e: unknown) => void)({ nativeEvent: { locationX: 100, locationY: 200, timestamp: 1000, touches: Array(fingers).fill({}),
+      ...(here === undefined ? {} : { targetTouches: Array(here).fill({}) }) } }); });
+  const click = async () => { PLATFORMS.native.tap(100, 200, -122.3, 49.1); await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); };
+  await touch("onTouchStart", 1);
+  await touch("onTouchStart", 2);
+  await touch("onTouchEnd", 1);
+  await touch("onTouchEnd", 0);
+  await click();
+  expect(press).not.toHaveBeenCalled();
+  await touch("onTouchStart", 1, 1);                   // an iPhone hears only the first finger; the click is under the other
+  await touch("onTouchEnd", 0, 1);
+  PLATFORMS.native.tap(221, 78, -122.3, 49.1);
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  expect(press).not.toHaveBeenCalled();
+  await touch("onTouchStart", 2, 1);                   // one finger on the map, one on a card beside it
+  await touch("onTouchEnd", 1, 1);
+  await click();
+  await waitFor(() => expect(press.mock.calls).toEqual([["stream", 311274, 49.1, -122.3]]));
+});
+
+it("an iPhone's tap is heard at its lift, where `targetTouches` still holds the finger that lifted", async () => {
+  const start = vi.fn();
+  answer = (layers) => (layers.includes("stream") ? [{ id: "311274" }] : []);
+  render(<NativeMap {...base({ data: undefined, highlight: undefined, onPressStart: start, onPressFeature: vi.fn() })} />);
+  await waitFor(() => expect(native.props).toBeTruthy());
+  const touch = async (on: "onTouchStart" | "onTouchEnd", timestamp: number, touches: unknown[]) =>
+    act(async () => { (native.props![on] as (e: unknown) => void)({ nativeEvent: { locationX: 100, locationY: 200, timestamp, touches, targetTouches: [{}] } }); });
+  await touch("onTouchStart", 1000, [{}]);
+  await touch("onTouchEnd", 1060, []);
+  await waitFor(() => expect(start).toHaveBeenCalled());
 });
 
 it("(T621, G15) zoomControls puts + / − on a bare phone map, one level a press; without it, none", async () => {
