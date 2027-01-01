@@ -40,6 +40,12 @@ export const SLICE_MS = 8;
  */
 export const LAUNCH_SLICE_MS = 40;
 
+/**
+ * The slice SEARCH'S LIST may take, read and built while a reader may already be typing: every turn costs a phone a wait for its next
+ * frame (`nextTurn`), so 8 ms slices spent as long waiting as working. A tap in that second waits this much longer at most.
+ */
+export const SEARCH_SLICE_MS = 24;
+
 /** Run a decoder `budgetMs` at a time, the event loop's turn between slices. */
 export async function runSliced<T>(g: Steps<T>, budgetMs = SLICE_MS, turn: () => Promise<void> = nextTurn): Promise<T> {
   let start = now();

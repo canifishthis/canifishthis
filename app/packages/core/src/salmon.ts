@@ -42,6 +42,7 @@ import { text, type Line } from "./regs/line";
 import { fmtMd, rangeTxt, type Md } from "./regs/time";
 import type { TreeKind, TreeTier } from "./answers.generated";
 import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
+import { varints } from "./varints";
 import { readingDayOf } from "./statusIndex";
 import { salmonIssueBanners, type SalmonIssues, type SalmonIssueVM } from "./salmonIssues";
 import { hex2 } from "./format";
@@ -480,6 +481,8 @@ const closureNote = (P: Payload, c: Chain, id: string): SalmonNote | undefined =
 export interface SalmonShard {
   readonly region: string;
   readonly starts: Uint32Array; readonly lens: Uint16Array; readonly chain: Uint16Array;
+  /** the highest chain a run names (-1: no run) */
+  readonly top: number;
 }
 
 export function decodeSalmonShard(b: Uint8Array, handles: string): SalmonShard {
@@ -500,37 +503,47 @@ export function* salmonShardSteps(b: Uint8Array, handles: string): Steps<SalmonS
   const k = b[13]!;
   const region = new TextDecoder().decode(b.subarray(14, 14 + k));
   let i = 14 + k;
-  const varint = (): number => {
-    let v = 0, mul = 1;
-    for (;;) {
-      if (i >= b.length) throw new SalmonError("salmon: truncated");
-      const x = b[i++]!;
-      v += (x & 0x7f) * mul;
-      if (!(x & 0x80)) return v;
-      mul *= 128;
-    }
+  const nums = new Float64Array(3 * YIELD_EVERY);       // gap, length and chain of each run of a step
+  const read = (n: number): void => {
+    i = varints(b, i, nums, n);
+    if (i < 0) throw new SalmonError("salmon: truncated");
   };
-  const count = varint();
+  read(1);
+  const count = nums[0]!;
   const starts = new Uint32Array(count), lens = new Uint16Array(count), chain = new Uint16Array(count);
-  let end = 0;
-  for (let r = 0; r < count; r++) {
-    if ((r & (YIELD_EVERY - 1)) === YIELD_EVERY - 1) yield;
-    const s0 = end + varint(), c = varint(), ch = varint();
-    if (s0 + c > 0xffffffff || c > 0xffff || ch > 0xffff) throw new SalmonError(`salmon: run ${r} (${s0}+${c}, chain ${ch}) over 32/16 bits`);
-    starts[r] = s0; lens[r] = c; chain[r] = ch;
-    end = s0 + c;
+  let end = 0, top = -1;
+  for (let from = 0; from < count; from += YIELD_EVERY) {
+    if (from) yield;
+    const n = Math.min(YIELD_EVERY, count - from);
+    read(3 * n);
+    [end, top] = shardRuns(nums, from, n, end, top, starts, lens, chain);
   }
   if (i !== b.length) throw new SalmonError(`salmon: ${b.length - i} trailing bytes`);
-  return { region, starts, lens, chain };
+  return { region, starts, lens, chain, top };
+}
+
+/** A step's `n` runs laid into the slice from run `from`: the section after the last, and the highest chain so far. */
+function shardRuns(nums: Float64Array, from: number, n: number, end: number, top: number,
+                   starts: Uint32Array, lens: Uint16Array, chain: Uint16Array): [end: number, top: number] {
+  let e = end, t = top;
+  for (let j = 0, r = from; j < 3 * n; j += 3, r++) {
+    const s0 = e + nums[j]!, c = nums[j + 1]!, ch = nums[j + 2]!;
+    if (s0 + c > 0xffffffff || c > 0xffff || ch > 0xffff) throw new SalmonError(`salmon: run ${r} (${s0}+${c}, chain ${ch}) over 32/16 bits`);
+    starts[r] = s0; lens[r] = c; chain[r] = ch;
+    e = s0 + c;
+    if (ch > t) t = ch;
+  }
+  return [e, t];
 }
 
 /** The head with the slices read: a section's chain is the first slice holding it, else chain 0 (closed). */
 export function salmonFacts(payload: Payload, handles: string, shards: readonly SalmonShard[]): SalmonFacts {
   const dflt = payload.default;
   // (T549 item 11) a slice naming a chain the head does not hold is refused here, once — never read as closed later
-  for (const s of shards) for (let r = 0; r < s.chain.length; r++)
-    if (s.chain[r]! >= payload.chains.length)
-      throw new SalmonError(`salmon: slice ${s.region} run ${r} names chain ${s.chain[r]}, the head holds ${payload.chains.length}`);
+  for (const s of shards) if (s.top >= payload.chains.length) {
+    const r = s.chain.findIndex((c) => c >= payload.chains.length);
+    throw new SalmonError(`salmon: slice ${s.region} run ${r} names chain ${s.chain[r]}, the head holds ${payload.chains.length}`);
+  }
   return {
     handles, chains: payload.chains.length, payload, loaded: shards.map((s) => s.region),
     chainOf(sid) {

@@ -193,7 +193,7 @@ describe("(T549 item 11) a missing chain has one answer: SalmonError", () => {
     const f = release();
     expect(() => salmonDayStatus(f, 99, 0)).toThrow(SalmonError);
     expect(() => salmonChainStatus(f, 99, 0)).toThrow(SalmonError);
-    const shard: SalmonShard = { region: "6", starts: Uint32Array.of(60), lens: Uint16Array.of(1), chain: Uint16Array.of(99) };
+    const shard: SalmonShard = { region: "6", starts: Uint32Array.of(60), lens: Uint16Array.of(1), chain: Uint16Array.of(99), top: 99 };
     expect(() => salmonFacts(G.release, "x", [shard])).toThrow("slice 6 run 0 names chain 99, the head holds 4");
   });
 });

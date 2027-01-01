@@ -1,4 +1,3 @@
-import type { WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 
 /**
@@ -14,9 +13,6 @@ export declare function usePrewarmRegs(loader: ReleaseLoader | null): void;
  * nothing unasked). (T200) The stocking feed is read ahead the same way.
  */
 export declare function usePrewarmRuns(source: { latest(): Promise<unknown> } | null | undefined, paired: boolean): void;
-
-/** Search's list of names made ready while the reader looks at the map. A phone (`prewarm.native.ts`): idle, seconds after the release is up. The web: nothing. */
-export declare function usePrewarmSearch(source: WaterSource | null): void;
 
 /** (T1535) The water-facts and lake files read while the reader looks at the map. A phone (`prewarm.native.ts`): idle, seconds after the release is up. The web: nothing. */
 export declare function usePrewarmFacts(loader: ReleaseLoader | null): void;
