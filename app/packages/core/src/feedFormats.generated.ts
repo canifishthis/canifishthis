@@ -27,6 +27,8 @@ export const FEED_FORMATS = {
   riffleRun: "riffle-run/1",
   /** feeds/live/, the file index.json names under `clarity` (T2178): how clear each stretch of river is, today and the days after; the app reads (core riverClarity.ts). Nothing writes it yet */
   riverClarity: "river-clarity/1",
+  /** feeds/live/, the file index.json names under `clarity_places` (T2180): points along the stretches of river that river-clarity tells of; gauges/silt/run.py writes it to R2 private/feeds/clarity/, the app reads (core clarityPlaces.ts). The feeds worker does not publish it yet */
+  clarityPlaces: "clarity-places/1",
   /** R2 private/feeds/clarity/latest.json (T2177): gauges/silt/run.py writes which river-clarity files it left beside it, last; the feeds worker reads it; never served */
   clarityRun: "clarity-run/1",
   /** R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes it from the reviewed match file, the feeds worker reads it; never served */

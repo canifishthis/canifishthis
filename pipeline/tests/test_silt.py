@@ -44,7 +44,8 @@ def make() -> model.Bundle:
         "sampled": np.array([[-0.1, 0, 0]] * 3, "f4"), "usual": np.zeros((3, 3), "f4"), "sure": np.array([[2, 0, 0], [1, 0, 0], [0, 0, 0]], "i1"),
         "gauges": np.array(["08AA001", "08AA002", "08AA003"]), "history": np.log(np.tile([1.0, 10, 100], (3, 1))), "history_at": np.array([0, 0.5, 1]),
         "high": np.log(np.full(3, 50.0)), "pick": pick, "pick_weight": weight, "piece_lat": np.array([50.0, 51]), "piece_lon": np.array([-122.0, -121]),
-        "land_from": np.array([0, 1, 2, 3]), "land_piece": np.array([0, 1, 0]), "land_weight": np.ones(3, "f2"), "piece_known": np.ones(2, bool), "heavy_rain": np.full(3, 30.0),
+        "land_from": np.array([0, 1, 2, 3]), "land_piece": np.array([0, 1, 0]), "land_weight": np.ones(3, "f2"), "piece_known": np.ones(2, bool),
+        "point_count": np.array([2, 0, 1], "i2"), "point_lat": np.array([497000, 497120, 492120], "i4"), "point_lon": np.array([-1231000, -1231050, -1211050], "i4"), "heavy_rain": np.full(3, 30.0),
     }, [Tree()] * 3, "test")
 
 
@@ -166,9 +167,9 @@ def test_each_day_reads_its_own_flow_and_its_own_warmth(monkeypatch):
 
 def test_a_bundle_made_for_other_inputs_is_refused(tmp_path, monkeypatch):
     with zipfile.ZipFile(tmp_path / "b.zip", "w") as z:
-        z.writestr("about.json", json.dumps({"format": 1, "features": model.FEATURES[::-1], "trees": 0, "version": "x"}))
+        z.writestr("about.json", json.dumps({"format": 2, "features": model.FEATURES[::-1], "trees": 0, "version": "x"}))
     monkeypatch.setitem(sys.modules, "lightgbm", types.ModuleType("lightgbm"))  # the daily job alone installs it
-    with pytest.raises(ValueError, match="this code reads 1 with"):
+    with pytest.raises(ValueError, match="this code reads 2 with"):
         model.Bundle.load(str(tmp_path / "b.zip"))
 
 
@@ -235,23 +236,41 @@ def call(tmp_path, monkeypatch, r=None, shared=True, now=NOW):
 
 
 def test_a_run_writes_the_apps_file_and_names_it(tmp_path, monkeypatch):
-    assert call(tmp_path, monkeypatch) == {
-        "latest": {"format": "clarity-run/1", "madeAt": "2026-11-21T13:00:00Z", "handles": [HANDLES]},
+    made = call(tmp_path, monkeypatch)
+    name = made["latest"]["places"]
+    assert made == {
+        "latest": {"format": "clarity-run/1", "madeAt": "2026-11-21T13:00:00Z", "handles": [HANDLES], "places": name},
+        f"places-{name}": {"format": "clarity-places/1", "set": name, "n": [2, 0, 1], "lat": [497000, 120, -5000], "lon": [-1231000, -50, 20000]},
         # section 5 lies on the stretch no gauge answers for: it is left out
         HANDLES: {"format": "river-clarity/1", "section_handles": HANDLES, "made_at": "2026-11-21T13:00:00Z", "from": "2026-11-21", "sid": [1, 1, 1],
-                  "steps": ["222", "222", "000", "000"], "sure": "221"}}
+                  "steps": ["222", "222", "000", "000"], "sure": "221",
+                  "stretches": {"set": name, "steps": ["22-", "22-", "00-", "00-"]}}}  # every stretch has its place in the row
 
 
 def test_how_sure_is_told_for_the_days_own_season():
     b = make()
     b.tables["sure"] = np.array([[2, 1, 0]] * 3)
-    sure = lambda day: run.as_file(b, HANDLES, "x", np.datetime64(day), np.zeros((4, 3), int), np.array([1]), np.array([0]))["sure"]  # noqa: E731
+    sure = lambda day: run.as_file(b, HANDLES, "x", np.datetime64(day), np.zeros((4, 3), int), np.array([1]), np.array([0]), "s")["sure"]  # noqa: E731
     assert [sure(d) for d in ("2026-12-01", "2026-05-01", "2026-08-01")] == ["2", "1", "0"]
 
 
 def test_a_forecast_in_another_format_stops_the_run(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="format riffle-run/9"):
         call(tmp_path, monkeypatch, riffle(format="riffle-run/9"))
+
+
+def test_the_sets_name_changes_with_the_points_and_with_the_stretches():
+    sets = {run.places(make())["set"]}
+    for k in ("point_lat", "point_lon", "blue_line", "from_m", "to_m"):
+        b = make()
+        b.tables[k] = b[k] + 1
+        sets.add(run.places(b)["set"])
+    assert len(sets) == 6 and run.places(make())["set"] in sets and all(len(s) == 12 for s in sets)
+    for k, v in (("point_count", [2, 1]), ("point_count", [2, 1, 1]), ("point_lon", [1, 2])):
+        b = make()
+        b.tables[k] = np.array(v)
+        with pytest.raises(ValueError, match="places for"):
+            run.places(b)
 
 
 def test_no_weather_file_or_another_day_writes_nothing_and_says_so(tmp_path, monkeypatch, capsys):

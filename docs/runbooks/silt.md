@@ -9,9 +9,10 @@ Files, all in the bucket's `private/feeds/clarity/`, never served:
 
 | file | what |
 |---|---|
-| `bundle.zip` (1.7 MB) | everything the model learned; made outside this repo |
-| `<section handles>.json` (75 KB) | the newest answer for the live release's sections (`river-clarity/1`) |
-| `latest.json` | written last: when, and which file (`clarity-run/1`) |
+| `bundle.zip` (2 MB) | everything the model learned; made outside this repo |
+| `<section handles>.json` (115 KB) | the newest answer for the live release's sections (`river-clarity/1`) |
+| `places-<set>.json` (460 KB) | points about every 2 km along each stretch, for the map (`clarity-places/1`, T2180); the same every day until a new bundle |
+| `latest.json` | written last: when, and which files (`clarity-run/1`) |
 
 ## Turning it on (the owner, staging), once RIFFLE runs
 
@@ -32,4 +33,5 @@ Files, all in the bucket's `private/feeds/clarity/`, never served:
 - **"only N% of the stretches have an answer":** too many gauges are silent, or the rain analysis has gaps. The next morning's run tries again.
 - **"the rain of … is unknown for N% of the land":** Canada's rain analysis of that day is broken. Nothing is written; the next morning's run tries again.
 - **RIFFLE got more gauges:** nothing to do. SILT finds the ones it learned by name; to use the new ones it needs a new bundle.
+- **"format 1 …, this code reads 2":** the bundle is from before T2180. Put the newest one up.
 - **A new release with other sections:** the next run writes the file for it by itself.
