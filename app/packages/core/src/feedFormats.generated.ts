@@ -25,7 +25,7 @@ export const FEED_FORMATS = {
   riverPoints: "river-points/1",
   /** R2 private/feeds/riffle/latest.json (T2174): gauges/riffle/run.py writes our own river forecast, the feeds worker reads it (riffle.ts); never served */
   riffleRun: "riffle-run/1",
-  /** feeds/live/, the file index.json names under `clarity` (T2178): how clear each stretch of river is, today and the days after; the app reads (core riverClarity.ts). Nothing writes it yet */
+  /** feeds/live/, the file index.json names under `clarity` (T2178): how clear each stretch of river is, today and the days after; the app reads (core riverClarity.ts). The feeds worker writes it (T2179), off by default */
   riverClarity: "river-clarity/1",
   /** R2 private/feeds/clarity/latest.json (T2177): gauges/silt/run.py writes which river-clarity files it left beside it, last; the feeds worker reads it; never served */
   clarityRun: "clarity-run/1",

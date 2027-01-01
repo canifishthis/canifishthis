@@ -11,6 +11,7 @@ import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
 import { dispatchOnce, dispatchSteps, type DispatchEnv } from "./dispatch";
 import type { FeedEvent } from "./events";
 import { readStored, type Store } from "./io";
+import { readClarityRun } from "./gauges/clarity";
 import { riffleOf, RIFFLE_LATEST } from "./gauges/models";
 import { feedObserved } from "./gauges/score";
 import { addDays } from "./gauges/time";
@@ -18,6 +19,8 @@ import { addDays } from "./gauges/time";
 export const WORKFLOW = "feeds-riffle.yml";
 export const LATEST_KEY = "private/feeds/riffle/latest.json";
 export const BUTTON = 'GitHub → Actions → "feeds — RIFFLE, our own river forecast", with upload: true.';
+/** the same with SILT switched on: without `clarity` that run would make none */
+export const BUTTON_SILT = BUTTON.replace("upload: true.", "upload: true and clarity: true.");
 /** the run takes about 5 minutes with its installs; past this it did not do its job. Ten minutes under the hours said, and a refused start rests
  *  ten under its hour: a cron comes some seconds early or late, and the look that is due must not miss it by those */
 const LATE_H = 2, EARLY_MS = 10 * 60_000;
@@ -43,7 +46,7 @@ function standIns(day: string, without: string[], now: Date): FeedEvent[] {
 }
 
 /** One look: what to tell (nothing on a good morning). */
-export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string }, fetch_: (url: string, init?: RequestInit) => Promise<Response>, bucket: Pick<Store, "get">,
+export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string; SILT_RUN?: string }, fetch_: (url: string, init?: RequestInit) => Promise<Response>, bucket: Pick<Store, "get">,
                                   dispatchStore: Store, now: Date): Promise<FeedEvent[]> {
   const last = await readStored<{ format?: unknown; day?: unknown; without?: unknown }>(bucket, LATEST_KEY);
   if (last && (last.format !== FEED_FORMATS.riffleRun || typeof last.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(last.day) ||
@@ -51,14 +54,32 @@ export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string }, f
     throw new Error(`${LATEST_KEY} is not ${FEED_FORMATS.riffleRun} with a day and its stand-ins: ${JSON.stringify(last).slice(0, 120)}`);
   const day = wholeDay(now);
   if (last && (last.day as string) >= day) return standIns(last.day as string, last.without as string[], now);
-  const d = await dispatchOnce(env, fetch_, dispatchStore, WORKFLOW, day, { upload: "true", day }, now, { redoAfterMs: REDO_MS, retryMs: RETRY_MS });
+  const d = await dispatchOnce(env, fetch_, dispatchStore, WORKFLOW, day, { upload: "true", day, ...(env.SILT_RUN === "on" ? { clarity: "true" } : {}) }, now, { redoAfterMs: REDO_MS, retryMs: RETRY_MS });
   if (d.state === "started" && !d.overdue) return [];
   return [{
     key: `riffle:${day}:${d.state === "started" ? "overdue" : d.state}`, kind: "health", urgent: false, at: now.toISOString(),
     title: `RIFFLE has no forecast from ${day}`,
     text: `The last one is ${last ? `from ${last.day as string}` : "not there: none was ever made"}. ${env.RIFFLE_SHOW === "on" ? "The app drops RIFFLE once its forecast is 30 hours old and shows the B.C. blend." : "No angler sees it: RIFFLE is not in the app yet."} ` +
-      `A missed day is caught up by the next run.\n\n${dispatchSteps(d, BUTTON, "every hour until 18:12 UTC", LATE_H).map((s) => s.text).join("\n")}`,
+      `A missed day is caught up by the next run.\n\n${dispatchSteps(d, env.SILT_RUN === "on" ? BUTTON_SILT : BUTTON, "every hour until 18:12 UTC", LATE_H).map((s) => s.text).join("\n")}`,
   }];
+}
+
+/** (T2179) SILT works after RIFFLE in the same GitHub job, and its steps may fail while the job stays green. So where RIFFLE's forecast of the newest day is there and
+ *  SILT's is of an earlier day, the owner is told, once a day. `priv`: the store `private/feeds/`. Half an hour's grace: SILT's file comes last. */
+const SILT_GRACE_MS = 30 * 60_000;
+export async function checkSilt(priv: Pick<Store, "get">, now: Date, show: boolean): Promise<FeedEvent[]> {
+  const under = (dir: string): Pick<Store, "get"> => ({ get: (k: string) => priv.get(`${dir}/${k}`) });
+  const last = await readStored(under("riffle"), RIFFLE_LATEST);
+  if (last === null) return [];
+  const riffle = riffleOf(last), made = Date.parse(riffle.madeAt);
+  if (riffle.day < wholeDay(now) || now.getTime() - made < SILT_GRACE_MS) return [];   // no run of today yet: `checkRiffle` tells that
+  const silt = await readClarityRun(under("clarity"));
+  // the day's own file will do, also an earlier one than RIFFLE's: a second run by hand may leave clarity out
+  if (silt && wholeDay(new Date(silt.madeAt)) >= riffle.day) return [];
+  return [{ key: `silt:${riffle.day}:missing`, kind: "health", urgent: false, at: now.toISOString(),
+            title: "SILT has no water clarity for today",
+            text: `RIFFLE's run of today is there, and the last clarity file is ${silt ? `from ${silt.madeAt}` : "not there: none was ever made"}. ${show ? "The app shows one for 30 hours at most, then none." : "No angler sees it: clarity is not in the app yet."} ` +
+              `The run's page on GitHub has a red step or a warning that says why (docs/runbooks/silt.md). To run it again: ${BUTTON_SILT}` }];
 }
 
 /** what each day's look came to, beside the runs */

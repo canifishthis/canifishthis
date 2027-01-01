@@ -63,6 +63,9 @@ STOCKING_LIVE = "off"
 RIFFLE_RUN = "off"
 # (T2175) "on": the app may pick RIFFLE, or one of the River Forecast Centre's forecasts, in place of the blend (src/gauges/models.ts). THE OWNER turns it on; no agent does.
 RIFFLE_SHOW = "off"
+# (T2179) SILT, how clear the rivers are. "on": RIFFLE's morning run makes it too (src/riffle.ts); and the app is given it (src/gauges/clarity.ts). THE OWNER turns them on; no agent does.
+SILT_RUN = "off"
+SILT_SHOW = "off"
 
 # The same schedule as staging (wrangler.toml explains each minute).
 [triggers]
