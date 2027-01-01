@@ -32,7 +32,7 @@ const env = (b: MemBucket, extra: Record<string, unknown> = {}) => ({ BUCKET: b,
 const months = (b: MemBucket, month = "2026-12") => [...b.m.keys()].filter((k) => k.startsWith(`${MONTHS_PREFIX}${month}/`));
 const ids = (b: MemBucket) => [...b.m.keys()].filter((k) => k.startsWith(IDS_PREFIX));
 const setStep = (b: MemBucket, step: number) => b.m.set(SWITCH_KEY, JSON.stringify({ step, at: NOW.toISOString() }));
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("POST /map/start", () => {
   it("answers 503 without REPORT_SALT, like POST /report, and stores nothing", async () => {
@@ -177,6 +177,7 @@ describe("POST /run/mapguard (the owner's switch)", () => {
 describe("the hourly count tells the owner at 25 / 50 / 75 % (fake counts)", () => {
   const seed = (b: MemBucket, n: number, month = "2026-12", from = 0) => { for (let i = from; i < from + n; i++) b.m.set(`${MONTHS_PREFIX}${month}/${idN(i + 1)}`, ""); };
   const hourly = (b: MemBucket, now: Date, sent: string[]) => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(now);   // scheduled() reads the clock: give it the test's date
     vi.stubGlobal("fetch", async (_u: string, i: RequestInit) => { sent.push(String(i.body)); return new Response("ok", { status: 200 }); });
     return worker.scheduled({ cron: "20 * * * *" }, { ...(env(b) as object), FEED_NOTIFY_URL: "https://hooks.example/notify" } as never, { waitUntil: (p: Promise<unknown>) => { pending.push(p); } });
   };
@@ -217,7 +218,8 @@ describe("the hourly count tells the owner at 25 / 50 / 75 % (fake counts)", () 
     // a new month starts at zero and tells its marks again
     seed(b, 6250, "2027-01");
     await hourly(b, new Date("2027-01-03T12:20:00Z"), sent); await flush();
-    expect(sent).toHaveLength(3);                                    // (scheduled() reads the real clock: the unit below drives the month)
+    expect(sent).toHaveLength(4);
+    expect(sent[3]).toMatch(/25%/);
     const events = markEvents("2027-01", 6250, 0, "2027-01-03T12:20:00Z");
     expect(events.map((e) => e.key)).toEqual(["mapguard:2027-01:25"]);
   });
