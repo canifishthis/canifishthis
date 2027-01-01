@@ -467,7 +467,8 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 - Search asks 0.1 s after the last letter, no longer 0.2 (the pick "Yes, in 1.1.0"). `SEARCH_DEBOUNCE_MS`.
 - On the phone map a water starts opening the moment the finger lifts (the pick "Yes, in 1.1.0"). T716, PR 1575.
 - Search's list is not made ahead of time in 1.1.0: that held up the salmon closures' colours on a slow phone (the pick "Smaller version in 1.1.0").
-  The faster first search follows after 1.1.0. PR 1575.
+  PR 1575.
+- PR 1575 gets one more 1.1.0 build after rc 5, once it passes the Mac's slowed tap test (the pick "Yes, one more 1.1.0 build").
 
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".

@@ -24,6 +24,7 @@
 import { readingDayOf } from "./statusIndex";
 import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
 import { hex2 } from "./format";
+import { varints } from "./varints";
 const YM = YIELD_EVERY - 1;
 
 
@@ -53,6 +54,17 @@ export function decodeMethodAsync(b: Uint8Array, handles: string): Promise<Metho
   return runSliced(methodSteps(b, handles));
 }
 
+/** Gaps and lengths made each run's first section and the section after its last, in place; each run's profile checked. */
+function runEnds(starts: Float64Array, ends: Float64Array, prof: Float64Array, nProfiles: number): void {
+  for (let k = 0, end = 0, n = starts.length; k < n; k++) {
+    if (prof[k]! >= nProfiles) throw new MethodError("method: a run names no profile");
+    const first = starts[k]! + end;
+    end = first + ends[k]!;
+    starts[k] = first;
+    ends[k] = end;
+  }
+}
+
 /** The decoder as steps (`runNow` / `runSliced`). */
 export function* methodSteps(b: Uint8Array, handles: string): Steps<MethodFacts> {
   if (b.length < 13 || b[0] !== 0x42 || b[1] !== 0x43 || b[2] !== 0x4d || b[3] !== 0x54 || b[4] !== 1)
@@ -61,16 +73,23 @@ export function* methodSteps(b: Uint8Array, handles: string): Steps<MethodFacts>
   for (let i = 5; i < 13; i++) digest += hex2(b[i]!);
   if (digest !== handles) throw new MethodError(`method: built for handles ${digest}, not ${handles}`);
   let i = 13;
-  const varint = (): number => {
-    let v = 0, mul = 1;
-    for (;;) {
-      if (i >= b.length) throw new MethodError("method: truncated");
-      const x = b[i++]!;
-      v += (x & 0x7f) * mul;
-      if (!(x & 0x80)) return v;
-      mul *= 128;
-    }
+  const nums = new Float64Array(YIELD_EVERY);
+  const read = (n: number): void => {
+    i = varints(b, i, nums, n);
+    if (i < 0) throw new MethodError("method: truncated");
   };
+  const varint = (): number => { read(1); return nums[0]!; };
+  /** the next `count` varints, a step at a time */
+  function* column(count: number): Steps<Float64Array> {
+    const out = new Float64Array(count);
+    for (let from = 0; from < count; from += YIELD_EVERY) {
+      if (from) yield;
+      const n = Math.min(YIELD_EVERY, count - from);
+      read(n);
+      out.set(nums.subarray(0, n), from);
+    }
+    return out;
+  }
   const nProfiles = varint();
   const days = new Uint8Array(nProfiles * DAYS);
   for (let p = 0; p < nProfiles; p++) {
@@ -86,22 +105,13 @@ export function* methodSteps(b: Uint8Array, handles: string): Steps<MethodFacts>
     if (d !== DAYS) throw new MethodError("method: a profile does not cover 366 days");
   }
   const count = varint();
-  const starts = new Float64Array(count), ends = new Float64Array(count), prof = new Int32Array(count);
-  const gaps = new Float64Array(count);
-  for (let k = 0; k < count; k++) { gaps[k] = varint(); if ((k & YM) === YM) yield; }
-  let end = 0;
-  for (let k = 0; k < count; k++) {
-    if ((k & YM) === YM) yield;
-    starts[k] = end + gaps[k]!;
-    ends[k] = starts[k]! + varint();
-    end = ends[k]!;
-  }
-  for (let k = 0; k < count; k++) {
-    if ((k & YM) === YM) yield;
-    const p = varint();
-    if (p >= nProfiles) throw new MethodError("method: a run names no profile");
-    prof[k] = p;
-  }
+  const starts = yield* column(count);          // each run's gap, then (below) its first section
+  yield;
+  const ends = yield* column(count);            // each run's length, then the section after its last
+  yield;
+  const prof = yield* column(count);
+  yield;
+  runEnds(starts, ends, prof, nProfiles);
   if (i !== b.length) throw new MethodError(`method: ${b.length - i} trailing bytes`);
   return {
     handles: digest, profiles: nProfiles,
