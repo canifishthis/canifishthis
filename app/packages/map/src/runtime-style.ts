@@ -28,7 +28,7 @@ import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter 
 import { BASEMAP_LABELS, basemapLabelPaint, placesByImportance, WATER_NAMES } from "./labels";
 import { ATLAS_CREDIT, BASEMAP_CREDIT, creditLayers, creditSources } from "./credits";
 import { withMarkers } from "./markers";
-import { riverPlacesLayer, riverPlaceSources } from "./river-places";
+import { riverPlaceMarksLayer, riverPlacesLayer, riverPlaceSources } from "./river-places";
 import { lakeNamesLayer, lookASources, OUR_TOWN_NAMES, quieterGround, regionBandLayer, regionNamesLayer, TOWNS_UNTIL, townDotsLayer, townLayers } from "./look-a";
 
 /** The basemap's layers, cut at its first symbol layer so ours can be placed first. */
@@ -578,6 +578,8 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
         },
       }] : []),
       ...ours.filter((l) => l.type !== "symbol"),
+      // (T1796) the river places' marks, UNDER every other mark and name: a diamond hides none of them (their names: below)
+      riverPlaceMarksLayer(RIVER_PLACE_Z),
       // our other names and marks (areas, units, obstacles) UNDER the basemap's: a town's name outranks a park's
       ...ours.filter((l) => l.type === "symbol" && !WATER_NAMES.includes(l.id)),
       /*
@@ -603,7 +605,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // town at province zoom; a town's name has four anchors to move round it)
       regionNamesLayer(resolveTheme(theme)),
       // (T1796) THE NAMED RIVER PLACES, over the towns' names and under the water's (a river is named before a pool on it)
-      riverPlacesLayer(resolveTheme(theme), RIVER_PLACE_Z),
+      riverPlacesLayer(resolveTheme(theme)),
       /*
        * (T299) OUR WATER NAMES, OVER THE BASEMAP'S — and so placed FIRST. MapLibre places symbols from the TOP of the style
        * down (`PauseablePlacement` walks the layer order from the last layer), and a placed label keeps its spot. With
