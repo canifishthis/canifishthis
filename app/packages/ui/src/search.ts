@@ -17,6 +17,7 @@ import {
   type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type SalmonMapStatus, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
+import { gaugeHits, gaugeNow, type GaugeHit } from "./gaugeSearch";
 import { idOfSource, sameNameLinesOf, townsOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
 
 /** (T927) How far round a boundary place's mark the map opens, km: the place and the water on each side of it. */
@@ -410,13 +411,15 @@ export interface SearchSession {
   sameNames: ReadonlyMap<string, string> | null;
   /** (T1482) the point the search text reads as ("49.0975, -121.9671", the town it is near); null: none */
   point: PointResult | null;
+  /** (T2181) the river gauges whose name or number matches */
+  gauges: readonly GaugeHit[];
 }
 
 /**
  * (T48) ONE SEARCH SESSION, read by the Shell: the sheet's rows and the main map behind it come from this one value, so
  * the list and the map can never disagree about which water is lit. `open` false asks nothing (search is closed).
  */
-export function useSearchSession(source: WaterSource, memory: SearchMemory, open: boolean): SearchSession {
+export function useSearchSession(source: WaterSource, memory: SearchMemory, open: boolean, feed?: { index(): Promise<{ stations: Record<string, { percentile: number | null }> } | null> }): SearchSession {
   const { q, pick } = memory;
   // (T247) the index is built the moment search opens, so the first keystroke finds it ready
   useEffect(() => { if (open) warmSearchIndex(source); }, [open, source]);
@@ -434,18 +437,25 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   // (T1482) a point typed or pasted: the towns it may be near come from the index search already builds
   const towns = useAsync(() => townsOf(source), `point-towns:${idOfSource(source)}`, open);
   const point = useMemo(() => (typed ? pointResult(q.trim(), towns.value ?? []) : null), [typed, q, towns.value]);
+  // (T2181) only gauges that report: one that closed has nothing to open
+  const points = useAsync(async () => {
+    const [all, idx] = await Promise.all([source.gaugePoints(), feed?.index().catch(() => null) ?? null]);
+    return idx ? all.filter((g) => idx.stations[g.station]).map((g) => ({ station: g.station, name: g.name, now: gaugeNow(idx.stations[g.station]) })) : [];
+  }, `search-gauges:${idOfSource(source)}`, open && !!feed);
+  const gauges = useMemo(() => (typed ? gaugeHits(q, points.value ?? []) : NO_GAUGES), [typed, q, points.value]);
   const held = last.current;
   const busy = typed && !answered && hits.state !== "failed" && !held.waters.length && !held.places.length
     && !held.pointers.length && !held.cuts?.length;
   const failed = typed && hits.state === "failed";
   const none = typed && answered && point === null && !results.waters.length && !results.places.length
-    && !results.pointers.length && !results.cuts?.length;
+    && !results.pointers.length && !results.cuts?.length && !gauges.length;
   const size = searchSheet(pick), sameNames = same.value ?? null;
   // one value while nothing in it changes, so a letter typed does not draw a list of thousands again before its answer is in
-  return useMemo(() => ({ results, typed, town, focus, sameNames, point, busy, failed, none, size }),
-    [results, typed, town, focus, sameNames, point, busy, failed, none, size]);
+  return useMemo(() => ({ results, typed, town, focus, sameNames, point, gauges, busy, failed, none, size }),
+    [results, typed, town, focus, sameNames, point, gauges, busy, failed, none, size]);
 }
 
+const NO_GAUGES: readonly GaugeHit[] = [];
 const EMPTY_RESULTS: SearchResults = { waters: [], places: [], pointers: [] };
 
 /**

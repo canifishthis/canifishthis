@@ -1,0 +1,89 @@
+/**
+ * (T2181) ONE GAUGE'S OUTLOOK, for the river page and the gauge page alike: its next days (chart, table, what is coming) and its past years, in
+ * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
+ */
+import { useMemo } from "react";
+import { bigChange, localDate, now as clockNow, standing, type Band, type ClarityStep } from "@app/core";
+import { reading, type Forecast, type Horizon, type Parameter, Series, StationId, WaterSource } from "@app/data";
+import { useAsync, type Async } from "./async";
+import { useFeedVersion } from "./feedVersion";
+import { useSeries } from "./hooks";
+import type { PanelFeed } from "./panel";
+import { outlookOf, type NextDaysInput, type Outlook, type Rise } from "./standingChart";
+
+/** A year with fewer days than this says little yet, so the chart opens on the one before. */
+const YEAR_OPENS = 60;
+
+export interface OutlookYear { readonly year: number; readonly values: readonly (number | null)[] }
+export interface GaugeOutlook {
+  readonly state: "loading" | "failed" | "ready";
+  /** what the days chart is built from, less its size; null: no reading or no normal range */
+  readonly days: Omit<NextDaysInput, "width" | "height" | "nowLabel"> | null;
+  readonly outlook: Outlook;
+  /** the run drawn; null: no forecast here */
+  readonly run: Forecast | null;
+  readonly band: readonly (Band | null)[];
+  /** oldest first; `opens` is the index the chart opens on */
+  readonly years: readonly OutlookYear[];
+  readonly opens: number;
+}
+
+/** What stands above a gauge that holds its water back, and how well a big release can be told: the feed's `dam` and `warning` (PR 1591). */
+export interface DamAbove { readonly kind: "dam" | "weir"; readonly warns: "well" | "roughly" | "no"; /** a big rise is likely by this day ("YYYY-MM-DD"); null says nothing, never "no rise" */ readonly by: string | null }
+export function useDam(feed: Partial<Pick<PanelFeed, "index">> | null | undefined, station: StationId | null): DamAbove | null {
+  const v = useFeedVersion("gauges");
+  const got = useAsync(async () => {
+    const row = (await feed?.index?.())?.stations[station!] as { dam?: { kind: "dam" | "weir"; warns: DamAbove["warns"] }; warning?: { by: string } } | undefined;
+    return row?.dam ? { ...row.dam, by: row.warning?.by ?? null } : null;
+  }, `dam:${station ?? ""}#${v}`, !!feed?.index && station !== null, `dam:${station ?? ""}`);
+  return got.state === "ready" ? got.value ?? null : null;
+}
+
+/** A BIG CHANGE COMING at this gauge, from the feed's own row and the one shared rule (`bigChange`), so the page says what the map's arrow says. */
+export function useBig(feed: Partial<Pick<PanelFeed, "index">> | null | undefined, station: StationId | null, quantity: Parameter | undefined): Rise | null {
+  const v = useFeedVersion("gauges");
+  const got = useAsync(async () => {
+    const row = (await feed?.index?.())?.stations[station!];
+    const days = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => reading(row, "discharge", d as Horizon));
+    const big = bigChange(days[0] ?? null, days.slice(1), row?.change?.ratio);
+    if (!big) return null;
+    return { up: big.dir === "up", to: standing(big.percentile), day: new Date(Date.parse(`${localDate(clockNow())}T12:00:00Z`) + big.day * 86_400_000).toISOString().slice(0, 10) };
+  }, `big:${station ?? ""}#${v}`, !!feed?.index && station !== null && quantity !== "level", `big:${station ?? ""}`);
+  return got.state === "ready" ? got.value ?? null : null;
+}
+
+/** The day's place in a year's list, from January 1. */
+export function indexOfDay(day: string): number {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86_400_000);
+}
+
+/** The years a chart can show: the complete ones the series brings, then the one under way. */
+export function yearsOf(s: Pick<Series, "at" | "values" | "priorYears"> | null): { years: OutlookYear[]; opens: number } {
+  if (!s) return { years: [], opens: 0 };
+  const held = (v: readonly (number | null)[]) => v.reduce<number>((n, x) => n + (x === null ? 0 : 1), 0);
+  const years = s.priorYears.map((p) => ({ year: p.year, values: p.values })).filter((p) => held(p.values) > 1);
+  const first = s.at[0];
+  if (first && held(s.values) > 1) years.push({ year: Number(first.slice(0, 4)), values: s.values });
+  years.sort((a, b) => a.year - b.year);
+  const full = years.map((y, k) => (held(y.values) >= YEAR_OPENS ? k : -1)).filter((k) => k >= 0);
+  return { years, opens: full.length ? full[full.length - 1]! : Math.max(0, years.length - 1) };
+}
+
+export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, quantity: Parameter | undefined,
+                                clarityOn?: (day: string) => ClarityStep | null, enabled = true, dam: DamAbove | null = null): GaugeOutlook {
+  const near: Async<Series | null> = useSeries(source, station, "72h", quantity, undefined, enabled);
+  const year: Async<Series | null> = useSeries(source, station, "year", quantity, undefined, enabled);
+  return useMemo(() => {
+    const n = near.state === "ready" ? near.value : null, y = year.state === "ready" ? year.value : null;
+    const band = y?.yearBand ?? [];
+    // a dam nobody can read ahead gets no forecast at all; one that can be read gets its range and no line
+    const run = n?.forecast?.series && dam?.warns !== "no" ? n.forecast : null, s = run?.series ?? null;
+    const held = (s?.at ?? []).flatMap((at, k) => { const low = s!.lo[k], high = s!.hi[k]; return typeof low === "number" && typeof high === "number" && high > low ? [{ at, low, high }] : []; });
+    const range = held.length > 1 && !(globalThis as { __norange?: 1 }).__norange /* TRIAL: the pictures with and without */ ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
+    const days = n ? { at: n.at, values: n.values, band: n.band, readingsFrom: n.fineFrom, forecast: dam && range ? null : s, range,
+                       bandOn: (day: string) => band[indexOfDay(day)] ?? null, clarityOn } : null;
+    const state = near.state === "failed" || year.state === "failed" ? "failed" : near.state === "ready" && year.state === "ready" ? "ready" : "loading";
+    return { state, days, outlook: days ? outlookOf(days) : { rows: [] }, run, band, ...yearsOf(y) };
+  }, [near, year, clarityOn, dam]);
+}

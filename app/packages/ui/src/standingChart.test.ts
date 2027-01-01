@@ -1,0 +1,109 @@
+/** (T2181) The river page's two charts: every value against the normal of its own day. */
+import { describe, expect, it } from "vitest";
+import type { Band, ClarityStep } from "@app/core";
+import { buildNextDays, buildPastYear, outlookOf, rowOf, type NextDaysInput } from "./standingChart";
+
+const H = 3_600_000, NOW = Date.parse("2027-01-01T20:00:00Z");
+const B: Band = [20, 30, 45, 70, 100];
+const iso = (h: number) => new Date(NOW + h * H).toISOString();
+const input = (over: Partial<NextDaysInput> = {}): NextDaysInput => {
+  const at = Array.from({ length: 73 }, (_, i) => iso(i - 72));
+  return { at, values: at.map(() => 50), band: at.map(() => B), bandOn: () => B, width: 340, height: 280, nowLabel: "Now", ...over };
+};
+const ahead = (v: (h: number) => number) => { const hs = Array.from({ length: 120 }, (_, i) => i + 1); return { at: hs.map(iso), mid: hs.map(v) }; };
+const points = (d: string) => [...d.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+
+describe("rowOf", () => {
+  it("puts each knot of the record on a row's edge, and rises in between", () => {
+    expect(B.filter((_, i) => i !== 2).map((v) => rowOf(v, B, 0, 200))).toEqual([1, 2, 3, 4]);
+    expect(rowOf(0, B, 0, 200)).toBe(0);
+    expect(rowOf(200, B, 0, 200)).toBe(5);
+    const all = Array.from({ length: 201 }, (_, v) => rowOf(v, B, 0, 200));
+    expect(all.every((r, i) => !i || r > all[i - 1]!)).toBe(true);
+  });
+  it("a value many years share stands in the middle of the rows that share it", () => {
+    expect(rowOf(0, [0, 0, 0, 5, 9], 0, 20)).toBe(1);
+  });
+});
+
+describe("the next days", () => {
+  it("a steady flow stays level while the normal range moves with its days", () => {
+    const high: Band = [100, 150, 200, 300, 400];
+    const c = buildNextDays(input({ forecast: ahead(() => 50), bandOn: (d) => (d >= "2027-01-03" ? high : B) }))!;
+    const ys = [...c.forecast!.line.matchAll(/[\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+    expect(new Set(ys).size).toBe(1);
+    const still = buildNextDays(input({ forecast: ahead(() => 50) }))!;
+    expect(c.normal).not.toBe(still.normal);
+  });
+  it("marks a peak above normal, and none for a river that stays normal", () => {
+    expect(buildNextDays(input({ forecast: ahead((h) => (h === 48 ? 150 : 50)) }))!.peak!.value).toBe(150);
+    expect(buildNextDays(input({ forecast: ahead(() => 50) }))!.peak).toBeNull();
+  });
+  it("keeps every part inside the frame, a record flood too", () => {
+    const c = buildNextDays(input({ forecast: ahead((h) => h * 40) }))!;
+    for (const [x, y] of points(c.measured.area + c.forecast!.area)) {
+      expect(x).toBeGreaterThanOrEqual(c.plot.x - 0.1); expect(x).toBeLessThanOrEqual(c.width + 0.1);
+      expect(y).toBeGreaterThanOrEqual(c.plot.y); expect(y).toBeLessThanOrEqual(c.plot.y + c.plot.height + 0.1);
+    }
+  });
+  it("breaks the line where nobody measured", () => {
+    const i = input();
+    expect(buildNextDays({ ...i, values: i.values.map((v, k) => (k > 45 && k < 60 ? null : v)) })!.measured.line.match(/M/g)).toHaveLength(2);
+  });
+  it("no forecast: no forecast shape, and the chart ends just after now", () => {
+    const c = buildNextDays(input())!;
+    expect(c.forecast).toBeNull();
+    expect(c.now.x).toBeGreaterThan(c.width * 0.8);
+  });
+  it("no normal range, or no reading: no chart", () => {
+    const i = input();
+    expect(buildNextDays({ ...i, band: i.band.map(() => null) })).toBeNull();
+    expect(buildNextDays({ ...i, values: i.values.map(() => null) })).toBeNull();
+  });
+  it("gives each day its clarity, and none past the last estimate", () => {
+    const steps: Record<string, ClarityStep> = { "2027-01-01": 0, "2027-01-02": 0, "2027-01-03": 2 };
+    const c = buildNextDays(input({ forecast: ahead(() => 50), clarityOn: (d) => steps[d] ?? null }))!;
+    expect(c.days.map((d) => [d.label, d.step])).toEqual([["Now", 0], ["Sat", 0], ["Sun", 2], ["Mon", null], ["Tue", null]]);   // Wednesday's name would be cut at the edge
+    expect(c.fill[0]!.step).toBe(0); expect(c.fill[c.fill.length - 1]!.step).toBeNull();
+    expect(c.fill.every((s, k) => !k || s.at >= c.fill[k - 1]!.at)).toBe(true);
+    expect(buildNextDays(input({ clarityOn: () => null }))!.fill).toEqual([]);
+  });
+});
+
+describe("the days as a table", () => {
+  it("the table says each day's highest value, as the chart's peak does", () => {
+    const rows = outlookOf(input({ forecast: ahead((h) => (h === 48 ? 150 : 50)) })).rows;
+    expect(rows.map((r) => [r.day, r.value, r.forecast])).toEqual([["2027-01-01", 50, false], ["2027-01-02", 50, true], ["2027-01-03", 150, true],
+      ["2027-01-04", 50, true], ["2027-01-05", 50, true], ["2027-01-06", 50, true]]);
+  });
+});
+
+describe("the past year", () => {
+  const summer = (k: number) => 1 + Math.max(0, Math.sin((k - 60) / 365 * 2 * Math.PI));
+  const band = Array.from({ length: 366 }, (_, k) => B.map((v) => v * summer(k)) as unknown as Band);
+  const values = Array.from({ length: 365 }, (_, k) => 45 * summer(k));
+  it("reads the day furthest from normal until a day is picked", () => {
+    const low = values.map((v, k) => (k === 195 ? 2 : v));
+    const c = buildPastYear({ year: 2026, values: low, band, width: 340, height: 280 })!;
+    expect([c.read.day, c.read.standing]).toEqual(["2026-07-15", "much-below"]);
+    expect(buildPastYear({ year: 2026, values: low, band, width: 340, height: 280, at: 10 })!.read.day).toBe("2026-01-11");
+  });
+  it("the same flow is normal in winter and low in summer", () => {
+    const same = values.map(() => 45), at = (k: number) => buildPastYear({ year: 2026, values: same, band, width: 340, height: 280, at: k })!.read;
+    expect(at(5).standing).toBe("normal"); expect(at(150).standing).toBe("below");
+    expect(at(150).normal![0]).toBeGreaterThan(at(5).normal![0]);
+  });
+  it("breaks at a day nobody measured, and the finger and keys step over it", () => {
+    const gap = values.map((v, k) => (k === 100 ? null : v)), c = buildPastYear({ year: 2026, values: gap, band, width: 340, height: 280 })!;
+    expect(c.line.match(/M/g)).toHaveLength(2);
+    expect(c.step(99, 1)).toBe(101); expect(c.step(364, 1)).toBe(364);
+    expect(c.indexAt(-50)).toBe(0); expect(c.indexAt(999)).toBe(364);
+  });
+  it("draws a level below its gauge's zero, and has a 366th day in a leap year", () => {
+    const level: Band = [-0.6, -0.4, -0.2, 0.1, 0.4];
+    const c = buildPastYear({ year: 2028, values: Array.from({ length: 366 }, () => -0.3), band: band.map(() => level), width: 340, height: 280, at: 365 })!;
+    expect(c.read.day).toBe("2028-12-31");
+    expect(points(c.line + c.low + c.high).every(([, y]) => Number.isFinite(y) && y >= c.plot.y - 0.1)).toBe(true);
+  });
+  it("no normal range: no chart", () => { expect(buildPastYear({ year: 2026, values, band: [], width: 340, height: 280 })).toBeNull(); });
+});

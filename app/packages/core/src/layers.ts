@@ -149,7 +149,7 @@ export const LAYERS: readonly LayerEntry[] = [
     sets: { show: "discharge" }, label: "Flow", note: "How much water, compared with past years on this date" },
   { id: "show.level", kind: "show", views: [], default: false,
     sets: { show: "level" }, label: "Level", note: "How high the water is. Level gauges only." },
-  { id: "show.temperature", kind: "show", views: [], default: false,
+  { id: "show.temperature", kind: "show", views: ["conditions"], default: false,
     sets: { show: "temperature" }, label: "Temperature", note: "For rivers with a gauge that measures it. All other water is grey." },
   // ── Map (the ground) ──
   { id: "ground.map", kind: "ground", views: ["map", "water", "conditions", "info"], default: true,

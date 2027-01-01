@@ -17,6 +17,8 @@ export type PanelFeed = {
   lastReport?(station: StationId): Promise<string | null | undefined>;
   /** (T256) A station's raw observations (`GaugeFeed.observations`): the chart drawn before its envelope lands. */
   observations?: GaugeFeed["observations"];
+  /** (T2181) How clear the rivers are (`GaugeFeed.clarity`). */
+  clarity?: GaugeFeed["clarity"];
 };
 
 /**

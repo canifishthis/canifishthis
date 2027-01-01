@@ -1,6 +1,6 @@
 import { colour, salmonStatusColour, tempStepColour, translucent, waterStatusColour, STYLE_META } from "@app/map/colours";
 import { BAND_SHORT_ORDER, FORECAST_MODELS, SALMON_MAP_STATUSES, SEASON_TOKEN, SEASONS, TEMP_STEPS, WATER_STATUSES, type ForecastModel,
-         type SalmonMapStatus, type Season, type TempStep, type WaterStatus } from "@app/core";
+         type SalmonMapStatus, type Season, type TempStep, type ClarityStep, type WaterStatus } from "@app/core";
 
 /** (T1189) the five bands a forecast tile can wear (a band with no record has no tile) */
 export type StandingBand = (typeof BAND_SHORT_ORDER)[number];
@@ -45,6 +45,8 @@ export interface Palette {
   waterStatus: Readonly<Record<WaterStatus, string>>;
   /** A TEMPERATURE STEP's colour, as the map paints a river and its gauge's dot (`tempStepColour`): the Conditions legend's swatches. */
   temp: Readonly<Record<TempStep, string>>;
+  /** (T2181) how clear the water is, clear to dirty (`color.ui.clarity.c1`..`c4`) */
+  clarity: Readonly<Record<ClarityStep, string>>;
   /**
    * (T1189) A STANDING BAND's TYPICAL colour, for the Conditions forecast row's key (`bandColours`: the flow ramp at the middle of
    * the band). A TILE is not painted with this: it takes the map's own ramp at its own percentile (`rampColour`).
@@ -170,6 +172,10 @@ export interface Palette {
    * warn on every render on web.
    */
   lift: { boxShadow: string; elevation: number };
+  /** (T2181) the soft cards of the river and gauge pages: a faint shadow that spreads, no slab */
+  softLift: { boxShadow: string; elevation: number };
+  /** (T2181) the strip that says the water is coming up */
+  rise: string;
   /** Corner radii. See RADIUS — the whole app reads these, nothing writes a literal. */
   r: Radii;
 }
@@ -200,9 +206,15 @@ export interface Radii {
   pill: number;
   /** Explicitly nothing, where a call site wants to say so. */
   none: number;
+  /** (T2181, jasij 2027-01-01: "the brutalist style is holding everything back", then the picked pictures) the cards of the river and gauge pages */
+  soft: number;
+  /** what stands inside such a card: a switch, its chosen half */
+  softIn: number;
 }
 
-export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0 };
+/** TRIAL ONLY: two strengths of the same step */
+export const LOOK_B = (globalThis as any).__look === "b";
+export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0, soft: LOOK_B ? 6 : 0, softIn: LOOK_B ? 4 : 0 };
 
 /**
  * (T257) A CIRCLE — the one round thing the square app draws: a dot, a badge, a radio's ring. Half its side, said as
@@ -305,6 +317,8 @@ export const FISH_PICTURE = { maxWidth: 360, minWidth: 180, gap: SPACE.s3 } as c
 const HARD = (offset: number, colour: string) =>
   ({ boxShadow: `${offset}px ${offset}px 0 ${colour}`, elevation: offset });
 
+const SOFT = (colour: string) => ({ boxShadow: `0 1px 2px ${colour}, 0 4px 16px ${colour}`, elevation: 1 });
+
 /** (T147) How much of the no-access colour tints its block's ground. */
 export const NO_ACCESS_BAND = 0.14;
 /** `fill` laid over `under` at `alpha`, as one opaque colour (what the eye gets from a tint). */
@@ -361,6 +375,7 @@ const statusColours = (theme: string) => ({
   waterStatus: Object.fromEntries(WATER_STATUSES.map((s) => [s, waterStatusColour(theme, s)])) as
     Record<WaterStatus, string>,
   temp: temps(theme),
+  clarity: { 0: colour(theme, "color.ui.clarity.c1"), 1: colour(theme, "color.ui.clarity.c2"), 2: colour(theme, "color.ui.clarity.c3"), 3: colour(theme, "color.ui.clarity.c4") },
   // (T887) keep on a card is `color.ui.salmon-keep`: the map's own keep, or (option B) the darker green that carries words
   salmon: { ...Object.fromEntries(SALMON_MAP_STATUSES.map((s) => [s, salmonStatusColour(theme, s)])) as Record<SalmonMapStatus, string>,
             open: colour(theme, "color.ui.salmon-keep") },
@@ -415,6 +430,7 @@ export function paletteFor(theme: string): Palette {
     railGlass: translucent(theme, "color.ui.card", "opacity.ui.rail"),
     coachScrim: translucent(theme, "color.ui.coach-scrim", "opacity.ui.coach-scrim"),
     lift: HARD(3, translucent(theme, "color.ui.shadow", "opacity.ui.shadow")),
+    softLift: SOFT(translucent(theme, "color.ui.shadow", "opacity.ui.soft-shadow")), rise: c("color.ui.rise"),
     r: RADIUS,
   };
 }

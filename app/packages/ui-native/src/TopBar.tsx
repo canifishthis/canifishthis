@@ -104,7 +104,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
                    ...(panel === null ? { right: low && !whole ? RAIL_RIGHT + RAIL_ROW : TOP_BAR.side } : { width: panel }) }}>
       <View testID="search-field" ref={coach} collapsable={false}
             style={{ backgroundColor: palette.card, borderWidth: 1.5, borderRadius: palette.r.box,
-                     borderColor: open || focused ? palette.accent : palette.ink, ...palette.lift }}>
+                     borderColor: open || focused ? palette.accent : palette.r.box ? palette.line : palette.ink, ...palette.lift }}>
         <View style={{ height: TOP_BAR.field, flexDirection: "row", alignItems: "center" }}>
           {/* THE SAME 40 PX SLOT before and after focus: the magnifier, or (phone) the ‹ that closes search — no jump.
               A wide screen keeps the magnifier: its close is the results panel's ✕, by the results (`SearchSheet`). */}

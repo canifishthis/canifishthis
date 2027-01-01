@@ -65,7 +65,7 @@ const INSEASON = ["boolean", ["feature-state", "inseason"], false];
 const OUTLINE_SHOWN = ["case", SELECTED, 1, PART, 1, INSEASON, 1, 0];
 /** (T518) the outline's colour: the attention ink (the in-season banner's bar) on a section an in-season change covers,
  *  else the highlight's */
-export const outlineColour = (tokens: Tokens) => ["case", INSEASON, tokens["color.ui.attention"], tokens["color.highlight"]];
+export const outlineColour = (tokens: Tokens) => ["case", INSEASON, tokens["color.ui.attention"], (globalThis as any).__cm === 2 ? "#14181C" : tokens["color.highlight"]];
 
 /** (T735) the part you are on, or a selected stream */
 const ON = ["any", SELECTED, PART];
@@ -1101,7 +1101,7 @@ function solidField(layerId: string, type: string | undefined, out: Record<strin
  */
 export function dimTheOthers(layerId: string, type: string | undefined, out: Record<string, unknown>,
                              tokens: Tokens): Record<string, unknown> {
-  const k = Number(tokens["opacity.water.others"]);
+  const k = (globalThis as any).__cm ? 1 : Number(tokens["opacity.water.others"]);
   const owner = STYLE_META.follows?.[layerId] ?? layerId;
   if (!Number.isFinite(k) || (type !== "line" && type !== "fill")
       || !STYLE_META.highlightable.some((h) => h.id === owner)) return out;

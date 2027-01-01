@@ -6,19 +6,22 @@
  * The app-only parts are here: Back, the waters it serves (the release, so it opens offline), the plain line for a gauge that
  * serves no water, the tide's note on Level. It decides nothing: the words are core's `GAUGE_PAGE_WORDS`, the facts `useGaugePage`.
  */
-import { useContext, useEffect, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
-import { GAUGE_PAGE_WORDS, GAUGE_SERVES_SHOWN, NET_WORDS, conditionsSourcesOf, gaugeNotes, gaugeUrl, reportFailure } from "@app/core";
+import { useContext, useMemo, useState } from "react";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import { GAUGE_PAGE_WORDS, GAUGE_SERVES_SHOWN, NET_WORDS, conditionsSourcesOf, gaugeNotes, gaugeUrl } from "@app/core";
 import type { StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { useGaugePage, useGaugeShare } from "@app/ui";
+import { useClarity, useGaugePage, useGaugeShare, useGaugeStand } from "@app/ui";
 import { Button } from "./Button";
 import { ErrorState } from "./ErrorState";
 import { linkTo } from "./openLink";
 import { SharePortContext } from "./SharePortContext";
-import { GaugeReading, type GaugeReadingSource } from "./GaugeReading";
+import { Fold, WIDE_PANEL } from "./DonorPanel";
+import { GaugeBody } from "./GaugeBody";
+import type { GaugeReadingSource } from "./GaugeReading";
 import { LoadingState } from "./LoadingState";
 import { Pressable } from "./Pressable";
+import { cardFace, SOFT_PAD } from "./Soft";
 import { SourceRow } from "./SourceRow";
 import { Text } from "./Text";
 import { Icon } from "./icons";
@@ -28,17 +31,15 @@ import { useScaleUpTo } from "./textScale";
 import { GUTTER, SPACE, type Palette } from "./theme";
 import { usePageName } from "./useSay";
 
-export function GaugeScreen({ station, source, loader, palette, theme, feed, onBack, onOpenWater, onOpenHome }: {
+/** the page stops growing here, as a water's does on a computer */
+const GAUGE_PAGE_MAX = 1200;
+
+export function GaugeScreen({ station, source, loader, palette, theme, feed, onBack, onOpenWater }: {
   station: StationId; source: GaugeReadingSource; loader: ReleaseLoader | null; palette: Palette; theme: string;
-  feed?: React.ComponentProps<typeof GaugeReading>["feed"];
+  feed?: React.ComponentProps<typeof GaugeBody>["feed"];
   onBack: () => void;
   /** a served water's Conditions view (the Shell's one opener) */
   onOpenWater: (item: string) => void;
-  /**
-   * (T1560, owner 2026-12-13: "opens river card") a gauge on a water goes to that water's Conditions card with THIS gauge chosen, (T1683) at the
-   * stretch it stands on (the Shell's `opener.gauge`, this page closed first). False: no card can show it, and this page stays.
-   */
-  onOpenHome?: () => Promise<boolean>;
 }) {
   const { page, lost, again } = useGaugePage(loader, station);
   const [all, setAll] = useState(false);
@@ -46,21 +47,15 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
   const ports = useContext(SharePortContext);
   // the website's page for this gauge (only where the site has one: the same rule as Share) — its Open and Share
   const share = useGaugeShare(ports.port, { station, name: page.state === "ready" && page.value ? page.value.name : null }, ports.hasGaugePage);
+  // (T2181, owner 2027-01-01 "Also desktop too") a wide window puts the waters beside the charts
+  const wide = useWindowDimensions().width >= WIDE_PANEL;
   const facts = page.state === "ready" ? page.value : null;
   const heading = usePageName(facts?.name ?? null);
-  // (T1560) on to its water, asked once the release is open; a failed read is reported and this page is shown
-  const sent = useRef(false);
-  const [stays, setStays] = useState(false);
-  const going = !!onOpenHome && loader !== null && !stays;
-  useEffect(() => {
-    if (sent.current || !going) return;
-    sent.current = true;
-    onOpenHome!().then((opened) => { if (!opened) setStays(true); }, (e: unknown) => { reportFailure(e); setStays(true); });
-  }, [going, onOpenHome]);
-  if (going) return <View testID="gauge-screen" style={{ flex: 1, backgroundColor: palette.card }}><LoadingState palette={palette} size={72} label={GAUGE_PAGE_WORDS.loading} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} /></View>;
+  const stand = useGaugeStand(loader, station), clear = useClarity(feed, loader, stand);
+  const clarity = useMemo(() => (clear ? { on: clear, colours: { steps: palette.clarity } } : undefined), [clear, palette]);
   return (
-    <View testID="gauge-screen" style={{ flex: 1, backgroundColor: palette.card }}>
-      <View style={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, minHeight: 56, justifyContent: "center" }}>
+    <View testID="gauge-screen" style={{ flex: 1, backgroundColor: palette.page }}>
+      <View style={{ width: "100%", maxWidth: GAUGE_PAGE_MAX, alignSelf: "center", paddingHorizontal: GUTTER, paddingTop: SPACE.s3, minHeight: 56, justifyContent: "center" }}>
         <Pressable testID="gauge-back" onPress={onBack} accessibilityRole="button" accessibilityLabel={GAUGE_PAGE_WORDS.back}
                    {...hitProps({ w: 44, h: 44 })}
                    // (T1201 rule, review 2026-11-27) a label in a fixed control follows the text size to `LABEL_SCALE`, one line, whole: the
@@ -71,7 +66,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
           <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.accent }}>{GAUGE_PAGE_WORDS.back}</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s4 * 3, gap: SPACE.s4 }}>
+      <ScrollView contentContainerStyle={{ width: "100%", maxWidth: GAUGE_PAGE_MAX, alignSelf: "center", paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s4 * 3, gap: SPACE.s4 }}>
         {page.state === "loading" && !lost && <LoadingState palette={palette} size={72} label={GAUGE_PAGE_WORDS.loading} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} />}
         {lost && <ErrorState palette={palette} size="body" testID="gauge-release-failed" message={GAUGE_PAGE_WORDS.releaseFailed}
                               onRetry={again} retryLabel={NET_WORDS.part.retry} retryTestID="gauge-release-retry" />}
@@ -81,12 +76,14 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
         {facts && (
           <>
             <View style={{ gap: SPACE.s1 }}>
-              <Text ref={heading} testID="gauge-title" accessibilityRole="header" style={{ ...TYPE.title, color: palette.ink }}>{facts.name}</Text>
+              <Text ref={heading} testID="gauge-title" accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink }}>{facts.name}</Text>
               <Text testID="gauge-station" style={{ ...TYPE.meta, color: palette.sub }}>{GAUGE_PAGE_WORDS.stationLine(station)}</Text>
             </View>
-            <GaugeReading source={source} station={station} palette={palette} theme={theme} feed={feed}
-                          notes={(q) => gaugeNotes(facts, q)} tidal={facts.tidal} />
-            <View testID="gauge-serves" style={{ gap: SPACE.s2 }}>
+            <View testID="gauge-columns" style={wide ? { flexDirection: "row", alignItems: "flex-start", gap: SPACE.s5 } : { gap: SPACE.s4 }}>
+            <View style={wide ? { flex: 3, minWidth: 0 } : null}><GaugeBody source={source} station={station} palette={palette} feed={feed}
+                       clarity={clarity} notes={(q) => gaugeNotes(facts, q)} tidal={facts.tidal} /></View>
+            <View style={wide ? { flex: 2, minWidth: 0 } : null}>
+            <View testID="gauge-serves" style={{ padding: SOFT_PAD, gap: SPACE.s1, ...cardFace(palette) }}>
               <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{GAUGE_PAGE_WORDS.servesHeading}</Text>
               {facts.serves.length === 0
                 ? <Text testID="gauge-not-matched" style={{ ...TYPE.body, color: palette.sub }}>{GAUGE_PAGE_WORDS.notMatched}</Text>
@@ -109,9 +106,8 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
               )}
             </View>
             {/* (T1194, owner 2026-11-26: "Variant B") ONE CLOSING CARD, as the website's: the sources, then (only where the site has a page for this gauge) one full-width primary and a full-width outline Share */}
-            <View testID="gauge-foot" style={{ marginTop: SPACE.s4, padding: SPACE.s4, gap: SPACE.s3, alignItems: "center", borderWidth: 1,
-                                               borderColor: palette.line, borderRadius: palette.r.box, backgroundColor: palette.wash }}>
-              <SourceRow vm={conditionsSourcesOf()} palette={palette} testID="gauge-sources" center />
+            <View testID="gauge-foot" style={{ marginTop: SPACE.s4, padding: SOFT_PAD, gap: SPACE.s3, alignItems: "center", ...cardFace(palette) }}>
+              <View style={{ alignSelf: "stretch" }}><Fold plain palette={palette} testID="gauge-sources-fold"><SourceRow vm={conditionsSourcesOf()} palette={palette} testID="gauge-sources" /></Fold></View>
               {share && (
                 <View style={{ alignSelf: "stretch", gap: SPACE.s3 }}>
                   <Button palette={palette} label={GAUGE_PAGE_WORDS.openOnSite} testID="gauge-open-site" style={{ alignSelf: "stretch" }}
@@ -120,6 +116,8 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
                   {share.said && <Text testID="gauge-share-said" accessibilityLiveRegion="polite" style={{ ...TYPE.meta, color: palette.sub, textAlign: "center" }}>{share.said}</Text>}
                 </View>
               )}
+            </View>
+            </View>
             </View>
           </>
         )}

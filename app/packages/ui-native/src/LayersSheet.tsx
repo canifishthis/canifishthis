@@ -15,6 +15,7 @@
  *  - NOT HERE: the data sources, live data and credits (the menu's Data sources & dates page, and the map's own attribution) and
  *    the app's colours (the menu's Display page).
  */
+import { setConditionsLook, useConditionsLookState } from "./shell/conditionsLook";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -101,11 +102,19 @@ export function LayersSheet({ open, onClose, palette, vm, onChoose, overlay, onP
       {vm.tab.rows.length > 0 && (
         <Section palette={palette} title={vm.tab.title}>
           {vm.tab.rows.map((r) => <SwitchRow key={r.id} palette={palette} row={r} onPress={() => onChoose(r.id)} />)}
+          {vm.tab.rows.some((r) => r.id === "overlay.gauges") && <TemperatureSwitch palette={palette} onChoose={onChoose} />}
         </Section>
       )}
 
     </Sheet>
   );
+}
+
+/** TRIAL: water temperature, from Layers. A: labels at the gauges over flow and drops; B (`__tempB`): the rivers take the temperature's colours. */
+function TemperatureSwitch({ palette, onChoose }: { palette: Palette; onChoose: (id: string) => void }) {
+  const look = useConditionsLookState(), b = (globalThis as { __tempB?: boolean }).__tempB === true;
+  const row = { id: "overlay.temperature", label: "Water temperature", note: "At gauges that measure it", chosen: look.temps, enabled: true } as unknown as LayerTileVM;
+  return <SwitchRow palette={palette} row={row} onPress={() => (b ? onChoose("show.temperature") : setConditionsLook({ temps: !look.temps }))} />;
 }
 
 function Section({ palette, title, children }: { palette: Palette; title: string; children: React.ReactNode }) {

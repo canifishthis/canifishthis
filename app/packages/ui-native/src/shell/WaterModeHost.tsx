@@ -4,7 +4,7 @@
  * route action or the one opener's.
  */
 import { useContext, useMemo, useRef, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
-import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
+import { horizonDay, weekdayAbbr, groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, tabView, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
@@ -91,7 +91,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
-  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
+  const { credits, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
   // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
   const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   // (T2100) the tab this water was opened from: what the Map's big button opens
@@ -119,11 +119,11 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                        gauge={frame.gauge}
                        // (T1851) the gauge of a river that may not speak for this part: the river, where that gauge stands
                        onGauge={(station) => void opener.gauge(station)}
+                       onGaugePage={(station) => go({ type: "openGauge", station, over: true })}
                        feed={feed}
-                       credits={credits} horizon={horizon}
+                       credits={credits}
                        // (T582) the regulations day: Conditions names its own day and links to this one
-                       regsDay={mapDay}
-                       onHorizon={pickDay} />
+                       regsDay={mapDay} />
     // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
     : frame.view === "info"
       ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme} desk={deskFacts}
@@ -164,7 +164,10 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
                                view: "plain",
                                // (T1745) always the Game fish colours: a Salmon choice is the browse map's
-                               modes: mm.waterModes, groups: ownGroups,
+                               modes: (globalThis as any).__cm && mm.onConditions ? mm.modes : mm.waterModes, groups: ownGroups,
+                               ...((globalThis as any).__cm && mm.onConditions ? { standing: col.cond.standing, gauges: col.gauges ?? undefined, onVisible: col.noteVisible,
+                                 conditionsLook: col.bigChanges ? JSON.stringify({ day: typeof col.horizon === "number" ? col.horizon : 0, only: false, cover: 0, scale: 100, temps: [], unit: "metric",
+                                   signs: col.bigChanges.map((c) => ({ ...c, chip: weekdayAbbr(horizonDay(new Date(), c.day).getDay()) })) }) : undefined } : {}),
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}

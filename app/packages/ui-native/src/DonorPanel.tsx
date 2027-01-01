@@ -558,8 +558,10 @@ function Caveat({ palette, tone, children }: {
  * THE ONE FOLD. Closed by default; its label is core's, and opening it changes no words —
  * it only stops the small print competing with the answer.
  */
-export function Fold({ palette, children, label = CONDITIONS_WORDS.fold, testID, head }: {
+export function Fold({ palette, children, label = CONDITIONS_WORDS.fold, testID, head, plain = false }: {
   palette: Palette; children: ReactNode;
+  /** (T2181) inside a card of its own: no line over it, its words as a strong body line */
+  plain?: boolean;
   /** (T920) the fold's words; default "Sources and notes" (the gauge legend's is its count, `gaugesFold`) */
   label?: string; testID?: string;
   /**
@@ -585,12 +587,12 @@ export function Fold({ palette, children, label = CONDITIONS_WORDS.fold, testID,
   );
   return (
     <View testID={testID} >
-      <Divider palette={palette} />
+      {!plain && <Divider palette={palette} />}
       <Pressable {...hitProps({ w: 300, h: 40 })} onPress={() => setOpen(!open)} accessibilityRole="button"
                  aria-expanded={open} accessibilityLabel={label}
                  style={{ flexDirection: "row", alignItems: "center",
                           paddingVertical: SPACE.s3, gap: SPACE.s2 }}>
-        <Text style={{ ...TYPE.kicker, color: palette.sub, flex: 1 }}>
+        <Text style={{ ...(plain ? TYPE.regsBody : TYPE.kicker), color: plain ? palette.ink : palette.sub, flex: 1 }}>
           {label}
         </Text>
         {/* The set's chevron (N1): down while closed, up while open; it carries no words. */}
