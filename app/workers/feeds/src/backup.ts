@@ -446,7 +446,11 @@ export async function pruneBackups(dst: DstBucket, now: Date): Promise<{ deleted
     if (!mk.startsWith("daily/")) continue;
     const o = await dst.get(mk);
     if (!o) continue;   // expired since the list
-    try { dated.set(mk.slice(0, -"_manifest.json".length), (JSON.parse(await o.text()) as Manifest).objects ?? {}); } catch { unparsed.push(mk); }
+    try {
+      // (T2171) the error kinds' entries alone: 30 manifests that each name every clarity answer do not fit in a Worker's 128 MB
+      const entries = Object.entries((JSON.parse(await o.text()) as Manifest).objects ?? {}).filter(([k]) => personalKind(k) === "crash");
+      dated.set(mk.slice(0, -"_manifest.json".length), Object.fromEntries(entries));
+    } catch { unparsed.push(mk); }
   }
   for (const root of ["daily/", "monthly/"]) {
     for (const key of all.filter((k) => k.startsWith(root))) {
