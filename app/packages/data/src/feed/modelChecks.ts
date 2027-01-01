@@ -26,7 +26,7 @@ const isSourceChange = (v: unknown): boolean => isRunChange(v) && map(v) && list
 const isRowChange = (v: unknown): boolean => map(v) && num(v.discharge) && num(v.ratio) && v.ratio > 0 && DIRS.includes(v.dir) && date(v.day)
   && list(v.models, text) && maybe(v.percentile, num) && maybe(v.back, date) && maybe(v.ends, date);
 const isDays = (v: unknown): boolean => map(v) && date(v.from) && list(v.discharge, (x) => x === null || num(x)) && list(v.model, (x) => x === null || text(x)) && maybe(v.lowWater, (x) => list(x, num));
-const isAhead = (v: unknown): boolean => map(v) && Object.entries(v).every(([n, d]) => /^[1-9]\d*$/.test(n) && map(d) && maybe(d.discharge, num) && maybe(d.move, num) && maybe(d.model, text));
+const isAhead = (v: unknown): boolean => map(v) && Object.entries(v).every(([n, d]) => /^[1-9]\d*$/.test(n) && map(d) && maybe(d.discharge, num) && (d.level === undefined || num(d.level)) && maybe(d.move, num) && maybe(d.model, text));
 
 function part<T>(v: unknown, is: (v: unknown) => boolean, what: string): T | undefined {
   if (v === undefined || v === null) return undefined;

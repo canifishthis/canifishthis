@@ -32,7 +32,8 @@ Source: the owner, 2027-01-01: "I think we might want to put the new model as an
   It is read while the index offers the name, and drawn only once it is picked or switched on.
 - The Province's credit and its disclaimer stand wherever one of its runs or changes is shown, also beside RIFFLE.
 - A station's file says `changeBy: { <name>: change }`, its expected change by one model alone, whole as `change` is (with its `reach`). Under a picked model the gauge's own Change is that one or none, never the blend's.
-- A forecast of a level stays the blend's: the models are of flow, and Level has nothing to pick.
+- A forecast of a level stays the blend's: the models are of flow, and Level has nothing to pick. Only where a model's row gives a `level` itself (RIFFLE, at a gauge
+  that measures nothing else) is that day the model's; the control is still not shown under Level.
 - A row, run or change that is not whole is left out and reported, as if the model had none there (`feed/modelChecks.ts`). `change` in a `models.json` row counts only beside `aheadDays`.
 - `RIFFLE` is the key the app knows as its own beta forecast. A later own model under another name is read and never credited to the Province, but the app would not mark it as beta.
 - A gauge the picked model does not forecast has no forecast days, never the blend's. Where the file is not here the blend stands in, under its own name.

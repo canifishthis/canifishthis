@@ -54,6 +54,12 @@ describe("the overlay", () => {
     expect(withModel(lv("2027-01-01"), FILE, "RIFFLE").stations.A!.ahead).toEqual({ 1: { discharge: 0.9, model: "RIFFLE", move: 1, level: 0.4 } });
     expect(withModel(lv("2027-01-02"), FILE, "CLEVER").stations.A!.ahead).toEqual({ 1: { level: 0.3 }, 2: { level: 0.4 } });
   });
+  it("a level the model gives itself stands, in place of the index's; one that is no number takes the row's days with it", () => {
+    const at = (level: unknown) => withModel({ ...INDEX, stations: { A: { percentile: 0.4, level: 0.4, parameter: "level", observedAt: null, ahead: { 1: { level: 0.3, levelModel: "ELF" }, 2: { level: 0.5 } }, aheadDays: { from: "2027-01-02", discharge: [], model: [] } } } } as unknown as IndexFile,
+      { models: { RIFFLE: { stations: { A: { ahead: { 1: { level, model: "RIFFLE" } }, aheadDays: { from: "2027-01-02", discharge: [], model: [] } } } } } } as unknown as ModelsFile, "RIFFLE").stations.A!.ahead;
+    expect(at(0.62)).toEqual({ 1: { level: 0.62, model: "RIFFLE" }, 2: { level: 0.5 } });
+    for (const bad of ["0.62", null]) expect(at(bad)).toEqual({ 1: { level: 0.3, levelModel: "ELF" }, 2: { level: 0.5 } });
+  });
   it("days with no dated list are not taken: nobody knows which day is the first", () => {
     const f = { models: { RIFFLE: { stations: { A: { ahead: { 1: { discharge: 0.9 } } } } } } } as unknown as ModelsFile;
     expect(withModel(INDEX, f, "RIFFLE").stations.A).not.toHaveProperty("ahead");

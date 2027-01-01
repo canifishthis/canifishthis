@@ -4,7 +4,8 @@
  * `index.json` carries for each gauge the forecast days of the publisher's mix (CLEVER, COFFEE, ELF, joined). Its `models` names the forecasts a
  * reader can pick instead, and `models.json` beside it holds each one's days in the index's own shape. Laid over the index ONCE, here, every
  * reader follows: the map, the days, a creek with no gauge, a saved spot. What is not a forecast (the reading, its rank, the temperature)
- * stays the index's, and so does a forecast of a LEVEL: the models here are of flow, and under Level there is nothing to pick.
+ * stays the index's, and so does a forecast of a LEVEL: the models here are of flow. Only
+ * where a model gives a level itself (our own, at a gauge that measures nothing else) is that the level's day.
  *
  * A GAUGE THE MODEL DOES NOT FORECAST HAS NO FORECAST DAYS: never the mix's under the model's name. And where the model's file is not here the
  * index stays the mix's whole, with no `model` on it, so the control names the mix.
@@ -47,12 +48,12 @@ function levelDays(s: Station, from: string | undefined): NonNullable<Station["a
     if (typeof d.level === "number" && Number(n) + to >= 1) out[String(Number(n) + to)] = { level: d.level, ...(d.levelModel ? { levelModel: d.levelModel } : {}) };
   return out;
 }
-/** A row's days: the model's flow, and the index's level. */
+/** A row's days: the model's flow, and the index's level where the model gives none of its own. */
 function daysOf(s: Station, r: ModelRow | undefined): Pick<Station, "ahead" | "aheadDays"> {
   const own = r?.aheadDays, level = levelDays(s, own?.from);
   if (!own) return Object.keys(level).length ? { ahead: level, ...(s.aheadDays ? { aheadDays: { from: s.aheadDays.from, discharge: [], model: [] } } : {}) } : {};
   const ahead = Object.keys(level).length || r.ahead ? { ...level, ...r.ahead } : undefined;
-  for (const n of Object.keys(level)) ahead![n] = { ...level[n], ...r.ahead?.[n] };
+  for (const n of Object.keys(level)) ahead![n] = { ...(r.ahead?.[n]?.level === undefined ? level[n] : {}), ...r.ahead?.[n] };
   return { aheadDays: own, ...(ahead ? { ahead } : {}) };
 }
 
