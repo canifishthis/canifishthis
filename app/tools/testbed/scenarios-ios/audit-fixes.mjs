@@ -110,7 +110,8 @@ export const auditFixes = {
     // first, and Maps and Safari closed, so every step starts on this app
     const clearStrays = async () => {
       for (let i = 0; i < 5; i++) {
-        const w = d.screenText();
+        const w = orUnread(d.screenText);
+        if (!w) continue;   // not read: looked at again
         if (!w.some((x) => /^Allow .*(Maps|widgets).*\?$/.test(x))) break;
         try { ctx.flow('ios-alert', { BUTTON: 'Don.t Allow' }); } catch { /* gone */ }
         await d.sleep(1500);

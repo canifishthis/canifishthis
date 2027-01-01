@@ -64,9 +64,9 @@ export const firstRelaunchIos = {
       if (barAtKill === null) ctx.skip('the step before did not end the app mid-download');
       d.launch();
       const t0 = Date.now();
-      let first = null;
+      let first = null, w = null;
       while (Date.now() - t0 < 600_000) {
-        const w = orUnread(d.screenText);
+        w = orUnread(d.screenText);
         if (!w) { await d.sleep(500); continue; }   // not read: no sign that the install is over
         const bar = barOf(w);
         if (bar) {
@@ -76,6 +76,7 @@ export const firstRelaunchIos = {
         await d.sleep(500);
       }
       fs.writeFileSync(path.join(ctx.dir, 'T738-ios-bar.json'), `${JSON.stringify({ barAtKill, heldAtKill, atKill, seen }, null, 1)}\n`);
+      if (!w) throw new Error('the last look could not read the screen: the install was not seen to end');
       if (!first) throw new Error('no setup bar after the reopen (the install may have ended before the first look)');
       const downs = seen.filter((x, i) => i > 0 && x.mb < seen[i - 1].mb - 0.05);
       const bad = [
