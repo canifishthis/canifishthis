@@ -127,6 +127,10 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
                sections: w.sections.map(handleOf) };
     },
 
+    async sectionsOfAll(items) {
+      return new Set((await Promise.all(items.map((i) => this.water(i)))).flatMap((w) => (w ? w.sections.map(Number) : [])));
+    },
+
     async searchNames(q, limit): Promise<readonly NameHit[]> {
       // THE ONE SEARCH KEY (T114, `@app/core` `searchKey`), as the bundle and release readers match: a query is its key,
       // a name or alias matches when its key holds the query's, and a key under two characters answers nothing.
