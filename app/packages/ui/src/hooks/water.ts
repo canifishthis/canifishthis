@@ -2,9 +2,9 @@
  * ONE WATER, AND FINDING ONE: its name and sections, the sections its Conditions map holds, its box, which water a reach
  * belongs to, and search over names, places and pointers.
  */
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
+import { SEARCH_SLICE_MS, onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useAsyncQuiet, useDebounced, type Async } from "../async";
 import { useAskAgain, useRetried } from "../askAgain";
@@ -104,15 +104,15 @@ export interface SearchResults {
 
 /**
  * (T247) THE SEARCH INDEX, once per source: read the searchable set from the source (`WaterSource.searchIndex`) and build
- * it (`buildSearchIndex`); every keystroke after is an in-memory question (`queryIndex`). A failed read is not cached, so
- * the next keystroke asks again, and `useSearch` falls back to the source's SQL searches meanwhile.
+ * it (`buildSearchIndex`); every keystroke after is an in-memory question (`queryIndex`). A failed read is not cached: it
+ * fails the search asked then (T368), and the next keystroke asks again.
  */
 export type WaterIndex = SearchIndex<IndexWater, PlaceHit>;
 const INDEXES = loadOnceFor<WaterSource, WaterIndex>();
 export const searchIndexOf = (source: WaterSource): Promise<WaterIndex> => INDEXES.get(source, () =>
   // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
-  searchable(source).then((d) => runSliced(searchIndexSteps(d))));
-/** What the index is built from, read once: six whole tables, which a phone reads one after another with every other read waiting behind. */
+  searchable(source).then((d) => runSliced(searchIndexSteps(d), SEARCH_SLICE_MS)));
+/** What the index is built from, read once. */
 const SEARCHABLE = loadOnceFor<WaterSource, Awaited<ReturnType<WaterSource["searchIndex"]>>>();
 const searchable = (source: WaterSource) => SEARCHABLE.get(source, () => Promise.resolve().then(() => source.searchIndex()));
 /** Every town as the release has it, from that same read. */
@@ -132,7 +132,8 @@ export const idOfSource = (s: WaterSource): number => {
 };
 const SAME_NAMES = loadOnceFor<WaterSource, ReadonlyMap<string, string>>();
 export const sameNameLinesOf = (source: WaterSource): Promise<ReadonlyMap<string, string>> => SAME_NAMES.get(source, () =>
-  Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places)))
+  // the points after the index: a first search waits for the index alone, never for these thousands of rows
+  searchIndexOf(source).then(async (ix) => [ix, await source.itemPoints()] as const).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places)))
     .then((lines) => { WHOLE.set(source, lines); return lines; }));
 /** Those lines once they are in: a water opened from search says its own in its first render. */
 const WHOLE = new WeakMap<WaterSource, ReadonlyMap<string, string>>();
@@ -202,18 +203,13 @@ export async function searchWaters(source: WaterSource, q: string, limit: number
 export const POINTER_LIMIT = 3;
 
 /**
- * HOW LONG THE SEARCH BOX WAITS after the last keystroke before it asks (owner decision 2026-10-20).
+ * HOW LONG THE SEARCH BOX WAITS after the last keystroke before it asks: 100 ms (owner 2026-12-31; 200 ms from 2026-10-20 until then).
  *
- * (T247) Search is now the in-memory index (`searchIndexOf`): a keystroke costs about 1–8 ms on a laptop (measured in
- * core/searchIndex.test.ts), so the wait could shrink — the owner's 200 ms stays until the owner says otherwise.
- *
- * Before T247 search matched a substring anywhere in a name, a full scan of ~20k names + aliases: ~5 ms p95 on the laptop, so
- * ~27–54 ms on a phone (A5 in tools/release-perf.test.ts). That was accepted on the condition that the box does not
- * query on every keystroke. 200 ms is past the gap between letters of a fast typist (~100–180 ms on a phone keyboard),
- * so a word typed in one go is ONE query; and under the ~250 ms where a reader starts to wait for results. Pinned with
- * fake timers in search.debounce.render.test.tsx (a burst of keystrokes -> exactly one search).
+ * (T247) A search is the in-memory index's (`searchIndexOf`), some 55-65 ms in a phone's engine (Hermes, a cloud machine), so the wait
+ * was most of what a reader waited for. A burst of letters under 100 ms apart is ONE query; a slower typist gets one per letter.
+ * Pinned with fake timers in search.debounce.render.test.tsx (a burst of keystrokes -> exactly one search).
  */
-export const SEARCH_DEBOUNCE_MS = 200;
+export const SEARCH_DEBOUNCE_MS = 100;
 
 /** Names and aliases, plus the towns you can ask "what is near here" about. Debounced: see `SEARCH_DEBOUNCE_MS`. */
 export function useSearch(
@@ -225,13 +221,18 @@ export function useSearch(
   debounceMs = SEARCH_DEBOUNCE_MS,
 ): Async<SearchResults> {
   const q = useDebounced(query.trim(), debounceMs);
+  const asked = useRef(q);
+  asked.current = q;
   return useAsync(
     async () => {
       if (q.length < 2) return { waters: [], places: [], pointers: [], query: q };
       // (T368, owner Q3) ONE search: an index that cannot be read FAILS the search (said, reported) — never a silent
       // fall back to a weaker exact/substring search that answers differently
-      const indexed = await searchWaters(source, q, limit, 6);
-      return { ...indexed, pointers: await source.searchPointers(q, POINTER_LIMIT), query: q };
+      // letters typed while the index is still built: only the newest is answered then, not each in turn before it
+      await searchIndexOf(source);
+      if (asked.current !== q) return { waters: [], places: [], pointers: [], query: q };
+      const [indexed, pointers] = await Promise.all([searchWaters(source, q, limit, 6), source.searchPointers(q, POINTER_LIMIT)]);
+      return { ...indexed, pointers, query: q };
     },
     `search:${q}:${limit}`,
   );

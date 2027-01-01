@@ -12,7 +12,10 @@ import PLACES from "./river-places.json" with { type: "json" };
 import type { Tokens } from "./style";
 
 export const RIVER_PLACE_SOURCE = "river-places";
+/** The names' layer. */
 export const RIVER_PLACES = "river-places";
+/** The marks' layer: a layer of its own, under every other mark and name, and taking no room from them. */
+export const RIVER_PLACE_MARKS = "river-place-marks";
 export const RIVER_PLACE_IMAGE = "river-place";
 /** The zoom the names join the marks at (the marks: `RIVER_PLACE_Z`, @app/core). */
 export const RIVER_PLACE_NAME_ZOOM = 12;
@@ -31,18 +34,31 @@ export const RIVER_PLACE_DATA = { type: "FeatureCollection", features: RIVER_PLA
 export const riverPlaceSources = (): Record<string, Record<string, unknown>> =>
   ({ [RIVER_PLACE_SOURCE]: { type: "geojson", data: RIVER_PLACE_DATA } });
 
-/** Hidden until a look turns its group on, as a switched layer of the generated style is. */
-export function riverPlacesLayer(t: Tokens, minzoom: number) {
+/**
+ * The marks: always drawn, and never in another mark's way. With the names in one layer they were placed before the flow arrows,
+ * the fish obstacles and the basemap's and the areas' names, and each diamond took their room: a dam, an arrow or a park's name near
+ * a place was not drawn. `icon-ignore-placement` gives the room back; the layer's place, the first of the symbols (`runtime-style.ts`),
+ * draws those marks and names over a diamond they meet. Hidden until a look turns its group on, as a switched layer of the generated
+ * style is.
+ */
+export function riverPlaceMarksLayer(minzoom: number) {
   return {
-    id: RIVER_PLACES, type: "symbol" as const, source: RIVER_PLACE_SOURCE, minzoom,
+    id: RIVER_PLACE_MARKS, type: "symbol" as const, source: RIVER_PLACE_SOURCE, minzoom,
+    layout: { visibility: "none" as const, "icon-image": RIVER_PLACE_IMAGE, "icon-allow-overlap": true, "icon-ignore-placement": true },
+    paint: {},
+  };
+}
+
+/** The names, hidden with the marks: each gives way to a water's, and is placed before the basemap's towns and roads. */
+export function riverPlacesLayer(t: Tokens) {
+  return {
+    id: RIVER_PLACES, type: "symbol" as const, source: RIVER_PLACE_SOURCE, minzoom: RIVER_PLACE_NAME_ZOOM,
     layout: { visibility: "none" as const,
-              // the mark is always drawn; its name gives way to a water's, and is placed before the basemap's towns and roads
-              "icon-image": RIVER_PLACE_IMAGE, "icon-allow-overlap": true, "icon-padding": 0,
-              "text-field": ["step", ["zoom"], "", RIVER_PLACE_NAME_ZOOM, ["get", "name"]], "text-font": ["Noto Sans Regular"],
+              "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"],
               "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11.5, 15, 13.5],
               // beside the mark, on the side with room (one fixed side lost most names to the river's own)
               "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.85, "text-justify": "auto" as const,
-              "text-max-width": 9, "text-optional": true },
+              "text-max-width": 9 },
     paint: { "text-color": t["color.ui.ink"] as string, "text-halo-color": t["color.outside"] as string, "text-halo-width": 1.6 },
   };
 }
