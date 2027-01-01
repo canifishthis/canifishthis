@@ -155,7 +155,8 @@ async function back(ctx, w = device.screenText()) {
   if ((w.ids ?? []).includes('inseason-notice') || (w.includes('Done') && !hasTabs(w))) { ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(1000); return 'sheet'; }
   if (hasTabs(w) && !w.includes('Done') && !w.some((x) => /NAMED WATERS/i.test(x))) return null;
   // a menu page (a Modal from below: no edge swipe) has its own "‹ Back"; the search its ‹; else the edge-back
-  if (w.some((x) => /^(Back|Glossary)$/.test(x))) { ctx.flow('tap-text', { TEXT: '(Back|Glossary)' }); await sleep(1000); return 'menu'; }
+  // (T897) opened from More it says "Back to More", a page over another "Back to About"
+  if (w.some((x) => /^(Back|Glossary|Back to (More|About|Help))$/.test(x))) { ctx.flow('tap-text', { TEXT: '(Back|Glossary|Back to (More|About|Help))' }); await sleep(1000); return 'menu'; }
   if (w.some((x) => /NAMED WATERS/i.test(x))) { ctx.flow('tap-point', { POINT: SEARCH_BACK }); await sleep(1000); return 'search'; }
   if (w.includes('Done')) { ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(1000); return 'sheet'; }
   ctx.flow('edge-back'); await sleep(1000); return 'edge';

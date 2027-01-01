@@ -8,6 +8,10 @@ import path from 'node:path';
 import { orUnread } from '../lib/dump.mjs';
 import { TABS, home, menuPage } from './keyboard.mjs';
 
+/** A menu page (More → About, Help) is up: its title under its own ‹, which says "Back to More" since T897 ("Back" before). The
+ *  title alone is no sign: the More tab under the page lists it too. */
+export const menuPageUp = (words, title) => words.includes(title) && words.includes('Back to More');
+
 export const modalBackIos = {
   id: 'modal-back',
   inAll: false,
@@ -29,7 +33,7 @@ export const modalBackIos = {
       return up0();
     };
     const swipe = async (name, up0) => {
-      if ((await look(up0)) !== true) throw new Error(`${name}: the modal is not up before the swipe`);
+      if ((await look(up0)) !== true) throw new Error(`${name}: the modal is not up before the swipe (saw: ${d.screenText().slice(0, 12).join(' | ').slice(0, 300)})`);
       const { W, H } = screen();
       d.screenshot(path.join(ctx.dir, `T723-mb-${name}-before.png`));
       const tried = [];
@@ -53,7 +57,7 @@ export const modalBackIos = {
     const menu = (key, title) => ctx.step(`menu page: ${title}`, async () => {
       await home(ctx);
       await menuPage(ctx, key);
-      return swipe(key, () => { const w = words(); return w.includes(title) && w.includes('Back'); });
+      return swipe(key, () => menuPageUp(words(), title));
     });
     await menu('about', 'About');
     await menu('help', 'Help');
