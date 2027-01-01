@@ -18,7 +18,7 @@ const ROW = process.env.ROUTE_ROW ?? '.* · Region 2 · MU 2-8.*';
 const ROUNDS = Number(process.env.ROUTE_ROUNDS ?? 10);
 
 /** The route map's box, by the app's own id (`DonorMap.tsx`). (T1637) It was found by MapLibre's spoken label: gone from the phones with T1433. */
-async function routeMap(d, H) {
+export async function routeMap(d, H) {
   const ns = await look(d);
   return ns.find((n) => n.id === 'donor-route-map' && shown(n) && n.box.y1 - n.box.y0 < H * 0.6) ?? null;
 }
@@ -29,7 +29,7 @@ const core = (b) => { const w = b.x1 - b.x0, h = b.y1 - b.y0; return { x0: Math.
  * (T920) THE ROUTE MAP IS NOW UNDER THE CHART (header, headline, detail, chart, map, donors): the pane is brought to its top
  * (six flings up), then dragged down in its left gutter until the map is on screen with room around it. Returns the map.
  */
-async function fromTop(d, H, x = 20) {
+export async function fromTop(d, H, x = 20) {
   for (let k = 0; k < 6; k++) d.sh(`input swipe ${x} ${Math.round(H * 0.4)} ${x} ${Math.round(H * 0.8)} 120`);
   for (let i = 0; i < 14; i++) {
     const m = await routeMap(d, H);

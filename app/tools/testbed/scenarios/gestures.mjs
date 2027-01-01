@@ -6,8 +6,9 @@
 //   node app/tools/testbed/run.mjs gestures       (GESTURE_WATER="Vedder River")
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
+import { fromTop, routeMap } from './route-scroll.mjs';
 import { changed, readPng } from '../lib/png.mjs';
-import { screenNow } from '../lib/screen.mjs';
+import { find, screenNow, shown } from '../lib/screen.mjs';
 
 const WATER = process.env.GESTURE_WATER ?? 'Vedder River';
 
@@ -44,22 +45,19 @@ export function pinch(ctx, ts, size, cx, cy, d0, d1, steps = 12) {
   ctx.device.sh(lines.join('; '));
 }
 
-/** Every MapLibre view on screen (`Showing a Map…`), its box in px. */
-function mapBoxes(ctx) {
-  return screenNow(ctx.device).filter((n) => n.desc.startsWith('Showing a Map') && n.box.x0 >= 0 && n.box.y0 >= 0)   // one off the screen's top or left is no map to drive
-    .map(({ box: b }) => ({ x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }));
+const px = (b) => (b && b.x1 > b.x0 && b.y1 > b.y0 ? { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 } : null);
+
+/** The water's Map view: the map from the view's top (`water-map`) down to its bar (`water-map-bar`), px; null when either is not
+ *  on screen. By the app's own ids: the map's spoken label ("Showing a Map…") was MapLibre's, gone from the phones with T1433. */
+export function waterMapBox(nodes) {
+  const view = find(nodes, 'resource-id="water-map"'), bar = find(nodes, 'resource-id="water-map-bar"');
+  return shown(view) && shown(bar) ? px({ ...view.box, y1: bar.box.y0 }) : null;
 }
 
-/** The small map: the map box that is not the full-screen one (smallest area on screen). */
-function smallMap(ctx, size) {
-  const boxes = mapBoxes(ctx).filter((b) => b.w > 100 && b.h > 100 && b.y < size.h);
-  boxes.sort((a, b) => a.w * a.h - b.w * b.h);
-  return boxes.find((b) => b.w * b.h < size.w * size.h * 0.8) ?? boxes[0] ?? null;
-}
-
-async function drive(ctx, label, size, ts) {
+/** `boxOf`: the map's box now ({ x, y, w, h } px), null when it is not on screen */
+async function drive(ctx, label, size, ts, boxOf) {
   const shot = (n) => readPng(ctx.device.screenshot(path.join(ctx.dir, `T300-${label}-${n}.png`)));
-  const box = smallMap(ctx, size);
+  const box = await boxOf();
   if (!box) throw new Error('no map on screen');
   const inner = { x: box.x + 20, y: box.y + 20, w: box.w - 40, h: box.h - 40 };
   const cx = Math.round(box.x + box.w / 2), cy = Math.round(box.y + box.h / 2);
@@ -68,7 +66,7 @@ async function drive(ctx, label, size, ts) {
   ctx.device.sh(`input swipe ${cx - Math.round(box.w * 0.25)} ${cy + Math.round(box.h * 0.15)} ${cx + Math.round(box.w * 0.25)} ${cy - Math.round(box.h * 0.15)} 500`);
   await ctx.settle({ ms: 1800, frame: true });
   const b = shot('pan');
-  const after = smallMap(ctx, size);
+  const after = await boxOf();
   const panMoved = changed(a, b, inner), boxMoved = after ? Math.abs(after.y - box.y) : -1;
   const out = [`box ${box.w}x${box.h}@${box.x},${box.y}`, `pan: map ${(panMoved * 100).toFixed(0)} % changed, box moved ${boxMoved} px`];
   let fail = null;
@@ -84,7 +82,7 @@ async function drive(ctx, label, size, ts) {
     }
     await ctx.settle({ ms: 2000, frame: true });
     const c = shot('pinch');
-    const pinchMoved = changed(b, c, inner), box2 = smallMap(ctx, size);
+    const pinchMoved = changed(b, c, inner), box2 = await boxOf();
     out.push(`pinch: map ${(pinchMoved * 100).toFixed(0)} % changed, box moved ${box2 ? Math.abs(box2.y - box.y) : -1} px`);
     if (!fail && pinchMoved < 0.05) fail = 'a two-finger pinch did not zoom the map';
   } else out.push('pinch: no multi-touch screen found (getevent), not driven');
@@ -117,19 +115,18 @@ export const gestures = {
     await ctx.step('the water Map view: pan + pinch', async () => {
       ctx.flow('tap-id', { ID: 'water-view-map' });
       await ctx.settle({ ms: 5000, frame: true });
-      // the water's own map is the big one here; judge the topmost map box below the header
-      return drive(ctx, 'mapview', size, ts);
+      const boxOf = () => waterMapBox(screenNow(ctx.device));
+      await ctx.until(boxOf, { ms: 20_000, what: 'the water\'s map over its bar (water-map, water-map-bar)' });
+      return drive(ctx, 'mapview', size, ts, boxOf);
     });
     await ctx.step('the Conditions route map: pan + pinch', async () => {
       ctx.flow('tap-id', { ID: 'water-view-conditions' });
       await ctx.settle({ ms: 8000, frame: true });                            // the routes in before the map mounts
-      // (0.5.0) the route map sits above the gauge list (DonorPanel `gaugeSide`), below the fold of a tall page: scroll
-      // down in small steps until a map box is on screen (not inside "Sources and notes", as first thought)
-      for (let i = 0; i < 6 && !smallMap(ctx, size); i++) {
-        ctx.device.sh(`input swipe ${size.w >> 1} ${Math.round(size.h * 0.75)} ${size.w >> 1} ${Math.round(size.h * 0.5)} 500`);
-        await ctx.settle({ ms: 2500, frame: true });
-      }
-      return drive(ctx, 'route', size, ts);
+      // (T920) the route map sits under the chart: the page is scrolled until it is whole on screen
+      await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
+      await ctx.until(() => fromTop(ctx.device, size.h), { ms: 90_000, what: 'the route map (donor-route-map)' });
+      await ctx.settle({ ms: 8000, frame: true });
+      return drive(ctx, 'route', size, ts, async () => px((await routeMap(ctx.device, size.h))?.box));
     });
     await ctx.step('back to the map', async () => { await toMap(ctx); });
   },
