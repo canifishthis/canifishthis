@@ -15,6 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { orUnread } from '../lib/dump.mjs';
 import { TABS, addAtMineIos, home, menuPage } from './keyboard.mjs';
 import { changed, readPng } from '../lib/png.mjs';
 
@@ -42,7 +43,7 @@ export const build36Ios = {
     await ctx.step('T814: the first download, the fish', async () => {
       d.geo(-121.987, 49.0535);   // Cultus Lake (keyboard.mjs LAKE): the add page picks a water
       d.launch();
-      for (let i = 0; i < 60 && !installing(d.screenText()); i++) await d.sleep(2000);
+      for (let i = 0; i < 60 && !installing(orUnread(d.screenText) ?? []); i++) await d.sleep(2000);
       if (!installing(d.screenText())) ctx.skip('no download screen (the release already on the device?)');
       await d.sleep(4000);
       return fish('first');
@@ -51,7 +52,7 @@ export const build36Ios = {
       d.stop();
       await d.sleep(2000);
       d.launch();
-      for (let i = 0; i < 30 && !installing(d.screenText()); i++) await d.sleep(1000);
+      for (let i = 0; i < 30 && !installing(orUnread(d.screenText) ?? []); i++) await d.sleep(1000);
       const notes = [await fish('reopened')];
       await d.sleep(5000);
       notes.push(await fish('reopened-5s'));
@@ -167,7 +168,7 @@ export const t814BgIos = {
     await ctx.step('first download: the fish, then sent home for 10 s and brought back: the fish (the T814 restart)', async () => {
       d.geo(-121.987, 49.0535);   // Cultus Lake (keyboard.mjs LAKE): the add page picks a water
       d.launch();
-      for (let i = 0; i < 60 && !installing(d.screenText()); i++) await d.sleep(1000);
+      for (let i = 0; i < 60 && !installing(orUnread(d.screenText) ?? []); i++) await d.sleep(1000);
       if (!installing(d.screenText())) ctx.skip('no download screen');
       const notes = [await fish('bg-first')];
       d.background();

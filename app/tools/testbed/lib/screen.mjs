@@ -182,7 +182,8 @@ function readEither(device, fromXml, fromTree, pause) {
   }
   throw last;
 }
-const pause700 = () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 700); };
+/** The wait between two looks of a reader that is not async. */
+export const pause700 = () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 700); };
 
 /** Every text / content-description on screen (device.mjs `screenText`). [] only for a screen that was read and has no words. */
 export const screenWords = (device, pause = pause700) => readEither(device,

@@ -12,6 +12,8 @@ import { look, parse, parseHierarchy, screenNow, screenWords, wordNodes } from "
 // @ts-expect-error plain .mjs, no types
 import { dumpXml, orUnread, ScreenUnread } from "./testbed/lib/dump.mjs";
 // @ts-expect-error plain .mjs, no types
+import { treeNodes, treeWords } from "./testbed/lib/device-ios.mjs";
+// @ts-expect-error plain .mjs, no types
 import { makeWaits } from "./testbed/lib/waits.mjs";
 
 const HIER = {
@@ -202,5 +204,53 @@ describe("T542 an unread screen is never an empty one (the word check)", () => {
     const src = readFileSync(join(__dirname, "testbed/lib/device.mjs"), "utf8");
     expect(src).toContain("export const screenText = () => screenWords({ sh, hierarchy });");
     expect(src).toContain("export const screenNodes = () => wordNodes({ sh, hierarchy });");
+  });
+});
+
+describe("T542 the iPhone: an unread screen is never an empty one", () => {
+  const pause = vi.fn();
+  const quiet = () => vi.spyOn(console, "log").mockImplementation(() => {});
+  const tree = (...kids: Record<string, string>[]) => ({ attributes: {}, children: kids.map((attributes) => ({ attributes })) });
+  const PAGE = tree({ "resource-id": "water-back", accessibilityText: "Back", bounds: "[0,50.5][40,90]" }, { text: "Cultus Lake", bounds: "[50,50][200,90]" }, { text: "Cultus Lake" });
+  /** Maestro's answers in turn, the last one kept: a tree, or null = it does not answer */
+  const maestro = (...answers: unknown[]) => {
+    let i = 0;
+    return vi.fn(() => { const a = answers[Math.min(i++, answers.length - 1)]; if (a === null) throw new Error("no answer in 90 s"); return a; });
+  };
+
+  it("the words once each with the ids beside them, and the nodes that have a box", () => {
+    const w = treeWords(maestro(PAGE), pause);
+    expect([...w]).toEqual(["Back", "Cultus Lake"]);
+    expect((w as unknown as { ids: string[] }).ids).toEqual(["water-back"]);
+    expect(treeNodes(maestro(PAGE), pause)).toEqual([
+      { id: "water-back", cls: "", text: "", desc: "Back", box: { x0: 0, y0: 50.5, x1: 40, y1: 90 } },
+      { id: "", cls: "", text: "Cultus Lake", desc: "", box: { x0: 50, y0: 50, x1: 200, y1: 90 } }]);
+  });
+
+  it("no answer, or a tree without a word, three times: ScreenUnread, never []; one good look in between is the answer", () => {
+    const log = quiet();
+    for (const read of [treeWords, treeNodes]) for (const [bad, said] of [[null, "maestro hierarchy failed: no answer in 90 s"], [tree({ bounds: "[0,0][402,874]" }), "maestro hierarchy gave an empty tree"]] as const) {
+      const m = maestro(bad);
+      expect(() => read(m, pause)).toThrow(ScreenUnread);
+      expect(m).toHaveBeenCalledTimes(3);
+      expect(() => read(maestro(bad), pause)).toThrow(said);
+      expect(read(maestro(bad, bad, PAGE), pause)).toHaveLength(2);
+    }
+    log.mockRestore();
+  });
+
+  it("\"the page is gone\" does not pass on an unread screen, soft or not", async () => {
+    const log = quiet();
+    const w = makeWaits({ sleep: async () => {} });
+    for (const soft of [false, true])
+      await expect(w.until(() => !treeWords(maestro(null), pause).includes("Cultus Lake"), { ms: 20, every: 5, what: "the page gone", soft })).rejects.toThrow(/^no the page gone in 0\.02 s: the screen could not be read/);
+    log.mockRestore();
+  });
+
+  it("device-ios.mjs answers only from these readers", () => {
+    const src = readFileSync(join(__dirname, "testbed/lib/device-ios.mjs"), "utf8");
+    expect(src).toContain("export const screenText = () => treeWords(hierarchy);");
+    expect(src).toContain("export const nodes = () => treeNodes(hierarchy);");
+    expect(src).toContain("export const hasId = (id) => screenText().ids.includes(id);");
   });
 });

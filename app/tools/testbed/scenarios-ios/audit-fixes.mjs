@@ -21,6 +21,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { orUnread } from '../lib/dump.mjs';
 import { readPng } from '../lib/png.mjs';
 import { runYaml } from '../lib/ios-flow.mjs';
 
@@ -168,12 +169,12 @@ export const auditFixes = {
       const end = Date.now() + 240_000;
       let tapped = false;
       while (Date.now() < end) {
-        const w = d.screenText();
+        const w = orUnread(d.screenText) ?? [];
         const alert = w.filter((x) => /use your location|centre the map|pin a spot|Can I Fish This/i.test(x));
         if (w.some((x) => /use your location/i.test(x))) { promptText = alert; break; }
         if (w.some((x) => /Would Like to Send You Notifications/i.test(x))) ctx.flow('ios-alert', { BUTTON: 'Allow.*' });
         else if (w.some((x) => /^(I understand|Skip|Before you fish|Got it)$/.test(x) || /\d+ of \d+$/i.test(x))) ctx.flow('dismiss-first-run');
-        else if (w.some((x) => /^MORE$|^More$/.test(x)) && !tapped) { await d.sleep(6000); if (!d.screenText().some((x) => /use your location/i.test(x))) { ctx.flow('tap-text', { TEXT: 'My location' }); tapped = true; } }
+        else if (w.some((x) => /^MORE$|^More$/.test(x)) && !tapped) { await d.sleep(6000); const now = orUnread(d.screenText); if (now && !now.some((x) => /use your location/i.test(x))) { ctx.flow('tap-text', { TEXT: 'My location' }); tapped = true; } }
         await d.sleep(2500);
       }
       shotTo(ctx, 'g7-prompt');
@@ -307,7 +308,8 @@ export const auditFixes = {
       const all = new Set(d.screenText());
       const reached = [], absent = [];
       for (const v of ['0.7.8', '0.7.6', '0.7.5', '0.7.2', '0.7.0', '0.6.8', '0.6.5', '0.6.4', '0.6.0', '0.5.0', '0.4.0']) {
-        try { ctx.flow('scroll-to', { TEXT: `Version ${v}` }); reached.push(v); d.screenText().forEach((x) => all.add(x)); } catch { absent.push(v); }
+        try { ctx.flow('scroll-to', { TEXT: `Version ${v}` }); reached.push(v); } catch { absent.push(v); continue; }
+        d.screenText().forEach((x) => all.add(x));
       }
       shotTo(ctx, 'g11-bottom');
       const words = [...all];

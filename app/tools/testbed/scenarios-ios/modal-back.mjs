@@ -5,6 +5,7 @@
 //
 //   node app/tools/testbed/run-ios.mjs modal-back
 import path from 'node:path';
+import { orUnread } from '../lib/dump.mjs';
 import { TABS, home, menuPage } from './keyboard.mjs';
 
 export const modalBackIos = {
@@ -18,12 +19,12 @@ export const modalBackIos = {
     // the app's own window (the first node at 0,0 with a size), not the widest node: a page's content can run past the
     // right edge (Help: its swatch rows), and 2% of that width started the drag outside the edge strip
     const screen = () => {
-      const win = d.nodes().find((n) => n.box.x0 === 0 && n.box.y0 === 0 && n.box.x1 > 0 && n.box.y1 > 0);
+      const win = orUnread(d.nodes)?.find((n) => n.box.x0 === 0 && n.box.y0 === 0 && n.box.x1 > 0 && n.box.y1 > 0);
       return win ? { W: win.box.x1, H: win.box.y1 } : { W: 390, H: 844 };
     };
-    // the modal's marker read off a tree that is not empty (an empty read is neither "up" nor "gone": read again)
+    // the modal's marker off a screen that was read (an unread one is neither "up" nor "gone": looked at again)
     const look = async (up0) => {
-      for (let i = 0; i < 3; i++) { if (d.screenText().length) return up0(); await d.sleep(1500); }
+      for (let i = 0; i < 3; i++) { const up = orUnread(up0); if (up !== null) return up; await d.sleep(1500); }
       return null;
     };
     const swipe = async (name, up0) => {
@@ -36,7 +37,7 @@ export const modalBackIos = {
         await d.sleep(1500);
         const seen = await look(up0);
         const gone = seen === false;
-        tried.push(`${label}: ${gone ? 'CLOSED' : seen === null ? 'unread (empty tree)' : 'stayed'}`);
+        tried.push(`${label}: ${gone ? 'CLOSED' : seen === null ? 'unread' : 'stayed'}`);
         d.screenshot(path.join(ctx.dir, `T723-mb-${name}-after-${ms}.png`));
         if (gone) break;
       }

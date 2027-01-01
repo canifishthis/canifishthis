@@ -9,6 +9,7 @@
 // T938_LOOKS=light,dark and T938_VIAS=chevron,edge,edge-low narrow a run.
 //   node app/tools/testbed/run-ios.mjs t938-ios
 import path from 'node:path';
+import { orUnread } from '../lib/dump.mjs';
 import { BLANK_AT, blankShareOf } from '../lib/screen.mjs';
 import { readPng } from '../lib/png.mjs';
 
@@ -40,10 +41,10 @@ export const t938Ios = {
       for (const f of flows) {
         ctx.flow(f);
         await d.sleep(1500);
-        const w = d.screenText();
-        const page = w.length === 0 || ctx.ios.onPage(w);
+        const w = orUnread(d.screenText);
+        const page = !w || ctx.ios.onPage(w);   // not read is not "back"
         const m = left(snap(`${look}-edge-drag-${f}`));
-        tried.push(`${f}: ${page ? 'still on the page' : 'back'}, left strip ${(m.share * 100).toFixed(0)} % ${m.colour}`);
+        tried.push(`${f}: ${w ? (page ? 'still on the page' : 'back') : 'the screen could not be read'}, left strip ${(m.share * 100).toFixed(0)} % ${m.colour}`);
         if (!page) return tried.join(' · ');
       }
       throw new Error(`the edge swipe did not leave the water page (${tried.join(' · ')})`);

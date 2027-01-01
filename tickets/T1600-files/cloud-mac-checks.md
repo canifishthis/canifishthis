@@ -545,6 +545,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     `TESTBED_AVD=n1_pixel scripts/heavy.sh t542b 30 -- bash app/tools/testbed/session.sh --allow-stale "only the test bed changed since the APK" --max-min 30 -- bash -c
     'node app/tools/testbed/run.mjs new-screens --no-r2 && node app/tools/testbed/explore.mjs'`
     Say how many `the screen could not be read` lines it printed.
+80. T542, the same on the iPhone: a screen Maestro could not read is no longer "no words". BEFORE MERGE, on its branch's last commit, with the newest simulator build
+    already on the Mac (only the tools changed; no `--build`). All three pass, or fail only where they failed before:
+    `scripts/heavy.sh t542c 30 -- bash app/tools/testbed/session-ios.sh --max-min 30 -- node app/tools/testbed/run-ios.mjs tap-water pdf modal-back`
+    Say how many `[screen] not read` lines it printed, and which reason they gave.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
