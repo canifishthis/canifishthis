@@ -1,19 +1,15 @@
-# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2026-12-31, 17:20 MST)
-Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, docs/runbooks/release.md, release-by-hand.md. DO NOT START until the coordinator says the set is complete.
+# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2026-12-31, 22:05 MST, after rc 5)
+Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, docs/runbooks/release.md, release-by-hand.md.
 
 ## Where things stand
-- rc.4 is out: data r-320ad7c78d1a (LATEST on staging), tag v1.1.0-rc.4 = 29d2436e6, 1.1.0 build 66 on Play internal and TestFlight internal. Production untouched.
-- `release/1.1.0` = a8ce789ff: main (ffc69e51f) merged in, no conflicts, PUSHED with the owner's yes (2026-12-31 14:53 MST). Same files as main, where CI is green.
-- DATA DONE: atlas rebuilt and promoted (seven unplaced cuts accepted by the owner, the same seven as rc 4), then `pipeline build --hold-latest` rc 0. It made r-320ad7c78d1a AGAIN (the id is a content hash): no answer changed, no fixture re-cut.
-  CANDIDATE and LATEST both name it; nothing uploaded, nothing new to upload. The cuts of #1710 (branch project-thread-58x8lu, eb45bac72) were probed on this atlas: 33 ok.
-- Depth charts on staging: the set of PR 1574 (2,652 charts), uploaded 2026-12-31. rc.4 opens them.
+- RC 5 IS OUT: tag v1.1.0-rc.5 = eee005458, data r-320ad7c78d1a (same as rc 4), 1.1.0 build 67 on Play internal and TestFlight internal, staging site green. Production untouched.
+- `release/1.1.0` = 8781dd862 (rc 5 plus build 67's version number), pushed. NOT yet merged back into main (a PR; ask the coordinator).
+- Depth charts on staging: the set of PR 1574 (2,652 charts).
+- Times (MST 12-31, for T1493): feeds worker 18:05-18:07; release --staging --push 18:07-18:49 (follows 1,897 s of it); tag 18:55 after a network drop; make rc FROM=claim 18:58; gate PASS 19:55; both uploads 19:56; speed step 20:44-21:23, third try; staging deploy on GitHub 82 min, one rerun, green 20:46.
 
 ## What goes onto release/1.1.0
-- In already: #1566, #1567, #1568, #1569, #1570, #1571, #1572, #1573, #1574, #1576.
-- #1575 is OUT (failed the slowed test, no more tuning). Slowed test of a8ce789ff, 10 river taps at 9 s: median 3.4 s, build 66 2.8 s, ranges overlap; at 12 s 1.9 / 1.7 s; `babine lake` late 0.4 s. Sent to the coordinator.
-- THE RC (`make rc`) WAITS for the coordinator's word. No rc, tag or upload before it. The owner said "Sure" (12-31) to pushing the rest of this rc to release/1.1.0 when ready. Neither build may upload before `app/dist/rc/<rc>/gate.txt` says PASS; write the times in T1493.
-- Stay OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561, 1575.
-- `make rc DRY=1` was seen only as far as the preflight (its two stops, atlas and unpushed branch, are settled since). Run it again first; its later steps are not rehearsed on this merge.
+- In: #1566 to #1574, #1576, #1579 (the map guard's test date).
+- Stay OUT: 1488, 1490, 1496, 1497, 1561, 1575, 1577, 1578. #1575 at 29452f154 gets one more slowed test (J, then I, `search-speed/mac-steps-early-start.md` in the project files): if it passes, one more rc.
 
 ## Slow-phone test (search and taps), numbers to beat
 - `TESTBED_EMU_ARGS="-cores 2" TESTBED_EMU_ECORES=1` before session.sh with the kept emulator. Scripts and build 66's test APK: `~/dev/personal/rc5-tools/` (their paths point at the old chat's scratchpad: fix OUT first).
@@ -22,21 +18,16 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 ## PRODUCTION, before 1.1.0 goes live
 - Production needs the new chart files first: `deploy/prod/charts.sh` (with CONFIRM_PROD). ONLY THE OWNER runs it. It reads `~/data-offgit/bc-depth-charts` on this Mac.
 
-## Phone checks to send to the coordinator (tickets/T1600-files/cloud-mac-checks.md on main; go by the text, the numbers moved)
-- Teal rivers (T2164), obstacle marks (T2122, line 73) and river place names (T1796, line 75): NOT done yet.
-- Depth charts and stocking scale (T1910, line 74): DONE on #1567's 664c8d572, Android emulator + iPhone 17 simulator, all six points. No real phone. Babine's shore was judged by eye only: measured, it is about 200 m off (95 % within 590 m).
-- STILL TO DO for the next rc: pinch a depth chart's page on an iPhone (8 times is the limit), and time how fast a chart comes up on the map.
-- #1574's charts (Babine on the shore, Nilkitkwa) are made and on STAGING since 12-31; line 77 a, b, c passed on both test devices. Not checked: wide window with narrow column, wetland outline.
-- Back (#1571) passed on both test devices. #1576, line 76, Android (button and edge gesture) and iPhone (edge swipe), at the rc build:
-  1. Search, open the Fraser River; its Map shows the list of parts open. One Back goes to the browse map. 2. The same, but pick a part first: one Back goes to the browse map.
-  3. Close the list and open it again: Back closes it, the next Back leaves. 4. On the Fraser's Rules press "Other parts have different rules": Back closes the list, the next Back is the Rules.
-- Conditions > Flow looks the same as rc 4, today and two days ahead, on a gauged river and on a creek without one; nothing from the hidden file shows (#1573).
+## Phone checks to send to the coordinator
+- rc 5's are DONE and sent 12-31 22:03 (lines 73-77 and Flow against rc 4). Not done: a real phone; iPhone pinch on a chart's page; Babine's shore up close.
+- FOUND: river place marks (T1796) hide the gauge mark beside them on the Conditions map (Chilliwack near Slesse, z11). Fix needs the owner's yes.
+- FOUND: the test bed's `hasId` (`app/tools/testbed/lib/waits.mjs`) reads an old /sdcard/tb-id.xml when a dump fails. Fix needs the owner's yes.
 
 ## Only on this Mac
 - `~/data-offgit/bc-depth-charts`: the new chart set. The owner's production command (`CONFIRM_PROD=... deploy/prod/charts.sh`) reads this folder and passes its check only on code with #1574.
 - `~/data-offgit/bc-depth-charts-rc4`: an older set. Ask before deleting, after the rc.
-- `~/dev/personal/mac-data`: side copy, detached at a8ce789ff, with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
-- `~/dev/personal/mac-speed`: side copy of this chat, detached at a4e447e89 (#1575's older head). Can go after the rc.
+- `~/dev/personal/mac-data`: side copy, detached at 29452f154, with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
+- `~/dev/personal/mac-speed`: side copy of this chat, detached at eee005458. Can go.
 - `~/data-offgit/bc-depth-charts-1567`: this chat's copy of the chart set before #1574. Ask before deleting, after the rc.
 - `~/dev/personal/feeds-storm`: for the owner's own production feeds command. Do not run it. Never print the feeds run tokens.
 
