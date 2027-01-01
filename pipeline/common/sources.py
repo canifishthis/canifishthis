@@ -98,6 +98,8 @@ _L = (
             spdx="CC0-1.0", app="cc0"),
     Licence("CC-BY-NC-SA-4.0", "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)",
             "https://creativecommons.org/licenses/by-nc-sa/4.0/", None, spdx="CC-BY-NC-SA-4.0", app="ccBySaNc"),
+    Licence("CC-BY-NC-4.0", "Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0)",
+            "https://creativecommons.org/licenses/by-nc/4.0/", None, spdx="CC-BY-NC-4.0", app="ccByNc"),
     Licence("Esri-Terms", "Esri Master Agreement / World Imagery terms of use",
             "https://www.esri.com/en-us/legal/terms/full-master-agreement", None, app="esri"),
     # (T1411) the phone apps' satellite on a Mapbox build (Mapbox Satellite through the Maps SDK)
@@ -179,6 +181,8 @@ _P = (
     Publisher("psf", "Pacific Salmon Foundation"),
     Publisher("ffsbc", "Freshwater Fisheries Society of BC"),
     Publisher("bcfj", "BC Fishing Journal"),
+    Publisher("gbif", "GBIF.org"),
+    Publisher("noaa", "National Oceanic and Atmospheric Administration (NOAA)"),
     Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
@@ -375,6 +379,10 @@ _C = (
     # (T1796) names and positions only, no words or photos
     Credit("river_places", "River place names", (("bcfj", None),), "BCFJ-Copyright", "Some river place names from BC Fishing Journal",
            "https://www.bcfishingjournal.com/"),
+    # (T2172) the dates come from the sightings, which river an insect lives in from the surveys, how warm a spring is from the stations
+    Credit("hatches", "Insect hatches", (("gbif", "sightings, with iNaturalist's"), ("eccc", "CABIN stream surveys"), ("noaa", "air temperatures")),
+           "CC-BY-NC-4.0", "Insect sightings: GBIF.org and iNaturalist (CC BY-NC 4.0 and freer). CABIN: " + _OGL_CA_WORDS, "https://www.gbif.org",
+           also=(("OGL-Canada-2.0", _OGL_CA_WORDS), ("PD-USGov", None))),
     Credit("hydat", "Hydrometric data (HYDAT and real-time)", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
            "https://wateroffice.ec.gc.ca"),
     Credit("forecast", "River forecasts (CLEVER, COFFEE, ELF)", (("rfc", None),), "BC-Copyright", FORECAST_WORDS,
@@ -507,6 +515,15 @@ What: the names and positions of river places in the river guides of www.bcfishi
       entries under `bcfj` in app/packages/map/src/river-places.json. No words or photos.
 Terms: (c) BC Fishing Journal (https://www.bcfishingjournal.com/), all rights reserved by default; no licence or reuse terms are published.
 Attribution: "Some river place names from BC Fishing Journal", shown in the app.""", ("BCFJ-Copyright",)),
+    NoticeSection("hatches", "Insect hatch dates -- sightings, stream surveys and air temperatures", f"""\
+What: app/packages/core/src/hatches.ts and hatches.json. How they were made: tickets/T2172-files/hatch-data.md.
+      Dates: 12,244 dated sightings of adult insects read from GBIF.org and iNaturalist, 2026-12-31 and 2027-01-01. Only the dates worked
+      out from them are here; no record, name or photo. Each record has its own licence: CC0, CC BY or CC BY-NC.
+      Surveys: Canadian Aquatic Biomonitoring Network (CABIN), Environment and Climate Change Canada, open.canada.ca data set
+      13564ca4-e330-40a5-9521-bfb1be767147. Air: NOAA's Global Historical Climatology Network, monthly.
+Terms: {LICENCES["CC-BY-NC-4.0"].url} (the strictest of the sightings); {OGL_CA_URL} (the surveys);
+       public domain, {LICENCES["PD-USGov"].url} (the air).
+Attribution: credited in the app (More > Sources and licences).""", ("CC-BY-NC-4.0", "OGL-Canada-2.0", "PD-USGov")),
     NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
 What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/bc_copyright/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
@@ -810,6 +827,13 @@ _D = (
     # (T1796) the named river places, copied by hand into app/packages/map/src/river-places.json (2026-12-31)
     Dataset("bcfj_river_places", BUILD, "https://www.bcfishingjournal.com/", "BCFJ-Copyright", "bcfj", ("river_places",), "bcfj",
             shows=("the names of pools, bars and runs on some rivers",)),
+    # (T2172) read once by hand into app/packages/core/src/hatches.{ts,json} (2027-01-01)
+    Dataset("hatch_sightings", BUILD, "https://www.gbif.org/occurrence/search", "CC-BY-NC-4.0", "gbif", ("hatches",), "hatches",
+            shows=("when river and lake insects hatch",)),
+    Dataset("cabin_surveys", BUILD, "https://open.canada.ca/data/en/dataset/13564ca4-e330-40a5-9521-bfb1be767147", "OGL-Canada-2.0", "eccc",
+            ("hatches",), "hatches", shows=("which of them stream surveys found in a river",)),
+    Dataset("ghcn_air", BUILD, "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-monthly", "PD-USGov", "noaa",
+            ("hatches",), "hatches", shows=("how warm a river's spring is",)),
     Dataset("bc_gazetteer", BUILD, "https://catalogue.data.gov.bc.ca/dataset/bc-gazetteer", "OGL-BC", "province", ("gnis",), "bc",
             shows=("official names of canyons, rapids and falls",)),
     # ---- lake depth ----
