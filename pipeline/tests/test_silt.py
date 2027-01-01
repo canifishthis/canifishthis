@@ -195,6 +195,8 @@ def test_gauges_are_found_by_name_whatever_riffle_lists():
     assert np.array_equal(run.estimate(make(), riffle(), more)[1], want)
     without = w | {"stations": w["stations"][1:], "flow": w["flow"][:, 1:]}
     assert run.estimate(make(), riffle(stations={"08AA002": {"flow": [10.0] * 9}}), without)[1][0].tolist() == [-1, 0, -1]
+    a = riffle(stations={"08AA001": {"level": [1.2] * 9}, "08AA002": {"flow": [10.0] * 9}})  # RIFFLE tells only the level there
+    assert run.estimate(make(), a, without)[1][0].tolist() == [-1, 0, -1]
 
 
 def test_days_that_do_not_follow_stop_the_run():

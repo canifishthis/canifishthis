@@ -73,8 +73,8 @@ def estimate(b: Bundle, riffle: dict, shared: dict[str, np.ndarray]) -> tuple[np
     unknown = np.isnan(wet[:, b["piece_known"]]).mean(1)
     if unknown.max() > MOST_UNKNOWN:
         raise ValueError(f"the rain of {first + ONE * int(unknown.argmax())} is unknown for {unknown.max():.0%} of the land")
-    none = [np.nan] * DAYS
-    to_come = np.array([riffle["stations"].get(s, {"flow": none})["flow"][:DAYS] for s in b.gauges], "f8").T
+    none = [np.nan] * DAYS  # a gauge RIFFLE does not tell, or tells only the level of (T2182)
+    to_come = np.array([riffle["stations"].get(s, {}).get("flow", none)[:DAYS] for s in b.gauges], "f8").T
     # by name: RIFFLE may learn more gauges, or drop one, without a new bundle here
     column = {str(s): i for i, s in enumerate(shared["stations"])}
     past = np.stack([shared["flow"][:, column[s]].astype("f8") if s in column else np.full(FLOW_DAYS, np.nan) for s in b.gauges], 1)

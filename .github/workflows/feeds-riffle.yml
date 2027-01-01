@@ -1,14 +1,15 @@
 name: feeds — RIFFLE, our own river forecast
 
 # T2174 (owner 2026-12-31: "We will need to have a way to run our model even if it is a gha or something that pushes to r2").
-# MANUAL ONLY (workflow_dispatch): no schedule, no push trigger. The feeds worker starts it each morning once the owner turns
+# T2182 (owner 2027-01-01, on how often: "Maybe only run it when a new weather forecast is released?"): four times a day, at each U.S. weather forecast.
+# MANUAL ONLY (workflow_dispatch): no schedule, no push trigger. The feeds worker starts it at each of them once the owner turns
 # RIFFLE_RUN on (app/workers/feeds/src/riffle.ts). Its result is private: nothing here reaches the app.
 #
 # What it does (pipeline/gauges/riffle/, docs/runbooks/riffle.md):
 #   1. fetch what the model learned (bundle.zip) and its state of two days ago (state.npz) from <bucket>/private/feeds/riffle/
 #   2. `python -m pipeline.gauges.riffle.run`: reads the gauges, the rain that fell and the weather forecasts, all open data
-#   3. (upload: true) put riffle.json at private/feeds/riffle/runs/<day>.json and latest.json, then the new state, LAST (a later
-#      day's latest.json and state stay)
+#   3. (upload: true) put riffle.json at private/feeds/riffle/runs/<day>.json (the day's later runs: runs/<day>T<hour of the weather>.json) and
+#      latest.json, then the new state, LAST (a latest.json of newer weather stays, and its state too)
 #   4. (clarity: true, T2177) `python -m pipeline.gauges.silt.run`: how clear the rivers are, from the files step 2 left and its own bundle
 #      (private/feeds/clarity/bundle.zip); with upload: private/feeds/clarity/<section handles>.json, then latest.json, LAST. Its steps may
 #      fail without failing RIFFLE, which is kept by then (docs/runbooks/silt.md)
@@ -96,7 +97,7 @@ jobs:
               || { echo "::error::private/feeds/riffle/$f could not be read (docs/runbooks/riffle.md puts it there)"; exit 1; }
           done
 
-      - name: 2/3 today's forecast
+      - name: 2/3 the forecast
         run: |
           python -m pipeline.gauges.riffle.run --bundle in/bundle.zip --state in/state.npz --out out --shared ${DAY:+--day "$DAY"} > out.txt
           cat out.txt
@@ -109,18 +110,19 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
-          made=$(python3 -c 'import json; print(json.load(open("out/riffle.json"))["day"])')
+          read -r made name < <(python3 -c 'import json; d = json.load(open("out/riffle.json")); w = d["weather"]; print(w, d["day"] + ("" if w[11:13] == "06" else "T" + w[11:13]))')
+          [ -n "${name:-}" ] || { echo "::error::out/riffle.json has no weather or day"; exit 1; }
           put() { aws s3 cp "$1" "s3://$BUCKET/private/feeds/riffle/$2" --endpoint-url "$R2_ENDPOINT" --content-type "$3" --cache-control no-store --only-show-errors; }
-          put out/riffle.json "runs/$made.json" application/json
-          # a hand run for an earlier day never takes the place of a later forecast, or of its state. Only "no such file" means there is none
+          # a hand run for an earlier day never takes the place of a forecast on newer weather, of its state, or of the day's file that was kept for scoring. Only "no such file" means there is none
           if aws s3 cp "s3://$BUCKET/private/feeds/riffle/latest.json" now.json --endpoint-url "$R2_ENDPOINT" --only-show-errors 2> err.txt; then
-            there=$(python3 -c 'import json; print(json.load(open("now.json"))["day"])')
+            there=$(python3 -c 'import json; print(json.load(open("now.json")).get("weather", ""))')
             if [[ "$there" > "$made" ]]; then
-              echo "latest.json is from $there, later than $made: it and the state stay as they are." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+              echo "latest.json is on the weather of $there, newer than $made: nothing is replaced." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
             fi
           elif ! grep -qE '\((404|NoSuchKey)\)' err.txt; then
             cat err.txt; echo "::error::latest.json could not be read, so it is not replaced"; exit 1
           fi
+          put out/riffle.json "runs/$name.json" application/json
           put out/riffle.json latest.json application/json
           # a run that stops before this line is simply made again from the old state
           put out/state.npz state.npz application/octet-stream

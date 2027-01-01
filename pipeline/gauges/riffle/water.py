@@ -14,7 +14,9 @@ from .bundle import Bundle
 
 LAPSE = 5.5  # degrees C lost per 1,000 m above the map cell's own height
 SMOOTH = (2, 6, 20)  # days, the three memories of past rain and melt
-KEEP = 31  # days of basin sums and flows that the features look back on
+BACK_30 = 30  # days of flow that the features look back on
+KEEP = 98  # days of basin sums and flows kept: a gap of 90 days is filled from a week before it (gaps.py)
+LEVELS = 8  # days of water level kept, for the trend of the gauges that send only that
 
 
 def snow(b: Bundle, swe: np.ndarray, rain: np.ndarray, temp: np.ndarray, doy: int) -> tuple[np.ndarray, dict[str, np.ndarray]]:
@@ -65,28 +67,29 @@ def rise(b: Bundle, s: np.ndarray, liq: np.ndarray, temp: np.ndarray) -> tuple[n
 
 @dataclass
 class State:
-    """What the model knows at the end of `day`. Arrays with a first axis of KEEP hold the last days, newest last."""
+    """What the model knows at the end of `day`. The first axis of the arrays marked KEEP or LEVELS holds the last days, newest last."""
 
     day: np.datetime64
     swe: np.ndarray  # per height band
     bucket: np.ndarray  # 3 stores per river
-    bucket_q: np.ndarray
+    bucket_q: np.ndarray  # KEEP
     rise: np.ndarray
     rise_q: np.ndarray
-    smooth: np.ndarray  # one row per SMOOTH
-    liq: np.ndarray
-    mel: np.ndarray
-    temp: np.ndarray
+    smooth: np.ndarray  # KEEP, one row per SMOOTH
+    liq: np.ndarray  # KEEP
+    mel: np.ndarray  # KEEP
+    temp: np.ndarray  # KEEP
     rain: np.ndarray  # the last day's P
-    snow: np.ndarray  # the last day's snow per river
-    flow: np.ndarray  # log2 m3/s, the day's mean as first reported
+    snow: np.ndarray  # KEEP
+    flow: np.ndarray  # KEEP, log2 m3/s, the day's mean as first reported; days with no readings stay unknown here
+    level: np.ndarray  # LEVELS, metres, per gauge of `level_river`
 
-    FIELDS = ("swe", "bucket", "bucket_q", "rise", "rise_q", "smooth", "liq", "mel", "temp", "rain", "snow", "flow")
+    FIELDS = ("swe", "bucket", "bucket_q", "rise", "rise_q", "smooth", "liq", "mel", "temp", "rain", "snow", "flow", "level")
 
-    def step(self, b: Bundle, rain: np.ndarray, temp: np.ndarray, flow: np.ndarray) -> State:
-        """The state one day later, from that day's rain and temperature per cell and flow per river."""
+    def step(self, b: Bundle, rain: np.ndarray, temp: np.ndarray, flow: np.ndarray, level: np.ndarray) -> State:
+        """The state one day later, from that day's rain and temperature per cell, flow per river and level per level gauge."""
         day = self.day + np.timedelta64(1, "D")
-        for name, v, n in (("rain", rain, len(b["cell_lat"])), ("temperature", temp, len(b["cell_lat"])), ("flow", flow, b.rivers)):
+        for name, v, n in (("rain", rain, len(b["cell_lat"])), ("temperature", temp, len(b["cell_lat"])), ("flow", flow, b.rivers), ("level", level, len(b["level_river"]))):
             if v.shape != (n,):
                 raise ValueError(f"{name} of {day}: {v.shape}, expected {n}")
         if not (np.isfinite(rain).all() and np.isfinite(temp).all()):
@@ -98,8 +101,8 @@ class State:
         rs, rq = rise(b, self.rise, w["liq"], w["T"])
         al = np.exp(-1 / np.array(SMOOTH))[:, None]
         add = lambda old, new: np.concatenate([old[1:], new[None]])  # noqa: E731
-        return State(day, swe, bk, bq, rs, rq, self.smooth * al + (1 - al) * w["liq"], add(self.liq, w["liq"]), add(self.mel, w["mel"]),
-                     add(self.temp, w["T"]), w["P"], w["swe"], add(self.flow, flow))
+        return State(day, swe, bk, add(self.bucket_q, bq), rs, rq, add(self.smooth, self.smooth[-1] * al + (1 - al) * w["liq"]), add(self.liq, w["liq"]), add(self.mel, w["mel"]),
+                     add(self.temp, w["T"]), w["P"], add(self.snow, w["swe"]), add(self.flow, flow), add(self.level, level))
 
     def save(self, path: str, b: Bundle) -> None:
         np.savez_compressed(path, day=self.day, bundle=b.version, **{k: getattr(self, k).astype("f4") for k in self.FIELDS})
@@ -111,12 +114,12 @@ class State:
             if made != b.version:
                 raise ValueError(f"state {path} was made with bundle {made}, not {b.version}: the two go up together (docs/runbooks/riffle.md)")
             s = cls(z["day"][()].astype("M8[D]"), **{k: z[k].astype("f8") for k in cls.FIELDS})
-        want = {"swe": (len(b["band_cell"]),), "bucket": (3, b.rivers), "rise": (3, b.rivers), "smooth": (len(SMOOTH), b.rivers), "flow": (KEEP, b.rivers),
-                "liq": (KEEP, b.rivers), "mel": (KEEP, b.rivers), "temp": (KEEP, b.rivers)}
+        want = {"swe": (len(b["band_cell"]),), "bucket": (3, b.rivers), "rise": (3, b.rivers), "smooth": (KEEP, len(SMOOTH), b.rivers), "level": (LEVELS, len(b["level_river"])),
+                **{k: (KEEP, b.rivers) for k in ("flow", "liq", "mel", "temp", "snow", "bucket_q")}}
         for k, shape in want.items():
             if getattr(s, k).shape != shape:
                 raise ValueError(f"state {path}: {k} is {getattr(s, k).shape}, the bundle needs {shape}")
-        bad = [k for k in cls.FIELDS if k != "flow" and not np.isfinite(getattr(s, k)).all()]
+        bad = [k for k in cls.FIELDS if k not in ("flow", "level") and not np.isfinite(getattr(s, k)).all()]
         if bad:
             raise ValueError(f"state {path}: gaps in {bad}")
         return s
