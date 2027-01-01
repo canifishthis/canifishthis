@@ -29,7 +29,7 @@ Affects: both apps
   "River place names".
 - [x] 2026-12-31 — "Also none of the river spots show up on the map? That we added river names..", and, asked which release: "Both in 1.1".
 - [x] 2027-01-01 — river place marks hid flow arrows, obstacle marks and some names (found by the Mac's check of rc 5), asked on a card: he picked
-  "Fix it for the next 1.1.0 build", and wrote "Yes you can fix it".
+  "Fix it for the next 1.1.0 build", and wrote "Yes you can fix it". Asked with pictures how the marks lie (A under the other marks, B on top): he picked "A: Underneath".
 
 ## Built (2026-12-31)
 - **531 places** in `app/packages/map/src/river-places.json`: 183 BC Fishing Journal, 16 OpenStreetMap, 332 BC Gazetteer (file of 2026-08-12).
