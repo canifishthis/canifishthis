@@ -107,8 +107,9 @@ class State:
     @classmethod
     def load(cls, path: str, b: Bundle) -> State:
         with np.load(path) as z:
-            if str(z["bundle"]) != b.version:
-                raise ValueError(f"state {path} was made with bundle {z['bundle']}, not {b.version}: the two go up together (docs/runbooks/riffle.md)")
+            made = str(z["bundle"]) if "bundle" in z.files else "of no name"
+            if made != b.version:
+                raise ValueError(f"state {path} was made with bundle {made}, not {b.version}: the two go up together (docs/runbooks/riffle.md)")
             s = cls(z["day"][()].astype("M8[D]"), **{k: z[k].astype("f8") for k in cls.FIELDS})
         want = {"swe": (len(b["band_cell"]),), "bucket": (3, b.rivers), "rise": (3, b.rivers), "smooth": (len(SMOOTH), b.rivers), "flow": (KEEP, b.rivers),
                 "liq": (KEEP, b.rivers), "mel": (KEEP, b.rivers), "temp": (KEEP, b.rivers)}
