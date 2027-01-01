@@ -23,8 +23,8 @@ source/*.gpkg
 source/**/*.part
 source/protomaps/*.pmtiles
 
-# Run timing (PSF, 2026-10-24 owner): the Explorer pages are NOT tracked — the repo is public and PSF's permission
-# covers the data we parse, not re-hosting their pages. Only fetched.json (what was fetched, when) is tracked; the
+# Run timing (PSF, 2026-10-24 owner): the Explorer pages are NOT tracked — the repo is public and
+# PSF's pages are not re-hosted. Only fetched.json (what was fetched, when) is tracked; the
 # pages and the 748-tile cache stay local and are re-fetched by pipeline.runtiming.fetch.
 source/psf/run_timing/*.html
 source/psf/run_timing/cu_tiles/

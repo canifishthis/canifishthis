@@ -196,7 +196,7 @@ def test_the_guard_bites(name):
 
 
 def test_no_saved_salmon_explorer_page_is_in_git():
-    """(T1831) The repo is public and PSF's permission does not cover its saved pages: git holds the parsed file and the
+    """(T1831) The repo is public and PSF's saved pages are not re-hosted: git holds the parsed file and the
     fetch record only. A `.gitignore` line alone did not do it: git keeps a file it already tracks."""
     folder = sources.DATASETS["runtiming"].path + "/"
     assert sorted(f for f in _repo()[1] if f.startswith(folder)) == [folder + "fetched.json", folder + "timing.json"]

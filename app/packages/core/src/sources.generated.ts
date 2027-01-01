@@ -142,16 +142,16 @@ export const LICENCES = {
     "short": null,
     "url": "https://www.usa.gov/government-copyright"
   },
-  "permission": {
+  "permissionOwner": {
     "attribution": null,
-    "label": "Used with the publisher's written permission",
+    "label": "Used with the publisher's permission",
     "link": null,
     "short": null,
     "url": null
   },
-  "permissionOwner": {
+  "psfCopyright": {
     "attribution": null,
-    "label": "Used with the publisher's permission",
+    "label": "© Pacific Salmon Foundation",
     "link": null,
     "short": null,
     "url": null
@@ -591,11 +591,11 @@ export const CREDITS = {
     "files": [],
     "from": "Pacific Salmon Foundation (Pacific Salmon Explorer); Fisheries and Oceans Canada (NuSEDS)",
     "heading": "Pacific Salmon Foundation and Fisheries and Oceans Canada",
-    "licence": "permission",
+    "licence": "psfCopyright",
     "name": "Salmon run timing",
     "shows": "The Run timing map and lines. DFO stream counts, to check the lines.",
     "url": "https://www.salmonexplorer.ca",
-    "wording": "Pacific Salmon Foundation, used with permission. NuSEDS: Contains information licensed under the Open Government Licence – Canada."
+    "wording": "Run timing from the Pacific Salmon Explorer, Pacific Salmon Foundation (Salmon Watersheds Program). NuSEDS: Contains information licensed under the Open Government Licence – Canada."
   },
   "squamish": {
     "also": [],

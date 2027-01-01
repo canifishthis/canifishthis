@@ -2,7 +2,7 @@
 
 Run timing reaches the app as its own FEED (not the release): `feed/` (base, build, publish; the data contract is its `__init__.py`), run by
 `.github/workflows/feeds-runtiming.yml` and read by the Map tab's Run timing mode from R2 `runtiming/`. Sources: the Pacific Salmon Foundation's
-Pacific Salmon Explorer run-timing dataset (river entry, used with the PSF's written permission) and DFO's NuSEDS spawner surveys (in the stream,
+Pacific Salmon Explorer run-timing dataset (river entry) and DFO's NuSEDS spawner surveys (in the stream,
 Open Government Licence - Canada).
 
 - Entry: `python -m pipeline.runtiming.fetch.explorer` (3 PSF pages), `.fetch.boundaries` (CU vector tiles), `.fetch.nuseds`, then
