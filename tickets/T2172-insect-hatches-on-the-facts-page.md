@@ -16,10 +16,11 @@ Source: owner 2027-01-01: "Also in the facts page could we add a schedule with w
   clicks for info. Should be obvious. Also all your options above look really nice.. so keep in line with them."
 - [x] 2027-01-01 — three small pieces, each with the page it opens: "B: small year chart". The reply beside the pictures said that a pick covers the
   page's words.
-- [ ] 2027-01-01 — words that were in no picture: "From early May" (the card in winter) and "None of these now" (the page), "No young found in 22
-  stream surveys", "Grannoms found in 12 of 60 stream surveys", "Some dates are for rivers with a cool spring, like this one.", "Usual dates for
-  B.C. rivers, not checked on this river.", "Usual dates, most of them for Interior lakes, not checked on this lake.", a month's heading ("August: 3",
-  "December: none of these"), where October caddis dates come from, the Sources page's row. Default: as built.
+- [x] 2027-01-01 — the new words in the picture of the built app ("From early May", "None of these now", "Some dates are for rivers with a cool spring, like
+  this one.", "Usual dates, most of them for Interior lakes, not checked on this lake."): "Yes, as in the picture".
+- [ ] 2027-01-01 — words that were not in that picture, told in the thread: "Usual dates for B.C. rivers, not checked on this river.", "No young found in
+  22 stream surveys", "Grannoms found in 12 of 60 stream surveys", a month's heading ("August: 3", "December: none of these"), where October caddis
+  dates come from, the Sources page's row. Default: as built.
 
 ## What it does
 - Facts, under the answer tiles: a card with how many insects are likely now, the one at its best, and the year as small bars by insect group. The
