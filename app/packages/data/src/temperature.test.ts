@@ -19,6 +19,21 @@ describe("a river's own water temperature", () => {
       .toEqual([4, 9, 0, null, null]);
   });
 
+  it("a section whose own list lacks the gauge beside it still wears that one's: the Fraser at Agassiz, between Hunter Creek's and Hope's", () => {
+    const HOPE = g("A", 80), HUNTER = g("NEAR", 98), LAIDLAW = g("B", 99);
+    const sections = [{ sid: 1, areaKm2: 100, own: [HOPE, LAIDLAW] }, { sid: 2, areaKm2: 97, own: [HUNTER, LAIDLAW] }, { sid: 3, areaKm2: 81, own: [HOPE] }];
+    for (const order of [sections, [...sections].reverse()]) {
+      const c = buildTemperatureClasses("r", order, AT), now = feed({ A: 5.2, NEAR: 4 });
+      expect([1, 2, 3].map((s) => temperatureOf(c, c.classOf(s)!, now))).toEqual([4, 4, 5.2]);
+    }
+  });
+
+  it("two lists that share no gauge are one river once a third holds one of each; a river nothing links to stays apart", () => {
+    const c = buildTemperatureClasses("r", [{ sid: 1, areaKm2: 100, own: [g("A", 100)] }, { sid: 2, areaKm2: 100, own: [g("B", 200)] },
+      { sid: 3, areaKm2: 100, own: [g("B", 200), g("A", 100)] }, { sid: 4, areaKm2: 100, own: [g("CLOSE", 100)] }], AT);
+    expect([1, 2, 3, 4].map((s) => c.classes[c.classOf(s)!])).toEqual([["A", "B"], ["A", "B"], ["A", "B"], ["CLOSE"]]);
+  });
+
   it("no gauge on its water, or only one on ten times more or less of it: no class, so grey", () => {
     const c = buildTemperatureClasses("r", [
       { sid: 1, areaKm2: 100, own: [] }, { sid: 2, areaKm2: 100, own: [g("BIG", 1001)] }, { sid: 3, areaKm2: 100, own: [g("SMALL", 9.9)] },
