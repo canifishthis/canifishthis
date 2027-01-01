@@ -332,7 +332,7 @@ export function aboutBody(site: Site, asOf: string): string {
     `<p>${esc(site.name)} is a free, non-profit app that tells you whether a BC freshwater water is open to fishing, and what you can keep, in plain words.</p>` +
     `<h2>Where the rules come from</h2><p>The rules are read from the Province of British Columbia’s Freshwater Fishing Regulations Synopsis. ` +
     `River gauges come from Environment and Climate Change Canada and the Water Survey of Canada; salmon notices from Fisheries and Oceans Canada; ` +
-    `stocking records from the Freshwater Fisheries Society of BC. Their terms of use are respected.</p>` +
+    `stocking records from the Freshwater Fisheries Society of BC.</p>` +
     `<p>Every page on this site is built from the same release as the app, so the two never disagree.</p>` +
     `<div class="legal" data-nosnippet><p>${esc(NOT_LEGAL)} <a href="${esc(SYNOPSIS_PDF)}" rel="noopener">Official B.C. Synopsis (PDF)</a>.</p></div>` +
     `<p>If a rule looks wrong, tell me; every report gets a reply and a fix.</p>${contact}` +
