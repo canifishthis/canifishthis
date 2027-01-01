@@ -23,6 +23,8 @@ export const FEED_FORMATS = {
   riverLists: "river-lists/1",
   /** feeds/live/, the second file index.json names under `rivers` (T2165): what the model points of river-lists say today and ahead; the app reads (data feed/rivers.ts). Nothing writes it yet */
   riverPoints: "river-points/1",
+  /** R2 private/feeds/riffle/latest.json (T2174): gauges/riffle/run.py writes our own river forecast, the feeds worker reads it (riffle.ts); never served */
+  riffleRun: "riffle-run/1",
   /** feeds/live/, the file index.json names under `clarity` (T2178): how clear each stretch of river is, today and the days after; the app reads (core riverClarity.ts). Nothing writes it yet */
   riverClarity: "river-clarity/1",
   /** R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes it from the reviewed match file, the feeds worker reads it; never served */

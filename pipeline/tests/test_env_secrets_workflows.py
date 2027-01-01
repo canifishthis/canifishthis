@@ -15,7 +15,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WF = ROOT / ".github/workflows"
-FEEDS = {"feeds-hydat.yml": "hydat", "feeds-runtiming.yml": "runtiming", "feeds-synopsis.yml": "synopsis"}
+FEEDS = {"feeds-hydat.yml": "hydat", "feeds-runtiming.yml": "runtiming", "feeds-synopsis.yml": "synopsis",
+         "feeds-riffle.yml": "riffle"}
 
 
 def _load(name):
