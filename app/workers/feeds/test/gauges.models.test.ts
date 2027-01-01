@@ -9,7 +9,7 @@ import { FORECAST_DAYS } from "../../../packages/core/src/gauge-policy.generated
 import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import { contentHash, type Fetch } from "../src/io";
-import { alone, MODELS_FILE, offer, readRiffle, RIFFLE_LATEST, riffleCurrent, riffleOf, riffleRun, rowsNow, shownRow } from "../src/gauges/models";
+import { alone, aloneLevel, MODELS_FILE, offer, readRiffle, RIFFLE_LATEST, riffleCurrent, riffleOf, riffleRun, rowsNow, shownRow } from "../src/gauges/models";
 import { runGauges } from "../src/gauges/publish";
 import { addDays, centreWall, dayOf } from "../src/gauges/time";
 
@@ -20,7 +20,7 @@ const dirs: string[] = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
 const result = (flows: Record<string, number[]>, over: Record<string, unknown> = {}, day = addDays(TODAY, -1)) => ({
-  format: FEED_FORMATS.riffleRun, madeAt: new Date(NOW.getTime() - 2 * HOUR).toISOString(), model: "RIFFLE", version: "v", day,
+  format: FEED_FORMATS.riffleRun, madeAt: new Date(NOW.getTime() - 2 * HOUR).toISOString(), model: "RIFFLE", version: "v", weather: `${TODAY}T06Z`, day,
   days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), rain: "24f", without: [],
   stations: Object.fromEntries(Object.entries(flows).map(([st, flow]) => [st, { flow, high: null }])), ...over,
 });
@@ -60,6 +60,7 @@ function remembering(silent = new Set<string>()): Fetch {
 const shape = (v: unknown) => JSON.parse(JSON.stringify(v, (k, x) => (k === "ratio" ? undefined : typeof x === "number" ? Number(x.toFixed(2)) : x)));
 const without = (o: Record<string, any>, ...keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
 
+const clim = JSON.parse(readFileSync(join(FIX, "seed/feed/clim.json"), "utf-8")).stations;
 const plain = await run(await place());
 /** gauges with a flow now, a record and a flow forecast of the Centre's */
 const RANKED = Object.keys(plain.index.stations).filter((st) => plain.index.stations[st].discharge !== null && plain.files[st].now.discharge > 0 && plain.index.stations[st].ahead);
@@ -127,6 +128,27 @@ describe("the gauge run with each forecast offered", () => {
     expect((await run(at, { doc: result(flows), show: false })).summary.runArchive.added).toBe(0);
   });
 
+  it("only the day's run with the weather of 06 UTC is kept for the scores; a later one is shown all the same", async () => {
+    const at = await place(), r = await run(at, { doc: result(flows, { weather: `${TODAY}T12Z` }) });
+    expect(r.index.models[0]).toBe("RIFFLE");
+    expect(r.summary.runArchive.added).toBe(plain.summary.runArchive.added);
+  });
+
+  it("a gauge with a level alone is ranked by it, drawn, and never scored; one the model is unsure of says so", async () => {
+    const LV = Object.keys(plain.index.stations).find((st) => plain.index.stations[st].level !== null && plain.index.stations[st].level !== undefined && plain.index.stations[st].percentile !== undefined && clim[st]?.level && !RANKED.includes(st)) ?? RANKED.find((st) => clim[st]?.level)!;
+    const doc = result(flows), level = nine(plain.files[LV].now.level, 1.01), B = RANKED.find((st) => st !== LV && st !== A)!;
+    const r = await run(await place(), { doc: { ...doc, stations: { ...doc.stations, [LV]: { level }, [B]: { ...doc.stations[B], unsure: true } } } });
+    const row = r.models.models.RIFFLE.stations[LV];
+    expect(Object.values<any>(row.ahead).every((d) => d.level >= 0 && d.level <= 1 && d.model === "RIFFLE" && d.discharge === undefined)).toBe(true);
+    expect(row.aheadDays).toEqual({ from: addDays(TODAY, 1), discharge: [], model: [] });
+    expect(r.files[LV].ownForecasts.RIFFLE).toMatchObject({ value: null, max: null, series: { level_mid: level, mid: nine(0).map(() => null) } });
+    const b = r.models.models.RIFFLE.stations[B], sure = shown.models.models.RIFFLE.stations[B];
+    expect(Object.values<any>(b.ahead).map((d) => d.apart)).toEqual(Object.keys(b.ahead).map(() => true));
+    expect([b.change.apart, r.files[B].changeBy.RIFFLE.apart, sure.change.apart]).toEqual([true, true, undefined]);
+    expect(r.index.stations).toEqual(plain.index.stations);
+    expect(r.summary.runArchive.added).toBe(plain.summary.runArchive.added + RANKED.filter((st) => st !== LV).length);
+  });
+
   it("a later run that finds nothing new keeps the rows; a new run of ours replaces them; one too old takes it away", async () => {
     const at = await place(), later = (h: number) => new Date(NOW.getTime() + h * HOUR);
     await run(at, { doc: result(flows) });
@@ -171,6 +193,9 @@ describe("the gauge run with each forecast offered", () => {
     // a new run of ours reaches a gauge whose own CSV has nothing new, and so does its end
     const renewed = await run(at, { doc: result(Object.fromEntries(Object.entries(flows).map(([st, f]) => [st, f.map((v) => v * 2)])), { madeAt: h(0.5).toISOString() }) }, h(1), fetch);
     expect(renewed.files[A].ownForecasts.RIFFLE.series.mid[0]).toBeCloseTo(flows[A]![0]! * 2, 6);
+    // the same where the gauge has a level alone
+    const LV = RANKED.find((st) => st !== A && clim[st]?.level && reused.index.stations[st].levelAt === undefined)!, lev = (v: number, made: number) => ({ ...doc, madeAt: h(made).toISOString(), stations: { ...doc.stations, [LV]: { level: nine(v) } } });
+    for (const [v, made] of [[1, 0.6], [2, 0.7]] as const) expect((await run(at, { doc: lev(v, made) }, h(1), fetch)).files[LV].ownForecasts.RIFFLE.series.level_mid[0]).toBe(v);
     const ended = await run(at, { doc: null }, h(1), fetch);
     expect(Object.values<any>(ended.files).some((f) => f.ownForecasts || f.changeBy?.RIFFLE)).toBe(false);
     await run(at, { doc }, h(1), fetch);
@@ -196,10 +221,12 @@ describe("the gauge run with each forecast offered", () => {
     const cold = Object.keys(plain.files).filter((st) => plain.index.stations[st].ice && plain.files[st].now.discharge > 0);
     expect(cold.length).toBeGreaterThan(0);
     const r = await run(await place(), { doc: result(Object.fromEntries([...RANKED, ...cold].map((st) => [st, nine(plain.files[st].now.discharge, 1.2)]))) });
+    const iced = result(flows), level = await run(await place(), { doc: { ...iced, stations: { ...iced.stations, ...Object.fromEntries(cold.map((st) => [st, { level: nine(1) }])) } } });
     for (const st of cold) {
       expect(r.models.models.RIFFLE.stations[st], st).toBeUndefined();
       expect(r.files[st].ownForecasts).toBeUndefined();
       expect(r.files[st].changeBy?.RIFFLE).toBeUndefined();
+      expect([level.models.models.RIFFLE.stations[st], level.files[st].ownForecasts]).toEqual([undefined, undefined]);
       for (const c of Object.values<any>(r.files[st].changeBy ?? {})) expect("percentile" in (c.peak ?? {})).toBe(false);
     }
   });
@@ -219,7 +246,9 @@ describe("riffleOf and riffleCurrent", () => {
   it("refuses anything that is not whole", () => {
     expect(riffleOf(ok).flow["08AA001"]).toEqual(nine(5));
     const bad: [unknown, string][] = [[null, "is not"], [{ ...ok, format: "x" }, "is not"], [{ ...ok, madeAt: "soon" }, "madeAt"], [{ ...ok, day: "2026-13-41" }, "no day"],
-      [{ ...ok, days: ok.days.slice(1) }, "do not follow"], [{ ...ok, stations: {} }, "no stations"], [result({ a: [...nine(1).slice(1), -1] }), "9 numbers"],
+      [{ ...ok, days: ok.days.slice(1) }, "do not follow"], [{ ...ok, weather: undefined }, "weather run"], [{ ...ok, weather: "2027-01-02T05Z" }, "weather run"],
+      [{ ...ok, stations: { a: { level: nine(1).slice(1) } } }, "a's level is not 9"], [{ ...ok, stations: { a: { level: nine(1), flow: null } } }, "a's flow is not 9"],
+      [{ ...ok, stations: { a: { flow: nine(1), unsure: "yes" } } }, "unsure"], [{ ...ok, stations: { a: {} } }, "a's flow is not 9"], [{ ...ok, stations: {} }, "no stations"], [result({ a: [...nine(1).slice(1), -1] }), "9 numbers"],
       [result({ a: [...nine(1).slice(1), null as never] }), "9 numbers"]];
     for (const [doc, why] of bad) expect(() => riffleOf(doc)).toThrow(why);
   });
@@ -229,6 +258,7 @@ describe("riffleOf and riffleCurrent", () => {
     expect(at("2027-01-04T14:00:00Z", "2027-01-03")).toBe(true);     // 30 hours
     expect(at("2027-01-04T13:59:00Z", "2027-01-03")).toBe(false);
     expect(at("2027-01-05T12:20:00Z", "2027-01-02")).toBe(false);    // made today by hand, for an old day
+    expect(at("2027-01-05T10:20:00Z", "2027-01-03")).toBe(true);     // the night's last run from a day, just before the next day is whole
     expect(at("2027-01-05T21:30:00Z", "2027-01-04")).toBe(false);    // from a clock far ahead
   });
   it("a gauge it has no days for has no run; a name of an object's own is none", async () => {
@@ -251,6 +281,94 @@ describe("alone", () => {
   });
 });
 
+describe("a gauge below a dam (T2183)", () => {
+  const five = (v: number) => [v, v, v, v, v, null, null, null, null], by = addDays(TODAY, 2), today = result(flows);
+  const warned = { kind: "dam", warns: "well", warning: true, by, rise: 0.9, low: five(1), top: five(90) };
+  const withDams = (dams: Record<string, [Record<string, unknown>, boolean]>) => ({ ...today, stations: { ...today.stations, ...Object.fromEntries(Object.entries(dams).map(([st, [dam, flow]]) => [st, { ...(flow ? { flow: flows[st] } : {}), dam }])) } });
+  const [B, C] = [RANKED[1]!, RANKED[2]!];
+  it("hands on the warning with its day, the range in the chart's run, and never the chance; where nothing can be told, only that", async () => {
+    const at = await place(), r = await run(at, { doc: withDams({ [A]: [warned, true], [B]: [{ kind: "weir", warns: "roughly", warning: false, rise: 0.4 }, true], [C]: [{ kind: "dam", warns: "no" }, false] }) });
+    const row = (st: string) => r.models.models.RIFFLE.stations[st], was = (st: string) => shown.models.models.RIFFLE.stations[st];
+    expect(row(A)).toEqual({ ...was(A), dam: { kind: "dam", warns: "well" }, warning: { by } });
+    expect(row(B)).toEqual({ ...was(B), dam: { kind: "weir", warns: "roughly" } });
+    expect(row(C)).toEqual({ dam: { kind: "dam", warns: "no" } });
+    expect(r.files[A].ownForecasts.RIFFLE).toMatchObject({ dam: { kind: "dam", warns: "well" }, warning: { by } });
+    expect([r.files[B].ownForecasts.RIFFLE.dam, "warning" in r.files[B].ownForecasts.RIFFLE, "dam" in r.files[RANKED[3]!].ownForecasts.RIFFLE]).toEqual([{ kind: "weir", warns: "roughly" }, false, false]);
+    const over = { ...warned, by: today.days[0] }, late = await run(await place(), { doc: withDams({ [A]: [over, true] }) }, new Date(NOW.getTime() + 24 * HOUR));
+    expect([late.files[A].ownForecasts.RIFFLE.dam, late.files[A].ownForecasts.RIFFLE.warning]).toEqual([{ kind: "dam", warns: "well" }, undefined]);
+    expect(r.files[A].ownForecasts.RIFFLE.series).toMatchObject({ lo: five(1), hi: five(90) });
+    expect([r.files[C].ownForecasts, r.files[C].changeBy?.RIFFLE]).toEqual([undefined, undefined]);
+    expect(JSON.stringify([r.models, r.files])).not.toContain('"rise":0');
+    expect(r.index.stations).toEqual(plain.index.stations);
+    expect(gaugeFeedContract({ "index.json": r.index, [MODELS_FILE]: r.models })).toEqual([]);
+  });
+  it("a gauge that does not answer keeps its words", async () => {
+    const silent = new Set<string>(), fetch = remembering(silent), at = await place(), doc = withDams({ [C]: [{ kind: "dam", warns: "no" }, false] });
+    await run(at, { doc }, NOW, fetch);
+    silent.add(C);
+    expect((await run(at, { doc }, new Date(NOW.getTime() + HOUR), fetch)).models.models.RIFFLE.stations[C]).toEqual({ dam: { kind: "dam", warns: "no" } });
+  });
+  it("drops a warning once its day is over, and in ice says only that there is a dam", () => {
+    const now = NOW.getTime(), fresh = { observedAt: NOW.toISOString() }, dam = { kind: "dam", warns: "well" } as const;
+    const say = (day: string, e: object = fresh) => shownRow("RIFFLE", { dam, warning: { by: day } }, e, now, []);
+    expect([say(TODAY), say(addDays(TODAY, -1)), say(TODAY, { ...fresh, ice: true })]).toEqual([{ dam, warning: { by: TODAY } }, { dam }, { dam }]);
+  });
+  it("takes a run made by hand just before the day turns at 12:10 UTC", () => {
+    const at = (madeAt: string) => riffleCurrent({ madeAt, day: "2027-01-03" }, Date.parse("2027-01-05T14:00:00Z"));
+    expect([at("2027-01-05T12:09:00Z"), at("2027-01-05T13:01:00Z")]).toEqual([true, false]);
+  });
+  it("refuses the file where a dam's part is not whole", () => {
+    const bad = (dam: unknown, why: string, flow = true) => expect(() => riffleOf({ ...today, stations: { a: { ...(flow ? { flow: nine(1) } : {}), dam } } }), JSON.stringify(dam)).toThrow(why);
+    bad({ kind: "lake", warns: "well" }, "no kind"); bad({ kind: "dam", warns: "maybe" }, "no kind"); bad(1, "no kind");
+    bad({ ...warned, warning: "yes" }, "not true or false"); bad({ ...warned, by: undefined }, "names no day"); for (const by of ["2020-01-01", "2031-01-01"]) bad({ ...warned, by }, "names no day"); bad({ ...warned, warning: false }, "a day without one");
+    bad({ kind: "dam", warns: "no" }, "can't be told"); bad({ kind: "dam", warns: "no", low: five(1), top: five(2) }, "nothing can be told", false); bad({ ...warned, warns: "no" }, "nothing can be told", false);
+    bad({ ...warned, top: undefined }, "half a range"); bad({ ...warned, low: [1] }, "not 9 days"); bad({ ...warned, low: five(91) }, "not one"); bad({ ...warned, low: five(-1) }, "not one");
+    bad({ ...warned, low: [null, 1, 1, 1, 1, null, null, null, null] }, "not one"); bad({ ...warned }, "range of flow for a gauge without one", false);
+    bad({ kind: "dam", warns: "well" }, "flow is not 9", false);
+    expect(() => riffleOf({ ...today, stations: { a: { unsure: "yes", dam: { kind: "dam", warns: "no" } } } })).toThrow("unsure without days");
+    expect(riffleOf({ ...today, stations: { a: { flow: nine(1), dam: null } } }).dam).toEqual({});
+    const none = { kind: "dam", warns: "roughly", warning: null, by: null, low: null, top: null };
+    expect(riffleOf({ ...today, stations: { a: { flow: nine(1), dam: none } } }).dam).toEqual({ a: { kind: "dam", warns: "roughly" } });
+  });
+  it("keeps the words of a gauge whose readings did not change through a new run of ours", async () => {
+    const at = await place(), fetch = remembering(), doc = withDams({ [C]: [{ kind: "dam", warns: "no" }, false] });
+    const soon = (min: number) => new Date(NOW.getTime() + min * 60_000), newer = { ...doc, madeAt: soon(-60).toISOString() };
+    // only a run that reuses the forecasts, after one that did, leaves an unchanged gauge alone
+    await run(at, { doc }, NOW, fetch); await run(at, { doc }, soon(5), fetch);
+    const later = await run(at, { doc: newer }, soon(10), fetch);
+    expect(later.summary.forecastReused).toBe(true);
+    expect(later.models.models.RIFFLE.stations[C]).toEqual({ dam: { kind: "dam", warns: "no" } });
+  });
+  it("is no forecast to choose where it has only words about dams", () => {
+    const dam = { kind: "dam", warns: "no" } as const;
+    expect(offer({ [A]: { RIFFLE: { dam } } })).toBeNull();
+    expect(offer({ [A]: { RIFFLE: { dam } }, [B]: { RIFFLE: { changeUnknown: true } } })?.names).toEqual(["RIFFLE"]);
+  });
+  it("ends a warning by the Centre's day, not by the clock in England", () => {
+    const night = Date.parse(`${addDays(TODAY, 1)}T05:00:00Z`), dam = { kind: "dam", warns: "well" } as const;
+    expect(shownRow("RIFFLE", { dam, warning: { by: TODAY } }, { observedAt: new Date(night).toISOString() }, night, [])).toEqual({ dam, warning: { by: TODAY } });
+  });
+});
+
+describe("aloneLevel", () => {
+  // one record for every date: its middle 80 in 100 from 1 m to 2 m
+  const envelope = Object.fromEntries(Array.from({ length: 73 }, (_, i) => [String(i), [1, 1.25, 1.5, 1.75, 2]]));
+  const days = (v: number, now: number | null, silent = false) => {
+    const own = riffleOf({ ...result({}), stations: { a: { level: nine(v) } } });
+    return aloneLevel(riffleRun(own, "a")!, { now: NOW.getTime(), flow: null, rankNow: null, envelope: undefined, rank: null, high: null, lastFlow: null, today: TODAY, level: { now, silent, envelope } }).row;
+  };
+  it("ranks each day, also with no reading of now; its days stay when the reading grows old", () => {
+    expect(days(1.5, 1.4).ahead!["1"]).toEqual({ level: 0.5, model: "RIFFLE" });
+    const row = days(1.5, null), old = { observedAt: new Date(NOW.getTime() - 9 * HOUR).toISOString() };
+    expect(row.ahead!["1"].level).toBe(0.5);
+    expect(shownRow("RIFFLE", row, old, NOW.getTime(), [])).toEqual(row);
+    expect(shownRow("RIFFLE", row, { ...old, ice: true }, NOW.getTime(), [])).toBeNull();
+  });
+  it("gives no rank where it starts further from the reading than the record is wide, or the gauge is silent for long", () => {
+    expect([days(2.5, 1.5).ahead !== undefined, days(2.51, 1.5), days(1, 9), days(1.5, null, true)]).toEqual([true, {}, {}, {}]);
+  });
+});
+
 describe("shownRow, rowsNow and offer", () => {
   const now = NOW.getTime(), fresh = { observedAt: new Date(now - HOUR).toISOString(), dischargeAt: new Date(now - HOUR).toISOString() };
   const row = { ahead: { "1": { discharge: 0.5, model: "RIFFLE" } }, aheadDays: { from: TODAY, discharge: [1, 2], model: ["RIFFLE", "RIFFLE"] } };
@@ -269,7 +387,7 @@ describe("shownRow, rowsNow and offer", () => {
     expect(shownRow("RIFFLE", row, old, now, [])).toEqual(row);
   });
   it("rows of another day, or of another run of ours, are not today's", () => {
-    const own = { riffle: { madeAt: "m", day: "d", days: [], flow: {} } }, kept = { day: TODAY, madeAt: "m", rows: { RIFFLE: row, ELF: {} } };
+    const own = { riffle: { madeAt: "m", day: "d", days: [], weather: "w", flow: {}, level: {}, unsure: new Set<string>(), dam: {} } }, kept = { day: TODAY, madeAt: "m", rows: { RIFFLE: row, ELF: {} } };
     expect(rowsNow(kept, TODAY, own).map(([m]) => m)).toEqual(["RIFFLE", "ELF"]);
     expect(rowsNow({ ...kept, madeAt: "older" }, TODAY, own).map(([m]) => m)).toEqual(["ELF"]);
     expect(rowsNow(kept, TODAY, { riffle: null, why: "" }).map(([m]) => m)).toEqual(["ELF"]);

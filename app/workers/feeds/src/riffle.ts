@@ -1,7 +1,6 @@
-// T2174: RIFFLE, our own river forecast, run once a day. The model is Python (pipeline/gauges/riffle/), so the run is a GitHub
-// workflow and the worker starts it (owner 2026-11-05: GitHub is never the scheduler). Every hour from 12:12 to 18:12 UTC the
-// worker reads the last result; while that is not of the newest whole day it starts the day's run (once, and once more when two
-// hours brought nothing). The result is private; the gauge run reads it (gauges/models.ts, T2175).
+// T2174: RIFFLE, our own river forecast. The model is Python (pipeline/gauges/riffle/), so the run is a GitHub workflow and the worker starts it
+// (owner 2026-11-05: GitHub is never the scheduler). Once an hour it reads the last result and looks whether a newer U.S. weather run is out: four
+// a day (T2181). For each it starts one run, and once more when two hours brought nothing. The gauge run reads the result (gauges/models.ts, T2175).
 //
 // AND IT IS HELD AGAINST THE RIVER EVERY DAY (T2175, `checkAgainstRiver`), beside the monthly score (gauges/score.ts): a model that has gone wrong,
 // by a bad input or a broken state, is known in days and not in weeks.
@@ -26,12 +25,13 @@ export const BUTTON_SILT = BUTTON.replace("upload: true.", "upload: true and cla
 const LATE_H = 2, EARLY_MS = 10 * 60_000;
 export const REDO_MS = LATE_H * 3600_000 - EARLY_MS;
 export const RETRY_MS = 3600_000 - EARLY_MS;
-/** a day is over at 08:00 UTC (midnight, Pacific standard time) and the model reads three hours more (`last_whole_day`, run.py) */
-const READY_H = 8 + 3;
+/** a day is over at 08:00 UTC (midnight, Pacific standard time) the model reads three hours more (`last_whole_day`, run.py), and the readings need
+ *  70 minutes to come in (`LATE`, run.py): the job refuses a day before that */
+const READY_MS = (8 + 3) * 3600_000 + 70 * 60_000;
 
 /** The newest day a run can start from, YYYY-MM-DD. */
 export function wholeDay(now: Date): string {
-  return new Date(now.getTime() - (READY_H + 24) * 3600_000).toISOString().slice(0, 10);
+  return new Date(now.getTime() - READY_MS - 24 * 3600_000).toISOString().slice(0, 10);
 }
 
 /** What the run did without (run.py `without`: "hrdps", "final rain <day>", "temperature <day>"), told once a month for each kind: one missing file is
@@ -45,23 +45,68 @@ function standIns(day: string, without: string[], now: Date): FeedEvent[] {
   }));
 }
 
-/** One look: what to tell (nothing on a good morning). */
+/** The U.S. weather runs come four times a day, and RIFFLE runs after each (T2181; the owner, 2027-01-01: "Maybe only run it when a new weather forecast is released?").
+ *  Its last file came 4 h 31 to 4 h 34 min after the hour the run is named for; from five hours on it is looked for. The run of 06:00
+ *  waits until 12:10 UTC (`READY_MS`): before that the new day's readings are not all in, and the job would answer with the day before. */
+const CYCLE_MS = 6 * 3600_000, OUT_MS = 5 * 3600_000;
+/** the weather runs that two starts brought nothing for, over the last three days (`private/feeds/dispatch/`) */
+const MISSED_KEY = "feeds-riffle-missed.json", MISSED_MS = 72 * 3600_000;
+const cycleName = (ms: number): string => `${new Date(ms).toISOString().slice(0, 13)}Z`;
+const cycleMs = (name: string): number => Date.parse(`${name.slice(0, 13)}:00:00Z`);
+/** the last file of a U.S. run that the model reads: there, the run is whole */
+export function weatherUrl(cycle: string): string {
+  const h = cycle.slice(11, 13);
+  return `https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.${cycle.slice(0, 10).replace(/-/g, "")}/${h}/atmos/gfs.t${h}z.pgrb2.0p25.f234.idx`;
+}
+
+/** One look: RIFFLE is started once for each new weather run; what to tell (nothing where all is well). */
 export async function checkRiffle(env: DispatchEnv & { RIFFLE_SHOW?: string; SILT_RUN?: string }, fetch_: (url: string, init?: RequestInit) => Promise<Response>, bucket: Pick<Store, "get">,
                                   dispatchStore: Store, now: Date): Promise<FeedEvent[]> {
-  const last = await readStored<{ format?: unknown; day?: unknown; without?: unknown }>(bucket, LATEST_KEY);
+  const last = await readStored<{ format?: unknown; day?: unknown; without?: unknown; weather?: unknown }>(bucket, LATEST_KEY);
   if (last && (last.format !== FEED_FORMATS.riffleRun || typeof last.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(last.day) ||
+      (last.weather !== undefined && (typeof last.weather !== "string" || !/^\d{4}-\d{2}-\d{2}T(00|06|12|18)Z$/.test(last.weather) || !(cycleMs(last.weather) <= now.getTime()))) ||
       !Array.isArray(last.without) || !last.without.every((w) => typeof w === "string")))
-    throw new Error(`${LATEST_KEY} is not ${FEED_FORMATS.riffleRun} with a day and its stand-ins: ${JSON.stringify(last).slice(0, 120)}`);
-  const day = wholeDay(now);
-  if (last && (last.day as string) >= day) return standIns(last.day as string, last.without as string[], now);
-  const d = await dispatchOnce(env, fetch_, dispatchStore, WORKFLOW, day, { upload: "true", day, ...(env.SILT_RUN === "on" ? { clarity: "true" } : {}) }, now, { redoAfterMs: REDO_MS, retryMs: RETRY_MS });
-  if (d.state === "started" && !d.overdue) return [];
-  return [{
-    key: `riffle:${day}:${d.state === "started" ? "overdue" : d.state}`, kind: "health", urgent: false, at: now.toISOString(),
-    title: `RIFFLE has no forecast from ${day}`,
-    text: `The last one is ${last ? `from ${last.day as string}` : "not there: none was ever made"}. ${env.RIFFLE_SHOW === "on" ? "The app drops RIFFLE once its forecast is 30 hours old and shows the B.C. blend." : "No angler sees it: RIFFLE is not in the app yet."} ` +
-      `A missed day is caught up by the next run.\n\n${dispatchSteps(d, env.SILT_RUN === "on" ? BUTTON_SILT : BUTTON, "every hour until 18:12 UTC", LATE_H).map((s) => s.text).join("\n")}`,
+    throw new Error(`${LATEST_KEY} is not ${FEED_FORMATS.riffleRun} with a day, its weather run and its stand-ins: ${JSON.stringify(last).slice(0, 120)}`);
+  const day = wholeDay(now), newest = Math.floor((now.getTime() - OUT_MS) / CYCLE_MS) * CYCLE_MS;
+  const due = new Date(newest).getUTCHours() === 6 && now.getTime() % (24 * 3600_000) < READY_MS ? newest - CYCLE_MS : newest;
+  // a file from before T2181 names no weather: older than any, so the next run replaces it. One from before the day's turn does not count as the day's first
+  const named = last?.weather === undefined ? -Infinity : cycleMs(last.weather as string), had = last && (last.day as string) < day ? Math.min(named, due - CYCLE_MS) : named;
+  if (had >= due) return standIns(last!.day as string, last!.without as string[], now);
+  // the newest one that is out; the one before it where that is late, but none older than the 06 UTC run after `day`: the job refuses that
+  const first = Date.parse(day) + 30 * 3600_000;
+  let out: string | undefined, seen = "";
+  for (const c of [due, due - CYCLE_MS]) {
+    if (c <= had || c < first) break;
+    let why: string;
+    try {
+      const r = await fetch_(weatherUrl(cycleName(c)), { method: "HEAD", signal: AbortSignal.timeout(20_000) });
+      if (r.ok) { out = cycleName(c); break; }
+      why = `its server answered ${r.status}`;
+      if (r.status !== 404) { seen ||= `the U.S. weather forecast of ${cycleName(c)} could not be looked for (${why})`; break; }   // not "not out": asked again in an hour
+    } catch (e) { console.error(JSON.stringify({ job: "riffle", weather: cycleName(c), error: String(e) })); seen ||= `the U.S. weather forecast of ${cycleName(c)} could not be looked for (${String(e)})`; break; }
+    seen ||= `the U.S. weather forecast of ${cycleName(c)} is not out (${why})`;
+  }
+  // one missed run is made good by the next, six hours on: told from the second in `MISSED_MS`, in a row or not. A start that GitHub refuses, or no token, is told at once
+  const behind = had < due - CYCLE_MS;
+  const tell = (what: string, steps: string, of = cycleName(due)): FeedEvent[] => [{
+    key: `riffle:${cycleName(due).slice(0, 10)}:${what}`, kind: "health", urgent: false, at: now.toISOString(),
+    title: `RIFFLE has no forecast with the weather of ${of}`,
+    text: `The last one is ${last ? `with that of ${(last.weather as string | undefined) ?? "an unknown hour"}` : "not there: none was ever made"}. ${env.RIFFLE_SHOW === "on" ? "The app drops RIFFLE once its forecast is 30 hours old and shows the B.C. blend." : "No angler sees it: RIFFLE is not in the app yet."} ` +
+      `A missed run is made good by the next, six hours on.\n\n${steps}`,
   }];
+  if (!out) return behind ? tell("weather", `Nothing to press: ${seen}. The worker looks again every hour.`) : [];
+  // SILT works once a day: with the first run from a new whole day
+  const silt = env.SILT_RUN === "on" && !(last && (last.day as string) >= day);
+  const d = await dispatchOnce(env, fetch_, dispatchStore, WORKFLOW, out, { upload: "true", day, ...(silt ? { clarity: "true" } : {}) }, now, { redoAfterMs: REDO_MS, retryMs: RETRY_MS });
+  if (d.state === "started") {
+    if (!d.overdue) return [];
+    // a job that fails at the same hour each day, or that always comes back with older weather, is never two behind: the missed ones are counted
+    const kept = (await readStored<{ missed: string[] }>(dispatchStore, MISSED_KEY))?.missed ?? [];
+    const missed = [...new Set([...kept, out])].filter((c) => due - cycleMs(c) <= MISSED_MS);
+    if (missed.join() !== kept.join()) await dispatchStore.put(MISSED_KEY, JSON.stringify({ missed }), { contentType: "application/json" });
+    if (!behind && missed.length < 2) return [];
+  }
+  return tell(d.state === "started" ? "overdue" : d.state, dispatchSteps(d, env.SILT_RUN === "on" ? BUTTON_SILT : BUTTON, "every hour", LATE_H).map((s) => s.text).join("\n"), out);
 }
 
 /** (T2179) SILT works after RIFFLE in the same GitHub job, and its steps may fail while the job stays green. So where RIFFLE's forecast of the newest day is there and
@@ -72,7 +117,7 @@ export async function checkSilt(priv: Pick<Store, "get">, now: Date, show: boole
   const last = await readStored(under("riffle"), RIFFLE_LATEST);
   if (last === null) return [];
   const riffle = riffleOf(last), made = Date.parse(riffle.madeAt);
-  if (riffle.day < wholeDay(now) || now.getTime() - made < SILT_GRACE_MS) return [];   // no run of today yet: `checkRiffle` tells that
+  if (riffle.day < wholeDay(now) || now.getTime() - made < SILT_GRACE_MS) return [];   // no run from the newest whole day yet: `checkRiffle` looks after that
   const silt = await readClarityRun(under("clarity"));
   // the day's own file will do, also an earlier one than RIFFLE's: a second run by hand may leave clarity out
   if (silt && wholeDay(new Date(silt.madeAt)) >= riffle.day) return [];

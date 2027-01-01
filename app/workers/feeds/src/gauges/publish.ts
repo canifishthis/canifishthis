@@ -9,7 +9,7 @@ import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from
 import { sendDueChecked } from "../notify";
 import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, OWN_MODEL, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
 import { publishClarity, type ClarityDeps } from "./clarity";
-import { again, alone, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
+import { again, alone, aloneLevel, doubtful, damWords, withDam, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
@@ -855,7 +855,7 @@ export interface GaugeSummary {
   /** (T2175) why our own forecast could not be used this run */
   riffleRefused?: string;
   /** (T2179) the clarity files the index names, and why one is left out. Absent: switched off */
-  clarity?: { files: number; refused?: string[] };
+  clarity?: { files: number; /** with the places of its stretches (T2186) */ places?: true; refused?: string[] };
   /** forecast models whose summary query failed (their last good runs were carried) */
   forecastFailed?: string[];
   /** (T1685) "station MODEL" of each forecast CSV that failed (not a 404): asked again next run */
@@ -1405,7 +1405,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   const ctxOf = (st: string, at: { flow: boolean; level: boolean }) =>
     contentHash(JSON.stringify([at.flow, at.level, nowDay, pent, release, climSig(st), Object.keys(forecast[st] || {}).length ? (a.reuse ? fsigOf(forecast[st], now) : now) : null,
       // (T2175) a new run of ours, and a new Centre day, work out a gauge that has one; and so does the switch
-      ...(a.own ? [a.own.riffle?.flow[st] ? [a.own.riffle.madeAt, centreDay] : "models"] : [])]));
+      ...(a.own ? [a.own.riffle?.flow[st] || a.own.riffle?.level[st] || a.own.riffle?.dam[st] ? [a.own.riffle.madeAt, centreDay] : "models"] : [])]));
   // (T1685) a reuse run that got a series the last file lacks writes that file, whatever the station's own CSV answers
   const gotSeries = (st: string) => !!a.reuse && Object.values(forecast[st] || {}).some((run) => truthy(run.series));
   const unchanged = new Set<string>();
@@ -1640,10 +1640,15 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const by: Record<string, Alone> = {};
     const ownRun = a.own?.riffle ? riffleRun(a.own.riffle, st) : null;
     if (a.own) {
-      const g: GaugeNow = { now, flow: flowNow, rankNow: flowNow === null ? null : per.discharge ?? null, envelope: truthy(flowEnv) ? flowEnv : undefined, rank: rankDay, high, lastFlow: sent, today: nowDay };
+      const g: GaugeNow = { now, flow: flowNow, rankNow: flowNow === null ? null : per.discharge ?? null, envelope: truthy(flowEnv) ? flowEnv : undefined, rank: rankDay, high, lastFlow: sent, today: nowDay, level: { now: levelNow === null ? null : rankedLevel, silent: r.level === null || now - Date.parse(r.levelAt ?? r.at) > FLOW_SILENT_DAYS * 24 * HOUR, envelope: truthy(have.level) ? have.level : undefined } };
       if (reuseF) for (const [m, row] of Object.entries(cprev!.by?.rows ?? {})) { if (m in MODELS) by[m] = again(m, row, prevFile!.changeBy?.[m] ?? null, far); }
       else for (const [m, run] of Object.entries(runsNow || {})) if (truthy(run.series)) by[m] = alone(m, run, g);
-      if (ownRun) by[OWN_MODEL] = alone(OWN_MODEL, ownRun, g);
+      if (ownRun) {
+        const ours = a.own.riffle!, told = Object.hasOwn(ours.flow, st) ? alone(OWN_MODEL, ownRun, g) : aloneLevel(ownRun, g);
+        by[OWN_MODEL] = ours.unsure.has(st) ? doubtful(told) : told;
+      }
+      const dam = a.own.riffle && Object.hasOwn(a.own.riffle.dam, st) ? a.own.riffle.dam[st]! : null;
+      if (dam) by[OWN_MODEL] = withDam(dam, centreDay, by[OWN_MODEL]);
     }
     const ownShown = ownRun !== null && !index[st].ice;
     const changeBy = Object.fromEntries(Object.entries(by).flatMap(([m, { change: c }]) => (c && (m !== OWN_MODEL || ownShown) ? [[m, index[st].ice ? withoutRanks(c) : c]] : [])));
@@ -1679,7 +1684,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       ...(stChange ? { change: stChange } : unknown ? { changeUnknown: true } : {}),
       ...(flowNow === null && sent ? { lastFlow: sent } : {}),
       ...(Object.keys(changeBy).length ? { changeBy } : {}),
-      ...(ownShown ? { ownForecasts: { [OWN_MODEL]: { ...ownRun, ...(by[OWN_MODEL]?.own ? { change: by[OWN_MODEL].own } : {}) } } } : {}),
+      ...(ownShown ? { ownForecasts: { [OWN_MODEL]: { ...ownRun, ...damWords(by[OWN_MODEL]?.row), ...(by[OWN_MODEL]?.own ? { change: by[OWN_MODEL].own } : {}) } } } : {}),
     });
     if (reuseF) text = text.replace(JSON.stringify(FC), () => prevFile!.forecastsText!); // the stored block, verbatim
     await a.shards.put(st, text);
@@ -1705,7 +1710,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const v = validators.get(st) ?? { etag: null, lm: null };
       nextCache.st[st] = {
         ctx: ctxOf(st, use), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts, flow: flowNow, ...(onOld.length ? { old: onOld } : {}), ...(index[st].ice ? { iced: true } : {}),
-        ...(Object.keys(by).length ? { by: { day: centreDay, ...(ownRun ? { madeAt: ownRun.issuedAt! } : {}), rows: Object.fromEntries(Object.entries(by).map(([m, x]) => [m, x.row])) } } : {}),
+        ...(Object.keys(by).length ? { by: { day: centreDay, ...(by[OWN_MODEL] ? { madeAt: a.own!.riffle!.madeAt } : {}), rows: Object.fromEntries(Object.entries(by).map(([m, x]) => [m, x.row])) } } : {}),
         newest: own.length ? own[own.length - 1]! : null, ...(beyondWindow[st] ? { beyond: beyondWindow[st] } : {}),
       };
     }
@@ -1779,7 +1784,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     maintenance,
     ...(newest ? { forecastAttribution: ATTRIBUTION } : {}),
     ...(offered ? { models: offered.names } : {}),
-    ...(clear?.refs.length ? { clarity: clear.refs } : {}),
+    ...(clear?.refs.length ? { clarity: clear.refs } : {}), ...(clear?.places.length ? { clarity_places: clear.places } : {}),
     stations: index,
     ...(a.listed !== null ? { listed: [...a.listed].sort() } : {}),
   }), JSON_CT);
@@ -1806,7 +1811,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     ...(refused.length ? { refused } : {}),
     ...(a.own ? { models: { names: offered?.names ?? [] } } : {}),
-    ...(clear ? { clarity: { files: clear.refs.length, ...(clear.refused.length ? { refused: clear.refused } : {}) } } : {}),
+    ...(clear ? { clarity: { files: clear.refs.length, ...(clear.places.length ? { places: true as const } : {}), ...(clear.refused.length ? { refused: clear.refused } : {}) } } : {}),
     ...(a.riffle && !a.riffle.riffle ? { riffleRefused: a.riffle.why } : {}),
     temperatures,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },

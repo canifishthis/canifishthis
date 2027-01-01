@@ -17,7 +17,7 @@ const river = (flow: (day: string) => number, ids = IDS, from = "2027-01-01", da
   for (const st of ids) (shards[shardKeyOfStation(st)] ??= {})[st] = { station: st, daily: Array.from({ length: days }, (_, i) => { const d = addDays(from, i); return [d, 1, flow(d)]; }) };
   return store(Object.fromEntries(Object.entries(shards).map(([k, v]) => [k, `{${Object.entries(v).map(([s, f]) => `"${s}":${JSON.stringify(JSON.stringify(f))}`).join(",\n")}}`])));
 };
-const run = (day: string, flow: (d: string) => number) => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: `${addDays(day, 1)}T12:20:00Z`, day,
+const run = (day: string, flow: (d: string) => number) => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: `${addDays(day, 1)}T12:20:00Z`, weather: `${addDays(day, 1)}T06Z`, day,
   days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), stations: Object.fromEntries(IDS.map((st) => [st, { flow: Array.from({ length: 9 }, (_, i) => flow(addDays(day, i + 1))) }])) });
 const dayNo = (d: string) => Number(d.slice(8));
 const rising = (d: string) => 10 + dayNo(d);
