@@ -1,5 +1,5 @@
 import { changePast, comparedDay, lowWaterCaveatOf, forecastDoubt, CHANGE_POLICY, changeBrief, changeMore, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
-         changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, saidDir, type RunChange, type SourceChange } from "@app/core";
+         changeSourceName, changeSparkWords, CONDITIONS_WORDS, OWN_MODEL, ratioShort, saidDir, type RunChange, type SourceChange } from "@app/core";
 import type { Horizon } from "@app/data";
 
 /* ------------------------------------------------------------------ expected change (T52) ---- */
@@ -141,7 +141,8 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
     caveat: [source ? forecastDoubt(source, comparedDay(from, day)) : null, source?.lowWater ? lowWaterCaveatOf(source) : null].filter((t) => t !== null).join(" ") || null,
     note: source ? changeReachNote(source, day) : null,
     none: lines.length ? null : unknown ? CONDITIONS_WORDS.changeUnknownGauge : CONDITIONS_WORDS.changeNone,
-    attribution: lines.length ? attribution : null,
+    // (T2169) the Province's credit, unless only the app's own forecast speaks
+    attribution: (source?.models ?? said.map((r) => r.model)).some((m) => m !== OWN_MODEL) ? attribution : null,
     models: source ? changeModelsNote(said.map((r) => ({ model: r.model, change: r.change })), day) : null,
     chart: lead ? changeChart(lead, source ? parts : [], day, size.width, size.height, from) : null,
   };

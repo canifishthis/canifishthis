@@ -40,9 +40,8 @@ describe("the overlay", () => {
   it("a gauge the model does not forecast has no forecast: never the blend's", () => {
     expect(out.stations.B).toEqual({ percentile: 0.5, discharge: 0.5, parameter: "discharge", observedAt: "2027-01-01T19:45:00Z", temperatureC: 4, temperatureAt: "2027-01-01T19:45:00Z", forecast: false });
   });
-  it("the Province is credited for its models, not for the app's own", () => {
-    expect("forecastAttribution" in out).toBe(false);
-    expect(withModel(INDEX, FILE, "CLEVER")).toHaveProperty("forecastAttribution", "the Province");
+  it("the Province's credit stays on the index: a gauge's chart can still draw its runs (who says a change decides there, `changeView`)", () => {
+    for (const m of ["RIFFLE", "CLEVER"]) expect(withModel(INDEX, FILE, m)).toHaveProperty("forecastAttribution", "the Province");
   });
   it("one object while the files stay; the index itself for a model the file has not", () => {
     expect(withModel(INDEX, FILE, "RIFFLE")).toBe(out);
@@ -149,5 +148,14 @@ describe("the feed", () => {
                       change: { ratio: 4 }, changeBy: { RIFFLE: { ratio: 1 } }, forecasts: { RIFFLE: { model: "RIFFLE", series: { step: "1d", at: [], mid: [], peak: [] } } } };
     const read = async (m: string | null) => (await feedOf(m, { ...files, "A.json": station }).feed.observations("A" as never))?.change;
     expect([await read("RIFFLE"), await read("CLEVER"), await read(null)]).toEqual([{ ratio: 1 }, null, { ratio: 4 }]);
+  });
+  it("the app's own run comes from a list of its own, while the index offers it; under a pick another model's run tells no change", async () => {
+    const run = (m: string) => ({ model: m, change: { model: m }, series: { step: "1d", at: [], mid: [] } });
+    const station = { format: GAUGE_FEED_FORMAT, station: "A", fetchedAt: INDEX.fetchedAt, now: { discharge: 1, level: null, at: "2027-01-01T19:45:00Z", percentile: 0.5 }, recent: [["2027-01-01T19:45:00Z", null, 1]],
+                      forecasts: { CLEVER: run("CLEVER") }, ownForecasts: { RIFFLE: run("RIFFLE") } };
+    const read = async (m: string | null, index: unknown = INDEX) => Object.values((await feedOf(m, { ...files, "index.json": index, "A.json": station }).feed.observations("A" as never))!.forecasts).map((r) => [r.model, !!r.change]);
+    expect(await read(null)).toEqual([["CLEVER", true], ["RIFFLE", true]]);
+    expect(await read("RIFFLE")).toEqual([["CLEVER", false], ["RIFFLE", true]]);
+    expect(await read("RIFFLE", { ...INDEX, models: undefined })).toEqual([["CLEVER", true]]);
   });
 });

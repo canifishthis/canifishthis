@@ -20,8 +20,7 @@ type Station = IndexFile["stations"][string];
 type ModelRow = Pick<Station, "ahead" | "aheadDays" | "change" | "changeUnknown" | "floodLate">;
 export interface ModelsFile {
   fetchedAt?: string;
-  /** `own`: the app's own forecast, so the Province's credit (the index's `forecastAttribution`) is not said of it. Every other model keeps the credit. */
-  models: Record<string, { stations: Record<string, ModelRow>; own?: true;
+  models: Record<string, { stations: Record<string, ModelRow>;
                          /** how many days ahead the release's gauges nearby may speak for a stream with no gauge, where this forecast was tested so */
                          near?: NearAhead }>;
 }
@@ -77,9 +76,8 @@ export function withModel(idx: IndexFile, file: ModelsFile | null, model: string
                          ...(r.changeUnknown ? { changeUnknown: true } : {}), ...(r.floodLate ? { floodLate: true } : {}) }
       : { ...now, ...days, forecast: days.ahead !== undefined };
   }
-  const { forecastAttribution: credit, ...rest } = idx as IndexFile & { forecastAttribution?: string };
   const near = nearAhead(own.near);
-  const out: IndexFile = { ...rest, model, stations, ...(near ? { nearAhead: near } : {}), ...(!own.own && credit !== undefined ? { forecastAttribution: credit } : {}) } as IndexFile;
+  const out: IndexFile = { ...idx, model, stations, ...(near ? { nearAhead: near } : {}) } as IndexFile;
   let by = made.get(idx);
   if (!by) made.set(idx, (by = new Map()));
   by.set(model, { file, out });

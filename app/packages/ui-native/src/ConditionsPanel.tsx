@@ -180,7 +180,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       ...(link?.kind === "inside" ? [{ at: link.at, label: link.mark, kind: "regs" as const }] : []),
     ], [vm.ahead, link?.kind === "inside" ? link.at : null, link?.kind === "inside" ? link.mark : null]),
   });
-  const { banded, available, picked, shown, silent, known, charts, span, chart, series, runs, run } = sc;
+  const { banded, available, picked, shown, silent, known, charts, span, chart, series, runs, disclaimers } = sc;
   // EVERY DONOR'S CHART, ASKED NOW (owner 2026-10-21: "get all the data when the page opens rather than one gauge at a
   // time when clicked"), so the gauge switch draws from what is already here.
   usePrefetchGauges(source, vm.gauges.map((g) => g.station as StationId), span, picked, sc.pickState.model ?? undefined);
@@ -188,9 +188,6 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const trend = useReadingTrend(source, station, shown, horizon === "change" ? null : vm.reading, !!vm.reading?.ice);
   const mean = useTidalMean(source, station, shown, vm.reading);
   const tint = colour ?? palette.live;
-  const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
-  // The Centre's disclaimer, verbatim, while its forecast is drawn (the same condition the chart draws it under).
-  const disclaimer = forecast && run?.disclaimer ? run.disclaimer : null;
   // THE EXPECTED CHANGE (T52), under Change only: each model's own words for the charted gauge, its days as a line with
   // the peak marked, and the Province's attribution as the feed carries it — decided in @app/ui (`changeView`).
   const attribution = useForecastAttribution(feed);
@@ -394,7 +391,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
      Centre's disclaimer and the credits may be folded): the Centre's disclaimer verbatim while its forecast is drawn, the
      Province's attribution, ELF's low-water statement under Change, then the data credits. */
   const notes: React.ReactNode[] = [];
-  if (disclaimer) notes.push(<Text key="disclaimer" testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
+  if (chart.state === "ready" && chart.value?.shape.forecast) for (const disclaimer of disclaimers) notes.push(<Text key={`disclaimer:${disclaimer}`} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
   if (change?.attribution) notes.push(<Text key="attribution" style={{ ...TYPE.meta, color: palette.faint }}>{change.attribution}</Text>);
   // (T2165) a computer model that counts in the estimate is credited in its own words, which the feed's list brings
   for (const c of vm.panel.basis?.credits ?? []) notes.push(<Text key={c} style={{ ...TYPE.meta, color: palette.faint }}>{c}</Text>);

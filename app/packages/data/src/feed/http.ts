@@ -42,6 +42,16 @@ interface RawForecast extends Omit<Forecast, "series" | "disclaimer"> {
   } | null;
 }
 
+/**
+ * (T2169) The Province's runs, and the app's own while the index offers them by name. Under a picked forecast a run of another model keeps its
+ * line and tells no change: the Change block would list it where the picked one has none.
+ */
+function runsOf(f: StationFile | null, idx: IndexFile | null): Record<string, RawForecast> {
+  const own = Object.entries(f?.ownForecasts ?? {}).filter(([m]) => offered(idx).includes(m));
+  const runs = own.length ? { ...f?.forecasts, ...Object.fromEntries(own) } : f?.forecasts ?? {}, model = idx?.model;
+  return model === undefined ? runs : Object.fromEntries(Object.entries(runs).map(([m, r]) => [m, m === model ? r : { ...r, change: null }]));
+}
+
 /** How long a fetched file is reused. The publisher runs every 30 minutes. THE ONE FEED LIFETIME (T125 item 6): the
  *  answers cache, the sync poll, the map's feed poll and the reading poll are this, never a second `5 * 60_000`. */
 export const FEED_TTL_MS = 5 * 60_000;
@@ -306,6 +316,8 @@ export interface StationFile {
   recent?: [string, number | null, number | null][];
   /** Every BC River Forecast Centre run for this station, keyed by model name. */
   forecasts?: Record<string, RawForecast> | null;
+  /** (T2169) The app's own runs, as `forecasts` has the Province's. Apart, since the 1.0.0 app draws every run of `forecasts`, and under the Province's credit. */
+  ownForecasts?: Record<string, RawForecast> | null;
   /** The station's expected change (T144): which models make it is the publisher's decision (`change_source`). */
   change?: SourceChange | null;
   /** (T2082) no `change`, and a forecast runs: it can't tell the way. Absent on a feed from before it. */
@@ -940,7 +952,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         level: rows.map((r) => r[1]),
         discharge: rows.map((r) => r[2]),
         daily: [...(f?.lastYear ?? []), ...(f?.daily ?? [])],
-        forecasts: f?.forecasts ?? {},
+        forecasts: runsOf(f, idx),
         priorYears: f?.priorYears ?? {},
         change: told?.change ?? null, ...(told?.changeUnknown ? { changeUnknown: true as const } : {}), forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
       };

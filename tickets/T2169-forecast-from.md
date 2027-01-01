@@ -22,12 +22,15 @@ Source: the owner, 2027-01-01: "I think we might want to put the new model as an
   the next seven days. On a river's page the same line stands under the days and opens in place. The pick is kept on the device.
 - The pick counts everywhere the forecast is read: the map, creeks with no gauge, the days, Change, a saved spot, the line a gauge's chart opens with.
 - **Hidden until the feed offers models.** `index.json` gets a list `models` (the names, in the order shown); without it there is no control and nothing more is asked for.
-- `models.json` beside it: `{ format, fetchedAt, models: { <name>: { own?: true, stations: { <station>: { ahead, aheadDays, change, changeUnknown, floodLate } } } } }`, each row in the index's own
-  shape, flow only. `own` leaves the Province's credit off. `ahead` counts only with its dated `aheadDays`. Four models are 0.5 MB, 54 kB on the wire, read only once a model is picked or the list opened.
+- `models.json` beside it: `{ format, fetchedAt, models: { <name>: { stations: { <station>: { ahead, aheadDays, change, changeUnknown, floodLate } } } } }`, each row in the index's own
+  shape, flow only. `ahead` counts only with its dated `aheadDays`. Four models are 0.5 MB, 54 kB on the wire, read only once a model is picked or the list opened.
 - **Streams with no gauge.** A model's entry may say `near: { days, plusMinus }`: for that many days ahead the release's gauges nearby (T2143) speak with that model's forecasts, each answer at least
   `plusMinus[day - 1]` points off. Without it they speak for today only, as before. The days count from the day the forecast
   was made. The same switch rules a list of the feed's own (T2165) under a picked model; one with model points says nothing of the coming days then. Tested by hiding whole areas (345 rivers, 2016 to 2024): in the right group 67, 66 and 65 times in 100 on days 1 to 3;
   today's value held, 63, 61 and 59. Change stays refused there.
+- A station's file carries the app's own run in `ownForecasts: { RIFFLE: <run> }`, shaped as one of `forecasts`, never in `forecasts`: the 1.0.0 app draws every run there, under the Province's credit.
+  It is read while the index offers the name, and drawn only once it is picked or switched on.
+- The Province's credit and its disclaimer stand wherever one of its runs or changes is shown, also beside RIFFLE.
 - A station's file says `changeBy: { <name>: change }`, its expected change by one model alone. Under a picked model the gauge's own Change is that one or none, never the blend's.
 - A forecast of a level stays the blend's: the models are of flow, and Level has nothing to pick.
 - A gauge the picked model does not forecast has no forecast days, never the blend's. Where the file is not here the blend stands in, under its own name.

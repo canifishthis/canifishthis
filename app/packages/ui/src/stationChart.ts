@@ -87,6 +87,8 @@ export interface StationChartVM {
   /** (T1684) the runs the chart offers as switches: none on Year, which draws no forecast (owner, T1206: "the first 2 will show forecast") */
   readonly switches: readonly Forecast[];
   readonly run: Forecast | null;
+  /** the Centre's own words that came with the runs drawn, each once */
+  readonly disclaimers: readonly string[];
   readonly drawsForecast: boolean;
   /** (T1206) the week's daily-mean days, said under the chart ("Before 15 Dec …"); null on every other chart */
   readonly coarseNote: string | null;
@@ -148,7 +150,7 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   const draft = useMemo<ChartDraft | null>(() => (feed?.observations ? { feed: { observations: feed.observations.bind(feed) },
                                                                         parameter: picked ?? undefined } : null), [feed, picked]);
   const allRuns = anyRun.state === "ready" ? anyRun.value?.forecasts ?? [] : null;
-  const drawsForecast = forecastDrawn(pickState.on, allRuns);
+  const drawsForecast = forecastDrawn(pickState.on, allRuns, from);
   const ahead = drawsForecast && span !== "year";
   const chart = useChartView(source, station, span, param, drawn, i.width, charts, draft, ahead, pickState.also,
                              i.days ?? NO_DAYS, !!i.offRecord?.includes(shown));
@@ -156,7 +158,9 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   const runs = series.state === "ready" ? series.value?.forecasts ?? [] : [];
   // (T398) switched off, no run is drawn: nothing below speaks for one (the ELF note, About this forecast)
   const run = (ahead && series.state === "ready" ? series.value?.forecast : null) ?? null;
+  // (T2169) the Centre's words for every run of its that is drawn, also beside the app's own, which has none
+  const disclaimers = [...new Set(ahead ? [run, ...runs.filter((r) => pickState.also.includes(r.model))].flatMap((r) => r?.disclaimer ?? []) : [])];
   const coarseNote = coarseNoteOf(series.state === "ready" ? series.value : null);
   return { recordLost, recordAgain: ask.again, banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
-           chart, series, runs, switches: span === "year" ? [] : runs, run, drawsForecast, coarseNote };
+           chart, series, runs, switches: span === "year" ? [] : runs, run, disclaimers, drawsForecast, coarseNote };
 }
