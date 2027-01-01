@@ -65,7 +65,7 @@ export interface TileFeed {
 }
 
 /**
- * A press, a still tap's lift or a long press, as the binding reports it: its `nativeEvent` is read FIRST, before any
+ * A press or a long press, as the binding reports it: its `nativeEvent` is read FIRST, before any
  * await — React Native recycles the event, and it is null afterwards (N1 §3).
  */
 export type PressEvent = { nativeEvent: { point: [number, number] | { x: number; y: number };
@@ -97,7 +97,10 @@ export interface MapboxViewProps {
   /** (T1332) the camera held around an Info card's water (`MapProps.lockTo`); null: the province's bounds, the app's least zoom */
   lockTo: { readonly box: readonly [number, number, number, number]; readonly minZoom: number } | null;
   onPress(e: PressEvent): void;
-  onTapUp?: (e: PressEvent) => void;
+  /** (T716) a still tap's lift, dp in the map view (`useStillTap`) */
+  onTapUp?: (x: number, y: number) => void;
+  /** ... and a finger down, while `onTapUp` is listened for */
+  onTouchDown?: () => void;
   onLongPress?: (e: PressEvent) => void;
   onRegionWillChange(e: RegionEvent): void;
   onRegionIsChanging?: (e: RegionEvent) => void;

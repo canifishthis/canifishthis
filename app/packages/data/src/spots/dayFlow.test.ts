@@ -153,7 +153,8 @@ describe("flowOnDay — the feed's record first, then HYDAT when online", () => 
   });
 
   it("(T2116) a day the archive has not published at any gauge is read and marked for later; one flow, or an old day, is final", async () => {
-    const src = { gaugeParameters: async () => ["discharge"], gaugeSeries: async () => series({}) } as unknown as WaterSource;
+    // the days asked go by today's date, so the feed is read today too (read at a fixed day, last November is ahead of it from January on)
+    const src = { gaugeParameters: async () => ["discharge"], gaugeSeries: async () => series({}, {}, Date.now()) } as unknown as WaterSource;
     const panel = { areaKm2: 40, members: ["08MH001", "08MH999"].map((station) => ({ station, role: "up", areaKm2: 60,
       years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true })) } as never;
     const on = async (one: HydatDay, other: HydatDay, ago = 1) => {

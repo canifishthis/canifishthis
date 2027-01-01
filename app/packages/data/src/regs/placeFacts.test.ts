@@ -93,7 +93,7 @@ const opener = (withTable: boolean, rows: Row[]) => async (name: DbName): Promis
     if (name === "core" && sql === CROSS.HAS_ITEM_PLACE.sql) return withTable ? [{ x: 1 }] : [];
     if (name === "core" && sql === CROSS.INDEX_ITEM_PLACE.sql) {
       if (!withTable) throw new Error("no such table: item_place");
-      return rows;
+      return [{ j: JSON.stringify(rows.map((r, ord) => [ord, r.item_id, r.j])) }];
     }
     return [];
   };

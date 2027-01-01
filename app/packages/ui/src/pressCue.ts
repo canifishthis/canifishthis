@@ -104,8 +104,8 @@ export interface TapAheadDeps {
   open(sid: SectionKey, at: { lat: number; lon: number } | null, view: TapView): Promise<boolean>;
   /** drop an open still being looked up (`WaterOpener.cancel`) */
   dropLookup(): void;
-  /** undo the open just made (the route's back) */
-  back(): void;
+  /** undo the open just made (the route's back); `done` once the route says so: an open begun before that would count as overtaken */
+  back(done: () => void): void;
   /** whether the route is still the open this tap made (its water on top, opened from the map): only then undone */
   stillOpen(sid: SectionKey): boolean;
 }
@@ -117,11 +117,16 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
   let turn = 0;
   const subs = new Set<() => void>();
   const tell = () => { for (const f of [...subs]) f(); };
+  /** a back still on its way: no water may open before it is done, and who waits for that */
+  let backing = false;
+  const waiting: (() => void)[] = [];
+  const back = () => { backing = true; d.back(() => { backing = false; for (const f of waiting.splice(0)) f(); }); };
+  const backDone = () => new Promise<void>((f) => { waiting.push(f); });
   const takeBack = (x: Pending) => {
     timers.clear(x.t);
     if (pending === x) pending = null;
     d.dropLookup();
-    if (x.made && d.stillOpen(x.sid)) d.back();
+    if (x.made && d.stillOpen(x.sid)) back();
     tell();
   };
   return {
@@ -130,7 +135,7 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
       if (pending) takeBack(pending);
       d.cue.start(sid);
       const x: Pending = { sid, waiting: true, made: false, p: Promise.resolve(false), t: null };
-      x.p = d.open(sid, at, view).then((ok) => { if (ok && pending === x) x.made = true; return ok; });
+      x.p = (backing ? backDone().then(() => pending === x && d.open(sid, at, view)) : d.open(sid, at, view)).then((ok) => { if (ok && pending === x) x.made = true; return ok; });
       x.t = timers.set(() => { if (pending === x && x.waiting) { takeBack(x); d.cue.drop(); } }, waitMs);
       pending = x;
       tell();
@@ -149,6 +154,7 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
       }
       if (x?.waiting) takeBack(x);
       d.cue.confirm(sid);
+      if (backing) { await backDone(); if (mine !== turn) return false; }
       const ok = await d.open(sid, at, view);
       if (!ok && mine === turn) d.cue.drop();
       return ok;

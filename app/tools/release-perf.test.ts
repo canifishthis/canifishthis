@@ -192,7 +192,7 @@ describe.skipIf(!live)("release parity + perf (Tier 2: RELEASE_DIR + BUNDLE)", (
      * name scan alone is 1.9 ms p95, the whole search 5.4 ms (6.7 ms before `item.pieces`). The 2 ms budget was measured
      * on a PREFIX search (MINIMAL-PACKAGING §3 A5). The owner accepted ~5 ms (≈ 27–54 ms on a phone) over a trigram
      * index (≈ +1 MB, over the core gate) or prefix-only matching (changes what search finds), PROVIDED the box does not
-     * query on every keystroke: `useSearch` waits `SEARCH_DEBOUNCE_MS` (200 ms) after the last one, pinned in
+     * query on every keystroke: `useSearch` waits `SEARCH_DEBOUNCE_MS` (100 ms) after the last one, pinned in
      * packages/ui/src/search.debounce.render.test.tsx (a burst of keystrokes -> exactly one search). A5 stays held to
      * this 12 ms regression ceiling (8 until T1605) instead of the 2 ms budget, so a slower search still fails here.
      */

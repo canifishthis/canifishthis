@@ -1,8 +1,7 @@
 // T41: a copy of the prototype's cdp.mjs (app/design/, deleted in T87): a minimal headless-Chrome driver over
 // the DevTools protocol (no npm dependencies; Node 22+ for WebSocket). Adds `dpr` (device pixels per CSS px), `mobile`, and
 // `console` (every console error / uncaught exception the page raises, for the walk's "no console errors").
-import { spawn } from 'node:child_process';
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { startChrome } from '../chrome-run.mjs';
 
 export const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 /** (T1131) extra Chrome flags from CHROME_FLAGS (space-separated), e.g. software GL on a runner with no GPU; empty by default */
@@ -11,15 +10,19 @@ export const extraFlags = (env = process.env) => (env.CHROME_FLAGS ?? '').split(
 // T254: `setup(send)` runs before the page is navigated (network throttling must be in force from the first byte);
 // `onEvent(m)` sees every other DevTools event (the bad-network harness answers `Fetch.requestPaused` with it).
 export async function open(url, { width = 440, height = 900, init = '', offline = false, dpr = 1, mobile = false, network = false, setup = null, onEvent = null, chrome = CHROME, launchMs = Number(process.env.CDP_LAUNCH_MS) || 30000 } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'regs-web-'));
-  const proc = spawn(chrome, ['--headless=new', ...(process.env.CI ? ['--no-sandbox'] : []), '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run',
+  const run = startChrome(chrome, 'regs-web-', [...(process.env.CI ? ['--no-sandbox'] : []), '--remote-debugging-port=0', '--no-first-run',
     '--allow-file-access-from-files', ...extraFlags(), `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // whatever fails before the caller has its `close` closes this Chrome here
+  try { return await drive(url, run, { width, height, init, offline, dpr, mobile, network, setup, onEvent, chrome, launchMs }); }
+  catch (e) { await run.close(); throw e; }
+}
+
+async function drive(url, { proc, close: end }, { width, height, init, offline, dpr, mobile, network, setup, onEvent, chrome, launchMs }) {
   // (T1493) a launch deadline: under load Chrome once never printed its "DevTools listening" line and the caller waited out its own
   // 120 s; now the stage is named after `launchMs` (default 30 s, CDP_LAUNCH_MS) and the process is killed.
   let launchTimer;
   const wsBrowser = await new Promise((res, rej) => { let buf = '';
-    launchTimer = setTimeout(() => { proc.kill(); fs.rmSync(dir, { recursive: true, force: true });
-      rej(new Error(`cdp.open: launch: Chrome (${chrome}) did not print "DevTools listening" within ${launchMs} ms`)); }, launchMs);
+    launchTimer = setTimeout(() => rej(new Error(`cdp.open: launch: Chrome (${chrome}) did not print "DevTools listening" within ${launchMs} ms`)), launchMs);
     proc.stderr.on('data', d => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) res(m[1]); });
     proc.on('error', e => rej(new Error(`cdp.open: launch: ${e.message}`)));   // no such Chrome
     proc.on('exit', c => rej(new Error('chrome exited ' + c))); }).finally(() => clearTimeout(launchTimer));
@@ -58,7 +61,6 @@ export async function open(url, { width = 440, height = 900, init = '', offline 
   if (setup) await setup(send);
   await send('Page.navigate', { url });
   for (let t = 0; t < 600; t++) { if (await evaluate('document.readyState').catch(() => '') === 'complete') break; await new Promise(r => setTimeout(r, 100)); }
-  const close = async () => { try { ws.close(); } catch {} const gone = new Promise(r => proc.once('exit', r)); proc.kill(); await gone;
-    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {} };
+  const close = async () => { try { ws.close(); } catch {} await end(); };
   return { send, evaluate, close, errors, requests };
 }
