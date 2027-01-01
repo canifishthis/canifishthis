@@ -18,7 +18,7 @@ const fake = (name: string, body = "") => {
   chmodSync(f, 0o755);
   return f;
 };
-const chrome = fake("chrome"), stubborn = fake("stubborn", "trap '' TERM");
+const chrome = fake("chrome"), stubborn = fake("stubborn", "trap '' TERM INT");
 
 const alive = (profile: string): number[] => pidsOfProfile(execFileSync("ps", ["-axww", "-o", "pid=,command="], { encoding: "utf8" }), [profile]);
 const until = async (what: string, ok: () => boolean, ms = 10000) => {
@@ -26,11 +26,11 @@ const until = async (what: string, ok: () => boolean, ms = 10000) => {
 };
 
 /** A run in its own process that starts a Chrome, says its profile and then does `then` */
-async function run(then: string) {
+async function run(then: string, { path = chrome, detached = false } = {}) {
   const code = `import { startChrome } from ${JSON.stringify(join(TOOLS, "chrome-run.mjs"))};
-    const c = startChrome(${JSON.stringify(chrome)}, "chrome-run-test-", [], { stdio: "ignore" });
+    const c = startChrome(${JSON.stringify(path)}, "chrome-run-test-", [], { stdio: "ignore" });
     process.stdout.write(c.profile + "\\n"); ${then}`;
-  const proc = spawn(process.execPath, ["--input-type=module", "-e", code], { stdio: ["ignore", "pipe", "ignore"] });
+  const proc = spawn(process.execPath, ["--input-type=module", "-e", code], { detached, stdio: ["ignore", "pipe", "ignore"] });
   const exited = new Promise((r) => { proc.once("exit", r); });
   const profile = await new Promise<string>((r) => { proc.stdout.once("data", (d) => r(String(d).trim())); });
   return { proc, profile, exited };
@@ -71,6 +71,31 @@ describe("startChrome", () => {
     r.proc.kill(signal);
     await r.exited;
     await gone(r.profile);
+  });
+
+  it("Ctrl-C, which reaches the run's whole process group, leaves nothing", async () => {
+    const r = await run("setInterval(() => {}, 1000);", { path: stubborn, detached: true });
+    await until("it runs", () => alive(r.profile).length === 1);
+    process.kill(-r.proc.pid!, "SIGINT");
+    await r.exited;
+    await gone(r.profile);
+  });
+
+  it("a profile deleted before the guard is up still takes its Chrome with it", async () => {
+    const r = await run("(await import('node:fs')).rmSync(c.profile, { recursive: true }); process.exit(1);");
+    await r.exited;
+    await gone(r.profile);
+  });
+
+  it("a measure script that hangs ends with the test process that started it", async () => {
+    const pidFile = join(dir, "pid");
+    const hangs = `import { writeFileSync } from "node:fs"; import { endWithParent } from ${JSON.stringify(join(TOOLS, "chrome-run.mjs"))};
+      endWithParent(); setInterval(() => {}, 1000); writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));`;
+    const parent = spawn(process.execPath, ["-e", `require("node:child_process").execFileSync(process.execPath, ["--input-type=module", "-e", ${JSON.stringify(hangs)}])`], { stdio: "ignore" });
+    await until("it hangs", () => existsSync(pidFile) && readFileSync(pidFile, "utf8") !== "");
+    const pid = Number(readFileSync(pidFile, "utf8"));
+    parent.kill("SIGKILL");
+    await until("it ends", () => { try { process.kill(pid, 0); return false; } catch { return true; } });
   });
 
   it.each([["an uncaught error", "throw new Error('x');"], ["process.exit", "process.exit(1);"]])("a run ended by %s leaves nothing", async (_what, then) => {

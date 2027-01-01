@@ -32,7 +32,7 @@ export function pidsOfProfile(ps, dirs) {
 export function startChrome(path, prefix, args, { stdio }) {
   const profile = mkdtempSync(join(tmpdir(), prefix));
   // the guard first, so there is no moment with a Chrome and no guard; `detached`: Ctrl-C in the terminal does not reach it
-  const guard = spawn(process.execPath, [SELF, profile], { detached: true, stdio: ["pipe", "ignore", "inherit"] });
+  const guard = spawn(process.execPath, [SELF, profile, realpathSync(profile)], { detached: true, stdio: ["pipe", "ignore", "inherit"] });
   const guardGone = new Promise((r) => { guard.once("exit", r); });
   guard.stdin.on("error", () => {});   // a guard that died: close() reports it by its exit code
   guard.stdin.unref();
@@ -52,9 +52,15 @@ export function startChrome(path, prefix, args, { stdio }) {
   return { proc, profile, close };
 }
 
+/** For a script only ever started by a test: it ends when that test's process is gone, which would have ended it at its timeout. */
+export function endWithParent() {
+  const parent = process.ppid;
+  setInterval(() => { if (process.ppid !== parent) process.exit(1); }, 500).unref();
+}
+
 /** The guard: waits for the run to end, then ends the profile's processes (TERM, KILL after 3 s) and deletes the folder. */
-async function guard(profile) {
-  const dirs = [...new Set([profile, realpathSync(profile)])];   // macOS: /var/… is /private/var/…
+async function guard(dirs) {
+  const [profile] = dirs;   // and its real path: macOS's /var/… is /private/var/…
   await new Promise((r) => { process.stdin.on("end", r).on("error", r).resume(); });
   const t0 = Date.now();
   // none twice in a row: a Chrome just being started, or restarting itself, can be missing from one look
@@ -70,4 +76,4 @@ async function guard(profile) {
   rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === SELF) await guard(process.argv[2]);
+if (process.argv[1] && realpathSync(process.argv[1]) === SELF) await guard(process.argv.slice(2));
