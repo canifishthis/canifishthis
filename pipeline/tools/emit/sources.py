@@ -79,7 +79,10 @@ def render() -> str:
             " *  the row spans, with its words. */\n"
             f"export const CREDITS = {_const(rows)}\n"
             "/** The page's order: the regulations, the water and the map, the fish, the conditions, the rest. */\n"
-            f"export const CREDIT_ORDER = {_const(list(rows))}")
+            f"export const CREDIT_ORDER = {_const(list(rows))}\n"
+            "/** The two values of `CREDITS` the menu's words read, alone: a bundle that holds those words (the shared spot's\n"
+            " *  page, which has a size limit) then leaves the credits out (T2172). */\n"
+            f"export const MENU_CREDITS = {_const({'fwa_name': rows['fwa']['name'], 'inseason_url': rows['inseason']['url']})}")
 
 
 def main(argv=None) -> int:
