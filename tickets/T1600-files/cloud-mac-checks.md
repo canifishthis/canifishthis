@@ -194,6 +194,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 ### Mobile app
 - T2151 (river temperatures), any phone, once: Conditions, Temp: the Chilliwack River wears its gauge dot's colour, its side creeks and the lakes are grey.
     Then Flow, Temp, Flow: never a flow colour under Temp. Then the same over satellite, zoomed in and out.
+- T2151, the Fraser's blue stretch, release pass, any phone: Conditions, Temp, the Fraser from Laidlaw to the Harrison: one colour where the gauges at
+  both ends are in one step of the Key.
 - T2149 (tab switching), an Android phone, before the merge: `run.mjs tab-times` and `switch` on rc.3 and on the branch's build. Map,
     Conditions, Facts and back, after panning a while: faster than rc.3, no flash of grey, and each tab in its own colours. Then the same after
     a change of light or dark, and after satellite on and off. Then `cond-open`: Norrish Creek back near rc.1's 383 ms, and far fewer than 600 reads.

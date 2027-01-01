@@ -20,6 +20,7 @@ for that river) Shows up as line colors. Feeds worker can help with this. It is 
 - Conditions, Temp: a river wears the colour of the nearest gauge on the same river that measures it now. Every other stream, and every lake, is grey.
 - "The same river" is the release's `flow-own` (Python's one rule; a named lake ends it). "Nearest" is by size of catchment, and a stretch with
   over 10 times more or less catchment than the gauge stays grey: a river's first brooks are not the river.
+- "The nearest" is looked for among every gauge of the river, not only the dozen a stretch's own list holds (2027-01-01, below).
 - When the nearest gauge has no reading, another one on the same river speaks only if it stands within 50 km of it; else the water is grey.
 - Six steps: under 5, 5 to 10, 10 to 15, 15 to 18, 18 to 20, 20 °C and over. The last two edges are the publisher's (`TEMP_BANDS`).
 - The gauge's dot, the river and the key are one colour. The colours are no status's: until now cool and critical wore open and closed.
@@ -39,6 +40,15 @@ another gauge would have spoken for from up to 265 km away; the 10 times leaves 
   Conditions opens, and labels wait at most two seconds while Temp's colours are taken in, so they land in one burst.
 - The finished version (at most once a second; a tapped river counts too), 48b9a75d5 and 37cd8e7b5 on the Mac, 2026-12-30: no wrong colour in any try on the Android
   emulator and the iPhone simulator, nor in over 30 seconds of moving the map.
+
+## The Fraser's blue stretch (owner 2027-01-01, with a screenshot: "the current rc temps cause weirdness. One section on fraser here for warmer ?!")
+- From Herrling Island to the Harrison the Fraser wore Hope's 5.2 °C (blue) between two gauges at 4.0 (purple). A stretch's list is its flow panel's, cut
+  to a dozen gauges: there it lacks Hunter Creek's, the nearest with a temperature. His pick on the card: "Yes, in 1.1.0".
+- The cure (`wholeRivers`, temperature.ts): gauges that any one stretch has on its own water stand on one river, and each stretch looks at all of its river's.
+- Staging's readings of that morning, r-320ad7c78d1a: 41 of 8,009 stretches change colour. 11 on the Fraser and 5 Peace side channels go from blue to
+  purple, 24 grey ones get a colour (14 on the Shuswap below Sugar Lake), one Skeena side channel turns grey. Of 413 stretches between two gauges of
+  their river, 3 wore a third gauge's colour; now none.
+- Not cured: the Fraser's gauge at Harrison Mills (08MF073) itself swings between 2 and 8 °C within days. Not seen on a phone.
 
 ## Not verified
 - Rivers above 10 °C, a real phone, dark map and satellite with this cure, and new gauge readings that come in while Temp is open.
