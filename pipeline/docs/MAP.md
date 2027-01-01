@@ -97,6 +97,7 @@ step's output; nothing is promoted unless every step and the vintage check pass)
 | DFO salmon | `regs/dfo_salmon/` | [`README`](../regs/dfo_salmon/README.md) |
 | gauge matches | `gauges/generate/` (`match.py`, `promote.py`) | REVIEWED data: promote station by station (AGENTS 38) |
 | our own river forecast (RIFFLE) | `gauges/riffle/run.py`, daily in `feeds-riffle.yml`; runbook `docs/runbooks/riffle.md` | R2 `private/feeds/riffle/`, never served |
+| gauges below dams: warnings, range, no guess | `gauges/dams/run.py`, in `feeds-riffle.yml` between the forecast and its upload; runbook `docs/runbooks/riffle.md` | the `dam` part of RIFFLE's file |
 | how clear the rivers are (SILT) | `gauges/silt/run.py`, the last steps of `feeds-riffle.yml`; runbook `docs/runbooks/silt.md` | R2 `private/feeds/clarity/`, never served |
 | live gauge feed | `app/workers/feeds/src/gauges/` (the one publisher, T1790); its policy numbers: `gauges/feed/policy.py` | the feed the app polls; locally `scripts/dev-build.sh` |
 | generated app code | `tools/emit/` (`calendar`, `gauge_policy`, `pack`, `water_facts`: T1332's contract + its shared fixture `app/fixtures/water-facts/`; `sources`: the source registry's licences, publishers and credit rows, T1333) + `deliver/answers/model --check` | `--check` in `pnpm check` and CI |

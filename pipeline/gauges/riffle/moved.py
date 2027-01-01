@@ -18,6 +18,11 @@ DAYS_MOVED = 5
 NAMES = ("sur ns us h3 h6 h12 h24 n6 ab sofar now_k f21 p lift n24 n2 c24 c48 area flash s c a k").split()  # the trees' columns
 
 
+def held(hourly: np.ndarray) -> np.ndarray:
+    """Hourly readings, each kept for up to 4 hours after it while nothing newer is in."""
+    return pd.DataFrame(hourly).ffill(limit=4).to_numpy()
+
+
 def move(b: Bundle, f: Forecast, hourly: np.ndarray, rain: np.ndarray, newest: np.ndarray, cycle: int, doy: int) -> Forecast:
     """`hourly`: log2 m3/s from HOURS before the day's end to the newest reading; `rain` (day, river) as the morning told it; `newest` (2, river): the first 24 and
     48 hours of the newest U.S. run; `cycle` 0 to 3: that of 06, 12, 18 or 00 UTC. A river with no reading in the last 5 hours, or none round 3 a.m. in
@@ -26,7 +31,7 @@ def move(b: Bundle, f: Forecast, hourly: np.ndarray, rain: np.ndarray, newest: n
     a = len(hourly) - 1 - e
     if not 0 <= a <= LATEST:
         raise ValueError(f"readings to {a} hours after the morning's: 0 to {LATEST} are known")
-    v = pd.DataFrame(hourly).ffill(limit=4).to_numpy()
+    v = held(hourly)
     now, mid = v[e + a], f.middle[:DAYS_MOVED]
     km, size = b.apart
     near = np.exp(-km / 30) * (km < 150) * size * b["speaks"]

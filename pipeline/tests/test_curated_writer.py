@@ -180,6 +180,7 @@ CLASSIFIED = {
     "pipeline/deliver/tiles/patch.py": "a tiles patch in the release root",
     "pipeline/gauges/feed/climatology.py": "the climatology feed file at --out",
     "pipeline/gauges/feed/hydat_daily.py": "generated hydat daily files per station",
+    "pipeline/gauges/dams/run.py": "(T2184) RIFFLE's forecast file with the gauges below dams, and its untouched copy (atomic_write); reads nothing curated",
     "pipeline/gauges/riffle/run.py": "(T2174) the forecast, state and shared weather files at --out (atomic_write); reads nothing curated",
     "pipeline/gauges/silt/run.py": "(T2177) the clarity file and latest.json at --out (atomic_write); reads nothing curated",
     "pipeline/gauges/generate/promote.py": "the generated candidates; curated matches via write_any (the writer)",
