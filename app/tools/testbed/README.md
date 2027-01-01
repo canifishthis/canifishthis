@@ -82,7 +82,8 @@ stamp at the top of the console and of `report.md`: quote that line in the STATU
 - `lib/device.mjs`: adb (`net('wifi'|'cellular'|'offline')`, `link(speed, delay)`, launch/stop, screenshots, photos,
   geo). `lib/screen.mjs`: the screen as uiautomator nodes (where an element is, whether a label fits its chip,
   `scrollTo`, `blankShare`); a selector is written `resource-id="<testID>"` so `app/tools/testbed-static.test.ts`
-  checks the id against the app source. Unit tests: `node --test app/tools/testbed/lib/*.test.mjs`.
+  checks the id against the app source. `lib/dump.mjs` is the one place that runs `uiautomator dump`: a refused dump
+  throws, never an earlier screen's file. Unit tests: `node --test app/tools/testbed/lib/*.test.mjs`.
 
 ## Accounts
 

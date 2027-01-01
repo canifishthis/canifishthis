@@ -13,6 +13,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as device from './lib/device-ios.mjs';
+import { orUnread } from './lib/dump.mjs';
 import { flow } from './lib/maestro.mjs';
 import { writeReport } from './lib/report.mjs';
 import { makeWaits } from './lib/waits.mjs';
@@ -87,13 +88,16 @@ const GUIDE = /\d+ of \d+$/i;
 /** a water's page is up: its back link by id (iOS reads "‹ Map" as the label "Back"; the tab bar can stay in the tree) */
 const onPage = (w) => (w.ids ?? []).includes('water-back') || (w.includes('Map') && w.includes('Conditions') && !hasTabs(w));
 
+/** The screen's words, [] when it could not be read: only where no words means "look again" or "not there yet", never "gone". */
+const wordsOr0 = () => orUnread(device.screenText) ?? [];
+
 /** The app in front with the map drawn: the first-run notice, the tour and system prompts closed as a reader would. */
 async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}) {
   if (launch) device.launch();
   const end = Date.now() + ms;
   let w = [];
   while (Date.now() < end) {
-    w = device.screenText();
+    w = wordsOr0();
     if (w.some((x) => /^Allow widgets from|^Allow “(?!Can I Fish)[^”]+” to use/i.test(x))) {
       // (T723 run, 2026-11-14) another app's or a widget's prompt (Apple Maps' widgets asked for location over everything,
       // and "Allow.*" matched the prompt's own title, never its button): not ours to allow, refused, and said
@@ -122,7 +126,7 @@ async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}
     } else if (hasTabs(w)) {
       // the walkthrough opens once the map has drawn: a beat, then a last look before calling the app up
       await sleep(4000);
-      const again = device.screenText();
+      const again = wordsOr0();
       // (integration 2026-11-14) the tabs must still be there on the second look, and the first-install screen gone: a
       // first open passed at 67 s with the download screen up (its own shot, 38.8 of 479.3 MB) on one stray read
       if (hasTabs(again) && !installing(again) && !again.some((x) => GUIDE.test(x) || /^(I understand|Got it)$/.test(x))) {
@@ -132,7 +136,7 @@ async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}
     } else if (!device.pidOf()) device.launch();
     await sleep(3000);
   }
-  if (!hasTabs(w) || installing(w)) throw new Error(`the app is not up in ${ms / 1000} s (saw: ${w.slice(0, 8).join(' | ').slice(0, 300)})`);
+  if (!hasTabs(w) || installing(w)) throw new Error(`the app is not up in ${ms / 1000} s (${w.length ? `saw: ${w.slice(0, 8).join(' | ').slice(0, 300)}` : 'the last look could not read the screen'})`);
   const bad = w.find((x) => /could not be loaded|Something went wrong|Unable to load/i.test(x));
   if (bad) throw new Error(`the app says: ${bad}`);
 }
@@ -159,7 +163,7 @@ async function back(ctx, w = device.screenText()) {
 /** Back to the Map tab: one step back at a time (`back`) until the tab bar shows, then the tab. */
 async function toMap(ctx) {
   for (let i = 0; i < 6; i++) {
-    const w = device.screenText();
+    const w = device.screenText();   // not read: thrown, never "not on the map" (the cold start below ends Simulate offline)
     if (hasTabs(w) && !onPage(w) && !(w.ids ?? []).some((id) => id === 'inseason-notice' || /^developer-/.test(id))) break;
     if (!(await back(ctx, w))) break;
   }
@@ -185,10 +189,10 @@ function painted(file) {
 // log is waited for here (30 s more), by its status id or its words
 const logOpen = (w) => (w.ids ?? []).includes('updates-log-status') || (w.includes('Check now') && w.some((x) => /^Simulate offline: (on|off)$/.test(x)));
 async function openLog(ctx) {
-  if (logOpen(device.screenText())) return;
+  if (logOpen(wordsOr0())) return;
   try { ctx.flow('ios-open-updates-log'); } catch (e) {
     const end = Date.now() + 30_000;
-    while (Date.now() < end) { if (logOpen(device.screenText())) { ctx.finding('the Updates log reached the accessibility tree only after the flow\'s 15 s wait'); return; } await sleep(2000); }   // poll interval
+    while (Date.now() < end) { if (logOpen(wordsOr0())) { ctx.finding('the Updates log reached the accessibility tree only after the flow\'s 15 s wait'); return; } await sleep(2000); }   // poll interval
     throw e;
   }
 }
@@ -259,10 +263,10 @@ const SCENARIOS = [
           ctx.flow(f);
           await sleep(1500);
           // an empty read is not "back", nor is one taken mid-slide: back only when two reads 1.5 s apart both show no page
-          const w = device.screenText();
+          const w = wordsOr0();
           let back = w.length > 0 && !onPage(w);
-          if (back) { await sleep(1500); const w2 = device.screenText(); back = w2.length > 0 && !onPage(w2); }
-          tried.push(`y ${Y} ${MS} ms: ${back ? 'back' : 'stayed'}`);
+          if (back) { await sleep(1500); const w2 = wordsOr0(); back = w2.length > 0 && !onPage(w2); }
+          tried.push(`y ${Y} ${MS} ms: ${back ? 'back' : w.length ? 'stayed' : 'the screen could not be read'}`);
           if (back) return tried.join(' · ');
         }
         throw new Error(`the edge drag did not go back (${tried.join(' · ')})`);
@@ -309,7 +313,13 @@ const SCENARIOS = [
         shot(ctx, 'offline-regs');
         const stuck = w.find((x) => /not available offline|Loading the regulations|this will load when/.test(x));
         if (stuck) throw new Error(`the installed set should answer offline: "${stuck}"`);
-        return 'regulations drawn';
+        // a restart on the way (`toMap` cold-starts an app it finds off the map) puts the switch back off, and the water above
+        // could then have come over the network: the switch is read again, after the water was seen
+        await toMap(ctx);
+        await openLog(ctx);
+        const still = device.screenText().find((x) => /Simulate offline: (on|off)/i.test(x));
+        if (!/: on/i.test(still ?? '')) throw new Error(`the app was not offline to the end (${still ?? 'no "Simulate offline" line'}): a restart switches it off, so the water proves nothing`);
+        return `regulations drawn · ${still}`;
       });
       await ctx.step('Simulate offline put back off', async () => {
         await toMap(ctx);
@@ -467,8 +477,8 @@ const SCENARIOS = [
         let w = [];
         for (let i = 0; i < 20; i++) {                                       // a first open downloads the book (~25 MB)
           await sleep(3000);
-          w = device.screenText();
-          if (!w.some((x) => /Loading the B\.C\. Synopsis|^\d+%$/.test(x))) break;
+          w = wordsOr0();
+          if (w.length && !w.some((x) => /Loading the B\.C\. Synopsis|^\d+%$/.test(x))) break;
         }
         shot(ctx, 'pdf');
         // (T354) the app's own viewer (PDFKit): "Page N of M" in its header, or its failure face
@@ -476,7 +486,7 @@ const SCENARIOS = [
         const failed = w.find((x) => /Couldn.t show the B\.C\. Synopsis here/.test(x));
         if (failed) throw new Error(failed);
         const page = w.find((x) => /^Page \d+ of \d+$/.test(x));
-        if (!page) throw new Error(`the in-app viewer did not open (words: ${w.slice(0, 6).join(' | ').slice(0, 200)})`);
+        if (!page) throw new Error(`the in-app viewer did not open (${w.length ? `words: ${w.slice(0, 6).join(' | ').slice(0, 200)}` : 'the last look could not read the screen'})`);
         ctx.flow('tap-id', { ID: 'pdf-viewer-close' });
         return `shown in the app: ${page}`;
       });
@@ -565,9 +575,9 @@ const SCENARIOS = [
         ctx.flow('scroll-to', { TEXT: LINK });
         const t0 = Date.now();
         ctx.flow('tap-text', { TEXT: LINK });
-        let page = null, failed = null;
+        let page = null, failed = null, w = [];
         while (Date.now() - t0 < 60_000) {
-          const w = device.screenText();
+          w = wordsOr0();
           failed = w.find((x) => /Couldn.t (show|load) the (B\.C\. Synopsis|synopsis)/.test(x)) ?? null;
           page = w.find((x) => /^Page \d+ of \d+$/.test(x)) ?? null;
           if (failed || page) break;
@@ -575,7 +585,7 @@ const SCENARIOS = [
         }
         const ms = Date.now() - t0;
         if (failed) throw new Error(`the viewer said: ${failed}`);
-        if (!page) throw new Error(`the viewer never said its page in ${ms} ms`);
+        if (!page) throw new Error(`the viewer never said its page in ${ms} ms${w.length ? '' : ' (the last look could not read the screen)'}`);
         const open = await measure(`${label} open`, 2000);
         ctx.flow('tap-id', { ID: 'pdf-viewer-close' });
         await sleep(1500);
@@ -784,10 +794,10 @@ function makeCtx(sc) {
     ...makeWaits(device),
     hasId: (id) => device.hasId(id),
     async settle({ ms = 3000, every = 700, frame = false } = {}) {
-      const look = () => (frame ? device.screenFrame().toString('base64') : device.screenText().join('\u0001'));
+      const look = () => (frame ? device.screenFrame().toString('base64') : orUnread(device.screenText)?.join('\u0001') ?? null);
       const end = Date.now() + ms;
       let prev = look();
-      while (Date.now() + every <= end) { await sleep(every); const cur = look(); if (cur === prev) return true; prev = cur; }   // poll interval
+      while (Date.now() + every <= end) { await sleep(every); const cur = look(); if (cur !== null && cur === prev) return true; prev = cur; }   // poll interval
       return false;
     },
     /** (T721-T723) a timed swipe at points (iOS points), as Android's `input swipe x0 y0 x1 y1 ms` */
@@ -804,9 +814,16 @@ function makeCtx(sc) {
       return r;
     },
     async waitText(re, ms = 30_000) {
-      const end = Date.now() + ms; let words = [];
-      while (Date.now() < end) { words = device.screenText(); const hit = words.find((w) => re.test(w)); if (hit) return hit; await sleep(1500); }
-      throw new Error(`no text ${re} on screen in ${ms / 1000} s (saw: ${words.slice(0, 12).join(' | ').slice(0, 300)})`);
+      const end = Date.now() + ms; let words = [], unread = false;
+      while (Date.now() < end) {
+        const now = orUnread(device.screenText);
+        unread = now === null;
+        words = now ?? words;
+        const hit = now?.find((w) => re.test(w));
+        if (hit) return hit;
+        await sleep(1500);
+      }
+      throw new Error(`no text ${re} on screen in ${ms / 1000} s (${unread ? 'the last look could not read the screen; before it ' : ''}saw: ${words.slice(0, 12).join(' | ').slice(0, 300)})`);
     },
     async step(title, fn) {
       const t0 = Date.now(); const s = { title, result: 'pass', ms: 0 }; ctx.lastSaid = null;

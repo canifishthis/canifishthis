@@ -74,6 +74,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 ## Measurement, walks and screenshots (need Chrome and the running app)
 | tool | what |
 |---|---|
+| `chrome-run.mjs` | the one way a tool starts headless Chrome: its Chrome and temporary profile go away with the run, however it ends |
 | `smoke-staging.mjs` | the staging smoke test after every staging deploy |
 | `smoke-rulebook.mjs` | the smoke's rule-book step, split out so it is testable without a browser |
 | `smoke-missing.mjs` | the one file the smoke accepts as missing (the stocking list), by name, and only as a 404 |

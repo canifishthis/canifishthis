@@ -53,12 +53,8 @@ export const partSteps = {
         gather();
         ctx.device.sh(`input tap ${at.x} ${at.y}`);
       }
-      const end = Date.now() + 30_000;
-      while (Date.now() < end) {
-        const x = ctx.device.sh('uiautomator dump /sdcard/tb-ps.xml >/dev/null 2>&1; cat /sdcard/tb-ps.xml');
-        if (x.includes('water-view-map') && ctx.device.screenText().some((w) => TITLE.test(w))) break;
-        await ctx.device.sleep(1500);
-      }
+      await ctx.until(() => ctx.hasId('water-view-map') && ctx.device.screenText().some((w) => TITLE.test(w)),
+                      { ms: 30_000, every: 1500, what: `the water screen of ${Q} (water-view-map)` });
       flow('tap-id', { ID: 'water-view-map' });
       await ctx.waitText(/Show all \d+ parts|Upstream|Downstream/, 30_000);
       await ctx.device.sleep(4000);

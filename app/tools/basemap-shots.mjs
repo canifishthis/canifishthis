@@ -15,11 +15,10 @@
  * Symbols are not drawn: they are not geometry this gate is about, and they would need glyphs.
  */
 import { createServer } from "node:http";
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
-import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { startChrome } from "./chrome-run.mjs";
 import { makeRunner } from "./seo/runner.mjs";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
@@ -174,18 +173,14 @@ async function main() {
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${server.address().port}/`;
-  const profile = mkdtempSync(join(tmpdir(), "basemap-shots-"));
-  const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-    "--ignore-gpu-blocklist", "--no-first-run", `--user-data-dir=${profile}`, "--window-size=1100,600", url],
+  const chrome = startChrome(chromePath(), "basemap-shots-", ["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist", "--no-first-run", "--window-size=1100,600", url],
   { stdio: "ignore" });
   const timer = setTimeout(() => finish({ error: "timed out" }), Number(arg("timeout", 1800)) * 1000);
   const end = await done;
   clearTimeout(timer);
-  const exited = new Promise((r) => chrome.once("exit", r));
-  chrome.kill("SIGTERM");
-  await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
+  await chrome.close();
   server.close();
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome's helpers may still hold it */ }
   const worst = shots.reduce((m, s) => Math.max(m, s.pct), 0);
   const over = shots.filter((s) => s.pct > threshold);
   writeFileSync(join(out, "report.json"), JSON.stringify({ before, after, threshold, worst, over: over.length,

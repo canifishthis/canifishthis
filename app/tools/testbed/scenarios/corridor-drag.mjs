@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart, closeWaters, toMap } from './common.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
+import { dumpXml, ScreenUnread } from '../lib/dump.mjs';
 
 const Q = process.env.CORRIDOR_Q ?? 'Bridge Creek';
 const ROW = process.env.CORRIDOR_ROW ?? 'Bridge Creek';
@@ -20,9 +21,8 @@ const LABEL = process.env.DRAG_LABEL ?? 'drag';
 
 /** The screen's nodes with uiautomator's `enabled` (the shared parser leaves it out). */
 function nodes(d) {
-  const r = d.sh('uiautomator dump /sdcard/tb-drag.xml 2>&1');
-  if (!/dumped to/.test(r)) return [];
-  const xml = d.sh('cat /sdcard/tb-drag.xml');
+  let xml;
+  try { xml = dumpXml(d); } catch (e) { if (e instanceof ScreenUnread) return []; throw e; }
   const out = [];
   for (const m of xml.matchAll(/<node\b[^>]*>/g)) {
     const g = (k) => new RegExp(`\\b${k}="([^"]*)"`).exec(m[0])?.[1] ?? '';

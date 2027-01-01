@@ -168,6 +168,11 @@ describe("T542 the release suites wait on conditions", () => {
     expect(await busy.settle({ ms: 60, every: 5 })).toBe(false);
     expect(Date.now() - t0).toBeLessThan(500);
   });
+  it("lib/dump.mjs is the only place that runs uiautomator: every other reader is given this look's screen or an error", () => {
+    const runs = [...scenarioFiles, ...walk(join(app, "tools"), (p) => /\.(mjs|sh|py)$/.test(p) && !/\.test\./.test(p))]
+      .filter((p) => read(p).split("\n").some((l) => !/^\s*(\/\/|\*|\/\*|#)/.test(l) && /uiautomator['"]?,?\s*['"]?dump/.test(l)));
+    expect([...new Set(runs.map(where))]).toEqual(["tools/testbed/lib/dump.mjs"]);
+  });
   it("timer refuses a missing reason", async () => {
     const w = makeWaits(fake([[]]));
     await expect(w.timer(10, "")).rejects.toThrow(/says why/);

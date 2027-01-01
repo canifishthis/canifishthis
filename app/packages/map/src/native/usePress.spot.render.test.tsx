@@ -58,7 +58,8 @@ describe("a tap on a spot's dot (phone map)", () => {
   it("the lift (the tap's early cue) asks the same: a drawn dot cues no water under it; with none drawn the water is cued", async () => {
     const lift = async (drawn: (layers: readonly string[]) => object[]) => {
       const cued: unknown[] = [];
-      const map = { current: { queryRenderedFeatures: async (_b: unknown, o?: { layers?: string[] }) => drawn(o?.layers ?? []) } };
+      const map = { current: { queryRenderedFeatures: async (_b: unknown, o?: { layers?: string[] }) => drawn(o?.layers ?? []),
+                               unproject: async () => [NEAR.lon, NEAR.lat] } };
       const live = { cb: { current: { onPressStart: (...a: unknown[]) => cued.push(a), onPressFeature: () => {} } },
                      rendered: { current: true } } as unknown as Live;
       const { result } = renderHook(() => usePress(live, {
@@ -70,7 +71,7 @@ describe("a tap on a spot's dot (phone map)", () => {
         marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined }, stockedNow: { current: null }, stockedSource: { current: null }, chartsNow: { current: null }, chartsSource: { current: null },
         setCallout: () => {},
       }));
-      await act(async () => { result.current.onTapUp({ nativeEvent: { point: [200, 300], lngLat: [NEAR.lon, NEAR.lat] } } as never); });
+      await act(async () => { result.current.onTapUp(200, 300); });
       await act(async () => {});
       return cued.length;
     };
