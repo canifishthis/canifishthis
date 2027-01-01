@@ -68,10 +68,8 @@ export interface NextDays {
   readonly range: RangeAhead | null;
   /** the midnights between the days */
   readonly midnights: readonly number[];
-  /** the forecast's highest value, where it is above normal */
-  readonly peak: { readonly x: number; readonly y: number; readonly value: number } | null;
-  /** with a line and a range: the water that is there even at the low end */
-  readonly least: string | null;
+  /** the forecast's highest value, where it is above normal; `top`: how high the range stands over it */
+  readonly peak: { readonly x: number; readonly y: number; readonly value: number; readonly top: number } | null;
   readonly days: readonly ClarityDay[];
   readonly clarityRuns: readonly ClarityRun[];
   /** the clarity along the plot, 0 to 1, for its fill; empty with no estimate at all */
@@ -136,14 +134,14 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
   const f = i.forecast, lastRange = f ? NaN : Date.parse(i.range?.at.at(-1) ?? "");
   // below a dam the days end where the range does: after it nothing is known
   const end = Math.min(aheadEnd(newest.t), lastRange > newest.t ? lastRange : Infinity);
-  const ahead: Pt[] = (f?.at ?? []).flatMap((s, k) => {
+  const ahead: Pt[] = upTo(end, (f?.at ?? []).flatMap((s, k) => {
     const t = Date.parse(s), v = f!.mid[k];
-    return v === null || v === undefined || !Number.isFinite(v) || !(t > newest.t) || t > end || !i.bandOn(localDate(t)) ? [] : [{ t, v }];
-  });
-  const fan = (i.range?.at ?? []).flatMap((s, k) => {
+    return v === null || v === undefined || !Number.isFinite(v) || !(t > newest.t) || !i.bandOn(localDate(Math.min(t, end - 1))) ? [] : [{ t, v }];
+  }), (a, b, w) => ({ t: end, v: a.v + (b.v - a.v) * w }));
+  const fan = byDay(upTo(end, (i.range?.at ?? []).flatMap((s, k) => {
     const t = Date.parse(s), lo = i.range!.low[k], hi = i.range!.high[k];
-    return lo === undefined || hi === undefined || !Number.isFinite(lo) || !Number.isFinite(hi) || !(t > newest.t) || t > end ? [] : [{ t, lo, hi }];
-  });
+    return lo === undefined || hi === undefined || !Number.isFinite(lo) || !Number.isFinite(hi) || !(t > newest.t) ? [] : [{ t, lo, hi }];
+  }), (a, b, w) => ({ t: end, lo: a.lo + (b.lo - a.lo) * w, hi: a.hi + (b.hi - a.hi) * w })), localDate(newest.t));
   const alone = !ahead.length && !fan.length;
   const t0 = newest.t - (alone ? LAST_MS : BACK_MS), past = all.filter((p) => p.t >= t0);
   const last = Math.max(ahead[ahead.length - 1]?.t ?? 0, fan[fan.length - 1]?.t ?? 0);
@@ -223,10 +221,32 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
     range: fan.length ? rangeAhead(fan, newest, x, y) : null,
     midnights: mids.map(x),
     now: { x: x(newest.t), y: y(newest.v) },
-    peak: peakAt ? { x: peakAt[0], y: peakAt[1], value: peak!.v } : null,
-    least: ahead.length && fan.length ? `${curveOf([at(newest), ...fan.map((p) => [x(p.t), y(p.lo)] as const)])}L${f1(x(fan[fan.length - 1]!.t))} ${f1(base)}L${f1(x(newest.t))} ${f1(base)}Z` : null,
+    peak: peakAt ? { x: peakAt[0], y: peakAt[1], value: peak!.v, top: fan.length ? topAt(peak!.t, newest, fan, y) : peakAt[1] } : null,
     days, clarityRuns, fill,
   };
+}
+
+/** The points up to `end`. Where the next one lies past it (one value a day, at noon) the way there is cut at `end`, so the last day is drawn whole. */
+function upTo<T extends { readonly t: number }>(end: number, pts: readonly T[], cut: (a: T, b: T, w: number) => T): T[] {
+  const inside = pts.filter((p) => p.t <= end), a = inside[inside.length - 1], b = pts[inside.length];
+  return a && b && a.t < end ? [...inside, cut(a, b, (end - a.t) / (b.t - a.t))] : inside;
+}
+
+interface Reach { readonly t: number; readonly lo: number; readonly hi: number }
+/** One reach a day, at the middle of its hours, so the range opens from the newest reading in one sweep: what is left of today says nothing of its own. */
+function byDay(fan: readonly Reach[], today: string): Reach[] {
+  const days: Reach[][] = [];
+  for (const p of fan) { const last = days[days.length - 1]; if (last && localDate(last[0]!.t) === localDate(p.t)) last.push(p); else days.push([p]); }
+  const ahead = days.filter((d) => localDate(d[0]!.t) > today);
+  const out = ahead.map((d) => ({ t: (d[0]!.t + d[d.length - 1]!.t) / 2, lo: Math.min(...d.map((p) => p.lo)), hi: Math.max(...d.map((p) => p.hi)) }));
+  const last = ahead[ahead.length - 1], end = last?.[last.length - 1];
+  return end && end.t > out[out.length - 1]!.t ? [...out, { ...end, lo: Math.max(end.lo, out[out.length - 1]!.lo), hi: Math.min(end.hi, out[out.length - 1]!.hi) }] : out;
+}
+
+/** How high the range's upper edge stands at `t`. */
+function topAt(t: number, now: Pt, fan: readonly Reach[], y: (v: number) => number): number {
+  const pts = [{ t: now.t, hi: now.v }, ...fan], k = Math.max(1, pts.findIndex((p) => p.t >= t)), a = pts[k - 1]!, b = pts[k]!;
+  return y(a.hi) + (y(b.hi) - y(a.hi)) * Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t)));
 }
 
 function rangeAhead(fan: readonly { t: number; lo: number; hi: number }[], now: Pt, x: (t: number) => number, y: (v: number) => number): RangeAhead {

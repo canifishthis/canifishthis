@@ -107,3 +107,22 @@ describe("the past year", () => {
   });
   it("no normal range: no chart", () => { expect(buildPastYear({ year: 2026, values, band: [], width: 340, height: 280 })).toBeNull(); });
 });
+
+describe("the likely range round a forecast", () => {
+  const nums = (d: string) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+  const daily = Array.from({ length: 8 }, (_, k) => iso(24 * (k + 1)));
+  it("opens at the newest reading, with no step there, however wide the first hours are given", () => {
+    const at = Array.from({ length: 120 }, (_, k) => iso(k + 1));
+    const c = buildNextDays(input({ forecast: ahead(() => 50), range: { at, low: at.map(() => 30), high: at.map(() => 80) } }))!;
+    expect(nums(c.range!.high)[0]).toEqual([Number(c.now.x.toFixed(1)), Number(c.now.y.toFixed(1))]);
+    expect(nums(c.range!.high)[1]![1]).toBeLessThan(c.now.y);
+  });
+  it("one value a day: the last day is drawn to its end, and the peak's number knows the range over it", () => {
+    const c = buildNextDays(input({ forecast: { at: daily, mid: [50, 50, 50, 60, 90, 140, 90, 60] },
+                                    range: { at: daily, low: daily.map(() => 30), high: [55, 60, 70, 90, 140, 190, 150, 90] } }))!;
+    const line = nums(c.forecast!.line), last = line[line.length - 1]!;
+    expect(last[0]).toBeCloseTo(c.width, 0);
+    expect(c.peak!.x).toBeLessThan(c.width - 10);
+    expect(c.peak!.top).toBeLessThan(c.peak!.y);
+  });
+});

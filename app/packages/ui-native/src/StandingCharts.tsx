@@ -3,7 +3,7 @@
  * page and the gauge page, drawn from `@app/ui` `standingChart`; nothing is decided here.
  *
  *   NextDaysChart  the flow over the ranges that are low, normal and high on each day, named at the side in the map's own band colours. Measured
- *                  water is a solid fill under a solid line, forecast water is striped under a dashed one. The fill takes the water's clarity where
+ *                  water is a solid fill under a solid line, forecast water is striped under a dashed one. With a likely range, that range is the one soft shape round the dashed line, and no stripes. The fill takes the water's clarity where
  *                  an estimate is given, else grey. Below a dam the forecast is a soft fan between the lowest and the highest it may be.
  *
  * Nothing is said by colour alone: each range has its name and its place, each clarity its word and how far its drop is filled, and what is forecast
@@ -75,7 +75,7 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
       <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <Defs>
           <ClipPath id={past}><Path d={vm.measured.area || "M0 0Z"} /></ClipPath>
-          <ClipPath id={next}><Path d={vm.least ?? vm.forecast?.area ?? vm.range?.area ?? "M0 0Z"} /></ClipPath>
+          <ClipPath id={next}><Path d={vm.forecast?.area ?? vm.range?.area ?? "M0 0Z"} /></ClipPath>
           {filled && (
             <LinearGradient id={water} gradientUnits="userSpaceOnUse" x1={plot.x} y1={0} x2={plot.x + plot.width} y2={0}>
               {vm.fill.map((s, k) => <Stop key={k} offset={s.at} stopColor={tone(s.step)} />)}
@@ -87,16 +87,14 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
         <G clipPath={`url(#${past})`}><Rect testID="measured-water" x={plot.x} y={plot.y} width={plot.width} height={plot.height} fill={paint} opacity={filled ? 0.85 : 0.4} /></G>
         {alone ? (
           <G testID="forecast-range">{alone.soft.map((d, k) => <Path key={k} d={d} fill={paint} opacity={filled ? 0.2 : 0.1} />)}</G>
+        ) : vm.range ? (
+          <G testID="likely-range">
+            <Path d={vm.range.area} fill={paint} opacity={filled ? 0.38 : 0.26} />
+          </G>
         ) : vm.forecast && (
           <G testID="forecast-water" clipPath={`url(#${next})`}>
             <Rect x={plot.x} y={plot.y} width={plot.width} height={plot.height} fill={paint} opacity={filled ? 0.55 : 0.28} />
             <Path d={stripes} fill={palette.card} opacity={0.6} />
-          </G>
-        )}
-        {/* the likely range round the line: plain and pale, so the line stays the answer */}
-        {!alone && vm.range && (
-          <G testID="likely-range">
-            <Path d={vm.range.area} fill={paint} opacity={filled ? 0.38 : 0.3} />
           </G>
         )}
         {vm.limits.map((d, k) => <Path key={k} d={d} fill="none" stroke={palette.ink} strokeOpacity={k === 1 || k === 2 ? 0.3 : 0.14} strokeWidth={1} />)}
@@ -104,6 +102,7 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
         <Line x1={plot.x} x2={width} y1={base} y2={base} stroke={palette.quiet} strokeWidth={1} />
         {alone ? [alone.high, alone.low].map((d) => <Path key={d} d={d} fill="none" stroke={palette.ink} strokeOpacity={0.75} strokeWidth={1.4} strokeDasharray="2,4" strokeLinecap="round" />)
           : vm.forecast && <Path d={vm.forecast.line} fill="none" stroke={palette.ink} strokeWidth={2.2} strokeDasharray="5,4" strokeLinejoin="round" />}
+        {vm.peak && <Circle testID="peak-dot" cx={vm.peak.x} cy={vm.peak.y} r={4} fill={palette.ink} />}
         <Path d={vm.measured.line} fill="none" stroke={palette.ink} strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
         <Line x1={vm.now.x} x2={vm.now.x} y1={2} y2={base} stroke={palette.ink} strokeWidth={1.4} />
         <Circle cx={vm.now.x} cy={vm.now.y} r={5.5} fill={palette.card} stroke={palette.ink} strokeWidth={2.6} />
@@ -121,7 +120,7 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
           {tag(alone.most.x, Math.max(17 * scale, alone.most.y - 24), W.upTo(value(alone.most.value)), "next-days-most")}
           {tag(alone.least.x, Math.min(base - 20, alone.least.y + 8), W.downTo(value(alone.least.value)), "next-days-least")}
         </>
-      ) : vm.peak && tag(vm.peak.x, Math.max(17 * scale, vm.peak.y - 26), value(vm.peak.value), "next-days-peak", PEAK_W)}
+      ) : vm.peak && tag(vm.peak.x, Math.max(17 * scale, (vm.peak.y - vm.peak.top > 30 * scale ? vm.peak.y : Math.min(vm.peak.y, vm.peak.top)) - 26), value(vm.peak.value), "next-days-peak", PEAK_W)}
       {vm.days.map((d, k) => (
         <Text key={d.day} {...LABEL_PROPS} style={{ ...(k ? TYPE.meta : TYPE.metaBold), color: k ? palette.sub : palette.ink, ...centred(d.x), top: base + 7, textAlign: "center" }}>{d.label}</Text>
       ))}
