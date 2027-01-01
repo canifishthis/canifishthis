@@ -313,7 +313,13 @@ const SCENARIOS = [
         shot(ctx, 'offline-regs');
         const stuck = w.find((x) => /not available offline|Loading the regulations|this will load when/.test(x));
         if (stuck) throw new Error(`the installed set should answer offline: "${stuck}"`);
-        return 'regulations drawn';
+        // a restart on the way (`toMap` cold-starts an app it finds off the map) puts the switch back off, and the water above
+        // could then have come over the network: the switch is read again, after the water was seen
+        await toMap(ctx);
+        await openLog(ctx);
+        const still = device.screenText().find((x) => /Simulate offline: (on|off)/i.test(x));
+        if (!/: on/i.test(still ?? '')) throw new Error(`the app was not offline to the end (${still ?? 'no "Simulate offline" line'}): a restart switches it off, so the water proves nothing`);
+        return `regulations drawn · ${still}`;
       });
       await ctx.step('Simulate offline put back off', async () => {
         await toMap(ctx);
