@@ -3,7 +3,7 @@
  * back alone; a visit removed takes its photos; a refresh fills each visit as of its own day; a new visit is read the way
  * a spot is. The conversion of an older app's spots is `migrate.test.ts`.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { leadUpDays, percentileInBand, setFailureSink, type Band } from "@app/core";
 import { panelOfAnswer, savedGauges } from "./dayFlow";
 import { openSpotsWith, type SpotsFs } from "./core";
@@ -395,6 +395,9 @@ describe("(T1701) a visit whose day was changed holds nothing of the day it had"
   });
 
   it("(T2086) moved to a day the weather service has no values for yet: the old day's weather goes, and the new day's is asked for again", async () => {
+    // the weather service reads the clock itself: two days after the trip, whatever day the test runs (past 92 its empty answer is settled)
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    onTestFinished(() => { vi.useRealTimers(); });
     const DAY_NEW = NOW - 2 * DAY, time = [-1, 0, 1].map((k) => iso(Math.round(DAY_NEW / H) * H + k * H).slice(0, 16)), none = [null, null, null];
     const empty = openMeteo((async () => ({ ok: true, json: async () => ({ hourly: { time, temperature_2m: none, rain: none, cloud_cover: none } }) })) as never);
     const r = await rereadVisitRecord(await saved(), "s1", { source: SRC, weather: { ...wx(0), at: empty.at }, visitedAt: DAY_NEW, now: NOW });
