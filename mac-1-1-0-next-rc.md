@@ -1,15 +1,19 @@
-# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2026-12-31, 22:05 MST, after rc 5)
+# mac-1-1-0-next-rc: handover for a fresh Mac chat that makes the next 1.1.0 release candidate (updated 2027-01-01, 05:05 MST, rc 6 waits)
 Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, docs/runbooks/release.md, release-by-hand.md.
 
-## Where things stand
-- RC 5 IS OUT: tag v1.1.0-rc.5 = eee005458, data r-320ad7c78d1a (same as rc 4), 1.1.0 build 67 on Play internal and TestFlight internal, staging site green. Production untouched.
-- `release/1.1.0` = 8781dd862 (rc 5 plus build 67's version number), pushed. NOT yet merged back into main (a PR; ask the coordinator).
-- Depth charts on staging: the set of PR 1574 (2,652 charts).
-- Times (MST 12-31, for T1493): feeds worker 18:05-18:07; release --staging --push 18:07-18:49 (follows 1,897 s of it); tag 18:55 after a network drop; make rc FROM=claim 18:58; gate PASS 19:55; both uploads 19:56; speed step 20:44-21:23, third try; staging deploy on GitHub 82 min, one rerun, green 20:46.
-
-## What goes onto release/1.1.0
-- In: #1566 to #1574, #1576, #1579 (the map guard's test date).
-- Stay OUT: 1488, 1490, 1496, 1497, 1561, 1575, 1577, 1578. #1575 at 29452f154 gets one more slowed test (J, then I, `search-speed/mac-steps-early-start.md` in the project files): if it passes, one more rc.
+## RC 6, stopped 2027-01-01 03:44 MST, waits for the owner's yes
+- `release/1.1.0` = 4df379d03 (rc 5 + PR 1582 place marks + PR 1575 faster taps), pushed, clean. No tag, nothing uploaded. Feeds worker for it deployed 02:56.
+- STOP: `app/tools/seo/t670.web.release.test.ts` (Mahood Lake) fails from Jan 1 to June 30: the page rightly draws today. Patch `~/dev/personal/rc5-tools/rc6/mahood-test.patch`,
+  reviewed (approve), on NO branch. Not before the owner's yes. The northrop test's 3 errors in the same run were a one-time temp-folder loss; its chunk passes again.
+- AFTER THE YES: apply, run that test, commit, push; `python -m pipeline release --staging --push` (unset TESTBED_* MAESTRO_* HEAVY_LOCK GIT_SSH_COMMAND); `make rc FROM=claim` (build 68);
+  push the version commit; then a short repeat of the phone checks on build 68. Without PRs 1581/1583 (test tools).
+- SPEED STEP: between gate PASS and tab-times put a MARKED EMPTY `<hierarchy/>` file at /sdcard/tb-id.xml on n1_pixel. Do not just remove it: tab-times then stops. A watcher notes
+  until when it is still ours; steps begun in that time do not count unless their picture shows the map with no sheet over it (common.mjs closeInbox).
+- cond-open's first Chilliwack tap fails in rc 5 and here: the "outside British Columbia" notice lies over the tap point. The test, not the app.
+- Done on 4df379d03 and sent: gate rehearsal PASS with the 2027 date, PR 1575 on the iPhone simulator, line 79 on both, PR 1584 line 80 (modal-back fails with old tools too: looks for "Back", the button says "More").
+- RC 5 is out: v1.1.0-rc.5 = eee005458, data r-320ad7c78d1a, build 67. Production untouched. release/1.1.0 not yet merged back into main (a PR; ask the coordinator).
+- T1493 still wants rc 5's times (MST 12-31): feeds 18:05-18:07; release 18:07-18:49 (follows 1,897 s); tag 18:55; claim 18:58; gate PASS 19:55; uploads 19:56; speed 20:44-21:23, third try; site 82 min, green 20:46.
+- OUT of 1.1.0: 1488, 1490, 1496, 1497, 1561, 1577, 1578.
 
 ## Slow-phone test (search and taps), numbers to beat
 - `TESTBED_EMU_ARGS="-cores 2" TESTBED_EMU_ECORES=1` before session.sh with the kept emulator. Scripts and build 66's test APK: `~/dev/personal/rc5-tools/` (their paths point at the old chat's scratchpad: fix OUT first).
@@ -18,16 +22,15 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 ## PRODUCTION, before 1.1.0 goes live
 - Production needs the new chart files first: `deploy/prod/charts.sh` (with CONFIRM_PROD). ONLY THE OWNER runs it. It reads `~/data-offgit/bc-depth-charts` on this Mac.
 
-## Phone checks to send to the coordinator
-- rc 5's are DONE and sent 12-31 22:03 (lines 73-77 and Flow against rc 4). Not done: a real phone; iPhone pinch on a chart's page; Babine's shore up close.
-- FOUND: river place marks (T1796) hide the gauge mark beside them on the Conditions map (Chilliwack near Slesse, z11). Fix needs the owner's yes.
-- FOUND: the test bed's `hasId` (`app/tools/testbed/lib/waits.mjs`) reads an old /sdcard/tb-id.xml when a dump fails. Fix needs the owner's yes.
+## Found, each needs the owner's yes
+- Place NAMES still hide a dam mark (Cowichan Lake weir, z13). `gestures` and `modal-back` test walks are out of date. A very short two-finger tap zooms out and opens a page (rc 5 too).
+- Not done on any rc: a real phone. Real touches on the simulator, pinch too: `~/dev/personal/rc5-tools/rc6/xui` (xcodegen, steps.txt; fix the paths).
 
 ## Only on this Mac
 - `~/data-offgit/bc-depth-charts`: the new chart set. The owner's production command (`CONFIRM_PROD=... deploy/prod/charts.sh`) reads this folder and passes its check only on code with #1574.
 - `~/data-offgit/bc-depth-charts-rc4`: an older set. Ask before deleting, after the rc.
 - `~/dev/personal/mac-data`: side copy, detached at 29452f154, with .venv, node_modules and the 2,685 source PDFs. Used for trials and builds beside the main checkout.
-- `~/dev/personal/mac-speed`: side copy of this chat, detached at eee005458. Can go.
+- `~/dev/personal/mac-speed` (at eee005458) and `mac-dump` (at 918517eee): this chat's side copies. Can go; unlink mac-dump's .venv first.
 - `~/data-offgit/bc-depth-charts-1567`: this chat's copy of the chart set before #1574. Ask before deleting, after the rc.
 - `~/dev/personal/feeds-storm`: for the owner's own production feeds command. Do not run it. Never print the feeds run tokens.
 
@@ -41,7 +44,6 @@ Log of what came before: `mac-1-1-0-thread` on this branch. Rules: AGENTS.md, do
 - The gate needs TESTBED_AVD=n1_pixel. The kept phones n1_pixel_mapbox, n1_pixel_b and n1_iphone_mapbox are only installed over; the last two belong to another chat.
 - Network blips: the upload's last tidy step ("fetch failed") and one 60 s time limit in an iPhone build test. The same command again finished both. Do not start over.
 - Test phone: made-up GPS places must move by 2 m or more, or the app never gets them. The map wants zoom-flick.mjs's two-finger tool, not gestures.mjs's.
-
 - Do not run `adb root` while a testbed session is starting: its installed-app check then fails and the session refuses.
 
 ## Open for the owner (not to be fixed without his yes)
