@@ -3,6 +3,8 @@ taken out even when everything else fails, that a low chance is never a warning,
 from __future__ import annotations
 
 import json
+import sys
+import types
 import zipfile
 from pathlib import Path
 
@@ -246,8 +248,8 @@ def test_the_list_in_the_repository():
     assert g["08GA031"]["warns"] == "well" and g["08ME003"]["warns"] == "no" and [s for s, v in g.items() if v["kind"] == "weir"] == ["08HA002", "08HA011", "08HB008", "08HB029", "08JB008"]
 
 
-def test_a_bundle_with_other_columns_is_refused(tmp_path):
-    pytest.importorskip("lightgbm")
+def test_a_bundle_with_other_columns_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "lightgbm", types.ModuleType("lightgbm"))  # the tests do without it, as SILT's do
     p = tmp_path / "dams.zip"
     with zipfile.ZipFile(p, "w") as z:
         z.writestr("about.json", json.dumps({"format": model.FORMAT, "version": "x", "chance": model.CHANCE[1:], "range": model.RANGE}))
