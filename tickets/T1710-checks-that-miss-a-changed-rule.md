@@ -51,10 +51,10 @@ filled, so a cut with one failed point read as standing nowhere. The owner accep
   - `okanagan_river_oxbows__459615_foot_of_east_slope`, [-119.51926, 49.08505], 1,967 m up line 356529638 (T637): the map's
     line ends at about 1,636 m, so nothing above it can take the oxbows' rules. The evidence is in `name_variants.json`.
 - No rule was found wrong at any of the seven.
-- Mac, read only: `python tickets/T1710-files/probe.py <promoted atlas dir>` compares the 33 rows with the finished graph.
-  Every line should start with ok.
-- Open: the probe, and an atlas build (the `cuts.json` change needs one; no binding
-  should move).
+- `python tickets/T1710-files/probe.py <promoted atlas dir>` (read only) compares the 33 rows with a finished graph. On the
+  Mac at eb45bac72, against the promoted atlas: 33 of 33 ok (2026-12-31). It always exits 0, so read its output.
+- Merging: the owner's "Yes merge those 2" (2027-01-01, this and PR 1577), for the 1.1.0 build with a full map data build.
+- Open: that atlas build (the `cuts.json` change needs one; no binding should move).
 - No release can be built from this until that atlas is built and promoted: the atlas key holds every cut's anchor.
 - Seen, not changed: `burton_creek.r1`'s `review_reason` (region-4.json) says the bridge cut sits at 0 m; it stands at 378 m.
 
