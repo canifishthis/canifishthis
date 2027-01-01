@@ -16,7 +16,7 @@ import style from "../packages/map/style/style.json";
 const RUNTIME_LAYERS = [
   "background", "basemap-wash", "credit-depth", "credit-obstacles", "credit-places", "credit-runs", "credit-salmon", "credit-stocking",
   "lake-age-edge", "lake-age-stripes", "lake-gear-bait", "lake-gear-fly", "lake-names", "lake-veil", "outside", "outside-bc", "region-band", "region-names",
-  "river-places", "selection-casing", "selection-glow", "selection-ring-lake", "selection-ring-wetland",
+  "river-place-marks", "river-places", "selection-casing", "selection-glow", "selection-ring-lake", "selection-ring-wetland",
   "stream-age", "stream-bank-cue-l", "stream-bank-cue-r", "stream-bank-l", "stream-bank-r", "stream-closed", "stream-gear-bait",
   "stream-gear-bait-bank", "stream-gear-fly", "stream-gear-fly-bank", "stream-heavy", "stream-issue-casing",
   "stream-issue-stripe", "stream-noaccess", "stream-nobaseline", "stream-runs-pass", "stream-salmon-casing",
