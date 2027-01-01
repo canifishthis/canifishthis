@@ -163,12 +163,11 @@ async function back(ctx, w = device.screenText()) {
 /** Back to the Map tab: one step back at a time (`back`) until the tab bar shows, then the tab. */
 async function toMap(ctx) {
   for (let i = 0; i < 6; i++) {
-    const w = orUnread(device.screenText);
-    if (!w) break;                                        // not read: the last look below decides
+    const w = device.screenText();   // not read: thrown, never "not on the map" (the cold start below ends Simulate offline)
     if (hasTabs(w) && !onPage(w) && !(w.ids ?? []).some((id) => id === 'inseason-notice' || /^developer-/.test(id))) break;
     if (!(await back(ctx, w))) break;
   }
-  const w = wordsOr0();
+  const w = device.screenText();
   if (!hasTabs(w) || onPage(w)) await coldStart(ctx);
   ctx.flow('tap-point', { POINT: MAP_TAB });
   await sleep(1000);
@@ -267,7 +266,7 @@ const SCENARIOS = [
           const w = wordsOr0();
           let back = w.length > 0 && !onPage(w);
           if (back) { await sleep(1500); const w2 = wordsOr0(); back = w2.length > 0 && !onPage(w2); }
-          tried.push(`y ${Y} ${MS} ms: ${back ? 'back' : 'stayed'}`);
+          tried.push(`y ${Y} ${MS} ms: ${back ? 'back' : w.length ? 'stayed' : 'the screen could not be read'}`);
           if (back) return tried.join(' · ');
         }
         throw new Error(`the edge drag did not go back (${tried.join(' · ')})`);
@@ -481,7 +480,7 @@ const SCENARIOS = [
         const failed = w.find((x) => /Couldn.t show the B\.C\. Synopsis here/.test(x));
         if (failed) throw new Error(failed);
         const page = w.find((x) => /^Page \d+ of \d+$/.test(x));
-        if (!page) throw new Error(`the in-app viewer did not open (words: ${w.slice(0, 6).join(' | ').slice(0, 200)})`);
+        if (!page) throw new Error(`the in-app viewer did not open (${w.length ? `words: ${w.slice(0, 6).join(' | ').slice(0, 200)}` : 'the last look could not read the screen'})`);
         ctx.flow('tap-id', { ID: 'pdf-viewer-close' });
         return `shown in the app: ${page}`;
       });
@@ -570,9 +569,9 @@ const SCENARIOS = [
         ctx.flow('scroll-to', { TEXT: LINK });
         const t0 = Date.now();
         ctx.flow('tap-text', { TEXT: LINK });
-        let page = null, failed = null;
+        let page = null, failed = null, w = [];
         while (Date.now() - t0 < 60_000) {
-          const w = wordsOr0();
+          w = wordsOr0();
           failed = w.find((x) => /Couldn.t (show|load) the (B\.C\. Synopsis|synopsis)/.test(x)) ?? null;
           page = w.find((x) => /^Page \d+ of \d+$/.test(x)) ?? null;
           if (failed || page) break;
@@ -580,7 +579,7 @@ const SCENARIOS = [
         }
         const ms = Date.now() - t0;
         if (failed) throw new Error(`the viewer said: ${failed}`);
-        if (!page) throw new Error(`the viewer never said its page in ${ms} ms`);
+        if (!page) throw new Error(`the viewer never said its page in ${ms} ms${w.length ? '' : ' (the last look could not read the screen)'}`);
         const open = await measure(`${label} open`, 2000);
         ctx.flow('tap-id', { ID: 'pdf-viewer-close' });
         await sleep(1500);

@@ -100,7 +100,8 @@ function readTree(read, take, pause) {
     if (i) { console.log(`[screen] not read (${last.message}); looking again`); pause(); }
     let root;
     try { root = read(); } catch (e) { last = new ScreenUnread(`maestro hierarchy failed: ${e.message.slice(0, 160)}`); continue; }
-    if (worded(root)) return take(root);
+    const got = worded(root) ? take(root) : [];
+    if (got.length) return got;
     last = new ScreenUnread('maestro hierarchy gave an empty tree');
   }
   throw last;

@@ -22,10 +22,11 @@ export const modalBackIos = {
       const win = orUnread(d.nodes)?.find((n) => n.box.x0 === 0 && n.box.y0 === 0 && n.box.x1 > 0 && n.box.y1 > 0);
       return win ? { W: win.box.x1, H: win.box.y1 } : { W: 390, H: 844 };
     };
-    // the modal's marker off a screen that was read (an unread one is neither "up" nor "gone": looked at again)
+    // the modal's marker off a screen that was read: an unread one is neither "up" nor "gone", looked at again, then the step
+    // fails (ScreenUnread), or the next swipe could be credited with a modal this one had closed
     const look = async (up0) => {
-      for (let i = 0; i < 3; i++) { const up = orUnread(up0); if (up !== null) return up; await d.sleep(1500); }
-      return null;
+      for (let i = 0; i < 2; i++) { const up = orUnread(up0); if (up !== null) return up; await d.sleep(1500); }
+      return up0();
     };
     const swipe = async (name, up0) => {
       if ((await look(up0)) !== true) throw new Error(`${name}: the modal is not up before the swipe`);
@@ -35,9 +36,8 @@ export const modalBackIos = {
       for (const [label, ms] of [['quick 300 ms', 300], ['slow 1200 ms', 1200]]) {
         ctx.swipe([Math.round(W * 0.02), Math.round(H * 0.5)], [Math.round(W * 0.75), Math.round(H * 0.5)], ms);
         await d.sleep(1500);
-        const seen = await look(up0);
-        const gone = seen === false;
-        tried.push(`${label}: ${gone ? 'CLOSED' : seen === null ? 'unread' : 'stayed'}`);
+        const gone = !(await look(up0));
+        tried.push(`${label}: ${gone ? 'CLOSED' : 'stayed'}`);
         d.screenshot(path.join(ctx.dir, `T723-mb-${name}-after-${ms}.png`));
         if (gone) break;
       }
