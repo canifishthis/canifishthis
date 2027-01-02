@@ -1,4 +1,4 @@
-/** (T2195) THE CONDITIONS MAP'S ARROWS, TEMPERATURE LABELS AND DROPS on the web map (`../conditions-marks.ts`); the phone's: `../native/mapbox/View.tsx`. */
+/** (T2198) THE CONDITIONS MAP'S ARROWS, TEMPERATURE LABELS AND DROPS on the web map (`../conditions-marks.ts`); the phone's: `../native/mapbox/View.tsx`. */
 import type * as maplibregl from "maplibre-gl";
 import { DROP, DROP_BEFORE, DROP_SOURCE, SIGN_FAR, SIGN_NAME, SIGN_NEAR, SIGN_SOURCE, WARMTH, WARMTH_SOURCE, dropData, dropImages, dropLayers, signData, signImages, signLayers, signTap,
          warmthData, warmthImages, warmthLayers } from "../conditions-marks";

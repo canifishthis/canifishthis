@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * T1189 (second review, D), T2195: THE EIGHT DAYS ON THE CONDITIONS CARD, laid out in Chrome on a phone. The real `ConditionsFoot` is drawn
+ * T1189 (second review, D), T2198: THE EIGHT DAYS ON THE CONDITIONS CARD, laid out in Chrome on a phone. The real `ConditionsFoot` is drawn
  * with ready days; the DOM react-native-web drew is laid out by headless Chrome (`wide-measure.mjs`, as the text-size sweeps do) at 320, 360
  * and 390 px, at the OS text size 1, and every day is measured: all eight on screen at every width with no sideways scroll, no name cut or
  * under 12 px, and the cells near-equal, each wide enough to press.

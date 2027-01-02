@@ -40,7 +40,7 @@ const LOOKS: [string, BrowseTab, Style][] = [
   ["rules, another day", "map", look("map", {}, { status: { closed: ["p0", "p1"], own: [], base: ["b"], no_access: ["p2"] } as never })],
   ["salmon", "map", look("map", { salmon: true })],
   ["conditions", "conditions", look("conditions")],
-  // (T2195) the Conditions map is flow alone, now or on a coming day: the app asks for no other look there (`useMapColouring`)
+  // (T2198) the Conditions map is flow alone, now or on a coming day: the app asks for no other look there (`useMapColouring`)
   ["conditions, a coming day", "conditions", look("conditions", { horizon: 3 })],
   ["runs", "runs", look("runs")],
   ["runs on their way", "runs", look("runs", { runs: false, runsWaiting: true }, { runs: null })],

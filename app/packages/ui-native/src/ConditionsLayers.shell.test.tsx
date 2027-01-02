@@ -1,5 +1,5 @@
 /**
- * THE CONDITIONS MAP AND ITS LAYERS MENU, THROUGH THE REAL SHELL (T2195: one map of flow, now or on a day; before it Flow, Level, Temp and Change were
+ * THE CONDITIONS MAP AND ITS LAYERS MENU, THROUGH THE REAL SHELL (T2198: one map of flow, now or on a day; before it Flow, Level, Temp and Change were
  * four maps).
  *
  *   - its sheet opens on the ground, what is on every map, then that map's own switches (gauges, flow arrows, water temperature); nothing of the

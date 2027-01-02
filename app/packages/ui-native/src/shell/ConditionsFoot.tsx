@@ -1,5 +1,5 @@
 /**
- * (T2195, jasij 2027-01-02 "1. Arrow at the gauge") THE CONDITIONS MAP'S CARD, one for all of it: the days (an arrow under a day on which many
+ * (T2198, jasij 2027-01-02 "1. Arrow at the gauge") THE CONDITIONS MAP'S CARD, one for all of it: the days (an arrow under a day on which many
  * rivers in view change a lot), the colours from low to high and what the drops say, how many rivers in view change a lot (a press leaves
  * only those in colour) and whose forecast it is. The whole key and the list of forecasts open inside the card.
  *
@@ -11,7 +11,7 @@ import { BASIN_DAYS_WORDS, BAND_SHORT_ORDER, CONDITIONS_MAP_WORDS as W, dayChip,
 import { creditsRowHeight } from "@app/map";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { tabsAsRail, useBcToday, useLayoutClass, useUnits } from "@app/ui";
-import { useContext, useEffect, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollView, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { ForecastFromList } from "../ForecastFrom";
 import { Icon, RiverLine, WaterDrop } from "../icons";
@@ -26,7 +26,7 @@ import { useCappedScale } from "../textScale";
 import { dropColours, inkOn, MAP_EDGE, round, SPACE, ungaugedColour, type Palette, type StandingBand } from "../theme";
 import { LABEL_PROPS, TYPE } from "../type";
 import { CorridorKeyGroup } from "./CorridorKey";
-import { FOOT_ROW_GAP, KeyRoomContext } from "./FootLine";
+import { FOOT_ROW_GAP, keyHasNoRoomOver, KeyRoomContext } from "./FootLine";
 import { LandKeyGroup } from "./LandKey";
 import { useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
@@ -126,7 +126,7 @@ function WholeKey({ col, palette, theme }: { col: MapColouring; palette: Palette
         {col.over.clarity === "shown" && <Entry row palette={palette} mark={<RiverLine width={3} dashed colour={flow} />}>{W.clarityUnknown}</Entry>}
         <Entry row palette={palette} mark={<RiverLine width={3} colour={ungaugedColour(theme)} />}>{W.noEstimate}</Entry>
         {on.layers.gauges === true && <Entry row palette={palette} mark={<Round size={14} style={{ borderWidth: 2.5, borderColor: ring.ring, backgroundColor: ring.fill }} />}>{LEVEL_RING_KEY}</Entry>}
-        {on.layers.temperature === true && warm.map((b) => <Entry row key={b.band} palette={palette} mark={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</Entry>)}
+        {on.layers.temperature === true && col.dayAhead === 0 && warm.map((b) => <Entry row key={b.band} palette={palette} mark={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</Entry>)}
       </View>
       {on.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
       <RiverPlaceKeyRow col={col} palette={palette} />
@@ -174,6 +174,9 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   // the room for it went to and fro, and the iPhone closed the app
   useEffect(() => { if (!opened) told.current.onOver?.(null); }, [opened]);
   useEffect(() => () => { told.current.onOver?.(null); }, []);
+  // (T2125) what is opened with no room for four lines of it takes the place of the rest, all but the row that shuts it and a failed read's "Try again"; the whole height is kept from
+  // before, so nothing goes to and fro
+  const [whole, setWhole] = useState(0), folds = opened && !side && keyHasNoRoomOver(room.overBar, whole - creditsRowHeight());
   // the map's data is not a proven pair: it draws no colour, its banner says why, and there is nothing to key
   // (beside the map its panel stays, empty: the map has made room for it)
   if (row === null) return side ? <ScrollView testID="side-panel" style={{ flex: 1 }} /> : null;
@@ -186,16 +189,23 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
     </View>
   );
   const card = (
-    <View testID="conditions-card" style={{ width: desktop ? DESK_WIDTH : undefined, maxWidth: "100%", backgroundColor: palette.card, borderRadius: palette.r.box, paddingHorizontal: SPACE.s3, paddingTop: opened ? 0 : SPACE.s3,
+    <View testID="conditions-card" style={{ width: desktop ? DESK_WIDTH : undefined, maxWidth: "100%", backgroundColor: palette.card, borderRadius: palette.r.box, paddingHorizontal: SPACE.s3, paddingTop: opened && !side ? 0 : SPACE.s3,
                                            ...(side ? {} : { borderWidth: EDGE, borderColor: palette.ink, ...palette.lift }) }}>
-      {part}
-      <View testID="conditions-shut" onLayout={(e) => told.current.onBody?.(Math.round(e.nativeEvent.layout.height + SPACE.s3 + 2 * EDGE + foot))}>
+      {!side && part}
+      <View testID="conditions-shut" onLayout={(e) => {
+        if (folds) return;
+        const h = Math.round(e.nativeEvent.layout.height + SPACE.s3 + 2 * EDGE + foot);
+        setWhole(h); told.current.onBody?.(h);
+      }}>
         {row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
+          : folds ? null
           : row.state === "ready" && row.vm.offline ? <Text testID="conditions-offline" style={{ ...TYPE.small, color: palette.ink }}>{row.vm.sentence}</Text>
           : <Days col={col} palette={palette} />}
-        <KeyRow col={col} palette={palette} theme={theme} small={small} open={key.open} toggle={one(key, from)} />
-        <LastRow col={col} palette={palette} small={small} open={from.open} toggle={one(from, key)} />
+        {(!folds || key.open) && <KeyRow col={col} palette={palette} theme={theme} small={small} open={key.open} toggle={one(key, from)} />}
+        {(!folds || from.open) && <LastRow col={col} palette={palette} small={small} open={from.open} toggle={one(from, key)} />}
       </View>
+      {/* (T2004) beside the map the whole panel scrolls: what is opened stands under the row that shuts it, which stays in sight */}
+      {side && part}
     </View>
   );
   if (side) return <ScrollView testID="side-panel" style={{ flex: 1 }}>{card}</ScrollView>;

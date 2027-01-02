@@ -73,7 +73,7 @@ export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pi
   const chartJson = useMemo(() => chartData(charts, theme), [charts, theme]);
   const chartLook = useMemo(() => chartLayers(theme), [theme]);
   useEffect(() => { panProbe.src("stocked"); }, [stockedJson, chartJson]);
-  // (T2195) the Conditions map's arrows, temperature labels and drops
+  // (T2198) the Conditions map's arrows, temperature labels and drops
   const signs = conditions?.signs, temps = conditions?.temps, drops = conditions?.drops;
   const signJson = useMemo(() => signData(signs, theme), [signs, theme]), signLook = useMemo(() => signLayers(theme), [theme]);
   const warmthJson = useMemo(() => warmthData(temps, theme), [temps, theme]), warmthLook = useMemo(() => warmthLayers(theme), [theme]);

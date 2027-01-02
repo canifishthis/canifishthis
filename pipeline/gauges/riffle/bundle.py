@@ -16,14 +16,14 @@ import numpy as np
 FORMAT = 3
 NEAR = ("near_l1", "near_over", "near_over2", "near_q80", "near_sz", "wet_r80")  # up to NEAR_DAYS
 FAR = ("far_l1", "far_over", "far_q80")
-REST = ("gap", "level", "moved", "moved_over", "range_low", "range_high")  # gaps, levels, moved, ranges
+REST = ("gap", "level", "moved", "moved_over", "range_low", "range_high", "ice_chance", "ice_mid", "ice_low", "ice_high", "ice_over")  # gaps, levels, moved, ranges, ice
 NEAR_DAYS = 4  # k: days after the last whole day. k = 1 is today
 DAYS = 9
 
 
 class Bundle:
-    def __init__(self, tables: dict[str, np.ndarray], models: dict[str, str], names: list[str], version: str):
-        self.tables, self.texts, self.names, self.version = tables, models, names, version
+    def __init__(self, tables: dict[str, np.ndarray], models: dict[str, str], names: list[str], version: str, ice: str):
+        self.tables, self.texts, self.names, self.version, self.ice = tables, models, names, version, ice
         self.stations = [str(s) for s in tables["stations"]]
         self.rivers = len(self.stations)
         self._trees: dict[str, object] = {}
@@ -37,10 +37,12 @@ class Bundle:
             about = json.loads(z.read("about.json"))
             if about["format"] != FORMAT:
                 raise ValueError(f"{path}: format {about['format']}, this code reads {FORMAT}")
+            if "ice" not in about:
+                raise ValueError(f"{path} knows no ice: the newer bundle of the same version must go up first (docs/runbooks/riffle.md)")
             with np.load(io.BytesIO(z.read("tables.npz"))) as t:
                 tables = {k: (t[k].astype("f8") if t[k].dtype.kind == "f" else t[k]) for k in t.files}
             models = {n: z.read(f"{n}.txt").decode() for n in (*NEAR, *FAR, *REST)}
-        return cls(tables, models, about["features"], about["version"])
+        return cls(tables, models, about["features"], about["version"], about["ice"])
 
     @cached_property
     def _basins(self):

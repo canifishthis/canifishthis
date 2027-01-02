@@ -130,7 +130,7 @@ export function usePressFeature({ map, renderer, longPress }: WebMapRefs, onPres
       void (async () => {
         const ob = onPressObstacle ? await r.pressObstacle(x, y) : null;
         if (ob) { onPressObstacle!(ob); return; }
-        // (T2195) far out an arrow is the way in to its river
+        // (T2198) far out an arrow is the way in to its river
         const sign = onPressFeature ? hitSign(m, x, y) : null;
         if (sign) { m.easeTo({ center: [sign.lon, sign.lat], zoom: sign.zoom }); return; }
         // (T200) a stocked lake's badge is its lake, however small the lake is drawn; a badge with a number zooms in to where it parts

@@ -295,7 +295,7 @@ describe("(T1852) the map's first line is about the place the map opens on", () 
 });
 
 const IDX = { stations: {} };
-describe("(T2195) the Conditions map shows flow, now or on a day", () => {
+describe("(T2198) the Conditions map shows flow, now or on a day", () => {
   afterEach(cleanup);
   it("whatever the panel's chart is on: its standings stay flow's, and a day is the map's as it is the card's", async () => {
     const source = makeFixtureSource(), feed = { index: async () => IDX } as never;

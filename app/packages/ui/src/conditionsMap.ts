@@ -1,5 +1,5 @@
 /**
- * (T2195) WHAT STANDS OVER THE RIVERS ON THE CONDITIONS MAP, and what its card says of it: the round arrows of the big changes coming, the water
+ * (T2198) WHAT STANDS OVER THE RIVERS ON THE CONDITIONS MAP, and what its card says of it: the round arrows of the big changes coming, the water
  * temperatures, the drops of stained and dirty water, which rivers have a gauge of their own, and the changes in view. One read of the release's
  * gauges and the live feed, so the arrows, the count and the rivers under them are always of one forecast (the reader's pick, as the feed gives it).
  *
@@ -118,9 +118,10 @@ export function useConditionsMap(i: {
   const clarity = paired && clarityGot.state === "ready" ? clarityGot.value : null;
   const file = clarity?.file ?? null;
   const iso = wallIso(shiftDay(today, day));
-  // a day's clarity is told only whole, by its drops and its dashes: with no places for the drops dirty water would stand there like clear water
+  // a day's clarity is told only whole, by its drops and its dashes: with no places for the drops dirty water would stand there like clear water, and
+  // with no rivers' file (or no flow) to dash by, water nobody knows would
   const steps = useMemo(() => (clarity?.places ? clarityAlong(clarity.file, clarity.places, iso) : null), [clarity, iso]);
-  const covered = steps !== null, told = covered && !only;
+  const covered = steps !== null, told = covered && !only && rivers !== null && now !== null;
 
   const known = useMemo((): KnownVM | null => {
     if (!rivers || !now) return null;
@@ -141,8 +142,8 @@ export function useConditionsMap(i: {
   // what was measured is of now: no day ahead has a water temperature
   const temps = useMemo(() => (i.temperature && now && day === 0 ? now.temps.map((t) => ({ ...t, ...temperatureLabel(t.c, units) })) : null), [i.temperature, now, day, units]);
   // with only some rivers in colour no drop stands: one over a grey river would say more than the river does
-  const drops = useMemo(() => (steps && !only && clarity?.places
-    ? { lon: clarity.places.lon, lat: clarity.places.lat, stretch: clarity.places.stretch, z: clarity.places.z, steps } : null), [clarity, steps, only]);
+  const drops = useMemo(() => (steps && told && clarity?.places
+    ? { lon: clarity.places.lon, lat: clarity.places.lat, stretch: clarity.places.stretch, z: clarity.places.z, steps } : null), [clarity, steps, told]);
   const marks = useMemo((): ConditionsMarksVM | null => (signs || temps || drops ? { signs, temps, drops } : null), [signs, temps, drops]);
 
   // which of them are in the part of the map the reader sees, asked when it rests and when what covers it changes

@@ -243,7 +243,7 @@ function floatingLine(): Record<string, { strip: Box; standard: Box; salmon: Box
 }
 
 /**
- * (T2195) THE CONDITIONS MAP'S CARD, LAID OUT: the days, the colours and the drops, the count and the forecast's name, shut and with its whole key open,
+ * (T2198) THE CONDITIONS MAP'S CARD, LAID OUT: the days, the colours and the drops, the count and the forecast's name, shut and with its whole key open,
  * with the real face. Nothing in it is cut or stands outside it, every control is 44 px tall, and the eight days are whole.
  */
 writeFileSync(join(dir, "cond.js"), `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]'), c = q("conditions-card").getBoundingClientRect();
@@ -428,7 +428,7 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     expect(bad).toEqual([]);
   }, 120_000);
 
-  for (const open of [false, true]) it(`(T2195) the Conditions map's card, its key ${open ? "open" : "shut"}: nothing cut, nothing outside it, every control 44 px tall, 320 to 390 wide, text 1 to 1.3`, () => {
+  for (const open of [false, true]) it(`(T2198) the Conditions map's card, its key ${open ? "open" : "shut"}: nothing cut, nothing outside it, every control 44 px tall, 320 to 390 wide, text 1 to 1.3`, () => {
     const bad = Object.entries(conditionsCard(open)).flatMap(([k, r]) => [
       ...(r.card.l < 0 || r.card.r > r.w + 0.5 ? [`${k}: the card is ${r.card.l}-${r.card.r} of ${r.w}`] : []),
       ...r.cut.map((t) => `${k}: "${t}" is cut`), ...r.out.map((t) => `${k}: "${t}" is outside the card`), ...r.low.map((t) => `${k}: ${t} is too low`),
@@ -517,7 +517,7 @@ describe("T1401 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wi
 });
 
 /**
- * (T1401, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Runs card (the Conditions map's has its own test, T2195). Every row's words are
+ * (T1401, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Runs card (the Conditions map's has its own test, T2198). Every row's words are
  * whole (a row may wrap, a word is never cut or wider than its cell) and the card stops short of the rail.
  */
 writeFileSync(join(dir, "measure-card.js"), `(() => { const m = JSON.parse(${MEASURE}); const c = document.querySelector('[data-testid="map-key-card"]')?.getBoundingClientRect();

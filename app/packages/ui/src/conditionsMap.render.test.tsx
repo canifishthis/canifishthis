@@ -1,4 +1,4 @@
-/** (T2195) What the Conditions map draws over its rivers and what its card says: one read of the gauges and the feed, so the arrows, the count and the rivers in colour agree. */
+/** (T2198) What the Conditions map draws over its rivers and what its card says: one read of the gauges and the feed, so the arrows, the count and the rivers in colour agree. */
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { bcToday, dayChip, shiftDay, wallIso, zoomForMagnitude, type ClarityPlaces, type RiverClarity } from "@app/core";
@@ -36,7 +36,7 @@ type Given = Partial<Parameters<typeof useConditionsMap>[0]>;
 const hook = (given: Given = {}) => renderHook((p: Given) => useConditionsMap({ source, feed: plain, paired: true, on: true, day: 0, temperature: false, epoch: 0,
   initial: { lat: 49.1, lon: -121.8, bounds: [-122.5, 48.9, -121, 49.6] }, cover: NO_COVER, ...p }), { initialProps: given });
 
-describe("(T2195) gaugesNow", () => {
+describe("(T2198) gaugesNow", () => {
   it("the changes with their river's name, the temperatures, and the gauges with a flow", () => {
     const now = gaugesNow(POINTS, IDX, bcToday());
     expect(now.changes.map((c) => [c.station, c.river, c.dir, c.day])).toEqual([["UP", "Chilliwack", "up", 3], ["UP2", "Chilliwack", "up", 2]]);
@@ -44,7 +44,7 @@ describe("(T2195) gaugesNow", () => {
   });
 });
 
-describe("(T2195) useConditionsMap", () => {
+describe("(T2198) useConditionsMap", () => {
   it("a gauge in ice, or silent since yesterday, keeps its arrow, with the colour unknown", async () => {
     const ice = { stations: { UP: { percentile: null, parameter: "discharge", observedAt: new Date().toISOString(), change: { ratio: 4, day: day(2) } } } } as never;
     const { result } = hook({ feed: { index: async () => ice } as unknown as PanelFeed });
@@ -66,6 +66,12 @@ describe("(T2195) useConditionsMap", () => {
     await waitFor(() => expect(result.current.known).not.toBeNull());
     await act(async () => { await Promise.resolve(); });
     expect([result.current.clarity, result.current.marks!.drops, result.current.known!.at(2)]).toEqual(["none", null, 1]);
+  });
+  it("with no rivers' file to dash by nothing is said of clarity: water nobody knows would look clear", async () => {
+    const { result } = hook({ feed: withClarity, source: { ...source, temperatureClasses: async () => { throw new Error("gone"); } } as unknown as WaterSource });
+    await waitFor(() => expect(result.current.line).not.toBeNull());
+    await act(async () => { await Promise.resolve(); });
+    expect([result.current.clarity, result.current.marks!.drops]).toEqual(["none", null]);
   });
   it("an arrow at each gauge, one of them the river's, and one river in the count", async () => {
     const { result } = hook();

@@ -61,6 +61,6 @@ export async function queryGauge(query: (box: Box, layer: string) => Promise<rea
                                  x: number, y: number, at: readonly [lon: number, lat: number], signs = false): Promise<string | null> {
   const box = dotBox(x, y);
   const [pill, dots, far, near] = await Promise.all([query(pillBox(x, y), GAUGE_PILL_LAYER), query(box, GAUGE_DOT_LAYER), ...(signs ? [query(box, SIGN_FAR), query(box, SIGN_NEAR)] : [])]);
-  // (T2195) a far arrow is the way in to its river, not its gauge (`signTap`); a near one is its gauge, also where the dot is not drawn
+  // (T2198) a far arrow is the way in to its river, not its gauge (`signTap`); a near one is its gauge, also where the dot is not drawn
   return far?.length ? null : gaugeHit(pill, [...dots, ...(near ?? [])], at);
 }

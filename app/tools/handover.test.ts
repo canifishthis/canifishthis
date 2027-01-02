@@ -1,7 +1,7 @@
 /**
  * ONE ZOOM, HELD EQUAL BY THIS TEST.
  *
- * Below the handover the salmon runs' map is a field of catchments; above it, rivers. ((T2195) The Conditions map was too; it draws rivers at every zoom.) The
+ * Below the handover the salmon runs' map is a field of catchments; above it, rivers. ((T2198) The Conditions map was too; it draws rivers at every zoom.) The
  * places that have to agree about where that line is:
  *
  *   the STYLE         ends the field there and stands the rivers down below it
@@ -97,11 +97,11 @@ describe("the basin/river handover", () => {
       tapOpensWater({ tab, flowParam, zoom, handover: FIELD_HANDOVER_Z });
     expect({ z7_9: at(7.9), z8: at(8), z10: at(10), level7_9: at(7.9, "level"),
              temperature6: at(6, "temperature"), mapTab6: at(6, "discharge", "map"), runs7_9: at(7.9, "discharge", "runs"), runs8: at(8, "discharge", "runs") })
-      // (T2195) the Conditions map draws its rivers at every zoom: only the salmon runs are a field
+      // (T2198) the Conditions map draws its rivers at every zoom: only the salmon runs are a field
       .toEqual({ z7_9: true, z8: true, z10: true, level7_9: true, temperature6: true, mapTab6: true, runs7_9: false, runs8: true });
   });
 
-  it("no view of the style draws the field: the app sets it for the salmon runs (T2195)", () => {
+  it("no view of the style draws the field: the app sets it for the salmon runs (T2198)", () => {
     for (const v of STYLE_META.views) expect([v.id, v.modes.basin]).toEqual([v.id, "plain"]);
   });
 

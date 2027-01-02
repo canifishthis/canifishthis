@@ -113,7 +113,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * in front from the Map tab, Conditions in front from the Conditions map. An unnamed reach (T53) opens the same way:
    * its frame offers Regulations (the store answers its section) and Conditions; only the water Map is a named water's.
    *
-   * NO WATER OPENS ON THE RUNS MAP BELOW THE HANDOVER: down there it is catchments (`tapOpensWater`). (T2195) The Conditions map has its rivers
+   * NO WATER OPENS ON THE RUNS MAP BELOW THE HANDOVER: down there it is catchments (`tapOpensWater`). (T2198) The Conditions map has its rivers
    * at every zoom, so they open at every zoom.
    */
   /**
@@ -283,14 +283,14 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing
                      highlight={winOpen && factsWin?.look ? factsWin.look.sections : searching ? session.focus?.highlight ?? NONE : tapLit}
-                     // (T2195) only the rivers with a big change coming, the rest grey
+                     // (T2198) only the rivers with a big change coming, the rest grey
                      focus={winOpen ? !!factsWin?.look : onConditions && over.only} near={!winOpen && onConditions ? over.onlySections ?? undefined : undefined}
                      selection={winOpen && factsWin?.look ? "dim" : undefined}
                      // (T1742) the open water, or the searched one, is read from the atlas file, so its line shows however far out it is framed
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
                        : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
                      standing={cond.standing}
-                     // (T2195) which rivers have a gauge and where the clarity is not known, and the arrows, labels and drops over them
+                     // (T2198) which rivers have a gauge and where the clarity is not known, and the arrows, labels and drops over them
                      known={onConditions ? over.known : null} conditions={onConditions ? over.marks : null}
                      lakes={lakeFeed} stocked={col.stockedMarks} charts={col.chartMarks}
                      salmon={salmonFeed}

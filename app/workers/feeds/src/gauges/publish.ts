@@ -9,7 +9,7 @@ import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from
 import { sendDueChecked } from "../notify";
 import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, OWN_MODEL, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
 import { publishClarity, type ClarityDeps } from "./clarity";
-import { again, alone, aloneLevel, doubtful, damWords, withDam, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
+import { again, alone, aloneInIce, aloneLevel, doubtful, damWords, withDam, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
@@ -1644,13 +1644,13 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (reuseF) for (const [m, row] of Object.entries(cprev!.by?.rows ?? {})) { if (m in MODELS) by[m] = again(m, row, prevFile!.changeBy?.[m] ?? null, far); }
       else for (const [m, run] of Object.entries(runsNow || {})) if (truthy(run.series)) by[m] = alone(m, run, g);
       if (ownRun) {
-        const ours = a.own.riffle!, told = Object.hasOwn(ours.flow, st) ? alone(OWN_MODEL, ownRun, g) : aloneLevel(ownRun, g);
+        const ours = a.own.riffle!, told = !Object.hasOwn(ours.flow, st) ? aloneLevel(ownRun, g) : ours.ice.has(st) ? aloneInIce(ownRun, g) : alone(OWN_MODEL, ownRun, g);
         by[OWN_MODEL] = ours.unsure.has(st) ? doubtful(told) : told;
       }
       const dam = a.own.riffle && Object.hasOwn(a.own.riffle.dam, st) ? a.own.riffle.dam[st]! : null;
       if (dam) by[OWN_MODEL] = withDam(dam, centreDay, by[OWN_MODEL]);
     }
-    const ownShown = ownRun !== null && !index[st].ice;
+    const ownShown = ownRun !== null && (!index[st].ice || !!a.own?.riffle?.ice.has(st));
     const changeBy = Object.fromEntries(Object.entries(by).flatMap(([m, { change: c }]) => (c && (m !== OWN_MODEL || ownShown) ? [[m, index[st].ice ? withoutRanks(c) : c]] : [])));
     const seen: Means = new Map(seenBy.get(st)!);
     for (const [k, v] of backfill.get(st) || []) seen.set(k, v);

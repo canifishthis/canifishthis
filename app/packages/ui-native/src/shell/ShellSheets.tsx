@@ -28,7 +28,7 @@ const MenuHost = part(() => import("../later").then((m) => m.MenuHost), (p) => p
  */
 function reportMapOf(col: Pick<MapColouring, "flowParam" | "horizon" | "dayAhead" | "layers" | "mm">, mapTab: ShellNav["mapTab"],
                             camera: Camera | null): ReportMap {
-  const conditions = mapTab === "conditions";   // (T2195) that map shows flow on its own day, whatever a panel's chart is on
+  const conditions = mapTab === "conditions";   // (T2198) that map shows flow on its own day, whatever a panel's chart is on
   return { layer: reportLayerLine(mapTab, conditions ? "discharge" : col.flowParam, col.layers.effective.water, col.mm.basemap), horizon: conditions ? col.dayAhead : col.horizon,
            zoom: camera?.zoom ?? null, lat: camera?.lat ?? null, lon: camera?.lon ?? null };
 }

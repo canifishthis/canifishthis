@@ -1,6 +1,6 @@
 /**
  * T904 (owner 2026-11-19: "map in background and remove big white bars on desktop"): at the desktop class (window ≥ 1280 px) the map keeps its whole
- * height and its keys float over it; at 1279 px and below (tablet, phone) they are the bar under it. The Conditions map's card (T2195) has its own
+ * height and its keys float over it; at 1279 px and below (tablet, phone) they are the bar under it. The Conditions map's card (T2198) has its own
  * test, ConditionsFoot.test.tsx.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";

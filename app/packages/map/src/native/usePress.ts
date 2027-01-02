@@ -39,7 +39,7 @@ export function usePress(live: Live, p: {
   marksNow: MutableRefObject<MapProps["marks"]>;
   pressMarkNow: MutableRefObject<MapProps["onPressMark"]>;
   pinsNow: MutableRefObject<MapProps["pins"]>;
-  /** (T2195) the Conditions map has arrows now */
+  /** (T2198) the Conditions map has arrows now */
   signsNow: MutableRefObject<boolean>;
   /** (T200) the stocked lakes marked now */
   stockedNow: MutableRefObject<MapProps["stocked"]>;
@@ -81,7 +81,7 @@ export function usePress(live: Live, p: {
     }
     return null;
   }, [report]);
-  /** (T2195) Where the far arrow under a press takes the map, or null (no arrows: nothing is asked). */
+  /** (T2198) Where the far arrow under a press takes the map, or null (no arrows: nothing is asked). */
   const pressSignAt = useCallback(async (x: number, y: number) => (signsNow.current
     ? signTap(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [SIGN_FAR] }).catch((e: unknown) => { report(e); return []; }) ?? []) : null), [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
@@ -155,7 +155,7 @@ export function usePress(live: Live, p: {
       // (T173) a fish obstacle mark first: a tap on the mark is the mark's, and opens no water under it
       const ob = !early && obstacle ? await renderer.pressObstacle(x, y) : null;
       if (ob) { obstacle!(ob); return; }
-      // (T2195) far out an arrow is the way in to its river
+      // (T2198) far out an arrow is the way in to its river
       const sign = !early && press ? await pressSignAt(x, y) : null;
       if (sign) { renderer.easeTo(sign, { duration: cameraMs(300) }); return; }
       // (T200) a stocked lake's badge is its lake, however small the lake is drawn; the lift leaves it to this click.

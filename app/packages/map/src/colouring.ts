@@ -206,7 +206,7 @@ export function issueInput(s: IssueFeed): ChannelInput {
 }
 
 /**
- * (T2195) WHAT IS KNOWN OF A RIVER as the Conditions map is told it, ONLY on a proven pair: a sum of `KNOWN` (paint.ts) per section, 0 for
+ * (T2198) WHAT IS KNOWN OF A RIVER as the Conditions map is told it, ONLY on a proven pair: a sum of `KNOWN` (paint.ts) per section, 0 for
  * nothing. `of`: whose answers these are (another object is another labelling); `key`: what they were asked with (the day).
  */
 export interface KnownFeed {

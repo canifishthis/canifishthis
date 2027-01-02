@@ -154,6 +154,7 @@ export async function checkAgainstRiver(riffle: Store, feed: Store, now: Date): 
   const river = await feedObserved(feed, Object.keys(run.flow));
   const own: number[] = [], same: number[] = [];
   for (const [st, flow] of Object.entries(run.flow)) {
+    if (run.ice.has(st)) continue; // the reading is the one that is too high (T2195)
     const came = river[st]?.[day], was = river[st]?.[from], told = flow[at]!;
     if (!came || !was || !(came > 0 && was > 0 && told > 0)) continue;
     own.push(Math.abs(Math.log2(told / came)));

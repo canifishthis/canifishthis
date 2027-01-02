@@ -45,7 +45,7 @@ export interface ChartMapMark {
   readonly name?: string;
 }
 
-/** (T2195) One round arrow of the Conditions map: a gauge whose river changes a lot, and the day it does. */
+/** (T2198) One round arrow of the Conditions map: a gauge whose river changes a lot, and the day it does. */
 export interface MapSign {
   readonly lon: number; readonly lat: number; readonly station: string;
   readonly dir: "up" | "down";
@@ -58,15 +58,15 @@ export interface MapSign {
 }
 /** `only`: the reader asked for those rivers alone, so each arrow says its river's name and its day */
 export interface MapSigns { readonly at: readonly MapSign[]; readonly only: boolean }
-/** (T2195) A gauge's water temperature as its label says it; `warm`: 0 no warning, 1 from 18 °C, 2 from 20 °C */
+/** (T2198) A gauge's water temperature as its label says it; `warm`: 0 no warning, 1 from 18 °C, 2 from 20 °C */
 export interface MapTemperature { readonly lon: number; readonly lat: number; readonly c: number; readonly minz: number; readonly text: string; readonly warm: 0 | 1 | 2 }
-/** (T2195) Points along the rivers and how clear the water is at each on the day shown (`ClarityPlaces`, `clarityAlong`). */
+/** (T2198) Points along the rivers and how clear the water is at each on the day shown (`ClarityPlaces`, `clarityAlong`). */
 export interface MapDrops {
   readonly lon: ArrayLike<number>; readonly lat: ArrayLike<number>; readonly stretch: ArrayLike<number>;
   readonly z: readonly number[] | null;
   readonly steps: Uint8Array;
 }
-/** (T2195) What stands over the rivers on the Conditions map (`conditions-marks.ts`). Each part kept as one object while it does not change. */
+/** (T2198) What stands over the rivers on the Conditions map (`conditions-marks.ts`). Each part kept as one object while it does not change. */
 export interface MapConditions {
   readonly signs: MapSigns | null;
   readonly temps: readonly MapTemperature[] | null;
@@ -328,9 +328,9 @@ export interface MapProps {
   method?: MethodFeed | null;
   /** (T759) the issue stripe: the sections of waters with a shown DFO issue, labelled per tile (`gi`); drawn in the Salmon view only. */
   issue?: IssueFeed | null;
-  /** (T2195) What is known of a river, for the Conditions map's line: a gauge of its own (wider), and that nobody knows how clear it is (dashed). */
+  /** (T2198) What is known of a river, for the Conditions map's line: a gauge of its own (wider), and that nobody knows how clear it is (dashed). */
   known?: KnownFeed | null;
-  /** (T2195) The Conditions map's arrows, temperature labels and drops. Absent or null: none. */
+  /** (T2198) The Conditions map's arrows, temperature labels and drops. Absent or null: none. */
   conditions?: MapConditions | null;
   /** (T1029 Q6) the rule book's one-half closures: the side of the drawn line each closed half is on, labelled per tile
    *  (`bb`) from the salmon head alone; drawn on the Standard map only. */

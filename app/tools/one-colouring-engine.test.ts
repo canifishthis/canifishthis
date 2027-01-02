@@ -54,7 +54,7 @@ const KEYS: Record<Channel, string> = {
                                         chains: [{ l: [] }, { l: ["b"] }] } } as never, day: new Date(2026, 0, 1) })!.labels.key,
   // (T1029 Q6) the rule book's one-half closure: the side of the drawn line its closed half is on
   half: halfInput({ halves: new Map([[1, "L"]]) }).labels.key,
-  // (T2195) what is known of a river on the Conditions map: a gauge of its own, its clarity
+  // (T2198) what is known of a river on the Conditions map: a gauge of its own, its clarity
   known: knownInput({ of: {}, key: 0, at: () => 0 }).labels.key,
 };
 

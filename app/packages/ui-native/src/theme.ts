@@ -516,7 +516,7 @@ export function ungaugedColour(theme: string): string {
   return colour(theme, "color.water.ungauged");
 }
 
-/** (T2195) A drop of stained or dirty water as the map draws it: its water, its edge, and the white it is empty on. */
+/** (T2198) A drop of stained or dirty water as the map draws it: its water, its edge, and the white it is empty on. */
 export const dropColours = (theme: string): { readonly water: string; readonly edge: string; readonly paper: string } =>
   ({ paper: colour(theme, "color.outside"), water: colour(theme, "color.clarity.drop"), edge: colour(theme, "color.clarity.drop.edge") });
 

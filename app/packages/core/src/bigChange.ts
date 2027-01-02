@@ -16,8 +16,8 @@ export interface BigChange {
   readonly percentile: number;
 }
 
-/** how many steps `a` stands over `b` */
-const steps = (a: number, b: number): number =>
+/** how many steps of the scale `a` stands over `b` */
+export const stepsOver = (a: number, b: number): number =>
   BAND_SHORT_ORDER.indexOf(standing(a) as (typeof BAND_SHORT_ORDER)[number]) - BAND_SHORT_ORDER.indexOf(standing(b) as (typeof BAND_SHORT_ORDER)[number]);
 
 /** `now`: today's percentile; `ahead[0]` is tomorrow's; `ratio`: the largest move the forecast expects over today's flow. Null: no big change, or not known. */
@@ -30,5 +30,5 @@ export function bigChange(now: number | null, ahead: readonly (number | null)[],
     if (p !== null && (!best || (up ? p > best.percentile + 0.005 : p < best.percentile - 0.005))) best = { dir: up ? "up" : "down", day: i + 1, percentile: p };
   });
   const b = best as BigChange | null;
-  return b && (up ? steps(b.percentile, now) > 0 : steps(b.percentile, now) < 0) ? b : null;
+  return b && (up ? stepsOver(b.percentile, now) > 0 : stepsOver(b.percentile, now) < 0) ? b : null;
 }

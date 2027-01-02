@@ -2,7 +2,7 @@
  * (T2169, owner 2027-01-01 "a drop down that opens then you select model like windy. So it doesn't get bigger", then "C: compare the days")
  * WHICH RIVER FORECAST THE DAYS ARE FROM: one line that names it, and a list with a row for each forecast and its colours for the next seven days.
  *
- * On a WATER'S PAGE the line opens its list in place; on the Conditions map the list opens in the map's card (T2195). What the rows say is core's
+ * On a WATER'S PAGE the line opens its list in place; on the Conditions map the list opens in the map's card (T2198). What the rows say is core's
  * (`forecastFromVM`); no control at all where the feed offers nothing to pick (`useForecastFrom`).
  */
 import { useState } from "react";
@@ -33,7 +33,7 @@ function Day({ day, palette }: { day: ForecastFromRow["days"][number]; palette: 
                         backgroundColor: colour === null ? "transparent" : day.unsure ? laid(colour, palette.card, FORECAST_PALE_ALPHA) : colour }} />;
 }
 
-/** the rows alone: on the Conditions map's card they open in the card itself (T2195) */
+/** the rows alone: on the Conditions map's card they open in the card itself (T2198) */
 export function ForecastFromList({ from, palette, onPicked }: { from: Choice; palette: Palette; onPicked: () => void }) {
   const { list, again } = useForecastFromList(from);
   const name = { width: Math.round(NAME_W * useCappedScale()) };
