@@ -26,7 +26,8 @@ export const OUTLOOK_WORDS = {
   low: "Low", high: "High",
   /** the strip: what is coming and when ("Rising fast: very high Wed") */
   rising: (up: boolean, to: Standing, when: string): string => `${up ? "Rising fast" : "Dropping fast"}: ${lower(to)} ${when}`,
-  steps: ["Clear", "Fair", "Stained", "Dirty"] as Readonly<Record<ClarityStep, string>>,
+  /** (jasij 2027-01-02, "A: empty drop, dash for not known") both clear steps are one word and one empty drop, as on the map */
+  steps: ["Clear", "Clear", "Stained", "Dirty"] as Readonly<Record<ClarityStep, string>>,
   noStep: "–",
   pastYear: "Past year", year: "Year",
   normalThatWeek: "Normal for that week", to: (lo: string, hi: string): string => `${lo} to ${hi}`,

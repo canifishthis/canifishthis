@@ -4239,9 +4239,8 @@
       "color.gauge.dot": "#0A1116",
       "color.ui.rise": "#C02040",
       "color.ui.clarity.c1": "#4A97D0",
-      "color.ui.clarity.c2": "#BFA083",
-      "color.ui.clarity.c3": "#8A5A38",
-      "color.ui.clarity.c4": "#522A19",
+      "color.ui.clarity.c2": "#8A5A38",
+      "color.ui.clarity.c3": "#522A19",
       "color.temp.t1": "#1B1464",
       "color.temp.t2": "#0E7FC2",
       "color.temp.t3": "#7CC4EA",
@@ -4549,9 +4548,8 @@
       "color.gauge.dot": "#F4F8F5",
       "color.ui.rise": "#FF7A8F",
       "color.ui.clarity.c1": "#6FB7E0",
-      "color.ui.clarity.c2": "#DCC6AE",
-      "color.ui.clarity.c3": "#CF9560",
-      "color.ui.clarity.c4": "#AF6528",
+      "color.ui.clarity.c2": "#CF9560",
+      "color.ui.clarity.c3": "#AF6528",
       "color.temp.t1": "#7354FE",
       "color.temp.t2": "#67A2F0",
       "color.temp.t3": "#46E6DA",
@@ -4859,9 +4857,8 @@
       "color.gauge.dot": "#0A1116",
       "color.ui.rise": "#C02040",
       "color.ui.clarity.c1": "#4A97D0",
-      "color.ui.clarity.c2": "#BFA083",
-      "color.ui.clarity.c3": "#8A5A38",
-      "color.ui.clarity.c4": "#522A19",
+      "color.ui.clarity.c2": "#8A5A38",
+      "color.ui.clarity.c3": "#522A19",
       "color.temp.t1": "#3F296F",
       "color.temp.t2": "#1C58D6",
       "color.temp.t3": "#219E95",
@@ -5707,17 +5704,13 @@
     "color.ui.clarity.c1": {
       "type": "color",
       "themeable": true,
-      "$comment": "HOW CLEAR THE WATER IS (@app/core `ClarityStep`), clear (c1) to dirty (c4): the fill of the next days' chart and the drop beside each day (T2196, owner 2027-01-01: \"Chart 3: filled with the water's clarity\"). Water to mud, never a flow band's colour: the two stand side by side. A page's colours: nothing on the map is drawn in them."
+      "$comment": "HOW CLEAR THE WATER IS (@app/core `ClarityStep`), clear (c1, both clear steps), stained (c2), dirty (c3): the fill of the next days' chart and the drop beside each day (T2196, owner 2027-01-01: \"Chart 3: filled with the water's clarity\"). Water to mud, never a flow band's colour: the two stand side by side. A page's colours: nothing on the map is drawn in them."
     },
     "color.ui.clarity.c2": {
       "type": "color",
       "themeable": true
     },
     "color.ui.clarity.c3": {
-      "type": "color",
-      "themeable": true
-    },
-    "color.ui.clarity.c4": {
       "type": "color",
       "themeable": true
     },

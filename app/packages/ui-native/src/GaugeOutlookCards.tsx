@@ -14,7 +14,7 @@ import { Icon } from "./icons";
 import { SoftCard, SoftSwitch, SOFT_PAD } from "./Soft";
 import { Text } from "./Text";
 import { ClarityDays, ClarityDrop, NextDaysChart, PastYearChart, type ClarityColours } from "./StandingCharts";
-import { useCappedScale } from "./textScale";
+import { THREE_COLUMNS, useScaleUpTo, useStackedRows } from "./textScale";
 import { LABEL_PROPS, LABEL_SCALE, TYPE } from "./type";
 import { laid, round, SPACE, type Palette } from "./theme";
 
@@ -62,23 +62,22 @@ export function barAt(p: number): number {
 /** FROM LOW TO HIGH: the five ranges side by side and where the water stands among them, at a point (a gauge) or over a stretch (an estimate). */
 export function StandingBar({ palette, at, day, said }: { palette: Palette; at: number | readonly [number, number]; day: string; said: string }) {
   const [from, to] = typeof at === "number" ? [at, at] : at, left = barAt(from), wide = barAt(to) - left;
-  const under = useCappedScale() > LABEL_SCALE;   // large text: three words in one row are cut, so the middle one goes under
+  const under = useStackedRows();   // large text: three words in one row are cut, so the middle one goes under
   const normal = <Text {...(under ? null : LABEL_PROPS)} testID="standing-bar-normal" style={{ ...TYPE.metaSemi, color: palette.ink, flexShrink: 1, textAlign: "center" }}>{W.normalFor(day)}</Text>;
   return (
-    <View testID="standing-bar" role="img" aria-label={said} style={{ paddingTop: 15 }}>
+    <View testID="standing-bar" role="img" aria-label={said} style={{ paddingTop: SPACE.s4 }}>
       {typeof at === "number" ? (
-        <View testID="standing-arrow" style={{ position: "absolute", top: 1, left: `${left}%`, marginLeft: -8, width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 11,
+        <View testID="standing-arrow" style={{ position: "absolute", top: 1, left: `${left}%`, marginLeft: -SPACE.s2, width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 11,
                        borderLeftColor: "transparent", borderRightColor: "transparent", borderTopColor: palette.ink }} />
       ) : (
         <View testID="standing-stretch" style={{ position: "absolute", top: 4, left: `${left}%`, width: `${wide}%`, height: 8, borderWidth: 2, borderBottomWidth: 0, borderColor: palette.ink }} />
       )}
-      <View style={{ flexDirection: "row", gap: 2 }}>
-        {BAR.map(([k, , , w], n) => (
-          <View key={k} style={{ flexGrow: w, flexBasis: 0, height: 10, backgroundColor: palette.band[k],
-                                 ...(n === 0 ? { borderTopLeftRadius: round(10), borderBottomLeftRadius: round(10) } : n === BAR.length - 1 ? { borderTopRightRadius: round(10), borderBottomRightRadius: round(10) } : null) }} />
+      <View style={{ flexDirection: "row", gap: SPACE.s1 / 2 }}>
+        {BAR.map(([k, , , w]) => (
+          <View key={k} style={{ flexGrow: w, flexBasis: 0, height: 10, backgroundColor: palette.band[k] }} />
         ))}
       </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: SPACE.s2, marginTop: 6 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: SPACE.s2, marginTop: SPACE.s1 }}>
         <Text {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub }}>{W.low}</Text>
         {!under && normal}
         <Text {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub }}>{W.high}</Text>
@@ -90,12 +89,12 @@ export function StandingBar({ palette, at, day, said }: { palette: Palette; at: 
 
 function Said({ palette, label, word, beta, drop, children }: { palette: Palette; label: string; word: string; beta?: boolean; drop?: ReactNode; children?: ReactNode }) {
   return (
-    <View style={{ flexGrow: 1, flexShrink: 1, gap: 3 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, minHeight: 20 }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, gap: SPACE.s1 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s1, minHeight: 20 }}>
         <Text style={{ ...TYPE.meta, color: palette.sub }}>{label}</Text>
         {beta && <Badge palette={palette} label={W.beta} />}
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
         {drop}
         <Text testID={drop ? "now-clarity" : "now-word"} style={{ ...TYPE.title, color: palette.ink, flexShrink: 1 }}>{word}</Text>
       </View>
@@ -154,9 +153,9 @@ const LEVEL = { "much-below": 1, below: 2, normal: 3, above: 4, "much-above": 5 
 /** FIVE RISING BARS, filled up to the word's own: how high the water is, without colour too. */
 export function LevelBars({ palette, standing, size = 22 }: { palette: Palette; standing: keyof typeof LEVEL; size?: number }) {
   return (
-    <View aria-hidden style={{ flexDirection: "row", alignItems: "flex-end", gap: 2, height: size }}>
+    <View aria-hidden style={{ flexDirection: "row", alignItems: "flex-end", gap: SPACE.s1 / 2, height: size }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <View key={n} style={{ width: Math.round(size / 5), height: Math.round(size * (0.2 + n * 0.16)), borderRadius: round(2), backgroundColor: n <= LEVEL[standing] ? palette.band[standing] : palette.line2 }} />
+        <View key={n} style={{ width: Math.round(size / 5), height: Math.round(size * (0.2 + n * 0.16)), backgroundColor: n <= LEVEL[standing] ? palette.band[standing] : palette.line2 }} />
       ))}
     </View>
   );
@@ -164,7 +163,7 @@ export function LevelBars({ palette, standing, size = 22 }: { palette: Palette; 
 
 function DaysTable({ palette, o, quantity, clarity }: { palette: Palette; o: GaugeOutlook; quantity: Quantity; clarity?: ClarityColours }) {
   const unit = CONDITIONS_WORDS.unit[quantity];
-  const under = useCappedScale() > LABEL_SCALE;   // large text: the clarity goes under the flow, so no word is broken
+  const under = useStackedRows(THREE_COLUMNS);   // large text: the clarity goes under the flow, so no word is broken
   return (
     <View testID="next-days-table">
       {o.outlook.rows.map((r, k) => {
@@ -197,10 +196,11 @@ function DaysTable({ palette, o, quantity, clarity }: { palette: Palette; o: Gau
 export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam = null }: { palette: Palette; o: GaugeOutlook; quantity: Quantity; rise: Rise | null; clarity?: ClarityColours; dam?: DamAbove | null }) {
   const [width, measure] = useWidth();
   const [look, setLook] = useState<"chart" | "table">("chart");
+  const scale = useScaleUpTo(LABEL_SCALE);
   const clarity = o.run ? offered : undefined;   // with no days ahead, only the past: no clarity is estimated for it
   const first = o.outlook.rows[0];
   if (!o.days || !first) return null;
-  const vm = width ? buildNextDays({ ...o.days, clarityOn: clarity ? o.days.clarityOn : undefined, width, height: CHART_H, nowLabel: W.now }) : null;
+  const vm = width ? buildNextDays({ ...o.days, clarityOn: clarity ? o.days.clarityOn : undefined, width, height: CHART_H + 54 * (scale - 1), head: 30 * scale, foot: 24 * scale, nowLabel: W.now }) : null;
   const normal = o.band[indexOfDay(first.day)] ?? null;
   const said = W.nextDaysAloud(`${figureIn(first.value, quantity)} ${CONDITIONS_WORDS.unit[quantity]}, ${(bandShort(first.standing) ?? "").toLowerCase()}`,
                                rise ? W.rising(rise.up, rise.to, dayName(rise.day)) : null);

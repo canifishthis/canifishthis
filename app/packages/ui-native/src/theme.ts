@@ -45,7 +45,7 @@ export interface Palette {
   waterStatus: Readonly<Record<WaterStatus, string>>;
   /** A TEMPERATURE STEP's colour, as the map paints a river and its gauge's dot (`tempStepColour`): the Conditions legend's swatches. */
   temp: Readonly<Record<TempStep, string>>;
-  /** (T2196) how clear the water is, clear to dirty (`color.ui.clarity.c1`..`c4`) */
+  /** (T2196) how clear the water is, clear to dirty (`color.ui.clarity.c1`..`c3`): the two clear steps are one colour, as they are one word and one drop */
   clarity: Readonly<Record<ClarityStep, string>>;
   /**
    * (T1189) A STANDING BAND's TYPICAL colour, for the Conditions forecast row's key (`bandColours`: the flow ramp at the middle of
@@ -365,7 +365,7 @@ const statusColours = (theme: string) => ({
   waterStatus: Object.fromEntries(WATER_STATUSES.map((s) => [s, waterStatusColour(theme, s)])) as
     Record<WaterStatus, string>,
   temp: temps(theme),
-  clarity: { 0: colour(theme, "color.ui.clarity.c1"), 1: colour(theme, "color.ui.clarity.c2"), 2: colour(theme, "color.ui.clarity.c3"), 3: colour(theme, "color.ui.clarity.c4") },
+  clarity: { 0: colour(theme, "color.ui.clarity.c1"), 1: colour(theme, "color.ui.clarity.c1"), 2: colour(theme, "color.ui.clarity.c2"), 3: colour(theme, "color.ui.clarity.c3") },
   // (T887) keep on a card is `color.ui.salmon-keep`: the map's own keep, or (option B) the darker green that carries words
   salmon: { ...Object.fromEntries(SALMON_MAP_STATUSES.map((s) => [s, salmonStatusColour(theme, s)])) as Record<SalmonMapStatus, string>,
             open: colour(theme, "color.ui.salmon-keep") },

@@ -18,8 +18,8 @@ import { hitProps } from "./regs/hit";
 import { cardFace, SoftCard, SOFT_PAD } from "./Soft";
 import { ClarityDrop, type ClarityColours } from "./StandingCharts";
 import { Text } from "./Text";
-import { useCappedScale } from "./textScale";
-import { LABEL_PROPS, LABEL_SCALE, TYPE } from "./type";
+import { THREE_COLUMNS, useStackedRows } from "./textScale";
+import { LABEL_PROPS, TYPE } from "./type";
 import { laid, SPACE, type Palette } from "./theme";
 
 const dayName = (day: string): string => bcWeekdayAbbr(bcMidnight(day) + 12 * 3_600_000);
@@ -39,13 +39,13 @@ export function CreekCards({ palette, why, days, clarity, from = null }: {
   /** the forecast the days are from, where there is one to pick */
   from?: ForecastFrom | null;
 }) {
-  const [now, ...next] = days, under = useCappedScale() > LABEL_SCALE;   // large text: the clarity goes under the flow
+  const [now, ...next] = days, under = useStackedRows(THREE_COLUMNS);   // large text: the clarity goes under the flow
   const ahead = next.some((d) => d.standing !== null || (clarity && d.step !== null));
   const reach = now?.standing && now.standing !== "no-record" ? stretchOf([now.standing, ...now.could]) : null;
   const could = now?.could.length ? W.couldBe(now.could) : null, word = now?.standing ? bandShort(now.standing) ?? W.noStep : W.noStep;
   return (
     <>
-      <View testID="no-gauge" style={{ gap: 2, paddingHorizontal: SPACE.s1 }}>
+      <View testID="no-gauge" style={{ gap: SPACE.s1, paddingHorizontal: SPACE.s1 }}>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{why}</Text>
         <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.estimate}</Text>
       </View>
@@ -101,7 +101,7 @@ export function BestGaugeRow({ palette, best, onGauge }: { palette: Palette; bes
   const word = standingOf(best.percentile);
   const body = (
     <>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: SPACE.s1 }}>
         <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.bestGauge}</Text>
         <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{best.name}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2 }}>

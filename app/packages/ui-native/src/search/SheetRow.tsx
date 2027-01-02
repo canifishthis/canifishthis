@@ -10,7 +10,7 @@ import type { ItemId } from "@app/data";
 import { isSelected, useRowDots, type DotReads, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
 import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
-import { SPACE, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
 import { Hit } from "./Hit";
 import { PointRow } from "./PointRow";
 import { openRow, type OpensWater, type Row } from "./rows";
@@ -157,7 +157,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onOp
     return (
       <Pressable {...hitProps({ w: 200, h: 56 })} testID={`search-gauge-${r.gauge.station}`} onPress={go} accessibilityRole="button"
                  accessibilityLabel={SEARCH_FIND.gaugeOpen(r.gauge.name)} {...stopProps(r.key)}
-                 style={({ pressed }) => ({ minHeight: 56, flexDirection: "row", alignItems: "center", gap: SPACE.s3, paddingHorizontal: 18, paddingVertical: SPACE.s2,
+                 style={({ pressed }) => ({ minHeight: 56, flexDirection: "row", alignItems: "center", gap: SPACE.s3, paddingHorizontal: GUTTER + SPACE.s1 / 2, paddingVertical: SPACE.s2,
                                             borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: pressed ? palette.tint : palette.card,
                                             ...(active === r.key ? ring(palette.accent, -2) : null) })}>
         <View style={{ flex: 1, minWidth: 0 }}>

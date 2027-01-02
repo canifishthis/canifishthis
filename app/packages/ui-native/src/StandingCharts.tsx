@@ -20,6 +20,7 @@ import { bandShort, figureIn, OUTLOOK_WORDS as W, type ClarityStep } from "@app/
 import type { NextDays, PastYear } from "@app/ui";
 import { useChartHover } from "./chartInput";
 import { withWebProps } from "./gestureWeb";
+import { CHART_STROKE } from "./icons";
 import { Text } from "./Text";
 import { LABEL_PROPS, LABEL_SCALE, TYPE } from "./type";
 import { useScaleUpTo } from "./textScale";
@@ -67,7 +68,7 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
   const tag = (x: number, top: number, words: string, testID: string, wide = TAG_W, w = Math.min(wide * scale, width - vm.now.x - 6)) => (
     <View pointerEvents="none" style={{ position: "absolute", width: w, left: Math.min(width - w - 4, Math.max(vm.now.x + 2, x - w / 2)), top,
                                         alignItems: x > width - w / 2 - 4 ? "flex-end" : "center" }}>
-      <Text {...LABEL_PROPS} testID={testID} style={{ ...TYPE.metaBold, color: palette.ink, ...(wide === TAG_W ? { backgroundColor: palette.card, borderRadius: palette.r.chip, paddingHorizontal: 6 } : null) }}>{words}</Text>
+      <Text {...LABEL_PROPS} testID={testID} style={{ ...TYPE.metaBold, color: palette.ink, ...(wide === TAG_W ? { backgroundColor: palette.card, borderRadius: palette.r.chip, paddingHorizontal: SPACE.s1 } : null) }}>{words}</Text>
     </View>
   );
   return (
@@ -97,15 +98,15 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
             <Path d={stripes} fill={palette.card} opacity={0.6} />
           </G>
         )}
-        {vm.limits.map((d, k) => <Path key={k} d={d} fill="none" stroke={palette.ink} strokeOpacity={k === 1 || k === 2 ? 0.3 : 0.14} strokeWidth={1} />)}
-        {vm.midnights.map((x) => <Line key={x} x1={x} x2={x} y1={base} y2={base + 5} stroke={palette.quiet} strokeWidth={1} />)}
-        <Line x1={plot.x} x2={width} y1={base} y2={base} stroke={palette.quiet} strokeWidth={1} />
-        {alone ? [alone.high, alone.low].map((d) => <Path key={d} d={d} fill="none" stroke={palette.ink} strokeOpacity={0.75} strokeWidth={1.4} strokeDasharray="2,4" strokeLinecap="round" />)
-          : vm.forecast && <Path d={vm.forecast.line} fill="none" stroke={palette.ink} strokeWidth={2.2} strokeDasharray="5,4" strokeLinejoin="round" />}
+        {vm.limits.map((d, k) => <Path key={k} d={d} fill="none" stroke={palette.ink} strokeOpacity={k === 1 || k === 2 ? 0.3 : 0.14} {...CHART_STROKE.grid} />)}
+        {vm.midnights.map((x) => <Line key={x} x1={x} x2={x} y1={base} y2={base + 5} stroke={palette.quiet} {...CHART_STROKE.grid} />)}
+        <Line x1={plot.x} x2={width} y1={base} y2={base} stroke={palette.quiet} {...CHART_STROKE.grid} />
+        {alone ? [alone.high, alone.low].map((d) => <Path key={d} d={d} fill="none" stroke={palette.ink} strokeOpacity={0.75} {...CHART_STROKE.edge} strokeDasharray="2,4" strokeLinecap="round" />)
+          : vm.forecast && <Path d={vm.forecast.line} fill="none" stroke={palette.ink} {...CHART_STROKE.forecast} strokeDasharray="5,4" strokeLinejoin="round" />}
         {vm.peak && <Circle testID="peak-dot" cx={vm.peak.x} cy={vm.peak.y} r={4} fill={palette.ink} />}
-        <Path d={vm.measured.line} fill="none" stroke={palette.ink} strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
-        <Line x1={vm.now.x} x2={vm.now.x} y1={2} y2={base} stroke={palette.ink} strokeWidth={1.4} />
-        <Circle cx={vm.now.x} cy={vm.now.y} r={5.5} fill={palette.card} stroke={palette.ink} strokeWidth={2.6} />
+        <Path d={vm.measured.line} fill="none" stroke={palette.ink} {...CHART_STROKE.measured} strokeLinejoin="round" strokeLinecap="round" />
+        <Line x1={vm.now.x} x2={vm.now.x} y1={2} y2={base} stroke={palette.ink} {...CHART_STROKE.edge} />
+        <Circle cx={vm.now.x} cy={vm.now.y} r={5.5} fill={palette.card} stroke={palette.ink} {...CHART_STROKE.measured} />
       </Svg>
       {vm.rows.map((r) => (
         <View key={r.key} pointerEvents="none" style={{ position: "absolute", left: 13, top: r.y, height: r.height, width: plot.x - 15, justifyContent: "center" }}>
@@ -120,7 +121,7 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
           {tag(alone.most.x, Math.max(17 * scale, alone.most.y - 24), W.upTo(value(alone.most.value)), "next-days-most")}
           {tag(alone.least.x, Math.min(base - 20, alone.least.y + 8), W.downTo(value(alone.least.value)), "next-days-least")}
         </>
-      ) : vm.peak && tag(vm.peak.x, Math.max(17 * scale, (vm.peak.y - vm.peak.top > 30 * scale ? vm.peak.y : Math.min(vm.peak.y, vm.peak.top)) - 26), value(vm.peak.value), "next-days-peak", PEAK_W)}
+      ) : vm.peak && tag(vm.peak.x, Math.max(17 * scale, (vm.peak.y - vm.peak.top > 30 * scale ? vm.peak.y : Math.min(vm.peak.y, vm.peak.top)) - 9 - 17 * scale), value(vm.peak.value), "next-days-peak", PEAK_W)}
       {vm.days.map((d, k) => (
         <Text key={d.day} {...LABEL_PROPS} style={{ ...(k ? TYPE.meta : TYPE.metaBold), color: k ? palette.sub : palette.ink, ...centred(d.x), top: base + 7, textAlign: "center" }}>{d.label}</Text>
       ))}
@@ -128,18 +129,21 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
   );
 }
 
-/** how far the drop is filled for each step: clear water leaves it pale, dirty water fills it. Told without colour too */
-const DROP_FILL: Readonly<Record<ClarityStep, number>> = { 0: 0, 1: 0.32, 2: 0.58, 3: 1 };
+/** how far the drop is filled: empty when clear, half when stained, full when dirty. Told without colour too, and the same on the map */
+const DROP_FILL: Readonly<Record<ClarityStep, number>> = { 0: 0, 1: 0, 2: 0.5, 3: 1 };
 const DROP = "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z";
-/** HOW CLEAR THE WATER IS, as a drop: pale when clear, fuller the dirtier. Null: an empty dotted one. */
+/** HOW CLEAR THE WATER IS, as a drop. (jasij 2027-01-02, "A: empty drop, dash for not known") Null, not known: a short dash and never a drop, so a drop always means an estimate. */
 export function ClarityDrop({ palette, clarity, step, size = 22 }: { palette: Palette; clarity: ClarityColours; step: ClarityStep | null; size?: number }) {
-  const id = useSvgId("drop"), tone = step === null ? palette.faint : clarity.steps[step], top = step === null ? 22 : 22 - 19.5 * DROP_FILL[step];
+  const id = useSvgId("drop");
+  if (step === null) return (
+    <Svg testID="clarity-unknown" aria-hidden width={size} height={size} viewBox="0 0 24 24"><Path d="M8 13H16" stroke={palette.faint} {...CHART_STROKE.mark} strokeLinecap="round" /></Svg>
+  );
+  const tone = clarity.steps[3], filled = DROP_FILL[step];
   return (
-    <Svg aria-hidden width={size} height={size} viewBox="0 0 24 24">
-      <Defs><ClipPath id={id}><Path d={DROP} /></ClipPath></Defs>
-      {step !== null && <Path d={DROP} fill={tone} opacity={0.2} />}
-      {step !== null && step > 0 && <G clipPath={`url(#${id})`}><Rect x={0} y={top} width={24} height={24} fill={tone} /></G>}
-      <Path d={DROP} fill="none" stroke={tone} strokeWidth={2} strokeLinejoin="round" {...(step === null ? { strokeDasharray: "1.5,2.5" } : {})} />
+    <Svg testID={`clarity-drop-${step}`} aria-hidden width={size} height={size} viewBox="0 0 24 24">
+      {filled > 0 && <Defs><ClipPath id={id}><Path d={DROP} /></ClipPath></Defs>}
+      {filled > 0 && <G clipPath={`url(#${id})`}><Rect testID="clarity-drop-fill" x={0} y={22 - 19.5 * filled} width={24} height={24} fill={tone} /></G>}
+      <Path d={DROP} fill="none" stroke={tone} {...CHART_STROKE.mark} strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -198,12 +202,12 @@ export function PastYearChart({ vm, palette, quantity, unit, onRead }: {
             <Path d={vm.low} fill={palette.band.below} opacity={0.45} />
             <Path d={vm.normal} fill={palette.band.normal} opacity={0.4} />
             <Path d={vm.high} fill={palette.band.above} opacity={0.4} />
-            {[vm.low, vm.normal, vm.high].map((d) => <Path key={d} d={d} fill="none" stroke={palette.card} strokeWidth={1} />)}
-            {vm.yTicks.map((t) => <Line key={t.value} x1={plot.x} x2={width} y1={t.at} y2={t.at} stroke={palette.ink} strokeOpacity={0.14} strokeWidth={1} />)}
-            <Line x1={plot.x} x2={width} y1={base} y2={base} stroke={palette.line2} strokeWidth={1} />
-            <Path d={vm.line} fill="none" stroke={palette.ink} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
-            <Line x1={read.x} x2={read.x} y1={plot.y - 6} y2={base} stroke={palette.ink} strokeWidth={1.2} />
-            <Circle cx={read.x} cy={read.y} r={5} fill={palette.card} stroke={palette.ink} strokeWidth={2.4} />
+            {[vm.low, vm.normal, vm.high].map((d) => <Path key={d} d={d} fill="none" stroke={palette.card} {...CHART_STROKE.grid} />)}
+            {vm.yTicks.map((t) => <Line key={t.value} x1={plot.x} x2={width} y1={t.at} y2={t.at} stroke={palette.ink} strokeOpacity={0.14} {...CHART_STROKE.grid} />)}
+            <Line x1={plot.x} x2={width} y1={base} y2={base} stroke={palette.line2} {...CHART_STROKE.grid} />
+            <Path d={vm.line} fill="none" stroke={palette.ink} {...CHART_STROKE.year} strokeLinejoin="round" strokeLinecap="round" />
+            <Line x1={read.x} x2={read.x} y1={plot.y - 6} y2={base} stroke={palette.ink} {...CHART_STROKE.edge} />
+            <Circle cx={read.x} cy={read.y} r={5} fill={palette.card} stroke={palette.ink} {...CHART_STROKE.measured} />
           </Svg>
           <Text {...LABEL_PROPS} style={{ ...TYPE.micro, color: palette.sub, position: "absolute", left: 0, top: 0 }}>{unit}</Text>
           {vm.yTicks.map((t) => (
@@ -216,7 +220,7 @@ export function PastYearChart({ vm, palette, quantity, unit, onRead }: {
       </GestureDetector>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s4, rowGap: SPACE.s1, marginTop: SPACE.s2 }}>
         {(["below", "normal", "above"] as const).map((b) => (
-          <View key={b} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View key={b} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
             <View style={{ width: 14, height: 10, backgroundColor: palette.band[b], opacity: 0.55 }} />
             <Text {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub }}>{bandShort(b)}</Text>
           </View>

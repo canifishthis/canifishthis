@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { DamAbove, GaugeOutlook } from "@app/ui";
 import { NextDaysCard, NowHead } from "./GaugeOutlookCards";
+import { ClarityDrop } from "./StandingCharts";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
@@ -55,5 +56,19 @@ describe("the next days", () => {
   it("the forecast picked does not run here: says so, by its name", () => {
     render(<NextDaysCard palette={LIGHT} o={{ ...o(null), missing: "COFFEE" }} quantity="discharge" rise={null} />);
     expect(said("forecast-missing")).toBe("COFFEE has no forecast here.");
+  });
+});
+
+describe("how clear the water is", () => {
+  it("clear is an empty drop, stained half, dirty full; not known is a dash and no drop", () => {
+    const clarity = { steps: LIGHT.clarity } as never, fill = (step: 0 | 1 | 2 | 3) => {
+      render(<ClarityDrop palette={LIGHT} clarity={clarity} step={step} />);
+      const y = screen.queryByTestId("clarity-drop-fill")?.getAttribute("y") ?? null, drop = screen.queryByTestId(`clarity-drop-${step}`) !== null;
+      cleanup();
+      return [drop, y];
+    };
+    expect(([0, 1, 2, 3] as const).map(fill)).toEqual([[true, null], [true, null], [true, "12.25"], [true, "2.5"]]);
+    const { container } = render(<ClarityDrop palette={LIGHT} clarity={clarity} step={null} />);
+    expect([screen.queryByTestId("clarity-unknown") !== null, container.innerHTML.includes("M12 22a7")]).toEqual([true, false]);   // MUTATION PIN: a dotted drop, read as clear
   });
 });

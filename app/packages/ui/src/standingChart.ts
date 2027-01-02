@@ -9,7 +9,7 @@
  * Both need a range of past years. Without one there is no row to stand in, so both answer null and the caller keeps its plain chart.
  */
 import { bcMidnight, bcWeekdayAbbr, localDate, monthAbbr, nextBcMidnight, niceTicks, percentileInBand, readingHoles, standing,
-         type Band, type ClarityStep, type Standing } from "@app/core";
+         OUTLOOK_WORDS, type Band, type ClarityStep, type Standing } from "@app/core";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 
@@ -92,6 +92,10 @@ export interface NextDaysInput {
   readonly clarityOn?: (day: string) => ClarityStep | null;
   readonly width: number;
   readonly height: number;
+  /** the room over the plot, for the words Measured and Forecast at the reader's text size; 30 unless given */
+  readonly head?: number;
+  /** the room under it, for the days' names; 24 unless given */
+  readonly foot?: number;
   /** the word the chart puts under the newest reading */
   readonly nowLabel: string;
 }
@@ -160,7 +164,8 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
   const most = Math.max(...values, first[4] + OUTER * (first[4] - first[3]), ...bands.map((p) => p.b[4]));
   const top = most + 0.08 * (most - floor);   // the highest value keeps clear of the frame, and its number has room
 
-  const plot: Plot = { x: SIDE, y: 30, width: Math.max(1, i.width - SIDE), height: Math.max(1, i.height - 30 - 24) };
+  const head = i.head ?? 30, foot = i.foot ?? 24;
+  const plot: Plot = { x: SIDE, y: head, width: Math.max(1, i.width - SIDE), height: Math.max(1, i.height - head - foot) };
   const base = plot.y + plot.height;
   const x = (t: number) => plot.x + ((t - t0) / (t1 - t0)) * plot.width;
   const y = (v: number) => base - (rowOf(v, first, floor, top) / ROWS) * plot.height;
@@ -194,10 +199,10 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
     const noon = m + DAY / 2, day = localDate(m);
     if (x(newest.t) - x(noon) >= LABEL_ROOM) days.push({ day, label: bcWeekdayAbbr(noon), x: x(noon), step: step(day) });
   }
-  const clarityRuns: ClarityRun[] = [];
+  const clarityRuns: ClarityRun[] = [], wordOf = (s: ClarityStep | null) => (s === null ? null : OUTLOOK_WORDS.steps[s]);
   for (const d of days) {
     const prev = clarityRuns[clarityRuns.length - 1];
-    if (prev && prev.step === d.step) clarityRuns[clarityRuns.length - 1] = { ...prev, to: d.x }; else clarityRuns.push({ step: d.step, from: d.x, to: d.x });
+    if (prev && wordOf(prev.step) === wordOf(d.step)) clarityRuns[clarityRuns.length - 1] = { ...prev, to: d.x }; else clarityRuns.push({ step: d.step, from: d.x, to: d.x });
   }
   const fill: FillStop[] = [];
   if (i.clarityOn && days.some((d) => d.step !== null)) {
