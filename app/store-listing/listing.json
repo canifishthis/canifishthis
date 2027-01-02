@@ -1,13 +1,13 @@
 {
-  "_about": "THE store listing words (T1072), one source for Google Play, the App Store and the website. Read by deploy/staging/play-listing-push.py (Play text, App Store plan via --appstore), app/tools/web-shell.mjs (home page title and meta description) and checked by app/tools/store-listing.test.ts (every limit and forbidden word). Words are the owner's; edit them here only. Facts (not words) stay in docs/play/listing.md. (T1134) creativeAssetLine is the one line under the name on the App Store creative assets (the Header and Search Results pictures and videos, tools/store-shots/creative.mjs); owner 2026-11-25: \"say rules and conditions by the water\". It is the subtitle with \"and conditions\" added: the subtitle itself is at its 30-character limit and cannot grow. Picture words only: it is sent to no store field. storeName is the app's name on both stores (owner 2027-01-02: \"store name is good\"), so a search there for B.C. fishing can find it; name stays what the app, the website and the store pictures say.",
+  "_about": "THE store listing words (T1072), one source for Google Play, the App Store and the website. Read by deploy/staging/play-listing-push.py (Play text, App Store plan via --appstore), app/tools/web-shell.mjs (home page title and meta description) and checked by app/tools/store-listing.test.ts (every limit and forbidden word). Words are the owner's; edit them here only. Facts (not words) stay in docs/play/listing.md. (T1134) creativeAssetLine is the one line under the name on the App Store creative assets (the Header and Search Results pictures and videos, tools/store-shots/creative.mjs); owner 2026-11-25: \"say rules and conditions by the water\". The subtitle (owner 2027-01-02: \"could be regulations and conditions\") and the keywords repeat no word of the store name or of each other, as Apple asks. Picture words only: it is sent to no store field. storeName is the app's name on both stores (owner 2027-01-02: \"store name is good\"), so a search there for B.C. fishing can find it; name stays what the app, the website and the store pictures say.",
   "name": "Can I Fish This?",
  "storeName": "Can I Fish This? BC Fishing",
-  "appStoreSubtitle": "BC fishing rules, by the water",
+  "appStoreSubtitle": "Regulations & river conditions",
   "creativeAssetLine": "BC fishing rules and conditions, by the water",
   "playShortDescription": "Your pocket guide to BC fishing regulations. Less searching, more fishing!",
   "appStorePromotionalText": "Your pocket guide to BC fishing regulations. Less searching, more fishing!",
   "fullDescriptionFile": "full-description.txt",
-  "appStoreKeywords": "regulations,freshwater,river,lake,trout,salmon,steelhead,angling,license,flow,gauge,map,synopsis,dfo",
+  "appStoreKeywords": "rules,freshwater,lake,trout,salmon,steelhead,angling,license,licence,flow,gauge,map,synopsis,dfo",
   "categories": {
     "play": {
       "primary": "Maps & Navigation",
