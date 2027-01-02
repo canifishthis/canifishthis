@@ -116,6 +116,22 @@ describe("(T2151) section labels and Temp's colours", () => {
     await pass(AGAIN_GAP_MS * 5);
     expect(m.greys.length).toBe(during + 1);
   });
+  // MUTATION (T2214): Temp alone written again -> on an iPhone the Fraser comes back in colour on another day, though only the picked rivers should (Mac, 2 of 9)
+  it("so is a Conditions map that greys all but a few rivers, colour and opacity, when another day's labels land; not once every river has its colour again, nor a water's Facts map", async () => {
+    const t = resolveTheme("light"), grey = t["color.water.context"] as string, blue = t["color.water.ungauged"] as string;
+    const near = ["boolean", ["feature-state", "near"], false], m = mount(look("a"), true), wrote: unknown[] = [];
+    const style = (key: string, focus = true) => { const c = ["match", ["feature-state", key], 1, blue, blue];
+      return { ...look(c), layers: [{ id: "stream", type: "line", paint: focus ? { "line-color": ["case", near, c, grey], "line-opacity": ["case", near, 1, 0.5] } : { "line-color": c, "line-opacity": 1 } }] }; };
+    const hand = async (s: object) => { m.hand(s); await pass(0); wrote.length = 0; m.label("1"); await pass(AGAIN_GAP_MS * 2); return [...wrote]; };
+    m.hand(style("standing", false));
+    await m.loadEnds();
+    m.view.current.setStyleLayerProperty = async (_l, p, v) => { const end = (v as unknown[]).at(-1); wrote.push(p === "line-opacity" ? end : parseInt(String(end).slice(-1), 16) ^ parseInt(grey.slice(-1), 16)); };
+    expect(await hand(style("standing"))).toEqual([1, 0.501]);
+    m.label("2"); await pass(AGAIN_GAP_MS);
+    expect(wrote).toEqual([1, 0.501, 2, 0.502]);
+    expect(await hand(style("standing", false))).toEqual([]);
+    expect(await hand(style("p"))).toEqual([]);
+  });
   it("the lab's switch leaves them out", async () => {
     const m = await underTemp(false);
     m.label("1"); await pass(AGAIN_GAP_MS * 2);

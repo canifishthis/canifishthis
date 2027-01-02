@@ -18,21 +18,32 @@ import type { LookWait } from "./lookWait";
 export const opensTemp = (writes: readonly LayerWrite[]): boolean => writes.some((w) => readsTemp(w.value));
 const readsTemp = (x: unknown): boolean => !!JSON.stringify(x)?.includes('["feature-state","temp"]');
 
+/** (T2214) The look greys every river but a few (`focusTheOthers`, paint.ts), the other look whose lines were seen to keep the last one's colours. */
+const readsFocus = (x: unknown): boolean => !!JSON.stringify(x)?.includes('["feature-state","near"]');
+
+/** ...and whose days are labels: the Conditions map. A water's Facts map greys the others too, but no day changes there, and its writes are many and long. */
+const needsAgain = (style: object): boolean => readsTemp(style) || (readsFocus(style) && JSON.stringify(style).includes('["feature-state","standing"]'));
+
 /** The same expression with its last colour (`#RRGGBB`) one or two steps of 255 off. */
 function nudged(value: unknown, by: 1 | 2): unknown {
   return JSON.parse(JSON.stringify(value).replace(/([0-9a-f])"(?!.*"#[0-9a-f]{6}")/i, (_m, d: string) => `${(parseInt(d, 16) ^ by).toString(16)}"`));
 }
-/** The writes that paint Temp's lines and fills once more. A value equal to the last is no write to Mapbox, so the grey of the rivers with
- *  no reading (the last colour in each) is one step of 255 off and two, by turns, never the look's own (a load can bring that back between two
- *  writings): no eye sees it. */
-export function tempAgain(style: object, by: 1 | 2): LayerWrite[] {
+/** The same opacity with its last number, the greyed rivers' own, one or two thousandths more. */
+const nudgedOpacity = (value: unknown, by: 1 | 2): unknown =>
+  Array.isArray(value) ? [...value.slice(0, -1), nudgedOpacity(value.at(-1), by)] : Number(value) + by / 1000;
+
+/** The writes that paint once more what reads a temperature or the rivers kept in colour. A value equal to the last is no write to Mapbox, so the
+ *  grey of the other rivers (the last colour, and the last opacity, in each) is a step off, one and two by turns, never the look's own (a load can
+ *  bring that back between two writings): no eye sees it. */
+export function paintAgain(style: object, by: 1 | 2): LayerWrite[] {
   const out: LayerWrite[] = [];
-  for (const l of (style as { layers: { id: string; paint?: Record<string, unknown> }[] }).layers)
-    for (const property of ["line-color", "fill-color"]) {
-      const value = l.paint?.[property];
-      if (value === undefined || !readsTemp(value)) continue;
-      out.push({ layer: l.id, property, value: nudged(value, by) });
+  for (const l of (style as { layers: { id: string; layout?: Record<string, unknown>; paint?: Record<string, unknown> }[] }).layers) {
+    if (l.layout?.["visibility"] === "none") continue;
+    for (const [property, value] of Object.entries(l.paint ?? {})) {
+      if ((property === "line-color" || property === "fill-color") && (readsTemp(value) || readsFocus(value))) out.push({ layer: l.id, property, value: nudged(value, by) });
+      else if (property.endsWith("-opacity") && readsFocus(value)) out.push({ layer: l.id, property, value: nudgedOpacity(value, by) });
     }
+  }
   return out;
 }
 
@@ -63,7 +74,7 @@ export function useStyleJson(o: {
   /** bumped when a write failed: the look is planned again, whole */
   const [again, setAgain] = useState(0);
   const seen = useRef({ again: 0, labelling: o.labelling });
-  /** (T2151) the last writing of Temp's colours (`tempAgain`): kept over looks, for a new one that changes no colour writes none */
+  /** (T2151) the last writing once more (`paintAgain`): kept over looks, for a new one that changes no colour writes none */
   const nudge = useRef<1 | 2>(2);
   const plan = useMemo((): Plan => {
     const was = worn.current;
@@ -94,12 +105,12 @@ export function useStyleJson(o: {
     const reload = plan.json !== worn.current?.json;
     seen.current = { again, labelling: now.current.labelling };
     worn.current = plan;
-    wait.again = !readsTemp(plan.style) ? null : () => {
+    wait.again = !needsAgain(plan.style) ? null : () => {
       const v = view.current;
       if (!v || !isLoaded.current || worn.current !== plan) return;
       nudge.current = nudge.current === 1 ? 2 : 1;
-      const writes = tempAgain(plan.style, nudge.current);
-      tabProbe.ev("Temp's colours again", { n: writes.length });
+      const writes = paintAgain(plan.style, nudge.current);
+      tabProbe.ev("colours again", { n: writes.length });
       void Promise.all(writes.map(async (w) => v.setStyleLayerProperty(w.layer, w.property, w.value as never)))
         .catch((e: unknown) => { if (view.current === v) now.current.report(e); });
     };

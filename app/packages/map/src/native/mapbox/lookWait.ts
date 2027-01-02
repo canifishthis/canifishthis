@@ -2,7 +2,7 @@
  * (T2151) TEMP'S COLOURS AND THE SECTION LABELS THAT LAND AFTER THEM. A look is written to the layers (`useStyleJson.ts`). Labels (feature-state)
  * that land after such a write can leave the river LINES they are on in the colours of the look BEFORE it, for good, until the map is moved to new
  * tiles: a wrong temperature. Seen on Android and iPhone with Mapbox 11.33.0, and not cured by 11.34.1 (Mac, 2026-12-30). Rivers with no label are
- * right. Writing the colours once more repairs it: with that 10 of 10 right on Android, without it 2 of 2 wrong. So, for Temp only:
+ * right. Writing the colours once more repairs it: with that 10 of 10 right on Android, without it 2 of 2 wrong. So:
  *
  *   `again`     the colours are written again once labels have landed (`labelled`): `AGAIN_MS` after the last of a burst, at the latest
  *               `AGAIN_GAP_MS` after its first, and never sooner than `AGAIN_GAP_MS` after the last time. A map being moved labels
@@ -13,7 +13,9 @@
  *               idle: the labels go `LOOK_WAIT_MS` after the answer anyway. A style loaded whole drops every feature-state, and the
  *               shell sends them all again: what waits is dropped.
  *
- * ONLY FOR TEMP (`opensTemp`): every other switch was seen right on the Mac, and a wait there would show the start of the app and each first visit
+ * (T2214) `again` IS FOR TEMP AND FOR A CONDITIONS MAP THAT GREYS ALL BUT A FEW RIVERS (`MapProps.focus`): on an iPhone rivers that should be grey came back in
+ * colour on another day, whose labels follow its look, in 2 of 9 tries (Mac, 2027-01-02).
+ * THE WAIT IS ONLY FOR TEMP (`opensTemp`): every other switch was seen right on the Mac, and a wait there would show the start of the app and each first visit
  * grey for longer.
  */
 import { tabProbe } from "../tabProbe";
@@ -22,7 +24,7 @@ export const LOOK_WAIT_MS = 2000;
 /** and where the writes themselves are not answered */
 export const UNANSWERED_MS = 4000;
 export const STALE_IDLE_MS = 50;
-/** no more labels for this long: Temp's colours are written again */
+/** no more labels for this long: the colours are written again */
 export const AGAIN_MS = 300;
 /** and at most once in this long, also while labels go on landing */
 export const AGAIN_GAP_MS = 1000;
@@ -46,7 +48,7 @@ export class LookWait {
   /** `on`, `onAgain`: the lab's switches, asked at each look and each burst of labels */
   constructor(private readonly on: () => boolean = () => true, private readonly onAgain: () => boolean = () => true) {}
 
-  /** Writes Temp's colours again; null while the map wears another look. */
+  /** Writes the colours again; null while the map wears a look that needs none. */
   set again(write: (() => void) | null) {
     this.write = write;
     if (!write) this.settled();

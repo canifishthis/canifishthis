@@ -53,7 +53,7 @@ export interface Lab {
   labelMatch: boolean;
   /** (T2151) section labels wait until Temp's colours, written to the layers, are drawn (`native/mapbox/lookWait.ts`; today: on, phone only) */
   lookWait: boolean;
-  /** (T2151) Temp's colours are written again after labels land (`native/mapbox/lookWait.ts`; today: on, phone only) */
+  /** (T2151, T2214) Temp's colours, and those of a map that greys all but a few rivers, are written again after labels land (`native/mapbox/lookWait.ts`; today: on, phone only) */
   lookAgain: boolean;
 }
 
