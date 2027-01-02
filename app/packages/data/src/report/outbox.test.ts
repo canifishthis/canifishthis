@@ -57,9 +57,9 @@ describe("the report outbox (T237)", () => {
       expect(got).toEqual(["a", "p"]);
     });
     it("do not keep a small one waiting for its answer while they are on their way", async () => {
-      let go = () => {};
+      let go = () => {}, posted = false;
       const box = createReportOutbox<A>({ url: URL_, store: mem(), big, fetch: (async (_u: unknown, i?: RequestInit) => {
-        if ((JSON.parse(String(i!.body)) as A).photo) await new Promise<void>((ok) => { go = ok; });
+        if ((JSON.parse(String(i!.body)) as A).photo) await new Promise<void>((ok) => { go = ok; posted = true; });
         return Response.json({}, { status: 201 });
       }) as typeof fetch, online: () => on });
       let on = false;
@@ -67,8 +67,24 @@ describe("the report outbox (T237)", () => {
       on = true;
       expect(await box.send({ id: "a" })).toEqual({ kind: "sent" });
       expect(box.pending()).toBe(1);
+      await vi.waitFor(() => expect(posted).toBe(true));
       go();
       await vi.waitFor(() => expect(box.pending()).toBe(0));
+    });
+    it("put off while a small one waits do not keep it from going", async () => {
+      let fail = () => {}, posted = false;
+      const got: string[] = [];
+      const box = createReportOutbox<A>({ url: URL_, store: mem(), big, fetch: (async (_u: unknown, i?: RequestInit) => {
+        const a = JSON.parse(String(i!.body)) as A;
+        if (a.photo) { await new Promise<void>((ok) => { fail = ok; posted = true; }); return new Response("later", { status: 429 }); }
+        got.push(a.id);
+        return Response.json({}, { status: 201 });
+      }) as typeof fetch });
+      const photo = box.send({ id: "p", photo: "x" });
+      await vi.waitFor(() => expect(posted).toBe(true));
+      expect(await box.send({ id: "a" })).toEqual({ kind: "sent" });
+      fail();
+      expect([(await photo).kind, got, box.pending()]).toEqual(["queued", ["a"], 1]);
     });
     it("have two minutes to arrive, where the rest have half a minute", async () => {
       vi.useFakeTimers();

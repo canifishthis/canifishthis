@@ -35,7 +35,7 @@ Privacy Policy URL: PASTE `https://canifishthis.ca/privacy`. "Do you or your thi
 | Apple's group → type | Purposes to tick | Linked to the user? | Tracking? | What sends it |
 |---|---|---|---|---|
 | Contact Info → Email Address | App Functionality | **Yes** | No | the optional email on a problem report |
-| Location → Precise Location | App Functionality | **Yes** | No | a problem report's map centre, and the place marked in an answer about a river's clarity (T2171), 3 decimals (about 100 m; Apple calls 3 or more "precise") |
+| Location → Precise Location | App Functionality | **Yes** | No | a problem report's map centre, and the place marked in an answer about a river's clarity, or its saved spot's (T2171), 3 decimals (about 100 m; Apple calls 3 or more "precise") |
 | Location → Coarse Location | App Functionality | No | No | weather for a saved spot (2 decimals, about 1 km, to Open-Meteo); the area on screen when Satellite is on (the phone asks Mapbox) |
 | User Content → Other User Content | App Functionality | **Yes** | No | the text typed in a problem report; an answer about how clear a river is (T2171) |
 | User Content → Photos or Videos | App Functionality | **Yes** | No | the one photo a reader adds to that answer (T2171), made small on the phone, without place, time or camera; a spot's photos stay on the phone |
@@ -98,7 +98,7 @@ FIRST OPEN: the app downloads its data (regulations, map tiles, basemap), about 
 
 DATA SOURCES: government information. Rules are compiled from the BC Freshwater Fishing Regulations Synopsis and in-season changes (Province of BC), federal salmon notices (Fisheries and Oceans Canada), and river data from the Water Survey of Canada and the BC River Forecast Centre. The app is NOT an official source and is not affiliated with, endorsed by or sponsored by the Province of British Columbia or Fisheries and Oceans Canada. It says so on first open, under More > About, at the foot of each regulations page, and in the store description, with links to the official sources. Licences: More > Sources and licences.
 
-LOCATION: when-in-use only, asked once after the first download. It centres the map on you and can pin a saved spot where you stand. The app works fully if you tap Don't Allow. The GPS position is never sent automatically. A problem report the user chooses to send can include the centre of the map on screen (to about 100 m). No background location.
+LOCATION: when-in-use only, asked once after the first download. It centres the map on you and can pin a saved spot where you stand. The app works fully if you tap Don't Allow. The GPS position is never sent automatically. A problem report the user chooses to send can include the centre of the map on screen (to about 100 m), and a visit's water clarity the user chooses to send can include the place of its saved spot (to about 100 m). No background location.
 
 PHOTOS AND CAMERA: only when you add a picture to a saved spot, or one to your answer about how clear a river is. A spot's photos stay on the phone; the one in an answer is sent when you press Send.
 

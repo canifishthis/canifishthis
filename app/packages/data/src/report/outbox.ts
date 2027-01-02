@@ -182,15 +182,15 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
   const waiting = new Set<string>();
   /** refused for good while flushing, by report id, for a waiting `send` (the report is no longer queued) */
   const refusedNow = new Map<string, string>();
-  /** the report being POSTed by `flush()` right now: never dropped by the cap under it */
-  let posting: string | null = null;
+  /** the reports being POSTed right now: never dropped by the cap under them */
+  const posting = new Set<string>();
   /** past MAX_BIG the oldest big ones lose what makes them big, never the one just sent or being POSTed (said) */
   const slimOld = (keep: string) => {
     const out: string[] = [];
     queue.edit((now) => {
       let over = now.filter(isBig).length - MAX_BIG;
       return now.map((q) => {
-        if (over <= 0 || !isBig(q) || q.id === keep || q.id === posting) return q;
+        if (over <= 0 || !isBig(q) || q.id === keep || posting.has(q.id)) return q;
         over--; out.push(q.id);
         return o.big!.slim(q);
       });
@@ -203,7 +203,7 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
     queue.edit((now) => {
       let next = [...now, p];
       while (next.length > MAX_QUEUED) {
-        const i = next.findIndex((q) => !waiting.has(q.id) && q.id !== posting && q.id !== p.id);
+        const i = next.findIndex((q) => !waiting.has(q.id) && !posting.has(q.id) && q.id !== p.id);
         if (i < 0) break;
         out.push(next[i]!.id);
         next = [...next.slice(0, i), ...next.slice(i + 1)];
@@ -214,9 +214,47 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
     if (isBig(p)) slimOld(p.id);
     tell();
   };
-  let flushing: Promise<number> | null = null;
-  /** why the last flush stopped with a report still queued: no line, or an answer that says later */
+  /** the run under way, of the small ones and of the big: at most one of each */
+  const runs = new Map<boolean, Promise<{ sent: number; stopped: boolean }>>();
+  /** why the last run stopped with a report still queued: no line, or an answer that says later */
   let stoppedOffline = false;
+  const run = (big: boolean) => {
+    const going = runs.get(big);
+    if (going) return going;
+    const next = () => queue.get().find((q) => isBig(q) === big);
+    if (!next()) return Promise.resolve({ sent: 0, stopped: false });
+    const started = (async () => {
+      let sent = 0;
+      // over in the same breath as its last look at the queue: one added just after starts a run of its own
+      try { for (let gone = next(); gone; gone = next()) {
+        // the report POSTed is the one taken out, by id: a send() may add to the queue while it is in flight
+        const { id } = gone, report = gone;
+        posting.add(id);
+        let r: Posted;
+        try { r = await post(report); } finally { posting.delete(id); }
+        if (r.kind === "queued") { stoppedOffline = r.offline; return { sent, stopped: true }; }
+        // sent, or refused for good (never sendable): either way it leaves the queue
+        // (written last: a stop in between leaves it queued, never lost)
+        if (r.kind === "sent") sent++;
+        else if (waiting.has(id)) refusedNow.set(id, r.error);
+        else {
+          // queued earlier: the reader was told it would go later, so it is kept for them, never dropped
+          const error = r.error;
+          refused.edit((now) => {
+            const all = [...now.filter((x) => x.report.id !== id), { report: big ? o.big!.slim(report) : report, error }];
+            dropped("refused list", all.slice(0, -MAX_REFUSED).map((x) => x.report.id));
+            return all.slice(-MAX_REFUSED);
+          });
+          tell();
+        }
+        queue.edit((now) => now.filter((q) => q.id !== id));
+        tell();
+      }
+      return { sent, stopped: false }; } finally { runs.delete(big); }
+    })();
+    runs.set(big, started);
+    return started;
+  };
   return {
     async send(p0) {
       const p = o.test ? { ...p0, test: true as const } : p0;
@@ -245,39 +283,9 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
         : { kind: "sent" };
     },
     flush() {
-      if (flushing) return flushing;
       queue.retry();
-      flushing = (async () => {
-        let sent = 0;
-        while (queue.get().length) {
-          // the report POSTed is the one taken out, by id: a send() may add to the queue while it is in flight
-          const gone = queue.get().find((q) => !isBig(q)) ?? queue.get()[0]!;
-          posting = gone.id;
-          let r: Posted;
-          try { r = await post(gone); } finally { posting = null; }
-          if (r.kind === "queued") { stoppedOffline = r.offline; break; }
-          // sent, or refused for good (never sendable): either way it leaves the queue
-          // (written last: a stop in between leaves it queued, never lost)
-          if (r.kind === "sent") sent++;
-          else if (r.kind === "refused") {
-            if (waiting.has(gone.id)) refusedNow.set(gone.id, r.error);
-            else {
-              // queued earlier: the reader was told it would go later, so it is kept for them, never dropped
-              const error = r.error;
-              refused.edit((now) => {
-                const all = [...now.filter((x) => x.report.id !== gone.id), { report: isBig(gone) ? o.big!.slim(gone) : gone, error }];
-                dropped("refused list", all.slice(0, -MAX_REFUSED).map((x) => x.report.id));
-                return all.slice(-MAX_REFUSED);
-              });
-              tell();
-            }
-          }
-          queue.edit((now) => now.filter((q) => q.id !== gone.id));
-          tell();
-        }
-        return sent;
-      })().finally(() => { flushing = null; });
-      return flushing;
+      // the big ones have a run of their own, after the rest: a small one made while a photo is on its way passes it
+      return run(false).then(async (small) => (small.stopped || !queue.get().some(isBig) ? small.sent : small.sent + (await run(true)).sent));
     },
     pending: () => queue.get().length,
     refused: () => refused.get(),

@@ -14,7 +14,7 @@ changes, change these. Where the honest answer is a judgement call it is marked 
 | Crash report | my server (Cloudflare) | app version, env, OS name/version, data release, kind of screen, scrubbed error + code trace, fatal flag, time, the open water's id, the random **install id** (T352), and the part of the app whose boundary caught the error, from a fixed list (T1164, crash/3). No location/spots/searches/device or ad ids | on by default, switch in More → Settings → Privacy → "Send crash reports" (T703) |
 | Weather for a saved spot | Open-Meteo (third party) | the spot's coordinates + date (+ the device IP to them) | only when the user opens a spot's weather |
 | Satellite imagery | Esri (third party) | tile requests for the viewed area + IP | opt-in layer, online only |
-| Location | never sent to me; used on-device (see weather row for a pinned spot) | — | permission, while-in-use only |
+| Location | never sent to me, except the place of a spot pinned where the reader stood, when they send a visit's clarity with "Tell us" (T2171); else used on-device (see weather row for a pinned spot) | — | permission, while-in-use only |
 | Photos / camera, for a spot | on-device only | — | permission |
 Not present: accounts, advertising IDs, analytics SDKs, third-party crash SDKs, cookies (site), background location, purchases.
 
