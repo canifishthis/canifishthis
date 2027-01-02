@@ -213,7 +213,7 @@ export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam
       {(o.from || o.missing) && (
         <View style={{ marginBottom: SPACE.s3 }}>
           {o.from && <ForecastFromLine from={o.from} palette={palette} soft />}
-          {o.missing && <Text testID="forecast-missing" style={{ ...TYPE.meta, color: palette.sub }}>{W.notHere(o.missing)}</Text>}
+          {o.missing && <Text testID="forecast-missing" style={{ ...TYPE.meta, color: palette.sub, marginTop: o.from ? SPACE.s2 : 0 }}>{W.notHere(o.missing)}</Text>}
           <OwnForecastNote from={o.from} palette={palette} />
         </View>
       )}
