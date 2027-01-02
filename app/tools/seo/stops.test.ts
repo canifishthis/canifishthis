@@ -7,7 +7,8 @@ import * as server from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { makeReleaseSource } from "@app/data/release";
 import { setFailureSink } from "@app/core";
-import type { ItemId, WaterSource } from "@app/data";
+import type { ItemId, SectionId, WaterSource } from "@app/data";
+import { outlookGauge } from "../../packages/ui-native/src/outlookGauge.fixture";
 import { decodeRules } from "../../packages/data/src/regs/rulesDecode.web";
 import { readConfig } from "./build";
 import { openFixture, TODAY } from "./fixture";
@@ -16,7 +17,7 @@ import { listWaterOrds, waterModel } from "./model";
 import { expectedReport, PaneRenderer } from "./pane";
 import { PanePool } from "./panePool";
 import type { ThreadData } from "./paneWorker";
-import { hasMap, hasRules, partsFailed } from "./prerender";
+import { hasMap, hasRules, KEPT, partsFailed } from "./prerender";
 import { buildSite, checkWaterPage, type BuildOpts } from "./site";
 import { EMPTY_SLUG_MAP } from "./slug";
 
@@ -65,6 +66,18 @@ describe("a pane is drawn with its rules or the build stops", () => {
     // the first water's answers are all kept (pane.tsx `shared`), so nothing is asked again
     expect(await panes.water(item)).toBe(first);
     expect([vi.mocked(server.renderToString).mock.calls.length, vi.mocked(server.renderToStaticMarkup).mock.calls.length]).toEqual([6 + 2 + 1, 0]);
+  }, 60_000);
+  it("(T1152) a water with a gauge of its own keeps its Conditions beside its Facts, with the reach they are of", async () => {
+    const release = makeReleaseSource(fx.loader), gauge = outlookGauge({ runs: [] }) as unknown as WaterSource;
+    const own = { gaugeSeries: gauge.gaugeSeries, lakeStationsFor: async () => new Map(),
+      panelsFor: async ([s]: readonly SectionId[]) => new Map([[s, { areaKm2: 50, members: [{ station: "G", role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] }]]),
+      panelRoutes: async (s: SectionId) => [{ station: "G", name: "Lead Creek near Town", lat: 49, lon: -122, role: "up", path: [s], alongM: 3200 }],
+      gaugeWaters: async (s: SectionId) => ({ waters: [item], gauges: new Map([["G", { item, section: s }]]) }) } as unknown as Partial<WaterSource>;
+    const source = new Proxy(release, { get: (t, k) => Reflect.get(k in own ? own : t, k) });
+    const [pane, ...kept] = (await new PaneRenderer({ source, loader: fx.loader, gaps: true }).water(item)).split(KEPT);
+    expect(kept.map((k) => k.slice(0, k.indexOf("-->")))).toEqual(["info", "conditions"]);
+    expect(pane).not.toContain("Lead Creek near Town");
+    expect(kept[1]).toMatch(/data-section="\d+".*River gauge.*Lead Creek near Town.*Normal flow at this gauge, by month.*Dec/s);
   }, 60_000);
   it("a part the app itself catches and shows as failed (the access tags) stops a real build", async () => {
     // the fixture has no gauge files, which would stop the kept Conditions first: a water with no gauge asks them nothing more

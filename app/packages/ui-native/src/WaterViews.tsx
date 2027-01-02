@@ -180,7 +180,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
     stamp("parts", mapRead.settled);
   }
 
-  const came = useKeptTab("conditions", item, palette, units);   // (T1152) on the website, what this page came with, until the app's own is read
+  const came = useKeptTab("conditions", item, palette, units, { reach: { section, asked: part != null || tapSid != null } });   // (T1152) on the website, what this page came with, until the app's own is read
   // where on the water, and what land: the head of the page, the app's and the one built ahead
   const head = (<>
     {where.place && <Place place={where.place} palette={palette} coach={null} />}
@@ -350,7 +350,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species, facts?.reach ?? null, infoNoun(waterKind, facts?.stream ?? null)), [facts, waterKind]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
-  const came = useKeptTab("info", item, palette, useUnits(), desk?.side);
+  const came = useKeptTab("info", item, palette, useUnits(), { side: desk?.side });
   const today = useBcToday(), hatchDay = { month: today.getMonth() + 1, day: today.getDate() };
   // (T200) and so is its stocking: listed, and alerted, by the whole lake
   const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { WATER_SCREEN_WORDS } from "@app/core";
-import type { ItemId, WaterSource } from "@app/data";
+import type { ItemId, SectionId, WaterSource } from "@app/data";
 import { useKeptTab } from "./keptTab";
 import { DARK, LIGHT } from "./theme";
 import { WaterPartLoading } from "./WaterPageLoading";
@@ -43,8 +43,8 @@ it("is not shown for another water, for no water, or in colours or units the app
 });
 
 it("in a wide window it stands in the facts half alone, without the map over it", () => {
-  expect(keptTab("info", VEDDER, LIGHT, "metric", "map")).toBeNull();
-  render(keptTab("info", VEDDER, LIGHT, "metric", "facts")!);
+  expect(keptTab("info", VEDDER, LIGHT, "metric", { side: "map" })).toBeNull();
+  render(keptTab("info", VEDDER, LIGHT, "metric", { side: "facts" })!);
   expect([node().hidden, node().hasAttribute("data-bare")]).toEqual([false, true]);
   cleanup(); render(keptTab("info", VEDDER, LIGHT, "metric")!);
   expect(node().hasAttribute("data-bare")).toBe(false);
@@ -55,8 +55,8 @@ describe("the Conditions kept beside it", () => {
   const waiting = () => render(<WaterPartLoading face="conditions" source={source} item={VEDDER} palette={LIGHT} trouble={null} failed={false} />);
   const kept = () => document.getElementById("kept-conditions")!, after = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
   beforeEach(() => {
-    vi.useFakeTimers();
-    document.body.insertAdjacentHTML("beforeend", `<div id="kept-conditions" data-item="${VEDDER}" hidden><a href="/gauge/G/x">Vedder gauge</a></div>`);
+    vi.useFakeTimers(); vi.advanceTimersByTime(60_000);   // past the clock of the test before (a page's own clock never starts again)
+    document.body.insertAdjacentHTML("beforeend", `<div id="kept-conditions" data-item="${VEDDER}" hidden><div data-section="7"><a href="/gauge/G/x">Vedder gauge</a></div></div>`);
   });
   afterEach(() => { vi.useRealTimers(); cleanup(); document.getElementById("kept-conditions")?.remove(); });
 
@@ -70,16 +70,30 @@ describe("the Conditions kept beside it", () => {
     expect(kept().hidden).toBe(true);
   });
   it("go on with one clock from the tab's code to its reads, and never leave for the sign once shown; a later visit waits again", () => {
-    const code = waiting();
-    after(1500); code.unmount();
-    const reads = waiting();
+    // as `part()` does it: one component takes the other's place in one commit; `drawn` is what each draw of the second gave
+    const drawn: boolean[] = [];
+    const Reads = () => { const k = useKeptTab("conditions", VEDDER, LIGHT, "metric", { reach: { section: 7 as SectionId, asked: false } }); drawn.push(k !== null); return k ?? <i>sign</i>; };
+    const Tab = ({ code }: { code: boolean }) => (code ? <Reads /> : <WaterPartLoading face="conditions" source={source} item={VEDDER} palette={LIGHT} trouble={null} failed={false} />);
+    const early = render(<Tab code={false} />);
+    after(1500); early.rerender(<Tab code />);
+    expect(kept().hidden).toBe(true);
     after(600);
     expect(kept().hidden).toBe(false);
-    reads.unmount();
-    const again = waiting();
-    expect(kept().hidden).toBe(false);
-    again.unmount(); after(5000); waiting();
+    early.unmount(); after(5000); drawn.length = 0;
+    const late = render(<Tab code={false} />);
     expect(kept().hidden).toBe(true);
+    after(2100); late.rerender(<Tab code />); after(200);
+    expect([kept().hidden, drawn.includes(false)]).toEqual([false, false]);
+  });
+  it("are of one reach: never shown for another part or a place pressed on the map", () => {
+    const at = (section: number | null, asked: boolean) => {
+      const h = renderHook(() => useKeptTab("conditions", VEDDER, LIGHT, "metric", { reach: { section: section as SectionId | null, asked } }));
+      after(2100);
+      const shown = h.result.current !== null;
+      h.unmount(); after(500);
+      return shown;
+    };
+    expect([at(7, false), at(7, true), at(null, false), at(null, true), at(8, true), at(8, false)]).toEqual([true, true, true, false, false, false]);
   });
 });
 
