@@ -1,6 +1,7 @@
 /** (T2197) THE YEAR CHARTS OF THE FACTS PAGE: a row a fish or an insect with its months in words and as a band, today through all of them; and bars over the months. */
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import { isPrerendering } from "@app/ui";
 import { FACTS_YEAR_WORDS as W, STOCK_MONTHS, type StockMonths, type YearRow } from "@app/core";
 import { Text } from "../Text";
 import { SPACE, type Palette } from "../theme";
@@ -25,6 +26,7 @@ export function YearList({ rows, now, month, art, soft = false, palette, testID 
   rows: readonly YearRow[]; /** today in the year, 0 to 1 */ now: number; month: number;
   art?: (code: string | null) => ReactNode; /** some of the bands are pale: say what that is */ soft?: boolean; palette: Palette; testID?: string;
 }) {
+  const dayless = isPrerendering();   // (T1152) the website's built page is read for weeks: no day is marked in it
   return (
     <View testID={testID} style={{ gap: SPACE.s3 }}>
       <View>
@@ -44,11 +46,11 @@ export function YearList({ rows, now, month, art, soft = false, palette, testID 
               {r.spans.map((s, i) => (
                 <View key={i} style={{ position: "absolute", top: 0, height: BAND, left: `${s.from * 100}%`, width: `${Math.max(LEAST, (s.to - s.from) * 100)}%`, backgroundColor: s.soft ? chartPale(palette) : chartBar(palette) }} />
               ))}
-              <View style={{ position: "absolute", top: -3, bottom: -3, left: `${now * 100}%`, width: 2, backgroundColor: palette.ink }} />
+              {!dayless && <View style={{ position: "absolute", top: -3, bottom: -3, left: `${now * 100}%`, width: 2, backgroundColor: palette.ink }} />}
             </View>
           </View>
         ))}
-        <Letters month={month} palette={palette} />
+        <Letters month={dayless ? -1 : month} palette={palette} />
       </View>
       {soft && (
         <View style={{ flexDirection: "row", gap: SPACE.s4 }}>

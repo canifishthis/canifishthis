@@ -15,6 +15,7 @@ import { Text } from "./Text";
 import { FIRST_RUN_VERSION, firstRunAccepted, LEGAL_WORDS, NEARBY_WORDS, REGIONS_PATH, UNITS_WORDS } from "@app/core";
 import { useUnitsSetting } from "@app/ui";
 import { Button } from "./Button";
+import { STRIP_ON_WATER } from "./FirstRunStrip";
 import { Pressable } from "./Pressable";
 import { hitProps } from "./regs/hit";
 import { Sheet } from "./Sheet";
@@ -26,22 +27,32 @@ import { UnitsChoice } from "./UnitsChoice";
 /** Where the accepted version is kept (`@app/data` `openFirstRunStore`: localStorage on the web, a file on a phone). */
 export interface FirstRunStore { read(): string | null; write(text: string): void }
 
-/** `units`: the sheet is on its second step, the units (T1458). */
-export interface FirstRun { readonly open: boolean; readonly units?: boolean; accept(): void; close(): void }
+/** `open`: the sheet is up. `units`: it is on its second step, the units (T1458). `strip` (T1152): a strip under a water's page says the notice instead
+ *  (the website); `more` opens the sheet from it. `waiting`: something of it is still to come, so nothing else opens by itself. */
+export interface FirstRun {
+  readonly open: boolean; readonly units?: boolean; readonly strip?: boolean; readonly waiting?: boolean;
+  accept(): void; close(): void; more?(): void;
+}
 
-/** Open until accepted (stored) and the units step passed, or closed (this run only). No store (a test, a screen alone): never opens. */
-export function useFirstRun(store: FirstRunStore | null): FirstRun {
+/** Open until accepted (stored) and the units step passed, or closed (this run only). No store (a test, a screen alone): never opens.
+ *  `onWater`: a water's page is up. On the website nothing covers it: the notice is the strip, and the units wait for the map. */
+export function useFirstRun(store: FirstRunStore | null, onWater = false): FirstRun {
   const hasUnits = useUnitsSetting() !== null;
   const [step, setStep] = useState<"notice" | "units" | null>(() => {
     if (!store) return null;
     try { return firstRunAccepted(store.read()) ? null : "notice"; } catch { return "notice"; }
   });
+  const [reading, setReading] = useState(false);
   const accept = useCallback(() => {
+    setReading(false);
     try { store?.write(FIRST_RUN_VERSION); } catch { /* a refused write: shown again next start, no harm */ }
     setStep((s) => (s === "notice" && hasUnits ? "units" : null));
   }, [store, hasUnits]);
-  const close = useCallback(() => setStep(null), []);
-  return { open: step !== null, units: step === "units", accept, close };
+  const low = STRIP_ON_WATER && onWater, strip = low && step === "notice" && !reading;
+  // closed from "Read more", it is the strip again: only "I understand" (or the map's own sheet) ends it
+  const close = useCallback(() => { setReading(false); if (!low) setStep(null); }, [low]);
+  const more = useCallback(() => setReading(true), []);
+  return { open: step !== null && !strip && !(low && step === "units"), units: step === "units", strip, waiting: step !== null, accept, close, more };
 }
 
 /**

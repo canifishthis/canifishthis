@@ -12,7 +12,7 @@ import { DAYS_SCRIPT } from "./daysScript";
 import { openFixture } from "./fixture";
 import { listWaterOrds, waterModel, buildDayOf } from "./model";
 import { PaneRenderer } from "./pane";
-import { HANDOFF, PRERENDER_CSS } from "./prerender";
+import { HANDOFF, KEPT, PRERENDER_CSS } from "./prerender";
 
 const said: string[] = [];
 afterEach(() => { said.length = 0; });
@@ -120,7 +120,9 @@ describe("the script", () => {
 describe("a page opened on a later day says what a page drawn that day says", () => {
   it("over the fixture's waters, on the days their answers turn and between them", async () => {
     const fx = await openFixture(), from = "2026-10-27", make = () => new PaneRenderer({ source: makeReleaseSource(fx.loader), loader: fx.loader, gaps: true });
-    const drawn = async (r: PaneRenderer, item: ItemId, day: string) => { const back = pinClock(bcNoon(dateOf(day))); try { return await r.water(item); } finally { back(); } };
+    const drawn = async (r: PaneRenderer, item: ItemId, day: string) => { const back = pinClock(bcNoon(dateOf(day))); try { const [pane, kept] = (await r.water(item)).split(KEPT); facts.set(`${item}|${day}`, kept); return pane!; } finally { back(); } };
+    /** (T1152) the Facts tab each page keeps: no script turns it to the reader's day, so it must say the same on every one */
+    const facts = new Map<string, string | undefined>();
     /** all of the pane but the sun, which hides on a later day, and styles as one browser writes them */
     const read = (p: HTMLElement) => {
       for (const s of p.querySelectorAll("[data-testid=regs-sun]")) s.replaceWith("sun");
@@ -146,6 +148,7 @@ describe("a page opened on a later day says what a page drawn that day says", ()
         compared++;
         if (!fresh.has(day)) fresh.set(day, make());
         expect(read(opened(page, day)), `${item} on ${day}`).toBe(read(opened(await drawn(fresh.get(day)!, item, day), day)));
+        expect(facts.get(`${item}|${day}`), `${item}: its Facts tab on ${day}`).toBe(facts.get(`${item}|${from}`));
       }
     }
     expect([some.length, changed > 3, compared > 10, said]).toEqual([4, true, true, []]);

@@ -9,7 +9,9 @@ import { gzipSync } from "node:zlib";
 
 export const BUDGET = {
   /** every HTML page, gzip */ htmlGzipBytes: 30 * 1024,
-  /** the 95th-percentile page, gzip (a typical water page is a few KB; this catches a template that bloats them all) */ p95HtmlGzipBytes: 16 * 1024,
+  /** the 95th-percentile page, gzip (a typical water page is a few KB; this catches a template that bloats them all) */ p95HtmlGzipBytes: 18 * 1024,
+  // (T1152, jasij 2027-01-02 "Raise it from 16 to 18 KB") 16 KB until every water page carried its Facts tab: over 204 waters of
+  // r-320ad7c78d1a the p95 was 14 842 B without it, 16 993 B with it, 17 219 B with the nearby waters too (about 13.5 KB sent, brotli)
   /** the shared stylesheet, gzip */ cssGzipBytes: 10 * 1024,
   /** the inlined critical CSS, raw */ criticalCssBytes: 2 * 1024,
   /** (T406) one water's share card, PNG (Facebook takes up to 8 MB, X 5 MB; a card is ~30 KB) */ sharePngBytes: 100 * 1024,
