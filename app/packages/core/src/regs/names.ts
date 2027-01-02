@@ -15,7 +15,7 @@ export interface SpeciesBook {
 }
 
 /** The group code page v36's groupFor never names a list by (a code, not a word). */
-const SALMON_GROUP = "SA";
+export const SALMON_GROUP = "SA";
 /** The group whose members are the game fish (page v36 GAME). */
 const ALL_GAME_FISH = "ALL_GAME_FISH";
 

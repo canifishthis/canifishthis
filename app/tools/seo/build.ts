@@ -52,7 +52,7 @@ import { threadCounts, type ThreadCounts } from "./threads";
 import { withFavicon } from "./favicon";
 import { appSiteAssociationFile, assetLinksFile, headersFile, IOS_TEAM_ID_RE, hostRules, hostWorker, redirectsFile } from "./hosting";
 import { descriptionHasFacts, type Site } from "./html";
-import { legacyRedirects, legacyWorker, type Crosswalk, type LegacyBuilt } from "./legacy";
+import { legacyRedirects, legacyWorker, oldAddresses, OLD_ADDRESSES_FILE, type Crosswalk, type LegacyBuilt } from "./legacy";
 import { buildDayOf, type BuildDay } from "./model";
 import { buildSite, changesOf, everywhereChanges, everywhereHtml, everywhereSnapshot, rulesSha, staleSnapshot, type BuildOpts, type Snapshot, type SiteBuild, type WaterMade } from "./site";
 import { listWaterOrds, rulesKey } from "./model";
@@ -282,6 +282,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     const pathOfItem = new Map(build.models.map((m) => [m.id, `/water/${build.slugMap.waters[m.id]!.slug}`]));
     legacy = legacyRedirects(a.crosswalk, pathOfItem, new Set(build.regions));
     files.set("legacy-redirects.json", `${JSON.stringify(legacy.map)}\n`);
+    files.set(OLD_ADDRESSES_FILE, oldAddresses(legacy.map, config.origin));
     files.set("_worker.js", legacyWorker(legacy.map, undefined, Object.fromEntries(build.gauges.map((g) => [g.station, g.path]))));
   }
   const sizes = build.pages.map((p) => p.size);

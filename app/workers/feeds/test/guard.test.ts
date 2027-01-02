@@ -30,6 +30,9 @@ describe("rate limits (T249)", () => {
     expect(routeClass("/run/backup")).toBe("auth");
     expect(routeClass("/notify/test")).toBe("auth");
     expect(routeClass("/reports")).toBe("auth");
+    expect(routeClass("/clarity/list")).toBe("auth");
+    expect(routeClass("/clarity/photo/2027-01-02/0123456789abcdef")).toBe("auth");
+    expect(routeClass("/clarity")).toBe("public");
     expect(routeClass("/status.json")).toBe("public");
     expect(routeClass("/report")).toBe("public");
     expect(routeClass("/anything")).toBe("public");

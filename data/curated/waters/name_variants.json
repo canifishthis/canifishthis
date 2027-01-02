@@ -1090,7 +1090,7 @@
     "name": "George's Lake",
     "source": "override",
     "display": true,
-    "note": "T2205: the official name since 2004-04-27 (BC Geographical Names 56177); the Freshwater Atlas lacks it.",
+    "note": "T2208: the official name since 2004-04-27 (BC Geographical Names 56177); the Freshwater Atlas lacks it.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -1112,7 +1112,7 @@
     "name": "Notch Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: survey of 1997 (EcoCat 13874); its only source.",
+    "note": "T2208: survey of 1997 (EcoCat 13874); its only source.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -1134,7 +1134,7 @@
     "name": "Goose Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: surveys of 1991 and 1997 (EcoCat 55043, 13923).",
+    "note": "T2208: surveys of 1991 and 1997 (EcoCat 55043, 13923).",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -1146,7 +1146,7 @@
    {
     "name": "Andrew Lake",
     "source": "lake_survey",
-    "note": "T2205: EcoCat 13923: \"also known as Andrew Lake\".",
+    "note": "T2208: EcoCat 13923: \"also known as Andrew Lake\".",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -1163,7 +1163,7 @@
     "name": "Loon Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: survey of 1996 (EcoCat 13889) and the recreation site REC6208.",
+    "note": "T2208: survey of 1996 (EcoCat 13889) and the recreation site REC6208.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -1185,7 +1185,7 @@
     "name": "Merland Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: survey of 1997 (EcoCat 13879); its only source.",
+    "note": "T2208: survey of 1997 (EcoCat 13879); its only source.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -1207,7 +1207,7 @@
     "name": "Snake Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: survey of 1996 (EcoCat 13861) and the trail REC3228.",
+    "note": "T2208: survey of 1996 (EcoCat 13861) and the trail REC3228.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -1229,7 +1229,7 @@
     "name": "Lil Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: survey of 1996 (EcoCat 13896); its only source.",
+    "note": "T2208: survey of 1996 (EcoCat 13896); its only source.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -1255,7 +1255,7 @@
    {
     "name": "Frog Lake",
     "source": "lake_survey",
-    "note": "T2205: survey of 1997 (EcoCat 13926). Search only: an official Frog Lake lies about 20 km away.",
+    "note": "T2208: survey of 1997 (EcoCat 13926). Search only: an official Frog Lake lies about 20 km away.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -1272,7 +1272,7 @@
     "name": "Elmer Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: survey of 1997 (EcoCat 13932).",
+    "note": "T2208: survey of 1997 (EcoCat 13932).",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -2321,7 +2321,7 @@
    {
     "name": "LAKE #2178",
     "source": "stocking",
-    "note": "T2205: was written together with another lake's name.",
+    "note": "T2208: was written together with another lake's name.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -2374,7 +2374,7 @@
    {
     "name": "Kane Lake No. 2",
     "source": "bathymetry",
-    "note": "T2205: in place of the title of a chart of two lakes.",
+    "note": "T2208: in place of the title of a chart of two lakes.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -4229,7 +4229,7 @@
    {
     "name": "Little Brown Lake",
     "source": "lake_survey",
-    "note": "T2205: the official name since 2002 (BC Geographical Names 55053) and the survey of 1997 (EcoCat 7538). The book says Little Bishop.",
+    "note": "T2208: the official name since 2002 (BC Geographical Names 55053) and the survey of 1997 (EcoCat 7538). The book says Little Bishop.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -5132,7 +5132,7 @@
     "name": "Hart Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: survey of 1996 (EcoCat 7474). \"(Fort St. James)\" is the book's place note.",
+    "note": "T2208: survey of 1996 (EcoCat 7474). \"(Fort St. James)\" is the book's place note.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -7520,14 +7520,14 @@
    {
     "name": "LAKE #207",
     "source": "stocking",
-    "note": "T2205: in place of a broken copy of two lake numbers (EcoCat 4124).",
+    "note": "T2208: in place of a broken copy of two lake numbers (EcoCat 4124).",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
    {
     "name": "LAKE #5496",
     "source": "stocking",
-    "note": "T2205: in place of a broken copy of two lake numbers (EcoCat 4124).",
+    "note": "T2208: in place of a broken copy of two lake numbers (EcoCat 4124).",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -10742,7 +10742,7 @@
     "name": "Bartok Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: the Province's report of 1991-92 (EcoCat 38068) says \"Unnamed Kispiox Lake (Bartok Lake)\".",
+    "note": "T2208: the Province's report of 1991-92 (EcoCat 38068) says \"Unnamed Kispiox Lake (Bartok Lake)\".",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -16006,7 +16006,7 @@
     "name": "Grey Jay Lake",
     "source": "override",
     "display": true,
-    "note": "T2205: the Bella Coola trail guide's map and OpenStreetMap name this lake, the northern one, Grey Jay Lake.",
+    "note": "T2208: the Bella Coola trail guide's map and OpenStreetMap name this lake, the northern one, Grey Jay Lake.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -19647,7 +19647,7 @@
    {
     "name": "Fisher Lake",
     "source": "vessel_restriction",
-    "note": "Vessel Operation Restriction Regulations (SOR-2008-120), Schedule — Waters on Which Power-driven Vessels and Vessels Driven by Electrical Propulsion Are Prohibited; https://laws-lois.justice.gc.ca/eng/regulations/SOR-2008-120/section-sched743254-20220221.html T2205: shown in place of the chart's title for four lakes.",
+    "note": "Vessel Operation Restriction Regulations (SOR-2008-120), Schedule — Waters on Which Power-driven Vessels and Vessels Driven by Electrical Propulsion Are Prohibited; https://laws-lois.justice.gc.ca/eng/regulations/SOR-2008-120/section-sched743254-20220221.html T2208: shown in place of the chart's title for four lakes.",
     "display": true,
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
@@ -28637,7 +28637,7 @@
    {
     "name": "PARROTT LAKE #3",
     "source": "bathymetry",
-    "note": "T2205: in place of \"#1 and #2\": 908 acres (EcoCat 22955).",
+    "note": "T2208: in place of \"#1 and #2\": 908 acres (EcoCat 22955).",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -32029,7 +32029,7 @@
    {
     "name": "MOFFAT LAKE EAST",
     "source": "stocking",
-    "note": "T2205: in place of \"East/West\"; the western one is 329184489.",
+    "note": "T2208: in place of \"East/West\"; the western one is 329184489.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -34344,7 +34344,7 @@
     "name": "Nonie Lake",
     "source": "bathymetry",
     "display": true,
-    "note": "T2205: the chart's lake 1; the place in the survey of 1970 and its shoreline are this lake's.",
+    "note": "T2208: the chart's lake 1; the place in the survey of 1970 and its shoreline are this lake's.",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00042101.pdf",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
@@ -36191,7 +36191,7 @@
     "name": "Wooden Shoe Lake",
     "source": "stocking",
     "display": true,
-    "note": "T2205: the recreation site REC2286, a local guide and GoFishBC (\"Woodenshoe\") use it.",
+    "note": "T2208: the recreation site REC2286, a local guide and GoFishBC (\"Woodenshoe\") use it.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -40006,7 +40006,7 @@
     "name": "Fowl Creek Lake No. 1",
     "source": "bathymetry",
     "display": true,
-    "note": "T2205: stood on 329303985, a 1 ha pond. This lake is the depth chart's No. 1 (15.6 ha, 28 m).",
+    "note": "T2208: stood on 329303985, a 1 ha pond. This lake is the depth chart's No. 1 (15.6 ha, 28 m).",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00028201.pdf",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
@@ -43058,7 +43058,7 @@
     "name": "Spooney Lakes",
     "source": "override",
     "display": true,
-    "note": "T2205: the official name since 1961 (BC Geographical Names 31602); the Freshwater Atlas lacks it.",
+    "note": "T2208: the official name since 1961 (BC Geographical Names 31602); the Freshwater Atlas lacks it.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -45047,14 +45047,14 @@
    {
     "name": "LAKE #6131",
     "source": "stocking",
-    "note": "T2205: in place of a broken copy of two names.",
+    "note": "T2208: in place of a broken copy of two names.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
    {
     "name": "WEST TAHOOLA LAKE",
     "source": "stocking",
-    "note": "T2205: in place of a broken copy of two names; East Tahoola is lake 328980220.",
+    "note": "T2208: in place of a broken copy of two names; East Tahoola is lake 328980220.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -64691,7 +64691,7 @@
    {
     "name": "FOULGER LAKE",
     "source": "stocking",
-    "note": "T2205: in place of \"Foulger Lake (lk.seq 1 only)\".",
+    "note": "T2208: in place of \"Foulger Lake (lk.seq 1 only)\".",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -66312,7 +66312,7 @@
     "name": "Tom Campbell Lake",
     "source": "lake_survey",
     "display": true,
-    "note": "T2205: named and mapped in EcoCat 49399; 0.6 km east of Bleeker Lake, 15 acres.",
+    "note": "T2208: named and mapped in EcoCat 49399; 0.6 km east of Bleeker Lake, 15 acres.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -74843,7 +74843,7 @@
    {
     "name": "MOFFAT LAKE WEST",
     "source": "stocking",
-    "note": "T2205: the western one of the two.",
+    "note": "T2208: the western one of the two.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
@@ -74907,7 +74907,7 @@
    {
     "name": "PARROTT LAKES #1 and #2",
     "source": "bathymetry",
-    "note": "T2205: in place of \"#3\", which is 329148318.",
+    "note": "T2208: in place of \"#3\", which is 329148318.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -77458,7 +77458,7 @@
     "name": "Gellatly Lake",
     "source": "stocking",
     "display": true,
-    "note": "T2205: stood on 329461579, a 0.2 ha pond to the east. 800 m west of Jackpine Lake, 5 ha (EcoCat 51219); the stocking list writes \"Gellately\". Proof: stocking/matches.json, 00856OKAN.",
+    "note": "T2208: stood on 329461579, a 0.2 ha pond to the east. 800 m west of Jackpine Lake, 5 ha (EcoCat 51219); the stocking list writes \"Gellately\". Proof: stocking/matches.json, 00856OKAN.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -77475,7 +77475,7 @@
     "name": "Blue Jay Lake",
     "source": "stocking",
     "display": true,
-    "note": "T2205: stood on 329042086, which is Grey Jay Lake. The Bella Coola trail guide's map names both. Proof: stocking/matches.json, 00560BELA.",
+    "note": "T2208: stood on 329042086, which is Grey Jay Lake. The Bella Coola trail guide's map names both. Proof: stocking/matches.json, 00560BELA.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -77492,7 +77492,7 @@
     "name": "Riverside Lake",
     "source": "stocking",
     "display": true,
-    "note": "T2205: stood on 329123714, 0.5 km to the north-east. The sketch of 1983, drawn south-up, has this lake's hooked tail. Proof: stocking/matches.json, 00019ELKR.",
+    "note": "T2208: stood on 329123714, 0.5 km to the north-east. The sketch of 1983, drawn south-up, has this lake's hooked tail. Proof: stocking/matches.json, 00019ELKR.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -77508,14 +77508,14 @@
    {
     "name": "MADELEY LAKE",
     "source": "stocking",
-    "note": "T2205: stood on 329533009, a 0.6 ha pond 2.3 km away. Madely Lake recreation site (REC3185) lies on this lake, officially Powell Lake. Proof: stocking/matches.json, 00119SQAM.",
+    "note": "T2208: stood on 329533009, a 0.6 ha pond 2.3 km away. Madely Lake recreation site (REC3185) lies on this lake, officially Powell Lake. Proof: stocking/matches.json, 00119SQAM.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    },
    {
     "name": "ANNIVERSARY",
     "source": "stocking",
-    "note": "T2205: the other name of the same stocking record (00119SQAM); no other source has it. Search only.",
+    "note": "T2208: the other name of the same stocking record (00119SQAM); no other source has it. Search only.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }
@@ -77532,7 +77532,7 @@
     "name": "Fowl Creek Lake No. 2",
     "source": "bathymetry",
     "display": true,
-    "note": "T2205: stood on 329303489, which is No. 1. This lake is the depth chart's No. 2 (25.3 ha, 30 m).",
+    "note": "T2208: stood on 329303489, which is No. 1. This lake is the depth chart's No. 2 (25.3 ha, 30 m).",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00270001.pdf",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
@@ -77549,7 +77549,7 @@
    {
     "name": "SOUTH BURNIE LAKE",
     "source": "bathymetry",
-    "note": "T2205: stood on 329682392, which is North Burnie Lake.",
+    "note": "T2208: stood on 329682392, which is North Burnie Lake.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
    }

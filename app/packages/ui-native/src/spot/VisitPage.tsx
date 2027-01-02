@@ -7,7 +7,7 @@
  * Editing changes what is the person's own on this visit: its day, the two ratings, the notes and the photos. The record (the water,
  * the weather, the week before) is frozen and never recomputed, so a changed day moves the visit, not its record.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -57,6 +57,8 @@ export interface VisitPageProps {
   rereading?: boolean;
   /** the ⋯ rows: remove this visit (the spot has another), report a problem */
   onRemove?: () => void; onReport?: () => void;
+  /** (T2171) "Tell us" under the drops: this visit's clarity, sent when pressed (`ClarityTell`) */
+  tell?: ReactNode;
   error: string | null;
   // editing
   /** (T1700) the edit is being saved (a changed day is read first, which can take a while): Save waits, the fields keep still */
@@ -148,6 +150,7 @@ export function VisitPage(p: VisitPageProps) {
         <Block palette={palette} title={W.visit.clarity}>
           <Drops vm={clarity} palette={palette} size={16} testID="visit-drops" onPress={editing ? p.onClarity : undefined} />
           {clarity.word ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{clarity.word}</Text> : null}
+          {!editing && p.tell}
         </Block>
       </View>
 

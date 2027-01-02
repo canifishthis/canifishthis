@@ -107,7 +107,7 @@ def test_the_curated_file_is_checked_and_is_written_as_the_writer_writes_it():
     doc = M.load(path)
     assert path.read_text(encoding="utf-8") == M.dumps(doc)
     shown = M.for_worker(doc)["lakes"]
-    assert sum("called" in row for row in shown.values()) == 18            # the owner's "Show them now with a note"; two are proven since T2205
+    assert sum("called" in row for row in shown.values()) == 18            # the owner's "Show them now with a note"; two are proven since T2208
     assert len(shown) > 700
 
 

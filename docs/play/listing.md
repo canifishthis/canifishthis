@@ -10,6 +10,8 @@ Limits: Play short description 80 characters max; full description 4000 max; app
 `app/apps/mobile/app.json:3`; the web app's `shortName`); **"Can I Fish This?" everywhere else** — the store listing
 name, the in-app name (`core/src/menu/words.ts`), the permission prompts, the feature graphic, the web tab. The app
 already matches. Play allows 30 characters.
+**Since 2027-01-02 (owner: "store name is good"):** the name on both stores is "Can I Fish This? BC Fishing" (`storeName` in
+`app/store-listing/listing.json`), so a store search for B.C. fishing can find it. The app, the website and the pictures keep "Can I Fish This?".
 
 ## Fact sheet (checked against the code and release data, 2026-11-13)
 Paths are under `app/packages/` unless stated. Items marked **(next build)** were in the repo but not in the build the
@@ -17,7 +19,7 @@ sheet was checked against (0.7.7, versionCode 29).
 
 ### What the app is
 - A map of BC freshwater fishing regulations: tap a stream or a lake and it shows what the regulations allow there on the day chosen, beside what the water is doing (`core/src/menu/words.ts` `about.what`).
-- Name in the store: "Can I Fish This?". On the home screen the label is "Can I Fish?".
+- Name in the store: "Can I Fish This? BC Fishing". On the home screen the label is "Can I Fish?".
 - It is built from the BC Freshwater Fishing Regulations Synopsis and other public sources; it is not the official regulations and can be wrong or out of date.
 - The Synopsis edition in the current data release is "2025-2027 BC Freshwater Fishing Regulations Synopsis"; valid to 2027-03-31 (release r-adc4e248a163, published 2026-11-13).
 - The app has a website too (canifishthis.ca); this sheet is about the phone app.

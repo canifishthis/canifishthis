@@ -20,18 +20,18 @@ import { useFonts } from "expo-font";
 import { FONT_SOURCES } from "./fonts";
 import { useBrowserLook } from "./browserLook";
 import "./highContrast";
-import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
+import { CLARITY_BIG, type ClarityAnswer, applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
 import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, forecastModels, httpFeed, httpRivers, httpClarity, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type DownloadControls, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openClarityStore, openClarityPlacesStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openClarityStore, openClarityPlacesStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openClarityOutboxStore, openClarityRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, type ThemePick, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, createForecastModelSetting, ForecastModelRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StatusSource,
-         feedMoved, useAppUpdate, createAddressHold, createLastPlace } from "@app/ui";
+         feedMoved, useGaugesBackOnline, useAppUpdate, createAddressHold, createLastPlace } from "@app/ui";
 import { keepTheme, readTheme } from "./themeChoice";
 import { useLinks } from "./useLinks";
 import { useFirstDownload } from "./useFirstDownload";
@@ -59,7 +59,8 @@ import { notifications } from "./notify";
 
 import { MapGuardRoot } from "./mapGuardRoot";
 import { appFeedGate, bootGate } from "./gates";
-import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INFO, CRASH_URL, TEST_REPORTS, REPORT_URL, STORE_SHOTS } from "./config";
+import { takeClarityPhoto } from "./clarityPhoto";
+import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INFO, CLARITY_URL, CRASH_URL, TEST_REPORTS, REPORT_URL, STORE_SHOTS } from "./config";
 
 /*
  * THE RECENT ERROR LOG (menu: Report a problem): every console.error the app already logs is also kept in a small
@@ -225,6 +226,7 @@ export default function App() {
     online: () => !devOffline.on && connectivity.online(), gate: feedGate, models: forecastModels(forecastModel.get),
     onLate: () => feedMoved("gauges") }), []);   // (T1951) the saved copy stood in on a weak line; the feed's own is in now
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
+  useGaugesBackOnline(connectivity, feed);
   // T211: the live DFO salmon rules, the last capture kept on the device for offline
   const salmonFeed = useMemo(() => httpSalmonFeed(ENDPOINTS.dfoFeed, openSalmonFeedStore(), timedFetch(FRESH_FETCH), { gate: feedGate }), []);
   // (T1671) DFO's not-yet-placed list came on a later try: the open page and the bell read it in place
@@ -291,11 +293,14 @@ export default function App() {
   // (T237) problem reports: POSTed to the report endpoint, or kept on the device and sent with the service's retry
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
+  // (T2171) clarity answers: an outbox of their own, sent with the same retry; one with a photo goes after the rest
+  const clarityOutbox = useMemo(() => (CLARITY_URL ? createReportOutbox<ClarityAnswer>({
+    what: "clarity", url: CLARITY_URL, big: CLARITY_BIG, test: TEST_REPORTS, store: openClarityOutboxStore(), refusedStore: openClarityRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   // (T231, T1330) the data's updates while the app is open, the restart that puts one in use, and the lines both say
   const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules, appUpdater: shellUpdater, appUpdateStarted } = useUpdates({
-    web: WEB, boot, feed, salmonFeed, inSeason, reportOutbox, net: NET, feedGate, checkFetch: CHECK_FETCH, dataFetch: DATA_FETCH,
+    web: WEB, boot, feed, salmonFeed, inSeason, reportOutbox, clarityOutbox, net: NET, feedGate, checkFetch: CHECK_FETCH, dataFetch: DATA_FETCH,
     place, takeRestarted, devOffline, appUpdater, updatesRef });
-  const menuInfo = useMemo(() => ({ ...MENU_INFO, updatesLog, report: reportOutbox, install: INSTALL.id }), [updatesLog, reportOutbox]);
+  const menuInfo = useMemo(() => ({ ...MENU_INFO, updatesLog, report: reportOutbox, clarity: clarityOutbox, clarityPhoto: takeClarityPhoto, install: INSTALL.id }), [updatesLog, reportOutbox, clarityOutbox]);
 
   const data = useMemo((): { source: WaterSource; status: StatusSource; pairing: PairingInput;
                              tiles: MapTiles & { imagery: string }; loader: ReleaseLoader } | null => {

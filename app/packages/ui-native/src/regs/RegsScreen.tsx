@@ -41,7 +41,7 @@ import { RegsHeader } from "./RegsHeader";
 import { ReadingColumn, RegsSide } from "./RegsWide";
 import { SheetHost } from "./SheetHost";
 import { SourceRow } from "../SourceRow";
-import { recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
+import { goToPlace, recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
 import { useWindowClass, type LayoutClass, type RegsStart } from "@app/ui";
 import { AnchorContext, useAnchors } from "./useAnchors";
 import { DfoGapBox, type DfoGapAsk } from "./DfoGapBox";
@@ -300,8 +300,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per start: a start is applied to the page it is handed to
   }, [start]);
-  // (T50) back where the reader was: the remembered scroll, once the content is tall enough to hold it (polled: images
-  // and fonts grow it), or after ~3 s as far as it goes. A start link wins (it says where to go).
+  // (T50) back where the reader was: the remembered scroll, followed while the content grows to hold it (images and fonts
+  // grow it), for ~3 s (`goToPlace`). A start link wins (it says where to go).
   // Until then the page's own first scroll events (a layout settling at 0) do not overwrite the memory.
   const contentH = useRef(0), viewH = useRef(0), scrollY = useRef(0);
   // (T1049) the start probe (test bed only): the page's tops, content height and scroll as they change, 60 s from mount
@@ -323,17 +323,11 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const restoring = useRef(!start && !!scrollKey && (recallRegsScroll(scrollKey)?.y ?? 0) > 0);
   useEffect(() => {
     if (!restoring.current || !scrollKey) return;
-    const at = recallRegsScroll(scrollKey)!;
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries++;
-      if (!restoring.current) { clearInterval(timer); return; }   // the reader took the scroll: leave it with them
-      if (contentH.current < at.y + viewH.current && tries < 30) return;
-      clearInterval(timer);
-      restoring.current = false;
-      scroll.current?.scrollTo({ y: at.y, animated: false });
-    }, 100);
-    return () => clearInterval(timer);
+    return goToPlace(recallRegsScroll(scrollKey)!.y, {
+      read: () => ({ contentH: contentH.current, viewH: viewH.current, scrollY: scrollY.current }),
+      go: (y) => scroll.current?.scrollTo({ y, animated: false }),
+      going: () => restoring.current, done: () => { restoring.current = false; },   // no longer: the reader took the scroll, it is left with them
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount, like the start link
   }, []);
   // (T1049 review) a sheet the reader opens is the reader acting: a start still following stops there

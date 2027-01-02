@@ -1,4 +1,4 @@
-"""T2205 (owner 2027-01-02, yes to the ten `lake-` cards of the findings page): names that stood on another lake, labels in place of a
+"""T2208 (owner 2027-01-02, yes to the ten `lake-` cards of the findings page): names that stood on another lake, labels in place of a
 lake's real name, and "Also called" names of another lake with the same official name."""
 from __future__ import annotations
 

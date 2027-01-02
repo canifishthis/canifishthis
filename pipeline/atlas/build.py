@@ -612,7 +612,7 @@ def load_fwa(b: _Build) -> None:
     print("loading stream fids ...")
     fids = load_stream_fids(fwa.tree, bbox=bbox)
     print(f"  {len(fids)} fids")
-    # T2205: a lake that is gone, with a creek still drawn through it: the creek's again, before any pass reads the lake's key
+    # T2208: a lake that is gone, with a creek still drawn through it: the creek's again, before any pass reads the lake's key
     from pipeline.atlas.splits import sea_shapes as _sea
     from pipeline.atlas.waters import not_water as _nw
     creeks = _nw.to_creek(fids, lake_kind, _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water"), strict=bbox is None)

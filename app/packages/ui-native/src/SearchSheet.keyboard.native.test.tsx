@@ -27,4 +27,16 @@ describe("(T1377) the keyboard over the list's foot, measured natively", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(getComputedStyle(screen.getByTestId("search-list").firstElementChild as Element).paddingBottom).toBe("300px");
   });
+  it("the keyboard comes while the sheet still slides up, its whole height lower: the foot is the same 300 px, not 1,000", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const y = this.closest("[data-testid^='search-sheet-']") ? 800 : 100;
+      return { left: 0, top: y, width: 390, height: 700, right: 390, bottom: y + 700, x: 0, y, toJSON: () => ({}) } as DOMRect;
+    });
+    render(<SearchSheet open top={0} palette={LIGHT} pick={{ selected: null, town: null } as never} onAct={() => {}}
+                        session={{ results: { waters: [1, 2, 3].map(hit), places: [], pointers: [] }, gauges: [], typed: true, busy: false,
+                                   failed: false, none: false, focus: null, town: { state: "idle" }, size: "full" } as never}
+                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(getComputedStyle(screen.getByTestId("search-list").firstElementChild as Element).paddingBottom).toBe("300px");
+  });
 });
