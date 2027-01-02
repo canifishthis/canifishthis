@@ -88,7 +88,7 @@ function laidOut(which: "tabs" | "switch" | "card"): Record<string, Label[]> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [];
   const keys: string[] = [];
   for (const scale of SCALES) for (const w of WIDTHS) {
-    SCALE.v = scale;
+    SCALE.v = scale; WIN.w = w;
     const col = { regsLayer: "standard" as const, setRegsLayer() {} };
     render(which === "card"
       // (T1938) the water card's picker at its tile's top, in the body's 16 px gutter, and the chart's span under it
@@ -106,7 +106,7 @@ function laidOut(which: "tabs" | "switch" | "card"): Record<string, Label[]> {
     jobs.push({ page: file, size: [w, which === "tabs" ? 120 : 160], measure: join(dir, "measure.js"), ...shot });
     keys.push(`${w} wide, text ${scale}x`);
   }
-  SCALE.v = 1;
+  SCALE.v = 1; WIN.w = 1024;
   const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
                            { encoding: "utf8", timeout: 120_000 });
   const res = JSON.parse(out) as { labels: Label[] }[];
@@ -134,6 +134,12 @@ describe("T1201 fixed-size labels at a larger system text size, laid out in Chro
     const m = laidOut("tabs");
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     expect(faults(m, TABS.map((t) => t.t))).toEqual([]);
+    // (T2197) the words stand apart. MUTATION: capitals at 320 wide, text 1.3x ran into each other ("FACTSSPOTSMORE")
+    const close = Object.entries(m).flatMap(([k, ls]) => {
+      const at = TABS.map((t) => ls.find((l) => l.t.toLowerCase() === t.t.toLowerCase())!);
+      return at.slice(1).flatMap((l, i) => { const gap = (l.cellW - l.w + at[i]!.cellW - at[i]!.w) / 2; return gap < 9 ? [`${k}: ${at[i]!.t} and ${l.t} are ${gap} apart`] : []; });
+    });
+    expect(close).toEqual([]);
     // 0.9.0's look at the default size: at 412 wide the five tabs share the bar equally (the label's parent is the tab)
     const widths = TABS.map((t) => m["412 wide, text 1x"]!.find((l) => l.t === t.t)!.cellW);
     expect(new Set(widths).size, `the tabs at 412, 1x: ${widths}`).toBe(1);

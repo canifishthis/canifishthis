@@ -203,7 +203,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T2197 (Facts cards, one key on every map), an iPhone first, then an Android phone, before the merge: on Rules, Conditions and Facts press "Key", scroll it, shut it, ten
   times each, also with the largest text and with the phone sideways: the app stays open, the popup stands over its button and under the search field, and the button is in
   the same place on all three. On Facts also the fish list, a month's bar, Stocked and Depth. Then the Facts of the Vedder River, Cultus Lake and Elk Lake: the corner button makes the map big and
-  small again, a press on "Along the river" moves it, and the "i" is never under a card.
+  small again, a press on "Along the river" moves it, and the "i" is never under a card. On the smallest phone with the largest text
+  the words of the bottom tabs stand apart ("Conditions", not in capitals).
 - T2149 (tab switching), an Android phone, before the merge: `run.mjs tab-times` and `switch` on rc.3 and on the branch's build. Map,
     Conditions, Facts and back, after panning a while: faster than rc.3, no flash of grey, and each tab in its own colours. Then the same after
     a change of light or dark, and after satellite on and off. Then `cond-open`: Norrish Creek back near rc.1's 383 ms, and far fewer than 600 reads.

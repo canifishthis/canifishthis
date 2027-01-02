@@ -17,7 +17,8 @@ Affects: both apps
 - [x] 2027-01-01 — the key was in another place on each tab: "that is bad design". As a small popup over its button: "this is better then wide".
 - [x] 2027-01-01 — a lake's and a river's facts two in a row: "i think this is better?? but idk". The river's list: "this looks decent".
 - [x] 2027-01-01 — picked on cards from real screenshots: the Facts tab's sign "1: fish"; the run chart "1: a bar a month"; the open key "A: pieces of the
-  map"; the Stocked and Depth menus "1: nothing extra"; the map credits' button "1: small circle".
+  map"; the Stocked and Depth menus "1: nothing extra"; the map credits' button "1: small circle"; worked-out figures "1: under the number".
+- [x] 2027-01-01 — "the tabs on very small screens with big text is bad...", picked "1: small letters"; "otherwise it looks good. as long as it works with google."
 
 ## What changed
 - Facts: a white card a subject. The figures stand two in a row, with the rest in a fold in the same card. "Along the river" is always open. Runs, stocked fish and insect hatches
@@ -27,6 +28,7 @@ Affects: both apps
   each mark on a small piece of map.
 - The Facts map's menu: a chart with a bar a month, the fish behind one button, and nothing but the key's bar for Stocked and Depth. The play button and the 5-day steps are gone.
 - The "i" of the map credits is a small light circle on every map.
+- The bottom tabs on a small phone with large text: the words as they are written ("Conditions"), apart from each other, under larger signs.
 - On a desktop the key starts shut, as on a phone.
 
 ## Not checked

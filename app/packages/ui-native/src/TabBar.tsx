@@ -21,7 +21,7 @@
  */
 import { useNarrowWindow } from "./NameValue";
 import { useCoachRefs } from "./CoachMarks";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { BROWSE_TABS } from "@app/core";
@@ -37,13 +37,19 @@ export const TABS = BROWSE_TABS satisfies readonly { k: IconName; t: string }[];
 export type TabKey = (typeof TABS)[number]["k"];
 
 /** The bar's measures: 20 px icons (22 before T48), 3 px to the label, 5 / 4 px above and below (9 / 10 before). */
-export const TAB_BAR = { icon: 20, gap: 3, padTop: 5, padBottom: 4, minHit: 44 } as const;
+export const TAB_BAR = { icon: 20, iconSmall: 24, gap: 3, padTop: 5, padBottom: 4, minHit: 44 } as const;
+
+/** the least room a name has round it in capitals, or they run together */
+const APART = 14;
 
 export function TabBar({ active, onChange, palette }:
   { active: TabKey; onChange: (k: TabKey) => void; palette: Palette }) {
   const coach = useCoachRefs();   // (T257) the first-run tour points at the tabs (`tab:<key>`)
   const scale = useScaleUpTo(LABEL_SCALE);
   const narrow = useNarrowWindow();   // (T2125, the owner's pick look-zoom A) a phone's browser at 200 % zoom: only the chosen tab has room for its name
+  // (T2197, jasij 2027-01-02 "the tabs on very small screens with big text is bad") where the capitals would leave no room between the words, the words as they are written,
+  // shared out by their own widths, under larger signs
+  const { width } = useWindowDimensions(), small = !narrow && width > 0 && TABS.reduce((sum, { t }) => sum + labelMinWidth(t, TYPE.tab, scale, APART, 0.65), 0) > width;
   return (
     <View accessibilityRole="tablist"
           // A HARD RULE, in ink. The bar sat on a pale hairline, which on a white card is
@@ -59,15 +65,15 @@ export function TabBar({ active, onChange, palette }:
                      accessibilityLabel={t}
                      // (T1201) equal shares, but never narrower than the label at the OS text size: the bar GROWS the tab
                      // that needs it ("CONDITIONS") before the label is cut (type.ts, the one rule)
-                     style={{ flex: 1, alignItems: "center", gap: TAB_BAR.gap, paddingVertical: 2,
-                              minWidth: narrow && !on ? TAB_BAR.icon : labelMinWidth(t, TYPE.tab, scale, 4, 0.65),
+                     style={{ ...(small ? { flexGrow: 1, flexBasis: "auto" } : { flex: 1 }), alignItems: "center", gap: TAB_BAR.gap, paddingVertical: 2,
+                              minWidth: small ? TAB_BAR.minHit : narrow && !on ? TAB_BAR.icon : labelMinWidth(t, TYPE.tab, scale, 4, 0.65),
                               minHeight: TAB_BAR.minHit, justifyContent: "center" }}>
-            <Icon name={k} colour={on ? palette.ink : palette.sub} size={TAB_BAR.icon} />
+            <Icon name={k} colour={on ? palette.ink : palette.sub} size={small ? TAB_BAR.iconSmall : TAB_BAR.icon} />
             {/* the label is always there: an icon alone is a guess (T2125: but in so narrow a window, by the owner's pick) */}
             {/* (T243, T1201) the label grows with the OS text size to LABEL_SCALE, as the platforms' own tab bars hold theirs,
                 one line, whole; its tab grows to hold it (`minWidth` above). A screen reader says the name in full anyway */}
             {(on || !narrow) && <Text {...LABEL_PROPS}
-                  style={{ ...TYPE.tab, color: on ? palette.ink : palette.sub }}>{t}</Text>}
+                  style={{ ...TYPE.tab, ...(small ? { textTransform: "none" } : null), color: on ? palette.ink : palette.sub }}>{t}</Text>}
             {/* THE SELECTED TAB IS UNDERSCORED, not just tinted. Colour alone carries the
                 state nowhere a reader is colour-blind or the screen is in sunlight, and a
                 solid bar under the label is how a printed index marks its page. */}
