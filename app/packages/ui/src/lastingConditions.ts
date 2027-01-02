@@ -3,7 +3,7 @@
  * upstream, and its normal flow by month. From the release alone, with no live read, for the web pages that are built ahead (`isPrerendering`), which may
  * be weeks old when somebody opens them. A water with no gauge of its own gets the best gauge to check and no numbers, as in the app.
  */
-import { aboutKm, metresApart, monthAbbr, type Band } from "@app/core";
+import { aboutKm, gaugeSides, metresApart, monthAbbr, onThisWater, type Band } from "@app/core";
 import { usualShares, type PanelRoute, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
 
@@ -44,7 +44,7 @@ export async function readLasting(source: Reads, section: SectionId, here: { lat
   }
   const shares = usualShares(panel), used = panel.members.filter((m) => shares.has(m.station));
   const [routes, waters] = await Promise.all([source.panelRoutes(section), source.gaugeWaters(section, used.map((m) => m.station))]);
-  const isOwn = (st: string) => waters.waters.includes(waters.gauges.get(st as StationId)?.item as never);
+  const sides = gaugeSides(used.map((m) => m.station), { waters: waters.waters, section }, waters.gauges, waters.own), isOwn = (st: string) => onThisWater(sides.get(st));
   const most = (ms: typeof used) => ms.reduce<(typeof used)[number] | null>((a, m) => (!a || shares.get(m.station)! > shares.get(a.station)! ? m : a), null);
   const own = most(used.filter((m) => isOwn(m.station))), m = own ?? most(used);
   const route = m && routes.find((r) => r.station === m.station);
