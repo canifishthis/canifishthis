@@ -29,8 +29,9 @@ import { LABEL_PROPS, TYPE } from "../type";
 const BARS = 76, TITLE = 28, MONTH = 20;
 /** from this window on, at this text size, a month has its three letters; under it one */
 const LONG = { width: 380, scale: 1.1 } as const;
-/** on a phone lower than this the bars are lower, with larger text more so: the card would lie over the map's buttons (320 x 569) */
-const SHORT = { window: 600, bars: 60, large: 36 } as const;
+/** on a phone lower than this the bars are lower, with larger text more so: the card would lie over the map's buttons (320 x 569).
+ * With larger text its title goes too: the fish is named in the row under it, and the bars show their own highest month */
+const SHORT = { window: 600, scale: 1.3, bars: 60, large: 36 } as const;
 /** a fish in its row, and in the list */
 const FACE = { width: 64, height: 28 } as const, LISTED = { width: 72, height: 32 } as const;
 /** a fish's small year in the list */
@@ -38,13 +39,13 @@ const YEAR_W = 94, YEAR_H = 28;
 
 /** the year: in how much of the province the fish are, in the map's own two colours */
 function RunChart({ year, month, now, days, title, palette, theme, onMonth }: { year: ReturnType<typeof runYear>; month: number; now: number; /** the days on the map, where they are not today's */ days: string | null; title: string; palette: Palette; theme: string; onMonth: (m: number) => void }) {
-  const scale = Math.max(1, useCappedScale()), { width, height } = useWindowDimensions(), bars = height >= SHORT.window ? BARS : scale > 1 ? SHORT.large : SHORT.bars, long = scale < LONG.scale && width >= LONG.width, spawn = runStateColour(theme, "spawn"), pass = runStateColour(theme, "pass");
+  const scale = Math.max(1, useCappedScale()), { width, height } = useWindowDimensions(), low = height < SHORT.window, bare = low && scale > SHORT.scale, bars = !low ? BARS : scale > 1 ? SHORT.large : SHORT.bars, long = scale < LONG.scale && width >= LONG.width, spawn = runStateColour(theme, "spawn"), pass = runStateColour(theme, "pass");
   return (
     <View testID="facts-run-chart" accessibilityRole="radiogroup" accessibilityLabel={W.month} {...radioKeyProps()}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: SPACE.s2, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s1, minHeight: TITLE }}>
+      {!bare && <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: SPACE.s2, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s1, minHeight: TITLE }}>
         <Text {...LABEL_PROPS} style={{ ...TYPE.metaSemi, color: palette.ink }}>{title}</Text>
         {(days ?? year.most) !== null && <Text testID="facts-run-days" {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub }}>{days ?? W.mostIn(MONTHS[year.most!]!)}</Text>}
-      </View>
+      </View>}
       <View style={{ flexDirection: "row", paddingHorizontal: SPACE.s1 }}>
         {year.months.map((v, m) => {
           const on = m === month;

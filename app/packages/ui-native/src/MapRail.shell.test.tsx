@@ -383,7 +383,7 @@ describe("the rail's My location button (T303)", () => {
     const dismiss = vi.fn();
     const base = { dismiss, railFoot: 170, area: { w: 390, h: 600 }, palette: LIGHT };
     render(<LocationNotice {...base} notice={MY_LOCATION.denied} />);
-    expect(screen.getByTestId("my-location-box").style.maxHeight).toBe("414px");   // never past the map's foot: longer words scroll over the button
+    expect(screen.getByTestId("my-location-box").style.maxHeight).toBe("345px");   // it ends above the Key button (56 and the edges): longer words scroll over its own
     const box = screen.getByTestId("my-location-box"), words = screen.getByTestId("my-location-notice"), button = screen.getByTestId("open-settings");
     expect(box.textContent).toBe(`${MY_LOCATION.denied}Open Settings`);
     expect(words.contains(button)).toBe(false);   // inside the alert a screen reader could not reach it
