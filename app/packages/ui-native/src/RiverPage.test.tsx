@@ -3,7 +3,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Panel, Parameter, SectionId, WaterSource } from "@app/data";
-import { clearPanelCache } from "@app/ui";
+import { clearPanelCache, feedMoved } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { outlookGauge, runOf } from "./outlookGauge.fixture";
 import { LIGHT } from "./theme";
@@ -117,5 +117,22 @@ describe("a river's own gauge", () => {
     page({ reading });
     await waitFor(() => expect(screen.queryByTestId("plain-chart")).toBeTruthy());
     expect([screen.queryByTestId("standing-bar"), /Normal|High|Low/.test(head())]).toEqual([null, false]);
+  });
+  // MUTATION PIN: once Level was picked on the plain chart, Flow never brought the page back after the feed had ranked the gauge
+  it("the plain chart's switch turned back to the gauge's own quantity: the page is whole again", async () => {
+    const both = outlookGauge({ runs: [runOf("CLEVER")], reading: { level: 3.2, parameter: "discharge", percentile: 0.45, ranks: { discharge: 0.45, level: 0.5 }, reports: ["discharge", "level"] } });
+    let ranked = false;
+    const src = { ...source({}), ...both, gaugeParameters: async () => ["discharge", "level"],
+      gaugeNow: async (st: string) => { const r = (await both.gaugeNow(st as never))!; return ranked ? r : { ...r, value: { ...r.value, percentile: null, standing: "no-record", ranks: undefined } }; } } as never;
+    render(<ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={feed as never} scroll={false} />);
+    const turn = (to: string) => fireEvent.click(screen.getAllByRole("radio").find((e) => (e.getAttribute("aria-label") ?? e.textContent) === to)!);
+    await waitFor(() => expect(screen.queryByTestId("plain-chart")).toBeTruthy());
+    turn("Level");
+    ranked = true;
+    act(() => feedMoved("gauges"));
+    await waitFor(() => expect(head()).toMatch(/nowNormal/));
+    turn("Flow");
+    await waitFor(() => expect(screen.queryByTestId("next-days")).toBeTruthy());
+    expect(screen.queryByTestId("plain-chart")).toBeNull();
   });
 });

@@ -63,6 +63,12 @@ describe("the word is about the number beside it", () => {
     await waitFor(() => expect(said("now-word")).toBe("High"));
     expect([said("gauge-standing"), screen.queryByTestId("next-days") !== null]).toEqual([null, true]);
   });
+  // MUTATION PIN: a level the tide moves, with a word and nothing to say that it is the day's average that is compared
+  it("a newer level that the tide moves says the average its word is about", async () => {
+    page({ reading: { percentile: null, standing: "no-record", rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), ownRank: 0.5, discharge: null, level: 3.2, parameter: "level", tidal: true } });
+    await waitFor(() => expect(said("gauge-mean")).toMatch(/average.*30/i));
+    expect(said("now-word")).toBe("Normal");
+  });
 });
 
 describe("only readings kept on the phone", () => {
