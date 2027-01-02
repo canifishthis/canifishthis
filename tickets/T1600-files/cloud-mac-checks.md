@@ -622,8 +622,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Seen on both phones on 2027-01-02 (the Mac, a build that holds 1f45206c83): (a) to (e), and (f) on Android. Left, on the newest commit:
     (g) Android: start with no saved readings and no signal, open Conditions, give the signal back, press "Try again": rivers and gauge dots have their colours for "Now" within seconds.
     (h) Search "fraser river", "Show all", scroll far down, open a gauge, Back: the same rows. Both phones.
-    (i) Small phone, largest text: Vedder River and Cultus Lake > Map: "No entry or no fishing" is whole, near the map's foot, over the Mapbox logo.
-    (j) On a slow line, if it is easy: Conditions says "Still loading" in the card after 5 seconds and the days do not move; Cultus Lake > Facts > Chart opens the list with "opening", and it shuts when the chart is there.
+    (i) Small phone, largest text: Vedder River and Cultus Lake > Map: "No entry or no fishing" is whole, near the map's foot, over the Mapbox logo. On a low map the river stands above it. Move
+        the map: it stays where you put it, and never swings or closes the app (iPhone).
+    (j) On a slow line, if it is easy: Conditions says "Still loading" in the card after 5 seconds and the days do not move; Cultus Lake > Facts > Chart opens the list with "opening", and the list stays open
+        when the chart is there, until Done.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

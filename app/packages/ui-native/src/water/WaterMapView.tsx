@@ -15,6 +15,7 @@
  */
 import { LoadingState } from "../LoadingState";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import type { MapProps } from "@app/map";
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -73,6 +74,8 @@ const stepHeight = (scale: number) => stepLines(scale) * TYPE.bodyStrong.lineHei
 const GROWN_MAP = "34%";
 /** (T1687) and in a low window, where a third of what is left would be a strip */
 const LOW_MAP = "56%";
+/** (T2211) the "No entry" line covering more of the map than this leaves the river too little room */
+const LOW_SHARE = 0.25;
 /** (T2024) the map's share of a computer's map pane over an open list, and what its bar holds beside the list (px) */
 const PANE_MAP = 0.4, PANE_BAR = 240;
 
@@ -270,6 +273,20 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                             status: null, salmon: null, halves: null, closedParts: null };
   // (T2211) the red hatching is named while it is in view: on the map's foot, so the map's own size never follows it
   const [closedLand, setClosedLand] = useState(false);
+  // (T443) a part in its country, framed the same however it was reached (the first open, a step)
+  // (T1411, pick A; T1531) while a satellite corridor is chosen, the whole water it is cut from, with room round it: a ring at an end is never at the map's edge or under its buttons
+  const fit: MapProps["fit"] = dv && save.frame ? { key: `${dv.fitKey}:save${save.whole ? "-whole" : ""}`, bbox: withLabelRoom(save.frame, true),
+                                              refine: false, maxZoom: PART_FIT_MAX_ZOOM }
+    // (T1545) an unnamed reach is framed round the tap, not on its whole span: a section can run for tens of km and the
+    // frame then opened at z8, where its line is not in the tiles (device log); the window frames the stretch it reads
+    : dv && reachLine ? { key: `${dv.fitKey}:line`, bbox: padBox(reachLine.frame), refine: false, maxZoom: UNNAMED_FIT_MAX_ZOOM }
+    : dv ? { key: dv.fitKey, bbox: item === null && at ? reachBox(at, UNNAMED_FRAME_M) : dv.bounds, refine: false,
+        maxZoom: item === null ? UNNAMED_FIT_MAX_ZOOM : PART_FIT_MAX_ZOOM }
+    : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null;
+  // on a low map that line lies over the river, so the river is framed above it: from its first showing on, or the two would take turns
+  const [noted, setNoted] = useState<string | null>(null), [noteShare, setNoteShare] = useState(0), named = closedLand && !flow && !save.panel, fitKey = fit?.key ?? null;
+  useEffect(() => { if (named) setNoted(fitKey); }, [named, fitKey]);
+  const noteRoom = (f: MapProps["fit"]): MapProps["fit"] => (f && f.key === noted && noteShare > LOW_SHARE ? { ...f, cover: { top: 0, sheet: noteShare } } : f);
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact onClosedLand={flow ? undefined : setClosedLand}
@@ -300,16 +317,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                      if (t && "open" in t) onOpenWater(t.open.item as ItemId, t.open.part);
                      else if (t) d.act(t.act);
                    }}
-                   // (T443) a part in its country, framed the same however it was reached (the first open, a step)
-                   // (T1411, pick A; T1531) while a satellite corridor is chosen, the whole water it is cut from, with room round it: a ring at an end is never at the map's edge or under its buttons
-                   fit={dv && save.frame ? { key: `${dv.fitKey}:save${save.whole ? "-whole" : ""}`, bbox: withLabelRoom(save.frame, true),
-                                                               refine: false, maxZoom: PART_FIT_MAX_ZOOM }
-                     // (T1545) an unnamed reach is framed round the tap, not on its whole span: a section can run for tens of km and the
-                     // frame then opened at z8, where its line is not in the tiles (device log); the window frames the stretch it reads
-                     : dv && reachLine ? { key: `${dv.fitKey}:line`, bbox: padBox(reachLine.frame), refine: false, maxZoom: UNNAMED_FIT_MAX_ZOOM }
-                     : dv ? { key: dv.fitKey, bbox: item === null && at ? reachBox(at, UNNAMED_FRAME_M) : dv.bounds, refine: false,
-                         maxZoom: item === null ? UNNAMED_FIT_MAX_ZOOM : PART_FIT_MAX_ZOOM }
-                     : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null}
+                   fit={noteRoom(fit)}
                    onPressFeature={(_layer, id, lat, lon) => {
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
                      if (kept) return;
@@ -321,8 +329,8 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />}
         {flow && !unplaced && <PaneKey palette={palette} theme={map.theme} clarity={flow.clarity} gauges={flow.gauges !== undefined} />}
-        {closedLand && !flow && !save.panel && (
-          <MapNote palette={palette}><ClosedLandKey palette={palette} theme={map.theme} /></MapNote>
+        {named && (
+          <MapNote palette={palette} onShare={setNoteShare}><ClosedLandKey palette={palette} theme={map.theme} /></MapNote>
         )}
         {atEdge && <EdgeStrip />}
         {/* the map is read ahead under its cover while the place is on its way */}

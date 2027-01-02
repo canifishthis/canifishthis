@@ -64,9 +64,9 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
   }, [charts, ask, drop, read]);
 
   /** (T2211) The word Chart on the map: the newest chart that has a place on it is laid at once, and the menu opens where there is a choice, or where the
-   *  chart is slow to come (`SLOW_MS`): it says "opening", and goes again once the chart is laid. With none of them
+   *  chart is slow to come (`SLOW_MS`): it says "opening", and stays until Done. With none of them
    *  placed, or one laid or on its way already, the menu alone. */
-  const show = useCallback(() => { slow.current = false; setUsed(true); setOpen(true); }, []);
+  const show = useCallback(() => { setUsed(true); setOpen(true); }, []);
   const press = useCallback(() => {
     const first = charts?.list.find((c) => c.corners);   // newest first (`parseDepthCharts`)
     if (!charts || !first || on || getting) { show(); return; }
@@ -75,17 +75,11 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
     pick(first);
   }, [charts, on, getting, pick, show]);
 
-  const slow = useRef(false);                  // the menu is open for the wait alone
   useEffect(() => {
     if (!getting || open) return;
-    const t = setTimeout(() => { slow.current = true; setOpen(true); }, SLOW_MS);
+    const t = setTimeout(() => { setOpen(true); }, SLOW_MS);
     return () => clearTimeout(t);
   }, [getting, open]);
-  useEffect(() => {
-    if (getting) return;
-    if (slow.current && on) setOpen(false);
-    slow.current = false;
-  }, [getting, on]);
 
   const scan = useMemo<MapScan | null>(() => (on?.corners && laid
     ? { key: on.sheet, image: laid.image, far: laid.far, corners: on.corners, paper } : null), [laid, on, paper]);

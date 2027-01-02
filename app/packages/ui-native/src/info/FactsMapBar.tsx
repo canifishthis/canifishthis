@@ -36,9 +36,9 @@ export function MapKeys({ palette, children, floating }: { palette: Palette; chi
 /** (T2211) One such mark on a phone's map, which can be low: at the map's foot, over the engine's logo and clear of the credits' "i", its words on a second line
  *  where the map is narrow. A finger reaches the map through it. */
 const OVER_LOGO = 28, CREDITS = 60;
-export function MapNote({ palette, children }: { palette: Palette; children: ReactNode }) {
+export function MapNote({ palette, children, onShare }: { palette: Palette; children: ReactNode; /** told how much of the map's height it stands over, from the foot (0 to 1) */ onShare?: (share: number) => void }) {
   return (
-    <View testID="map-note" pointerEvents="none" style={{ position: "absolute", left: MAP_EDGE, right: CREDITS, bottom: OVER_LOGO, flexDirection: "row" }}>
+    <View testID="map-note" pointerEvents="none" onLayout={(e) => { const { y, height } = e.nativeEvent.layout, over = height + OVER_LOGO; onShare?.(Math.round((over / Math.max(1, y + over)) * 100) / 100); }} style={{ position: "absolute", left: MAP_EDGE, right: CREDITS, bottom: OVER_LOGO, flexDirection: "row" }}>
       <View style={{ flexShrink: 1, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, backgroundColor: palette.card, borderWidth: 1.5, borderColor: palette.ink, ...palette.lift }}>{children}</View>
     </View>
   );
