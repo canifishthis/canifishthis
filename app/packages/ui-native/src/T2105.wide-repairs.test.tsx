@@ -21,7 +21,7 @@ const at = (width: number, what: React.ReactNode, panel = false) => {
 
 it("the search list beside the map has no handle and no count of all waters; a phone's keeps both", () => {
   const seen = [1280, 820, 390].map((w) => {
-    at(w, <SearchSheet open top={60} palette={LIGHT} session={{ size: "full", busy: false, text: "", hits: [] } as unknown as SearchSession} pick={NO_PICK}
+    at(w, <SearchSheet open top={60} palette={LIGHT} session={{ size: "full", busy: false, text: "", hits: [], results: { waters: [], places: [], pointers: [], query: "" } } as unknown as SearchSession} pick={NO_PICK}
                        onAct={() => {}} onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={makeFixtureSource()} total={19820} />);
     const got = [screen.queryByTestId("search-sheet-handle") !== null, screen.queryByText(/19,820/) !== null, screen.queryByTestId("search-panel-close") !== null];
     cleanup();

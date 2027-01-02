@@ -15,7 +15,7 @@ async function dropped(width: number, height: number) {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: height });
   window.dispatchEvent(new Event("resize"));
-  const session = { size: "half", busy: false, text: "", hits: [] } as unknown as SearchSession;
+  const session = { size: "half", busy: false, text: "", hits: [], results: { waters: [], places: [], pointers: [], query: "" } } as unknown as SearchSession;
   render(<LayoutWidthContext.Provider value={width}>
     <SearchSheet open top={60} palette={LIGHT} session={session} pick={NO_PICK} onAct={() => {}} onOpenWater={() => {}} onClose={() => {}}
                  statusIndex={null} source={makeFixtureSource()} />
