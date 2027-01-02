@@ -164,8 +164,8 @@ function LastRow({ col, palette, small, open, toggle }: { col: MapColouring; pal
 }
 
 export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; palette: Palette; theme: string }) {
-  const desktop = tabsAsRail(useLayoutClass()), side = useSidePanel(), { width } = useWindowDimensions();
-  const small = !desktop && width / useCappedScale() < SMALL;
+  const desktop = tabsAsRail(useLayoutClass()), side = useSidePanel(), { width } = useWindowDimensions(), scale = useCappedScale();
+  const small = !desktop && width / scale < SMALL;
   const key = useMapKey(), from = useMapKey(), row = col.forecastRow, [low, setLow] = useState(0);
   // the map's data is not a proven pair: it draws no colour, its banner says why, and there is nothing to key
   // (beside the map its panel stays, empty: the map has made room for it)

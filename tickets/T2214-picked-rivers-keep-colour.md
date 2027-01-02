@@ -25,3 +25,10 @@ Source: the screens audit of 2027-01-02, card `hunt3-screens-only-rising`.
 - **The iPhone's map** (Mac, c8c63f3408): in 2 of 9 tries the Fraser, the Harrison and the lakes came back in colour from Wednesday on, with the card right. It looks like T2151's fault: another
   day's labels (`standing`, `kn`) land after the look was written to the layers, and leave the lines they are on in an older look. Its cure, the colours written once more after the labels, was for
   Temp only; now it is also for a Conditions map that greys all but a few rivers, colours and opacities (`paintAgain`, `native/mapbox/useStyleJson.ts`).
+
+## Seen on phones (Mac, e4b3f6925, 2027-01-02)
+- iPhone: 20 of 20 rounds right; before the cure 2 of 9 were wrong, and 1 of 4 on plain main, so the fault was older. Android: one round right, and "Mo" and "We" whole at 360 x 640 with the largest text.
+
+## New find, not fixed (needs the owner's yes)
+- Android, 360 x 640, largest text: the forecast list over the Conditions card scrolls only when the swipe starts in its upper half. One that starts in about the bottom 60 of its 138 points does nothing, though a tap there
+  works. Not checked whether main before this ticket did the same.
