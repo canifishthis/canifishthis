@@ -5,13 +5,14 @@ missing or odd input stops it instead of giving a guess."""
 from __future__ import annotations
 
 import json
+import zipfile
 from datetime import datetime
 
 import numpy as np
 import pytest
 
 from pipeline.common.feed_formats import FEED_FORMATS
-from pipeline.gauges.riffle import features, gaps, levels, model, moved, ranges, run, sources
+from pipeline.gauges.riffle import features, gaps, ice, levels, model, moved, ranges, run, sources
 from pipeline.gauges.riffle.bundle import DAYS, NEAR_DAYS, Bundle
 from pipeline.gauges.riffle.water import KEEP, LEVELS, SMOOTH, State, bucket, rise, snow
 
@@ -52,13 +53,14 @@ def make() -> Bundle:
         # the last two gauges send a level, in the bundle's own order, not that of the rivers: 1 m is log2 flow 3, and each metre more doubles it
         "level_river": np.array([N - 1, N - 2]), "level_h": np.tile([-9.0, 11, np.nan], (2, 1)), "level_q": np.tile([-7.0, 13, np.nan], (2, 1)),
         "level_step": np.full(2, 0.1), "level_again": np.zeros(2), "level_low": np.full(2, 0.5), "level_range": np.full(2, 2.0), "level_min": np.zeros(2),
-        "level_max": np.full(2, 3.0),
+        "level_max": np.full(2, 3.0), "ice_usual": np.zeros((365, N)),
     }
     for m in ("bucket", "phys"):
         t |= {f"{m}_{k}": np.full(N, v) for k, v in dict(X=100.0, b=1.0, kf=3.0, f=0.6, ks=60.0, c=0.1, g=1.0, m=1.0, gm=0.0).items()}
-    b = Bundle(t, {}, NAMES, "test")
+    b = Bundle(t, {}, NAMES, "test", "ice")
     b._trees = {"near_l1": Tree(0.1), "near_over": Tree(-9), "near_over2": Tree(-9), "near_q80": Tree(0.5), "near_sz": Tree(0.0), "wet_r80": Tree(0.0),
-                "far_l1": Tree(0.2), "far_over": Tree(-9), "far_q80": Tree(0.6), "gap": Tree(0.5), "level": Tree(1.0), "moved": Tree(0.0), "moved_over": Tree(-9), "range_low": Tree(-1.0), "range_high": Tree(0.5)}
+                "far_l1": Tree(0.2), "far_over": Tree(-9), "far_q80": Tree(0.6), "gap": Tree(0.5), "level": Tree(1.0), "moved": Tree(0.0), "moved_over": Tree(-9), "range_low": Tree(-1.0), "range_high": Tree(0.5),
+                "ice_chance": Tree(0.0), "ice_mid": Tree(-1.0), "ice_low": Tree(-1.5), "ice_high": Tree(-0.8), "ice_over": Tree(0.0)}
     return b
 
 
@@ -214,7 +216,7 @@ def test_a_river_with_no_high_water_line_has_no_chance_of_it(b):
     b.tables["q2"] = np.where(np.arange(N) == 3, np.nan, 6.0)
     f = answers(b, near_over=9)
     assert (f.high[:4, 3] == 0).all() and np.allclose(f.flow[:4, 3], 3.1)
-    out = run.as_file(b, f, np.ones((DAYS, 2)), (f.flow * 0, f.flow * 0), np.zeros(N), run.When(DAY, 0, 0))
+    out = run.as_file(b, f, np.ones((DAYS, 2)), (f.flow * 0, f.flow * 0), np.zeros(N), run.When(DAY, 0, 0), np.zeros(N))
     assert out["stations"]["08AA003"]["high"] is None and out["stations"]["08AA004"]["high"][0] == 1
 
 
@@ -222,7 +224,7 @@ def test_a_range_never_leaves_out_its_own_forecast(b):
     """The worker refuses the whole file for one such gauge, and rounding alone can do it."""
     f = answers(b)
     hair = f.flow * 0 + 0.01
-    out = run.as_file(b, f, np.full((DAYS, 2), 3.12), (hair, -hair), np.zeros(N), run.When(DAY, 0, 0))
+    out = run.as_file(b, f, np.full((DAYS, 2), 3.12), (hair, -hair), np.zeros(N), run.When(DAY, 0, 0), np.zeros(N))
     ranged = [r for r in out["stations"].values() if "from" in r]
     assert any("level" in r for r in ranged) and any("flow" in r for r in ranged)
     for r in ranged:
@@ -256,7 +258,7 @@ def calm(b, monkeypatch):
 
 
 def test_a_run_reads_the_days_since_its_state_and_keeps_one_two_days_back(b, calm):
-    out, keep, last, _ = run.run(b, start(b, DAY - ONE * 5), MORNING)
+    out, keep, last, *_ = run.run(b, start(b, DAY - ONE * 5), MORNING)
     assert calm == [str(DAY - ONE * i) for i in (4, 3, 2, 1, 0)]
     assert keep.day == DAY - ONE * 2 and last.day == DAY
     assert out["day"] == "2026-11-20" and out["days"][0] == "2026-11-21" and len(out["days"]) == DAYS and out["rain"] == "24p" and out["without"] == []
@@ -267,6 +269,57 @@ def test_a_run_reads_the_days_since_its_state_and_keeps_one_two_days_back(b, cal
     again, *_ = run.run(b, keep, MORNING)
     assert again["stations"] == out["stations"]
     assert run.run(b, keep, run.When(DAY + ONE, 0, 0))[1].day == DAY - ONE * 1
+
+
+# ---- ice ----
+
+
+def test_in_ice_the_real_flow_is_told_with_its_own_range_and_the_steps_after_get_both(b, calm):
+    plain, *_ = run.run(b, start(b), MORNING)
+    b._trees["ice_chance"] = Tree(lambda x: np.r_[1, 0.4, 0.2, np.zeros(N - 5), 1, 1].astype("f8"))
+    out, *_, lifted = run.run(b, start(b), MORNING)
+    was, now = ([x["stations"][f"08AA{i:03d}"] for i in range(3)] for x in (plain, out))
+    assert now[0]["flow"] == pytest.approx([v / 2 for v in was[0]["flow"]], rel=0.01)  # sure of ice: the whole step, one halving
+    assert now[0]["from"][0] == pytest.approx(now[0]["flow"][0] * 2 ** (-0.5 * ice.WIDER), rel=0.01) and now[0]["to"][0] == pytest.approx(now[0]["flow"][0] * 2 ** (0.2 * ice.WIDER), rel=0.01)
+    assert now[1]["flow"] == pytest.approx([v / 2**0.25 for v in was[1]["flow"]], rel=0.01)  # less sure: a quarter of it, and the row says so
+    assert now[2] == was[2]  # hardly likely: nothing
+    assert [r.get("ice") for r in now] == [True, True, None]
+    assert out["stations"]["08AA298"] == plain["stations"]["08AA298"]  # a level is what it is, ice or not
+    assert 2 ** lifted[:, 0] == pytest.approx(was[0]["flow"], rel=0.01)  # as it was before the ice was taken off
+
+
+def test_the_chance_of_high_water_is_told_anew_in_ice_and_stays_none_without_a_line(b, calm):
+    b._trees |= {"ice_chance": Tree(1.0), "ice_over": Tree(0.3)}
+    b.tables["q98"] = np.where(np.arange(N) == 3, np.nan, 5.0)
+    rows = run.run(b, start(b), MORNING)[0]["stations"]
+    assert rows["08AA000"]["high"] == [0.3] * DAYS and rows["08AA003"]["high"] is None
+
+
+def test_there_is_no_ice_in_summer_whatever_the_tree_says(b):
+    b._trees["ice_chance"] = Tree(1.0)
+    x = np.zeros((N, len(ice.NAMES)))
+    for month, some in ((5, True), (6, False), (8, False), (9, True)):
+        assert ice.chance(b, x, np.datetime64(f"2026-{month:02d}-10"))[:-2].any() == some
+
+
+def test_the_ice_columns_are_the_numbers_they_mean(b):
+    s = start(b, DAY)
+    s.temp[-10:] = -4
+    s.temp[-20:-10] = 1
+    s.flow[-1] = 4  # one doubling overnight
+    b["ice_usual"][features.day_of_year(DAY)] = 0.4
+    b["don"][0, :2] = [1, 2]
+    s.flow[-1, 1] = 3
+    o = dict(zip(ice.NAMES, ice.columns(b, s)[0], strict=True))
+    assert o["cold"] == 40 and o["T0"] == -4 and o["T14"] == pytest.approx((10 * -4 + 4) / 14) and o["usual"] == pytest.approx(0.4)
+    assert o["d1"] == 1 and o["lo14"] == 1 and o["md45"] == 1 and o["an"] == 1 and o["n3"] == 0.5 and o["nan_"] == 0.5
+
+
+def test_a_bundle_that_knows_no_ice_is_refused_by_name(tmp_path):
+    with zipfile.ZipFile(tmp_path / "b.zip", "w") as z:
+        z.writestr("about.json", json.dumps({"format": 3, "version": "x", "features": []}))
+    with pytest.raises(ValueError, match="knows no ice"):
+        Bundle.load(str(tmp_path / "b.zip"))
 
 
 def test_a_run_from_a_fresh_state_keeps_it_when_nothing_older_was_read(b, calm):
@@ -324,6 +377,7 @@ def test_the_command_writes_the_forecast_the_state_and_what_the_next_step_reads(
         assert z["past_rain"].shape == (7, 2, 3) and z["ahead_temp"].shape == (9, 2, 3) and z["flow"].shape == (31, N)
         assert np.allclose(z["flow"][:, :-2], 8) and np.isnan(z["flow"][:, -2:]).all()  # a flow told from a level is not handed on
         assert np.allclose(z["newest"][:-2], 8) and np.isnan(z["newest"][-2:]).all()
+        assert z["lifted"].shape == (DAYS, N) and np.allclose(z["lifted"][0, :-2], 8 * 2**0.1)
         assert z["past_ends"][-1] == np.datetime64("2026-11-21T06") and z["ahead_ends"][0] == np.datetime64("2026-11-22T06") and z["flow_days"][-1] == DAY
     assert "300 of 300 gauges" in capsys.readouterr().out
     monkeypatch.setattr(sources, "rain_grid", lambda d: (_ for _ in ()).throw(RuntimeError("away")))
@@ -462,7 +516,7 @@ def test_a_level_gauge_is_told_in_metres_and_its_flow_never(b, calm, monkeypatch
         return v, h
 
     monkeypatch.setattr(sources, "readings", two)
-    out, _, last, _ = run.run(b, start(b), MORNING)
+    out, _, last, *_ = run.run(b, start(b), MORNING)
     assert out["stations"]["08AA299"]["level"] == [1.5] * DAYS and out["stations"]["08AA298"]["level"] == [0.5] * DAYS
     assert np.allclose(last.level[-1], [1.5, 0.5]) and np.allclose(last.flow[-3:, -2:], [2.5, 3.5]) and last.flow.max() < 4
     assert all("flow" not in out["stations"][s] for s in ("08AA298", "08AA299"))
