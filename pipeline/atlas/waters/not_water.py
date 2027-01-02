@@ -6,12 +6,37 @@ WHAT A ROW DOES: the polygon is left out where the atlas takes every waterbody o
 touched, and that is only safe for a polygon that stands alone: one a stream line runs through already has a node by then
 (the line gave it one) and one with a name has it too, so both are refused. The sea drawn as a lake is another case
 (`splits.sea_shapes`): that is water, and it is drawn.
+
+A LAKE THAT IS GONE WITH A CREEK STILL DRAWN THROUGH IT (T2205, Heal Lake, a landfill since 1991) names that creek's blue
+line in its row (`creek`). `to_creek` then takes the lake's key off the creek's pieces before the graph is built: the
+creek runs on through the place as one stream, every government line stays, and the polygon stands alone. Without
+`creek`, or with other lines through the lake than the one it names, the build refuses it as before.
 """
 from __future__ import annotations
 
-from typing import Iterable, Mapping
+from typing import Iterable, Mapping, MutableMapping
 
 FORMAT = "not_water/1"
+
+
+def to_creek(fids: Iterable, lake_kind: MutableMapping[str, str], rows: Mapping[str, Mapping]) -> dict[str, int]:
+    """Gives the line through each listed lake that names its `creek` back to that creek: blanks the lake's key on those
+    rows (`blk_chains.FidRow`) and drops the lake from `lake_kind`, both in place. {wbk: pieces}, for the build's log.
+    Refused: a lake that lines of another creek run through too, or none. One that is not in this box is passed over."""
+    want = {w: str(r["creek"]) for w, r in rows.items() if r.get("creek") and w in lake_kind}
+    through: dict[str, list] = {w: [] for w in want}
+    for f in fids if want else ():
+        if str(f.wbk or "") in want:
+            through[str(f.wbk)].append(f)
+    for w, blk in sorted(want.items()):
+        got = sorted({str(f.blk) for f in through[w]})
+        if got != [blk]:
+            raise SystemExit(f"not water: {w} ({rows[w]['place']}): its row names creek {blk}, the lines through it are of "
+                             f"{', '.join(got) or 'none'}: re-read waters/not_water.json")
+        for f in through[w]:
+            f.wbk = ""
+        del lake_kind[w]
+    return {w: len(v) for w, v in through.items()}
 
 
 def leave_out(wbks: Iterable[str], graph, rows: Mapping[str, Mapping], *, strict: bool = True) -> set[str]:

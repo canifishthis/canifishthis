@@ -49,7 +49,9 @@ Worked out from the name file with the build's own name rules, before and after;
   "Cedar River" off the Sumallo River. The cut for De Boville Slough stays.
 - **Stocking list**: Coquihalla, Dairy, Brennan and Boot move to their own lakes; Five O'Clock, Norman, Kernaghan #2 and Clark #1 are proven, so the
   first two lose the note "most likely"; Westwick stays. All but those two are from before 2020 and show nowhere.
-- **Heal Lake** was drained in 1991: no name, no stocking, no depth chart. The air picture shows the landfill.
+- **Heal Lake** was drained in 1991: no name, no stocking, no depth chart, and since the owner's second
+  word (2027-01-02, "Fix those 2 as well?") no shape: `not_water.json` names the creek that is drawn through it (`creek`), and the atlas build gives the
+  176 m inside the lake back to that creek. The air picture shows the landfill.
 
 ## Rules
 **One lake changes: Fowl Creek Lake No. 2 (329303472, 24 ha), which Fowl Creek (`gnis:11887`) runs through.** Nameless, it counts as the
@@ -63,8 +65,6 @@ the Province leaves the name out. A lake with no name has no page of its own, so
 and 329676412 go, with a spot saved on them or an address that leads to them (as in T2204).
 
 ## Left
-- **Heal Lake's shape** stays on the map as an unnamed lake: a stream line runs through it, and `atlas.waters.not_water` takes off only a shape that
-  stands alone. Taking it off needs a change of the atlas build.
 - **Spooney Lakes** is only a search name of West Badger Lake. "Also called" says where a name is written, and has no words for an official name.
 - The old chart titles of Nonie, Tom Campbell and Fisher Lake are only search names: `other_names.json` leaves chart titles out.
 - Chuck Lake (on Little Dum Lake, 329321212; should be 329321043) and Horeb Lake #2 (on Climax Lake; should be 328966146): the right lake has no page.
@@ -76,4 +76,6 @@ and 329676412 go, with a spot saved on them or an address that leads to them (as
 1. The full data build with the atlas: `pipeline build --atlas --promote`, then the release. The depth chart files again (chart 00073401 goes).
 2. The shown names of the table, and the "Also called" lines of Chimney Lake (gone) and George's Lake ("Unnamed Lake A - Map A").
 3. The binding diff: only Inkaneep's pond (T2204) and Fowl Creek Lake No. 2 change rules.
-4. `python -m pipeline.stocking.matches` names the `absent` marks that can come off: 00856OKAN, 00560BELA, 00019ELKR.
+4. Heal Lake's shape is gone, and the nameless creek 354139324 is one line from end to end. The build's log says "1 line(s) through 1 lake(s)
+   that are gone given to their creek: 329676412".
+5. `python -m pipeline.stocking.matches` names the `absent` marks that can come off: 00856OKAN, 00560BELA, 00019ELKR.
