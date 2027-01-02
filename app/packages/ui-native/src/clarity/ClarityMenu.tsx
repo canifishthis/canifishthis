@@ -48,7 +48,7 @@ function WhereMap({ palette, map, mark, onMark }: { palette: Palette; map: Clari
   return (
     <View testID="clarity-map" style={{ borderBottomWidth: 1, borderBottomColor: palette.line }}>
       <MiniMap at={map.tiles} palette={palette} theme={map.theme} camera={start.camera} fit={start.fit} height={height} bare creditsChip waterLine={{ sections: map.sections, box: map.box, at: map.here }}
-               marker={mark} onPressFeature={press} />
+               highlight={map.sections} focus={map.sections.length > 0} selection="dim" marker={mark} onPressFeature={press} />
       {mark !== null && onMark && (
         <Pressable testID="clarity-off" onPress={() => onMark(null)} accessibilityRole="button" accessibilityLabel={W.off} {...hitProps({ w: 36, h: 36 })}
                    style={{ position: "absolute", right: SPACE.s3, top: SPACE.s3, ...cardFace(palette), width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>

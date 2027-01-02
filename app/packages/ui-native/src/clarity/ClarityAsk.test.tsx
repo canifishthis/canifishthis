@@ -68,6 +68,11 @@ describe("ClarityAsk (T2171)", () => {
     await r.press("clarity-send");
     expect(r.sent.map((a) => [a.section, a.at])).toEqual([[8, { lat: 49.796, lon: -123.203 }]]);
   });
+  it("outlines this river on the map, with the others grey, as only it takes a tap", async () => {
+    const r = await show({ kind: "sent" });
+    await r.press("clarity-pick-4");
+    expect(drawn.props).toMatchObject({ highlight: [7, 8], focus: true, selection: "dim" });
+  });
   it("takes the place off again with its ×, and the answer goes without one", async () => {
     const r = await show({ kind: "sent" }, { section: null });
     await r.press("clarity-pick-4");
