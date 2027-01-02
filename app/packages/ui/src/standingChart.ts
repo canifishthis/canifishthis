@@ -8,7 +8,7 @@
  *
  * Both need a range of past years. Without one there is no row to stand in, so both answer null and the caller keeps its plain chart.
  */
-import { bcMidnight, bcWeekdayAbbr, localDate, monthAbbr, nextBcMidnight, niceTicks, percentileInBand, readingHoles, standing,
+import { bcWeekdayAbbr, localDate, monthAbbr, nextBcMidnight, niceTicks, percentileInBand, readingHoles, standing,
          OUTLOOK_WORDS, type Band, type ClarityStep, type Standing } from "@app/core";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -399,6 +399,3 @@ function niceOf(v: number): number {
   const p = 10 ** Math.floor(Math.log10(v));
   return [1, 2, 5, 10].map((m) => m * p).reduce((a, b) => (Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a));
 }
-
-/** The B.C. midnight a `YearRead.day` starts at, for its words. */
-export const yearReadAt = (r: YearRead): number => bcMidnight(r.day);
