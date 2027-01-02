@@ -52,8 +52,14 @@ Worked out from the name file with the build's own name rules, before and after;
 - **Heal Lake** was drained in 1991: no name, no stocking, no depth chart. The air picture shows the landfill.
 
 ## Rules
-None should change. A lake's name changes its rules only where a named stream runs through it (T679, T2204). None of the lakes that gain or lose
-a name has one: the Province's stream lines through them have no name.
+**One lake changes: Fowl Creek Lake No. 2 (329303472, 24 ha), which Fowl Creek (`gnis:11887`) runs through.** Nameless, it counts as the
+creek; named, it is a lake of its own (T679, T2204 the other way round). Region 2's rules for streams then end there: trout and char go from
+2 a day, hatchery only, to 4 a day; the single barbless hook and the bait ban of streams do not apply. Its depth chart (00270001) moves from the
+creek's page to its own, in `placings.json`. Owner 2027-01-02, shown the map and both rules, on a card: "Yes, lake rules".
+
+No other lake that gains or loses a name lies on a named stream: read along the whole of each stream line, not only inside the lake, where
+the Province leaves the name out. A lake with no name has no page of its own, so the pages of 329461579, 329123714, 329303985, 329533009
+and 329676412 go, with a spot saved on them or an address that leads to them (as in T2204).
 
 ## Left
 - **Heal Lake's shape** stays on the map as an unnamed lake: a stream line runs through it, and `atlas.waters.not_water` takes off only a shape that
@@ -61,10 +67,12 @@ a name has one: the Province's stream lines through them have no name.
 - **Spooney Lakes** is only a search name of West Badger Lake. "Also called" says where a name is written, and has no words for an official name.
 - The old chart titles of Nonie, Tom Campbell and Fisher Lake are only search names: `other_names.json` leaves chart titles out.
 - Chuck Lake (on Little Dum Lake, 329321212; should be 329321043) and Horeb Lake #2 (on Climax Lake; should be 328966146): the right lake has no page.
+- Six names come off a wrong lake while their right lake has no page, so search finds nothing for them there: North Fork (329106564), Quarrie (329123671),
+  Big Bastion (329054747), Driftwood (329094022), Howlong (329106706), Paradise (329524401).
 - `cuts.json` still says that the real Cedar Creek is not identified: it joins Hyde Creek at 49.28297, -122.73823, 459 m above the cut.
 
 ## For the Mac
 1. The full data build with the atlas: `pipeline build --atlas --promote`, then the release. The depth chart files again (chart 00073401 goes).
 2. The shown names of the table, and the "Also called" lines of Chimney Lake (gone) and George's Lake ("Unnamed Lake A - Map A").
-3. The binding diff: no water's rules change, save Inkaneep's pond (T2204).
+3. The binding diff: only Inkaneep's pond (T2204) and Fowl Creek Lake No. 2 change rules.
 4. `python -m pipeline.stocking.matches` names the `absent` marks that can come off: 00856OKAN, 00560BELA, 00019ELKR.
