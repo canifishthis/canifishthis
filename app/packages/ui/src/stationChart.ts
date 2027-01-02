@@ -15,6 +15,7 @@ import { useAskAgain, useRetried } from "./askAgain";
 import type { Async } from "./async";
 import { cardParameters, cardQuantity, chartParameter } from "./answers";
 import { useChartPrefs } from "./chartPrefs";
+import { useModelInUse } from "./forecastModel";
 import { useChartView, type ChartDraft, type ChartView } from "./chart";
 import { useGaugeParameters, useSeries } from "./hooks";
 import { changeChartModel, forecastDrawn, type ModelPick } from "./panel/change";
@@ -43,7 +44,7 @@ export interface StationChartInput {
   /** the width the chart is drawn at (0 until measured) */
   readonly width: number;
   /** (T256) the feed whose observations are drawn before the envelope lands; absent: none */
-  readonly feed?: { observations?: GaugeFeed["observations"] } | null;
+  readonly feed?: { observations?: GaugeFeed["observations"]; index?: () => Promise<{ readonly model?: string } | null> } | null;
   /** (T567, T604) the days marked on the plot beside today's rule */
   readonly days?: readonly ChartDay[];
   /**
@@ -86,6 +87,8 @@ export interface StationChartVM {
   /** (T1684) the runs the chart offers as switches: none on Year, which draws no forecast (owner, T1206: "the first 2 will show forecast") */
   readonly switches: readonly Forecast[];
   readonly run: Forecast | null;
+  /** the Centre's own words that came with the runs drawn, each once */
+  readonly disclaimers: readonly string[];
   readonly drawsForecast: boolean;
   /** (T1206) the week's daily-mean days, said under the chart ("Before 15 Dec …"); null on every other chart */
   readonly coarseNote: string | null;
@@ -139,13 +142,15 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   // station's change rides every series of the station, so the freshest one (the same request the default makes, shared by
   // `askOnce`) says which.
   const anyRun = useSeries(source, station, span, param, undefined, charts);
-  const drawn = changeChartModel(pickState.model, i.horizon ?? 0, anyRun.state === "ready" ? anyRun.value?.change : null);
+  // (T2169) and with no pick on the chart itself, the forecast the days are of (a gauge it does not run for keeps its own default)
+  const from = useModelInUse(i.feed?.index);
+  const drawn = changeChartModel(pickState.model ?? from, i.horizon ?? 0, anyRun.state === "ready" ? anyRun.value?.change : null);
   // (T256) on a poor line the chart draws the feed's observations and forecast first; the normal range joins them
   const feed = i.feed;
   const draft = useMemo<ChartDraft | null>(() => (feed?.observations ? { feed: { observations: feed.observations.bind(feed) },
                                                                         parameter: picked ?? undefined } : null), [feed, picked]);
   const allRuns = anyRun.state === "ready" ? anyRun.value?.forecasts ?? [] : null;
-  const drawsForecast = forecastDrawn(pickState.on, allRuns);
+  const drawsForecast = forecastDrawn(pickState.on, allRuns, from);
   const ahead = drawsForecast && span !== "year";
   const chart = useChartView(source, station, span, param, drawn, i.width, charts, draft, ahead, pickState.also,
                              i.days ?? NO_DAYS, !!i.offRecord?.includes(shown));
@@ -153,7 +158,9 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   const runs = series.state === "ready" ? series.value?.forecasts ?? [] : [];
   // (T398) switched off, no run is drawn: nothing below speaks for one (the ELF note, About this forecast)
   const run = (ahead && series.state === "ready" ? series.value?.forecast : null) ?? null;
+  // (T2169) the Centre's words for every run of its that is drawn, also beside the app's own, which has none
+  const disclaimers = [...new Set(ahead && chart.state === "ready" && chart.value?.shape.forecast ? [run, ...runs.filter((r) => pickState.also.includes(r.model))].flatMap((r) => r?.disclaimer ?? []) : [])];
   const coarseNote = coarseNoteOf(series.state === "ready" ? series.value : null);
   return { recordLost, recordAgain: ask.again, banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
-           chart, series, runs, switches: span === "year" ? [] : runs, run, drawsForecast, coarseNote };
+           chart, series, runs, switches: span === "year" ? [] : runs, run, disclaimers, drawsForecast, coarseNote };
 }

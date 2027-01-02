@@ -232,6 +232,7 @@
     "color.ui.donor.4": "#0E7A3D",
     "color.ui.forecast.clever": "#D9631A",
     "color.ui.forecast.coffee": "#B04FC0",
+    "color.ui.forecast.riffle": "#00AB5A",
     "color.ui.forecast.elf": "#5E5A00",
     "color.ui.shadow": "@color.ui.ink",
     "color.ui.imagery.water": "#2A333B",

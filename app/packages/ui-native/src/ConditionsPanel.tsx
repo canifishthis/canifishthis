@@ -23,7 +23,7 @@ import { openProbe, type Parameter, type WaterSource, type SectionId, type Stati
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
-         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
+         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
@@ -41,7 +41,8 @@ import { Credits } from "./Credits";
 import { LoadingState } from "./LoadingState";
 import { OfflineWait } from "./regs/NetWaiting";
 import { usePaneReady } from "./shell/paneReveal";
-import { DonorPanel, donorTone, Fold, rampAt, WIDE_PANEL } from "./DonorPanel";
+import { DonorPanel, donorTone, rampAt, WIDE_PANEL } from "./DonorPanel";
+import { Fold } from "./Fold";
 import { MemberMap } from "./MemberMap";
 import { About, StationChart } from "./StationChart";
 import type { ClarityHere } from "./GaugeBody";
@@ -151,6 +152,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * THE CARD'S QUANTITY (T728: the caller's pick, which opens on the map's Flow or Level). `parameter` is undefined
    * until a pick under Temperature, which is not a hydrograph.
    */
+  // (T2169) which forecast the days are from; a saved day's answer has no pick
+  const forecastFrom = useForecastFrom(source, feed, useMemo(() => (section === null || day !== null ? null : { section }), [section, day]));
   const vm = useConditionsView(source, section, day, horizon,
                                { feed, quantity: parameter ?? "discharge", start: gauge, retry: ask.n });
   // (T2005) and by itself while the app is open: a weak line loses the gauges' file and never says "offline"
@@ -188,7 +191,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       ...(link?.kind === "inside" ? [{ at: link.at, label: link.mark, kind: "regs" as const }] : []),
     ], [vm.ahead, link?.kind === "inside" ? link.at : null, link?.kind === "inside" ? link.mark : null]),
   });
-  const { banded, available, picked, shown, silent, known, charts, span, chart, series, runs, run } = sc;
+  const { banded, available, picked, shown, silent, known, charts, span, chart, series, runs, disclaimers } = sc;
   // EVERY DONOR'S CHART, ASKED NOW (owner 2026-10-21: "get all the data when the page opens rather than one gauge at a
   // time when clicked"), so the gauge switch draws from what is already here.
   usePrefetchGauges(source, vm.gauges.map((g) => g.station as StationId), span, picked, sc.pickState.model ?? undefined);
@@ -196,9 +199,6 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const trend = useReadingTrend(source, station, shown, horizon === "change" ? null : vm.reading, !!vm.reading?.ice);
   const mean = useTidalMean(source, station, shown, vm.reading);
   const tint = colour ?? palette.live;
-  const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
-  // The Centre's disclaimer, verbatim, while its forecast is drawn (the same condition the chart draws it under).
-  const disclaimer = forecast && run?.disclaimer ? run.disclaimer : null;
   // THE EXPECTED CHANGE (T52), under Change only: each model's own words for the charted gauge, its days as a line with
   // the peak marked, and the Province's attribution as the feed carries it — decided in @app/ui (`changeView`).
   const attribution = useForecastAttribution(feed);
@@ -209,7 +209,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
 
   // (T2187) THE RIVER PAGE: this water's own gauge, its next days and past years; with none that speaks now, the estimate by day
   const ownGauge = station !== null && (vm.sides?.get(station) === "own" || vm.own?.station === station);
-  const dam = useDam(feed, station), o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam), big = useBig(feed, station, shown);
+  const dam = useDam(feed, station), o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam, feed), big = useBig(feed, station, shown);
   const creek = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
   const onWater = useGaugesOnWater(source, feed, ownGauge && vm.reading ? null : section);
   const [pageW, setPageW] = useState(0);
@@ -409,7 +409,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
      Centre's disclaimer and the credits may be folded): the Centre's disclaimer verbatim while its forecast is drawn, the
      Province's attribution, ELF's low-water statement under Change, then the data credits. */
   const notes: React.ReactNode[] = [];
-  if (disclaimer) notes.push(<Text key="disclaimer" testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
+  for (const disclaimer of disclaimers) notes.push(<Text key={`disclaimer:${disclaimer}`} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
   if (change?.attribution) notes.push(<Text key="attribution" style={{ ...TYPE.meta, color: palette.faint }}>{change.attribution}</Text>);
   // (T2165) a computer model that counts in the estimate is credited in its own words, which the feed's list brings
   for (const c of vm.panel.basis?.credits ?? []) notes.push(<Text key={c} style={{ ...TYPE.meta, color: palette.faint }}>{c}</Text>);
@@ -464,7 +464,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       </NowHead>
       {drawn && <NextDaysCard palette={palette} o={o} quantity={shown} rise={big} dam={dam} clarity={clarity?.colours} />}
     </>
-  ) : answered ? <CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} clarity={clarity?.colours} /> : null;
+  ) : answered ? <CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} clarity={clarity?.colours} from={forecastFrom} /> : null;
   const second = (
     <>
       {own && o.state === "ready" && <PastYearCard palette={palette} o={o} quantity={shown} />}

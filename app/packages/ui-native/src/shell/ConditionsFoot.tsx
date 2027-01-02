@@ -31,7 +31,7 @@ export const changeKeyOn = (horizon: Horizon, flowParam: string): boolean => hor
 
 /** the Conditions legend bar: for Flow and Level the forecast row, for Temp its bands */
 export function ConditionsBar({ col, palette: drawnPalette, theme, keyOpen = false }: { col: MapColouring; palette: Palette; theme: string; keyOpen?: boolean }) {
-  const { flowParam, mm, forecastRow } = col;
+  const { flowParam, mm, forecastRow, forecastFrom } = col;
   // (T940) over satellite the key's swatches are the satellite set the map paints there
   const sat = mm.waterOnImagery;
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
@@ -45,7 +45,7 @@ export function ConditionsBar({ col, palette: drawnPalette, theme, keyOpen = fal
       {/* NO QUANTITY SWITCH HERE (owner 2026-10-22): the picker is the floating line above (T1189) */}
       {temperature
         ? <TemperatureRow palette={palette} sat={sat} keyOpen={keyOpen} />
-        : <ForecastRow state={forecastRow!} palette={palette} onPick={col.pickDay} gaugeNote={null} />}
+        : <ForecastRow state={forecastRow!} palette={palette} onPick={col.pickDay} gaugeNote={null} from={forecastFrom} />}
     </LegendStrip>
   );
 }

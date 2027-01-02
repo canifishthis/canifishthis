@@ -169,6 +169,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return fileStore("depth-unit.txt");
 }
 
+/** (T2169) The river forecast picked in "Forecast from" (a model's name; nothing stored = the B.C. mix), a small file of its own. */
+export function openForecastModelStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("forecast-model.txt");
+}
+
 /** (T2120) Where the map stood when the app was last open (`@app/ui` `lastPlace`), a small file of its own: never sent, and not in Android's backup set. */
 export function openLastPlaceStore(): { read(): string | null; write(text: string): void } {
   return fileStore("last-place.txt");

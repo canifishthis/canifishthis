@@ -22,6 +22,7 @@ export type { WaterSource } from "./source";
 /** The driver seam (`Db`: four methods), for the layers that hand one to `@app/data` (T03). */
 export type { Db, Row } from "./sql/db";
 
+export { forecastModels } from "./feed/models";
 export { FEED_TTL_MS, httpFeed, type GaugeFeed } from "./feed/http";
 export { httpRivers } from "./feed/rivers";
 export { httpClarity } from "./feed/clarity";

@@ -8,8 +8,9 @@
  */
 import { View } from "react-native";
 import { bandShort, bcMidnight, bcWeekdayAbbr, OUTLOOK_WORDS as W, standing as standingOf, type Standing } from "@app/core";
-import type { BestGauge, CreekDay } from "@app/ui";
+import type { BestGauge, CreekDay, ForecastFrom } from "@app/ui";
 import { Badge } from "./Badge";
+import { ForecastFromLine, OwnForecastNote } from "./ForecastFrom";
 import { LevelBars, NowHead } from "./GaugeOutlookCards";
 import { Icon } from "./icons";
 import { Pressable } from "./Pressable";
@@ -31,10 +32,12 @@ const stretchOf = (words: readonly Standing[]): [number, number] => {
   return [Math.min(...on.map((r) => r[0])), Math.max(...on.map((r) => r[1]))];
 };
 
-export function CreekCards({ palette, why, days, clarity }: {
+export function CreekCards({ palette, why, days, clarity, from = null }: {
   palette: Palette;
   /** the line that says why this is an estimate: no gauge here, or this water's own is silent */
   why: string; days: readonly CreekDay[]; clarity?: ClarityColours;
+  /** the forecast the days are from, where there is one to pick */
+  from?: ForecastFrom | null;
 }) {
   const [now, ...next] = days, under = useCappedScale() > LABEL_SCALE;   // large text: the clarity goes under the flow
   const ahead = next.some((d) => d.standing !== null || (clarity && d.step !== null));
@@ -52,6 +55,7 @@ export function CreekCards({ palette, why, days, clarity }: {
           <Text accessibilityRole="header" style={{ ...TYPE.name, color: palette.ink }}>{W.nextDays}</Text>
           <Badge palette={palette} label={W.beta} />
         </View>
+        {from && <View style={{ marginBottom: SPACE.s2 }}><ForecastFromLine from={from} palette={palette} soft /><OwnForecastNote from={from} palette={palette} /></View>}
         {ahead ? (
           <>
             <View style={{ flexDirection: "row", gap: SPACE.s3, paddingBottom: SPACE.s1 }}>

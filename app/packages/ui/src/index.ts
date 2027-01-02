@@ -22,6 +22,7 @@ export * from "./linkHold";
 export * from "./spotDraft";
 export * from "./startWater";
 export * from "./units";
+export * from "./forecastModel";
 export * from "./heldHeight";
 export * from "./heldLook";
 export * from "./hooks";

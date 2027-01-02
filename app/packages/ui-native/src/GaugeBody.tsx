@@ -36,7 +36,7 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   const plain = useStationChart(source, station, { width, feed: feed ?? null, offRecord: c?.offRecord ?? null,
                                                   ...(rq ? { reports: c!.reports ?? null, readingQuantity: rq.quantity } : {}) });
   const quantity = rq?.quantity ?? plain.shown;
-  const dam = useDam(feed, station), o = useGaugeOutlook(source, station, quantity, clarity?.on, plain.known, dam), big = useBig(feed, station, quantity);
+  const dam = useDam(feed, station), o = useGaugeOutlook(source, station, quantity, clarity?.on, plain.known, dam, feed), big = useBig(feed, station, quantity);
   const day = useSeries(source, station, "72h", rq?.quantity, undefined, rq !== null);
   const lost = useNoSignal(feed, station), noSignal = lost.state === "ready" ? lost.value : null;
   const r = got.state === "ready" ? gaugeReadingVM(c, day.state === "ready" ? day.value ?? null : null, undefined, tidal, noSignal) : null;

@@ -9,6 +9,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { bandShort, bcWeekdayAbbr, bcMidnight, figureIn, OUTLOOK_WORDS as W, CONDITIONS_WORDS, type ClarityStep, type Standing } from "@app/core";
 import { type DamAbove, buildNextDays, buildPastYear, indexOfDay, type GaugeOutlook, type Rise } from "@app/ui";
 import { Badge } from "./Badge";
+import { ForecastFromLine, OwnForecastNote } from "./ForecastFrom";
 import { Icon } from "./icons";
 import { SoftCard, SoftSwitch, SOFT_PAD } from "./Soft";
 import { Text } from "./Text";
@@ -209,6 +210,13 @@ export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam
       <Head palette={palette} title={o.run ? W.nextDays : W.lastDays}>
         {o.run && <SoftSwitch palette={palette} testID="next-days-look" label={W.show} options={(["chart", "table"] as const).map((k) => ({ key: k, label: W[k], on: look === k, onPress: () => setLook(k) }))} />}
       </Head>
+      {(o.from || o.missing) && (
+        <View style={{ marginBottom: SPACE.s3 }}>
+          {o.from && <ForecastFromLine from={o.from} palette={palette} soft />}
+          {o.missing && <Text testID="forecast-missing" style={{ ...TYPE.meta, color: palette.sub }}>{W.notHere(o.missing)}</Text>}
+          <OwnForecastNote from={o.from} palette={palette} />
+        </View>
+      )}
       <View onLayout={measure} style={look === "chart" ? { marginHorizontal: -SOFT_PAD, marginBottom: -SPACE.s2 } : null}>
         {look === "table" ? <DaysTable palette={palette} o={o} quantity={quantity} clarity={clarity} /> : vm && (
           <>

@@ -411,7 +411,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   const saidOf = o.quantity === "discharge" ? o.quantity : o.rankedIn ?? o.quantity;
   if (!answer.ok)
     return { ok: false, heading: CONDITIONS_WORDS.noEstimate,
-             reason: since ? noSignalSentence(since, o.now ?? ref, saidOf, o.zone) : donorReason(answer.why, o.horizon, saidOf, o.noun),
+             reason: since ? noSignalSentence(since, o.now ?? ref, saidOf, o.zone) : donorReason(answer.why, o.horizon, saidOf, o.noun, value.model),
              horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon) : null,
              // T143: under a flow-only forecast the members are not without one — "No forecast this far ahead: …" under
              // the reason that says the forecast is there, in flow, would contradict it

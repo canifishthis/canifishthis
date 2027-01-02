@@ -38,6 +38,8 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
   const creditsHeld = useRef(0);
+  /** (T2170) the foot's height while a key was last open over it */
+  const keyFoot = useRef<number | null>(null);
   // (T1532, the logo on the scale bar at text 1.3) THE CEILING: the row never rises past the top controls (the bar, the corner, the scale,
   // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
@@ -55,20 +57,29 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH, onBody, ...(ceiling !== undefined ? { overBar: ceiling - lineH } : {}) }),
                           [ceiling, footH, overH, lineH, onBody]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
-  if (!pageOpen) {
-    const lift = side ? 0 : creditsBottom(tabsRail, footH, lineH);
-    creditsHeld.current = ceiling === undefined ? lift : Math.min(lift, ceiling);
-  }
   // (T2103) THE TALLEST the days have been, at this width and text size: Change's one sentence is shorter than Flow's row, and a long river name
   // makes a line more. Were the cover to follow them, a tap on Change could name another river, and two rivers could take turns without end
   const tallest = useRef({ of: "", h: 0 });
   const of = `${tab}:${areaW}:${fontScale}`;
   if (body?.tab === tab) tallest.current = { of, h: tallest.current.of === of ? Math.max(tallest.current.h, body.h) : body.h };
   const days = body === null ? null : body.tab === tab ? tallest.current.h : body.h;
+  const keyOpen = !tabsRail && overH !== null;
+  if (!pageOpen) {
+    // (T2170, owner 2027-01-01 "make key go over attribution instead of pushing them up on map") an open key lies over the credits: they stand
+    // where they do with no key open, over this tab's days or card, or over what the foot is without the key (the Map tab has no card). A shut
+    // key tells it a frame before the foot has shrunk: the credits wait for the foot, so they never jump up and back
+    if (keyOpen) keyFoot.current = footH;
+    if (keyOpen || keyFoot.current !== footH) {
+      if (!keyOpen) keyFoot.current = null;
+      const shut = !keyOpen ? footH : Math.min(footH, body?.tab === tab ? body.h + lineH : Math.max(lineH, footH - overH!));
+      const lift = side ? 0 : creditsBottom(tabsRail, shut, lineH);
+      creditsHeld.current = ceiling === undefined ? lift : Math.min(lift, ceiling);
+    }
+  }
   return {
     footH, areaH, areaW, footInset, keyRoom,
     /** (T2122) a phone's or tablet's key is open over the map: the location offer gives it its room */
-    keyOpen: !tabsRail && overH !== null,
+    keyOpen,
     /** (T2103) what the foot covers of the map with no key open: which river the days are of is asked by this, so opening the Key never changes it */
     footCover: days === null || footInset === 0 ? footInset : days + lineH,
     /** what the map's camera, scale bar and gauge-only chip keep clear at its foot */

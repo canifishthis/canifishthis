@@ -14,6 +14,7 @@ import { flowBarDescribe, FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
 import type { StationId } from "@app/data";
 import { gaugeReadingVM, noRecordLine, useNoSignal, readingQuantityOf, useSeries, useStationChart, useStationReading, type ChartSource, type PanelFeed } from "@app/ui";
 import type { WaterSource } from "@app/data";
+import { Fold } from "./Fold";
 import { LegendRamp } from "./Chrome";
 import { ErrorState } from "./ErrorState";
 import { LoadingState } from "./LoadingState";
@@ -77,6 +78,12 @@ export function GaugeReading({ source, station, palette, theme, feed, notes, tid
       {r?.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{r.age}</Text>}
       <StationChart vm={vm} palette={palette} colour={palette.live} />
       {notes?.(c ? vm.shown : null).map((n) => <Text key={n} testID="gauge-note" style={{ ...TYPE.meta, color: palette.sub }}>{n}</Text>)}
+      {/* (T2176, owner 2027-01-01 "Credit should be collapsed though") the Centre's own words while its forecast is drawn, folded as on a river's page */}
+      {vm.disclaimers.length > 0 && (
+        <Fold palette={palette} testID="gauge-sources">
+          {vm.disclaimers.map((d) => <Text key={d} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{d}</Text>)}
+        </Fold>
+      )}
       {failed && got.state !== "failed" && <ErrorState palette={palette} size="body" testID="gauge-chart-failed" message={GAUGE_PAGE_WORDS.feedFailed} />}
     </View>
   );

@@ -179,6 +179,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return keyStore("canifishthis.depthUnit.v1");
 }
 
+/** (T2169) The river forecast picked in "Forecast from" (a model's name; nothing stored = the B.C. mix), one key of its own. */
+export function openForecastModelStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.forecastModel.v1");
+}
+
 /** (T2120) Where the map stood at the last visit (`@app/ui` `lastPlace`), one key of its own: never sent. */
 export function openLastPlaceStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.lastPlace.v1");

@@ -456,12 +456,13 @@ export function refusalIsAboutTheDay(why: NoEstimate): boolean {
  * Under Change, no gauge here has a forecast RUNNING (T52): the models are seasonal, so this is the normal out-of-season
  * answer — never "steady", which would be a forecast nobody made.
  */
-const NO_CHANGE_FORECAST = "The app cannot show an expected change now. The gauges here have no forecast running. "
-  + "The River Forecast Centre makes forecasts only in some months.";
+const NO_CHANGE_FORECAST = "The app cannot show an expected change now. The gauges here have no forecast running.";
+const CENTRE_MONTHS = " The River Forecast Centre makes forecasts only in some months.";
 
 /** Why there is no answer, in words a reader can act on — at the horizon asked about. `noun`: what the water is called ("river", "lake"), where known. */
-export function donorReason(why: NoEstimate, horizon: Horizon = 0, quantity: "discharge" | "level" = "discharge", noun = "water"): string {
-  return why === "no-forecast" && horizon === "change" ? NO_CHANGE_FORECAST
+export function donorReason(why: NoEstimate, horizon: Horizon = 0, quantity: "discharge" | "level" = "discharge", noun = "water",
+                            /** (T2169) the forecast picked is one model's: why the Province has none is not the reason */ model?: string): string {
+  return why === "no-forecast" && horizon === "change" ? NO_CHANGE_FORECAST + (model === undefined ? CENTRE_MONTHS : "")
     : WHY[why](quantity === "level" ? "water level" : "flow", noun);
 }
 
