@@ -11,7 +11,7 @@ import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD
 import { publishClarity, type ClarityDeps } from "./clarity";
 import { again, alone, aloneInIce, aloneLevel, doubtful, damWords, withDam, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
-import { fetchIceTold, keepIceTold } from "./iceTold";
+import { fetchIceTold, iceToldCurrent, keepIceTold } from "./iceTold";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -1531,9 +1531,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   // (T2201) the gauges that Water Survey says stand in ice. No temperature at all came: Water Office is down, and is not asked again
   const toldNow = read.size ? await fetchIceTold((url) => get(fetch, url), WATEROFFICE, got.map((r) => r.station), now, a.sleep) : { marks: new Map<string, string>(), open: new Set<string>(), answered: new Set<string>() };
   const iceLast = storedObject(ICE_LAST, await priv.get(ICE_LAST), "{station: time}") ?? {};
-  const told = keepIceTold(toldNow, iceLast, now), toldOver = new Set(Object.keys(iceLast).filter((st) => toldNow.open.has(st)));
-  await priv.put(ICE_LAST, JSON.stringify(Object.fromEntries(told)), JSON_CT);
-  log(`  ice      Water Survey marks ${told.size} gauges (${toldNow.answered.size} of ${got.length} answered)`);
+  const told = keepIceTold(toldNow, iceLast), toldOver = new Set(Object.keys(iceLast).filter((st) => toldNow.open.has(st)));
+  log(`  ice      Water Survey marks ${toldNow.marks.size} gauges (${toldNow.answered.size} of ${got.length} answered)`);
 
   const index: Record<string, any> = {};
   const made: string[] = []; // the stations whose file this run made (their shards are written once, below)
@@ -1550,7 +1549,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       tC0 === null ? [null, null, null, null] : [tC0, t0![0], temperatureBand(tC0), percentileOf(tC0, (tEnv[st] || {})[String(pent)])];
     if (unchanged.has(st)) {
       const c = cache!.st[st]!;
-      index[st] = iceGate(ageGate(composeEntry(c.base, ...tempParts()), now), prevStations[st], now, farModels(c.starts, now, c.flow ?? null), nearOf(st), told.has(st) ? "ice" : toldOver.has(st) ? "over" : undefined);
+      index[st] = iceGate(ageGate(composeEntry(c.base, ...tempParts()), now), prevStations[st], now, farModels(c.starts, now, c.flow ?? null), nearOf(st), iceToldCurrent(told.get(st), now) ? "ice" : toldOver.has(st) ? "over" : undefined);
       // (T1845) its file says ice as it did when it was made: where that is no longer so, the next run asks for the station whole and makes it again
       nextCache.st[st] = !!index[st].ice === !!c.iced ? c : { ...c, ctx: "" };
       if (c.beyond) beyondWindow[st] = c.beyond;
@@ -1653,7 +1652,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     };
     // (T1845) the cache keeps the entry without the ice mark: the next run asks again, with its own water temperature
     const plain = index[st] = ageGate(index[st], now);
-    index[st] = iceGate(plain, prevStations[st], now, far, nearOf(st), told.has(st) ? "ice" : toldOver.has(st) ? "over" : undefined);
+    index[st] = iceGate(plain, prevStations[st], now, far, nearOf(st), iceToldCurrent(told.get(st), now) ? "ice" : toldOver.has(st) ? "over" : undefined);
     // (T2175) each forecast by itself. Where the joined one was reused its parts stand too: same runs, same day, same flow
     const by: Record<string, Alone> = {};
     const ownRun = a.own?.riffle ? riffleRun(a.own.riffle, st) : null;
@@ -1806,6 +1805,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     stations: index,
     ...(a.listed !== null ? { listed: [...a.listed].sort() } : {}),
   }), JSON_CT);
+  // (T2201) with the index only: a run that writes none must not use up the word that a gauge's ice is over
+  if (!indexKept) await priv.put(ICE_LAST, JSON.stringify(Object.fromEntries(told)), JSON_CT);
   // (T597 item 3) A STATION NOT REWRITTEN THIS RUN (its CSV answered 304, or it was carried) keeps the rows the last
   // obs.json gave it that are still inside the window: a run where every CSV was unchanged wrote an obs.json with 0
   // stations (staging 2026-11-10 03:35Z), and a phone that missed the run before lost those rows
@@ -1832,7 +1833,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     ...(clear ? { clarity: { files: clear.refs.length, ...(clear.places.length ? { places: true as const } : {}), ...(clear.refused.length ? { refused: clear.refused } : {}) } } : {}),
     ...(a.riffle && !a.riffle.riffle ? { riffleRefused: a.riffle.why } : {}),
     temperatures,
-    iceTold: { marked: told.size, unread: read.size > 0 && got.length > 0 && toldNow.answered.size === 0 },
+    iceTold: { marked: [...told.values()].filter((at) => iceToldCurrent(at, now)).length, unread: read.size > 0 && got.length > 0 && toldNow.answered.size === 0 },
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },
     runArchive: archived,
     stationFiles: made.sort(),

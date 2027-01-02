@@ -590,7 +590,7 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
   // MUTATION: `told` not handed to `iceGate` -> a gauge that Water Survey marks as iced keeps its rank, and the alerts take its flow for the river's
   it("(T2201) a gauge that Water Survey marks as iced is in ice whatever its rank, in the index, its file and the alerts' rows, also in a run it does not answer", async () => {
     const dir = seeded(), base = withLayers({ v: 1 });
-    let mode: "ice" | "down" | "open" = "open";
+    let mode: "ice" | "down" | "open" | "silent" = "open";
     let temps = "";
     const asked: string[] = [], fetch: Fetch = async (url, init) => {
       if (url.includes("parameters%5B%5D=5&")) return new Response(temps ||= await (await base(url, init)).text()); // the recording has the first run's hours alone
@@ -598,7 +598,7 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
       asked.push(mode);
       if (mode === "down") return new Response("", { status: 503 });
       const at = new Date(Date.parse(JSON.parse(readFileSync(join(dir, "feed/index.json"), "utf-8")).fetchedAt)).toISOString();
-      return new Response(`ID,Date,Parameter,Value,Qualifier,Symbol,Approval,Grade,Qualifiers\n${st},${at},47,5,,,Provisional,${mode === "ice" ? 10 : ""},\n`);
+      return new Response(`ID,Date,Parameter,Value,Qualifier,Symbol,Approval,Grade,Qualifiers\n${mode === "silent" ? "none" : st},${at},47,5,,,Provisional,${mode === "ice" ? 10 : ""},\n`);
     };
     const run = async (m: typeof mode, minutes: number) => { mode = m; const { feed } = await runOn(dir, fetch, { now: later(minutes / 60) }); return { said: await told(feed), obs: JSON.parse((await feed.get(OBS_FILE))!) }; };
     let st = "none";
@@ -609,6 +609,10 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
       expect([said[st]!.entry.ice, said[st]!.entry.percentile, obs.ice.includes(st)], m).toEqual([true, null, true]);
     }
     expect((await run("down", 15)).said[st]!.ice).toBe(true);
+    // MUTATION: the mark forgotten with a gap in the flow, or by a run that writes no index -> the gauge stays in ice when Water Survey has taken it back
+    await run("silent", 16);
+    mode = "open";
+    await runOn(dir, fetch, { now: later(18 / 60), limit: 5 });
     const free = (await run("open", 20)).said[st]!.entry;                 // Water Survey takes it back
     expect([free.ice, free.percentile]).toEqual([undefined, first.said[st]!.entry.percentile]);
     expect(asked).toContain("down");

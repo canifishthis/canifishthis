@@ -1,7 +1,7 @@
 // T1845: ice lifts the water at a gauge, and the source does not say so. Water at the freezing point with a high reading is not ranked.
 import { describe, expect, it } from "vitest";
 import { iceNear, stationPlaces, type IceNear } from "../src/gauges/iceNear";
-import { fetchIceTold, ICE_TOLD_KEPT_MS, keepIceTold } from "../src/gauges/iceTold";
+import { fetchIceTold, ICE_TOLD_KEPT_MS, iceToldCurrent, keepIceTold } from "../src/gauges/iceTold";
 import { iceGate } from "../src/gauges/publish";
 
 const entry = (over: Record<string, unknown> = {}) => ({
@@ -152,7 +152,9 @@ describe("(T2201) Water Survey's own word for ice", () => {
     const many = Array.from({ length: 81 }, (_, i) => `S${i}`), { got, urls } = await ask([[HEAD, row("S0", "16:00")].join("\n"), null, null], many);
     expect([urls.length, got.answered.size, [...got.open]]).toEqual([3, 80, ["S0"]]);
     const at = (ms: number) => new Date(ms).toISOString(), last = { S0: at(NOW), S80: at(NOW - ICE_TOLD_KEPT_MS) };
-    expect([...keepIceTold(got, last, NOW).keys()]).toEqual(["S80"]);
-    expect([...keepIceTold(got, last, NOW + 1).keys()]).toEqual([]);
+    expect([...keepIceTold(got, last).keys()]).toEqual(["S80"]);
+    expect([NOW, NOW + 1].map((t) => iceToldCurrent(last.S80, t))).toEqual([true, false]);
+    // answered with no flow at all: nothing was taken back
+    expect([...keepIceTold(got, { S5: at(NOW) }).keys()]).toEqual(["S5"]);
   });
 });

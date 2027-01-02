@@ -22,7 +22,7 @@ ranked in the highest quarter for the season.
 - Its word marks no gauge whose water is measured warmer than 1 °C (2 °C once marked, so that it does not flicker), and none from May to September: a mark left on must not hide a flood.
 - When it takes its mark back, the gauge is judged anew by the old rules: cold water and a high reading are still ice. A gauge that it never marked is left to those rules
   alone, for many iced gauges have no mark.
-- Where a request fails, the last run's mark stands in for a day (`ice_last.json`, private). Where no temperature came at all, Water Office is down and is not asked again.
+- Where a request fails, the last run's mark stands in for a day; it is kept until a flow without the grade comes (`ice_last.json`, private). Where no temperature came at all, Water Office is down and is not asked again.
   Temperatures but no readable table of flows: a line on `/status`.
 - Code: `app/workers/feeds/src/gauges/iceTold.ts`, `iceGate` in `publish.ts`. No new key or word in the feed, so the 1.0.0 app reads it too.
 

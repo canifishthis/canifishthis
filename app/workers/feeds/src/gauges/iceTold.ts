@@ -52,9 +52,14 @@ export async function fetchIceTold(get: (url: string) => Promise<string | null>,
   return { marks, open, answered };
 }
 
-/** This run's marks, and the last run's for a station in a request that got no answer: one failed request must not turn ice into high water, and ring an alert. */
-export function keepIceTold(run: IceTold, last: Record<string, unknown>, now: number): Map<string, string> {
+/**
+ * Every mark not taken back: this run's, and the earlier ones of the stations that now sent no flow or got no answer. A mark goes only when a flow without the grade comes, so that
+ * the gauge is then judged anew (`iceGate`'s `"over"`), however long that takes. This is what `ice_last.json` holds, written with the index that was made from it.
+ */
+export function keepIceTold(run: IceTold, last: Record<string, unknown>): Map<string, string> {
   const out = new Map(run.marks);
-  for (const [st, at] of Object.entries(last)) if (typeof at === "string" && !run.answered.has(st) && now - Date.parse(at) <= ICE_TOLD_KEPT_MS) out.set(st, at);
+  for (const [st, at] of Object.entries(last)) if (typeof at === "string" && !out.has(st) && !run.open.has(st)) out.set(st, at);
   return out;
 }
+/** Is a kept mark still Water Survey's word? For a day: one failed request must not turn ice into high water, and ring an alert. */
+export const iceToldCurrent = (at: string | undefined, now: number): boolean => at !== undefined && now - Date.parse(at) <= ICE_TOLD_KEPT_MS;
