@@ -1,0 +1,67 @@
+water,item_id,km,kind,before,after,salmon_dam_below,steelhead_dam_below
+Alouette River,gnis:9630,15.2,dam,unnamed no height,nothing,1 -> 0,1 -> 0
+Babine River,gnis:17687,8.7,falls,unnamed 6 m,nothing,,
+Blackcomb Creek,gnis:13148,0.9,dam,unnamed no height,nothing,None -> None,None -> None
+Bluebell Creek,gnis:35951,0.0,falls,unnamed 6 m,nothing,,
+Borland Creek,gnis:8952,5.7,dam,unnamed no height,nothing,1 -> 1,None -> None
+Bugaboo Creek,gnis:10137,15.0,falls,unnamed 10 m,nothing,,
+Bulkley River,gnis:2195,194.6,falls,unnamed 10 m,nothing,,
+Bulkley River,gnis:2195,194.6,dam,unnamed no height,nothing,1 -> 0,1 -> 0
+Canyon Creek,gnis:17831,37.1,falls,unnamed 5 m,nothing,,
+Caycuse River,gnis:11710,13.5,falls,unnamed 9 m,nothing,,
+Cedar River,gnis:3970,20.0,falls,unnamed 5 m,nothing,,
+Champion Creek,gnis:12911,4.7,falls,unnamed 10 m,nothing,,
+Charleston Creek,gnis:12963,3.5,falls,unnamed 10 m,nothing,,
+Chilliwack Creek,gnis:7267,6.0,dam,unnamed no height,nothing,1 -> 0,1 -> 0
+Clearwater River,gnis:17065,13.9,falls,unnamed 60 m,nothing,,
+Clore River,gnis:2518,34.1,falls,unnamed 20 m,nothing,,
+Coldwater River,gnis:18066,37.9,dam,unnamed no height,nothing,1 -> 0,1 -> 0
+Cranberry River,gnis:4674,8.6,falls,unnamed 5 m,nothing,,
+Culliton Creek,gnis:7784,1.9,falls,unnamed 20 m,nothing,,
+Devil Creek,gnis:21330,15.5,falls,unnamed 6 m,nothing,,
+Doris Creek,gnis:32217,1.3,falls,unnamed 8 m,nothing,,
+Driftwood Creek,gnis:21579,11.1,falls,unnamed 12 m,nothing,,
+Dunsmuir Creek,gnis:22274,7.4,falls,unnamed 6 m,nothing,,
+Eneas Creek,gnis:17340,20.2,dam,unnamed no height,nothing,1 -> 1,None -> None
+Fraser River,gnis:39325,11.2,dam,unnamed no height,nothing,1 -> 0,None -> None
+Fraser River,gnis:39325,329.1,dam,unnamed 10 m,nothing,1 -> 0,None -> None
+Gaylard Creek,gnis:2338,0.1,falls,unnamed 5 m,nothing,,
+Glacis Creek,gnis:2186,6.6,falls,unnamed 10 m,nothing,,
+Glendale Creek,gnis:10450,0.0,falls,unnamed 10 m,nothing,,
+Green Creek,gnis:5557,4.8,falls,unnamed 5 m,nothing,,
+Gullwing Creek,gnis:12258,3.1,falls,unnamed 10 m,nothing,,
+Halfway River,gnis:36111,144.0,falls,unnamed 5 m,nothing,,
+Hope Slough,gnis:24496,8.7,dam,unnamed 3 m,nothing,1 -> 0,1 -> 0
+Jeune Creek,gnis:31253,0.1,falls,unnamed 6 m,nothing,,
+Jordan River,gnis:19117,4.3,falls,unnamed 10 m,nothing,,
+Keogh River,gnis:30697,27.0,dam,unnamed no height,nothing,1 -> 1,1 -> 1
+Kettle River,gnis:11984,255.8,dam,unnamed no height,nothing,None -> None,None -> None
+Koksilah River,gnis:14076,35.3,falls,unnamed 8 m,nothing,,
+Koksilah River,gnis:14076,44.1,falls,unnamed 6 m,nothing,,
+Ksi Gingolx,gnis:7071,27.0,falls,unnamed 13 m,nothing,,
+Ksi Gingolx,gnis:7071,28.1,falls,unnamed 10 m,nothing,,
+Ksi Gingolx,gnis:7071,42.8,falls,unnamed 8 m,unnamed 6 m,,
+Maud Creek,gnis:2429,10.8,falls,unnamed 5 m,nothing,,
+Mission Creek,gnis:29608,35.5,dam,unnamed no height,nothing,1 -> 1,None -> None
+Murray River,gnis:2463,185.8,falls,unnamed 8 m,nothing,,
+Namu River,gnis:32327,8.2,falls,unnamed 6 m,nothing,,
+Narcosli Creek,gnis:2485,66.0,falls,unnamed 5 m,nothing,,
+Nicomekl River,gnis:21100,5.9,dam,unnamed no height,nothing,1 -> 1,1 -> 1
+Paw Creek,gnis:3213,16.9,falls,unnamed 25 m,nothing,,
+Pemberton Creek,gnis:8631,3.1,dam,unnamed no height,nothing,1 -> 0,1 -> 1
+Quesnel River,gnis:27867,23.0,falls,unnamed 20 m,nothing,,
+Saar Creek,gnis:20087,3.1,dam,unnamed no height,nothing,1 -> 0,1 -> 0
+Salmon River,gnis:20525,48.2,dam,unnamed 1 m,nothing,1 -> 0,None -> None
+Sandcut Creek,gnis:1781,0.1,falls,Sandcut Falls 6 m,"Sandcut Falls, no height (or OSM's own)",,
+Shedin Creek,gnis:8104,41.0,falls,unnamed 25 m,nothing,,
+Skeena River,gnis:2936,385.0,falls,unnamed 8 m,nothing,,
+Skeena River,gnis:2936,398.5,falls,unnamed 7 m,nothing,,
+Slim Creek,gnis:27946,41.7,falls,unnamed 8 m,nothing,,
+Squamish River,gnis:25671,61.5,falls,unnamed 30 m,nothing,,
+Sumas Lake Canal,gnis:6015,6.2,dam,unnamed no height,nothing,1 -> 1,1 -> 1
+Sumas River,gnis:26216,5.5,dam,unnamed no height,nothing,1 -> 1,1 -> 1
+Sutherland River,gnis:20879,18.0,falls,unnamed 23 m,nothing,,
+Sutton Creek,gnis:20883,4.5,falls,unnamed 7 m,nothing,,
+Thautil River,gnis:31345,17.0,falls,unnamed 60 m,nothing,,
+Tillicum Creek,gnis:25158,6.5,falls,unnamed 6 m,nothing,,
+Trail Creek,gnis:27588,5.7,falls,unnamed 5 m,nothing,,

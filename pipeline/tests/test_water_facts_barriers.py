@@ -12,6 +12,7 @@ import pytest
 
 from pipeline.atlas.water_facts import barriers as B
 from pipeline.atlas.water_facts import schema as S
+from pipeline.atlas.water_facts import wrong_river as W
 from pipeline.atlas.water_facts.barriers_fwa import Snapper, Stems
 from pipeline.atlas.water_facts.base import Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
@@ -290,6 +291,12 @@ def test_km_from_the_mouth_along_the_water(tmp_path):
 
 
 # ---- one small world, end to end ------------------------------------------------------------------------------------
+@pytest.fixture
+def no_wrong_rivers(monkeypatch):
+    """The small world holds none of the Province's points `wrong_river.ROWS` names, which a build refuses."""
+    monkeypatch.setattr(W, "ROWS", ())
+
+
 def _world(tmp_path):
     import geopandas as gpd
     from shapely.geometry import LineString, Point
@@ -373,7 +380,7 @@ def _world(tmp_path):
                         "fwa_obstructions": obs, "osm_access": osm, "cabd_fishways": cabd, "habitat_access": model})
 
 
-def test_build_end_to_end(tmp_path):
+def test_build_end_to_end(tmp_path, no_wrong_rivers):
     ix, src = _world(tmp_path)
     b = B.build(ix, src)
     t = b.tables
@@ -400,17 +407,54 @@ def test_build_end_to_end(tmp_path):
     assert r["falls: not shown (unnamed, under 5 m or no height)"] == 1
 
 
-def test_build_deterministic(tmp_path):
+def test_build_deterministic(tmp_path, no_wrong_rivers):
     ix, src = _world(tmp_path)
     a, b = B.build(ix, src), B.build(ix, src)
     assert a.tables == b.tables and json.dumps(a.report, sort_keys=True) == json.dumps(b.report, sort_keys=True)
 
 
-def test_a_missing_source_raises(tmp_path):
+def test_a_missing_source_raises(tmp_path, no_wrong_rivers):
     ix, src = _world(tmp_path)
     src.overrides["osm_access"] = tmp_path / "gone.json"
     with pytest.raises(FileNotFoundError, match="fetch_data.py --layers access_points"):
         B.build(ix, src)
+
+
+# ---- points on a side creek, not the river (T1649) --------------------------------------------------------------------
+def _row(kind, x, y):
+    return W.WrongRiver("Big River", kind, x, y, "Side Creek", "sure")
+
+
+def test_a_point_on_a_side_creek_is_left_out_of_the_facts(tmp_path, monkeypatch):
+    ix, src = _world(tmp_path)
+    monkeypatch.setattr(W, "ROWS", (_row("falls", 1500.4, 30.0),))
+    b = B.build(ix, src)
+    # the 12 m were the FISS point's; the FWA's own Big Falls stays, at its own place (1530 - 500)
+    assert b.tables["falls"] == [("gnis:1", 10, "Big Falls", None), ("gnis:1", 22, "Far Falls", None),
+                                 ("gnis:9", 2, "Low Falls", None)]
+    assert b.report["fiss: on a side creek, not the river it was given to (T1649)"] == 1
+
+
+def test_a_listed_point_the_source_no_longer_holds_stops_the_build(tmp_path, monkeypatch):
+    ix, src = _world(tmp_path)
+    monkeypatch.setattr(W, "ROWS", (_row("dam", 1500.0, 30.0),))             # a falls stands there, no dam
+    with pytest.raises(ValueError, match=r"no FISS dam within 1 m of \(1500.0, 30.0\).*Big River.*Side Creek"):
+        B.build(ix, src)
+
+
+def test_only_the_listed_kind_at_the_listed_place_is_left_out():
+    o = lambda t, x: {"type": t, "x": x, "y": 0.0}  # noqa: E731
+    obs = [o("falls", 0.0), o("dam", 0.0), o("dam", 0.9), o("dam", 1.1)]
+    assert W.leave_out(obs, (_row("dam", 0.0, 0.0),)) == [obs[0], obs[3]]
+    assert W.leave_out(obs, ()) == obs
+
+
+def test_the_list_is_the_checked_rows_and_the_fraser_dam():
+    """One row per point of the 65 rows the check found wrong (two points are one row on Ksi Gingolx), and km 11.2."""
+    assert len(W.ROWS) == 67 and len({(r.kind, r.x, r.y) for r in W.ROWS}) == 67
+    assert {r.kind for r in W.ROWS} == {"falls", "dam"} and {r.sure for r in W.ROWS} == {"sure", "likely"}
+    assert [r.stands_on for r in W.ROWS if r.river == "Fraser River"] == ["Crescent Slough", "Seton River"]
+    assert all(300_000 < r.x < 1_900_000 and 350_000 < r.y < 1_750_000 for r in W.ROWS)     # BC Albers
 
 
 # ---- the real sidecar ---------------------------------------------------------------------------------------------
@@ -459,5 +503,7 @@ def test_real_barrier_coverage_near_the_measured(request):
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         check_barrier_coverage(barrier_coverage(con))
+        # (T1649) no dam stands on the Fraser
+        assert con.execute("select km from dams where item_id = 'gnis:39325'").fetchall() == []
     finally:
         con.close()
