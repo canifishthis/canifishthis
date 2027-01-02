@@ -183,7 +183,7 @@ export function stepSample(samples: readonly number[], from: number | null, dir:
  * (T1854) A FORECAST OF WHOLE DAYS STANDS AT MIDDAY OF EACH DAY, B.C. time, on a chart of hours. Its bare "2027-01-05" is midnight UTC to a
  * clock, which is 17:00 of January 4 here. The Year chart keeps the stamps: there every sample is a day, laid on the same midnight.
  */
-function daysAtMidday<T extends { step: string; at: readonly string[] }>(run: T, span: ChartSpan): T {
+export function daysAtMidday<T extends { step: string; at: readonly string[] }>(run: T, span: ChartSpan): T {
   return run.step !== "1d" || span === "year" ? run
     : { ...run, at: run.at.map((d) => new Date(bcMidnight(d.slice(0, 10)) + 12 * 3_600_000).toISOString()) };
 }

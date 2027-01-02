@@ -51,6 +51,17 @@ describe("the days", () => {
     // and says so to a reader who can't see it
     expect([0, 2, 5].map((d) => /many rivers (rise|drop) a lot$/.exec(screen.getByTestId(`conditions-day-${d}`).getAttribute("aria-label")!)?.[1] ?? null)).toEqual([null, "rise", "drop"]);
   });
+  it("(T2207) a day whose forecast is unsure wears a ?, and one line says what it means; with none there is no line", () => {
+    const row = (cover: (d: number) => number) => ({ state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days.map((x) => ({ ...x, cover: cover(x.day) })), 0, "discharge", bcToday()) });
+    draw(col({ line: LINE, row: row((d) => (d === 2 || d === 3 ? 0.2 : 1)) }));
+    const cell = (d: number) => screen.getByTestId(`conditions-day-${d}`);
+    expect([0, 1, 2, 3, 4].map((d) => cell(d).textContent!.endsWith("?"))).toEqual([false, false, true, true, false]);
+    expect([cell(2).querySelectorAll("svg").length, /forecast unsure, many rivers rise a lot$/.test(cell(2).getAttribute("aria-label")!)]).toEqual([1, true]);   // beside the arrow, and spoken
+    expect(text("conditions-unsure")).toBe("?Forecast unsure");
+    cleanup();
+    draw(col({ row: row(() => 1) }));
+    expect(screen.queryByTestId("conditions-unsure")).toBeNull();
+  });
   it("no gauge data and a failed read are said, never as days", () => {
     draw(col({ row: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", null, 0, "discharge", bcToday()) } }));
     expect([text("conditions-offline"), screen.queryByTestId("conditions-days")]).toEqual(["Cowichan: no live gauge data", null]);

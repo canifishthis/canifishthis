@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DonorRow } from "@app/data";
-import { bestGauge } from "./creekDays";
+import type { DonorRow, PanelAnswer } from "@app/data";
+import { bestGauge, daysDoubt, rowsShown, type CreekDay } from "./creekDays";
 
 const HERE = { lat: 49.8, lon: -123.2 };
 const donor = { station: "FAR", percentile: 0.5, weight: 1, role: "up", route: { name: "A far river", lat: 50.2, lon: -123.2 } } as unknown as DonorRow;
@@ -16,4 +16,24 @@ describe("the best gauge for a stretch with none of its own", () => {
     expect(bestGauge([donor], null, [near])?.station).toBe("FAR");
   });
   it("none at all: none", () => expect(bestGauge([], HERE)).toBeNull());
+});
+
+describe("(T2207) the days of a water with no gauge", () => {
+  const day = (standing: CreekDay["standing"], k: number): CreekDay => ({ day: `2027-01-0${k + 2}`, standing, could: [], rises: false, step: null });
+  const shown = (s: readonly CreekDay["standing"][]) => rowsShown(s.map(day)).map((d) => d.standing);
+  // MUTATION PIN: a fixed four rows. The lower Squamish ended at "High" on the day before the map's "very high"
+  it("go on to the last day the map colours, and never stop before the third", () => {
+    expect(shown(["normal", "normal", "above", "above", "much-above", "much-above", null, null])).toEqual(["normal", "normal", "above", "above", "much-above", "much-above"]);
+    expect(shown(["normal", "normal", "above", "above", null, null, null, null])).toEqual(["normal", "normal", "above", "above"]);
+    expect(shown(["normal", null, null, null, null, null, null, null])).toEqual(["normal", null, null, null]);
+    expect(shown(["normal", "normal", null, "above", null, "above", null, null])).toEqual(["normal", "normal", null, "above", null, "above"]);
+  });
+  const answer = (rows: readonly object[], ok = true) => ({ answer: ok ? { ok: true, value: {} } : { ok: false, why: "no-station" }, rows }) as unknown as PanelAnswer;
+  it("say that the app is not sure where gauges with such a forecast make half of a day's answer or more", () => {
+    const sure = answer([{ weight: 1 }]), FAR = "The app is not sure of this forecast. It starts far from today's reading.";
+    expect(daysDoubt([sure, answer([{ weight: 0.5, far: true }, { weight: 0.5 }])])).toBe(FAR);
+    expect(daysDoubt([sure, answer([{ weight: 0.4, far: true }, { weight: 0.6 }])])).toBeNull();
+    expect(daysDoubt([sure, answer([{ weight: 1, apart: true }])])).toBe("The app is not sure of this forecast.");
+    expect(daysDoubt([sure, answer([{ weight: 1, far: true }], false)])).toBeNull();
+  });
 });

@@ -3,17 +3,18 @@
  * A WATER WITH NO GAUGE OF ITS OWN: the likely word for now and each of the next days, what else it could be, and the gauge that says most about
  * it. The words come from the panel's own answers (`usePanelAsk`, the map's colours), so the page and the map agree. No number is made up here.
  */
-import { aboutKm, BAND_SHORT_ORDER, donorCounted, donorState, interval, localDate, metresApart, now as clockNow, standing, type ClarityStep, type Standing } from "@app/core";
+import { aboutKm, BAND_SHORT_ORDER, donorCounted, donorState, forecastDoubt, interval, localDate, metresApart, now as clockNow, standing, type ClarityStep, type Standing } from "@app/core";
 import type { DonorRow, PanelAnswer, SectionId, WaterSource } from "@app/data";
-import { alongKm } from "./panel/donor";
+import { alongKm, doubtsOf } from "./panel/donor";
 import type { PanelFeed } from "./panel/feed";
 import { usePanelAsk } from "./panel/standings";
 import { useAsync } from "./async";
 import { useFeedVersion } from "./feedVersion";
 
 const DAY = 24 * 3_600_000;
-/** the days an estimate is offered for: now and three more. Further on it is right little more often than chance (nearby gauges' forecasts, tested) */
-const DAYS = 4;
+/** now and the three days after it have a row each, said or not. A later one has a row where the map colours it (T2207): the page of the lower Squamish
+ *  ended at "High" on the day before the map's "very high". Where only gauges of other rivers speak, the feed itself ends at the third day */
+const ALWAYS = 4;
 
 export interface CreekDay {
   readonly day: string;
@@ -51,13 +52,28 @@ export function creekDaysOf(answers: readonly PanelAnswer["answer"][], today: nu
   });
 }
 
+/** The rows that are shown: the first ones always, then up to the last day with an estimate. */
+export function rowsShown(days: readonly CreekDay[]): CreekDay[] {
+  const last = days.reduce((m, d, k) => (d.standing !== null ? k : m), -1);
+  return days.slice(0, Math.max(ALWAYS, last + 1));
+}
+
+/** (T2207) The one line on how far these days may be trusted (`forecastDoubt`): said where the app is not sure of one of them. */
+export function daysDoubt(ahead: readonly Pick<PanelAnswer, "answer" | "rows">[]): string | null {
+  const marks = ahead.filter((a) => a.answer.ok).map((a) => doubtsOf(a.rows));
+  return forecastDoubt({ far: marks.some((m) => m.far), apart: marks.some((m) => m.apart) });
+}
+
 export function useCreekDays(source: WaterSource, feed: PanelFeed | undefined, section: SectionId | null, retry = 0,
-                             clarityOn?: (day: string) => ClarityStep | null): { readonly days: CreekDay[]; readonly reading: boolean } {
-  // one ask a day, always the same four
+                             clarityOn?: (day: string) => ClarityStep | null): { readonly days: CreekDay[]; readonly reading: boolean; readonly doubt: string | null } {
+  // one ask a day, always the same eight: now and the seven days of the map
   const d0 = usePanelAsk(source, feed, section, "discharge", 0, null, retry), d1 = usePanelAsk(source, feed, section, "discharge", 1, null, retry);
   const d2 = usePanelAsk(source, feed, section, "discharge", 2, null, retry), d3 = usePanelAsk(source, feed, section, "discharge", 3, null, retry);
-  const asks = [d0, d1, d2, d3].slice(0, DAYS);
-  return { days: creekDaysOf(asks.map((d) => d.value.answer), clockNow(), clarityOn), reading: section !== null && asks.some((d) => d.loading) };
+  const d4 = usePanelAsk(source, feed, section, "discharge", 4, null, retry), d5 = usePanelAsk(source, feed, section, "discharge", 5, null, retry);
+  const d6 = usePanelAsk(source, feed, section, "discharge", 6, null, retry), d7 = usePanelAsk(source, feed, section, "discharge", 7, null, retry);
+  const asks = [d0, d1, d2, d3, d4, d5, d6, d7];
+  return { days: rowsShown(creekDaysOf(asks.map((d) => d.value.answer), clockNow(), clarityOn)), reading: section !== null && asks.some((d) => d.loading),
+           doubt: daysDoubt(asks.slice(1).map((d) => d.value)) };
 }
 
 export interface BestGauge { readonly station: string; readonly name: string; readonly percentile: number; readonly far: { readonly about: string; readonly way: "up" | "down" | null } | null }
