@@ -211,7 +211,10 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       + "tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, "
       + "so I can count installs and keep Mapbox’s cost in check (see Counting map users).");
     // (T2171, owner 2027-01-01, the text as approved) the answer about a river's clarity: what it holds, who reads it, how long it is kept
-    for (const said of ["On a river’s Conditions page you can tell me how clear the water is. Sending an answer is your choice.",
+    for (const said of ["Three things that can show roughly where you were do leave it, all explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service; "
+        + "a problem report you choose to send includes the middle of the map you were looking at; and an answer about how clear a river is, if you choose to send one, can name the stretch of it you tapped.",
+      "the map centre in a problem report you choose to send, and the river and stretch in a clarity answer you choose to send.",
+      "On a river’s Conditions page you can tell me how clear the water is. Sending an answer is your choice.",
       "the river, and the stretch of it you tapped on the map;", "how clear you said the water is, and what you measured, if you typed it;",
       "It holds no name, no email, no install id and not your GPS position. The stretch and the time can show roughly where someone was, but not who. "
         + "Answers are stored privately on Cloudflare and are read only by me. I use them to check and improve the water clarity map. I may publish the map, but not single answers. "

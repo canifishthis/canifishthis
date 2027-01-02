@@ -36,6 +36,14 @@ describe("ClarityAsk (T2171)", () => {
     await r.press("clarity-pick-2");
     expect(r.getByTestId("clarity-pick-4").getAttribute("aria-checked")).toBe("true");
   });
+  it("holds the pick while its answer is on the way", async () => {
+    let go = (_: ReportSendResult) => {};
+    const r = render(<ClaritySendContext.Provider value={{ sender: { send: () => new Promise((ok) => { go = ok; }) }, release: "r-1", app: null }}><ClarityAsk palette={paletteFor("light")} water="gnis:25671" section={null} /></ClaritySendContext.Provider>);
+    const press = async (id: string) => { await act(async () => { fireEvent.click(r.getByTestId(id)); }); };
+    await press("clarity-pick-4"); await press("clarity-send"); await press("clarity-pick-1");
+    await act(async () => { go({ kind: "sent" }); });
+    expect([r.getByTestId("clarity-pick-4").getAttribute("aria-checked"), !!r.getByTestId("clarity-thanks")]).toEqual(["true", true]);
+  });
   it("sends a card's depth or a meter's reading, and holds Send while what is typed is no such number", async () => {
     const r = show({ kind: "sent" });
     await r.press("clarity-pick-3"); await r.press("clarity-depth");
@@ -50,7 +58,7 @@ describe("ClarityAsk (T2171)", () => {
     expect(r.queryByTestId("clarity-number")).toBeNull();
   });
   it("says when an answer waits for a line, when only an open app keeps it, and when it was refused", async () => {
-    for (const [a, id, words] of [[{ kind: "queued", offline: true, kept: true }, "clarity-thanks", W.queued], [{ kind: "queued", offline: true, kept: false }, "clarity-thanks", W.memory], [{ kind: "refused", error: "bad" }, "clarity-refused", W.refused]] as [ReportSendResult, string, string][]) {
+    for (const [a, id, words] of [[{ kind: "queued", offline: true, kept: true }, "clarity-thanks", W.queued], [{ kind: "queued", offline: false, kept: true }, "clarity-thanks", W.sent], [{ kind: "queued", offline: true, kept: false }, "clarity-thanks", W.memory], [{ kind: "refused", error: "bad" }, "clarity-refused", W.refused]] as [ReportSendResult, string, string][]) {
       const r = show(a);
       await r.press("clarity-pick-3"); await r.press("clarity-send");
       expect(r.getByTestId(id).textContent).toBe(words);

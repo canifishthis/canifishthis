@@ -16,7 +16,7 @@ Source: the owner, 2027-01-01: "Also we want to add our clarity model to 1.1 too
   the page" and "the clarity questions seemed a little janky". The words are core `CLARITY_ASK_WORDS`.
 - [ ] 2027-01-02 — An idea, not in this change: "maybe a way to add photo too? that we compress then send?"
 - [x] 2027-01-01 — The privacy text, and how long answers are kept: "Yes, keep while the map is in use".
-- [ ] 2027-01-01 — Before the store release: add the clarity answer to the store forms, as `docs/play/data-safety.md` row 11 and `privacy-labels-draft.md` say.
+- [ ] 2027-01-01 — Before the store release: add the clarity answer to the store forms (to decide: whether a river, its stretch and the time also count as location), as `docs/play/data-safety.md` row 11 and `privacy-labels-draft.md` say.
 
 ## What changed
 - The feeds worker takes an answer at `POST /clarity` and keeps it at `private/clarity/<day>/<id>.json`; `GET /clarity/list` (run token) lists them,
@@ -33,7 +33,8 @@ Source: the owner, 2027-01-01: "Also we want to add our clarity model to 1.1 too
 
 ## Limits
 - An answer sent again two days or more after it first came is stored twice; the list shows it once.
-- The stretch is known only when the river was tapped on the map. Opened by its name, the river goes alone.
+- The stretch is known only when the river was tapped on the map. Opened by its name or at a gauge, the river goes alone. A shared link to a point counts as a tap there.
+- An answer that the worker refuses for good after it waited on the device is only in the log: no screen says so. Typed but unsent, an answer is lost when an update restarts the app.
 - An app newer than the worker gets a 404 and keeps the answer, so the worker is deployed first.
 
 ## Test

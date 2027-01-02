@@ -73,7 +73,7 @@ function sharedList<T>(o: {
   const fresh = (): T[] => {
     let text: string | null;
     try { text = o.store?.read() ?? null; } catch (e) {
-      reportFailure(new Error(`the report ${o.what} could not be read again: ${String(e)}`));
+      reportFailure(new Error(`the ${o.what} could not be read again: ${String(e)}`));
       return list;
     }
     if (!text) return list;                      // never written: what is held here is all there is
@@ -142,9 +142,9 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
   const queue0 = queued(queueText), refused0 = refusals(refusedText);
   dropped("outbox", queue0.slice(0, -MAX_QUEUED).map((p) => p.id));
   dropped("refused list", refused0.slice(0, -MAX_REFUSED).map((x) => x.report.id));
-  const queue = sharedList({ store: o.store, what: "outbox", first: queue0.slice(-MAX_QUEUED), readable: queueText !== undefined,
+  const queue = sharedList({ store: o.store, what: `${it} outbox`, first: queue0.slice(-MAX_QUEUED), readable: queueText !== undefined,
     id: (p) => p.id, parse: queued, onWriteFailure: () => { /* kept in memory for this run */ } });
-  const refused = sharedList({ store: o.refusedStore, what: "refused list", first: refused0.slice(-MAX_REFUSED), readable: refusedText !== undefined,
+  const refused = sharedList({ store: o.refusedStore, what: `${it} refused list`, first: refused0.slice(-MAX_REFUSED), readable: refusedText !== undefined,
     id: (x) => x.report.id, parse: refusals, onWriteFailure: reportFailure });
   const listeners = new Set<() => void>();
   const tell = () => { for (const l of [...listeners]) l(); };

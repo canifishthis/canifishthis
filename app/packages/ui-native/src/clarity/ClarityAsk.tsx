@@ -25,7 +25,7 @@ type By = "card" | "meter";
 function Form({ palette, sender, place }: { palette: Palette; sender: ClaritySender; place: ClarityPlace }) {
   const [picked, setPicked] = useState<number | null>(null), [open, setOpen] = useState(false), [by, setBy] = useState<By>("card"), [typed, setTyped] = useState("");
   const { state, send } = useClaritySend(sender, place);
-  const m = measureOf(by, typed), done = state.kind === "sent" || state.kind === "queued";
+  const m = measureOf(by, typed), done = state.kind === "sent" || state.kind === "queued", fixed = done || state.kind === "sending";   // what was sent is what stands beside the thanks
   const under = useStackedRows();   // large text, or a narrow window: an answer a row, its word beside its drop
   const meta = { ...TYPE.meta, color: palette.sub } as const;
   return (
@@ -35,7 +35,7 @@ function Form({ palette, sender, place }: { palette: Palette; sender: ClaritySen
         {CLARITY_ASKED.map((c, i) => {
           const on = picked === c.clarity, word = CLARITY.words[c.clarity - 1]!;
           return (
-            <Pressable key={c.clarity} testID={`clarity-pick-${c.clarity}`} onPress={done ? undefined : () => setPicked(c.clarity)} accessibilityRole="radio" accessibilityLabel={word} aria-checked={on} {...hitProps({ w: 50, h: 72 })}
+            <Pressable key={c.clarity} testID={`clarity-pick-${c.clarity}`} onPress={fixed ? undefined : () => setPicked(c.clarity)} aria-disabled={fixed} accessibilityRole="radio" accessibilityLabel={word} aria-checked={on} {...hitProps({ w: 50, h: 72 })}
                        style={{ ...(under ? { flexDirection: "row", minHeight: 48, paddingHorizontal: SPACE.s3, gap: SPACE.s3, borderTopWidth: i ? 1 : 0, borderTopColor: palette.ink, borderLeftWidth: 4, borderLeftColor: on ? palette.accent : "transparent" }
                                                  : { flex: 1, minWidth: 0, paddingVertical: SPACE.s2, borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.ink, borderTopWidth: 3, borderTopColor: on ? palette.accent : "transparent" }),
                                 alignItems: "center", backgroundColor: on ? palette.wash : palette.card }}>
@@ -60,7 +60,7 @@ function Form({ palette, sender, place }: { palette: Palette; sender: ClaritySen
         </View>
       )}
       <View style={{ minHeight: 49, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s3 }}>
-        {picked === null ? <Text style={meta}>{W.noName}</Text> : done ? <Text testID="clarity-thanks" accessibilityLiveRegion="polite" style={{ ...TYPE.bodyStrong, color: palette.ink, flex: 1 }}>{state.kind === "queued" ? (state.kept ? W.queued : W.memory) : W.sent}</Text> : <>
+        {picked === null ? <Text style={meta}>{W.noName}</Text> : done ? <Text testID="clarity-thanks" accessibilityLiveRegion="polite" style={{ ...TYPE.bodyStrong, color: palette.ink, flex: 1 }}>{state.kind === "queued" && !state.kept ? W.memory : state.kind === "queued" && state.offline ? W.queued : W.sent}</Text> : <>
           {!open ? <Button palette={palette} kind="link" label={W.depth} testID="clarity-depth" onPress={() => setOpen(true)} /> : <View />}
           <Button palette={palette} grow={false} label={state.kind === "sending" ? W.sending : W.send} busy={state.kind === "sending"} testID="clarity-send" onPress={m === "bad" ? undefined : () => send(picked, m)} />
         </>}
