@@ -67,7 +67,7 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
   const tag = (x: number, top: number, words: string, testID: string, wide = TAG_W, w = Math.min(wide * scale, width - vm.now.x - 6)) => (
     <View pointerEvents="none" style={{ position: "absolute", width: w, left: Math.min(width - w - 4, Math.max(vm.now.x + 2, x - w / 2)), top,
                                         alignItems: x > width - w / 2 - 4 ? "flex-end" : "center" }}>
-      <Text {...LABEL_PROPS} testID={testID} style={{ ...TYPE.metaBold, color: palette.ink, ...(wide === TAG_W ? { backgroundColor: palette.card, borderRadius: palette.r.softIn, paddingHorizontal: 6 } : null) }}>{words}</Text>
+      <Text {...LABEL_PROPS} testID={testID} style={{ ...TYPE.metaBold, color: palette.ink, ...(wide === TAG_W ? { backgroundColor: palette.card, borderRadius: palette.r.chip, paddingHorizontal: 6 } : null) }}>{words}</Text>
     </View>
   );
   return (

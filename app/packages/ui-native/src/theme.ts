@@ -172,8 +172,6 @@ export interface Palette {
    * warn on every render on web.
    */
   lift: { boxShadow: string; elevation: number };
-  /** (T2187) the soft cards of the river and gauge pages: a faint shadow that spreads, no slab */
-  softLift: { boxShadow: string; elevation: number };
   /** (T2187) the strip that says the water is coming up */
   rise: string;
   /** Corner radii. See RADIUS — the whole app reads these, nothing writes a literal. */
@@ -206,13 +204,9 @@ export interface Radii {
   pill: number;
   /** Explicitly nothing, where a call site wants to say so. */
   none: number;
-  /** (T2187, jasij 2027-01-01: "the brutalist style is holding everything back", then "B: a step closer") the cards of the river and gauge pages */
-  soft: number;
-  /** what stands inside such a card: a switch, its chosen half */
-  softIn: number;
 }
 
-export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0, soft: 6, softIn: 4 };
+export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0 };
 
 /**
  * (T257) A CIRCLE — the one round thing the square app draws: a dot, a badge, a radio's ring. Half its side, said as
@@ -314,8 +308,6 @@ export const FISH_PICTURE = { maxWidth: 360, minWidth: 180, gap: SPACE.s3 } as c
  */
 const HARD = (offset: number, colour: string) =>
   ({ boxShadow: `${offset}px ${offset}px 0 ${colour}`, elevation: offset });
-
-const SOFT = (colour: string) => ({ boxShadow: `0 1px 2px ${colour}, 0 4px 16px ${colour}`, elevation: 1 });
 
 /** (T147) How much of the no-access colour tints its block's ground. */
 export const NO_ACCESS_BAND = 0.14;
@@ -428,7 +420,7 @@ export function paletteFor(theme: string): Palette {
     railGlass: translucent(theme, "color.ui.card", "opacity.ui.rail"),
     coachScrim: translucent(theme, "color.ui.coach-scrim", "opacity.ui.coach-scrim"),
     lift: HARD(3, translucent(theme, "color.ui.shadow", "opacity.ui.shadow")),
-    softLift: SOFT(translucent(theme, "color.ui.shadow", "opacity.ui.soft-shadow")), rise: c("color.ui.rise"),
+    rise: c("color.ui.rise"),
     r: RADIUS,
   };
 }

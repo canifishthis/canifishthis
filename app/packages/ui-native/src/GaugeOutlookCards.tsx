@@ -41,8 +41,7 @@ export function RisingStrip({ palette, words, up = true }: { palette: Palette; w
   const ink = up ? palette.rise : palette.ink;   // a river that drops is news, not a warning
   return (
     <View testID="rising-strip" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingHorizontal: SOFT_PAD, paddingVertical: SPACE.s3, marginHorizontal: -SOFT_PAD,
-                                         marginBottom: -SOFT_PAD, marginTop: SPACE.s4, backgroundColor: laid(ink, palette.card, 0.1),
-                                         borderBottomLeftRadius: palette.r.soft, borderBottomRightRadius: palette.r.soft }}>
+                                         marginBottom: -SOFT_PAD, marginTop: SPACE.s4, backgroundColor: laid(ink, palette.card, 0.1) }}>
       <View style={{ width: 24, height: 24, borderRadius: round(24), alignItems: "center", justifyContent: "center", backgroundColor: ink }}>
         <Icon name={up ? "moveUp" : "moveDown"} colour={palette.card} size={16} />
       </View>

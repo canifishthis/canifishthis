@@ -572,7 +572,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share, soft
   );
   const list = (
     <View testID="gauge-list" accessibilityRole="radiogroup" {...arrowFocusProps()} accessibilityLabel={W.card.list}
-          style={soft ? { borderTopWidth: 1, borderTopColor: palette.line, overflow: "hidden", borderBottomLeftRadius: palette.r.soft, borderBottomRightRadius: palette.r.soft }
+          style={soft ? { borderTopWidth: 1, borderTopColor: palette.line }
                       : { borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box }}>
       {groups ? <GaugeGroups palette={palette} groups={groups} keyOf={(g) => g.station} render={row}
                              headings={false} pad={soft ? SOFT_PAD : 0} testID="switch-groups" />

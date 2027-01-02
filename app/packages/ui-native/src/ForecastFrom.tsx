@@ -96,14 +96,14 @@ export function ForecastFromLine({ from, palette, over = false, soft = false }: 
       <View ref={(n) => { line.current = n as Measurable | null; }} collapsable={false} style={soft ? null : { alignSelf: "flex-start" }}>
         <Pressable testID="forecast-from" accessibilityRole="button" accessibilityLabel={`${W.from} ${name}`} aria-expanded={open !== null} onPress={press} {...hitProps({ w: 96, h: soft ? MIN_HIT : over ? 20 : 28 })}
                    style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: soft ? MIN_HIT : over ? 20 : 28,
-                            ...(soft ? { paddingHorizontal: SPACE.s3, borderWidth: 1, borderColor: ((globalThis as { __look?: string }).__look ?? "b") === "b" ? palette.line2 : palette.ink, borderRadius: palette.r.softIn } : null) }}>
+                            ...(soft ? { paddingHorizontal: SPACE.s3, borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box } : null) }}>
           {!over && <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.from}</Text>}
           <Text style={{ ...TYPE.metaBold, color: palette.ink, ...(soft ? { flex: 1 } : null) }}>{name}</Text>
           <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
         </Pressable>
       </View>
       {open === true && (
-        <View style={{ marginVertical: SPACE.s2, backgroundColor: palette.card, borderWidth: 1, borderColor: soft ? palette.line2 : palette.ink, ...(soft ? { borderRadius: palette.r.softIn, overflow: "hidden" } : palette.lift) }}>
+        <View style={{ marginVertical: SPACE.s2, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, ...(soft ? null : palette.lift) }}>
           <List from={from} palette={palette} onPicked={shut} />
         </View>
       )}
