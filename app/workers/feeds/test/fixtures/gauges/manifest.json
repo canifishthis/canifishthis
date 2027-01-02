@@ -248,6 +248,10 @@
 "https://wateroffice.ec.gc.ca/services/real_time_data/csv/inline?stations%5B%5D=07EA004&stations%5B%5D=07EA005&stations%5B%5D=07EA007&stations%5B%5D=07EB002&stations%5B%5D=07ED001&stations%5B%5D=07EE009&stations%5B%5D=07EF002&stations%5B%5D=07EF003&stations%5B%5D=07EF004&stations%5B%5D=07FA004&stations%5B%5D=07FB001&stations%5B%5D=07FB002&stations%5B%5D=07FC003&stations%5B%5D=08CD001&stations%5B%5D=08CE001&stations%5B%5D=08FB011&stations%5B%5D=08HD011&stations%5B%5D=08KB006&stations%5B%5D=08LC039&stations%5B%5D=08MH002&stations%5B%5D=08NK022&parameters%5B%5D=5&start_date=2026-10-27+22%3A47%3A06&end_date=2026-10-28+22%3A47%3A06": {
 "status": 200,
 "file": "f5161779a9c19e341f03"
+},
+"https://wateroffice.ec.gc.ca/services/real_time_data/csv/inline?stations%5B%5D=07EA004&stations%5B%5D=07EA005&stations%5B%5D=07EA007&stations%5B%5D=07EB002&stations%5B%5D=07ED001&stations%5B%5D=07EE009&stations%5B%5D=07EF002&stations%5B%5D=07EF003&stations%5B%5D=07EF004&stations%5B%5D=07FA004&stations%5B%5D=07FB001&stations%5B%5D=07FB002&stations%5B%5D=07FC003&stations%5B%5D=08CD001&stations%5B%5D=08CE001&stations%5B%5D=08FB011&stations%5B%5D=08HD011&stations%5B%5D=08KB006&stations%5B%5D=08LC039&stations%5B%5D=08MH002&stations%5B%5D=08NK022&parameters%5B%5D=47&start_date=2026-10-28+16%3A47%3A06&end_date=2026-10-28+22%3A47%3A06": {
+"status": 200,
+"file": "13baa3c6dad30c845364"
 }
 }
 }

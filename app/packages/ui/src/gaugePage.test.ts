@@ -28,7 +28,7 @@ describe("(T1194) the reading as the page says it", () => {
     const r = gaugeReadingVM(reading({ observedAt: "2026-10-25T10:00:00-08:00" }), null, FED);
     expect(r.figure).toBeNull();
     expect(r.percentile).toBeNull();
-    expect(r.noReading).toBe("No current reading. Last reported 2026-10-25 at 11:00 PT.");
+    expect(r.noReading).toBe("No current reading. Last reported Oct 25, 11:00 a.m. PT.");
   });
   it("no reading at all says the feed has no report; a null observation time says it is not known", () => {
     expect(gaugeReadingVM(null, null, FED).noReading).toBe("No current reading. There is no live reading from this gauge.");
@@ -63,7 +63,7 @@ describe("(T1194, T1205) the page judges the reading BY THE CLOCK (8 h), as the 
     for (const h of [8.02, 9]) {
       const r = seen(h);
       expect([r.figure, r.standing, r.percentile, r.trend]).toEqual([null, null, null, null]);
-      expect(r.noReading).toMatch(/^No current reading\. Last reported 2026-10-2\d at \d\d:\d\d PT\.$/);
+      expect(r.noReading).toMatch(/^No current reading\. Last reported Oct 2\d, \d+:\d\d [ap]\.m\. PT\.$/);
     }
   });
   it("the feed's own write time no longer matters: a fresh `fetchedAt` over an old reading is old; an old `fetchedAt` over a new reading is judged by the clock alone", () => {

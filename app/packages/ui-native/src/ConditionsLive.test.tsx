@@ -19,7 +19,8 @@ afterEach(cleanup);
 beforeEach(() => { clearPanelCache(); clearAnswers(); resetFeedVersions(); });
 
 const SEC = 7 as SectionId;
-const PANEL: Panel = { areaKm2: 50, members: [
+/** no catchment area: no estimate, so the page is the gauge's own card (T2196: with an estimate that card is the gauge's own page) */
+const PANEL: Panel = { areaKm2: null as never, members: [
   { station: "LEAD" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false,
     sameRiver: true },
 ] };

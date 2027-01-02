@@ -73,7 +73,10 @@ describe("(T2100) a water picked in search opens on the tab it was searched from
   }, 90_000);
 
   it("several parts: its Map with the list of parts, and the big button leads to that tab", async () => {
-    for (const [tab, words, to] of [["conditions", "Show conditions for this part", "Conditions"], ["runs", "Show facts for this part", "Facts"],
+    // (T2196, owner 2027-01-02 "Yes, fix all four") searched from Conditions: its Conditions, not the list of parts
+    expect(await open("conditions", "Chilliwack River", button)).toBe("Conditions");
+    cleanup();
+    for (const [tab, words, to] of [["runs", "Show facts for this part", "Facts"],
                                     ["map", "Show rules for this part", "Rules"]] as const) {
       expect(await open(tab, "Chilliwack River", button)).toBe("Map");
       await waitFor(() => expect(screen.queryByTestId("water-map-parts-list")).not.toBeNull(), { timeout: 20_000 });
@@ -125,7 +128,7 @@ describe("(T2100) two quick taps", () => {
   function Sheet({ opened, waters = HITS }: { opened: (item: string) => void; waters?: readonly unknown[] }) {
     const [pick, setPick] = useState(NO_PICK);
     return <SearchSheet open top={60} palette={LIGHT} pick={pick} onAct={(a) => setPick((p) => searchStep(p, a).pick)} onOpenWater={opened} onClose={() => {}}
-                        statusIndex={null} source={fixture} session={{ results: { waters, places: [], pointers: [], query: "test" }, typed: true, busy: false,
+                        statusIndex={null} source={fixture} session={{ results: { waters, places: [], pointers: [], query: "test" }, gauges: [], typed: true, busy: false,
                           failed: false, none: false, focus: null, town: { state: "idle" }, size: pick.selected ? "half" : "full" } as never} />;
   }
   const wide = (w: number) => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w }); window.dispatchEvent(new Event("resize")); };
@@ -184,4 +187,23 @@ describe("(T2100) the arrow keys", () => {
     expect(stops).toEqual(["more", "w:a", "go:w:a", "w:b"]);
     expect(stops.map((s) => leavesSearch(stops, s))).toEqual([false, true, true, false]);
   });
+});
+
+describe("(T2200) lakes of one name in the real Shell", () => {
+  it("are one row once the map's colouring has said the same of them: the Shell hands search what it read", async () => {
+    const twin = (await fixture.searchIndex()).waters[0]!, two = ["wbk:91", "wbk:92"].map((item) => ({ ...twin, item: item as ItemId, name: "Twin Lakes", kind: "lake" as const }));
+    const source: WaterSource = { ...fixture, searchIndex: async () => ({ ...await fixture.searchIndex(), waters: two }),
+      itemPoints: async () => new Map(two.map((w, i) => [w.item, [-122, 49 + i * 0.001] as const])) as never,
+      lakeRules: async (items) => new Map(items.map((i) => [i, { sections: [1], rules: "r" }])) };
+    render(<GestureHandlerRootView>
+      <Shell source={source} loader={oneChain()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab: "map" }} systemBack={() => ({ sync: () => {}, dispose: () => {} })}
+             status={{ key: "t", load: async () => ({ codeOn: () => "base", waterCodeOn: () => "base", profileCodeOn: () => "base", profileOf: () => null, access: null }) } as never}
+             feed={{ index: async () => ({ fetchedAt: new Date().toISOString(), stations: {} }) } as never} spots={[]} onSaveSpot={async () => {}} />
+    </GestureHandlerRootView>);
+    act(() => { fireEvent.focus(field()); });
+    fireEvent.change(field(), { target: { value: "Twin Lakes" } });
+    await waitFor(() => expect(screen.getAllByTestId("hit-name").map((n) => n.textContent)).toEqual(["Twin Lakes"]), { timeout: 15_000 });
+    expect(screen.getByRole("button", { name: /^Show Twin Lakes, 2 lakes/ })).toBeTruthy();
+  }, 20_000);
 });

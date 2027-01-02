@@ -274,6 +274,7 @@ LIVE_READS = {
     "rfc_forecast_layers": "app/workers/feeds/src/gauges/forecast.ts",
     "stocking": "app/workers/feeds/src/stocking.ts",
     "eccc_weather": "pipeline/gauges/riffle/sources.py",
+    "eccc_weather_1km": "pipeline/gauges/riffle/west.py",
     "eccc_rain": "pipeline/gauges/riffle/sources.py",
     "noaa_gfs": "pipeline/gauges/riffle/sources.py",
     "nuseds": "app/workers/feeds/src/runtiming.ts",

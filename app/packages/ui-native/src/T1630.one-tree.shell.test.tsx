@@ -33,22 +33,20 @@ const app = (width: number, start: Route) => (
   <LayoutWidthContext.Provider value={width}><GestureHandlerRootView><Shell {...props} initialRoute={start} /></GestureHandlerRootView></LayoutWidthContext.Provider>);
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 260)); });
 
-const checked = (name: RegExp) => screen.getByRole("radio", { name }).getAttribute("aria-checked");
 const start = reduce(HOME, openWater({ item: "gnis:8634" as ItemId, part: 1, view: "conditions" }));
 
-it("Level stays chosen when a computer's window becomes narrower than the split, and wider again", async () => {
+it("the river's page is the same page when a computer's window becomes narrower than the split, and wider again", async () => {
   const r = render(app(1440, start));
   await waitFor(() => expect(screen.queryByTestId("desk-map")).not.toBeNull(), { timeout: 20_000 });
-  await waitFor(() => expect(screen.queryByRole("radio", { name: /^Level:/ })).not.toBeNull(), { timeout: 20_000 });
-  fireEvent.click(screen.getByRole("radio", { name: /^Level:/ }));
+  await waitFor(() => expect(screen.queryByTestId("river-page")).not.toBeNull(), { timeout: 20_000 });
   await settle();
-  expect(checked(/^Level:/)).toBe("true");
+  // the very node: a card made again loses the chosen gauge, the chart or table, and what is open. MUTATION PIN: a tree per width
+  const page = screen.getByTestId("river-page");
   for (const [width, split] of [[1024, false], [1440, true]] as const) {
     act(() => size(width));
     r.rerender(app(width, start));
     await settle();
-    expect({ split: screen.queryByTestId("desk-map") !== null, level: checked(/^Level:/), flow: checked(/^Flow:/) }, String(width))
-      .toEqual({ split, level: "true", flow: "false" });
+    expect({ split: screen.queryByTestId("desk-map") !== null, same: screen.getByTestId("river-page") === page }, String(width)).toEqual({ split, same: true });
   }
 }, 60_000);
 

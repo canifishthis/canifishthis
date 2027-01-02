@@ -45,8 +45,10 @@ export const t831Ios = {
         await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page (water-back)' });
         await d.sleep(2500);
         ctx.flow('tap-id', { ID: 'water-view-conditions' });
-        await ctx.until(() => d.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
+        await ctx.until(() => d.hasId('river-page'), { ms: 30_000, what: 'the Conditions view (river-page)' });
         await d.sleep(4000);
+        // (T2196) the gauges and their map are under "What this is based on", closed when the page opens
+        ctx.flow('scroll-to-id', { ID: 'based-on' }); ctx.flow('tap-id', { ID: 'based-on' }); await d.sleep(1500);
         // the map under the chart: scroll in the left gutter (a drag ON the map pans it) until its frame is whole on screen
         // the screen in points is the hierarchy's root (the app's window: the first non-empty box at 0,0); the largest box is not: a scroll view's content
         // runs below the screen (the first run stopped with the map half off the bottom)
@@ -120,6 +122,14 @@ export const t836Ios = {
         ctx.flow('tap-text', { TEXT: 'Photo spot.*' }); await d.sleep(2500);
         // (T1317) the photos are the visit's: its page (from the visit's card) holds the thumbnails the viewer opens from
         ctx.flow('scroll-to', { TEXT: 'Open this visit: .*' });
+        // (T2098) "Add a visit" stays at the foot over the page: the scroll stops with the card under it, and the press would be its
+        const clear = () => {
+          const ns = d.nodes(), at = (re) => ns.find((n) => re.test(n.text) || re.test(n.desc))?.box;
+          const card = at(/^Open this visit: /), foot = at(/^Add a visit/);
+          return !!card && (!foot || (card.y0 + card.y1) / 2 < foot.y0 - 8);
+        };
+        for (let i = 0; i < 3 && !clear(); i++) { swipe(ctx, `visit-clear-${look}-${i}`, '50%, 60%', '50%, 40%', 600); await d.sleep(800); }
+        if (!clear()) throw new Error("the visit's card stays under \"Add a visit\"");
         ctx.flow('tap-text', { TEXT: 'Open this visit: .*' }); await d.sleep(2000);
         ctx.flow('scroll-to', { TEXT: 'Photo 1 of .*' });
         shot(`1-thumbs-${look}`);

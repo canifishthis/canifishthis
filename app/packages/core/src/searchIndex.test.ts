@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { matchTier } from "./search";
-import { areaPhrase, boundedEdits, buildSearchIndex, clusterByName, editsAllowed, queryIndex, queryPlaces, tellPlacesApart,
+import { areaPhrase, boundedEdits, buildSearchIndex, clusterByName, editsAllowed, queryIndex, queryPlaces, tellApart, tellPlacesApart,
          type IndexPlace, type IndexWater, type SearchIndexData } from "./searchIndex";
 
 /** where the towns of the tests lie; any other is far from them all */
@@ -522,6 +522,14 @@ describe("places with one name are told apart (T972)", () => {
     const lines = queryPlaces(ix, "Thompson Plateau", 10).map((p) => `${p.name}|${p.kind}|${p.apart}`);
     expect(new Set(lines).size).toBe(lines.length);
     expect(lines.length).toBe(2);
+  });
+  // MUTATION: write the finer readings in metres whatever the distance -> "128070 m W of Lower Post" (Jennings Lakes)
+  it("lines too alike for a tenth of a km read finer still in km, and in metres only under 1 km", () => {
+    const town = [{ name: "Lower Post", kind: "village", lat: 0, lon: 0 }];
+    const north = (m: number) => ({ lat: m / 111_320, lon: 0 });
+    expect(tellApart([north(128_010), north(128_040)], town, "x")).toEqual(["128.01 km N of Lower Post", "128.04 km N of Lower Post"]);
+    expect(tellApart([north(128_001), north(128_004)], town, "x")).toEqual(["128.001 km N of Lower Post", "128.004 km N of Lower Post"]);
+    expect(tellApart([north(610), north(640)], town, "x")).toEqual(["610 m N of Lower Post", "640 m N of Lower Post"]);
   });
   // the collisions found in data/source/osm/places.json (real coordinates): towns of one name, and points a few hundred m apart
   const REAL = [

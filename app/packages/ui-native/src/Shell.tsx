@@ -34,7 +34,7 @@ import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
 import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, opensAtMe, useShare, useGaugePageCheck, useMenu, useNotifications, useDataFacts, useSync,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type MapAnswers, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, spotLabel, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
@@ -209,7 +209,8 @@ export function Shell(p: ShellProps) {
   /** (T1707) the browse map has been on screen this run: until then its camera is only the start value (`reportCamera`) */
   const browsed = useRef(false);
   if (route.mode === "browse") browsed.current = true;
-  const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null });
+  const [mapAnswers, setMapAnswers] = useState<MapAnswers>({ index: null, salmon: null });
+  const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null, map: mapAnswers, feed });
   const { searching, session, searchMemory, field } = search;
   // (T2004) held sideways, the foot of the Conditions and Facts maps is a panel beside the map; search has the whole window
   const winW = useWindowDimensions().width;
@@ -289,6 +290,8 @@ export function Shell(p: ShellProps) {
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
                                 frontMap: picking ? "pick" : route.mode === "water" ? "water" : "browse" });
+  // (T2200) search comes before the map's colouring, and reads its answers once they are in
+  useEffect(() => setMapAnswers({ index: col.statusIndex, salmon: col.salmonFacts }), [col.statusIndex, col.salmonFacts]);
   /** (T1378) the app's one ground, offered to the maps with no Layers button of their own (the spot location picker) */
   const ground = useMemo<MapGround>(() => ({
     basemap: col.mm.basemap, onImageryError: col.imagery.tileFailed, corridors: col.corridors.draw,
@@ -701,6 +704,7 @@ export function Shell(p: ShellProps) {
                        onOpenWater={search.openSearched}
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openAtPlace}
+                       onOpenGauge={search.openGaugeFound}
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} salmonView={tab === "map" && col.regsLayer === "salmon"} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
@@ -761,9 +765,7 @@ export function Shell(p: ShellProps) {
   const gaugeView = route.mode === "gauge" && (
     <View key="gauge" collapsable={false} style={{ flex: 1 }}>
       {screen("gauge", route.station, <GaugeScreen key={route.station} station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
-                onBack={back} onOpenWater={(item) => void nav.opener.served(route.station, item as ItemId)}
-                // (T1560, T1683) its water's card, at the stretch it stands on, this gauge chosen; the gauge page left first, so Back is the map
-                onOpenHome={() => nav.opener.gauge(route.station)} />, back)}
+                onBack={back} onOpenWater={(item) => void nav.opener.served(route.station, item as ItemId)} />, back)}
     </View>
   );
   const topLeft = railOver ? NAV_RAIL.width : sideDrawn ? SIDE_PANEL : 0;

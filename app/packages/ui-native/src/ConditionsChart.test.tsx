@@ -35,7 +35,8 @@ beforeEach(clearPanelCache);
 
 const SEC = 7 as SectionId;
 const DAY = new Date(2026, 8, 4, 12);
-const PANEL: Panel = { areaKm2: 50, members: [
+/** no catchment area: no estimate, so the page is the gauge's own card (T2196: with an estimate that card is the gauge's own page) */
+const PANEL: Panel = { areaKm2: null as never, members: [
   { station: "LEAD" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true },
   { station: "DAM" as never, role: "down", areaKm2: 55, years: { discharge: 6, level: 6 }, regulated: true, sameRiver: true },
   { station: "QUIET" as never, role: "up", areaKm2: 300, years: { discharge: 30, level: 30 }, regulated: false, sameRiver: true },
@@ -85,7 +86,7 @@ const precedes = (a: Element, b: Element) =>
   (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 describe("the gauge switch sits by the plot", () => {
-  it("runs switch → the gauge's reading → Flow | Level and 72 h | 1 week | Year on one row → the chart → its legend, all above the donor list", async () => {
+  it("runs switch → the gauge's reading → Flow | Level and 72 h | 1 week | Year on one row → the chart → its legend", async () => {
     await draw();
     // the card, and its title the switch (the old kicker "AT LEAD CREEK NEAR TOWN" and the chip wrap are gone)
     expect(screen.getByTestId("gauge-card")).toBeTruthy();
@@ -103,7 +104,6 @@ describe("the gauge switch sits by the plot", () => {
       row,
       screen.getByLabelText(chartLabel("72h")),
       screen.getByTestId("chart-legend"),
-      screen.getByLabelText(CONDITIONS_WORDS.donorList),
     ];
     for (let i = 1; i < order.length; i++)
       expect(precedes(order[i - 1]!, order[i]!), `item ${i} after item ${i - 1}`).toBe(true);
@@ -115,25 +115,25 @@ describe("the gauge switch sits by the plot", () => {
     expect(screen.getByTestId("gauge-pick").getAttribute("aria-expanded")).toBe("true");
     expect(list.getAttribute("role")).toBe("radiogroup");
     expect(precedes(screen.getByTestId("gauge-title"), list)).toBe(true);
-    expect(screen.getByRole("radio", { name: "Showing LEAD, Lead Creek near Town, 80% of the estimate" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Showing LEAD, Lead Creek near Town, 0% of the estimate" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Chart QUIET, Quiet River, not reporting" })).toBeTruthy();
   });
 
   it("charts the gauge picked there, and marks it", async () => {
     await draw();
     openList();
-    fireEvent.click(screen.getByRole("radio", { name: "Chart DAM, Dam Creek below the Dam, 20% of the estimate" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Chart DAM, Dam Creek below the Dam, 0% of the estimate" }));
     await waitFor(() => expect(title()).toBe("Dam Creek below the Dam"));
     // a pick closes the list; opened again, the picked gauge is the one marked
     expect(screen.queryByTestId("gauge-list")).toBeNull();
     openList();
-    expect(screen.getByRole("radio", { name: "Showing DAM, Dam Creek below the Dam, 20% of the estimate" })
+    expect(screen.getByRole("radio", { name: "Showing DAM, Dam Creek below the Dam, 0% of the estimate" })
       .getAttribute("aria-checked")).toBe("true");
   });
 
   it("hides the silent gauge from the list and says when it last reported, in one line (owner 2026-10-22)", async () => {
     await draw();
-    await waitFor(() => expect(screen.getByText("Dam Creek below the Dam")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/^Not reporting: /)).toBeTruthy());
     expect(screen.queryByText("Not reporting today.")).toBeNull();
     // core's stamp for that instant, in the device's zone — the whole line, as drawn
     expect(screen.getByText(

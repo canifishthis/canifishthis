@@ -42,7 +42,7 @@ export const small0121a = {
         });
         await ctx.step(`T1487 the gauge card, Coquitlam River Conditions (text ${scale})`, async () => {
           await openWater(ctx, { q: 'Coquitlam River', row: '.* · Region 2 · MU 2-8.*', view: 'conditions' });
-          await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the gauge card' });
+          await ctx.until(() => ctx.hasId('river-page'), { ms: 30_000, what: 'the Conditions page (river-page)' });
           await d.sleep(4000); shot(scale, 'gauge');
           return 'ok';
         });

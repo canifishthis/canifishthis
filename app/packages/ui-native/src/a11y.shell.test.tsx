@@ -115,7 +115,7 @@ const PANEL: Panel = { areaKm2: 50, members: [
 const GAUGE_SOURCE = {
   panelsFor: async () => new Map([[SEC, PANEL]]),
   panelRoutes: async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49, lon: -122, role: "up", path: [SEC] }],
-  lakeStationsFor: async () => new Map(), gaugeForSection: async () => null, traceToGauge: async () => [],
+  lakeStationsFor: async () => new Map(), gaugeWaters: async () => ({ waters: [], gauges: new Map() }), gaugeForSection: async () => null, traceToGauge: async () => [],
   gaugeSeries: async () => null, gaugeParameters: async () => ["discharge", "level"],
   gaugeNow: async () => ({ fetchedAt: Date.now() - 5 * 60_000, value: { discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z" } }),
 } as unknown as WaterSource;
@@ -177,7 +177,8 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     clearPanelCache();
     const { ConditionsPanel } = await import("./ConditionsPanel");
     render(<ConditionsPanel source={GAUGE_SOURCE} section={SEC} palette={LIGHT} feed={GAUGE_FEED} scroll={false} day={new Date(2026, 8, 4, 12)} />);
-    await screen.findByTestId("reading-figure");
+    press((await screen.findByRole("button", { name: "What this is based on" })).getAttribute("aria-label")!);
+    await screen.findByTestId("estimate-tile");
   }, /Lead Creek/],
   ["(T1317) a spot's page, then a visit's page with its photos: every press named and 44 x 44", async (w) => {
     Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w });

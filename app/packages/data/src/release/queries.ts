@@ -228,6 +228,8 @@ export const CROSS = {
   /** core: those same sections as one row a water, its sids one JSON text. */
   SECTIONS_BY_ITEM: (n: number) => ({ file: "core", sql:
     `SELECT i.item_id, json_group_array(s.sid) AS j FROM item_section s JOIN item i ON i.ord = s.ord WHERE i.item_id IN (${ids(n)}) GROUP BY i.item_id` }),
+  /** (T2200) regs-sid: the answer keys of these blocks of 4096 section handles. */
+  AKEY_BLOCKS: (n: number) => ({ file: "regs-sid", sql: `SELECT block, b FROM section_akey WHERE block IN (${ids(n)})` }),
   GAUGE_PLACES: (n: number) => ({ file: "conditions", sql: B.gaugePlaces(n) }),
   /** conditions: each station's own water and reach (T168, `gaugeWaters`). */
   GAUGE_WATERS: (n: number) => ({ file: "conditions", sql: B.gaugeWatersFor(n) }),

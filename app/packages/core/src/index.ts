@@ -11,6 +11,7 @@
 
 export * from "./flow";
 export * from "./standing";
+export * from "./standingRows";
 export * from "./readingHoles";
 export * from "./trace";
 export * from "./ladder";
@@ -57,6 +58,7 @@ export * from "./search";
 export * from "./searchGeometry";
 // (T247) the in-memory search index: typos, management units, regions, towns
 export * from "./searchIndex";
+export * from "./lakeGroups";
 export * from "./recentSearches";
 export * from "./near";
 export * from "./nearbyWaters";
@@ -117,6 +119,7 @@ export * from "./freshness";
 export * from "./gaugeFeed";
 export * from "./feedFile";
 export * from "./riverClarity";
+export * from "./outlookWords";
 export * from "./clarityPlaces";
 export * from "./riverLists";
 export * from "./likeVisit";

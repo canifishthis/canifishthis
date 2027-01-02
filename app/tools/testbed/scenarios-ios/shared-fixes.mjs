@@ -109,33 +109,52 @@ export const sharedFixesIos = {
       }
 
       if (ITEMS.includes('t728')) {
-        await ctx.step(`${look} T728: Conditions map on Level; the card's Flow pick leaves it on Level`, async () => {
-          await toMap(ctx);
-          ctx.flow('tab', { TAB: 'Conditions' }); await sleep(2500);
-          ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await sleep(1200);
-          ctx.flow('tap-text', { TEXT: 'Level' }); await sleep(800);
-          shot('t728-layers-before');
-          const before = d.nodes().filter((n) => /^option-/.test(n.id)).map((n) => `${n.id}:${n.desc}`);
-          ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(1500);
-          // Vedder River: a gauged card with the Flow / Level chart (Android read Flow 30.4, Level 1.83 there). Coquitlam's
-          // and the Fraser at Mission's open on an "Estimate for this spot" with no chart in reach (ios-shared2/3)
-          ctx.flow('search', { Q: 'Vedder River' });
-          ctx.flow('open-result', { LINE: ROW.vedder });
-          await ctx.until(() => has(ctx, 'water-back'), { ms: 20_000, what: 'the Vedder River page' });
-          if (has(ctx, 'water-view-conditions')) ctx.flow('tap-id', { ID: 'water-view-conditions' });
-          await sleep(3000);
-          try { ctx.flow('scroll-to', { TEXT: 'Level' }); } catch { /* said below */ }
-          await sleep(1000);
-          shot('t728-card-level');
-          if (!has(ctx, 'chart-quantity')) { await pageBack(ctx); ctx.skip('no Flow / Level chart (chart-quantity) on the card, scrolled'); }
-          ctx.flow('tap-text', { TEXT: 'Flow' }); await sleep(1500);
-          shot('t728-card-flow');
-          await pageBack(ctx); await sleep(2000);
-          ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await sleep(1200);
-          shot('t728-layers-after');
-          const after = d.nodes().filter((n) => /^option-/.test(n.id)).map((n) => `${n.id}:${n.desc}`);
-          ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(800);
-          return `layers before: ${before.join(', ') || '(no option ids in the tree)'} · after: ${after.join(', ') || '(none)'} (judge from the shots)`;
+        await ctx.step(`${look} T728: Water temperature on the Conditions map; Level picked on a gauge's page leaves it on`, async () => {
+          // (T2198) the map has no Flow / Level of its own; Water temperature is off unless somebody turns it on, so it is the layer that could be lost.
+          // A switch's value is "1" or "0" (React Native's for a checked switch): read before each tap, so nothing is turned the wrong way round
+          const ROW_ID = 'layer-overlay.temperature';
+          const state = () => d.nodes().find((n) => n.id === ROW_ID)?.text ?? null;
+          const layers = async (act) => {
+            await toMap(ctx); ctx.flow('tab', { TAB: 'Conditions' }); await sleep(2500);
+            ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await sleep(1200);
+            ctx.flow('scroll-to-id', { ID: 'layer-overlay\\.temperature' }); await sleep(600);
+            try { return await act(); } finally { ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(1500); }
+          };
+          const set = (want, name) => layers(async () => {
+            const was = state();
+            if (was !== '0' && was !== '1') throw new Error(`the Water temperature switch says neither on nor off (its value: ${JSON.stringify(was)})`);
+            if (was !== want) { ctx.flow('tap-id', { ID: 'layer-overlay\\.temperature' }); await sleep(800); }
+            if (name) shot(name);
+            if (state() !== want) throw new Error(`the Water temperature switch stayed ${state()}`);
+            return was;
+          });
+          const was = await set('1', 't728-layers-before');
+          try {
+            // a river whose gauge reads Flow and Level
+            ctx.flow('search', { Q: 'Coquitlam River' });
+            ctx.flow('open-result', { LINE: ROW.coquitlam });
+            await ctx.until(() => has(ctx, 'water-back'), { ms: 20_000, what: 'the Coquitlam River page' });
+            if (has(ctx, 'water-view-conditions')) ctx.flow('tap-id', { ID: 'water-view-conditions' });
+            await sleep(3000);
+            // (T2196) the switch is on the gauge's own page, in its detailed chart
+            let lost = '';
+            try {
+              ctx.flow('scroll-to-id', { ID: 'more-from-gauge' }); ctx.flow('tap-id', { ID: 'more-from-gauge' }); await sleep(2500);
+              // on to the line under the button: the scroll stops with the button under the home bar, which takes the press
+              ctx.flow('scroll-to', { TEXT: 'Share this gauge' }); ctx.flow('tap-id', { ID: 'gauge-detailed-toggle' }); await sleep(2500);
+              ctx.flow('scroll-to-id', { ID: 'chart-quantity' });
+            } catch (e) { lost = e.message.split('\n')[0]; }
+            await sleep(1000);
+            shot('t728-card-level');
+            const found = has(ctx, 'chart-quantity');
+            if (found) { ctx.flow('tap-text', { TEXT: 'Level' }); await sleep(1500); shot('t728-card-level-picked'); }
+            if (has(ctx, 'gauge-back')) { ctx.flow('tap-id', { ID: 'gauge-back' }); await sleep(1500); }
+            await pageBack(ctx); await sleep(2000);
+            if (!found) throw new Error(`no Flow / Level switch (chart-quantity) on the gauge's page${lost ? `: ${lost}` : ''}`);
+            const after = await layers(() => { shot('t728-layers-after'); return state(); });
+            if (after !== '1') throw new Error(`Water temperature was on before the pick and reads ${after} after it`);
+            return 'Water temperature on before and after the pick';
+          } finally { await set(was); }
         });
       }
 

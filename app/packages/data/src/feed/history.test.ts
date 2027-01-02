@@ -58,6 +58,16 @@ describe("(T315) gaugeHistory", () => {
     expect([f.recent!.length, f.forecasts, f.daily!.map((d) => d[0])]).toEqual([106, null, ["2026-10-28", "2026-10-29"]]);
   });
 
+  // MUTATION PIN (T2196): "not read" taken for "has none" by the page, which then said "No forecast for this gauge"
+  it("a file of readings alone says that it is one, to the series too; a kept whole file does not", async () => {
+    const h = gaugeHistory(null, { now: () => NOW });
+    h.noteFile("08MH001", FILE("2026-10-30T12:00:00Z", rowsFrom("2026-10-28T12:00:00Z", 4)));
+    h.noteObs({ fetchedAt: "2026-10-30T20:30:00Z", stations: { "08NM050": rowsFrom("2026-10-28T00:00:00Z", 106) } });
+    const feed = httpFeed("http://x/g", dead, { history: h, online: () => false });
+    const told = async (st: string) => seriesOf(Array.from({ length: 73 }, () => null), await feed.observations(st as never), "72h", "discharge")!.value.readingsOnly;
+    expect([await told("08NM050"), await told("08MH001")]).toEqual([true, undefined]);
+  });
+
   it("kept across a launch (the store), and only the most recently viewed FILES whole files", () => {
     const store = mem();
     const h = gaugeHistory(store, { now: () => NOW });

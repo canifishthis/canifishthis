@@ -38,6 +38,8 @@ export interface Conditions {
    * (null: the index names none). `percentile` is then null and the card says both times (`readingStanding`).
    */
   rankedAt?: string | null;
+  /** (T2196) this reading's own rank, from the gauge's file (`Reading.ownRank`) */
+  ownRank?: number;
   /** (T585 F14) Answered from the phone's kept copy (offline): the card's age line says so. */
   kept?: true;
   /** (T830) The quantities the publisher says the station reports live, ranked or not (`Reading.reports`). */
@@ -134,6 +136,7 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     ...(now.value.dischargeAt !== undefined ? { dischargeAt: now.value.dischargeAt } : {}),
     ...(now.value.levelAt !== undefined ? { levelAt: now.value.levelAt } : {}),
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
+    ...(now.value.ownRank !== undefined ? { ownRank: now.value.ownRank } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
     ...(now.value.ranks ? { ranks: now.value.ranks } : {}),
     ...(now.value.ice ? { ice: true as const } : {}),
@@ -236,14 +239,15 @@ export function useGaugeGeoJSON(
  */
 export function useSeries(
   source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, span: ChartSpan,
-  parameter?: Parameter, model?: string, enabled = true,
+  parameter?: Parameter, model?: string, enabled = true, /** (T2196) asked anew after a failure */ again = 0,
 ): Async<Series | null> {
   const key = seriesKey(station, span, parameter, model);
   const v = useFeedVersion("gauges");
   const got = useAsync(
-    () => (station ? askOnce(source, key, () => source.gaugeSeries(station, span, parameter, model))
+    // (T2196) asked again, the answer held is the one that was not good enough
+    () => (station ? askOnce(source, key, () => source.gaugeSeries(station, span, parameter, model), again ? 0 : undefined)
                    : Promise.resolve(null)),
-    `${key}#${v}`,
+    again ? `${key}#${v}#${again}` : `${key}#${v}`,
     station !== null && enabled,
     // (owner 2026-10-29) a moved feed is a refresh of the same series: the last one stays up meanwhile
     key,

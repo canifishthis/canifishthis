@@ -149,7 +149,7 @@ describe("the gauge page shows what the app shows for one station", () => {
   it("(T1194, T1205) the site's mount judges the reading by the clock too: 9 h on, the same piece says when it last reported, with no figure, bar or trend", async () => {
     vi.setSystemTime(NOW + 9 * H - H);       // the reading is of NOW - 1 h: now 9 h old
     const view = render(h(GaugeChartRoot, { source: stationChartSource(ST, httpFeed(BASE, feedFetch()), CLIM), station: ST }));
-    await waitFor(() => expect(view.getByTestId("gauge-no-reading").textContent).toBe("No current reading. Last reported 2026-11-08 at 04:00 PT."));
+    await waitFor(() => expect(view.getByTestId("gauge-no-reading").textContent).toBe("No current reading. Last reported Nov 8, 4:00 a.m. PT."));
     for (const id of ["gauge-figure", "gauge-trend", "gauge-standing"]) expect(view.queryByTestId(id), id).toBeNull();
     expect(view.container.querySelector('[data-testid="legend-ramp"]')).toBeNull();
     cleanup();
@@ -192,14 +192,14 @@ describe("the gauge page shows what the app shows for one station", () => {
 
   /**
    * (T1039 review) THE PAGE'S CHART IS WHAT THE CONDITIONS CARD DRAWS: the real `ConditionsPanel` over the release source (its
-   * gauge card leading with this station), against the page's `GaugeChart` over its own source, the same feed both ways. The
+   * gauge card leading with this station; no catchment area, so no estimate takes its place), against the page's `GaugeChart` over its own source, the same feed both ways. The
    * card's chart part (from its toggles to its foot) and its no-record line are compared whole.
    */
   async function compare(feed: ReturnType<typeof httpFeed>, clim: typeof CLIM, drawn?: string) {
     const SEC = 7 as SectionId;
     const app = appSource(feed, clim);
     const panelSource = { gaugeSeries: app.gaugeSeries.bind(app), gaugeParameters: app.gaugeParameters.bind(app), gaugeNow: app.gaugeNow.bind(app),
-      panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: [{ station: ST, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] }]]),
+      panelsFor: async () => new Map([[SEC, { areaKm2: null, members: [{ station: ST, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] }]]),
       panelRoutes: async () => [{ station: ST, name: "Chilliwack River at Vedder Crossing", lat: 49, lon: -122, role: "up", path: [SEC] }],
       lakeStationsFor: async () => new Map(), gaugeForSection: async () => null, traceToGauge: async () => [] } as unknown as WaterSource;
     const chartPart = (root: Element | null): string => {

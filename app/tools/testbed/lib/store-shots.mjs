@@ -132,7 +132,7 @@ export const SCENES = {
     h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge-up'); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
   // 21 Conditions: a river's chart with the forecast, and the Conditions map (the day tiles at its foot)
   '11-cond-chart': async (h) => { await h.openWater('Cowichan River', 'conditions'); await wait(h, 9000);
-    h.flow('scroll-to-id', { ID: 'chart-legend' }); h.flow('nudge-down'); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
+    h.flow('scroll-to-id', { ID: 'next-days-chart' }); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
   '12-cond-change': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Conditions' }); await wait(h, 3000);
     await h.camera(SOUTH_ISLAND); await wait(h, 6000);   // the map's chips: Flow | Level | Temp | Change
     // (T1567) iOS labels the chip with its whole sentence ("Change: how the flow moves..."), Android with the word

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, useWindowDimensions, type TextInputInstance } from "react-native";
 import type { ItemId, StationId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
-import { boxOfSpot, NO_SEARCH, reportFailure, searchStep, tabView, useRecentSearches, useSearchSession, type SearchAction, type SearchMemory } from "@app/ui";
+import { boxOfSpot, NO_SEARCH, reportFailure, searchStep, tabView, useRecentSearches, useSearchSession, type MapAnswers, type SearchAction, type SearchMemory, openGauge } from "@app/ui";
 import type { FromTown } from "@app/ui/searchPart";
 import { searchPanelWidth } from "../TopBar";
 import { CLOSE_KEEPS_FOCUS } from "../searchFocus";
@@ -26,17 +26,21 @@ export interface SearchField extends TextInputInstance {}
 /** (T1900) How near the map stands to a gauge that the page started on: its river and the next ones in sight. */
 const GAUGE_START_ZOOM = 11;
 
-export function useShellSearch({ source, nav, recentStore }: {
+export function useShellSearch({ source, nav, recentStore, map, feed }: {
   source: WaterSource; nav: ShellNav;
+  /** (T2196) which gauges report, and how the water stands there */
+  feed?: Parameters<typeof useSearchSession>[4];
   /** (T247) where recent searches are kept (device-only); absent: kept for this run */
   recentStore?: import("@app/ui").RecentStore | null;
+  /** (T2200) what the map knows of each water: lakes are one result only where it says the same of them all */
+  map: MapAnswers;
 }) {
   const { route, go, browse, opener } = nav;
   const searching = browse.search;
   /** The screen's width: a wide one draws search as a panel beside the map (`searchPanelWidth`). */
   const screenWidth = useWindowDimensions().width;
   const [searchMemory, setSearchMemory] = useState<SearchMemory>(NO_SEARCH);
-  const session = useSearchSession(source, searchMemory, searching);
+  const session = useSearchSession(source, searchMemory, searching, map, feed);
   const field = useRef<SearchField>(null);
   // (T247) a search the reader picked a result from is a recent search
   const recents = useRecentSearches(recentStore);
@@ -145,6 +149,14 @@ export function useShellSearch({ source, nav, recentStore }: {
       if (g && arrivals.current === n) setArrive({ key: `gauge:${station}:${n}`, bbox: boxOfSpot({ lat: g.lat, lon: g.lon, zoom: GAUGE_START_ZOOM }), refine: false });
     }, reportFailure);
   };
+  /** (T2196) A gauge picked from the results: its page, and Back comes to the map at it. */
+  const openGaugeFound = (station: StationId) => {
+    recents.push(searchMemory.q);
+    landOnGauge(station);
+    go({ type: "tab", tab: "conditions" });   // Back from a gauge is the map of gauges, whatever map the search was over
+    go(openGauge(station));
+    setSearchMemory(NO_SEARCH);
+  };
   /** One step of search (`searchStep`): a pick lowers the sheet to half, so the keyboard goes with it. */
   const searchAct = (a: SearchAction) => {
     const next = searchStep(searchMemory.pick, a).pick;
@@ -182,7 +194,7 @@ export function useShellSearch({ source, nav, recentStore }: {
   const answered = session.results.query === searchMemory.q.trim();
   const enter = !wideSearch || !session.typed ? undefined : answered ? enterStop(rows, searchMemory.pick, session.results.exact) : null;
   const keys = useListKeys({ open: searching, stops, query: searchMemory.q, enter, field });
-  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
+  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, openGaugeFound, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
            closeToField, backToField, wideSearch, onFieldFocus, keys };
 }
 

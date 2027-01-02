@@ -25,15 +25,19 @@ export async function routeMap(d, H) {
 /** the map's picture without its buttons' corners and its frame: the middle 80 % by 70 % */
 const core = (b) => { const w = b.x1 - b.x0, h = b.y1 - b.y0; return { x0: Math.round(b.x0 + w * 0.1), x1: Math.round(b.x1 - w * 0.1), y0: Math.round(b.y0 + h * 0.2), y1: Math.round(b.y1 - h * 0.1) }; };
 
+/** (T2196) The gauges and their map are under "What this is based on", closed when the page opens. */
+export function openBasis(ctx) { ctx.flow('scroll-to-id', { ID: 'based-on' }); ctx.flow('tap-id', { ID: 'based-on' }); }
+
 /**
  * (T920) THE ROUTE MAP IS NOW UNDER THE CHART (header, headline, detail, chart, map, donors): the pane is brought to its top
  * (six flings up), then dragged down in its left gutter until the map is on screen with room around it. Returns the map.
+ * `top`: how high on the screen the map may stand; this file's rounds drag it up from there and need the room, a pinch does not.
  */
-export async function fromTop(d, H, x = 20) {
+export async function fromTop(d, H, x = 20, top = 0.25) {
   for (let k = 0; k < 6; k++) d.sh(`input swipe ${x} ${Math.round(H * 0.4)} ${x} ${Math.round(H * 0.8)} 120`);
   for (let i = 0; i < 14; i++) {
     const m = await routeMap(d, H);
-    if (m && m.box.y0 >= H * 0.25 && m.box.y1 <= H * 0.9) return m;
+    if (m && m.box.y0 >= H * top && m.box.y1 <= H * 0.9) return m;
     d.sh(`input swipe ${x} ${Math.round(H * 0.7)} ${x} ${Math.round(H * 0.45)} 450`);
     await d.sleep(600);   // poll interval: the drag's own settle
   }
@@ -53,7 +57,8 @@ export const routeScroll = {
       await closeWaters(ctx);
       await toMap(ctx);
       await openWater(ctx, { q: Q, row: ROW, view: 'conditions' });
-      await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
+      await ctx.until(() => ctx.hasId('river-page'), { ms: 30_000, what: 'the Conditions view (river-page)' });
+      openBasis(ctx);
       const map = await ctx.until(() => fromTop(d, H), { ms: 90_000, what: 'the route map on the Conditions view (under the chart, T920)' });
       await ctx.settle({ ms: 8000, frame: true });
       home = (await routeMap(d, H)).box;
