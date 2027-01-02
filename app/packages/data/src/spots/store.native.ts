@@ -103,9 +103,14 @@ export function openRiverStore(): RiverStore {
   const file = fileStore("river-lists.json");
   return { read: async () => file.read(), write: async (text) => { file.write(text); } };
 }
-/** (T2196) the rivers' clarity (`feed/clarity.ts`): the last file, for a reader with no signal */
+/** (T2181) the rivers' clarity (`feed/clarity.ts`): the last file, for a reader with no signal */
 export function openClarityStore(): RiverStore {
   const file = fileStore("river-clarity.json");
+  return { read: async () => file.read(), write: async (text) => { file.write(text); } };
+}
+/** (T2195) where its stretches are */
+export function openClarityPlacesStore(): RiverStore {
+  const file = fileStore("clarity-places.json");
   return { read: async () => file.read(), write: async (text) => { file.write(text); } };
 }
 /** (T200) the last captured stocking feed */

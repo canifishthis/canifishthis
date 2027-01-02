@@ -1,7 +1,7 @@
 /**
  * THE LAYER REGISTRY (owner 2026-10-21 late, layers menu direction B; T1302 / T1401, owner 2026-12-04 "A: only what every tab
  * shares"): availability is derived, the sheet lists the SAME rows on every map tab (the ground, Spots, Private land, Fish obstacles)
- * and Conditions adds "This tab" (Gauges, Flow arrows); no colour choice and no key row is on it; and what the map is handed falls back
+ * and Conditions adds "This tab" (Gauges, Water temperature, Flow arrows); no colour choice and no key row is on it; and what the map is handed falls back
  * while the choice is kept. Whole-object asserts; the derivation is mutation-pinned (a fact that is
  * ignored makes a case here fail — memory "checks seeded from input launder").
  */
@@ -22,7 +22,7 @@ describe("the registry", () => {
       "ground:ground.map", "ground:ground.satellite", "ground:ground.corridors",
       "water:water.regulations", "water:water.stocked",
       "overlay:overlay.spots", "overlay:overlay.private", "overlay:overlay.obstacles", "overlay:overlay.riverPlaces",
-      "overlay:overlay.gauges", "overlay:overlay.arrows",
+      "overlay:overlay.gauges", "overlay:overlay.temperature", "overlay:overlay.arrows",
       "always:always.protected", "always:always.indigenous", "always:always.noaccess", "always:always.hazard", "always:always.admin",
     ]);
     expect(LAYERS.filter((e) => e.kind === "ground" && e.default).map((e) => e.id)).toEqual(["ground.map"]);
@@ -38,7 +38,7 @@ describe("the registry", () => {
   it("the defaults: Flow, the drawn map, regulations, the Map tab's switches off, the Conditions map's gauges and arrows on", () => {
     expect(LAYER_DEFAULTS).toEqual({ show: "show.flow", ground: "ground.map", water: "water.regulations",
       on: { "overlay.spots": true, "overlay.private": false, "overlay.obstacles": false, "overlay.riverPlaces": true,
-            "overlay.gauges": true, "overlay.arrows": true } });
+            "overlay.gauges": true, "overlay.temperature": false, "overlay.arrows": true } });
   });
 
   it("which view each entry belongs to: the ground and Spots, Private land, Fish obstacles on EVERY tab (Facts too); the gauges and arrows "
@@ -46,7 +46,7 @@ describe("the registry", () => {
     const of = (v: "map" | "conditions" | "info") => LAYERS.filter((e) => e.views.includes(v)).map((e) => e.id);
     const shared = ["ground.map", "ground.satellite", "ground.corridors", "overlay.spots", "overlay.private", "overlay.obstacles", "overlay.riverPlaces"];
     expect([of("conditions"), of("map"), of("info")]).toEqual([
-      [...shared, "overlay.gauges", "overlay.arrows", "always.protected", "always.indigenous", "always.noaccess", "always.hazard"],
+      [...shared, "overlay.gauges", "overlay.temperature", "overlay.arrows", "always.protected", "always.indigenous", "always.noaccess", "always.hazard"],
       [...shared, "always.protected", "always.indigenous", "always.noaccess", "always.hazard", "always.admin"],
       shared,
     ]);
@@ -116,7 +116,7 @@ describe("layersVM: the sheet, whole", () => {
         overlays: { title: "On the map", rows: SHARED_ROWS },
         tab: { title: "This tab", rows: [] },
         effective: { basemap: "map", corridors: false, water: "regulations", show: "discharge",
-                     groups: { ownership: false, obstacles: false, river_places: true }, layers: { gauges: false, stream__arrows: false }, pins: { spots: true } },
+                     groups: { ownership: false, obstacles: false, river_places: true }, layers: { gauges: false, temperature: false, stream__arrows: false }, pins: { spots: true } },
       });
   });
 
@@ -128,7 +128,7 @@ describe("layersVM: the sheet, whole", () => {
       "Private land · Who owns the land, not who may enter. Off at first. Zoom in to see it.",
       "Fish obstacles · Waterfalls, cascades, culverts and dams. Zoom in to see them.",
       "River place names · Pools, bars and runs that anglers know by name. Zoom in to see them.",
-      "Gauges · Gauges, coloured by their reading", "Flow arrows · Which way the water runs",
+      "Gauges · Gauges, coloured by their reading", "Water temperature · At gauges that measure it", "Flow arrows · Which way the water runs",
     ]);
   });
 
@@ -139,7 +139,7 @@ describe("layersVM: the sheet, whole", () => {
     };
     const shared = [["ground.map", "ground.satellite", "ground.corridors"], ["overlay.spots", "overlay.private", "overlay.obstacles", "overlay.riverPlaces"]];
     expect([shape("map"), shape("water"), shape("conditions"), shape("info")]).toEqual([
-      [...shared, []], [...shared, []], [...shared, ["overlay.gauges", "overlay.arrows"]], [...shared, []]]);
+      [...shared, []], [...shared, []], [...shared, ["overlay.gauges", "overlay.temperature", "overlay.arrows"]], [...shared, []]]);
   });
 
   it("a Stocked choice no sheet lists draws nothing of its own: Regulations drawn, no colouring on any tab", () => {
@@ -181,16 +181,16 @@ describe("layersVM: the sheet, whole", () => {
                  overlays: ["overlay.spots *", "overlay.private", "overlay.obstacles", "overlay.riverPlaces *"], tab: [] });
   });
 
-  it("on Conditions, whole: the shared rows, then \"This tab\" (Gauges, Flow arrows); no Show, no water colouring", () => {
+  it("on Conditions, whole: the shared rows, then \"This tab\" (Gauges, Water temperature, Flow arrows); no Show, no water colouring", () => {
     const vm = layersVM("conditions", LAYER_DEFAULTS, NONE);
     expect({ title: vm.title, ground: tiles(vm.ground.tiles), overlays: { ...vm.overlays, rows: tiles(vm.overlays.rows) },
              tab: { ...vm.tab, rows: tiles(vm.tab.rows) }, effective: vm.effective }).toEqual({
       title: "Layers",
       ground: ["ground.map *", "ground.satellite", "ground.corridors [None saved]"],
       overlays: { title: "On the map", rows: SHARED_ROWS },
-      tab: { title: "This tab", rows: ["overlay.gauges *", "overlay.arrows *"] },
+      tab: { title: "This tab", rows: ["overlay.gauges *", "overlay.temperature", "overlay.arrows *"] },
       effective: { basemap: "map", corridors: false, water: "regulations", show: "discharge", groups: { ownership: false, obstacles: false, river_places: true },
-                   layers: { gauges: true, stream__arrows: true }, pins: { spots: true } },
+                   layers: { gauges: true, temperature: false, stream__arrows: true }, pins: { spots: true } },
     });
   });
 
@@ -203,8 +203,8 @@ describe("layersVM: the sheet, whole", () => {
     const c = { ...LAYER_DEFAULTS, on: { ...LAYER_DEFAULTS.on, "overlay.private": true, "overlay.arrows": false } };
     expect([layersVM("conditions", c, NONE).effective.groups, layersVM("conditions", c, NONE).effective.layers,
             layersVM("map", c, NONE).effective.groups, layersVM("map", c, NONE).effective.layers]).toEqual([
-      { ownership: true, obstacles: false, river_places: true }, { gauges: true, stream__arrows: false },
-      { ownership: true, obstacles: false, river_places: true }, { gauges: false, stream__arrows: false }]);
+      { ownership: true, obstacles: false, river_places: true }, { gauges: true, temperature: false, stream__arrows: false },
+      { ownership: true, obstacles: false, river_places: true }, { gauges: false, temperature: false, stream__arrows: false }]);
   });
 
   it("chooseShow: the panel's own chart quantity sets the same one choice", () => {

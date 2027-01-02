@@ -9,6 +9,8 @@
  *             pill's station — never a nearer dot's.
  * The pill is asked first (it is the thing under the finger); else the nearest dot in the box (never a list).
  */
+import { SIGN_FAR, SIGN_NEAR } from "./conditions-marks";
+
 export const GAUGE_DOT_LAYER = "gauge-dot";
 export const GAUGE_PILL_LAYER = "gauge-label";
 /** The tap target around a dot's centre: the least a touch target may be (AGENTS: every press at least 44 x 44). */
@@ -56,7 +58,9 @@ export function gaugeHit(pill: readonly GaugeFeature[], dots: readonly GaugeFeat
  * trip on a phone, T716), then `gaugeHit`. `query(box, layer)` is the engine's `queryRenderedFeatures`.
  */
 export async function queryGauge(query: (box: Box, layer: string) => Promise<readonly GaugeFeature[]> | readonly GaugeFeature[],
-                                 x: number, y: number, at: readonly [lon: number, lat: number]): Promise<string | null> {
-  const [pill, dots] = await Promise.all([query(pillBox(x, y), GAUGE_PILL_LAYER), query(dotBox(x, y), GAUGE_DOT_LAYER)]);
-  return gaugeHit(pill, dots, at);
+                                 x: number, y: number, at: readonly [lon: number, lat: number], signs = false): Promise<string | null> {
+  const box = dotBox(x, y);
+  const [pill, dots, far, near] = await Promise.all([query(pillBox(x, y), GAUGE_PILL_LAYER), query(box, GAUGE_DOT_LAYER), ...(signs ? [query(box, SIGN_FAR), query(box, SIGN_NEAR)] : [])]);
+  // (T2195) a far arrow is the way in to its river, not its gauge (`signTap`); a near one is its gauge, also where the dot is not drawn
+  return far?.length ? null : gaugeHit(pill, [...dots, ...(near ?? [])], at);
 }

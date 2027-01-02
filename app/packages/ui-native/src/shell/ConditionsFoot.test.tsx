@@ -1,0 +1,163 @@
+/**
+ * (T2195) THE CONDITIONS MAP'S CARD: the days, the colours from low to high and what the drops say, how many rivers change a lot, and whose forecast
+ * it is. What is not known is not said: no word of clarity without its file, and no line where no change is known.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Dimensions } from "react-native";
+import { bcToday, dayChip, forecastRowVM, LEVEL_RING_KEY, type GroupForecastDay } from "@app/core";
+import { gaugeOnlyColours } from "@app/map/colours";
+import { LayoutWidthContext } from "@app/ui";
+import { hitArea } from "../regs/hit";
+import { LIGHT } from "../theme";
+import { ConditionsFoot } from "./ConditionsFoot";
+
+const phone = (width: number) => vi.spyOn(Dimensions, "get").mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
+beforeEach(() => { phone(390); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) => ({ day: d, percentile: 0.8, cover: 1, unweighed: false, move: null }));
+const LINE = { dir: "up", text: "3 rivers rise a lot, most Fri", short: "3 rivers rise a lot", up: new Set([2]), down: new Set([5]) };
+const col = (o: { line?: typeof LINE | null; only?: boolean; setOnly?: (on: boolean) => void; clarity?: unknown; day?: number; pick?: (d: unknown) => void; from?: string | null; layers?: object; row?: unknown } = {}) => ({
+  dayAhead: o.day ?? 0, pickDay: o.pick ?? (() => {}), mm: { onConditions: true }, regsLayer: "standard",
+  over: { line: o.line ?? null, only: o.only ?? false, setOnly: o.setOnly ?? (() => {}), clarity: o.clarity ?? "none" },
+  forecastFrom: o.from === undefined ? null : { use: o.from, models: ["RIFFLE", "CLEVER"], pick: () => {}, place: { basin: "C" }, source: {}, feed: { choices: () => new Promise(() => {}), index: () => new Promise(() => {}) } },
+  forecastRow: o.row === undefined ? { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", bcToday()) } : o.row,
+  layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true, ...o.layers } } },
+}) as never;
+const draw = (c = col(), window = 390) => render(<LayoutWidthContext.Provider value={window}><ConditionsFoot col={c} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
+const text = (id: string) => screen.getByTestId(id).textContent;
+
+describe("the days", () => {
+  it("eight of them, the one shown checked, a press is the one pick", () => {
+    const pick = vi.fn();
+    draw(col({ day: 3, pick }));
+    const cells = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => screen.getByTestId(`conditions-day-${d}`));
+    expect(cells.map((c, d) => [c.textContent, c.getAttribute("aria-checked")])).toEqual(cells.map((_, d) => [dayChip(bcToday(), d), String(d === 3)]));
+    expect(screen.getByTestId("conditions-days").getAttribute("role")).toBe("radiogroup");
+    fireEvent.click(cells[5]!); fireEvent.click(cells[0]!);
+    expect(pick.mock.calls).toEqual([[5], [0]]);
+    expect(cells.every((c) => (c.getAttribute("aria-label") ?? "").length > 2)).toBe(true);
+  });
+  it("a day on which many rivers rise or drop a lot wears an arrow", () => {
+    draw(col({ line: LINE }));
+    expect([0, 2, 5].map((d) => screen.getByTestId(`conditions-day-${d}`).querySelectorAll("svg").length)).toEqual([0, 1, 1]);
+    // and says so to a reader who can't see it
+    expect([0, 2, 5].map((d) => /many rivers (rise|drop) a lot$/.exec(screen.getByTestId(`conditions-day-${d}`).getAttribute("aria-label")!)?.[1] ?? null)).toEqual([null, "rise", "drop"]);
+  });
+  it("no gauge data and a failed read are said, never as days", () => {
+    draw(col({ row: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", null, 0, "discharge", bcToday()) } }));
+    expect([text("conditions-offline"), screen.queryByTestId("conditions-days")]).toEqual(["Cowichan: no live gauge data", null]);
+    cleanup();
+    const again = vi.fn();
+    draw(col({ row: { state: "failed", error: new Error("x"), again } }));
+    fireEvent.click(screen.getByText("Try again"));
+    expect([again.mock.calls.length, screen.queryByTestId("conditions-days")]).toEqual([1, null]);
+  });
+  it("a map whose data is no proven pair has no colour, so no card", () => {
+    draw(col({ row: null }));
+    expect(screen.queryByTestId("conditions-card")).toBeNull();
+  });
+});
+
+describe("the key", () => {
+  it("with no clarity file there is no word of clarity; a day ahead says what grey means there", () => {
+    draw();
+    expect(text("conditions-key")).toBe("LowNormalHighNo estimateKey");
+    cleanup();
+    draw(col({ day: 2 }));
+    expect(text("conditions-key")).toBe("LowNormalHighNo forecastKey");
+  });
+  it("with it, the three drops and the dash; past its last day, when it ends", () => {
+    draw(col({ clarity: "shown" }));
+    expect(text("conditions-key")).toBe("LowNormalHighClearStainedDirtyNot knownKey");
+    cleanup();
+    draw(col({ clarity: { ends: "Mon" }, day: 6 }));
+    expect(text("conditions-key")).toBe("LowNormalHighNo forecastClarity forecast ends MonKey");
+    expect(screen.getByTestId("conditions-key").getAttribute("aria-label")).toBe("Map key. Clarity forecast ends Mon");
+  });
+  it("opens the whole key in the card, and shuts it", () => {
+    draw(col({ clarity: "shown" }));
+    const key = screen.getByTestId("conditions-key");
+    expect([key.getAttribute("aria-expanded"), key.getAttribute("aria-label")]).toEqual(["false", "Map key"]);
+    fireEvent.click(key);
+    const open = screen.getByTestId("conditions-opened");
+    for (const said of ["Flow, compared with past years on this date", "A big change is coming. The colour is the flow it will reach.", "Gauge on this river", "No gauge, estimated from other rivers", "How clear the water is: not known"])
+      expect(open.textContent).toContain(said);
+    expect([key.getAttribute("aria-expanded"), screen.getByTestId("conditions-card").contains(open)]).toEqual(["true", true]);
+    fireEvent.click(key);
+    expect(screen.queryByTestId("conditions-opened")).toBeNull();
+  });
+  it("(T636) the gauges' ring only while the dots are drawn, in their colour; the warm colours only while the temperatures are on", () => {
+    draw();
+    fireEvent.click(screen.getByTestId("conditions-key"));
+    expect(text("conditions-opened")).toContain(LEVEL_RING_KEY);
+    expect(text("conditions-opened")).not.toContain("°C");
+    const ring = gaugeOnlyColours("light").ring, want = `rgb(${[1, 3, 5].map((i) => parseInt(ring.slice(i, i + 2), 16)).join(", ")})`;
+    expect([...screen.getByTestId("conditions-opened").querySelectorAll<HTMLElement>("*")].some((e) => getComputedStyle(e).borderTopColor === want && getComputedStyle(e).borderTopWidth === "2.5px")).toBe(true);
+    cleanup();
+    draw(col({ layers: { gauges: false, temperature: true } }));
+    fireEvent.click(screen.getByTestId("conditions-key"));
+    expect(text("conditions-opened")).not.toContain(LEVEL_RING_KEY);
+    expect(text("conditions-opened")).toMatch(/18.*°C/);
+  });
+});
+
+describe("the last line", () => {
+  it("is not there when no change is known and no forecast can be picked", () => {
+    draw();
+    expect([screen.queryByTestId("conditions-big"), screen.queryByTestId("conditions-from")]).toEqual([null, null]);
+  });
+  it("says how many rivers change a lot; a press leaves only those, the next one all", () => {
+    const setOnly = vi.fn();
+    draw(col({ line: LINE, setOnly }));
+    const big = screen.getByTestId("conditions-big");
+    expect([big.textContent, big.getAttribute("aria-pressed")]).toEqual([LINE.text, "false"]);
+    fireEvent.click(big);
+    cleanup();
+    draw(col({ line: LINE, only: true, setOnly }));
+    expect(screen.getByTestId("conditions-big").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("conditions-big"));
+    expect(setOnly.mock.calls).toEqual([[true], [false]]);
+  });
+  it("names the forecast, and its list and the key are never open together", () => {
+    draw(col({ from: null }));
+    const from = screen.getByTestId("conditions-from"), key = screen.getByTestId("conditions-key"), open = () => [from, key].map((e) => e.getAttribute("aria-expanded"));
+    expect([from.textContent, from.getAttribute("aria-label")]).toEqual(["ForecastB.C. blend", "Forecast from B.C. blend"]);
+    fireEvent.click(key); expect(open()).toEqual(["false", "true"]);
+    fireEvent.click(from); expect(open()).toEqual(["true", "false"]);
+    fireEvent.click(key); expect(open()).toEqual(["false", "true"]);
+  });
+  it("on a small phone, or with large text, the words that only name a control go and the spoken names stay", () => {
+    phone(320);
+    draw(col({ line: LINE, from: null }), 320);
+    expect([text("conditions-big"), text("conditions-from"), text("conditions-key")]).toEqual([LINE.short, "B.C. blend", "LowNormalHighNo estimate"]);
+    expect(screen.getByTestId("conditions-big").getAttribute("aria-label")).toBe(LINE.text);
+  });
+});
+
+describe("the card", () => {
+  it("(T904) 1280 px: 400 wide with its own border; 1279: as wide as the map", () => {
+    const style = (w: number) => { cleanup(); draw(col(), w); const s = getComputedStyle(screen.getByTestId("conditions-card")); return [s.width, s.borderTopWidth]; };
+    expect(style(1280)).toEqual(["400px", "1.5px"]);
+    expect(style(1279)[0]).not.toBe("400px");
+  });
+  it("every control reaches a 44 x 44 press", () => {
+    draw(col({ line: LINE, from: null }));
+    for (const e of screen.getByTestId("conditions-card").querySelectorAll("[data-hitslop]")) {
+      const area = hitArea(e.getAttribute("data-hitslop")!)!;
+      expect([e.getAttribute("data-testid"), area.w >= 44, area.h >= 44]).toEqual([e.getAttribute("data-testid"), true, true]);
+    }
+  });
+});
+
+describe("what the card covers of the map", () => {
+  it("is its height with nothing open, measured apart from the key, so opening the key never changes which rivers it counts", () => {
+    draw(col({ line: LINE }));
+    fireEvent.click(screen.getByTestId("conditions-key"));
+    const shut = screen.getByTestId("conditions-shut");
+    expect([shut.contains(screen.getByTestId("conditions-days")), shut.contains(screen.getByTestId("conditions-big")), shut.contains(screen.getByTestId("conditions-opened"))]).toEqual([true, true, false]);
+  });
+});

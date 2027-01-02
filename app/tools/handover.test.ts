@@ -1,7 +1,7 @@
 /**
  * ONE ZOOM, HELD EQUAL BY THIS TEST.
  *
- * Below the handover the Conditions map is a field of catchments; above it, rivers. The
+ * Below the handover the salmon runs' map is a field of catchments; above it, rivers. ((T2195) The Conditions map was too; it draws rivers at every zoom.) The
  * places that have to agree about where that line is:
  *
  *   the STYLE         ends the field there and stands the rivers down below it
@@ -71,7 +71,7 @@ describe("the basin/river handover", () => {
       .toEqual({ handover: 8, field: 8, shell: 8, minzoomByMode: {} });
   });
 
-  it("stands the rivers down while coloured by flow, keyed on the MODE, and not otherwise", () => {
+  it("stands the rivers down while coloured by the salmon runs, keyed on the MODE, and not otherwise", () => {
     /*
      * KEYED ON THE MODE, NOT THE VIEW. The app renders one view and sets each layer's
      * colour mode, so a rule keyed on "the conditions view" is a rule that never fires —
@@ -81,9 +81,9 @@ describe("the basin/river handover", () => {
      */
     const a = baseAdapter();
     const { h, floor } = recorder();
-    a.setLayerMode(h, "basin", "standing", "light");
-    a.setLayerMode(h, "stream", "standing", "light");
-    a.setLayerMode(h, "lake", "standing", "light");
+    a.setLayerMode(h, "basin", "runs", "light");
+    a.setLayerMode(h, "stream", "runs", "light");
+    a.setLayerMode(h, "lake", "runs", "light");
     expect({ stream: floor.stream, lake: floor.lake }).toEqual({ stream: 8, lake: 8 });
     a.setLayerMode(h, "basin", "plain", "light");
     a.setLayerMode(h, "stream", "profile", "light");
@@ -93,16 +93,16 @@ describe("the basin/river handover", () => {
 
   it("opens a water on a tap at and above the handover, never below it while the field answers", () => {
     const at = (zoom: number, flowParam: "discharge" | "level" | "temperature" = "discharge",
-                tab: "conditions" | "map" = "conditions") =>
+                tab: "conditions" | "map" | "runs" = "conditions") =>
       tapOpensWater({ tab, flowParam, zoom, handover: FIELD_HANDOVER_Z });
     expect({ z7_9: at(7.9), z8: at(8), z10: at(10), level7_9: at(7.9, "level"),
-             temperature6: at(6, "temperature"), mapTab6: at(6, "discharge", "map") })
-      .toEqual({ z7_9: false, z8: true, z10: true, level7_9: false, temperature6: true, mapTab6: true });
+             temperature6: at(6, "temperature"), mapTab6: at(6, "discharge", "map"), runs7_9: at(7.9, "discharge", "runs"), runs8: at(8, "discharge", "runs") })
+      // (T2195) the Conditions map draws its rivers at every zoom: only the salmon runs are a field
+      .toEqual({ z7_9: true, z8: true, z10: true, level7_9: true, temperature6: true, mapTab6: true, runs7_9: false, runs8: true });
   });
 
-  it("draws the field in the Conditions view and hides it in every other", () => {
-    for (const v of STYLE_META.views)
-      expect(v.modes.basin).toBe(v.id === "conditions" ? "standing" : "plain");
+  it("no view of the style draws the field: the app sets it for the salmon runs (T2195)", () => {
+    for (const v of STYLE_META.views) expect([v.id, v.modes.basin]).toEqual([v.id, "plain"]);
   });
 
   it("never lets the field be tapped", () => {
@@ -152,8 +152,8 @@ describe("the basin/river handover", () => {
      */
     const a = baseAdapter();
     const { h, floor } = recorder();
-    a.setLayerMode(h, "basin", "standing", "light");
-    a.setLayerMode(h, "stream", "standing", "light");
+    a.setLayerMode(h, "basin", "runs", "light");
+    a.setLayerMode(h, "stream", "runs", "light");
     expect({ basin: basin.maxzoom, field: STYLE_META.field!.handover, rivers: floor.stream })
       .toEqual({ basin: app, field: app, rivers: app });
   });
@@ -176,8 +176,8 @@ describe("the basin/river handover", () => {
     const basin = MAP_STYLE.layers.find((l) => l.id === "basin")!;
     const a = baseAdapter();
     const { h, floor } = recorder();
-    a.setLayerMode(h, "basin", "standing", "light");
-    a.setLayerMode(h, "stream", "standing", "light");
+    a.setLayerMode(h, "basin", "runs", "light");
+    a.setLayerMode(h, "stream", "runs", "light");
     const riversFrom = floor.stream!;
     for (let z = 4; z <= 14; z += 0.5) {
       const field = z < (basin.maxzoom ?? 24) && z >= (basin.minzoom ?? 0);
@@ -225,14 +225,14 @@ describe("the basin/river handover", () => {
     // the lake outlines, the lake names from z8, the no-baseline dashes and the basemap's rivers.
     const a = baseAdapter();
     const { h, floor, shown } = recorder();
-    a.setLayerMode(h, "stream", "standing", "light");
-    a.setLayerMode(h, "lake", "standing", "light");
-    a.setLayerMode(h, "basin", "standing", "light");
+    a.setLayerMode(h, "stream", "runs", "light");
+    a.setLayerMode(h, "lake", "runs", "light");
+    a.setLayerMode(h, "basin", "runs", "light");
     expect(shown.basin).toBe(true);
     expect(floor).toEqual({
       // T130: the handover (z8) or the layer's own floor where that is later — a release, never a second rule
       stream: 8, "stream-heavy": 8, "selection-casing": 8, "selection-glow": 8, stream__arrows: 10, lake: 8, lake__edge: 8,
-      "stream-nobaseline": 8, water_river: 9, stream__label: 8, lake__label: 8, lake_flowing: 8,
+      "stream-unclear": 8, water_river: 9, stream__label: 8, lake__label: 8, lake_flowing: 8,
       not_fishing_water: 8, not_fishing_water__edge: 8, wetland: 8, wetland_flowing: 8, under_lake: 8, depth_band: 8, contour: 8, contour_index: 8,
       // and the areas and the gauges (review 2026-10-22: hatches at Liumchen and gauge dots drawn on the field)
       indigenous_land: 8, indigenous_land__edge: 11, indigenous_land__label: 12,
@@ -240,7 +240,7 @@ describe("the basin/river handover", () => {
       no_access_permit: 8, no_access_permit__edge: 10, no_access_permit__label: 9,
       eco_reserve: 8, eco_reserve__edge: 10, eco_reserve__label: 8,
       park: 8, park__label: 8, park_closed: 8, park_closed__edge: 10, park_closed__label: 8,
-      "gauge-dot": 8, "gauge-label": 8,
+      "gauge-dot": 8, "gauge-room": 8, "gauge-label": 8,
     });
   });
 
@@ -249,12 +249,12 @@ describe("the basin/river handover", () => {
     // the whole province below z9 on the Map tab. Not drawn, and not fetched.
     const a = baseAdapter();
     const { h, floor, shown } = recorder();
-    a.setLayerMode(h, "basin", "standing", "light");
+    a.setLayerMode(h, "basin", "runs", "light");
     a.setLayerMode(h, "stream", "plain", "light");
     a.setLayerMode(h, "basin", "plain", "light");
     expect(shown.basin).toBe(false);
     expect(shown.basin__edge).toBe(false);
-    expect(floor).toMatchObject({ stream: 0, "stream-nobaseline": 0, water_river: 9, lake__label: 8, wetland: 0, not_fishing_water: 0, not_fishing_water__edge: 0,
+    expect(floor).toMatchObject({ stream: 0, "stream-unclear": 0, water_river: 9, lake__label: 8, wetland: 0, not_fishing_water: 0, not_fishing_water__edge: 0,
                                   no_access__label: 9, park_closed__label: 7, "gauge-dot": 7, "gauge-label": 0 });
   });
 });

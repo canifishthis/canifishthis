@@ -516,6 +516,10 @@ export function ungaugedColour(theme: string): string {
   return colour(theme, "color.water.ungauged");
 }
 
+/** (T2195) A drop of stained or dirty water as the map draws it: its water, its edge, and the white it is empty on. */
+export const dropColours = (theme: string): { readonly water: string; readonly edge: string; readonly paper: string } =>
+  ({ paper: colour(theme, "color.outside"), water: colour(theme, "color.clarity.drop"), edge: colour(theme, "color.clarity.drop.edge") });
+
 /** (T1688) The Depth map's Key bars: a pale, a middle and a deep step of its own depth colours. */
 export function depthLead(theme: string): readonly string[] {
   return ["color.depth.1", "color.depth.6", "color.depth.12"].map((t) => colour(theme, t));

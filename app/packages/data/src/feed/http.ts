@@ -20,7 +20,7 @@
 // thresholds is a second answer to "is this river low", and the feed and the sheet
 // would eventually disagree about the same reading (AGENTS rule 23).
 import { CHANGE_POLICY, FeedNeedsNewerApp, changeKind, freshness, isEnvironment, readingCurrent, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
-         type FeedGate, type GaugeFeedFile, type RiverClarity, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
+         type FeedGate, type GaugeFeedFile, type ClarityPlaces, type RiverClarity, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, BelowDam, Forecast, Parameter, Reading, RiseWarning, StationId } from "../index";
 import { reading, type AheadDays, type StationChange } from "../panel";
 import { fetchJsonResilient, NetError } from "../net/fetch";
@@ -418,10 +418,12 @@ export interface GaugeFeed {
   realtime(): Promise<ReadonlySet<string> | null>;
   /** The whole index, for colouring the map. Null when it could not be fetched. */
   index(): Promise<IndexFile | null>;
-  /** (T2196) How clear the rivers are, for the sections in use (`httpClarity.latest`): null while the feed offers none. Absent: a feed that knows nothing of it. */
-  clarity?(handles: string): Promise<RiverClarity | null>;
   /** (T2169) The forecasts a reader can pick from, each as an index of its own; null: the feed offers none. */
   choices?(): Promise<ForecastChoices | null>;
+  /** (T2181) How clear the rivers are, for the sections in use (`httpClarity.latest`): null while the feed offers none. Absent: a feed that knows nothing of it. */
+  clarity?(handles: string): Promise<RiverClarity | null>;
+  /** (T2195) Where the stretches of that answer are (`httpClarity.places`): null, there are none to be had. */
+  clarityPlaces?(c: RiverClarity): Promise<ClarityPlaces | null>;
   /** Whether the feed actually carries this station — see the note on the implementation. */
   published(station: string): Promise<boolean>;
   /**
@@ -590,7 +592,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                  /** (T676 item 2) refuses an index newer than this app: what is held answers */
                                  gate?: FeedGate;
                                  /** (T2165) told of each new index, and asked for what the model points say */
-                                 rivers?: Pick<RiverFeed, "note" | "points">; clarity?: Pick<ClarityFeed, "note" | "latest">;
+                                 rivers?: Pick<RiverFeed, "note" | "points">; clarity?: Pick<ClarityFeed, "note" | "latest" | "places">;
                                  /** (T2169) what reads the forecasts a reader can pick from, with the pick (`forecastModels`); the site's gauge page offers none and carries none of it */
                                  models?: ForecastModels } = {}): GaugeFeed {
   const trimmed = trimTrailingSlashes(base);
@@ -807,7 +809,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     ...(opts.clarity ? { async clarity(handles: string) {
       await indexNow(keep);   // which file there is, and whether there still is one, is the index's to say
       return opts.clarity!.latest(handles);
-    } } : {}),
+    }, clarityPlaces: (c: RiverClarity) => opts.clarity!.places(c) } : {}),
 
     async choices() {
       const M = opts.models;

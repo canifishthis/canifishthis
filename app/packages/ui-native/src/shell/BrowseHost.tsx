@@ -102,7 +102,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setRiverPlacesFar, setStockedFar,
+  const { over, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setObstaclesFar, setRiverPlacesFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   const railAway = useNarrowWindow() && searching;   // (T2125) the open search takes the whole row of a very narrow window
@@ -113,14 +113,13 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * in front from the Map tab, Conditions in front from the Conditions map. An unnamed reach (T53) opens the same way:
    * its frame offers Regulations (the store answers its section) and Conditions; only the water Map is a named water's.
    *
-   * NOTHING IS TAPPABLE ON THE CONDITIONS MAP BELOW THE HANDOVER. Down there it is catchments, and the only thing under
-   * a finger is a shape the size of a valley — a reach panel for it would answer a question about one river with a
-   * number about a region. The rivers come back at the handover and they are what you tap (`tapOpensWater`).
+   * NO WATER OPENS ON THE RUNS MAP BELOW THE HANDOVER: down there it is catchments (`tapOpensWater`). (T2195) The Conditions map has its rivers
+   * at every zoom, so they open at every zoom.
    */
   /**
    * (T716) THE TAP'S CUE (`@app/ui` pressCue.ts): the tapped section is lit on this map the moment the finger lifts
    * (`onPressStart`), held through the open, and put out when nothing opens or (the Shell's) the map is back in front. Only where a
-   * tap opens a water — not on Runs, not below the handover on Conditions.
+   * tap opens a water.
    */
   const tapLit = useCueLit(cue);
   const litStation = useGaugeLit(gaugeLit);
@@ -149,7 +148,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const fit = winOpen && factsWin ? factsWin.fit : restored.current ? restored.current.fit : shellFit;
   const opensWater = () => winOpen ? false : (tab === "runs" && !infoDepth
     ? !!col.runsFeed && (camera.current?.zoom ?? HOME.zoom) >= HANDOVER_Z
-    : tapOpensWater({ tab, flowParam, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
+    : tapOpensWater({ tab, zoom: camera.current?.zoom ?? HOME.zoom, handover: HANDOVER_Z, infoDepth }));
   /** the view a tap on this map puts in front: the Info map's tap says Info, the Conditions map's Conditions, the Rules map's Rules */
   const tapView = tabView(tab);
   const where = (lat?: number, lon?: number) => (lat !== undefined && lon !== undefined ? { lat, lon } : null);
@@ -167,7 +166,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     tap.lift(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
+    [tab, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
   // (T1556, owner 2026-12-13: "It opens gauge not river. It should highlight the gauge dot not a river line") a gauge tap rings
   // the tapped DOT (`gaugeLit`, the dot's own feature), the page opens a beat later (`GAUGE_LIT_MS`); the dot stays ringed till the page
   // closes (the Shell puts it out). A water tapped in that beat wins: the gauge's page does not open (`LatestTap`)
@@ -193,7 +192,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     await tap.click(featureId, where(lat, lon), tapView);
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
-    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
+    [tab, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {
@@ -284,12 +283,15 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing
                      highlight={winOpen && factsWin?.look ? factsWin.look.sections : searching ? session.focus?.highlight ?? NONE : tapLit}
-                     focus={winOpen && !!factsWin?.look}
+                     // (T2195) only the rivers with a big change coming, the rest grey
+                     focus={winOpen ? !!factsWin?.look : onConditions && over.only} near={!winOpen && onConditions ? over.onlySections ?? undefined : undefined}
                      selection={winOpen && factsWin?.look ? "dim" : undefined}
                      // (T1742) the open water, or the searched one, is read from the atlas file, so its line shows however far out it is framed
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
                        : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
-                     standing={cond.standing} temps={col.temps}
+                     standing={cond.standing}
+                     // (T2195) which rivers have a gauge and where the clarity is not known, and the arrows, labels and drops over them
+                     known={onConditions ? over.known : null} conditions={onConditions ? over.marks : null}
                      lakes={lakeFeed} stocked={col.stockedMarks} charts={col.chartMarks}
                      salmon={salmonFeed}
                      method={methodFeed}
@@ -320,6 +322,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        // only; a ref otherwise)
                        col.noteView(at);
                        col.noteStocked(at);
+                       over.note(at);
                        // (T1411) and the corridors' key and plain ground, by the camera at rest
                        col.corridors.noteCamera("browse", at);
                        // The ref is deliberate — see the Shell's camera — but ONE BIT of the camera is

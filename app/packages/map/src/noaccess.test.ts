@@ -3,7 +3,7 @@
  * color through no access areas should be dotted grey? like under lakes but a little more visible?").
  *
  * A no-access stream section is hidden on the `stream` layer and drawn on `stream-noaccess` — its own layer, because
- * `line-dasharray` cannot vary per feature (the `stream-nobaseline` precedent) — and WHICH sections those are is the
+ * `line-dasharray` cannot vary per feature (the `stream-unclear` precedent) — and WHICH sections those are is the
  * colouring's own answer: the profile mode's day (@app/core `dayProfiles`, its `no_access` labels), never a second
  * test of access. Own keeps its amber on the map. Each assertion is the WHOLE expression the map is handed.
  */
@@ -59,12 +59,12 @@ describe("no public access is a dotted grey line (T165)", () => {
     expect(JSON.stringify(paint["stream"]!["line-opacity"] ?? null)).not.toContain('"n"');
   });
 
-  it("is in the style the map is given, right after the no-baseline dash, built with no dots", () => {
+  it("is in the style the map is given, right after the dash of unknown clarity, built with no dots", () => {
     for (const theme of ["light", "dark", "cvd"]) {
       const s = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never, theme, { stream: "profile" }, PMTILES) as
         unknown as { layers: { id: string; paint?: Record<string, unknown> }[] };
       const ids = s.layers.map((l) => l.id);
-      expect([theme, ids[ids.indexOf("stream-nobaseline") + 1]]).toEqual([theme, NOACCESS_LAYER]);
+      expect([theme, ids[ids.indexOf("stream-unclear") + 1]]).toEqual([theme, NOACCESS_LAYER]);
       expect([theme, s.layers.find((l) => l.id === NOACCESS_LAYER)!.paint!["line-opacity"]]).toEqual([theme, 0]);
     }
   });

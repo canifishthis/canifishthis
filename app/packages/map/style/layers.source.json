@@ -1074,7 +1074,6 @@
       "$comment": "THE PROVINCE AS A FIELD, below the zoom where a river is a hairline.\n\nA percentile is a claim about a CATCHMENT, which is why the discs this replaces were wrong: a disc paints land the gauge says nothing about, two overlapping discs blend into a colour that is not on the scale, and a blurred edge is a lighter shade — on a sequential ramp, a different number. These are the Province's own named watersheds and they have edges.\n\nTHIS LAYER'S `maxzoom` IS THE HANDOVER — the one number (T130): emitted as `field.handover`, read by the app as `FIELD_HANDOVER_Z` (camera bit, taps: `tapOpensWater`), and every layer in `field.covers` stands down below it. z8 since T130 (owner 2026-10-22: \"should be able to zoom out quite a bit more first\"; it was z10): measured at z6-z10, the coloured rivers read at z8 and break into hairline fragments at z7. `BASIN_HANDOVER_Z` in the tile builder is held to the same number (tools/handover.test.ts).\n\nMAXZOOM IS EXCLUSIVE, and this was written as if it were inclusive. MapLibre hides a layer at zoom >= maxzoom, so `maxzoom: 8` meant the field stopped at 8.0 while the rivers, standing down below 9, did not start until 9.0 — a full zoom level, and a common resting place, drawing NEITHER. Zooming out of Conditions showed the rivers vanish and the province stay blank until the next step. It is the handover zoom itself: the field draws below the handover, the rivers from it, and the two meet exactly. The TILE stops one zoom short (z7 since T130) — the last basin tile overzooms across the final step — which is why the builder's basin maxzoom and this one differ by one (tools/handover.test.ts).",
       "field": {
         "drawnIn": [
-          "standing",
           "runs"
         ],
         "covers": {
@@ -1113,9 +1112,10 @@
             "park_closed__label"
           ],
           "runtime": {
-            "stream-nobaseline": 0,
+            "stream-unclear": 0,
             "water_river": 9,
             "gauge-dot": 7,
+            "gauge-room": 7,
             "gauge-label": 0
           }
         },
@@ -1436,7 +1436,7 @@
             "provider": "gauges",
             "field": "standing"
           },
-          "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+          "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and (T2195) the river page says which of the two it is: on the map a dash means that nobody knows how clear the river is (`stream-unclear` in paint.ts)."
         },
         "profile": {
           "label": "Status for the date",
@@ -1668,7 +1668,7 @@
             "provider": "gauges",
             "field": "standing"
           },
-          "$comment": "THE SAME SCALE AS THE RIVERS, from the same stops, because it is the same question and a lake coloured on a scale of its own would be a second legend nobody asked for.\n\nA lake gets a reading only where a station sits IN it — `lake_gauge`, 196 rows — and there is no prediction for the rest. Nothing in this app can carry a level from one lake to another: a lake's stage is set by its outlet and its own storage, not by how wet the country is, so an ungauged lake stays at `water.ungauged` exactly as an ungauged river does. The grey is the honest answer, not a gap in the data.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+          "$comment": "THE SAME SCALE AS THE RIVERS, from the same stops, because it is the same question and a lake coloured on a scale of its own would be a second legend nobody asked for.\n\nA lake gets a reading only where a station sits IN it — `lake_gauge`, 196 rows — and there is no prediction for the rest. Nothing in this app can carry a level from one lake to another: a lake's stage is set by its outlet and its own storage, not by how wet the country is, so an ungauged lake stays at `water.ungauged` exactly as an ungauged river does. The grey is the honest answer, not a gap in the data.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and (T2195) the river page says which of the two it is: on the map a dash means that nobody knows how clear the river is (`stream-unclear` in paint.ts)."
         },
         "stocked": {
           "label": "Last stocked",
@@ -2081,7 +2081,7 @@
             "provider": "gauges",
             "field": "standing"
           },
-          "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+          "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and (T2195) the river page says which of the two it is: on the map a dash means that nobody knows how clear the river is (`stream-unclear` in paint.ts)."
         },
         "profile": {
           "label": "Status for the date",
@@ -2725,6 +2725,13 @@
           "has": "sc",
           "$comment": "(T891, owner 2026-11-18: \"side channels should be less bold too\") A braid's SIDE CHANNEL (the tile's `sc`, present only there: pipeline export.is_side_channel_piece) is drawn at this factor of the width its order gives, in the SAME colour (one water); the main channel, which carries no `sc`, keeps its width. Inside every stop of this curve, so the closed stripe, the gear edges, the casings and the heavy layer all follow it with no layer added; a selected or lit side channel still takes the highlight's floor (`width.stream.highlight` / `.water`), so selection reads the same on it."
         },
+        "modes": {
+          "standing": {
+            "ramp": [[4, -0.2, 0.22], [5, -0.2, 0.26], [8, -0.2, 0.32], [10, 0.43, 0.36], [12, 1.08, 0.72], [14, 1.08, 1.08], [16, 1.5, 1.5]],
+            "heavier": [[4, 1.39], [16, 1.39]]
+          },
+          "$comment": "(T2195, jasij 2027-01-02, the picture 3-conditions-map.png of round 9) THE CONDITIONS MAP'S OWN WIDTHS: the rivers carry it at every zoom (no coloured areas far out any more), so they are wider than the Rules map's short of z9. `heavier`: a river with its own gauge; the others are estimated from other rivers, and thinner."
+        },
         "closed": [
           [
             4,
@@ -2965,7 +2972,7 @@
             "provider": "gauges",
             "field": "standing"
           },
-          "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+          "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and (T2195) the river page says which of the two it is: on the map a dash means that nobody knows how clear the river is (`stream-unclear` in paint.ts)."
         },
         "profile": {
           "label": "Status for the date",
@@ -3266,7 +3273,7 @@
         "park_closed": "plain",
         "no_access_permit": "plain",
         "gauges": "standing",
-        "basin": "standing",
+        "basin": "plain",
         "lake_flowing": "standing",
         "wetland_flowing": "standing",
         "not_fishing_water": "plain",
@@ -3466,6 +3473,7 @@
     ]
   },
   "$runtimeLayers": [
-    "gauges"
+    "gauges",
+    "temperature"
   ]
 }

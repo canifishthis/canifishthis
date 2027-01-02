@@ -12,7 +12,7 @@ export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit,
 export { spotLabel, isUntitled } from "./model";
 export { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
 export { captureSpot, type WeatherSource } from "./capture";
-export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openClarityStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
+export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openClarityStore, openClarityPlacesStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
          openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openSpotDraftStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
          openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore, openFirstStartStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";

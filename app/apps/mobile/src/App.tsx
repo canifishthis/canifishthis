@@ -25,7 +25,7 @@ import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManife
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type DownloadControls, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openClarityStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openClarityStore, openClarityPlacesStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, type ThemePick, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, createForecastModelSetting, ForecastModelRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
@@ -218,8 +218,8 @@ export default function App() {
   const feedGate = useMemo(() => appFeedGate(APP_VERSION), []);
   // (T2165) which gauges answer a stretch of river, where the gauge feed says so; nothing gives it yet, and then nothing is asked for
   const rivers = useMemo(() => httpRivers(FEED, openRiverStore(), fetch, { onPoints: () => feedMoved("gauges") }), []);
-  // (T2196) how clear the rivers are, where the gauge feed gives it; nothing gives it yet, and then nothing is asked for
-  const clarity = useMemo(() => httpClarity(FEED, openClarityStore()), []);
+  // (T2181) how clear the rivers are, where the gauge feed gives it; nothing gives it yet, and then nothing is asked for
+  const clarity = useMemo(() => httpClarity(FEED, openClarityStore(), fetch, { places: openClarityPlacesStore() }), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
     rivers, clarity, indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
     online: () => !devOffline.on && connectivity.online(), gate: feedGate, models: forecastModels(forecastModel.get),

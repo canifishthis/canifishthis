@@ -11,7 +11,7 @@ import { StateQueue } from "../packages/map/src/native/useColouring";
 import { Colouring, standingInput, type LabelTarget, type TileSections } from "../packages/map/src/colouring";
 import { baseAdapter, type MapHandle } from "../packages/map/src/contract";
 import { colorExpression, resolveTheme, type StandingValues } from "../packages/map/src/style";
-import { nobaselineOpacity } from "../packages/map/src/paint";
+import { unclearOpacity } from "../packages/map/src/paint";
 
 type State = Record<string, unknown>;
 const t = resolveTheme("light");
@@ -91,11 +91,11 @@ describe("(T832) on iOS a cleared label clears", () => {
     expect(p.sent.filter((s) => Object.values(s).includes(null))).toEqual([]);
   });
 
-  it("the paint reads the sentinel as unset wherever a stream label is read; the no-baseline dash is not lit by it", () => {
+  it("the paint reads the sentinel as unset wherever a stream label is read; the dash of unknown clarity is not lit by it", () => {
     expect(colourOf("standing", { standing: "" })).toBe(missing("standing"));
     expect(colourOf("runs", { rt: "" })).toBe(missing("runs"));
     expect(colourOf("standing", { standing: 50 })).not.toBe(missing("standing"));
-    const dash = evaluate(nobaselineOpacity("standing"), "line-opacity");
-    expect([dash({ standing: "" }), dash({ standing: -1 })]).toEqual([0, 1]);
+    const dash = evaluate(unclearOpacity("standing"), "line-opacity");
+    expect([dash({ kn: "" }), dash({ kn: 2 })]).toEqual([0, 1]);
   });
 });

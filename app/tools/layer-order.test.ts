@@ -13,7 +13,7 @@
  *   boundaries  region, region__edge, mu, mu__edge
  *   water lines lake__edge (a lake's status shoreline, `outline.drawAfter`), the selection ring, T175's water copy
  *               (its casing and line, under the water's own), the selection casing, stream,
- *               stream-nobaseline, stream-noaccess (T165's dots) — the answer, drawn last, so where a boundary crosses a
+ *               stream-unclear, stream-noaccess (T165's dots) — the answer, drawn last, so where a boundary crosses a
  *               water the water's colour wins
  *
  * `faults` is a pure function of a layer order, so the mutation pin runs it on the order before T83.
@@ -30,7 +30,7 @@ const BOUNDARIES = ["region", "region__edge", "mu", "mu__edge"];
 const FILLS = ["lake", "lake_flowing", "not_fishing_water", "wetland", "wetland_flowing", COPY_FILL];
 /** The lines that carry a water's colour (status, flow, stocking) — and what outlines a selected one. */
 const WATER_LINES = ["lake__edge", SELECTION_RINGS.lake, COPY_CASING, COPY_LINE, SELECTION_CASING, "stream",
-                     "stream-nobaseline", "stream-noaccess"];
+                     "stream-unclear", "stream-noaccess"];
 
 /** Every way an order breaks the rule, one sentence each; empty = the order is right. Layers absent are skipped. */
 export function faults(ids: readonly string[]): string[] {
@@ -75,7 +75,7 @@ describe("boundaries sit under the water's status lines and over its fills (T83)
          SELECTION_CASING, SALMON_CASING_LAYER, GEAR_LAYERS.stream.fly, GEAR_LAYERS.stream.bait, "stream",
          // (T848) the stream's lit and closed sections, at their own width, directly over it
          "stream-heavy",
-         "stream-nobaseline", "stream-noaccess"]]);
+         "stream-unclear", "stream-noaccess"]]);
       // (T175) the water copy directly UNDER the water's own layers: the lake's under the lake, the line under the casing
       expect([theme, ids.indexOf(COPY_FILL) === ids.indexOf("lake") - 1]).toEqual([theme, true]);
     }
@@ -83,9 +83,9 @@ describe("boundaries sit under the water's status lines and over its fills (T83)
 
   it("fails the order before T83, boundaries over every water line (mutation pin)", () => {
     const before = ["lake", "lake__edge", "lake_flowing", SELECTION_RINGS.lake, "contour", "under_lake",
-                    SELECTION_CASING, "stream", "stream-nobaseline", "region", "region__edge", "mu", "mu__edge"];
+                    SELECTION_CASING, "stream", "stream-unclear", "region", "region__edge", "mu", "mu__edge"];
     expect(faults(before)).toEqual(BOUNDARIES.flatMap((b) =>
-      ["lake__edge", SELECTION_RINGS.lake, SELECTION_CASING, "stream", "stream-nobaseline"]
+      ["lake__edge", SELECTION_RINGS.lake, SELECTION_CASING, "stream", "stream-unclear"]
         .map((w) => `${b} is over the water line ${w}`)));
   });
 

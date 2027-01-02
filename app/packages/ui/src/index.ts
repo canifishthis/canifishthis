@@ -63,7 +63,8 @@ export * from "./pressCue";
 export * from "./share";
 export * from "./mapModes";
 export * from "./conditionsColour";
-export * from "./temperatureColour";
+export * from "./conditionsMap";
+export { plainDots } from "./gaugePoints";
 // (T376) the watershed group a Conditions view is about: the map centre's, a water's own
 export * from "./basin";
 // (T377) one watershed group's standing per forecast day

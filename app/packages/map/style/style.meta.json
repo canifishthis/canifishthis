@@ -91,15 +91,13 @@
       "id": "protected",
       "label": "Parks and reserves",
       "toggleable": false,
-      "defaultVisible": true,
-      "$comment": "Off by default. Parks and ecological reserves are large opaque areas and they buried the water they sit around — the map's job is to say which water is open, and an overlay that hides the water fails at it. Behind Layers."
+      "defaultVisible": true
     },
     {
       "id": "access",
       "label": "Land access",
       "toggleable": false,
-      "defaultVisible": true,
-      "$comment": "Off by default, for the same reason as `protected`: these are big fills, and the answer is the water. A user who needs to know where they may not go turns it on, and then it is the point of the screen rather than noise on it."
+      "defaultVisible": true
     },
     {
       "id": "admin",
@@ -117,22 +115,19 @@
       "id": "imagery",
       "label": "Satellite imagery",
       "toggleable": false,
-      "defaultVisible": false,
-      "$comment": "NOT a group a screen toggles. Imagery replaces the drawn ground, so it is switched as the map's `basemap` prop (adapter `setBasemap`), never through `groups` — which is how a screen could otherwise light it while the drawn basemap and its wash still competed underneath."
+      "defaultVisible": false
     },
     {
       "id": "obstacles",
       "label": "Fish obstacles",
       "toggleable": true,
-      "defaultVisible": false,
-      "$comment": "(T173) Falls, cascades, canyons, velocity barriers, culverts and dams (pipeline/deliver/tiles/obstacles.py: FISS + WRIS, Open Government Licence – BC). A switch in the Layers sheet (`overlay.obstacles`), off by default: context about the water, never part of its answer."
+      "defaultVisible": false
     },
     {
       "id": "river_places",
       "label": "River place names",
       "toggleable": true,
-      "defaultVisible": false,
-      "$comment": "(T1796) The pools, bars, runs, canyons and falls anglers know by name: two layers (marks, names), drawn at run time from data in the package (`@app/map` `river-places.ts`, `$runtimeGroups` below). A switch in the Layers sheet (`overlay.riverPlaces`), on by default there; a map that hands no groups draws none."
+      "defaultVisible": false
     }
   ],
   "views": [
@@ -159,7 +154,7 @@
         "park_closed": "plain",
         "no_access_permit": "plain",
         "gauges": "standing",
-        "basin": "standing",
+        "basin": "plain",
         "lake_flowing": "standing",
         "wetland_flowing": "standing",
         "not_fishing_water": "plain",
@@ -178,7 +173,7 @@
         "park__edge": "plain",
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
-        "basin__edge": "standing",
+        "basin__edge": "plain",
         "hazard_area__edge": "plain",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
@@ -213,8 +208,7 @@
       ],
       "show": [
         "stream__arrows"
-      ],
-      "$comment": "HIDE, NOT A GROUP TOGGLE. Management-unit and region boundaries answer \"which table of regulations governs here\", which is not a question the Conditions map is asking — over a flow field they are lines a reader has to learn to ignore. The app tried to turn them off by passing `admin: false` in `groups`, and the `admin` group is deliberately NOT toggleable, so the adapter refused it: the boundaries kept drawing and the console filled with \"layer group admin is not toggleable\". Which layers a VIEW draws is a property of the view, so it is stated here rather than asserted by a screen."
+      ]
     },
     {
       "id": "temperature",
@@ -281,8 +275,7 @@
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "temperature"
-      },
-      "$comment": "A RIVER IS COLOURED BY THE GAUGE ON IT, and every other water is grey (T2151, owner 2026-12-29: \"Only temperate for that river ... other streams should be grey\"). Until then the water was plain and the answer was on the dots alone, because a temperature cannot be carried to water nobody measured: that still holds, so no donor from another river ever colours one.\n\nIt is a different SET of stations from the flow's: 274 of the 439 publish a temperature against 361 that publish a discharge, and they are not the same 274."
+      }
     },
     {
       "id": "stocked",
@@ -417,12 +410,12 @@
         "mu__label": "plain",
         "stream__label": "plain",
         "stream__arrows": "plain"
-      },
-      "$comment": "THE DEFAULT, because regulations are not integrated. The Map tab draws water in its neutral colour; the per-layer modes the app sets (stocked, surveyed, standing) are applied over this. The `regulations` view and the `closure` colour mode it used were removed with the regulation integration — see app/packages/core/src/regulations.ts."
+      }
     }
   ],
   "runtimeLayers": [
-    "gauges"
+    "gauges",
+    "temperature"
   ],
   "providers": {
     "gauges": {
@@ -430,63 +423,54 @@
       "key": "section_id",
       "fanout": "section_to_station",
       "freshness": "live",
-      "staleAfterMs": 5400000,
-      "$comment": "450 stations, 30-min refresh. Keyed by SECTION, bridged to a station by the build's `section_gauge` precompute — and only where the magnitude ratio says that station can speak for the reach. Below the floor the section has no link at all and reports no gauge rather than borrowing a big river's number. It was declared `item_id`/`item_to_sections`, which is how stocking works, not this."
+      "staleAfterMs": 5400000
     },
     "water_temp": {
       "kind": "feed",
       "key": "section_id",
       "fanout": "section_to_station",
       "freshness": "live",
-      "staleAfterMs": 5400000,
-      "$comment": "The same gauge feed's water temperatures (`temperatureC`), for the river each gauge stands on and no other water."
+      "staleAfterMs": 5400000
     },
     "stocking": {
       "kind": "feed",
       "key": "item_id",
       "fanout": "item_to_sections",
       "freshness": "live",
-      "staleAfterMs": 1209600000,
-      "$comment": "per-waterbody release records, refreshed weekly. Two weeks is the stale threshold: one missed run is normal, two means the job is broken. Bound to item_id — stocking is INTO a lake, not onto a reach."
+      "staleAfterMs": 1209600000
     },
     "lakes": {
       "kind": "bundle",
       "key": "section_id",
       "fanout": "section_to_item",
-      "freshness": "bundle",
-      "$comment": "Per-lake facts from the bundle: whether the lake was surveyed, and when it was last stocked. Keyed by section because that is what the tile carries; the fanout resolves it to the item the fact belongs to."
+      "freshness": "bundle"
     },
     "status": {
       "kind": "bundle",
       "key": "section_id",
-      "freshness": "bundle",
-      "$comment": "THE STATUS INDEX (`status_index.bin`, `python -m pipeline.deliver.status_index`): closed / own / base for every section on any day, precomputed from the bundle through the reference reader and pinned to the same section_handles digest as the tiles. Keyed by the tile's own section_id, so colouring needs no bundle query. A section the file does not list is BASE — absence is a claim the pipeline made, so `missing` paints base; the app only selects this mode once the index has loaded and matched the tiles' vintage."
+      "freshness": "bundle"
     },
     "salmon": {
       "kind": "bundle",
       "key": "section_id",
-      "freshness": "bundle",
-      "$comment": "(T211) THE DFO SALMON (`salmon/1`, pipeline/deliver/salmon.py): each section's chain of DFO locations and each chain's map status per day, precomputed at deliver time and pinned to the same section_handles digest as the tiles. A section the file does not place is the unlisted chain: closed to salmon fishing."
+      "freshness": "bundle"
     },
     "method": {
       "kind": "bundle",
       "key": "section_id",
-      "freshness": "bundle",
-      "$comment": "(T213) BAIT BAN AND FLY FISHING ONLY (`method/1`, pipeline/deliver/method.py): each section's day-profile of none / bait ban / fly only, projected at deliver time from the answers' open-days strips and pinned to the same section_handles digest as the tiles. A section the file does not list is none every day; closures are the status index's."
+      "freshness": "bundle"
     },
     "runs": {
       "kind": "feed",
       "key": "section_id",
       "freshness": "live",
-      "$comment": "(T199) THE RUN TIMING FEED (`runtiming/` on the data origin, pipeline/runtiming/feed): its own stream, not the release, read when the Run timing mode is first chosen. The paint index is keyed by the tiles' own section_id and stamped with their section_handles: on other tiles it paints nothing. Stale after 400 days: the curves are multi-year averages, refreshed about yearly; a capture a season old is still the answer.",
       "staleAfterMs": 34560000000
     },
     "runs_field": {
       "kind": "feed",
       "key": "basin_id",
       "freshness": "live",
-      "staleAfterMs": 34560000000,
-      "$comment": "(T261) THE RUN TIMING FEED'S FIELD: `paint.basins` of the same feed as `runs`, keyed by the watershed group's own code (the tiles' `basin_id`), so the zoomed-out Runs tab needs no section join. Stale after 400 days, as `runs`."
+      "staleAfterMs": 34560000000
     }
   },
   "layerGroup": {
@@ -775,8 +759,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "THE SAME STOPS AS THE RIVERS, from the same place, because it is the same question asked of a bigger shape. A second ramp here would be a second legend for one scale.\n\nWITHOUT THE -1 SENTINEL, which the rivers keep. On a reach, \"a gauge reports here but has no record to rank it against\" is worth drawing: you can tap it and be told. On a 3,600 km2 region it is a purple blotch the size of a valley that a reader cannot interrogate, and at this zoom the map should be answering one question in one vocabulary. Such a group falls through to `missing` — the unmeasured grey — which is the same thing the map says about a group with no gauge at all, and at this scale that is the truthful pairing.\n\n`missing` is water.ungauged: the grey a river gets when nothing can speak for it."
+        }
       },
       "runs": {
         "label": "Run timing by watershed group",
@@ -800,8 +783,7 @@
         "data": {
           "provider": "runs_field",
           "field": "state"
-        },
-        "$comment": "(T261, owner 2026-10-29: \"when zoomed out, colour areas/watersheds by run presence\") THE RUNS TAB'S FIELD: below the handover each watershed group wears the state of the runs bound to its sections for the chosen species and pentad (the run-timing feed's `paint.basins`, @app/core `RunTimingFacts.basins`), set by the basin's id in feature-state `rt` as the standing field's values are — spawn over pass over off. A polygon cannot carry a dash, so passage is its own fill here (`color.run.pass`); the streams take over at the handover with the dash. No run of these species in the group: `missing`, the quiet none colour — never 'no fish'."
+        }
       }
     },
     "hazard_area": {
@@ -985,8 +967,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+        }
       },
       "profile": {
         "label": "Status for the date",
@@ -1013,8 +994,7 @@
         "data": {
           "provider": "status",
           "field": "profile"
-        },
-        "$comment": "THE DAY'S STATUS, the fast way (colour-latency study, AP). Feature-state `p` holds the section's PROFILE label (`profileLabel` in @app/core: `p<n>`, or `b` for a section the index does not list), set by the renderer once per section per session as each tile arrives; the DAY lives in the paint as one match over the labels (`dayProfiles` in @app/core, beside `statusOfCode`), so a day change is one paint property and no per-section call. Same three tokens as `status`, so a search row's dot and this line cannot disagree. `missing` is a label in no set — no profile pushed yet, or tidal / outside B.C. — and wears the neutral `water.unmapped` grey, never base. With no day installed (no proven pair, or the index withdrawn) the adapter paints the layer's plain mode instead: not asked is never drawn as an answer."
+        }
       },
       "salmon": {
         "label": "Salmon for the date",
@@ -1042,8 +1022,7 @@
           "provider": "salmon",
           "field": "profile"
         },
-        "accessFrom": "profile",
-        "$comment": "(T211) THE SALMON COLOURING, the fast way — the `profile` mode's engine, its own channel: feature-state `sp` holds the section's DFO CHAIN label (`s<chain>`, @app/core `salmonLabel`, fixed for the release), set as each tile arrives; the DAY lives in the paint as one match over the chain labels (`salmonDayProfiles`). Toggling Standard / Salmon is one paint change per layer: no fetch, no relabel. A section DFO does not list reads the UNLISTED chain (closed to salmon fishing, owner 2026-10-27) — an answer, not `missing`; `missing` is only a section not labelled yet. Its own tokens (`salmon.*`), never the provincial `status.*`, so the two colourings read apart."
+        "accessFrom": "profile"
       },
       "runs": {
         "label": "Run timing for the month",
@@ -1067,8 +1046,7 @@
         "data": {
           "provider": "runs",
           "field": "state"
-        },
-        "$comment": "(T199) RUN TIMING, the fast way of the lake modes: feature-state `rt` holds the section's state for the chosen species and month (@app/core `RunTimingFacts.state`: `spawn` a local run in the water, `pass` passing through, `off` recorded but not this month), set as each tile arrives; a species or month change RELABELS the loaded tiles (the values are the labels), so the style never changes. `pass` paints the quiet line and the dash over it (`stream-runs-pass`, paint.ts) carries it. No run recorded: `missing`, the quiet line — never 'no fish'."
+        }
       }
     },
     "lake": {
@@ -1234,8 +1212,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "THE SAME SCALE AS THE RIVERS, from the same stops, because it is the same question and a lake coloured on a scale of its own would be a second legend nobody asked for.\n\nA lake gets a reading only where a station sits IN it — `lake_gauge`, 196 rows — and there is no prediction for the rest. Nothing in this app can carry a level from one lake to another: a lake's stage is set by its outlet and its own storage, not by how wet the country is, so an ungauged lake stays at `water.ungauged` exactly as an ungauged river does. The grey is the honest answer, not a gap in the data.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+        }
       },
       "stocked": {
         "label": "Last stocked",
@@ -1275,7 +1252,6 @@
         "scale": "categorical",
         "property": "survey",
         "enum": "survey_state",
-        "$comment": "Depth is about which lakes have been SURVEYED, not only which have digitised contours. 2,741 bathymetric sheets exist and only a fraction were ever traced into vector contours — colouring by contours alone shows a near-empty map and tells a reader the province was never surveyed, which is the opposite of true.",
         "categories": {
           "digitised": {
             "token": "color.survey.digitised"
@@ -1287,7 +1263,6 @@
         "missing": {
           "token": "color.survey.none"
         },
-        "$comment_missing": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no chart is the neutral grey (`color.survey.none`, the ungauged grey), no longer the water blue: the charted colour and the no-chart colour told apart on the dark map (they were 2.3 apart as swatches). Its key entry is \"No depth lines\" (InfoFoot `DepthKey`).",
         "data": {
           "provider": "lakes",
           "field": "survey"
@@ -1318,8 +1293,7 @@
         "data": {
           "provider": "status",
           "field": "profile"
-        },
-        "$comment": "THE DAY'S STATUS, the fast way (colour-latency study, AP). Feature-state `p` holds the section's PROFILE label (`profileLabel` in @app/core: `p<n>`, or `b` for a section the index does not list), set by the renderer once per section per session as each tile arrives; the DAY lives in the paint as one match over the labels (`dayProfiles` in @app/core, beside `statusOfCode`), so a day change is one paint property and no per-section call. Same three tokens as `status`, so a search row's dot and this line cannot disagree. `missing` is a label in no set — no profile pushed yet, or tidal / outside B.C. — and wears the neutral `water.unmapped` grey, never base. With no day installed (no proven pair, or the index withdrawn) the adapter paints the layer's plain mode instead: not asked is never drawn as an answer."
+        }
       },
       "salmon": {
         "label": "Salmon for the date",
@@ -1347,8 +1321,7 @@
           "provider": "salmon",
           "field": "profile"
         },
-        "accessFrom": "profile",
-        "$comment": "(T211) THE SALMON COLOURING, the fast way — the `profile` mode's engine, its own channel: feature-state `sp` holds the section's DFO CHAIN label (`s<chain>`, @app/core `salmonLabel`, fixed for the release), set as each tile arrives; the DAY lives in the paint as one match over the chain labels (`salmonDayProfiles`). Toggling Standard / Salmon is one paint change per layer: no fetch, no relabel. A section DFO does not list reads the UNLISTED chain (closed to salmon fishing, owner 2026-10-27) — an answer, not `missing`; `missing` is only a section not labelled yet. Its own tokens (`salmon.*`), never the provincial `status.*`, so the two colourings read apart."
+        "accessFrom": "profile"
       },
       "runs": {
         "label": "Run timing for the month",
@@ -1372,8 +1345,7 @@
         "data": {
           "provider": "runs",
           "field": "state"
-        },
-        "$comment": "(T199) RUN TIMING, the fast way of the lake modes: feature-state `rt` holds the section's state for the chosen species and month (@app/core `RunTimingFacts.state`: `spawn` a local run in the water, `pass` passing through, `off` recorded but not this month), set as each tile arrives; a species or month change RELABELS the loaded tiles (the values are the labels), so the style never changes. `pass` paints the quiet line and the dash over it (`stream-runs-pass`, paint.ts) carries it. No run recorded: `missing`, the quiet line — never 'no fish'."
+        }
       }
     },
     "lake_flowing": {
@@ -1539,8 +1511,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+        }
       },
       "profile": {
         "label": "Status for the date",
@@ -1567,8 +1538,7 @@
         "data": {
           "provider": "status",
           "field": "profile"
-        },
-        "$comment": "THE DAY'S STATUS, the fast way (colour-latency study, AP). Feature-state `p` holds the section's PROFILE label (`profileLabel` in @app/core: `p<n>`, or `b` for a section the index does not list), set by the renderer once per section per session as each tile arrives; the DAY lives in the paint as one match over the labels (`dayProfiles` in @app/core, beside `statusOfCode`), so a day change is one paint property and no per-section call. Same three tokens as `status`, so a search row's dot and this line cannot disagree. `missing` is a label in no set — no profile pushed yet, or tidal / outside B.C. — and wears the neutral `water.unmapped` grey, never base. With no day installed (no proven pair, or the index withdrawn) the adapter paints the layer's plain mode instead: not asked is never drawn as an answer."
+        }
       },
       "salmon": {
         "label": "Salmon for the date",
@@ -1596,8 +1566,7 @@
           "provider": "salmon",
           "field": "profile"
         },
-        "accessFrom": "profile",
-        "$comment": "(T211) THE SALMON COLOURING, the fast way — the `profile` mode's engine, its own channel: feature-state `sp` holds the section's DFO CHAIN label (`s<chain>`, @app/core `salmonLabel`, fixed for the release), set as each tile arrives; the DAY lives in the paint as one match over the chain labels (`salmonDayProfiles`). Toggling Standard / Salmon is one paint change per layer: no fetch, no relabel. A section DFO does not list reads the UNLISTED chain (closed to salmon fishing, owner 2026-10-27) — an answer, not `missing`; `missing` is only a section not labelled yet. Its own tokens (`salmon.*`), never the provincial `status.*`, so the two colourings read apart."
+        "accessFrom": "profile"
       },
       "runs": {
         "label": "Run timing for the month",
@@ -1621,8 +1590,7 @@
         "data": {
           "provider": "runs",
           "field": "state"
-        },
-        "$comment": "(T199) RUN TIMING, the fast way of the lake modes: feature-state `rt` holds the section's state for the chosen species and month (@app/core `RunTimingFacts.state`: `spawn` a local run in the water, `pass` passing through, `off` recorded but not this month), set as each tile arrives; a species or month change RELABELS the loaded tiles (the values are the labels), so the style never changes. `pass` paints the quiet line and the dash over it (`stream-runs-pass`, paint.ts) carries it. No run recorded: `missing`, the quiet line — never 'no fish'."
+        }
       }
     },
     "not_fishing_water": {
@@ -1895,8 +1863,7 @@
         "data": {
           "provider": "water_temp",
           "field": "step"
-        },
-        "$comment": "(T2151, owner 2026-12-29) THE RIVER'S OWN WATER TEMPERATURE, from the nearest gauge standing on that same river (`temperatureClasses`, @app/data; the release's `flow-own` flag: a named lake ends it). Never carried to another water. `missing` (no gauge on this water measures it) is the ungauged grey. Label `temp`, a key of its own: a flow value left from the standing channel can never be painted as a temperature."
+        }
       },
       "standing": {
         "label": "Flow for the date",
@@ -2006,8 +1973,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+        }
       },
       "profile": {
         "label": "Status for the date",
@@ -2034,8 +2000,7 @@
         "data": {
           "provider": "status",
           "field": "profile"
-        },
-        "$comment": "THE DAY'S STATUS, the fast way (colour-latency study, AP). Feature-state `p` holds the section's PROFILE label (`profileLabel` in @app/core: `p<n>`, or `b` for a section the index does not list), set by the renderer once per section per session as each tile arrives; the DAY lives in the paint as one match over the labels (`dayProfiles` in @app/core, beside `statusOfCode`), so a day change is one paint property and no per-section call. Same three tokens as `status`, so a search row's dot and this line cannot disagree. `missing` is a label in no set — no profile pushed yet, or tidal / outside B.C. — and wears the neutral `water.unmapped` grey, never base. With no day installed (no proven pair, or the index withdrawn) the adapter paints the layer's plain mode instead: not asked is never drawn as an answer."
+        }
       },
       "salmon": {
         "label": "Salmon for the date",
@@ -2063,8 +2028,7 @@
           "provider": "salmon",
           "field": "profile"
         },
-        "accessFrom": "profile",
-        "$comment": "(T211) THE SALMON COLOURING, the fast way — the `profile` mode's engine, its own channel: feature-state `sp` holds the section's DFO CHAIN label (`s<chain>`, @app/core `salmonLabel`, fixed for the release), set as each tile arrives; the DAY lives in the paint as one match over the chain labels (`salmonDayProfiles`). Toggling Standard / Salmon is one paint change per layer: no fetch, no relabel. A section DFO does not list reads the UNLISTED chain (closed to salmon fishing, owner 2026-10-27) — an answer, not `missing`; `missing` is only a section not labelled yet. Its own tokens (`salmon.*`), never the provincial `status.*`, so the two colourings read apart."
+        "accessFrom": "profile"
       },
       "runs": {
         "label": "Run timing for the month",
@@ -2088,8 +2052,7 @@
         "data": {
           "provider": "runs",
           "field": "state"
-        },
-        "$comment": "(T199) RUN TIMING, the fast way of the lake modes: feature-state `rt` holds the section's state for the chosen species and month (@app/core `RunTimingFacts.state`: `spawn` a local run in the water, `pass` passing through, `off` recorded but not this month), set as each tile arrives; a species or month change RELABELS the loaded tiles (the values are the labels), so the style never changes. `pass` paints the quiet line and the dash over it (`stream-runs-pass`, paint.ts) carries it. No run recorded: `missing`, the quiet line — never 'no fish'."
+        }
       }
     },
     "obstacle": {
@@ -2301,8 +2264,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "THE SAME STOPS AS THE RIVERS, from the same place, because it is the same question asked of a bigger shape. A second ramp here would be a second legend for one scale.\n\nWITHOUT THE -1 SENTINEL, which the rivers keep. On a reach, \"a gauge reports here but has no record to rank it against\" is worth drawing: you can tap it and be told. On a 3,600 km2 region it is a purple blotch the size of a valley that a reader cannot interrogate, and at this zoom the map should be answering one question in one vocabulary. Such a group falls through to `missing` — the unmeasured grey — which is the same thing the map says about a group with no gauge at all, and at this scale that is the truthful pairing.\n\n`missing` is water.ungauged: the grey a river gets when nothing can speak for it."
+        }
       },
       "runs": {
         "label": "Run timing by watershed group",
@@ -2326,8 +2288,7 @@
         "data": {
           "provider": "runs_field",
           "field": "state"
-        },
-        "$comment": "(T261, owner 2026-10-29: \"when zoomed out, colour areas/watersheds by run presence\") THE RUNS TAB'S FIELD: below the handover each watershed group wears the state of the runs bound to its sections for the chosen species and pentad (the run-timing feed's `paint.basins`, @app/core `RunTimingFacts.basins`), set by the basin's id in feature-state `rt` as the standing field's values are — spawn over pass over off. A polygon cannot carry a dash, so passage is its own fill here (`color.run.pass`); the streams take over at the handover with the dash. No run of these species in the group: `missing`, the quiet none colour — never 'no fish'."
+        }
       }
     },
     "hazard_area__edge": {
@@ -2528,8 +2489,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "THE SAME SCALE AS THE RIVERS, from the same stops, because it is the same question and a lake coloured on a scale of its own would be a second legend nobody asked for.\n\nA lake gets a reading only where a station sits IN it — `lake_gauge`, 196 rows — and there is no prediction for the rest. Nothing in this app can carry a level from one lake to another: a lake's stage is set by its outlet and its own storage, not by how wet the country is, so an ungauged lake stays at `water.ungauged` exactly as an ungauged river does. The grey is the honest answer, not a gap in the data.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+        }
       },
       "stocked": {
         "label": "Last stocked",
@@ -2576,7 +2536,6 @@
         "scale": "categorical",
         "property": "survey",
         "enum": "survey_state",
-        "$comment": "Depth is about which lakes have been SURVEYED, not only which have digitised contours. 2,741 bathymetric sheets exist and only a fraction were ever traced into vector contours — colouring by contours alone shows a near-empty map and tells a reader the province was never surveyed, which is the opposite of true.",
         "categories": {
           "digitised": {
             "token": "color.survey.digitised",
@@ -2591,7 +2550,6 @@
           "token": "color.survey.none",
           "shade": "shade.lake.edge"
         },
-        "$comment_missing": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no chart is the neutral grey (`color.survey.none`, the ungauged grey), no longer the water blue: the charted colour and the no-chart colour told apart on the dark map (they were 2.3 apart as swatches). Its key entry is \"No depth lines\" (InfoFoot `DepthKey`).",
         "data": {
           "provider": "lakes",
           "field": "survey"
@@ -2627,8 +2585,7 @@
         "data": {
           "provider": "status",
           "field": "profile"
-        },
-        "$comment": "THE DAY'S STATUS, the fast way (colour-latency study, AP). Feature-state `p` holds the section's PROFILE label (`profileLabel` in @app/core: `p<n>`, or `b` for a section the index does not list), set by the renderer once per section per session as each tile arrives; the DAY lives in the paint as one match over the labels (`dayProfiles` in @app/core, beside `statusOfCode`), so a day change is one paint property and no per-section call. Same three tokens as `status`, so a search row's dot and this line cannot disagree. `missing` is a label in no set — no profile pushed yet, or tidal / outside B.C. — and wears the neutral `water.unmapped` grey, never base. With no day installed (no proven pair, or the index withdrawn) the adapter paints the layer's plain mode instead: not asked is never drawn as an answer."
+        }
       },
       "salmon": {
         "label": "Salmon for the date",
@@ -2661,8 +2618,7 @@
           "provider": "salmon",
           "field": "profile"
         },
-        "accessFrom": "profile",
-        "$comment": "(T211) THE SALMON COLOURING, the fast way — the `profile` mode's engine, its own channel: feature-state `sp` holds the section's DFO CHAIN label (`s<chain>`, @app/core `salmonLabel`, fixed for the release), set as each tile arrives; the DAY lives in the paint as one match over the chain labels (`salmonDayProfiles`). Toggling Standard / Salmon is one paint change per layer: no fetch, no relabel. A section DFO does not list reads the UNLISTED chain (closed to salmon fishing, owner 2026-10-27) — an answer, not `missing`; `missing` is only a section not labelled yet. Its own tokens (`salmon.*`), never the provincial `status.*`, so the two colourings read apart."
+        "accessFrom": "profile"
       },
       "runs": {
         "label": "Run timing for the month",
@@ -2690,8 +2646,7 @@
         "data": {
           "provider": "runs",
           "field": "state"
-        },
-        "$comment": "(T199) RUN TIMING, the fast way of the lake modes: feature-state `rt` holds the section's state for the chosen species and month (@app/core `RunTimingFacts.state`: `spawn` a local run in the water, `pass` passing through, `off` recorded but not this month), set as each tile arrives; a species or month change RELABELS the loaded tiles (the values are the labels), so the style never changes. `pass` paints the quiet line and the dash over it (`stream-runs-pass`, paint.ts) carries it. No run recorded: `missing`, the quiet line — never 'no fish'."
+        }
       }
     },
     "not_fishing_water__edge": {
@@ -2918,8 +2873,7 @@
         "data": {
           "provider": "water_temp",
           "field": "step"
-        },
-        "$comment": "(T2151, owner 2026-12-29) THE RIVER'S OWN WATER TEMPERATURE, from the nearest gauge standing on that same river (`temperatureClasses`, @app/data; the release's `flow-own` flag: a named lake ends it). Never carried to another water. `missing` (no gauge on this water measures it) is the ungauged grey. Label `temp`, a key of its own: a flow value left from the standing channel can never be painted as a temperature."
+        }
       },
       "standing": {
         "label": "Flow for the date",
@@ -3029,8 +2983,7 @@
         "data": {
           "provider": "gauges",
           "field": "standing"
-        },
-        "$comment": "The PERCENTILE for this day of year, not the discharge: 15.7 m3/s is a flood on one creek and a drought on another.  STOPS SIT AT THE PERCENTILES THEY NAME. Even sixths gave half the ramp to the outer tenths, where almost nothing ever sits, and squeezed 'normal' — the middle half of the record — into one step. Now 25..75 is half the scale, which is what it is.  EVERY STOP IS MID-DARK. The ramp used to pass through a sandy beige a shade off the basemap's own paper, so the middle of the scale vanished over land; a ramp for a map may not contain the ground's colour.  `missing` is water.ungauged, a faint grey: most reaches have no gauge entitled to speak for them, and that is not the same as a rule we could not parse, nor the same claim as water.unmapped, which is about the atlas rather than about measurement.\n\nTHE -1 SENTINEL IS NO LONGER A COLOUR. \"Measured here, but nothing to compare it to\" was a purple on a sequential ramp — where every other colour means a position between low and high, and that one means the axis does not exist here. It is now the same neutral grey as water nothing speaks for, and the difference is carried by a DASH: `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray` cannot be varied per feature. A dash reads as provisional without competing for a place on the scale, and it survives a colour-blind palette."
+        }
       },
       "profile": {
         "label": "Status for the date",
@@ -3057,8 +3010,7 @@
         "data": {
           "provider": "status",
           "field": "profile"
-        },
-        "$comment": "THE DAY'S STATUS, the fast way (colour-latency study, AP). Feature-state `p` holds the section's PROFILE label (`profileLabel` in @app/core: `p<n>`, or `b` for a section the index does not list), set by the renderer once per section per session as each tile arrives; the DAY lives in the paint as one match over the labels (`dayProfiles` in @app/core, beside `statusOfCode`), so a day change is one paint property and no per-section call. Same three tokens as `status`, so a search row's dot and this line cannot disagree. `missing` is a label in no set — no profile pushed yet, or tidal / outside B.C. — and wears the neutral `water.unmapped` grey, never base. With no day installed (no proven pair, or the index withdrawn) the adapter paints the layer's plain mode instead: not asked is never drawn as an answer."
+        }
       },
       "salmon": {
         "label": "Salmon for the date",
@@ -3086,8 +3038,7 @@
           "provider": "salmon",
           "field": "profile"
         },
-        "accessFrom": "profile",
-        "$comment": "(T211) THE SALMON COLOURING, the fast way — the `profile` mode's engine, its own channel: feature-state `sp` holds the section's DFO CHAIN label (`s<chain>`, @app/core `salmonLabel`, fixed for the release), set as each tile arrives; the DAY lives in the paint as one match over the chain labels (`salmonDayProfiles`). Toggling Standard / Salmon is one paint change per layer: no fetch, no relabel. A section DFO does not list reads the UNLISTED chain (closed to salmon fishing, owner 2026-10-27) — an answer, not `missing`; `missing` is only a section not labelled yet. Its own tokens (`salmon.*`), never the provincial `status.*`, so the two colourings read apart."
+        "accessFrom": "profile"
       },
       "runs": {
         "label": "Run timing for the month",
@@ -3111,8 +3062,7 @@
         "data": {
           "provider": "runs",
           "field": "state"
-        },
-        "$comment": "(T199) RUN TIMING, the fast way of the lake modes: feature-state `rt` holds the section's state for the chosen species and month (@app/core `RunTimingFacts.state`: `spawn` a local run in the water, `pass` passing through, `off` recorded but not this month), set as each tile arrives; a species or month change RELABELS the loaded tiles (the values are the labels), so the style never changes. `pass` paints the quiet line and the dash over it (`stream-runs-pass`, paint.ts) carries it. No run recorded: `missing`, the quiet line — never 'no fish'."
+        }
       }
     }
   },
@@ -3253,6 +3203,57 @@
           1
         ]
       ],
+      "modes": {
+        "standing": {
+          "ramp": [
+            [
+              4,
+              -0.2,
+              0.22
+            ],
+            [
+              5,
+              -0.2,
+              0.26
+            ],
+            [
+              8,
+              -0.2,
+              0.32
+            ],
+            [
+              10,
+              0.43,
+              0.36
+            ],
+            [
+              12,
+              1.08,
+              0.72
+            ],
+            [
+              14,
+              1.08,
+              1.08
+            ],
+            [
+              16,
+              1.5,
+              1.5
+            ]
+          ],
+          "heavier": [
+            [
+              4,
+              1.39
+            ],
+            [
+              16,
+              1.39
+            ]
+          ]
+        }
+      },
       "sideChannel": {
         "has": "sc",
         "token": "width.stream.side"
@@ -3810,7 +3811,6 @@
     "layer": "basin",
     "handover": 8,
     "drawnIn": [
-      "standing",
       "runs"
     ],
     "covers": {
@@ -3846,9 +3846,10 @@
       "park_closed": 0,
       "park_closed__edge": 10,
       "park_closed__label": 7,
-      "stream-nobaseline": 0,
+      "stream-unclear": 0,
       "water_river": 9,
       "gauge-dot": 7,
+      "gauge-room": 7,
       "gauge-label": 0
     },
     "solid": {
@@ -4235,6 +4236,8 @@
       "color.change.steady": "#6D8171",
       "color.change.rise1": "#5E8FC7",
       "color.change.rise2": "#101E4D",
+      "color.clarity.drop": "#522A19",
+      "color.clarity.drop.edge": "#522A19",
       "color.gauge.only": "#0A1116",
       "color.gauge.dot": "#0A1116",
       "color.ui.rise": "#C02040",
@@ -4534,16 +4537,18 @@
       "color.outside": "#0A0B0D",
       "opacity.outside": 0.7,
       "opacity.outside.mid": 0.49,
-      "color.flow.f1": "#8A5524",
-      "color.flow.f2": "#D8C27C",
+      "color.flow.f1": "#EC7D43",
+      "color.flow.f2": "#FFDD36",
       "color.flow.f4": "#3FCBAE",
-      "color.flow.f5": "#2F6FE0",
-      "color.flow.f7": "#A8B8FF",
+      "color.flow.f5": "#287CDC",
+      "color.flow.f7": "#AFACFF",
       "color.change.fall2": "#8A5524",
       "color.change.fall1": "#D8C27C",
       "color.change.steady": "#3FCBAE",
       "color.change.rise1": "#B7CFF9",
       "color.change.rise2": "#8488FF",
+      "color.clarity.drop": "#AF6528",
+      "color.clarity.drop.edge": "#F4F8F5",
       "color.gauge.only": "#F4F8F5",
       "color.gauge.dot": "#F4F8F5",
       "color.ui.rise": "#FF7A8F",
@@ -4843,16 +4848,18 @@
       "color.outside": "#F8F8F2",
       "opacity.outside": 0.72,
       "opacity.outside.mid": 0.5,
-      "color.flow.f1": "#5C3A12",
-      "color.flow.f2": "#B98443",
-      "color.flow.f4": "#12857C",
-      "color.flow.f5": "#1E86B8",
+      "color.flow.f1": "#933208",
+      "color.flow.f2": "#AD7107",
+      "color.flow.f4": "#00656D",
+      "color.flow.f5": "#4769FF",
       "color.flow.f7": "#122A8F",
-      "color.change.fall2": "#5C3A12",
-      "color.change.fall1": "#B98443",
-      "color.change.steady": "#4E7860",
-      "color.change.rise1": "#1E86B8",
+      "color.change.fall2": "#933208",
+      "color.change.fall1": "#AD7107",
+      "color.change.steady": "#507860",
+      "color.change.rise1": "#4769FF",
       "color.change.rise2": "#122A8F",
+      "color.clarity.drop": "#522A19",
+      "color.clarity.drop.edge": "#522A19",
       "color.gauge.only": "#0A1116",
       "color.gauge.dot": "#0A1116",
       "color.ui.rise": "#C02040",
@@ -5046,28 +5053,23 @@
     },
     "color.status.restricted": {
       "type": "color",
-      "themeable": true,
-      "$comment": "RESTRICTED — land you may enter only with permission (the permit-only hatch). Never the same colour as a closure."
+      "themeable": true
     },
     "color.status.closed": {
       "type": "color",
-      "themeable": true,
-      "$comment": "CLOSED — and it is one colour for one meaning, whichever way the ground got closed. A national park boundary, an ecological reserve, land with no public access: all crimson, all the same crimson. A second near-identical red for 'the AREA that closes it' was written and then deleted; the palette guard caught it at delta-E 5.4, which is the right complaint about two names for one idea. It is also the CLOSED of a water's status (@app/core `WATER_STATUS`), so it must stay apart from the two other reds-adjacent marks drawn over water: `color.highlight` (the water you searched for or tapped) and the places accent (`place` in ui-native theme.ts). The light value was #B33124, which sat ΔE2000 1.6 from the places orange under deuteranopia and 2.4 from the highlight under tritanopia; tools/water-status-cvd.test.ts now holds the separation."
+      "themeable": true
     },
     "color.status.own": {
       "type": "color",
-      "themeable": true,
-      "$comment": "A WATER WITH ITS OWN REGULATIONS — the synopsis names it. Amber: Okabe & Ito's orange (light, darkened to hold the 3:1 a status colour must hold on the panel) and yellow (dark). Amber sits on the blue–yellow axis every dichromat keeps, so it parts from `status.base` for protan, deutan and tritan alike, and from `status.closed` by LIGHTNESS, which no deficiency removes. Never the plain water colour: that is `water.mapped`, and a status colouring that reused it repainted the plain map the moment it changed. It is also the WARNING on a page (`color.ui.warning`, T165): the no-public-access block's bar and tint."
+      "themeable": true
     },
     "color.status.base": {
       "type": "color",
-      "themeable": true,
-      "$comment": "ONLY THE BASE (REGIONAL) REGULATIONS APPLY — 97.6% of waters. Blue, so the status map still reads as water: Okabe & Ito's blue (light) and sky blue (dark). A token of its own rather than `water.unmapped` (a grey that says something about the ATLAS) or `water.mapped` (the plain map's water, which must not move when this does)."
+      "themeable": true
     },
     "color.status.no_access": {
       "type": "color",
-      "themeable": true,
-      "$comment": "NO PUBLIC ACCESS (T54, T165) — not a regulation: a section MOSTLY inside land the public may not enter (the `no_access` layer's closed land: the Coquitlam, Seymour and Capilano watersheds, military ranges), on the regulations map only (@app/core `access.ts`, `noPublicAccess`). A GREY drawn DOTTED (owner 2026-10-23, T165: \"maybe the stream color through no access areas should be dotted grey? like under lakes but a little more visible?\"): the stream line is hidden there and `stream-noaccess` (runtime-style.ts, its own layer because `line-dasharray` cannot vary per feature) draws the dots, so the PATTERN is the main cue; a no-access lake is filled in this grey. The warning itself is on the Regulations page (`color.ui.warning`, the T147 block). A grey has no hue, so it is held by lightness (docs/app-integration/T165-shots/grey.mjs, tools/status-colours-distinct.test.ts): a dark warm grey in light and cvd, darker than the solid `water.unmapped` grey and the dashed boundaries; a warm mid grey in dark, between the deep-blue base and the lighter boundary and missing greys. Before T165 it was a hue of its own (T54 indigo, T146 spruce / ice cyan), which the owner found 'too benign'."
+      "themeable": true
     },
     "color.flow.f1": {
       "type": "color",
@@ -5123,73 +5125,59 @@
     },
     "width.stream.side": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T891) A braid's side channel (tile `sc`) is drawn at this factor of its order's width; the main channel keeps 1. A factor, not px: the stream width is linear in order and zoom."
+      "themeable": false
     },
     "width.imagery.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T594, owner 2026-11-11: look C) OVER SATELLITE IMAGERY, zoomed in, a stream line opens into two edges of this width (px) with the water clear between (`line-gap-width`, src/on-imagery.ts). Set by the colour-blind gate (tools/status-colours-distinct.test.ts, the imagery edge row): an edge must carry the status as well as the old satellite line did over dark forest and brown water."
+      "themeable": false
     },
     "opacity.imagery.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T594, owner: 'try lower opacity when zoomed in too') the edges' opacity from z15 in, over satellite imagery (full strength to z13, eased between). Held by the same colour-blind gate as `width.imagery.edge`."
+      "themeable": false
     },
     "opacity.imagery.fill": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T594) a lake's, a river polygon's and a flowing wetland's fill over satellite imagery from z13 in, as a share of its plain-map opacity: light, so the water shows; the status is carried by the lake's outline, drawn heavier there."
+      "themeable": false
     },
     "opacity.water.others": {
       "type": "number",
-      "themeable": false,
-      "$comment": "T151 (owner 2026-10-23: 'the bold in the section map view is also weird and makes the reg legend hard to follow'). In a water's Map view the part you are on is marked by DIMMING THE WATER'S OTHER PARTS to this opacity — never by a thicker line, so every part keeps the legend's colour at one width. T203 added a highlight halo round the part; T214 (owner 2026-10-27, 'much more obvious') took the others from 0.4 to 0.25 and the halo to the full outline."
+      "themeable": false
     },
     "color.water.context": {
       "type": "color",
-      "themeable": true,
-      "$comment": "T459 (owner 2026-11-06: 'in the section navigation with up/downstream all other rivers should be greyed out ... That way it is less distracting'). On a water's Map view every stream, lake and wetland that is not this water (nor, kept muted, the water it flows into) is drawn in this one grey at `opacity.water.context` — the quiet grey of water nothing is said about (`color.water.ungauged`, which the Map tab never draws). Not a status: never a legend row, and held apart from every status colour (tools/status-colours-distinct.test.ts) so a grey water never reads as closed or no access."
+      "themeable": true
     },
     "opacity.water.context": {
       "type": "number",
-      "themeable": false,
-      "$comment": "T459: the other waters' opacity on a water's Map view (times their own), under `color.water.context`."
+      "themeable": false
     },
     "color.veil": {
       "type": "color",
-      "themeable": true,
-      "$comment": "T1362 (owner 2026-12-04, 'A: all four ideas'): the white sheet laid over the base map on the Facts map of a lake, so only the lake (and its marks) stands out. The theme's card colour: white in the light and cvd themes, the dark theme's paper in dark. Drawn by the shared ground wash (`basemap-wash`) at `opacity.veil`; never a status."
+      "themeable": true
     },
     "opacity.here.ring": {
       "type": "number",
-      "themeable": false,
-      "$comment": "T1510 (owner 2026-12-10 'B: pin on a ring'): the you-are-here ring's fill on a gauge's trace map, the accent at this opacity under its full-strength edge."
+      "themeable": false
     },
     "opacity.veil": {
       "type": "number",
-      "themeable": false,
-      "$comment": "T1362: how much of the ground the veil covers (about 60 %). The same share fades every other water on that map (their opacity times 1 - this), so a lake of the same colour as the veil's ground still reads as the one thing left strong."
+      "themeable": false
     },
     "color.scan.paper": {
       "type": "color",
-      "themeable": true,
-      "$comment": "T1910 (owner 2026-12-24 'see entire document with white background'): the page under a scanned depth chart, white in every theme as the paper is."
+      "themeable": true
     },
     "opacity.scan.veil": {
       "type": "number",
-      "themeable": false,
-      "$comment": "T1910 (owner 2026-12-24 'need the contrast better'): how much of the land the sheet of `color.veil` covers under a depth chart drawn without its white paper."
+      "themeable": false
     },
     "opacity.scan.dim": {
       "type": "number",
-      "themeable": true,
-      "$comment": "T1910: how much the depth colours are dimmed under a depth chart drawn without its white paper. Above 0 (the dark theme, whose depth colours are bright) the chart's ink is drawn white; 0: black, as printed."
+      "themeable": true
     },
     "opacity.water.near": {
       "type": "number",
-      "themeable": false,
-      "$comment": "T459: the receiving water (the part its mouth meets) on a water's Map view: its own colours, slightly muted to this opacity (times its own)."
+      "themeable": false
     },
     "opacity.overlay": {
       "type": "number",
@@ -5197,193 +5185,155 @@
     },
     "color.water.route": {
       "type": "color",
-      "themeable": true,
-      "$comment": "the under-lake route a river takes through a lake — drawn, never fishable"
+      "themeable": true
     },
     "color.water.quiet": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T2144, owner 2026-12-29, ui-late-grey A) A stream on the Stocked and Depth maps, which are about lakes: a grey that shows where the water runs and asks for nothing. Lakes with nothing to say there take color.water.ungauged."
+      "themeable": true
     },
     "color.lake.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "standing water"
+      "themeable": true
     },
     "color.lake.edge": {
       "type": "color",
-      "themeable": true,
-      "$comment": "its outline"
+      "themeable": true
     },
     "color.wetland.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "marsh and swamp"
+      "themeable": true
     },
     "color.notfishing.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "sewage basins, tailing ponds, dumps (T152, Q125): a muted GROUND colour, never a water one — it holds water, and none of it is fishing water"
+      "themeable": true
     },
     "color.notfishing.edge": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T292) the dashed outline of not-fishing water, a darker step of its fill: the dash says 'not a water you fish', and survives a colour-blind palette"
+      "themeable": true
     },
     "color.tidal.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T166) Tidal water: the sea and the estuaries, where the freshwater regulations stop and DFO's tidal rules begin. A muted sea-teal wash, deliberately NOT any freshwater status colour and not the lake blue."
+      "themeable": true
     },
     "color.tidal.edge": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T166) The thin outline of tidal water, a darker step of its fill."
+      "themeable": true
     },
     "opacity.tidal": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T166) A quiet wash under the freshwater: the shape says 'different rules here', the freshwater above it is the answer."
+      "themeable": true
     },
     "width.notfishing.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T292) Scales the not-fishing outline's zoom curve: a hairline."
+      "themeable": false
     },
     "width.tidal.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T166) Scales the tidal outline's zoom curve: a hairline, so a coast reads as an edge and not a line."
+      "themeable": false
     },
     "color.contour.line": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1269) depth lines drawn from the atlas layer `depth_contour`: the 1-5 m lines and the 10 m index lines; held off every lake fill by status-colours-distinct.test.ts"
+      "themeable": true
     },
     "color.contour.label": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1269) the depth number along a depth line: a label ink (the same value as one of the four the label test allows), over the paper halo. Light and colour-blind: the water-label blue; dark: the place-label grey, because the blue sank into the dark lake"
+      "themeable": true
     },
     "width.contour": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T1269) scales the depth line's zoom curve (`contour`: the lines between the 10 m ones, from z12)"
+      "themeable": false
     },
     "width.contour.index": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T1269) scales the 10 m index line's zoom curve (`contour_index`, from z11): heavier than `width.contour`"
+      "themeable": false
     },
     "color.chartshore": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289, owner 2026-11-29: \"maybe only a dotted line for the fwa lake outline?\") a charted lake's FWA shore over its depth bands (`lake_chart_shore`): quiet, dotted, read on the bands and on the ground"
+      "themeable": true
     },
     "color.uncharted": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289, owner 2026-11-29 01:24: \"We should have partial maps showing a hatched fill in the uncharted part like if only half a lake has chart\") the hatch of a charted lake's water the chart does not cover (`lake_uncharted`, under the bands): the shore's own ink, so it reads as part of the map's outline and never as a depth step"
+      "themeable": true
     },
     "opacity.uncharted": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T1289) the uncharted hatch's opacity (the hatch image carries its own stripe alpha)"
+      "themeable": true
     },
     "color.chartshore.backing": {
       "type": "color",
-      "themeable": true,
-      "$comment": "the plain line under a charted lake's dotted shore, so the pale dots can be seen on the pale shallow colours of the dark map"
+      "themeable": true
     },
     "opacity.chartshore.backing": {
       "type": "number",
-      "themeable": true,
-      "$comment": "the backing line's opacity: 0 on the light maps, whose dots are near black already"
+      "themeable": true
     },
     "width.chartshore": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T1289) scales the charted lake's dotted FWA shore (`lake_chart_shore`): a hairline"
+      "themeable": false
     },
     "dash.chartshore": {
       "type": "dash",
-      "themeable": false,
-      "$comment": "(T1289) the charted lake's FWA shore: dotted (short dashes), so it reads as an outline and never as a depth line"
+      "themeable": false
     },
     "opacity.contour": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T1289) the depth lines drawn over the colour bands: quieter, so the fills carry the picture and the lines only edge them"
+      "themeable": true
     },
     "color.depth.0": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289, owner: option A; 2026-11-28 \"finer steps in the shallow non linear scale\") the depth band whose deep edge is at most 2 m: the palest of the 13 fixed steps (`depth_band`)"
+      "themeable": true
     },
     "color.depth.1": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 2 m, at most 5 m"
+      "themeable": true
     },
     "color.depth.2": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 5 m, at most 10 m"
+      "themeable": true
     },
     "color.depth.3": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 10 m, at most 15 m"
+      "themeable": true
     },
     "color.depth.4": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 15 m, at most 20 m"
+      "themeable": true
     },
     "color.depth.5": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 20 m, at most 30 m"
+      "themeable": true
     },
     "color.depth.6": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 30 m, at most 45 m"
+      "themeable": true
     },
     "color.depth.7": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 45 m, at most 60 m"
+      "themeable": true
     },
     "color.depth.8": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 60 m, at most 90 m"
+      "themeable": true
     },
     "color.depth.9": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 90 m, at most 120 m"
+      "themeable": true
     },
     "color.depth.10": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 120 m, at most 150 m"
+      "themeable": true
     },
     "color.depth.11": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 150 m, at most 200 m"
+      "themeable": true
     },
     "color.depth.12": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1289) deep edge over 200 m: the darkest step"
+      "themeable": true
     },
     "color.park.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "provincial and national parks"
+      "themeable": true
     },
     "color.park.edge": {
       "type": "color",
@@ -5391,23 +5341,19 @@
     },
     "color.reserve.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "ecological reserves — a blanket closure, styled so it cannot read as a park you may fish"
+      "themeable": true
     },
     "color.noaccess.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "land the public may not enter"
+      "themeable": true
     },
     "color.mu.edge": {
       "type": "color",
-      "themeable": true,
-      "$comment": "management unit boundaries"
+      "themeable": true
     },
     "color.label.place": {
       "type": "color",
-      "themeable": true,
-      "$comment": "A TOWN. The pin that marks one on the map and the places group's heading in search (`palette.place`). NEUTRAL, like the basemap's own city labels (Protomaps draws them #5c5c5c / #999999), and darkened to hold 4.5:1 as text. It was an orange (#A64B00 light, #F59E4B dark) — and under deuteranopia that orange sat ΔE2000 0.7 from `status.restricted`, the amber of the permit-only hatch drawn on the very map the town pin stands on (2.2 in the dark theme). No warm hue clears closed, restricted, own and the highlight at once for a dichromat (searched: only near-black and near-white do), so the town gave up hue; the warm `color.ui.place-band` behind its rows still says NOT WATER."
+      "themeable": true
     },
     "width.admin.edge": {
       "type": "number",
@@ -5415,13 +5361,11 @@
     },
     "opacity.wetland": {
       "type": "number",
-      "themeable": true,
-      "$comment": "Wetland is the largest layer by area in the province and it is CONTEXT, not an answer. At full opacity it painted over every river it surrounds."
+      "themeable": true
     },
     "opacity.notfishing": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T292, owner 2026-10-29: \"they should be an off colour\") NEARLY OPAQUE: the basemap draws its own OSM water under most of these ponds, and the 0.45 wash let that blue through, so a tailing pond still read as a lake. Now the off colour covers it."
+      "themeable": true
     },
     "opacity.lake": {
       "type": "number",
@@ -5429,132 +5373,115 @@
     },
     "shade.lake.edge": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T467) How far a lake's shoreline is shaded off its fill's status colour (`outline.shade`): below 0 mixes toward black, above 0 toward white (-0.4 = 40% toward black). Light darker (-0.4), dark lighter (0.45); the colour-blind theme 0, its solid edge kept (the shade closes the gaps its readers need: tools/status-colours-distinct.test.ts)."
+      "themeable": true
     },
     "width.underlake": {
       "type": "number",
-      "themeable": true,
-      "$comment": "A MULTIPLIER on the stream width ramp, not a width. The route through a lake is the same river continuing, so it is drawn at the river's weight and told apart by its dash and its opacity. It was a flat 0.5 px, which made every mainstem appear to thin to a hairline and come back at the far shore."
+      "themeable": true
     },
     "dash.route": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "Dash pattern, in line widths. A route through a lake is dotted so it reads as connectivity rather than as another river. THEMEABLE because the colour-blind theme draws it tighter ([1, 2.5]) — it was declared `themeable: false` while the themes disagreed, which nothing checked until the build began holding non-themeable tokens to one value."
+      "themeable": true
     },
     "color.survey.digitised": {
       "type": "color",
-      "themeable": true,
-      "$comment": "Contours are in the tiles: you can see the shape of the bottom."
+      "themeable": true
     },
     "color.survey.sheet": {
       "type": "color",
-      "themeable": true,
-      "$comment": "A scanned sheet exists but was never traced. Still a surveyed lake."
+      "themeable": true
     },
     "color.survey.none": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1307, owner 2026-11-30: \"A: grey for no chart\") A lake with no depth chart under the Depth colouring: the neutral grey of `color.water.ungauged` (light and dark take it by reference), so a charted lake and an uncharted one are told apart for every reader. The colour-blind look's grey is a mid grey of its own: the pale cream depth lines of that look are lost on the light ungauged grey (status-colours-distinct.test.ts holds it)."
+      "themeable": true
     },
     "color.ui.run-species.steelhead": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T367) Steelhead in the Runs bar's chips and stacked histogram: Okabe-Ito (colour-blind safe), each hue near the fish's own; the same in every theme (they sit on the card)."
+      "themeable": true
     },
     "color.ui.run-species.chinook": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T367) Chinook in the Runs bar's chips and stacked histogram: Okabe-Ito (colour-blind safe), each hue near the fish's own; the same in every theme (they sit on the card)."
+      "themeable": true
     },
     "color.ui.run-species.chum": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T367) Chum in the Runs bar's chips and stacked histogram: Okabe-Ito (colour-blind safe), each hue near the fish's own; the same in every theme (they sit on the card)."
+      "themeable": true
     },
     "color.ui.run-species.coho": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T367) Coho in the Runs bar's chips and stacked histogram: Okabe-Ito (colour-blind safe), each hue near the fish's own; the same in every theme (they sit on the card)."
+      "themeable": true
     },
     "color.ui.run-species.pink": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T367) Pink in the Runs bar's chips and stacked histogram: Okabe-Ito (colour-blind safe), each hue near the fish's own; the same in every theme (they sit on the card)."
+      "themeable": true
     },
     "color.ui.run-species.sockeye": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T367) Sockeye in the Runs bar's chips and stacked histogram: Okabe-Ito (colour-blind safe), each hue near the fish's own; the same in every theme (they sit on the card)."
+      "themeable": true
     },
     "color.ui.run-season.early": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the early season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.ui.run-season.spring": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the spring season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.ui.run-season.early-summer": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the early summer season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.ui.run-season.summer": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the summer season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.ui.run-season.fall": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the fall season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.ui.run-season.late": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the late season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.ui.run-season.winter": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the winter season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.ui.run-season.other": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332, owner 2026-11-30: \"needs to be good for bad eyes too\") The Info card's fish-runs table: the colour of the other season of a run, a month cell's band and a lane's bar. At least 3:1 against the card in this theme (pinned by ui-native src/info/runSeasonContrast.test.ts); the season is always NAMED beside the colour, never the colour alone."
+      "themeable": true
     },
     "color.outside": {
       "type": "color",
-      "themeable": true,
-      "$comment": "Read by runtimeStyle() for two things: the ground under the basemap, and the outside-BC mask fill. Not referenced by any layer in layers.source.json because the mask is a GeoJSON source composed at runtime, not a tile layer."
+      "themeable": true
     },
     "opacity.outside": {
       "type": "number",
-      "themeable": true,
-      "$comment": "The mask is a WASH, not a blank. You should still be able to see that the river continues into Washington — only that we stop answering there."
+      "themeable": true
     },
     "opacity.outside.mid": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T470) The mask at mid zoom (z8 to z11): lighter than `opacity.outside`, which it eases back to by z12, so the dark band beyond the province stops competing with the water while the far bank is still faint at close range."
+      "themeable": true
     },
     "color.gauge.dot": {
       "type": "color",
       "themeable": true
     },
+    "color.clarity.drop": {
+      "type": "color",
+      "themeable": true
+    },
+    "color.clarity.drop.edge": {
+      "type": "color",
+      "themeable": true
+    },
     "color.gauge.only": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T636, owner 2026-11-11: 'the level only tag in the conditions map is a lot it should be a border color or something instead') THE RING of a gauge dot that reports only the OTHER quantity today (grey fill, `muted`): no words on the map, one legend line. A proposal; the owner picks from T636-shots. Held off the flow and change ramps and over satellite by tools/gauge-ring-cvd.test.ts."
+      "themeable": true
     },
     "color.temp.t1": {
       "type": "color",
-      "themeable": true,
-      "$comment": "RIVER WATER TEMPERATURE, coldest (t1) to warmest (t6): under 5, 5-10, 10-15, 15-18, 18-20, 20 °C and over (@app/core `TEMP_STEPS`). The line of a river with a gauge that measures it, the gauge's dot and the key's swatch (T2151, owner 2026-12-29: \"C: 6 steps, weather map colours\"). Never a status: cool and critical wore open and closed until then. Shades searched so that every two steps stay apart for every reader (tools/temp-colours.test.ts)."
+      "themeable": true
     },
     "color.temp.t2": {
       "type": "color",
@@ -5578,133 +5505,107 @@
     },
     "color.water.ungauged": {
       "type": "color",
-      "themeable": true,
-      "$comment": "water no gauge is entitled to speak for. NEUTRAL BY NAME AND BY FAMILY, and both are enforced: `water.*` is the one family a data-driven mode may borrow from (build-style FAMILY_FOR_PROVIDER), and anything under `flow.*` is a POINT ON THE SCALE that a no-data colour must never be mistaken for (tools/no-data-is-not-an-answer.test.ts). Distinct from water.unmapped, which is a claim about the ATLAS; this is a claim about MEASUREMENT, and the two were one grey while meaning different things."
+      "themeable": true
     },
     "color.mask": {
       "type": "color",
-      "themeable": true,
-      "$comment": "the fill over everything that is NOT British Columbia. A separate token from color.outside, which it used to share: that one is the PAPER — the ground under a missing tile and the fill of a gauge label's pill — so darkening the mask darkened the pill and the loading state with it. One colour cannot be both 'we have no answers here' and 'this is the page'."
+      "themeable": true
     },
     "opacity.route": {
       "type": "number",
-      "themeable": true,
-      "$comment": "The under-lake route is a construction line. v1 drew it at 0.35 and that is the whole reason a lake with six inflows does not read as a spider."
+      "themeable": true
     },
     "color.label.water": {
       "type": "color",
-      "themeable": true,
-      "$comment": "Every water name, stream and lake alike. ONE token, not two: v1 drew rivers in #0D47A1 and lakes in #1565C0, which is a distinction a reader cannot make and does not need — the shape under the word already says which it is. Darker than the water it names, so the name reads as a caption rather than as another channel. MOVED IN THE REFINEMENT PASS (2026-10-22): #0D47A1 / #A8CDF2 / #123C63 sat 7.0 from status.open under tritanopia (light) and under 12 from restricted or open in every theme, so a water name could read as a status; now each holds the build floor of 12 from all five statuses for the worst reader, and 4.5:1 on the paper (tools/label-colours.test.ts). BLUE AGAIN IN DARK (owner, 2026-10-22 late): clearing that floor had turned dark's ink sea-green (#5AB49C); it is #2498FC, the light map's water hue, and every theme's water name is held to a blue. No dark blue clears 12 from all five statuses, so one pair sits under it by owner direction, listed whole in the test: 10.6 from status.restricted under protanopia."
+      "themeable": true
     },
     "color.parcel.private": {
       "type": "color",
-      "themeable": true,
-      "$comment": "Private title — the only ownership class drawn. Warm and earthy against a map that is otherwise blue and green, so it reads as land rather than as another kind of water."
+      "themeable": true
     },
     "opacity.parcel": {
       "type": "number",
-      "themeable": true,
-      "$comment": "A WASH, and a faint one — fainter since the refinement pass (owner 2026-10-22: abrasive when on). Ownership covers much of the settled land, so it sits under every other overlay; anything heavier and the water it exists to get you to disappears under it."
+      "themeable": true
     },
     "width.parcel.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "A HAIRLINE. It was 1.5 px at full strength and drew every titled lot in the Fraser Valley as a brown fence; the shape reads from a hairline at `opacity.parcel.edge`."
+      "themeable": false
     },
     "color.region.edge": {
       "type": "color",
-      "themeable": true,
-      "$comment": "The region boundary — the line that changes which regulation table applies. Heavier and solid where a unit's is light and dotted."
+      "themeable": true
     },
     "width.region.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "Thicker than width.admin.edge on purpose: region outranks unit."
+      "themeable": false
     },
     "opacity.region.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T470) The region border's opacity from z12 (full, as before T470); its outline ramp lowers it short of z12."
+      "themeable": false
     },
     "opacity.mu.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T470) The unit border's opacity from z12 (full, as before T470); its outline ramp lowers it short of z12."
+      "themeable": false
     },
     "opacity.admin.fill": {
       "type": "number",
-      "themeable": true,
-      "$comment": "Barely there. An administrative area is a BOUNDARY, not a region of colour — the fill exists so the shape can be tapped and so a label has somewhere to sit, not to be looked at."
+      "themeable": true
     },
     "dash.mu": {
       "type": "dash",
-      "themeable": false,
-      "$comment": "v1's [2,3]. A unit edge is drawn dotted so it never reads as a feature of the ground, the way a solid line of the same weight would."
+      "themeable": false
     },
     "dash.notfishing": {
       "type": "dash",
-      "themeable": false,
-      "$comment": "(T292) Not-fishing water's edge: dashed, so the shape reads as a man-made basin and never as a lake's shore."
+      "themeable": false
     },
     "dash.sign_zone": {
       "type": "dash",
-      "themeable": false,
-      "$comment": "A sign-bounded closure's edge: dashed, because the boundary on the ground is a pair of signs, not a surveyed line."
+      "themeable": false
     },
     "color.indigenous.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "Reserves and treaty lands, in brown — the OSM convention, and v1's. ONE token for the fill and its border, because there is one thing to say. It sits deliberately OUTSIDE the crimson/amber restriction language: this is an access advisory, never a fishing closure, and it is the nearest brown to v1's #8B6508 that a reader can still tell apart from `status.restricted`, which is a genuinely different claim."
+      "themeable": true
     },
     "color.indigenous.edge.imagery": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T923, owner 2026-11-20: 'make indigenous easy to see only in satellite mode') A RESERVE'S OUTLINE OVER SATELLITE IMAGERY ONLY: the reserve brown (`color.indigenous.fill`) taken much darker, at full strength, so the line reads on a photograph. Photos are the same in both themes, so the value is too; the drawn map keeps its fill-hued edge."
+      "themeable": true
     },
     "color.parcel.edge.imagery": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T923, owner 2026-11-20: 'can be on private too') A PRIVATE PARCEL'S OUTLINE OVER SATELLITE IMAGERY ONLY: the parcel earth tone (`color.parcel.private`) taken darker, in its own dark earth hue (an olive-leaning dark, apart from the reserve's brown). The drawn map keeps its fill-hued hairline."
+      "themeable": true
     },
     "color.imagery.status.open": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T940, owner 2026-11-22: \"Yes, use the proposed set (Recommended)\") THE WATER LINES' STATUS COLOUR OVER SATELLITE IMAGERY ONLY: one set chosen for photographs, the SAME in light and dark (2026-11-22); the colour-blind theme has its OWN set (owner 2026-11-23: \"Build as proposed (Recommended)\"), tuned so every pair a view draws together is at least 20 apart for the worst reader (the photograph does not change with the theme; T923 did the same for the reserve outline). The drawn map keeps `color.status.*`. `onImageryTokens` (src/style.ts) swaps each `color.status.<s>` (and the salmon colours that are those statuses) for this token on satellite, and the legend's swatches read the same swap. Dark's closed and own are aliases of its own `color.status.*` because the one-hex-one-meaning guard sees them as one colour on purpose."
+      "themeable": true
     },
     "color.imagery.status.restricted": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T940) satellite colour of `color.status.restricted`: see `color.imagery.status.open`."
+      "themeable": true
     },
     "color.imagery.status.closed": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T940) satellite colour of `color.status.closed`: see `color.imagery.status.open`."
+      "themeable": true
     },
     "color.imagery.status.own": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T940) satellite colour of `color.status.own`: see `color.imagery.status.open`."
+      "themeable": true
     },
     "color.imagery.status.base": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T940) satellite colour of `color.status.base`: see `color.imagery.status.open`."
+      "themeable": true
     },
     "color.imagery.status.no_access": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T940) satellite colour of `color.status.no_access`: see `color.imagery.status.open`."
+      "themeable": true
     },
     "color.ui.rise": {
       "type": "color",
-      "themeable": true,
-      "$comment": "THE WATER IS COMING UP: the strip with an arrow on a river's and a gauge's page (T2196, owner 2027-01-01, as on the pictures of \"Keep it, page 2: numbers first\" and \"B: warning and a wide range\"). Words on a tint of itself, so it reads at 4.5:1 there. A page's colour: nothing on the map is drawn in it."
+      "themeable": true
     },
     "color.ui.clarity.c1": {
       "type": "color",
-      "themeable": true,
-      "$comment": "HOW CLEAR THE WATER IS (@app/core `ClarityStep`), clear (c1, both clear steps), stained (c2), dirty (c3): the fill of the next days' chart and the drop beside each day (T2196, owner 2027-01-01: \"Chart 3: filled with the water's clarity\"). Water to mud, never a flow band's colour: the two stand side by side. A page's colours: nothing on the map is drawn in them."
+      "themeable": true
     },
     "color.ui.clarity.c2": {
       "type": "color",
@@ -5716,8 +5617,7 @@
     },
     "color.imagery.temp.t1": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T2151) THE RIVER TEMPERATURES OVER SATELLITE IMAGERY (t1 to t6, as `color.temp.t1`): the drawn map's dark purple and dark red are as dark as a forest in a photograph. Dark keeps its drawn set, made for a dark ground; light and the colour-blind theme each have their own, searched to stay apart from one another and from their pale ungauged grey for every reader. `onImageryTokens` (src/style.ts) swaps them for the river's line; the gauge's dot and the key read the same swap (tools/temp-colours.test.ts)."
+      "themeable": true
     },
     "color.imagery.temp.t2": {
       "type": "color",
@@ -5741,53 +5641,43 @@
     },
     "color.imagery.casing": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T923) THE LIGHT CASING UNDER A RESERVE'S OR PARCEL'S OUTLINE OVER SATELLITE: a fixed pale peach (the same in every theme: the photograph does not change with the theme, and `color.outside` is near-black in dark), so the darker line is cut out of dark forest and water alike. Not drawn on the drawn map."
+      "themeable": true
     },
     "width.land.edge.imagery": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T923) the reserve / parcel outline over satellite, px, times its zoom ramp in `layers.source.json` (2.5 px far out, 3.5 px close in)."
+      "themeable": false
     },
     "width.land.casing.imagery": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T923) the casing under that outline, px, times its ramp (4.5 px far out, 5.5 px close in): a 1 px light rim each side of the line."
+      "themeable": false
     },
     "opacity.land.edge.imagery": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T923) the reserve / parcel outline over satellite: full strength, where the drawn map's is a firm tint."
+      "themeable": false
     },
     "opacity.land.casing.imagery": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T923) the casing's opacity under it: light, so it is a rim, not a second line."
+      "themeable": false
     },
     "opacity.closure": {
       "type": "number",
-      "themeable": true,
-      "$comment": "The hatch's fill-opacity at its strongest (z12, `opacity.ramp` on the layer thins it zoomed out). v1's value: the stripe carries its own alpha (0.55) and this multiplies it. This is the one mark on the map that has to be seen before the reader has decided to look — and zoomed out, where a closure is a few pixels of dense weave, it is thinned so it stays a mark rather than a smudge."
+      "themeable": true
     },
     "opacity.park": {
       "type": "number",
-      "themeable": true,
-      "$comment": "Provincial parks: open water, so a quiet tint — but one a reader can find. At 0.12 the park was invisible on the basemap (T311, owner 2026-10-31: \"the parks like Garibaldi park ... didn't show up\"); the edge (`opacity.park.edge`) now carries the boundary and this carries the area."
+      "themeable": true
     },
     "color.watershed.fill": {
       "type": "color",
-      "themeable": true,
-      "$comment": "A watershed a regulation names (the Liard): a darker green than a park, as a background wash."
+      "themeable": true
     },
     "opacity.watershed": {
       "type": "number",
-      "themeable": true,
-      "$comment": "The watershed wash: enough to see the area at a glance, never enough to compete with the water drawn over it."
+      "themeable": true
     },
     "opacity.sign_zone": {
       "type": "number",
-      "themeable": true,
-      "$comment": "A sign-bounded closure's slight infill; the dashed edge carries the boundary."
+      "themeable": true
     },
     "opacity.admin.area": {
       "type": "number",
@@ -5795,198 +5685,159 @@
     },
     "width.closure.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "Scales the closure edge's zoom curve (`outline.width.ramp` on the closed and permit layers): a hairline where the edge first appears at z10, firm by street scale. Heavier than an ordinary admin edge close in — crossing this line changes what you may do; a provincial park's is a lighter green line (`width.park.edge`)."
+      "themeable": false
     },
     "width.park.edge": {
       "type": "number",
-      "themeable": false,
-      "$comment": "Scales a provincial park's edge (`outline.width.ramp` on `park`): finer than a closure edge at every zoom, because it says where the park is, not that the rules change at it (T311)."
+      "themeable": false
     },
     "width.basin.seam": {
       "type": "number",
-      "themeable": false,
-      "$comment": "Scales the seam drawn under the Conditions basin field (`outline.width.ramp` on `basin`): wide enough at every zoom to close the widest sliver (~700 m) between two independently simplified basins. Never seen on its own — the field covers it everywhere a basin is."
+      "themeable": false
     },
     "opacity.admin.edge": {
       "type": "number",
-      "themeable": true,
-      "$comment": "v1's ADMIN_BORDER_OPACITY. A boundary is an annotation on the ground, not a feature of it — at full strength it cuts across the water it surrounds and reads as something you could walk along."
+      "themeable": true
     },
     "opacity.basin": {
       "type": "number",
-      "themeable": true,
-      "$comment": "The field is a GROUND, not an answer in itself — the reader is looking for a region, not a value to three figures. 1 since T1826: mixed paler, an area read as another row of the key."
+      "themeable": true
     },
     "color.stock.season": {
       "type": "color",
-      "themeable": true,
-      "$comment": "STOCKED THIS SEASON (within 120 days). The stocking ramp is FIVE steps, one per band of `STOCK_BANDS` in LayersSheet and one per member of the `stock_recency` enum before `never`, and the legend, the Layers swatch and the map's `stocked` mode all read these five. It was three map tokens beside a five-hex array in theme.ts, so the legend promised five colours the map could never draw."
+      "themeable": true
     },
     "color.stock.year": {
       "type": "color",
-      "themeable": true,
-      "$comment": "stocked this year"
+      "themeable": true
     },
     "color.stock.recent": {
       "type": "color",
-      "themeable": true,
-      "$comment": "stocked one to three years ago"
+      "themeable": true
     },
     "color.stock.decade": {
       "type": "color",
-      "themeable": true,
-      "$comment": "stocked three to ten years ago"
+      "themeable": true
     },
     "color.stock.old": {
       "type": "color",
-      "themeable": true,
-      "$comment": "stocked over ten years ago"
+      "themeable": true
     },
     "color.ui.page": {
       "type": "color",
-      "themeable": true,
-      "$comment": "THE APP'S OWN SURFACES. Everything under `color.ui.*` is the phone chrome — `palette` in packages/ui-native/src/theme.ts is built from these and nothing else. They live HERE, beside the map's colours, because this is the one file both the map and the components can read (`@app/map` sits below `@app/ui-native`), and because a second palette is how the legend, the gauge pill and the map controls each ended up wearing a different copy of the same colour. The map's perceptual and duplicate guards skip this family — it is never drawn as map paint — and `tools/cvd.test.ts` / `packages/ui-native/src/theme.test.ts` hold it instead.\n\nThe ground behind the app shell, darker than `wash` so a sheet reads as lifted."
+      "themeable": true
     },
     "color.ui.card": {
       "type": "color",
-      "themeable": true,
-      "$comment": "a card, a sheet, a control"
+      "themeable": true
     },
     "color.ui.wash": {
       "type": "color",
-      "themeable": true,
-      "$comment": "the faint ground of a pressed row or a panel"
+      "themeable": true
     },
     "color.ui.tint": {
       "type": "color",
-      "themeable": true,
-      "$comment": "a selected option's ground"
+      "themeable": true
     },
     "color.ui.line": {
       "type": "color",
-      "themeable": true,
-      "$comment": "a hairline"
+      "themeable": true
     },
     "color.ui.line2": {
       "type": "color",
-      "themeable": true,
-      "$comment": "a heavier rule"
+      "themeable": true
     },
     "color.ui.ink": {
       "type": "color",
-      "themeable": true,
-      "$comment": "text; and the hairline frame of a brutalist box"
+      "themeable": true
     },
     "color.ui.sub": {
       "type": "color",
-      "themeable": true,
-      "$comment": "secondary text, 4.5:1 on the card"
+      "themeable": true
     },
     "color.ui.maybe-private": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1364 part 2 / T1401, owner 2026-12-04) AN ACCESS MARK THAT MAY BE PRIVATE (an OpenStreetMap launch, dock or marina next to private land): the mark's own icon in this brown instead of the dock ink (`color.info.mark`), with a small disc and a \"?\" at its top right, so shape carries it as well as colour. A brown, not a status hue: >= 3:1 on the basemap, clear of the ink in lightness, in each theme."
+      "themeable": true
     },
     "color.ui.rule": {
       "type": "color",
-      "themeable": true,
-      "$comment": "the size section's side bar and head line on the Regulations page (prototype --rule, round UR7): a slate that reads as text, >= 4.5:1 on the card"
+      "themeable": true
     },
     "color.ui.faint": {
       "type": "color",
-      "themeable": true,
-      "$comment": "tertiary text — still 4.5:1 on the card: 'faint' is a role, not a licence"
+      "themeable": true
     },
     "color.ui.tab-none": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1342) the water view strip's Conditions tab where no gauge fits: a grey a little darker than that floor (T2123, owner 2026-12-28: light 5.56, dark 6.00; it was 4.54 and 4.56), so it still reads as set back from the other tabs' sub but is still readable text"
+      "themeable": true
     },
     "color.ui.quiet": {
       "type": "color",
-      "themeable": true,
-      "$comment": "'nothing to say', as a MARK: a gauge not reporting, a plain swatch. 3:1 on the card (WCAG 1.4.11)"
+      "themeable": true
     },
     "color.ui.accent": {
       "type": "color",
-      "themeable": true,
-      "$comment": "YOU CHOSE THIS — a selected control, the you-are-here pin. Riffle's violet. Not `color.highlight`: that is the water you tapped, drawn as a LINE over blue water, and a violet line on blue is ΔE 7 under deuteranopia (measured), which is why the map's selection is magenta and the controls' is violet."
+      "themeable": true
     },
     "color.ui.on-accent": {
       "type": "color",
-      "themeable": true,
-      "$comment": "text and glyphs on a strong fill: the accent, and the closed red of a danger button or an error banner"
+      "themeable": true
     },
     "color.ui.live": {
       "type": "color",
-      "themeable": true,
-      "$comment": "a live feed — the gauge, the fish spinner. Distinct from `accent`, which means 'you chose this'"
+      "themeable": true
     },
     "color.ui.coho.ink": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T814, owner 2026-11-17) THE COHO LOADER's ink block: the owner's two-block linocut spawning coho (app/tools/fish-loader/fish_loader.py) on the start, download and setup screen and the applying curtain. Baked into its sprite sheet by `pnpm coho:build` (one sheet per distinct ink + red pair), never tinted at run time; `pnpm coho` fails when a sheet no longer wears these values."
+      "themeable": true
     },
     "color.ui.coho.red": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T814) the coho loader's second block, the spawning coho's red side and belly; baked like `color.ui.coho.ink`"
+      "themeable": true
     },
     "color.ui.coho.ground": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T814) the ground drawn behind the coho loader, a little past its frame; the card where the loader needs no ground of its own"
+      "themeable": true
     },
     "color.ui.attention": {
       "type": "color",
-      "themeable": true,
-      "$comment": "ATTENTION, not a water's status: the sync icon's needs-a-refresh dot and a source's 'likely out of date' badge. It sits beside water drawn in the status colours, so it is none of them (it was the closed red, and a red dot over the map read as 'closed'). The ink: neutral, and the strongest mark on the card."
+      "themeable": true
     },
     "color.ui.warning": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T165) THE WARNING on a page: the no-public-access block that leads a Regulations page (T147) — its bar and its tint. Owner 2026-10-23: the warning lives in the banner, in the amber, while the map draws no-access water dotted grey. A REFERENCE to `color.status.own` in every theme, never a second hex: one amber, so the gates that hold the amber off every other status hold this too, and it can be given its own value later in one place."
+      "themeable": true
     },
     "color.ui.spot": {
       "type": "color",
-      "themeable": true,
-      "$comment": "T131 YOUR SAVED SPOT on a map: its pin's mark (the Spots icon, the frame, the selected pin's fill). Stands on water drawn in every status, flow and temperature colour and beside the you-are-here pin (the accent), so it is none of them: the ink, neutral, the strongest mark on any ground (theme.test.ts holds it)."
+      "themeable": true
     },
     "color.ui.spot-ground": {
       "type": "color",
-      "themeable": true,
-      "$comment": "T131 the ground of a saved spot's pin and of its name: the card, so a pin reads as the app's own object on the map (the selected pin swaps mark and ground)."
+      "themeable": true
     },
     "color.ui.photo.ground": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T819 item 4) A SPOT'S PHOTOGRAPH, FULL SCREEN: the ground the picture sits on. Black or near it in every theme, as a photo viewer is: the light theme's ink, the dark theme's shadow (the viewer drew on `ink`, which in the dark theme is light grey). References, never a second hex."
+      "themeable": true
     },
     "color.ui.photo.ink": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T819 item 4) the viewer's words and controls on `color.ui.photo.ground`: white or near it in every theme (the light theme's card, the dark theme's ink)"
+      "themeable": true
     },
     "color.ui.me": {
       "type": "color",
-      "themeable": true,
-      "$comment": "T303 the reader's own location on the web map: the blue dot and (thinned) its accuracy circle — the blue every map app uses for you-are-here, the same in every theme. The native dot is MapLibre's UserLocation."
+      "themeable": true
     },
     "color.ui.me-ring": {
       "type": "color",
-      "themeable": true,
-      "$comment": "T303 the ring around the location dot, white in every theme so the dot stands off any water or land."
+      "themeable": true
     },
     "color.ui.place-band": {
       "type": "color",
-      "themeable": true,
-      "$comment": "The ground of the places group in search: a warm band behind the town rows, so the group reads as NOT WATER before a word of it is read. The TOWN itself — its pin, its heading — is `color.label.place`, the colour every town name on the map already wears."
+      "themeable": true
     },
     "color.ui.donor.1": {
       "type": "color",
-      "themeable": true,
-      "$comment": "IDENTITY, NOT MAGNITUDE — one tone per gauge in a donor panel, in weight order. Four, for the CORE_MEMBERS = 4 that usually carry the answer; a panel holds up to eight members per quantity (MEMBERS_PER_QUANTITY, pipeline/gauges/consume/panel.py), so `donorTone` cycles these by the member's index in the weight order, and a silent member is not drawn at all. The first is the live-feed colour: the strongest donor IS the gauge the reading comes from."
+      "themeable": true
     },
     "color.ui.donor.2": {
       "type": "color",
@@ -6002,8 +5853,7 @@
     },
     "color.ui.forecast.clever": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T895, owner 2026-11-19: \"make the different models forecast have different colors so when they are toggled on or off you can tell which are which\") IDENTITY, NOT MAGNITUDE — one colour per flow forecast model on the Conditions chart (CLEVER, COFFEE, ELF: `CHANGE_POLICY.order`, the publisher's models), worn by the model's trace, its ribbon, its end dot and its legend switch alike, so a line and its entry are matched by colour AND by the model's own dash (`FORECAST_DASH` in @app/ui `chart.ts`): colour is never the only cue. Kept off the observed line (`color.ui.live`), the earlier years and median (`color.ui.sub`), the ink, the accent and the donor tones of the gauge picker over the chart, and off each other, under every dichromacy in the colour-blind theme: tools/forecast-models-cvd.test.ts holds the separations and the 3:1 a mark needs on the card."
+      "themeable": true
     },
     "color.ui.forecast.coffee": {
       "type": "color",
@@ -6019,13 +5869,11 @@
     },
     "color.ui.shadow": {
       "type": "color",
-      "themeable": true,
-      "$comment": "the hard offset slab under a raised box, and the scrim behind a sheet — both are the page darkened"
+      "themeable": true
     },
     "color.ui.imagery.water": {
       "type": "color",
-      "themeable": false,
-      "$comment": "THE SATELLITE BASEMAP'S PREVIEW SWATCH. Not themeable, on purpose: it previews an imagery raster, and aerial photography is dark water, forest and scrub whatever theme the app wears. A themed swatch would promise a recolour that does not happen."
+      "themeable": false
     },
     "color.ui.imagery.forest": {
       "type": "color",
@@ -6037,282 +5885,226 @@
     },
     "opacity.ui.shadow": {
       "type": "number",
-      "themeable": true,
-      "$comment": "the offset slab's alpha"
+      "themeable": true
     },
     "opacity.ui.scrim": {
       "type": "number",
-      "themeable": true,
-      "$comment": "the scrim behind a bottom sheet"
+      "themeable": true
     },
     "color.ui.coach-scrim": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T842) the walkthrough's dim round its highlighted control: a spotlight tour's dim must read clearly in both themes, so it is its own colour, not the sheet's scrim"
+      "themeable": true
     },
     "opacity.ui.coach-scrim": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T842) the walkthrough dim's alpha: heavier on dark, where the page is already dark"
+      "themeable": true
     },
     "opacity.ui.rail": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T856) the desktop's floating nav rail: its paper (color.ui.card) at this alpha, so the map shows through"
+      "themeable": true
     },
     "color.ui.imagery.label": {
       "type": "color",
-      "themeable": false,
-      "$comment": "EVERY NAME OVER SATELLITE IMAGERY — light text on a dark halo, whatever the theme. Aerial photography is a dark, busy ground in both themes; the light theme's dark-on-paper names sat on it as pale stickers (owner 2026-10-22: labels must read in every mode). Not themeable, like the other imagery swatches: the ground it is chosen for does not change with the theme. `ui` so the map-token ΔE gate does not compare it with colours it is never beside."
+      "themeable": false
     },
     "color.ui.imagery.label-water": {
       "type": "color",
-      "themeable": false,
-      "$comment": "Water names over satellite imagery: the imagery label's light ink with the water names' blue cast, so a river's name still reads as WATER over a photograph."
+      "themeable": false
     },
     "color.ui.imagery.halo": {
       "type": "color",
-      "themeable": false,
-      "$comment": "The halo behind every name over satellite imagery: near-black, so light text is cut out of any ground — snow, cloud, a gravel bar."
+      "themeable": false
     },
     "opacity.parcel.edge": {
       "type": "number",
-      "themeable": true,
-      "$comment": "PRIVATE LAND'S BOUNDARY, as a hairline (owner 2026-10-22: \"private land is very abrasive when turned on\"). The fill is a tint you read past; the edge is where the land changes hands, and at this opacity it says so without drawing every lot line in the valley as a hard brown fence."
+      "themeable": true
     },
     "opacity.closure.edge": {
       "type": "number",
-      "themeable": true,
-      "$comment": "A CLOSED OR PERMIT AREA'S EDGE, close in: crisp, because crossing it changes what you may do. The hatch carries the area at a distance; from z10 the edge says exactly where it runs."
+      "themeable": true
     },
     "opacity.park.edge": {
       "type": "number",
-      "themeable": true,
-      "$comment": "A PROVINCIAL PARK'S EDGE (T311, owner 2026-10-31): the park is drawn so it can be found and named — Garibaldi carries the upper Pitt closure — in its own green, never the closure crimson."
+      "themeable": true
     },
     "color.label.minor": {
       "type": "color",
-      "themeable": true,
-      "$comment": "THE QUIET NAMES: roads, addresses, neighbourhoods, the province's own name, and the basemap's points of interest (runtime-style.ts paints the Protomaps labels with it). One neutral grey for everything that is orientation rather than an answer — Protomaps drew points of interest in its own greens and a station blue a step from `status.base`, so a bus stop's name read like water with base regulations. The boundary's own grey (an alias): the two are the same kind of quiet, and a second grey that close would be a second meaning nobody could see."
+      "themeable": true
     },
     "color.salmon.open": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T211) SALMON MAY BE KEPT today (a DFO limit above zero). In dark and the colour-blind theme a reference to `status.open`, already held to its theme's contrast and colour-blind gates. LIGHT HAS ITS OWN GREEN (T887, owner 2026-11-18: \"Light mode keep salmon vs closed or release has very little contrast. Should be bright green for keep in light I think too?\"): light `status.open` is a deep teal-blue, and beside the dark release purple and closed red on a thin line the three read alike. A saturated green, as light as the basemap allows: it still holds 3:1 on every light ground (tools/map-contrast.test.ts). Not `status.open` itself, which is also the cool temperature dot, held off the closed red for every reader (status-colours-distinct). The colour-blind theme keeps its blue keep: a green against the closed red is the pair a deuteranope cannot separate. The water page's salmon chips and year bar wear it too (theme.ts `salmon`)."
+      "themeable": true
     },
     "color.ui.salmon-keep": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T887) KEEP AS WORDS AND BLOCKS ON A CARD: the Salmon card's chips (white words on it), the salmon year bar's keep days and its status word. Where the map's keep line is a bright green drawn with a casing (light, option B), a bright green cannot carry white words (2.3:1) or be a word on white, so the card keeps the darker green; everywhere else it is the map's own keep (an alias)."
+      "themeable": true
     },
     "color.salmon.casing": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T887 option B) THE KEEP LINE'S CASING: a thin deep-green edge each side of a Salmon-view stream section DFO lets you keep from, under the line (paint.ts `salmonCasingPaint`), so a bright green line still stands 3:1 off the light basemap (WCAG 1.4.11): the casing meets the ground, the green meets the casing. Deep green, not the gear ink: a fly-only or bait-ban edge (ink) drawn outside it on a kept section must read as its own mark (`gearPaint`)."
+      "themeable": true
     },
     "width.salmon.casing": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T887) THE OPTION SWITCH: the keep casing's width each side of the line, px. 0: no casing (option A, a mid green that clears 3:1 alone; dark and colour-blind). Above 0: option B, light's bright green cased. Pick A or B by this and light's `color.salmon.open` (A #007E33, B #22C55E)."
+      "themeable": true
     },
     "color.salmon.open-area": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T887) KEEP ON A LAKE OR WETLAND in the Salmon view: the fill and its shoreline. A polygon has no keep casing, so where the keep line is option B's bright cased green (light) the area keeps the deeper green that clears 3:1 on the light ground by itself (tools/map-contrast.test.ts); everywhere else it is the keep line's own colour (an alias)."
+      "themeable": true
     },
     "color.salmon.release": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T211) SALMON: RELEASE ONLY today (DFO lets you fish, keep none). A reference in every theme to a status hue already held to its theme's contrast and colour-blind gates."
+      "themeable": true
     },
     "color.salmon.closed": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T211) CLOSED TO SALMON today — every species, including every water DFO does not list (owner 2026-10-27). A reference in every theme to a status hue already held to its theme's contrast and colour-blind gates."
+      "themeable": true
     },
     "color.salmon.check": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T211) CHECK DFO: DFO printed a season nobody can read ('to be determined'). A reference in every theme to a status hue already held to its theme's contrast and colour-blind gates."
+      "themeable": true
     },
     "color.gear.edge": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T213) THE GEAR MARKS' INK, on the Standard map (owner 2026-10-28: bait ban / fly only are 'more styles on the regulations map'): a thin edge round a stream line and a ring round a lake, SOLID for fly fishing only and DASHED (`dash.gear.bait`) for a bait ban, under the status colour, which stays the line's fill (paint.ts `gearPaint`). The gauge dot's ink (an alias: near-black on the light grounds, near-white on dark; the dots are the Conditions map's, never drawn beside these): no hue, so the mark is a SHAPE every reader sees alike; held off every status colour and every ground by tools/method-cvd.test.ts."
+      "themeable": true
     },
     "dash.gear.bait": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "(T213) The bait-ban edge's dash, in line widths of the edge: short even dashes, so a bait ban reads as a broken outline beside fly-only's solid one."
+      "themeable": true
     },
     "color.obstacle.mark": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T173) A FISH OBSTACLE's icon ink: the gauge dot's ink by design (an alias: near-black on the light grounds, near-white on dark). No hue, so a mark never reads as a status or a reading."
+      "themeable": true
     },
     "color.obstacle.ring": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T173) The halo round an obstacle's icon: the paper (an alias of `color.outside`), so the icon stands off the status-coloured line it sits on."
+      "themeable": true
     },
     "color.reach.both": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332 R3, owner 2026-11-30) A STREAM'S SEA-RUN REACH on the Info card's stream map: the DARK shade, solid, where salmon and steelhead both get (one fish answered: where that fish gets). Drawn from @app/core `reachDraw` over the water's own line (`info-marks.ts`); the card's legend swatch is this token too."
+      "themeable": true
     },
     "color.reach.farther": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332 R3) The LIGHT shade of the same line, DASHED (`dash.reach.farther`), where only the farther fish (steelhead, on most rivers) goes on: a shape and a shade apart from `color.reach.both`, so it never rests on colour alone."
+      "themeable": true
     },
     "dash.reach.farther": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "(T1332 R3) The farther shade's dash, in line widths: the looks page's 1.5 on, 0.8 off."
+      "themeable": true
     },
     "color.reach.casing": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332 R3) The paper under the reach line, so it stands off the river and the ground it is drawn over (an alias of `color.outside`)."
+      "themeable": true
     },
     "color.info.mark": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332 M2) THE INFO CARD'S MAP MARKS: a numbered obstacle on a stream's map and an access mark (launch, dock, marina, campground; a cluster) on a lake's: the gauge dot's ink by design (an alias), no hue, so a mark never reads as a status or a reading."
+      "themeable": true
     },
     "color.info.mark.text": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1332 M2) The number or letter inside an Info mark, its ring, and the halo round a cluster's words: the paper (an alias of `color.outside`)."
+      "themeable": true
     },
     "color.run.spawn": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): a LOCAL run of the chosen species is in the water this month — spawning in its Conservation Unit (PSF) or seen in this stream by DFO's spawner surveys. Solid. The darkest of the Runs purples (T1348, owner 2026-12-04: one family per view), in every theme; never a status hue: no regulation is drawn in this mode."
+      "themeable": true
     },
     "color.run.pass": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): a run is PASSING THROUGH this month (on its way from the sea to its CU). Drawn as a DASH over the `color.run.none` line (paint.ts `RUNS_PASS_LAYER`: `line-dasharray` cannot vary per feature), so passage reads by shape for every reader."
+      "themeable": true
     },
     "color.run.off": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): a run of the species is recorded here, but not in the water this month. The palest of the Runs purples, still a visible line: present in the record, absent today."
+      "themeable": true
     },
     "color.run.none": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): no run of the species recorded on this water — never 'no fish'. The quietest line; also the line under a passing run's dash."
+      "themeable": true
     },
     "dash.run.pass": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "(T199) RUN TIMING (the Map tab's Run timing mode, owner 2026-10-28): the passing run's dash, in line widths: long dashes, so a thin line still reads as a broken one."
+      "themeable": true
     },
     "color.issue.stripe": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T759, owner 2026-11-15: \"dash with closed color maybe? Or a better color what ever is best practice\") THE ISSUE STRIPE's ink: dashes down a stream whose water has a DFO salmon rule the feed could not place, Salmon view only. The closed colour was tried and fails (tools/issue-stripe.test.ts: it is the closed line's own colour, ratio 1.00); the gear ink (no hue, so it reads the same for every reader) rides on the casing below."
+      "themeable": true
     },
     "color.issue.casing": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T759) the paper under the issue stripe's ink, so a dark line (closed, release, open) and a light one (check, no answer) both leave the dashes a ground of their own: the stripe is dark on paper, never ink on a line of its own darkness."
+      "themeable": true
     },
     "dash.issue.stripe": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "(T759) the issue stripe's INK dashes (dark in the light theme), in the stripe's own widths: longer than the closed cue's ticks and the gear marks' edge dashes, so the three read apart. The ink and the casing (`dash.issue.casing`) are drawn at the SAME line width, so MapLibre (which divides dash distance by floor(line-width)) gives them the same period; the two arrays therefore sum to the same 8, which keeps them in phase: ink 3, then casing's pale 2, then a gap of 3 where the line's own colour shows."
+      "themeable": true
     },
     "dash.issue.casing": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "(T759) the issue stripe's CASING dashes: 5 on, 3 off, a period of 8 like `dash.issue.stripe` (3 on, 5 off) and drawn from the same origin at the same width, so the ink sits on the first 3 of each 5 and the pale shows after it, along the line, never around it."
+      "themeable": true
     },
     "color.cue.closed": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T377) CLOSED'S SECOND CUE, besides its colour: a dashed stripe down the middle of a closed stream (paint.ts `CLOSED_CUE_LAYER`), in the paper's colour, so a closed line reads as a BROKEN line for a reader who cannot tell its red from the other statuses. The paper (`color.outside`) in every theme: it reads as gaps cut into the line, never as a hue of its own."
+      "themeable": true
     },
     "dash.cue.age": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "(T2008, Dawson 2026-12-25: \"Red stripes with a red border\") the stripes across a creek closed to most anglers 16 and over, in the line's own widths: red and the line's own colour in equal lengths, so neither reads as the line's one colour."
+      "themeable": true
     },
     "dash.cue.closed": {
       "type": "dash",
-      "themeable": true,
-      "$comment": "(T377) closed's stripe, in the stripe's own widths: short dashes with long gaps, so it reads as ticks along the line and never as the no-access dots (which replace the line) or a bait ban's dashed edge (which rides outside it)."
+      "themeable": true
     },
     "width.selection.casing": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T735, owner 2026-11-16: look C) the outline each side of the part you are on (a water's Map view) and of a selected stream, px. Light 2.5; dark 1.5 (a thin dark edge)."
+      "themeable": true
     },
     "flag.selection.edge": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T735, owner 2026-11-16: look C) 1: the part you are on has a casing in `color.selection.edge` (the status colour carries; the in-season casing stays only on the water's other parts); 0: the casing is the highlight ring (`color.highlight`, or `color.ui.attention` under an in-season change). Dark 1, every other theme 0."
+      "themeable": true
     },
     "color.selection.edge": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T735, owner 2026-11-16: look C) the casing of the part you are on when `flag.selection.edge` is 1: the ground's own colour, so the line's status colour is what is read."
+      "themeable": true
     },
     "opacity.selection.glow": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T735, owner 2026-11-16: look C) the soft light glow (layer `selection-glow`, `color.ui.attention`) outside the part's casing. 0 draws no glow layer at all. Dark 0.4."
+      "themeable": true
     },
     "opacity.selection.casing.others": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T735, owner 2026-11-16: look C) the in-season casing's opacity on the water's OTHER parts when `flag.selection.edge` is 1, so it does not compete with the part you are on. Dark 0.35; the other themes 1 (today's)."
+      "themeable": true
     },
     "color.region.line": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1208, look A, owner 2026-11-26) The region boundary's line and its band: the boundary grey (a NEUTRAL: T47 keeps every boundary off every status under each colour-vision type, so the prototype's violet-grey was not built), DASHED (`dash.region`) and thinner, with a soft band inside, so it never reads as a road (the solid line did: T1200)."
+      "themeable": true
     },
     "color.label.region": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1208) \"Region n\", named once per region from its fixed label point (`region-labels.json`)."
+      "themeable": true
     },
     "dash.region": {
       "type": "dash",
-      "themeable": false,
-      "$comment": "(T1208) The region boundary's DASH-DOT (in line widths): a long dash and a dot, so it is not a road and not the no-access dots (`dash.route`, dashes only); the Map key draws it (`regionEdgeStyle`)."
+      "themeable": false
     },
     "opacity.region.band": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T1208) The soft band just inside each region's edge (`line-offset`): a tint, not a line."
+      "themeable": false
     },
     "width.region.band": {
       "type": "number",
-      "themeable": false,
-      "$comment": "(T1208) The band's width at z8 (half that at z4); offset inward by half its width."
+      "themeable": false
     },
     "color.ui.basemap.ground": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1208) UI-family: the basemap's paper, a fill under everything (never a line beside a line, so not in the line palette rule): the basemap's ground (Protomaps `earth`). Held to T47's floors like the water (tools/status-colours-distinct.test.ts reads it from the theme): the lighter #EFEDE8 the look first used put closed / own as a thin line at 20.6 (floor 21), so light is L90 (#E5E2DB, near the flavour's own); dark a step off #141414 (no access / closed, 8.4 < 8.5)."
+      "themeable": true
     },
     "color.ui.basemap.water": {
       "type": "color",
-      "themeable": true,
-      "$comment": "(T1208) The basemap's sea and its own river and lake fills, one colour. MEASURED, NOT CHOSEN BY EYE: every status lake is drawn over it and every status line over rivers of it, so tools/status-colours-distinct.test.ts reads it from the theme and holds every T47 floor on it (review of T1208). The light tint of the lakes' blue the look first used (#A9C6EE) took closed / base as a lake fill from 35.1 to 32.6 (floor 35); a search of every water in reach found only the cyan family passing, so light and cvd keep a cyan near the flavour's own; dark a step off the flavour's #333333 (closed / own as lake fills, 21.9 < 22)."
+      "themeable": true
     },
     "opacity.ground.cover": {
       "type": "number",
-      "themeable": true,
-      "$comment": "(T1208) The basemap's land cover (to z7) and woods: quieter in the light theme so the water leads; 1 = the flavour's own."
+      "themeable": true
     }
   },
   "enums": {
-    "$comment": "Vocabularies a categorical colour mode can be declared over. A mode bound to an enum MUST colour every member — that is how a member cannot be silently forgotten (doc 10 ⑨/㉜). `water_status` is @app/core `WATER_STATUSES` — the day's status from the status index (`statusIndex.ts`).",
     "stock_recency": [
       "season",
       "year",

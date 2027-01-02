@@ -130,6 +130,8 @@
     "color.change.steady": "#6D8171",
     "color.change.rise1": "@color.flow.f5",
     "color.change.rise2": "@color.flow.f7",
+    "color.clarity.drop": "#522A19",
+    "color.clarity.drop.edge": "@color.clarity.drop",
     "color.gauge.only": "@color.gauge.dot",
     "color.gauge.dot": "#0A1116",
     "color.ui.rise": "#C02040",

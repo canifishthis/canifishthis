@@ -3,9 +3,10 @@
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";
-import { bigChange, FORECAST_ROW_DAYS, localDate, now as clockNow, OWN_MODEL, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
-import { reading, type Forecast, type Horizon, type Parameter, Series, StationId, WaterSource } from "@app/data";
+import { bcToday, changeAhead, FORECAST_ROW_DAYS, localDate, now as clockNow, OWN_MODEL, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
+import { type Forecast, type Parameter, Series, StationId, WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
+import { rowAhead } from "./conditionsMap";
 import { useFeedVersion } from "./feedVersion";
 import { useSeries } from "./hooks";
 import { useForecastAtGauge, useModelInUse, type ForecastFrom } from "./forecastModel";
@@ -46,16 +47,16 @@ export function useDam(feed: Partial<Pick<PanelFeed, "index" | "choices">> | nul
   return got.state === "ready" ? got.value ?? null : null;
 }
 
-/** A BIG CHANGE COMING at this gauge, from the feed's own row and the one shared rule (`bigChange`), so the page says what the map's arrow says. */
+/** A BIG CHANGE COMING at this gauge, from the feed's own row and the one shared rule (`changeAhead`), so the page says what the map's arrow says. Nothing where how high
+ * it will be is not known; a warning below a dam is the dam's own line (`useDam`). */
 export function useBig(feed: Partial<Pick<PanelFeed, "index" | "choices">> | null | undefined, station: StationId | null, quantity: Parameter | undefined): Rise | null {
   const v = useFeedVersion("gauges");
   const got = useAsync(async () => {
     const idx = await feed?.index?.(), here = idx?.stations[station!];
     // a gauge the picked forecast does not run for reads the blend, as its chart does
     const row = idx?.model === undefined || here?.forecast ? here : (await feed?.choices?.().catch(reported(null)))?.by(null)?.stations[station!] ?? here;
-    const days = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => reading(row, "discharge", d as Horizon));
-    const big = bigChange(days[0] ?? null, days.slice(1), row?.change?.ratio);
-    if (!big) return null;
+    const big = row ? changeAhead({ ...rowAhead(row, bcToday()), warnedBy: null }) : null;
+    if (!big || big.percentile === null) return null;
     return { up: big.dir === "up", to: standing(big.percentile), day: new Date(Date.parse(`${localDate(clockNow())}T12:00:00Z`) + big.day * 86_400_000).toISOString().slice(0, 10) };
   }, `big:${station ?? ""}#${v}`, !!feed?.index && station !== null && quantity !== "level", `big:${station ?? ""}`);
   return got.state === "ready" ? got.value ?? null : null;

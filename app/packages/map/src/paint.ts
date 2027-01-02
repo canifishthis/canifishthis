@@ -17,11 +17,17 @@ function offFinfish(m: Parameters<typeof finfishOver>[0], values: ChannelValues 
 }
 
 /**
- * "MEASURED HERE, BUT NOTHING TO COMPARE IT TO" — the dashed line over a stream whose standing is the -1 sentinel
- * (`runtime-style.ts`). A runtime layer outside the catalogue, so the adapter paints it with the stream's own mode:
- * the `standing` mode reads the number the colour reads, every other mode hides it.
+ * (T2195, jasij 2027-01-02) HOW CLEAR THIS RIVER IS, NOBODY KNOWS: short dashes in the river's own colour over the same line drawn faint. Clear
+ * water wears an empty drop, but a drop needs room: without this a river whose drop found none would look like one nobody knows. A runtime layer outside the catalogue
+ * (`line-dasharray` cannot vary per feature), painted with the stream's own mode: the `standing` mode reads the label (`kn`), every other hides it.
  */
-export const NOBASELINE_LAYER = "stream-nobaseline";
+export const UNCLEAR_LAYER = "stream-unclear";
+/** the faint line under the dashes, as a share of the line's own opacity */
+const UNCLEAR_UNDER = 0.3;
+/** `kn`, what is known of a section on the Conditions map, as a sum: its river has a gauge of its own; nobody knows how clear it is */
+export const KNOWN = { ownGauge: 1, unclear: 2 } as const;
+const KN = ["to-number", ["feature-state", "kn"], 0];
+const OWN_GAUGE = ["==", ["%", KN, 2], KNOWN.ownGauge], UNCLEAR = [">=", KN, KNOWN.unclear];
 
 /**
  * WHAT IS SELECTED IS OUTLINED, NEVER RECOLOURED (owner 2026-10-21, on the water map's parts: "we should have the color
@@ -159,15 +165,19 @@ export function copyFillPaint(lake: Record<string, unknown>): Record<string, unk
   return Object.fromEntries(Object.entries(lake).filter(([k]) => k.startsWith("fill-") && k !== "fill-pattern"));
 }
 
-/** The dash's opacity for the stream layer in `mode`: 1 where the stream's standing is the -1 sentinel, else 0. */
-export function nobaselineOpacity(mode: string): unknown {
-  return mode === "standing" ? ["case", ["==", ["to-number", ["feature-state", "standing"], 0], -1], 1, 0] : 0;
+/** The opacity of the dashes of a river whose clarity nobody knows, in `mode`: 1 there, else 0. */
+export function unclearOpacity(mode: string): unknown {
+  return mode === "standing" ? ["case", UNCLEAR, 1, 0] : 0;
+}
+/** ... and their paint: the stream's own colour (`stream`, as drawn) and width */
+export function unclearPaint(mode: string, stream: Record<string, unknown>, sw: StreamWidths): Record<string, unknown> {
+  return { "line-color": stream["line-color"], "line-width": markWidth("unclear", mode, sw), "line-dasharray": [1.3, 1.3], "line-opacity": unclearOpacity(mode) };
 }
 
 /**
  * (T165) NO PUBLIC ACCESS IS A DOTTED GREY LINE (owner 2026-10-23: "maybe the stream color through no access areas should
  * be dotted grey? like under lakes but a little more visible?"). `line-dasharray` cannot vary per feature, so — like
- * `stream-nobaseline` — the dots are their own runtime layer over every stream (`runtime-style.ts`), shown only where
+ * `stream-unclear` — the dots are their own runtime layer over every stream (`runtime-style.ts`), shown only where
  * the stream's mode paints the section `no_access`, and the `stream` layer itself is hidden there (`paintFor`), so the
  * gaps are gaps. Which sections those are is the colouring's own answer: the profile mode's day (@app/core
  * `dayProfiles`, `no_access` labels) or the categorical mode's `no_access` member — never a second test of access.
@@ -693,7 +703,7 @@ export function gearBankPaint(mode: string, mark: GearMark, tokens: Tokens, valu
 }
 
 type WidthSpec = Exclude<(typeof STYLE_META.widths)[string], string>;
-/** One stop of a "linear" width: its zoom, the width there (zoom and the tile's order only), the T470 closed factor. */
+/** One stop of a "linear" width: its zoom, the width there (zoom and the tile's order only), the factor of a heavier section (`heavierShown`). */
 interface WidthStop { at: number; w: unknown; f: number }
 
 /** (T891) The factor a side channel's width takes — `["case", ["has", "sc"], factor, 1]` — or null where the width has none. */
@@ -705,15 +715,21 @@ function sideChannelFactor(spec: WidthSpec, tokens: Tokens): unknown | null {
   return f === 1 ? null : ["case", ["has", sc.has], f, 1];
 }
 
-function linearStops(spec: WidthSpec, tokens: Tokens): WidthStop[] {
+function linearStops(spec: WidthSpec, tokens: Tokens, mode: string): WidthStop[] {
+  const own = spec.modes?.[mode], heavier = own?.heavier ?? spec.closed;
   const scale = Number(tokens[spec.token] ?? 1);
   const attr = ["coalesce", ["to-number", ["get", spec.by]], 1];
   // (T891) a braid's side channel (`sc`) is drawn thinner, in every stop: the main channel keeps its width
   const side = sideChannelFactor(spec, tokens);
-  return spec.ramp.map(([at, base, slope]) => {
+  return (own?.ramp ?? spec.ramp).map(([at, base, slope]) => {
     const w = ["*", scale, ["+", base, ["*", attr, slope]]];
-    return { at, w: side === null ? w : ["*", side, w], f: spec.closed ? rampAt(spec.closed, at) : 1 };
+    return { at, w: side === null ? w : ["*", side, w], f: heavier ? rampAt(heavier, at) : 1 };
   });
+}
+
+/** Which sections of a stream are drawn heavier in `mode`: closed ones (T470); on the Conditions map (T2195) those with a gauge of their own. */
+function heavierShown(spec: WidthSpec, layerId: string, mode: string, values: ChannelValues): unknown | null {
+  return spec.modes?.[mode] ? OWN_GAUGE : spec.closed ? closedShown(layerId, mode, values) : null;
 }
 
 /** A stop's width with the T470 factor on the sections `closed` holds (the stop itself where there is none). */
@@ -772,8 +788,8 @@ export function streamWidths(mode: string, tokens: Tokens, given: ChannelValues 
   const spec = STYLE_META.widths["stream"];
   if (spec === undefined || typeof spec === "string" || (spec.mode ?? "linear") !== "linear")
     throw new Error("streamWidths: the stream's width is no longer a linear ramp over order");
-  const stops = linearStops(spec, tokens);
-  const closed = spec.closed ? closedShown("stream", eff, values) : null;
+  const stops = linearStops(spec, tokens, eff);
+  const closed = heavierShown(spec, "stream", eff, values);
   const floor = highlightFloor(tokens);
   const lit = floor === null ? null : tokens["width.stream.water"] !== undefined ? ["any", SELECTED, PART, WATER] : SELECTED;
   const drawnAt = (s: WidthStop) => (floor === null ? closedPart(s, closed) : ["max", closedPart(s, closed), floor]);
@@ -792,13 +808,13 @@ export function streamWidths(mode: string, tokens: Tokens, given: ChannelValues 
 /**
  * (T848) `paint` (the stream's, as `paintFor` and the focus make it) split between the two layers that draw it: `stream`
  * at the base width, hidden where `heavy`; `STREAM_HEAVY` at the drawn width, shown only there. The same colour on both.
- * (T1825) `dash` is the opacity the no-baseline dash is drawn at (`nobaselineOpacity`, as the focus makes it): both layers are
- * hidden where it shows, so the gaps of the dash are gaps. The dash is the line's own grey, so over the line it was not seen.
+ * (T2195) `dash` is the opacity the dashes of a river of unknown clarity are drawn at (`unclearOpacity`, as the focus makes it): where they show,
+ * the line under them is faint, so the gaps are gaps.
  */
 export function splitStream(paint: Record<string, unknown>, sw: StreamWidths, dash: unknown = 0):
     { stream: Record<string, unknown>; heavy: Record<string, unknown> } {
   const solid = paint["line-opacity"] ?? 1;
-  const op = dash === 0 ? solid : withinZoomCurve(solid, (v) => ["case", ["!=", dash, 0], 0, v]);
+  const op = dash === 0 ? solid : withinZoomCurve(solid, (v) => ["case", ["!=", dash, 0], ["*", UNCLEAR_UNDER, v], v]);
   if (sw.heavy === null)
     return { stream: { ...paint, "line-width": sw.base, ...(dash === 0 ? {} : { "line-opacity": op }) }, heavy: { ...paint, "line-width": sw.base, "line-opacity": 0 } };
   return {
@@ -808,7 +824,7 @@ export function splitStream(paint: Record<string, unknown>, sw: StreamWidths, da
 }
 
 /** (T848) The marks drawn with the stream's width. */
-export type StreamMark = "casing" | "glow" | "gear" | "closed" | "runs" | "issue" | "age";
+export type StreamMark = "casing" | "glow" | "gear" | "closed" | "runs" | "issue" | "age" | "unclear";
 /** a casing shows on a selected section, the part you are on, or one an in-season change covers (`casingPaint`) */
 const CASED = ["any", SELECTED, PART, INSEASON];
 
@@ -826,6 +842,7 @@ export function markWidth(mark: StreamMark, mode: string, sw: StreamWidths): unk
     // only on a closed section: the factor always, the floor where lit
     case "closed": return markShownIn("closed", mode) ? sw.heavyWidth : sw.base;
     case "runs": return markShownIn("runs", mode) ? sw.within(sw.heavy) : sw.base;
+    case "unclear": return markShownIn("unclear", mode) ? sw.within(sw.heavy) : sw.base;
     case "issue": return markShownIn("issue", mode) ? sw.within(issueShown(mode)) : sw.base;
     // never on a closed section (`aged` holds none): the floor is all that differs
     case "age": return markShownIn("age", mode) ? sw.within(sw.lit) : sw.base;
@@ -835,14 +852,14 @@ export function markWidth(mark: StreamMark, mode: string, sw: StreamWidths): unk
 /**
  * (T848 fix 2) THE MODES A STREAM MARK CAN SHOW IN — by the mode alone, never its day (a day arriving must not flip a
  * layer's visibility: that re-lays out every tile). A mark outside them is `visibility: none`: no bucket, no
- * feature-state work. `nobaseline` / `noaccess` / `runs` / `issue` / `gear` / `closed` as their paint functions read them.
+ * feature-state work. `unclear` / `noaccess` / `runs` / `issue` / `gear` / `closed` as their paint functions read them.
  */
-export type ModalMark = "nobaseline" | "noaccess" | "gear" | "age" | "closed" | "runs" | "issue" | "salmonCasing";
+export type ModalMark = "unclear" | "noaccess" | "gear" | "age" | "closed" | "runs" | "issue" | "salmonCasing";
 export function markShownIn(mark: ModalMark, mode: string, layerId: "stream" | "lake" = "stream"): boolean {
   const m = STYLE_META.colorModes[layerId]?.[mode];
   const cats = m && "categories" in m ? m.categories : {};
   switch (mark) {
-    case "nobaseline": return mode === "standing";
+    case "unclear": return mode === "standing";
     case "noaccess": return accessMode(layerId, mode) !== null;
     case "gear": return GEAR_MODES.includes(mode) && m?.scale === "profile";
     case "age": return mode === "profile" && m?.scale === "profile";
@@ -926,8 +943,8 @@ export function paintFor(layerId: string, mode: string, tokens: Tokens,
         }
       } else {
         // (T470) `closed`: a section the day paints closed is drawn this much heavier, short of the factor's last zoom
-        const closed = spec.closed ? closedShown(layerId, mode, values) : null;
-        for (const s of linearStops(spec, tokens)) z.push(s.at, closedPart(s, closed));
+        const closed = heavierShown(spec, layerId, mode, values);
+        for (const s of linearStops(spec, tokens, mode)) z.push(s.at, closedPart(s, closed));
       }
       out[widthKey] = z;
     }

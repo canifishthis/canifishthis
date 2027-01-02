@@ -63,6 +63,8 @@ export * from "./day";
 export * from "./clock";
 export * from "./sun";
 export * from "./conditions";
+export * from "./bigChange";
+export * from "./conditionsMap";
 export * from "./ice";
 export * from "./dayLink";
 // (T377) one watershed group's standing per forecast day
@@ -70,7 +72,6 @@ export * from "./basinDays";
 export * from "./forecastFrom";
 export * from "./gaugeSide";
 export * from "./change";
-export * from "./bigChange";
 export * from "./changeWords";
 export * from "./chartZoom";
 export * from "./photoZoom";

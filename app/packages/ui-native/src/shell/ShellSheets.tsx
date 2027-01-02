@@ -26,9 +26,10 @@ const MenuHost = part(() => import("../later").then((m) => m.MenuHost), (p) => p
  * (T352) THE MAP AS A REPORT LISTS IT: what it colours (the Conditions quantity, Run timing, or the water colouring) on
  * which ground, the Conditions forecast offset, and the camera's zoom and centre.
  */
-function reportMapOf(col: Pick<MapColouring, "flowParam" | "horizon" | "layers" | "mm">, mapTab: ShellNav["mapTab"],
+function reportMapOf(col: Pick<MapColouring, "flowParam" | "horizon" | "dayAhead" | "layers" | "mm">, mapTab: ShellNav["mapTab"],
                             camera: Camera | null): ReportMap {
-  return { layer: reportLayerLine(mapTab, col.flowParam, col.layers.effective.water, col.mm.basemap), horizon: col.horizon,
+  const conditions = mapTab === "conditions";   // (T2195) that map shows flow on its own day, whatever a panel's chart is on
+  return { layer: reportLayerLine(mapTab, conditions ? "discharge" : col.flowParam, col.layers.effective.water, col.mm.basemap), horizon: conditions ? col.dayAhead : col.horizon,
            zoom: camera?.zoom ?? null, lat: camera?.lat ?? null, lon: camera?.lon ?? null };
 }
 

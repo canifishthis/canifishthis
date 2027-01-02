@@ -167,6 +167,9 @@ export function gaugeLayers(theme: string, modes: Record<string, string>, paper:
         "circle-stroke-width": GAUGE_LIT_RING_W,
         "circle-stroke-color": resolveTheme(theme)["color.highlight"] as string,
       } },
+    /** (T2195) ROOM FOR THE DOT: a dot is no symbol, so names and drops would be placed on it. An unseen letter its size holds its place. */
+    { id: "gauge-room", type: "symbol" as const, source: "gauges", minzoom: 7, filter: ["<=", ["get", "minz"], ["zoom"]],
+      layout: { "text-field": "O", "text-font": ["Noto Sans Medium"], "text-size": 18, "text-allow-overlap": true, "text-padding": 0 }, paint: { "text-opacity": 0 } },
     { id: "gauge-label", type: "symbol" as const, source: "gauges",
       /**
        * READ IT BEFORE YOU CAN FISH IT. A reading is a fact about one point on one

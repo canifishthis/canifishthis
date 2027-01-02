@@ -27,7 +27,7 @@ it("may be read for 30 hours, and not from ahead of the clock", () => {
 it("refuses a file out of shape, for other sections, or with a key this app does not know", () => {
   const bad: [object, RegExp][] = [[{ format: "river-clarity/2" }, /not a river-clarity\/1/], [{ section_handles: "x" }, /cut for section handles x/], [{ winter: 1 }, /has winter/],
     [{ made_at: "2027-01-10" }, /made_at/], [{ made_at: null }, /made_at/], [{ from: "2027-02-30" }, /from/], [{ from: 3 }, /from/], [{ sid: {} }, /no list/], [{ steps: "013" }, /no list/],
-    [{ sid: [], steps: [""], sure: "" }, /0 sections/], [{ steps: [] }, /0 days/], [{ steps: ["013", "013", "013", "013", "013"] }, /5 days/], [{ sid: [7, 0, 1] }, /sid step is 0/],
+    [{ sid: [], steps: [""], sure: "" }, /0 sections/], [{ steps: [] }, /0 days/], [{ steps: Array(10).fill("013") }, /10 days/], [{ sid: [7, 0, 1] }, /sid step is 0/],
     [{ sid: [7, 1.5, 1] }, /sid step is 1.5/], [{ sid: [7, 5, 4_294_967_295] }, /past the last/], [{ steps: ["01"] }, /day 0 is not 3 long/], [{ steps: ["014"] }, /holds "4"/],
     [{ steps: ["0/1"] }, /holds "\/"/], [{ sure: "01-" }, /sure holds "-"/], [{ sure: "013" }, /sure holds "3"/]];
   for (const [over, why] of bad) expect(() => decodeRiverClarity(file(over), H), JSON.stringify(over)).toThrow(why);

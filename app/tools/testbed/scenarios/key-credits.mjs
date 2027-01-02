@@ -1,5 +1,5 @@
 // (T1532, T1533) THE MAP KEYS AND THE CREDITS ON THE MAPBOX PHONE, shot from the real screen: every map tab with a key (Rules, Facts:
-// Runs and Depth, Conditions: Flow and Change), each with its key closed and open, then a river's and a lake's Facts small map.
+// Runs and Depth, Conditions), each with its key closed and open, then a river's and a lake's Facts small map.
 // T1532: the credits (the words, or their folded "i") stand above any card at the map's foot, never under it; on a small map they
 // stand MAP_EDGE from the corner. T1533: every key card holds its words whole, inside its box, clear of the switch and the tab bar.
 // Pictures: kc-<prefix>-<what>.png (KC_PREFIX, default "now"). Checks: the credits (line or "i") are on screen above the foot's card.
@@ -35,12 +35,12 @@ export const keyCredits = {
       if (!c || !shown(c)) return 'no credits on screen';
       return `credits y ${c.box.y0}-${c.box.y1}`;
     };
-    const keyed = async (what) => {
+    const keyed = async (what, chip = 'map-key-chip') => {
       shot(`${what}`);
       const at = await credits();
-      ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(2000);
+      ctx.flow('tap-id', { ID: chip }); await d.sleep(2000);
       shot(`${what}-key`);
-      ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1200);
+      ctx.flow('tap-id', { ID: chip }); await d.sleep(1200);
       return at;
     };
     try {
@@ -60,12 +60,10 @@ export const keyCredits = {
         return keyed('facts-runs');
       });
       await ctx.step('Facts, Depth: the key closed and open', async () => { await cell('Depth'); return keyed('facts-depth'); });
-      await ctx.step('Conditions, Flow: the key closed and open; the credits above the day tiles', async () => {
+      await ctx.step('Conditions: the key closed and open; the credits above the card', async () => {
         ctx.flow('tab', { TAB: 'Conditions' }); await d.sleep(5000);
-        return keyed('cond-flow');
+        return keyed('cond', 'conditions-key');
       });
-      await ctx.step('Conditions, Change: the key closed and open', async () => { await cell('Change'); return keyed('cond-change'); });
-      await ctx.step('Conditions, Temp: the key open', async () => { await cell('Temp'); return keyed('cond-temp'); });
       for (const [w, name] of [[STREAM, 'stream'], [LAKE, 'lake']]) {
         await ctx.step(`${w.q}: Facts, the small map's credits in its corner`, async () => {
           await openWater(ctx, { q: w.q, row: w.row, view: 'info' });

@@ -1,6 +1,6 @@
 /**
- * (T1189, owner 2026-11-28: "C: forecast row"; "we want really easy to read ui for knowing what it is saying") THE CONDITIONS
- * FOOT'S FORECAST ROW, drawn: for the watershed in view ONE plain sentence, ONE tile per day (Now + 7) in its band's colour with
+ * (T1189, owner 2026-11-28: "C: forecast row"; "we want really easy to read ui for knowing what it is saying") THE FORECAST ROW of a
+ * spot's page (the Conditions map's days are in its own card since T2195, `ConditionsFoot`), drawn: for the watershed in view ONE plain sentence, ONE tile per day (Now + 7) in its band's colour with
  * its flow's move from the day before as arrows (T1299), pale tiles for the days few of the water's gauges forecast, and a key in words. It decides nothing:
  * `forecastRowVM` (@app/core) words it, `useForecastRow` (@app/ui) reads it, a tap on a tile is the one day pick (`col.pickDay`).
  *
@@ -20,17 +20,15 @@
  *     system text size the words need more than the row has, and then, and only then, the row scrolls (the sweep's 2.0x).
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and one key line (two at a large text size, T1408) are reserved.
  */
-import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
-import { useUnits, type ForecastFrom, type ForecastRowState } from "@app/ui";
+import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
+import { type ForecastRowState } from "@app/ui";
 import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
 import { hitProps, MIN_HIT } from "../regs/hit";
 import { Icon } from "../icons";
-import { LegendCount } from "../Chrome";
-import { ForecastFromLine } from "../ForecastFrom";
-import { FORECAST_PALE_ALPHA, inkOn, laid, round, satelliteKeyEdge, SPACE, type Palette, type StandingBand } from "../theme";
+import { FORECAST_PALE_ALPHA, inkOn, laid, round, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { useAreaWidth } from "../sidePanel";
@@ -131,7 +129,7 @@ function DayTile({ tile, palette, onPick, testID, width, selectable }: {
 }
 
 /** (T1401) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
-function Foot({ vm, palette, gaugeNote, tapHint, note, from }: { from: ForecastFrom | null; vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean; note: string | null }) {
+function Foot({ vm, palette, gaugeNote, tapHint, note }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean; note: string | null }) {
   const fontScale = useCappedScale();
   const rowWidth = useAreaWidth() - 2 * LEGEND_PAD;
   return (
@@ -140,8 +138,7 @@ function Foot({ vm, palette, gaugeNote, tapHint, note, from }: { from: ForecastF
           there whether or not either shows: the row keeps one height while the map moves */}
       <View testID="forecast-pale-slot" style={{ minHeight: keySlotHeight(fontScale, rowWidth, gaugeNote !== null), flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start",
                                                  alignItems: "center", columnGap: 12, rowGap: 0 }}>
-        {/* (T2169) where there is a forecast to pick its name stands here, in the hint's place: the row keeps its height */}
-        {tapHint && from && vm.quantity !== "level" ? <ForecastFromLine from={from} palette={palette} over /> : tapHint && (
+        {tapHint && (
           <Text testID="forecast-tap-hint" style={{ ...TYPE.caption, color: palette.sub }}>{BASIN_DAYS_WORDS.tapDay}</Text>
         )}
         {/* (T1933) beside the empty days: why they are empty. A row with a note has no pale day, so the slot keeps its one line */}
@@ -168,9 +165,7 @@ function Foot({ vm, palette, gaugeNote, tapHint, note, from }: { from: ForecastF
 export interface GaugeNote { readonly label: string; readonly fill: string; readonly ring: string }
 
 /** The forecast row for Flow or Level: every state a shown one (loading, failed, in no group, offline, no reading now, no forecast). */
-export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID = "forecast-row", selectable = false, from = null }: {
-  /** (T2169) the forecast the days are from, where the reader can pick one */
-  from?: ForecastFrom | null;
+export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID = "forecast-row", selectable = false }: {
   selectable?: boolean;
   state: ForecastRowState; palette: Palette; onPick: (d: Horizon) => void;
   /** (T1283) the ring's note ("Ring: gauge reports level"), in the key line's slot; null: not shown (gauge dots off, Temperature) */
@@ -222,21 +217,7 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
           )}
         </ScrollView>
       )}
-      {!vm.offline && <Foot vm={vm} palette={palette} gaugeNote={gaugeNote} tapHint={tiles.length > 0} note={inPlace === null ? vm.note : null} from={from} />}
-    </View>
-  );
-}
-
-/** Temperature's foot: no group sentence and no forecast, so its title, that there is none, and its six steps in words. */
-export function TemperatureRow({ palette, sat = false, keyOpen = false, testID = "temperature-row" }: { palette: Palette; /** (T2123) the open Key says the six colours: here they would be said twice */ keyOpen?: boolean; /** (T2151) over satellite: a pale swatch gets the key's outline */ sat?: boolean; testID?: string }) {
-  const t = temperatureFootVM(useUnits());
-  return (
-    <View testID={testID} style={{ gap: SPACE.s2 }}>
-      <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: 19, color: palette.ink }}>{t.title}</Text>
-      <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{t.note}</Text>
-      {!keyOpen && <View testID={`${testID}-colours`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18, rowGap: 4 }}>
-        {t.key.map((b) => <LegendCount key={b.band} palette={palette} colour={palette.temp[b.band]} outline={sat ? satelliteKeyEdge(palette, palette.temp[b.band]) : undefined} label={b.label} />)}
-      </View>}
+      {!vm.offline && <Foot vm={vm} palette={palette} gaugeNote={gaugeNote} tapHint={tiles.length > 0} note={inPlace === null ? vm.note : null} />}
     </View>
   );
 }

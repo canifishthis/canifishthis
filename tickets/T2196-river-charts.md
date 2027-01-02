@@ -1,25 +1,40 @@
-# T2196 — The river page's two new charts: the next days, and the past year
+# T2196 — The river, creek and gauge pages: what the water does, in one look
 
-Status: IN PROGRESS — the two charts are built behind their own components; the river page does not draw them yet
+Status: IN PROGRESS — the pages are built and drawn; the Google picture and the flow map beside a river's Conditions tab are left
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2196 | The river page's two new charts: the next days, and the past year | IN PROGRESS | | Put them on the river page and the gauge page; the clarity colours, once the map's are picked; the owner's look on a phone |
+| T2196 | The river, creek and gauge pages: what the water does, in one look | IN PROGRESS | | The Google picture of a gauge page (its own PR); the flow map beside a river's Conditions tab on a wide screen; a look on real phones |
 
 Release: this release
 Affects: both apps
 
-Source: the owner, 2027-01-01: picked "Chart 3: filled with the water's clarity"; of the past year: "Normal is a band different times of year have different normals?"
-and "I think we need normal band plus edge bands."
+## Owner
+Picked on cards, 2027-01-01 and 2027-01-02, with real screenshots: chart "Chart 3: filled with the water's clarity"; past year "I think we need normal band plus edge
+bands."; creek days "Days 1: rows"; gauge page "Keep it, page 2: numbers first"; dams "B: warning and a wide range"; range "Yes, line with a range"; style "D: square, hard
+shadow" (in place of "B: a step closer"); clear water "A: empty drop, dash for not known"; the forecast's choice "C: compare the days"; map beside the page "New: flow colours".
+Words: "Yes, use them all", and "Yes, use that line" for "COFFEE has no forecast here."
 
 ## What changes
-- `ui/src/standingChart.ts` works out both pictures; `ui-native/src/StandingCharts.tsx` draws them.
-- **Next days**: five equal rows, very low to very high, each day against its own normal. Measured water is solid, the forecast striped and dashed.
-  The water is filled with its clarity where an estimate is given, and with one plain colour where none is.
-- **Past year**: the river as a line over its normal band, with low and high at the edges, all moving with the seasons. A tap reads a day.
+- **One head** on the river, the creek and the gauge page: the word, its numbers, the clarity's drop, a bar from low to high, what is coming, and the dam.
+- **Next days**: five equal rows, very low to very high, each day against its own normal. Measured is solid, the forecast striped and dashed, our own with its range; the
+  water is filled with its clarity. Chart or table.
+- **Past year**: the river over its normal band, with low and high at the edges, moving with the seasons.
+- **A creek with no gauge**: a word and seven day rows with no numbers, the best gauge to check, and what the estimate is based on.
+- **Below a dam**: a warning, and a range in place of a line; a dam that can't be told ahead gets no forecast.
+- **Gauges in search**, and each gauge's page from the map, the search and the river page.
+- **The forecast's choice** (T2169) on the river and gauge pages, and a line where the picked one has none here.
+- What is coming follows the map's own rule (`rowAhead`, `changeAhead`, T2195), so page and map agree.
+
+## Where
+`core/outlookWords.ts` (words), `ui/outlook.ts`, `ui/standingChart.ts`, `ui/creekDays.ts`, `ui/clarity.ts`, `ui/forecastModel.ts`, `ui/gaugeSearch.ts` (what is said);
+`ui-native/GaugeOutlookCards.tsx`, `RiverCards.tsx`, `StandingCharts.tsx`, `GaugeBody.tsx`, `Soft.tsx` (how it is drawn).
 
 ## Limits
-- A gauge with no normal range (new, ice, or a level on another zero) has neither chart; today's chart stays for it.
+- A gauge with no normal range (new, in ice, or a level on another zero) keeps today's card and chart.
+- A big change whose height is not known shows on the map, but not on the page: the page's line names the height.
+- Both clear steps of the clarity estimate read "Clear"; "Fair" is gone.
+- The line about the regulations' day and the day chips are off the Conditions page: the days are all shown.
 
 ## Test
-`ui/src/standingChart.test.ts`, `ui-native/src/StandingCharts.test.tsx`.
+`ui/standingChart.test.ts`, `ui/gaugeSearch.test.ts`, `core/outlookWords.test.ts`, `ui-native/StandingCharts.test.tsx`, `ui-native/GaugeOutlookCards.test.tsx`.

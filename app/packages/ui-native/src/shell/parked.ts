@@ -10,10 +10,10 @@ import type { Channel } from "@app/map";
 import type { BrowseTab } from "@app/ui";
 
 export const PARKED: Readonly<Record<BrowseTab, readonly Channel[]>> = {
-  map: ["standing", "temp", "runs"],
-  conditions: ["salmon", "bank", "half", "method", "issue", "runs"],
-  runs: ["standing", "temp", "salmon", "bank", "half", "method", "issue"],
-  spots: ["standing", "temp", "runs"],
-  more: ["standing", "temp", "runs"],
+  map: ["standing", "known", "temp", "runs"],
+  conditions: ["temp", "salmon", "bank", "half", "method", "issue", "runs"],
+  runs: ["standing", "known", "temp", "salmon", "bank", "half", "method", "issue"],
+  spots: ["standing", "known", "temp", "runs"],
+  more: ["standing", "known", "temp", "runs"],
 };
 export const NONE_PARKED: readonly Channel[] = [];
