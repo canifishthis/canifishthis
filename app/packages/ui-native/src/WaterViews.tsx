@@ -54,7 +54,7 @@ import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
 import type { MapColouring } from "./shell/useMapColouring";
-import { keptTab } from "./keptTab";
+import { useKeptTab } from "./keptTab";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
 import { Again, LoadFailed } from "./LoadFailed";
@@ -180,7 +180,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
     stamp("parts", mapRead.settled);
   }
 
-  const came = keptTab("conditions", item, palette, units);   // (T1152) on the website, what this page came with, until the app's own is read
+  const came = useKeptTab("conditions", item, palette, units);   // (T1152) on the website, what this page came with, until the app's own is read
   // where on the water, and what land: the head of the page, the app's and the one built ahead
   const head = (<>
     {where.place && <Place place={where.place} palette={palette} coach={null} />}
@@ -350,6 +350,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species, facts?.reach ?? null, infoNoun(waterKind, facts?.stream ?? null)), [facts, waterKind]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
+  const came = useKeptTab("info", item, palette, useUnits(), desk?.side);
   const today = useBcToday(), hatchDay = { month: today.getMonth() + 1, day: today.getDate() };
   // (T200) and so is its stocking: listed, and alerted, by the whole lake
   const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);
@@ -591,7 +592,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   );
   if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
   // (T1152) on the website, the tab this page came with, until this one has read its facts and knows its map (`held`: it draws no card before)
-  const kept = !failed && (waiting || held || factsRead.state === "loading") ? keptTab("info", item, palette, units, desk?.side) : null;
+  const kept = !failed && (waiting || held || factsRead.state === "loading") ? came : null;
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {/* (T1506) as every layer over the window onto the browse map, it lets the map's touches through */}

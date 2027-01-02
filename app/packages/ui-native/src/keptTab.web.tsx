@@ -1,5 +1,5 @@
 /** (T1152) the web twin: see `keptTab.d.ts` */
-import { useLayoutEffect, useRef, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import type { ItemId } from "@app/data";
 import { DEFAULT_UNITS, type Units } from "@app/core";
 import type { KeptFace } from "./keptTab";
@@ -24,7 +24,27 @@ function Kept({ node, face, bare }: { node: HTMLElement; face: KeptFace; bare: b
   return <div ref={box} data-testid={`kept-${face}`} style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }} />;
 }
 
-export function keptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, side?: "facts" | "map"): ReactElement | null {
+/** (jasij 2027-01-02, "we dont want it to flash when loading") How long the tab's own loading sign stands first: Facts are the same cards in the
+ *  same place as the live tab's, Conditions are not, so they show only on a line slower than this. */
+const AFTER: Readonly<Record<KeptFace, number>> = { info: 0, conditions: 2000 };
+/** the tab's code and then its reads wait in two components, one after the other: the second goes on with the first one's clock */
+const HANDED_ON = 100;
+let last = { key: "", from: 0, left: 0 };
+
+export function useKeptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, side?: "facts" | "map"): ReactElement | null {
+  const key = `${face}|${item ?? ""}`, [due, setDue] = useState<string | null>(null);
+  useEffect(() => {
+    const now = performance.now();
+    if (last.key !== key || now - last.left > HANDED_ON) last = { key, from: now, left: 0 };
+    const t = setTimeout(() => setDue(key), last.from + AFTER[face] - now);
+    return () => { clearTimeout(t); if (last.key === key) last.left = performance.now(); };
+  }, [face, key]);
+  // (read at the draw too: the second component must not show the sign again for a moment)
+  const on = AFTER[face] === 0 || due === key || (last.key === key && performance.now() - last.left <= HANDED_ON && last.left - last.from >= AFTER[face]);
+  return on ? keptTab(face, item, palette, units, side) : null;
+}
+
+function keptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, side?: "facts" | "map"): ReactElement | null {
   const node = item === null || side === "map" ? null : find(face, item);
   if (units !== DEFAULT_UNITS) return null;   // the page is built in the units of a reader who chose none
   // the page's colours follow the device's setting: a reader who chose others in the app gets the loading sign, never a flash of the wrong ones

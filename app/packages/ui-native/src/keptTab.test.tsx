@@ -1,11 +1,14 @@
 /** (T1152) The Facts tab a built water page came with: shown, the node itself, while the app's own loads, and put back hidden after; only for its own water and in the app's colours. */
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import { WATER_SCREEN_WORDS } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
-import { keptTab } from "./keptTab";
+import { useKeptTab } from "./keptTab";
 import { DARK, LIGHT } from "./theme";
 import { WaterPartLoading } from "./WaterPageLoading";
 
+/** what the hook gives, drawn at once: Facts wait for nothing */
+const keptTab = (...p: Parameters<typeof useKeptTab>) => renderHook(() => useKeptTab(...p)).result.current;
 const VEDDER = "gnis:3062" as ItemId;
 const node = () => document.getElementById("kept-info")!;
 let dark = false;
@@ -47,14 +50,37 @@ it("in a wide window it stands in the facts half alone, without the map over it"
   expect(node().hasAttribute("data-bare")).toBe(false);
 });
 
-it("the Conditions kept beside it stand in the Conditions tab alone, and their gauge can be opened", () => {
-  document.body.insertAdjacentHTML("beforeend", `<div id="kept-conditions" data-item="${VEDDER}" hidden><a href="/gauge/G/x">Vedder gauge</a></div>`);
-  const source = { water: () => new Promise(() => {}) } as unknown as WaterSource, kept = document.getElementById("kept-conditions")!;
-  const { unmount } = render(<WaterPartLoading face="conditions" source={source} item={VEDDER} palette={LIGHT} trouble={null} failed={false} />);
-  expect([kept.hidden, node().hidden, kept.querySelector("a")!.hasAttribute("aria-disabled")]).toEqual([false, true, false]);
-  unmount();
-  expect(kept.hidden).toBe(true);
-  kept.remove();
+describe("the Conditions kept beside it", () => {
+  const source = { water: () => new Promise(() => {}) } as unknown as WaterSource;
+  const waiting = () => render(<WaterPartLoading face="conditions" source={source} item={VEDDER} palette={LIGHT} trouble={null} failed={false} />);
+  const kept = () => document.getElementById("kept-conditions")!, after = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    document.body.insertAdjacentHTML("beforeend", `<div id="kept-conditions" data-item="${VEDDER}" hidden><a href="/gauge/G/x">Vedder gauge</a></div>`);
+  });
+  afterEach(() => { vi.useRealTimers(); cleanup(); document.getElementById("kept-conditions")?.remove(); });
+
+  it("do not flash on a quick load: the loading sign stands for 2 s, then they show in their own tab alone, their gauge a link", () => {
+    const { unmount } = waiting();
+    after(1900);
+    expect([kept().hidden, screen.queryAllByLabelText(WATER_SCREEN_WORDS.loading).length > 0]).toEqual([true, true]);
+    after(200);
+    expect([kept().hidden, node().hidden, kept().querySelector("a")!.hasAttribute("aria-disabled")]).toEqual([false, true, false]);
+    unmount();
+    expect(kept().hidden).toBe(true);
+  });
+  it("go on with one clock from the tab's code to its reads, and never leave for the sign once shown; a later visit waits again", () => {
+    const code = waiting();
+    after(1500); code.unmount();
+    const reads = waiting();
+    after(600);
+    expect(kept().hidden).toBe(false);
+    reads.unmount();
+    const again = waiting();
+    expect(kept().hidden).toBe(false);
+    again.unmount(); after(5000); waiting();
+    expect(kept().hidden).toBe(true);
+  });
 });
 
-it("a phone's app has none", async () => { expect((await import("./keptTab.native")).keptTab()).toBeNull(); });
+it("a phone's app has none", async () => { expect((await import("./keptTab.native")).useKeptTab()).toBeNull(); });

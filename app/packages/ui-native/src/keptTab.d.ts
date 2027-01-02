@@ -9,6 +9,6 @@ import type { ItemId } from "@app/data";
 import type { Units } from "@app/core";
 import type { Palette } from "./theme";
 export type KeptFace = "info" | "conditions";
-/** The kept tab of this water, to draw in place of a loading sign; null: this page has none, or has it in other colours or units than the app's.
+/** The kept tab of this water, to draw in place of a loading sign; null: not yet (Conditions wait 2 s, so a quick load never flashes), or this page has none, or has it in other colours or units than the app's.
  *  `side`: the half of a wide window it is asked for (T2105): the facts half has no map over it, the map half is never the tab. */
-export declare function keptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, side?: "facts" | "map"): ReactElement | null;
+export declare function useKeptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, side?: "facts" | "map"): ReactElement | null;
