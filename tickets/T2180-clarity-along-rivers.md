@@ -4,7 +4,7 @@ Status: IN PROGRESS — the pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2180 | Clarity can change partway along a river | IN PROGRESS | | The feeds worker publishing the places file; the map's drops, once the owner has picked the map's look |
+| T2180 | Clarity can change partway along a river | IN PROGRESS | | The map's drops (the owner picked the look, 2027-01-02) |
 
 Release: this release
 Affects: both apps

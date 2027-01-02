@@ -318,3 +318,6 @@ export function LakeRings({ colour, size }: { colour: string; size: number }) {
     </Svg>
   );
 }
+
+/** (T2172) the line of a drawing that is no icon, on a 48 grid (the insects, `info/BugArt.tsx`) */
+export const DRAWN_LINE = { strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;

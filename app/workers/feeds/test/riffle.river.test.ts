@@ -33,6 +33,12 @@ describe("checkAgainstRiver", () => {
     expect(JSON.parse(r.m.get(CHECK_KEY)!)).toEqual({ days: [{ day: "2027-01-04", n: 100, riffle: 0, noChange: +Math.log2(14 / 12).toFixed(4) }] });
     expect((await checkAgainstRiver(r, river(rising), now(5))).did).toBe("2027-01-04 is done");
   });
+  it("leaves out the gauges that RIFFLE takes to stand in ice: the reading is the one that is too high", async () => {
+    const iced = JSON.parse(run("2027-01-02", rising));
+    iced.stations[IDS[0]!] = { flow: Array(9).fill(0.1), ice: true };
+    const r = store({ "runs/2027-01-02.json": JSON.stringify(iced), "latest.json": run("2027-01-04", rising) }), ids = [...IDS, "08ZZ999"];
+    expect((await checkAgainstRiver(r, river(rising, ids), now(5))).did).toBe(`2027-01-04: only ${CHECK_MIN - 1} gauges to compare`);
+  });
   it("is told on the third worse day in a row, under one name for the whole spell; a good day ends it", async () => {
     const r = store({ ...runs((d) => rising(d) * (dayNo(d) === 8 ? 1 : 3)), "latest.json": run("2027-01-04", rising) }), feed = river(rising), keys: string[][] = [];
     for (let d = 4; d <= 12; d++) keys.push((await checkAgainstRiver(r, feed, now(d))).events.map((e) => e.key));

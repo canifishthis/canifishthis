@@ -49,13 +49,13 @@ def make() -> model.Bundle:
     }, [Tree()] * 3, "test")
 
 
-def weather(past=(0.0,) * 7, ahead=(0.0,) * 4, temp=5.0) -> dict[str, np.ndarray]:
+def weather(past=(0.0,) * 7, ahead=(0.0,) * 9, temp=5.0) -> dict[str, np.ndarray]:
     grid = lambda v: np.stack([np.full((3, 3), x, "f4") for x in v])  # noqa: E731
     six = lambda d: d.astype("M8[h]") + np.timedelta64(6, "h")  # noqa: E731
     at = {f"{k}_{a}": v for k in ("past_rain", "past_temp", "ahead") for a, v in (("lat", np.array([52.0, 51, 50])), ("lon", np.array([-122.0, -121, -120])))}
     return at | {
-        "past_ends": np.array([six(LAST - ONE * (5 - k)) for k in range(7)]), "ahead_ends": np.array([six(LAST + ONE * (k + 2)) for k in range(4)]),
-        "past_rain": grid(past), "past_temp": grid([temp] * 7), "ahead_rain": grid(ahead), "ahead_temp": grid([temp] * 4),
+        "past_ends": np.array([six(LAST - ONE * (5 - k)) for k in range(7)]), "ahead_ends": np.array([six(LAST + ONE * (k + 2)) for k in range(9)]),
+        "past_rain": grid(past), "past_temp": grid([temp] * 7), "ahead_rain": grid(ahead), "ahead_temp": grid([temp] * 9),
         "stations": np.array(["08AA001", "08AA002", "08AA003"]), "flow_days": LAST - ONE * np.arange(31)[::-1],
         "flow": np.tile(np.array([10, 10, np.nan], "f4"), (31, 1)),
     }
@@ -89,11 +89,11 @@ def test_a_stretch_reads_the_flow_of_its_first_five_gauges_that_answer():
 def test_a_day_counts_the_rain_of_the_day_itself_and_the_two_before():
     b = make()
     # 15 mm fell on the last whole day and 15 mm come tomorrow: today has 15, tomorrow 30, the two days after 15
-    day, s = run.estimate(b, riffle(), weather(past=(0, 0, 0, 0, 0, 0, 15), ahead=(0, 15, 0, 0)))
+    day, s = run.estimate(b, riffle(), weather(past=(0, 0, 0, 0, 0, 0, 15), ahead=(0, 15) + (0,) * 7))
     assert day == LAST + ONE
     # guess = rain / 30 - 0.1: 15 mm 0.4 (clear), 30 mm 0.9 (coloured)
-    assert s.tolist() == [[1, 1, -1], [2, 2, -1], [1, 1, -1], [1, 1, -1]]
-    assert run.estimate(b, riffle(), weather())[1].tolist() == [[0, 0, -1]] * 4
+    assert s.tolist() == [[1, 1, -1], [2, 2, -1], [1, 1, -1], [1, 1, -1]] + [[0, 0, -1]] * 5
+    assert run.estimate(b, riffle(), weather())[1].tolist() == [[0, 0, -1]] * 9
 
 
 def test_snow_does_not_colour_a_river():
@@ -101,12 +101,19 @@ def test_snow_does_not_colour_a_river():
     assert run.estimate(make(), riffle(), weather(past=(0, 0, 0, 0, 30, 30, 30), temp=-3))[1][0].tolist() == [0, 0, -1]
 
 
+def test_low_land_gets_rain_where_the_weather_map_sees_the_snow_of_the_mountains():
+    b, snow = make(), weather(past=(0, 0, 0, 0, 30, 30, 30), ahead=(30,) * 9, temp=-3)
+    b.tables["piece_warmer"] = np.array([5.0, 0], "f4")  # stretch 1's land lies as high as its cell
+    got = run.estimate(b, riffle(), snow)[1]
+    assert (got[:, 0] == 3).all() and (got[:, 1] == 0).all()
+
+
 def test_land_the_rain_analysis_never_reaches_gives_no_answer_even_on_forecast_days():
     b = make()
     b.tables["piece_known"] = np.array([True, False])
-    w = weather(past=(0, 0, 0, 0, 0, 0, 30), ahead=(30, 30, 30, 30))
+    w = weather(past=(0, 0, 0, 0, 0, 0, 30), ahead=(30,) * 9)
     w["past_rain"][:, 1] = np.nan
-    assert run.estimate(b, riffle(), w)[1][:, 1].tolist() == [-1] * 4 and (run.estimate(b, riffle(), w)[1][:, 0] >= 2).all()
+    assert run.estimate(b, riffle(), w)[1][:, 1].tolist() == [-1] * 9 and (run.estimate(b, riffle(), w)[1][:, 0] >= 2).all()
     # a stretch with a third of its land out of reach: that third is dry in the forecast too
     b.tables |= {"land_from": np.array([0, 2, 3, 4]), "land_piece": np.array([0, 1, 0, 0]), "land_weight": np.array([2, 1, 1, 1], "f2")}
     assert model.rain(b, np.full((3, 2), 30.0))[0] == pytest.approx(2 * 90 / 30)
@@ -157,12 +164,21 @@ def test_the_whole_sum_by_hand_on_a_summer_day():
 def test_each_day_reads_its_own_flow_and_its_own_warmth(monkeypatch):
     seen = []
     monkeypatch.setattr(model, "flow", lambda b, d: seen.append(d[:, 0].copy()) or np.zeros((3, 6)))
-    w = weather(ahead=(30,) * 4)
+    w = weather(ahead=(30,) * 9)
     w["flow"] = np.tile(np.arange(31.0)[:, None], (1, 3))
-    w["ahead_temp"][2:] = -5  # the third and fourth day ahead are snow
+    w["ahead_temp"][2:] = -5  # from the third day ahead on it is snow
     steps = run.estimate(make(), riffle(stations={"08AA001": {"flow": [101.0, 102, 103, 104, 105, 106, 107, 108, 109]}}), w)[1]
-    assert [(s[0], s[-2], s[-1]) for s in seen] == [(1, 30, 101), (2, 101, 102), (3, 102, 103), (4, 103, 104)]
-    assert steps[:, 0].tolist() == [2, 3, 3, 2]  # 30, 60, 60 and 30 mm of rain in three days
+    assert [(s[0], s[-2], s[-1]) for s in seen] == [(1, 30, 101)] + [(k, 99 + k, 100 + k) for k in range(2, 10)]
+    assert steps[:, 0].tolist() == [2, 3, 3, 2] + [0] * 5  # 30, 60, 60, 30 and then 0 mm of rain in three days
+
+
+def test_a_gauge_in_ice_goes_on_from_its_own_readings(monkeypatch):
+    """RIFFLE tells the real flow there, the days past are the lifted ones (T2195)."""
+    seen = []
+    monkeypatch.setattr(model, "flow", lambda b, d: seen.append(d[-1, :2].tolist()) or np.zeros((3, 6)))
+    w = weather() | {"lifted": np.full((9, 3), 9.0)}
+    run.estimate(make(), riffle(stations={"08AA001": {"flow": [3.0] * 9, "ice": True}, "08AA002": {"flow": [3.0] * 9}}), w)
+    assert seen == [[9, 3]] * 9
 
 
 def test_a_bundle_made_for_other_inputs_is_refused(tmp_path, monkeypatch):
@@ -245,8 +261,8 @@ def test_a_run_writes_the_apps_file_and_names_it(tmp_path, monkeypatch):
         f"places-{name}": {"format": "clarity-places/1", "set": name, "n": [2, 0, 1], "lat": [497000, 120, -5000], "lon": [-1231000, -50, 20000]},
         # section 5 lies on the stretch no gauge answers for: it is left out
         HANDLES: {"format": "river-clarity/1", "section_handles": HANDLES, "made_at": "2026-11-21T13:00:00Z", "from": "2026-11-21", "sid": [1, 1, 1],
-                  "steps": ["222", "222", "000", "000"], "sure": "221",
-                  "stretches": {"set": name, "steps": ["22-", "22-", "00-", "00-"]}}}  # every stretch has its place in the row
+                  "steps": ["222"] * 2 + ["000"] * 7, "sure": "221",
+                  "stretches": {"set": name, "steps": ["22-"] * 2 + ["00-"] * 7}}}  # every stretch has its place in the row
 
 
 def test_how_sure_is_told_for_the_days_own_season():
@@ -273,6 +289,17 @@ def test_the_sets_name_changes_with_the_points_and_with_the_stretches():
         b.tables[k] = np.array(v)
         with pytest.raises(ValueError, match="places for"):
             run.places(b)
+
+
+def test_the_places_tell_from_which_zoom_the_map_draws_each_stretch():
+    b = make()
+    b.tables["magnitude"] = np.array([20_000, 60, 0])
+    p = run.places(b)
+    assert p["z"] == [4, 9, 13] and p["set"] != run.places(make())["set"]
+    assert "z" not in run.places(make())  # a bundle from before it
+    b.tables["magnitude"] = np.array([20_000, 60])
+    with pytest.raises(ValueError, match="2 magnitudes for 3"):
+        run.places(b)
 
 
 def test_no_weather_file_or_another_day_writes_nothing_and_says_so(tmp_path, monkeypatch, capsys):

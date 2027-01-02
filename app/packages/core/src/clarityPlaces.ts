@@ -18,7 +18,11 @@ export interface ClarityPlaces {
   readonly stretch: Uint32Array;
   readonly lat: Float64Array;
   readonly lon: Float64Array;
+  /** (T2192) by stretch: the first zoom at which the map draws its river; null in a file that does not say */
+  readonly z: readonly number[] | null;
 }
+/** the zooms a river can first be drawn at (the ladder's, `zoomForMagnitude`) */
+const Z = [4, 13] as const;
 
 const MOST_POINTS = 400_000;
 /** the file's places are whole ten-thousandths of a degree, about 10 m */
@@ -71,7 +75,9 @@ export function decodeClarityPlaces(doc: unknown, asked: string): ClarityPlaces 
   const stretch = new Uint32Array(all);
   let p = 0;
   (n as number[]).forEach((c, i) => { stretch.fill(i, p, p += c); });
-  return { set, stretches: n.length, stretch, lat: degrees(doc.lat, "lat", all, LAT), lon: degrees(doc.lon, "lon", all, LON) };
+  const z: unknown = doc.z;
+  if (z !== undefined && !(Array.isArray(z) && z.length === n.length && z.every((v) => Number.isInteger(v) && v >= Z[0] && v <= Z[1]))) return fail(`z is no list of ${n.length} zooms`);
+  return { set, stretches: n.length, stretch, z: (z as number[] | undefined) ?? null, lat: degrees(doc.lat, "lat", all, LAT), lon: degrees(doc.lon, "lon", all, LON) };
 }
 
 /** The step of every point on a day ("YYYY-MM-DD"), 255 where there is none; null when the two files speak of other stretches, or not of that day. */

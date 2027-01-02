@@ -49,6 +49,16 @@ describe("(T1506) the Facts slot over the kept browse map", () => {
     // the slot says it IS a window from its first layout (the page turns see-through with it); its place is measured later (jsdom has no native measure)
     expect(store.claimed()).toBe(true);
   });
+  it("(T2172) no layer over the window takes the map's touches: each one from the slot up to the page's frame passes them on", async () => {
+    const store = factsWindowStore();
+    mount(store);
+    const slot = await screen.findByTestId("info-depth-map");
+    act(() => store.set({ key: "facts:lake:a", box: BOX, maxZoom: 14, windowY: 100, height: 240, room: {} as never, info: null as never }));   // measured: the frame is see-through too
+    const takes: string[] = [], frame = screen.getByTestId("water-frame");
+    for (let e = slot.parentElement!; e !== frame; e = e.parentElement!)
+      if (getComputedStyle(e).pointerEvents !== "none") takes.push(e.outerHTML.slice(0, 120));
+    expect(takes).toEqual([]);
+  });
 });
 
 describe("(T1506) Back restores the reader's camera", () => {

@@ -309,11 +309,12 @@ def upper(day: np.datetime64) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return lat[la].astype("f8"), (lon - 360).astype("f8"), np.stack(x).astype("f8")
 
 
-def shared(b: Bundle, state: State, day: np.datetime64, newest: np.ndarray, past: int = 7, ahead: int = 4) -> dict[str, np.ndarray]:
+def shared(b: Bundle, state: State, day: np.datetime64, newest: np.ndarray, lifted: np.ndarray, past: int = 7, ahead: int = DAYS) -> dict[str, np.ndarray]:
     """What the next steps of the same job read (gauges below dams, river clarity), as read here and not corrected: rain and mean temperature by day on their
     own grids, the `past` days up to `day` and the `ahead` days after it, and the gauges' daily flow and their
     `newest` reading, m3/s (unknown where a gauge sends only its level: a flow told from a level is a guess; `newest` also where nothing came in the last 5 hours). Rain days run 06 to 06 UTC, and
-    `*_ends` is the hour a day ends. Temperature is the mean of 4 readings a day (past) or 2 (ahead) around that day."""
+    `*_ends` is the hour a day ends. Temperature is the mean of 4 readings a day (past) or 2 (ahead) around that day. `lifted`: RIFFLE's days ahead, m3/s, before ice is taken off: they go on from `flow`, which
+    still holds the ice, where `riffle.json` does not (`ice` in its rows)."""
     one = np.timedelta64(1, "D")
     days = day - one * np.arange(past)[::-1]
     fell, was = [rain_grid(d)[0] for d in days], [temperature_grid(d)[0] for d in days]
@@ -327,7 +328,7 @@ def shared(b: Bundle, state: State, day: np.datetime64, newest: np.ndarray, past
         "past_rain": f4([g.v for g in fell]), "past_rain_lat": fell[0].lat, "past_rain_lon": fell[0].lon,
         "past_temp": f4([g.v for g in was]), "past_temp_lat": was[0].lat, "past_temp_lon": was[0].lon,
         "ahead_rain": f4(wet.v[:ahead]), "ahead_temp": f4(warm.v[:ahead]), "ahead_lat": wet.lat, "ahead_lon": wet.lon,
-        "stations": b["stations"], "flow_days": state.day - one * np.arange(len(flow))[::-1], "flow": f4(flow), "newest": f4(now),
+        "stations": b["stations"], "flow_days": state.day - one * np.arange(len(flow))[::-1], "flow": f4(flow), "newest": f4(now), "lifted": f4(2**lifted),
     }
 
 

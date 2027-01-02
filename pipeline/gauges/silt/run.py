@@ -1,4 +1,4 @@
-"""SILT's daily run: how clear the rivers are today and the three days after, from the files RIFFLE's run just left (T2177).
+"""SILT's daily run: how clear the rivers are today and the eight days after, from the files RIFFLE's run just left (T2177).
 
     python -m pipeline.gauges.silt.run --bundle bundle.zip --riffle out/riffle.json --shared out/shared.npz --data https://data-staging.canifishthis.ca --out out/clarity
 
@@ -25,11 +25,12 @@ import numpy as np
 from pipeline.common.feed_formats import FEED_FORMATS
 from pipeline.common.safe_write import atomic_write
 from pipeline.deliver.release.lines import BLOCK_BITS, OPEN, decode_block
+from pipeline.deliver.tiles.ladder import zoom_for_magnitude
 
 from . import model
 from .model import FLOW_DAYS, RAIN_DAYS, Bundle
 
-DAYS = 4  # today and three more: a day further the estimate loses three times as much
+DAYS = 9  # as far as RIFFLE tells the flow: on past forecasts the ninth day still beats the usual level of the season (docs/runbooks/silt.md)
 FEWEST = 0.8  # of the stretches must have an answer today; under it something is wrong and nothing is written
 MOST_UNKNOWN = 0.2  # of the land the rain analysis reaches, for one day: past it the run stops. Under it only the stretches there go without
 TRIES = 3
@@ -70,14 +71,18 @@ def estimate(b: Bundle, riffle: dict, shared: dict[str, np.ndarray]) -> tuple[np
     la, lo = b["piece_lat"].astype("f8"), b["piece_lon"].astype("f8")
     at = lambda n, **k: on_points(shared[f"{n}_lat"], shared[f"{n}_lon"], shared[n], la, lo, **k)  # noqa: E731
     ahead = lambda n: on_points(shared["ahead_lat"], shared["ahead_lon"], shared[n], la, lo)  # noqa: E731
-    wet = np.r_[liquid(at("past_rain", nearest=True), at("past_temp")), liquid(ahead("ahead_rain"), ahead("ahead_temp"))]
+    # a weather map's cell has one height for 25 km of mountains and valleys: on low land its snow is rain. A bundle from before 2027-01-02 has no heights
+    warmer = b["piece_warmer"] if "piece_warmer" in b.tables else 0
+    wet = np.r_[liquid(at("past_rain", nearest=True), at("past_temp") + warmer), liquid(ahead("ahead_rain"), ahead("ahead_temp") + warmer)]
     unknown = np.isnan(wet[:, b["piece_known"]]).mean(1)
     if unknown.max() > MOST_UNKNOWN:
         raise ValueError(f"the rain of {first + ONE * int(unknown.argmax())} is unknown for {unknown.max():.0%} of the land")
     none = [np.nan] * DAYS  # a gauge RIFFLE does not tell, or tells only the level of (T2182)
-    to_come = np.array([riffle["stations"].get(s, {}).get("flow", none)[:DAYS] for s in b.gauges], "f8").T
     # by name: RIFFLE may learn more gauges, or drop one, without a new bundle here
     column = {str(s): i for i, s in enumerate(shared["stations"])}
+    rows = [riffle["stations"].get(s, {}) for s in b.gauges]
+    # in ice RIFFLE tells the real flow (T2195), and the days past are still as the gauge read them: the two joined would be a fall that never was
+    to_come = np.array([shared["lifted"][:DAYS, column[s]] if "ice" in r else r.get("flow", none)[:DAYS] for s, r in zip(b.gauges, rows, strict=True)], "f8").T
     past = np.stack([shared["flow"][:, column[s]].astype("f8") if s in column else np.full(FLOW_DAYS, np.nan) for s in b.gauges], 1)
     flow = np.r_[past, to_come]
     out = []
@@ -140,9 +145,13 @@ def places(b: Bundle) -> dict:
     n, lat, lon = (b[k].tolist() for k in ("point_count", "point_lat", "point_lon"))
     if len(n) != b.stretches or not sum(n) == len(lat) == len(lon):
         raise ValueError(f"the bundle has {len(lat)} and {len(lon)} places for {sum(n)} points of {len(n)} stretches, of {b.stretches}")
-    of = json.dumps([n, lat, lon, *(b[k].tolist() for k in ("blue_line", "from_m", "to_m"))], separators=(",", ":"))
+    # the first zoom at which the map draws the whole stretch, so no point stands on a river that is not there yet. A bundle from before 2027-01-02 has no magnitudes
+    drawn = {"z": [zoom_for_magnitude(m) for m in b["magnitude"].tolist()]} if "magnitude" in b.tables else {}
+    if len(drawn.get("z", n)) != len(n):
+        raise ValueError(f"the bundle has {len(drawn['z'])} magnitudes for {len(n)} stretches")
+    of = json.dumps([n, lat, lon, *(b[k].tolist() for k in ("blue_line", "from_m", "to_m")), *drawn.values()], separators=(",", ":"))
     steps = lambda v: np.diff(v, prepend=0).tolist()  # noqa: E731
-    return {"format": FEED_FORMATS["clarity_places"], "set": hashlib.sha256(of.encode()).hexdigest()[:12], "n": n, "lat": steps(lat), "lon": steps(lon)}
+    return {"format": FEED_FORMATS["clarity_places"], "set": hashlib.sha256(of.encode()).hexdigest()[:12], "n": n, "lat": steps(lat), "lon": steps(lon), **drawn}
 
 
 def digits(steps: np.ndarray) -> list[str]:

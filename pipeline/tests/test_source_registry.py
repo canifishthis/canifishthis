@@ -146,7 +146,7 @@ def test_every_notice_section_names_and_prints_its_licences():
 #: until step 3b emits the TypeScript from the registry
 ROW_ORDER = ("synopsis", "bclaw", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
              "portmoody", "squamish", "chilliwack", "terrain", "access", "wildlife_areas", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
-             "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "river_places", "hydat", "forecast",
+             "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "river_places", "hatches", "hydat", "forecast",
              "own_models", "runs", "weather", "imagery", "imagery_mapbox", "icons", "access_icons", "switch_fish")
 
 
@@ -323,7 +323,7 @@ def test_every_host_our_own_models_read_is_a_dataset():
     assert "dd.weather.gc.ca" in found
     # what they learned from is in no code of this repo, so the list itself is pinned (RIFFLE's and SILT's bundles)
     assert {k for k, d in R.DATASETS.items() if d.credits == ("own_models",) and d.kind == R.BUILD} == {
-        "ecmwf_hres", "noaa_gefs", "enmods", "bioterrain", "soil_survey", "bedrock", "fire_perimeters", "surficial_geology", "soilgrids",
+        "ecmwf_hres", "noaa_gefs", "enmods", "bioterrain", "soil_survey", "bedrock", "fire_perimeters", "fire_perimeters_now", "surficial_geology", "soilgrids",
         "caravan_qual", "sentinel2", "copernicus_dem", "daymet", "nasa_power", "usgs_water"}
     assert found - live - {"data-staging.canifishthis.ca"} == set()          # the app's own data
 
