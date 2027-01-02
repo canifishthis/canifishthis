@@ -4,8 +4,9 @@
  * what they measured, if they did. Sent to the feeds worker's `POST /clarity` through an outbox of its own.
  *
  * WHAT IT HOLDS is the whole of this type: the water, the stretch tapped, the place the reader marked on the map (about 100 m), the time, the day it
- * was seen, the answer, a photo if they add one, the app's version. No name, no install id, and never where the phone is: it can't be connected to a
- * person, so it can't be found again for one either.
+ * was seen, the answer, a photo if they add one, the app's version. The place is
+ * only ever one they saw in the menu: tapped there, or their saved spot's (which is where they stood, if they pinned it there). No name, no install id: it
+ * can't be connected to a person, so it can't be found again for one either.
  */
 import { bcDayWords, bcMidnight, localDate } from "./day";
 import { CLARITY } from "./spotVisits";
@@ -26,7 +27,7 @@ export interface ClarityAnswer {
   readonly seen: string;
   /** the water's durable item id; null: a stream with none */
   readonly water: string | null;
-  /** the place on the river the reader marked on the map, to about 100 m (`clarityPlace`); left out: none marked. Never where the phone is */
+  /** the place on the river the reader marked on the map, or their saved spot's, to about 100 m (`clarityPlace`); left out: none */
   readonly at?: ClarityMark;
   /** the stretch tapped: meaningful only beside `release` (AGENTS 5); null: the water was opened by its name */
   readonly section: number | null;
@@ -66,6 +67,9 @@ export function clarityAnswer(i: {
   return { format: CLARITY_FORMAT, ...rest, ...(measured ? { measured } : {}), ...(photo ? { photo } : {}), ...(at ? { at } : {}) };
 }
 
+/** An answer with a photo is a big one to send; without it, it is still an answer (the outbox's `big`). */
+export const CLARITY_BIG = { is: (a: ClarityAnswer) => a.photo !== undefined, slim: ({ photo: _, ...a }: ClarityAnswer): ClarityAnswer => a };
+
 /** how many days back a reader can say they saw the water */
 export const CLARITY_BACK = 7;
 /** The day `back` days before B.C.'s today (0 to `CLARITY_BACK`), as it is sent and as it is read: "Today, Jan 2", "Fri, Jan 1". */
@@ -74,11 +78,9 @@ export function claritySeen(ms: number, back: number): { readonly day: string; r
   return { day: localDate(t), words: back ? bcDayWords(t, true) : `${CLARITY_ASK_WORDS.today}, ${bcDayWords(t)}` };
 }
 
-/** How many days ago a saved visit was, by B.C.'s days: what it may still be sent as. Null: too long ago, or not yet. */
-export const clarityBack = (visitedAt: number, ms: number): number | null => {
-  const back = Array.from({ length: CLARITY_BACK + 1 }, (_, n) => n).find((n) => claritySeen(ms, n).day === localDate(visitedAt));
-  return back ?? null;
-};
+/** How many days ago a B.C. day was: what it may still be sent as. Null: too long ago, or not yet. */
+export const clarityBack = (day: string, ms: number): number | null =>
+  Array.from({ length: CLARITY_BACK + 1 }, (_, n) => n).find((n) => claritySeen(ms, n).day === day) ?? null;
 
 /** What the question offers, clear to dirty: the five answers of a visit (`CLARITY`), each with how full its drop is. Told without colour: no two are
  *  closer than a sixth, and Stained is half full, as the forecast's own is. */
@@ -87,7 +89,7 @@ export const CLARITY_ASKED = [{ clarity: 5, fill: 0 }, { clarity: 4, fill: 0.25 
 /** The question on a river's Conditions page (rule 33: words are the owner's; the test holds them whole). */
 export const CLARITY_ASK_WORDS = {
   back: "Back", tell: "Tell us",
-  title: "How clear is the water?", where: "Tap where you saw it",
+  title: "How clear is the water?", where: "Tap where you saw it", off: "Remove the place",
   today: "Today", day: "Day",
   photo: "Photo", photoNote: "We remove its location. No faces, please.", added: "Added",
   depth: "See down to", add: "Add", by: "How did you measure?", card: "White card", meter: "Meter",

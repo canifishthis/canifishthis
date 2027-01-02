@@ -19,6 +19,8 @@
  *             its own report, by id, and goes on from that list, so a report the other tab queued is never written over.
  *   ROOM      (T1926) a store that refuses a write is asked again at each flush; until it takes the report, `send` answers `kept: false`
  *             and the form says to keep the app open (the app's store makes room first: `spots/reportRoom.ts`).
+ *   BIG       (T2171) what `big` names (an answer with a photo) goes after the rest, with longer to arrive, so a photo that can't go holds up no other
+ *             answer. At most MAX_BIG wait whole: past that the oldest goes on without its photo (said), as the whole queue is one text, written at every change.
  *   ONCE      a payload carries its own id (made on the device); the endpoint stores by id, so a report re-sent after an
  *             answer was lost is stored once.
  */
@@ -57,6 +59,8 @@ export interface ReportOutbox<P extends Outgoing = ReportPayload> {
 
 /** Kept at most: the oldest are dropped past this (a device that never comes back online must not grow forever). */
 const MAX_QUEUED = 50;
+/** (T2171) big ones kept whole at most, and how long one may take to arrive. */
+const MAX_BIG = 10, BIG_SEND_MS = 120_000;
 /** Refused reports kept at most (T558 item 4): the oldest are dropped past this. */
 const MAX_REFUSED = 20;
 
@@ -112,9 +116,12 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
   online?: () => boolean;
   /** (T291) a tool's build: every report it sends is tagged `test` (the staging worker stores those apart and ignores them) */
   test?: boolean;
+  /** (T2171) which are big, and one without what makes it so */
+  big?: { is(p: P): boolean; slim(p: P): P };
 }): ReportOutbox<P> {
   const it = o.what ?? "report";
-  const f = timedFetch(o.fetch ?? ((u: RequestInfo | URL, i?: RequestInit) => fetch(u, i)));
+  const raw: typeof fetch = o.fetch ?? ((u: RequestInfo | URL, i?: RequestInit) => fetch(u, i));
+  const f = timedFetch(raw), slow = timedFetch(raw, BIG_SEND_MS), isBig = (p: P) => o.big?.is(p) ?? false;
   /** a store's text, or `undefined` when the read itself failed (said): then that store is never written this run, so
    *  what it holds is not overwritten with an empty list (T558 W3's rule, here on the device) */
   const readStore = (s: ReportStore | undefined, what: string): string | null | undefined => {
@@ -154,7 +161,7 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
     if (o.online && !o.online()) return { kind: "queued", offline: true };
     let r: Response;
     try {
-      r = await f(o.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+      r = await (isBig(p) ? slow : f)(o.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
     } catch {
       return { kind: "queued", offline: true };
     }
@@ -177,6 +184,19 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
   const refusedNow = new Map<string, string>();
   /** the report being POSTed by `flush()` right now: never dropped by the cap under it */
   let posting: string | null = null;
+  /** past MAX_BIG the oldest big ones lose what makes them big, never the one just sent or being POSTed (said) */
+  const slimOld = (keep: string) => {
+    const out: string[] = [];
+    queue.edit((now) => {
+      let over = now.filter(isBig).length - MAX_BIG;
+      return now.map((q) => {
+        if (over <= 0 || !isBig(q) || q.id === keep || q.id === posting) return q;
+        over--; out.push(q.id);
+        return o.big!.slim(q);
+      });
+    });
+    if (out.length) reportFailure(new Error(`the ${it} outbox held too many photos: ${out.join(", ")} go without theirs`));
+  };
   /** add one at the end; past MAX_QUEUED drop the oldest that no send() waits on and no POST holds (said) */
   const enqueue = (p: P) => {
     const out: string[] = [];
@@ -191,6 +211,7 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
       return next;
     });
     dropped("outbox", out);
+    if (isBig(p)) slimOld(p.id);
     tell();
   };
   let flushing: Promise<number> | null = null;
@@ -202,9 +223,13 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
       // after the reports already queued, in order
       waiting.add(p.id);
       enqueue(p);
+      // answered once it has left the queue: what still goes after it (another's photo) is not waited for
+      let off = () => {};
+      const left = new Promise<void>((ok) => { off = this.subscribe(() => { if (!queue.get().some((q) => q.id === p.id)) ok(); }); });
       try {
-        await this.flush();
+        await Promise.race([this.flush(), left]);
       } finally {
+        off();
         waiting.delete(p.id);
       }
       const why = refusedNow.get(p.id);
@@ -226,7 +251,7 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
         let sent = 0;
         while (queue.get().length) {
           // the report POSTed is the one taken out, by id: a send() may add to the queue while it is in flight
-          const gone = queue.get()[0]!;
+          const gone = queue.get().find((q) => !isBig(q)) ?? queue.get()[0]!;
           posting = gone.id;
           let r: Posted;
           try { r = await post(gone); } finally { posting = null; }
@@ -240,7 +265,7 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
               // queued earlier: the reader was told it would go later, so it is kept for them, never dropped
               const error = r.error;
               refused.edit((now) => {
-                const all = [...now.filter((x) => x.report.id !== gone.id), { report: gone, error }];
+                const all = [...now.filter((x) => x.report.id !== gone.id), { report: isBig(gone) ? o.big!.slim(gone) : gone, error }];
                 dropped("refused list", all.slice(0, -MAX_REFUSED).map((x) => x.report.id));
                 return all.slice(-MAX_REFUSED);
               });

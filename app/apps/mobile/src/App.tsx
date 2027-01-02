@@ -20,7 +20,7 @@ import { useFonts } from "expo-font";
 import { FONT_SOURCES } from "./fonts";
 import { useBrowserLook } from "./browserLook";
 import "./highContrast";
-import { type ClarityAnswer, applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
+import { CLARITY_BIG, type ClarityAnswer, applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
 import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, forecastModels, httpFeed, httpRivers, httpClarity, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type DownloadControls, type ReleaseLoader } from "@app/data/release";
@@ -292,9 +292,9 @@ export default function App() {
   // (T237) problem reports: POSTed to the report endpoint, or kept on the device and sent with the service's retry
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
-  // (T2171) clarity answers: an outbox of their own, sent with the same retry
+  // (T2171) clarity answers: an outbox of their own, sent with the same retry; one with a photo goes after the rest
   const clarityOutbox = useMemo(() => (CLARITY_URL ? createReportOutbox<ClarityAnswer>({
-    what: "clarity", url: CLARITY_URL, test: TEST_REPORTS, store: openClarityOutboxStore(), refusedStore: openClarityRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
+    what: "clarity", url: CLARITY_URL, big: CLARITY_BIG, test: TEST_REPORTS, store: openClarityOutboxStore(), refusedStore: openClarityRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   // (T231, T1330) the data's updates while the app is open, the restart that puts one in use, and the lines both say
   const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules, appUpdater: shellUpdater, appUpdateStarted } = useUpdates({
     web: WEB, boot, feed, salmonFeed, inSeason, reportOutbox, clarityOutbox, net: NET, feedGate, checkFetch: CHECK_FETCH, dataFetch: DATA_FETCH,

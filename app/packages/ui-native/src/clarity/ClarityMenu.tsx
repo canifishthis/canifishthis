@@ -4,13 +4,14 @@
  * menu's own room, and what was given stands where "Add" stood. All of it may be left. One answer a press; the outbox keeps it while there is no line.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Image, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
-import { CLARITY, CLARITY_ASK_WORDS as W, CLARITY_ASKED, CLARITY_BACK, claritySeen, measureOf, now, reportFailure, type SectionKey } from "@app/core";
+import { Image, ScrollView, TextInput, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from "react-native";
+import { CLARITY, CLARITY_ASK_WORDS as W, CLARITY_ASKED, CLARITY_BACK, clarityBack, claritySeen, measureOf, now, reportFailure, type SectionKey } from "@app/core";
 import { PHOTO_WORDS, photoFailed, type PhotoSource } from "@app/data/spots";
 import type { TileEndpoints } from "@app/map";
-import { useBackLayer, useClaritySend, type ClarityPlace, type ClaritySender } from "@app/ui";
+import { useBackLayer, useClaritySend, useDraft, type ClarityPlace, type ClaritySender } from "@app/ui";
 import { Button } from "../Button";
 import { Icon } from "../icons";
+import { useKeyboardRoom } from "../keyboardRoom";
 import { MiniMap } from "../MiniMap";
 import { OpenSettings } from "../OpenSettings";
 import { Pressable } from "../Pressable";
@@ -38,7 +39,7 @@ type View_ = "day" | "photo" | "depth" | null;
 /** the map's share of the window's height */
 const MAP_SHARE = 0.26, MAP_MIN = 150, THUMB = 32;
 
-function WhereMap({ palette, map, mark, onMark }: { palette: Palette; map: ClarityMap; mark: Mark | null; onMark: ((m: Mark) => void) | null }) {
+function WhereMap({ palette, map, mark, onMark }: { palette: Palette; map: ClarityMap; mark: Mark | null; onMark: ((m: Mark | null) => void) | null }) {
   const height = Math.max(MAP_MIN, Math.round(useWindowDimensions().height * MAP_SHARE));
   const [start] = useState(() => ({ camera: { ...(map.here ?? { lat: (map.box![1] + map.box![3]) / 2, lon: (map.box![0] + map.box![2]) / 2 }), zoom: 12 }, fit: !map.here && map.box ? { key: "river", bbox: map.box, maxZoom: 13 } : undefined }));
   const press = (_layer: string, id: SectionKey, lat?: number, lon?: number) => {
@@ -48,7 +49,13 @@ function WhereMap({ palette, map, mark, onMark }: { palette: Palette; map: Clari
     <View testID="clarity-map" style={{ borderBottomWidth: 1, borderBottomColor: palette.line }}>
       <MiniMap at={map.tiles} palette={palette} theme={map.theme} camera={start.camera} fit={start.fit} height={height} bare creditsChip waterLine={{ sections: map.sections, box: map.box, at: map.here }}
                marker={mark} onPressFeature={press} />
-      {mark === null && (
+      {mark !== null && onMark && (
+        <Pressable testID="clarity-off" onPress={() => onMark(null)} accessibilityRole="button" accessibilityLabel={W.off} {...hitProps({ w: 36, h: 36 })}
+                   style={{ position: "absolute", right: SPACE.s3, top: SPACE.s3, ...cardFace(palette), width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="close" colour={palette.ink} size={20} />
+        </Pressable>
+      )}
+      {mark === null && map.sections.length > 0 && (
         <View pointerEvents="none" style={{ position: "absolute", left: SPACE.s3, top: SPACE.s3, ...cardFace(palette), paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s2 }}>
           <Text {...LABEL_PROPS} testID="clarity-where" style={{ ...TYPE.metaBold, color: palette.ink }}>{W.where}</Text>
         </View>
@@ -111,14 +118,14 @@ function DayRows({ palette, back, onPick }: { palette: Palette; back: number; on
 
 const photoUri = (p: string) => ({ uri: `data:image/webp;base64,${p}` });
 
-/** what a saved visit already says: its day, and its place, which stands as it is */
-export interface ClarityStart { readonly back: number; readonly mark: Mark | null }
+/** what a saved visit already says: its B.C. day, and its place, which can be taken off */
+export interface ClarityStart { readonly day: string; readonly mark: Mark | null }
 
-export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, map, start = null, onClose, onSent }: {
+export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, map, start = null, onClose, onBusy, onSent }: {
   palette: Palette; open: boolean; /** the drop pressed */ picked: number; sender: ClaritySender; place: ClarityPlace; takePhoto: ClarityPhotoPort | null; map: ClarityMap | null;
-  start?: ClarityStart | null; onClose: () => void; /** it is on its way, or kept: what the reader is told */ onSent: (words: string) => void;
+  start?: ClarityStart | null; onClose: () => void; /** it is being sent, or no longer */ onBusy?: (busy: boolean) => void; /** it is on its way, or kept: what the reader is told */ onSent: (words: string) => void;
 }) {
-  const [view, setView] = useState<View_>(null), [back, setBack] = useState(start?.back ?? 0), [mark, setMark] = useState<Mark | null>(start?.mark ?? null);
+  const [view, setView] = useState<View_>(null), /** the day itself, so midnight does not move it; null: today */ [day, setDay] = useState<string | null>(start?.day ?? null), [mark, setMark] = useState<Mark | null>(start?.mark ?? null);
   const [by, setBy] = useState<By>("card"), [typed, setTyped] = useState("");
   const [photo, setPhoto] = useState<string | null>(null), [adding, setAdding] = useState(false), [photoError, setPhotoError] = useState<string | null>(null), asked = useRef(false);
   const { state, send } = useClaritySend(sender, place), sending = state.kind === "sending";
@@ -127,8 +134,16 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
   useEffect(() => {
     if (state.kind === "sent" || state.kind === "queued") told.current(state.kind === "queued" && !state.kept ? W.memory : state.kind === "queued" && state.offline ? W.queued : W.sent);
   }, [state]);
+  const busy = useRef(onBusy);
+  busy.current = onBusy;
+  useEffect(() => { busy.current?.(sending); }, [sending]);
   const m = measureOf(by, typed), depth = m === "bad" ? null : m;
-  const seen = claritySeen(now(), back);   // the day drawn is the day sent, past midnight too
+  const back = day === null ? 0 : clarityBack(day, now()) ?? CLARITY_BACK + 1, seen = claritySeen(now(), back);   // the day drawn is the day sent, past midnight too
+  const [first] = useState(start);
+  // (T1698) an update's restart waits while something is filled in
+  useDraft(!!typed || photo !== null || day !== (first?.day ?? null) || mark !== (first?.mark ?? null));
+  // the keyboard over the depth's box: the page gets its height as foot room, and is scrolled to its end, where the box is
+  const sheet = useRef<ViewInstance | null>(null), page = useRef<ScrollViewInstance | null>(null), room = useKeyboardRoom(sheet, view === "depth");
   const under = useStackedRows(), height = useWindowDimensions().height;
   const add = (from: PhotoSource) => {
     if (!takePhoto || asked.current) return;
@@ -146,10 +161,10 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
     <Sheet open={open} onClose={() => { leave(); onClose(); }} title={title} palette={palette} done="close"
            icon={view ? <Pressable testID="clarity-back" onPress={leave} accessibilityRole="button" accessibilityLabel={W.back} {...hitProps({ w: 28, h: 28 })} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}><Icon name="back" colour={palette.accent} size={24} /></Pressable>
              : <ClarityDrop palette={palette} clarity={{ steps: palette.clarity }} step={0} fill={CLARITY_ASKED.find((a) => a.clarity === picked)!.fill} size={28} />}>
-      <View>
+      <View ref={sheet}>
         {/* the menu stays drawn under what a tile opened: the room keeps its size, and the map where the reader left it */}
         <View testID="clarity-menu" {...(view ? { "aria-hidden": true, importantForAccessibility: "no-hide-descendants" as const, pointerEvents: "none" as const } : {})} style={{ maxHeight: height * SHEET_BODY_CAP + SPACE.s4 }}>
-          {map && <WhereMap palette={palette} map={map} mark={mark} onMark={sending || start?.mark ? null : setMark} />}
+          {map && <WhereMap palette={palette} map={map} mark={mark} onMark={sending ? null : setMark} />}
           <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ padding: SPACE.s4 }}>
             <View style={under ? undefined : { flexDirection: "row" }}>
               <Tile {...tile} id="day" first icon={sign("calendar")} name={W.day} value={back ? seen.words : W.today} empty={false} onPress={go("day")} />
@@ -160,11 +175,11 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
           </ScrollView>
           <View style={{ paddingHorizontal: SPACE.s4, gap: SPACE.s2 }}>
             {state.kind === "refused" && <Text testID="clarity-refused" accessibilityRole="alert" style={{ ...TYPE.metaBold, color: palette.ink }}>{W.refused}</Text>}
-            <Button palette={palette} label={sending ? W.sending : W.send} busy={sending} testID="clarity-send" onPress={adding ? undefined : () => send({ clarity: picked, seen: seen.day, measured: depth, photo, mark })} />
+            <Button palette={palette} label={sending ? W.sending : W.send} busy={sending} testID="clarity-send" onPress={adding ? undefined : () => send({ clarity: picked, seen: day ?? seen.day, measured: depth, photo, mark })} />
           </View>
         </View>
-        {view !== null && <ScrollView testID="clarity-view" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -SPACE.s1, backgroundColor: palette.card }} contentContainerStyle={{ padding: SPACE.s4, gap: SPACE.s4 }} keyboardShouldPersistTaps="handled">
-          {view === "day" && <DayRows palette={palette} back={back} onPick={(n) => { setBack(n); setView(null); }} />}
+        {view !== null && <ScrollView ref={page} testID="clarity-view" onContentSizeChange={room ? () => page.current?.scrollToEnd({ animated: false }) : undefined} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -SPACE.s1, backgroundColor: palette.card }} contentContainerStyle={{ padding: SPACE.s4, paddingBottom: SPACE.s4 + room, gap: SPACE.s4 }} keyboardShouldPersistTaps="handled">
+          {view === "day" && <DayRows palette={palette} back={back} onPick={(n) => { setDay(n ? claritySeen(now(), n).day : null); setView(null); }} />}
           {view === "photo" && <>
             {photo && <Image testID="clarity-photo-whole" source={photoUri(photo)} accessibilityLabel={W.photo} resizeMode="contain" style={{ width: "100%", height: 240 }} />}
             {adding ? <Text testID="clarity-photo-adding" style={{ ...TYPE.body, color: palette.sub }}>{PHOTO_WORDS.adding}</Text> : (

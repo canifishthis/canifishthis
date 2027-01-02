@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLARITY_ASK_WORDS, CLARITY_ASKED, clarityAnswer, clarityPlace, claritySeen, measureOf } from "./clarityAnswer";
+import { CLARITY_ASK_WORDS, CLARITY_ASKED, CLARITY_BIG, clarityAnswer, clarityPlace, claritySeen, measureOf } from "./clarityAnswer";
 import { CLARITY } from "./spotVisits";
 
 describe("a clarity answer (T2171)", () => {
@@ -8,6 +8,10 @@ describe("a clarity answer (T2171)", () => {
     expect(clarityAnswer({ ...i, measured: null })).toEqual({ format: "clarity/1", ...i });
     expect(clarityAnswer({ ...i, section: null, measured: { by: "meter", ntu: 4.2 } })).toEqual({ format: "clarity/1", ...i, section: null, measured: { by: "meter", ntu: 4.2 } });
     expect([clarityAnswer({ ...i, photo: null }), clarityAnswer({ ...i, photo: "UklG" })]).toEqual([{ format: "clarity/1", ...i }, { format: "clarity/1", ...i, photo: "UklG" }]);
+  });
+  it("is a big one with a photo, and an answer still without it", () => {
+    const a = clarityAnswer({ ...i, photo: "UklG" });
+    expect([CLARITY_BIG.is(a), CLARITY_BIG.slim(a), CLARITY_BIG.is(CLARITY_BIG.slim(a))]).toEqual([true, { format: "clarity/1", ...i }, false]);
   });
   it("marks a place to about 100 m, never closer", () => {
     expect(clarityPlace(49.795512, -123.203449)).toEqual({ lat: 49.796, lon: -123.203 });
@@ -35,7 +39,7 @@ describe("a clarity answer (T2171)", () => {
   it("says (rule 33: the owner judges the words)", () => {
     expect(CLARITY_ASK_WORDS).toEqual({
       back: "Back", tell: "Tell us",
-      title: "How clear is the water?", where: "Tap where you saw it",
+      title: "How clear is the water?", where: "Tap where you saw it", off: "Remove the place",
       today: "Today", day: "Day",
       photo: "Photo", photoNote: "We remove its location. No faces, please.", added: "Added",
       depth: "See down to", add: "Add", by: "How did you measure?", card: "White card", meter: "Meter",

@@ -4,7 +4,7 @@
  * queue survives a restart; and the update service flushes it on a check and when the network comes back.
  */
 import { describe, expect, it, vi } from "vitest";
-import type { ReportPayload } from "@app/core";
+import { setFailureSink, type ReportPayload } from "@app/core";
 import { createUpdateService } from "../update/service";
 import { FEED_READ_MS } from "../net/timeout";
 import { createReportOutbox, reportId } from "./outbox";
@@ -35,6 +35,65 @@ describe("the report outbox (T237)", () => {
     e.set(400);
     expect(await box.send({ id: "b", clarity: 3 })).toEqual({ kind: "refused", error: "nope 400" });
     failed.mockRestore();
+  });
+
+  describe("(T2171) big ones: an answer with a photo", () => {
+    type A = { id: string; photo?: string; test?: true };
+    const big = { is: (a: A) => a.photo !== undefined, slim: ({ photo: _, ...a }: A): A => a };
+    it("go after the rest, and one that can't go holds up no other", async () => {
+      const got: string[] = [], store = mem(); let photos = 429;
+      const box = createReportOutbox<A>({ url: URL_, store, big, fetch: (async (_u: unknown, i?: RequestInit) => {
+        const a = JSON.parse(String(i!.body)) as A;
+        if (a.photo && photos !== 201) return new Response("later", { status: photos });
+        got.push(a.id);
+        return Response.json({}, { status: 201 });
+      }) as typeof fetch });
+      expect((await box.send({ id: "p", photo: "x" })).kind).toBe("queued");
+      expect(await box.send({ id: "a" })).toEqual({ kind: "sent" });
+      expect([got, box.pending()]).toEqual([["a"], 1]);
+      await box.flush();   // the photo's own try ends
+      photos = 201;
+      expect(await box.flush()).toBe(1);
+      expect(got).toEqual(["a", "p"]);
+    });
+    it("do not keep a small one waiting for its answer while they are on their way", async () => {
+      let go = () => {};
+      const box = createReportOutbox<A>({ url: URL_, store: mem(), big, fetch: (async (_u: unknown, i?: RequestInit) => {
+        if ((JSON.parse(String(i!.body)) as A).photo) await new Promise<void>((ok) => { go = ok; });
+        return Response.json({}, { status: 201 });
+      }) as typeof fetch, online: () => on });
+      let on = false;
+      await box.send({ id: "p", photo: "x" });
+      on = true;
+      expect(await box.send({ id: "a" })).toEqual({ kind: "sent" });
+      expect(box.pending()).toBe(1);
+      go();
+      await vi.waitFor(() => expect(box.pending()).toBe(0));
+    });
+    it("have two minutes to arrive, where the rest have half a minute", async () => {
+      vi.useFakeTimers();
+      try {
+        const box = createReportOutbox<A>({ url: URL_, store: mem(), big, fetch: () => new Promise<Response>(() => {}) });
+        let done = false;
+        void box.send({ id: "p", photo: "x" }).then(() => { done = true; });
+        await vi.advanceTimersByTimeAsync(119_000);
+        expect(done).toBe(false);
+        await vi.advanceTimersByTimeAsync(2_000);
+        expect(done).toBe(true);
+      } finally { vi.useRealTimers(); }
+    });
+    it("wait ten at most: past that the oldest goes without its photo, said; a refused one is kept without it", async () => {
+      const said: string[] = [], off = setFailureSink((f) => { said.push(String((f as { message?: string }).message ?? f)); });
+      const e = endpoint(), store = mem(); e.set("offline");
+      const box = createReportOutbox<A>({ url: URL_, store, big, fetch: e.fetch });
+      for (let i = 0; i < 12; i++) await box.send({ id: `p${i}`, photo: "x" });
+      expect((JSON.parse(store.text!) as A[]).map((a) => a.photo !== undefined)).toEqual([false, false, ...Array<boolean>(10).fill(true)]);
+      e.set(400);
+      await box.flush();
+      expect([box.pending(), box.refused().length, box.refused().some((x) => x.report.photo)]).toEqual([0, 12, false]);
+      expect(said.slice(0, 2)).toEqual(["p0", "p1"].map((id) => expect.stringContaining(`held too many photos: ${id} go without`)));
+      off();
+    });
   });
 
   it("sends at once when it can", async () => {

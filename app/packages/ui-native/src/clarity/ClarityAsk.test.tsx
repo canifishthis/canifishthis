@@ -6,14 +6,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CAMERA_REFUSED, CLARITY_ASK_WORDS as W, CLARITY_BACK, claritySeen, environmentError, now, type ClarityAnswer, type SectionKey } from "@app/core";
 import type { ReportSendResult } from "@app/data";
 import { photoFailed } from "@app/data/spots";
+import { draftOpen } from "@app/ui";
 import { paletteFor } from "../theme";
 import { ClarityAsk, ClaritySendContext, type ClarityPhotoPort } from "./ClarityAsk";
 import { ClarityTell } from "./ClarityTell";
 
 const drawn = vi.hoisted(() => ({ props: null as null | { onPressFeature?: (l: string, id: unknown, lat?: number, lon?: number) => void; marker?: unknown; highlight?: unknown } }));
+const kb = vi.hoisted(() => ({ top: null as number | null }));
+vi.mock("../keyboardTop", () => ({ useKeyboardTop: () => kb.top }));
 vi.mock("../MiniMap", () => ({ MiniMap: (p: typeof drawn.props) => { drawn.props = p; return null; } }));
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); kb.top = null; vi.useRealTimers(); vi.restoreAllMocks(); });
 const map = { tiles: {} as never, theme: "light", sections: [7, 8] as unknown as SectionKey[], box: null, here: { lat: 49.8, lon: -123.2 } };
 const show = async (answer: ReportSendResult | Promise<ReportSendResult>, { section = 7 as number | null, photo = null as ClarityPhotoPort | null, at = map as typeof map | null } = {}) => {
   const sent: ClarityAnswer[] = [];
@@ -64,6 +67,43 @@ describe("ClarityAsk (T2171)", () => {
     await r.press("clarity-send");
     expect(r.sent.map((a) => [a.section, a.at])).toEqual([[8, { lat: 49.796, lon: -123.203 }]]);
   });
+  it("takes the place off again with its ×, and the answer goes without one", async () => {
+    const r = await show({ kind: "sent" }, { section: null });
+    await r.press("clarity-pick-4");
+    expect(r.queryByTestId("clarity-off")).toBeNull();
+    await r.tap(7, 49.71, -123.1);
+    await r.press("clarity-off");
+    expect([drawn.props!.marker, !!r.queryByTestId("clarity-where")]).toEqual([null, true]);
+    await r.press("clarity-send");
+    expect(r.sent.map((a) => [a.section, "at" in a])).toEqual([[null, false]]);
+  });
+  it("holds back an update's restart while something is filled in (T1698), and no longer once it is sent", async () => {
+    const r = await show({ kind: "sent" });
+    await r.press("clarity-pick-4");
+    expect(draftOpen()).toBe(false);
+    await r.tap(7, 49.71, -123.1);
+    expect(draftOpen()).toBe(true);
+    await r.press("clarity-send");
+    expect(draftOpen()).toBe(false);
+  });
+  it("keeps the picked day past midnight", async () => {
+    vi.useFakeTimers({ now: Date.parse("2027-01-10T06:58:00Z"), toFake: ["Date"] });   // 11:58 PM on Jan 9 in B.C.
+    const r = await show({ kind: "sent" });
+    await r.press("clarity-pick-4", "clarity-day", "clarity-day-1");
+    vi.setSystemTime(Date.parse("2027-01-10T07:02:00Z"));
+    await r.press("clarity-send");
+    expect(r.sent.map((a) => a.seen)).toEqual(["2027-01-08"]);
+  });
+  it("gives the depth's page the keyboard's height as foot room", async () => {
+    kb.top = 500;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 300, width: 390, height: 400, right: 390, bottom: 700, x: 0, y: 300, toJSON: () => ({}) } as DOMRect);
+    const r = await show({ kind: "sent" });
+    const foot = () => parseFloat(getComputedStyle(r.getByTestId("clarity-view").firstElementChild as Element).paddingBottom);
+    await r.press("clarity-pick-4", "clarity-day");
+    const plain = foot();
+    await r.press("clarity-back", "clarity-depth");
+    expect(foot() - plain).toBe(200);
+  });
   it("offers today and the days that are taken, and sends the one picked", async () => {
     const r = await show({ kind: "sent" });
     await r.press("clarity-pick-4", "clarity-day");
@@ -79,8 +119,10 @@ describe("ClarityAsk (T2171)", () => {
     const r = await show(new Promise<ReportSendResult>((ok) => { go = ok; }), { section: null });
     await r.press("clarity-pick-4", "clarity-send", "clarity-send", "clarity-day");
     expect([r.sent.length, r.queryByTestId("clarity-day-0")]).toEqual([1, null]);
+    // closed while it is on its way: another drop opens the same answer, unchanged
+    await r.press("sheet-close", "clarity-pick-1");
     await act(async () => { go({ kind: "sent" }); });
-    expect(r.getByTestId("clarity-title").textContent).toBe(W.sent);
+    expect([r.getByTestId("clarity-title").textContent, r.checked(4), r.checked(1)]).toEqual([W.sent, "true", "false"]);
   });
   it("takes one photo from the camera or the library, which can be taken off again, and sends it", async () => {
     const photo = vi.fn<ClarityPhotoPort>(async (from) => (from === "camera" ? "UklGAA" : null));
@@ -140,10 +182,11 @@ describe("ClarityAsk (T2171)", () => {
 
 describe("ClarityTell (T2171): a saved visit's clarity", () => {
   const spot = { item: "gnis:25671", lat: 49.795512, lon: -123.203449 }, DAY = 86_400_000;
-  const tell = async (o: { kind?: string; clarity?: number | null; ago?: number; item?: string | null } = {}) => {
+  let visits = 0;
+  const tell = async (o: { kind?: string; clarity?: number | null; ago?: number; item?: string | null; at?: number; visit?: string } = {}) => {
     const sent: ClarityAnswer[] = [];
     const r = render(<ClaritySendContext.Provider value={{ sender: { send: async (p: ClarityAnswer) => { sent.push(p); return { kind: "sent" } as const; } }, release: "r-1", app: null, photo: async () => null }}>
-      <ClarityTell palette={paletteFor("light")} source={{ water: async () => ({ kind: o.kind ?? "stream", name: "", sections: [] }) } as never} theme="light" tiles={{} as never} clarity={o.clarity === undefined ? 2 : o.clarity} visitedAt={now() - (o.ago ?? 1) * DAY} spot={{ ...spot, item: (o.item === undefined ? spot.item : o.item) as never }} /></ClaritySendContext.Provider>);
+      <ClarityTell visit={o.visit ?? `v${++visits}`} palette={paletteFor("light")} source={{ water: async () => ({ kind: o.kind ?? "stream", name: "", sections: [] }) } as never} theme="light" tiles={{} as never} clarity={o.clarity === undefined ? 2 : o.clarity} visitedAt={o.at ?? now() - (o.ago ?? 1) * DAY} spot={{ ...spot, item: (o.item === undefined ? spot.item : o.item) as never }} /></ClaritySendContext.Provider>);
     await act(async () => {});
     return { ...r, sent };
   };
@@ -160,5 +203,24 @@ describe("ClarityTell (T2171): a saved visit's clarity", () => {
     await act(async () => { fireEvent.click(r.getByTestId("clarity-send")); });
     expect(r.sent).toEqual([{ format: "clarity/1", id: expect.any(String), created: expect.any(String), seen: day(1).day, water: "gnis:25671", section: null, at: { lat: 49.796, lon: -123.203 }, release: "r-1", clarity: 2, app: null }]);
     expect(r.getByTestId("clarity-thanks").textContent).toBe(W.sent);
+  });
+  it("is not offered again for a visit already sent", async () => {
+    const r = await tell({ visit: "once" });
+    for (const id of ["clarity-tell", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+    cleanup();
+    const again = await tell({ visit: "once" });
+    expect([again.queryByTestId("clarity-tell"), again.getByTestId("clarity-thanks").textContent]).toEqual([null, W.sent]);
+  });
+  it("sends no place once it is taken off", async () => {
+    const r = await tell();
+    for (const id of ["clarity-tell", "clarity-off", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+    expect(r.sent.map((a) => "at" in a)).toEqual([false]);
+  });
+  it("keeps the visit's own day when its page stays open past midnight", async () => {
+    vi.useFakeTimers({ now: Date.parse("2027-01-10T06:58:00Z"), toFake: ["Date"] });
+    const r = await tell({ at: Date.parse("2027-01-10T02:00:00Z") });   // Jan 9, a visit of today
+    vi.setSystemTime(Date.parse("2027-01-10T07:02:00Z"));
+    for (const id of ["clarity-tell", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+    expect(r.sent.map((a) => a.seen)).toEqual(["2027-01-09"]);
   });
 });

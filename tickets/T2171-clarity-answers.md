@@ -28,7 +28,7 @@ Source: the owner, 2027-01-01: "Also we want to add our clarity model to 1.1 too
   500 a page, an id stored twice once (`src/clarity.ts`).
 - An answer (`core/src/clarityAnswer.ts`) holds the river, the stretch tapped with its data release, the place if it was marked on the map (three decimals, about 100 m; the
   worker refuses a closer one), the time, the day the water was seen, one of five answers, a white card's depth or a meter's reading if typed, a photo if added, and the app version.
-  No name, install id or address, and never where the phone is.
+  No name, install id or address. The place is where the reader stood only if it is a saved spot pinned there; an × takes it off.
 - The photo is drawn anew and made small on the phone (1280 px WebP, at most 300 kB), so it carries no place, time or camera; the worker refuses one that does. It is kept beside its
   answer, is not in the backup, and is read at `GET /clarity/photo/<day>/<id>` (run token). At most 200 a day from everyone. The website offers none.
 - The question is a card on a river's or creek's Conditions page, after the next days (`ui-native/src/clarity/ClarityAsk.tsx`): five drops, Gin clear to Blown out. A press opens
@@ -36,15 +36,17 @@ Source: the owner, 2027-01-01: "Also we want to add our clarity model to 1.1 too
   A lake, a gauge's own page and a build with no report address do not ask.
 - A saved visit of the last seven days to a river has "Tell us" under its clarity (`ClarityTell.tsx`): the same menu with the visit's day and the spot's place. Notes, stars and the
   visit's photos never go.
-- An outbox of its own (`data/src/report/outbox.ts`): an answer made with no signal waits on the device and goes with the problem reports' retry.
+- An outbox of its own (`data/src/report/outbox.ts`): an answer made with no signal waits on the device and goes with the problem reports' retry. One with a photo goes after the
+  rest and has two minutes to arrive; at most ten photos wait, past that the oldest answer goes without its photo.
 - The privacy page says what an answer holds, and how long it is kept.
 
 - The nightly backup copies the answers last, each again about once a week, and never monthly: they can not crowd out the reports or the state (`src/backup.ts`).
 
 ## Limits
+- A visit told once is offered again after the app restarts, so it can be sent twice.
 - An answer sent again two days or more after it first came is stored twice; the list shows it once.
 - The stretch is known only when the river was tapped on the map, or the place was marked in the menu. Opened by its name or at a gauge, the river goes alone. A shared link to a point counts as a tap there.
-- An answer that the worker refuses for good after it waited on the device is only in the log: no screen says so. Filled in but unsent, an answer is lost when an update restarts the app.
+- An answer that the worker refuses for good after it waited on the device is only in the log: no screen says so. An update's restart waits for a filled-in answer.
 - An app with the day, the place or a photo and a worker without them: the worker refuses the answer for good, so the worker is deployed first.
 
 ## Test
