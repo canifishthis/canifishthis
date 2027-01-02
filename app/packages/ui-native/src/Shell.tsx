@@ -466,7 +466,7 @@ export function Shell(p: ShellProps) {
   // (T1317 E) a spot with no visit shows none: no visit's flow, nothing to compare with
   const shownVisit = viewing && viewing.visits.length > 0 ? visitSpot(viewing, spotEdit.shownVisit) : null;
   const like = useLikeVisit(viewing, { weather, feed }, p.likeStore, Date.now, connectivity, shownVisit?.visitId ?? null,
-                            useSpotRules(loader, viewing));
+                            useSpotRules(loader, viewing, bell.inSeason));
   // (T819 item 7) the open spot names its gauges from the release's stations (read once; codes until they arrive)
   const stationNames = useStationNames(viewing ? source : null);
   // T170: the visit day's own flow, and the action that asks for it (waits offline, asks again when back)
@@ -584,8 +584,9 @@ export function Shell(p: ShellProps) {
                  // own map while it is in front, else the browse map's
                  camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current, startsAt)} />
   ), closeSheets, "bottom");
+  // (T2215) with the in-season notices: under one, the spot's line of today (`useSpotToday`) says nothing
   if (viewing && !adding)
-    return layered(withGuide(<>
+    return layered(withInSeason(withGuide(<>
       {screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onPatchSpot={p.onPatchSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} show={rail.show}
@@ -595,7 +596,7 @@ export function Shell(p: ShellProps) {
                 visitSources={{ source, weather, feed,
                                 history: { ...(hydat ? { hydat } : {}),
                                            ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)}
-      {menuSheets()}</>));
+      {menuSheets()}</>)));
 
   if (adding && onSaveSpot)
     return layered(withGuide(
