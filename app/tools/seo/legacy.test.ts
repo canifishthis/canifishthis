@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { openRegsFixture } from "@app/data/release/node";
 import { buildAll, type Built } from "./build";
 import { TODAY } from "./fixture";
-import { legacyRedirect, legacyRedirects, type Crosswalk } from "./legacy";
+import { legacyRedirect, legacyRedirects, oldAddresses, OLD_ADDRESSES_FILE, type Crosswalk } from "./legacy";
 import type { MovedSlugs, SlugMap } from "./slug";
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -86,6 +86,15 @@ describe("v1 redirects on the fixture release", () => {
     expect(m["/waterbody/w-two"]).toBe(`/water/${built.build.slugMap.waters[built.build.models[1]!.id]!.slug}`);
     expect(m["/waterbody/gone-with-region"]).toMatch(/^\/region\/\d+$/);
     expect(m["/waterbody/unknown"]).toBe("/");
+  });
+
+  it("(T1152) the list of old addresses holds each once, each a 301 to today's page, and stays out of the site's own sitemap", () => {
+    const xml = built.files.get(OLD_ADDRESSES_FILE)!, old = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
+    expect(old).toEqual(Object.keys(built.legacy!.map).sort().map((p) => `${p}/`));
+    expect(old.filter((p) => legacyRedirect(built.legacy!.map, p)?.status !== 301)).toEqual([]);
+    expect(["sitemap.xml", "sitemap-1.xml", "robots.txt"].filter((f) => /old-addresses|waterbody/.test(built.files.get(f)!))).toEqual([]);
+    expect(oldAddresses({ "/waterbody/a b&c": "/" }, "https://x.ca")).toContain("<loc>https://x.ca/waterbody/a%20b&amp;c/</loc>");
+    expect(() => oldAddresses(Object.fromEntries(Array.from({ length: 50_001 }, (_, i) => [`/waterbody/${i}`, "/"])), "https://x.ca")).toThrow("50001 addresses");
   });
 
   it("the generated worker answers as the pure function does, and passes other paths to the assets", async () => {

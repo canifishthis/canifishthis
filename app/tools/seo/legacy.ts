@@ -10,6 +10,8 @@
  * map says where an item lives. The pure `legacyRedirect` is what the edge worker (generated below) does, so a test holds
  * the shipped worker to the same answers.
  */
+import { esc } from "./html";
+
 export type Crosswalk = Readonly<Record<string, readonly string[] | string | null>>;
 export interface LegacyBuilt {
   /** "/waterbody/<id>" -> target path */
@@ -29,6 +31,21 @@ export function legacyRedirects(cw: Crosswalk, pathOfItem: ReadonlyMap<string, s
     map[`/waterbody/${old}`] = to;
   }
   return { map, counts };
+}
+
+/** The list of the v1 addresses, for a search engine to visit again: outside `sitemap.xml` and robots.txt, the owner sends it in by hand. */
+export const OLD_ADDRESSES_FILE = "sitemap-old-addresses.xml";
+
+/**
+ * (T1152, owner 2027-01-02 "Yes, add the list") Google still held about 5,000 v1 addresses six weeks after the move, unvisited since, beside the
+ * water's page of today. Its guide to moving pages says to send a sitemap of the OLD addresses too, so that it visits each and finds the 301. Each
+ * is written as v1 served it, with the slash at its end: that is the address Google holds. At most 50,000 fit one file.
+ */
+export function oldAddresses(map: Readonly<Record<string, string>>, origin: string): string {
+  const paths = Object.keys(map).sort();
+  if (paths.length > 50_000) throw new Error(`${OLD_ADDRESSES_FILE}: ${paths.length} addresses, a sitemap holds 50,000`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) =>
+    `<url><loc>${esc(origin)}${esc(encodeURI(p))}/</loc></url>`).join("")}</urlset>\n`;
 }
 
 /** The 301 for a request path, or null when it is not a v1 path. Trailing slash and %-escapes are tolerated. */
