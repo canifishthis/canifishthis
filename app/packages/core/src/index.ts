@@ -114,6 +114,7 @@ export * from "./gaugeFeed";
 export * from "./feedFile";
 export * from "./riverClarity";
 export * from "./outlookWords";
+export * from "./clarityPlaces";
 export * from "./riverLists";
 export * from "./likeVisit";
 export * from "./weatherFigure";

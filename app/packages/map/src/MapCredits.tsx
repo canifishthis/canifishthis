@@ -46,9 +46,7 @@ const ownBack = (_open: boolean, close: () => void) => close;
 /** No platform back around the card (the map alone): its children as they are. */
 function NoWrap({ children }: { onBack: () => void; children: ReactNode }) { return <>{children}</>; }
 
-export function MapCredits({ soft = false, look, chrome, row, insetLeft = 0, words, mapWidth, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
-  /** TRIAL: the soft button of the Conditions map */
-  soft?: boolean;
+export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, onOpenLink, where, onLongPress, useBackLayer = ownBack, modalBack: Back = NoWrap }: {
   look: Pick<Look, "view" | "modes" | "groups" | "basemap">; chrome: MapChrome;
   /** (T1431) the row over the foot line this draws in (`footRow`) */
   row: FootRow;
@@ -107,7 +105,7 @@ export function MapCredits({ soft = false, look, chrome, row, insetLeft = 0, wor
                             alignItems: "center", justifyContent: "flex-end" }}>
           {/* (T1497, T1542) a square card with the ink frame and a drawn "i"; drawn, so it is centred by its own sizes, not a font's line box */}
           <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
-            <View testID="map-credits-fold-card" style={{ position: "absolute", width: G.chip - G.foldInset, height: G.chip - G.foldInset, borderWidth: soft ? 0 : G.foldFrame, borderColor: chrome.ink, ...(soft ? { borderRadius: 7, boxShadow: `0px 1px 5px ${chrome.shadow}55` } : {}),
+            <View testID="map-credits-fold-card" style={{ position: "absolute", width: G.chip - G.foldInset, height: G.chip - G.foldInset, borderWidth: G.foldFrame, borderColor: chrome.ink,
                                                           backgroundColor: chrome.card }} />
             <View style={{ width: G.foldStem, height: G.foldI }}>
               <View testID="map-credits-fold-dot" style={{ position: "absolute", top: 0, width: G.foldStem, height: G.foldStem, backgroundColor: chrome.ink }} />

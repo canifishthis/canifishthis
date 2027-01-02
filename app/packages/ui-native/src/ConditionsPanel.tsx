@@ -115,9 +115,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * sheet): no day line. It never moves the panel's own horizon.
    */
   regsDay?: Date | null;
-  /** (T2181) the clarity of this stretch by day; absent: none is offered */
+  /** (T2187) the clarity of this stretch by day; absent: none is offered */
   clarity?: ClarityHere;
-  /** (T2181) a gauge's own page; absent: no way to it is drawn */
+  /** (T2187) a gauge's own page; absent: no way to it is drawn */
   onGaugePage?: (station: StationId) => void;
   /** (T1866) What the water is called ("river", "lake"), where the caller knows. */
   noun?: string;
@@ -207,7 +207,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
     ? changeView(runs, vm.day, attribution, { width: Math.max(160, (chartW || 276) - CHANGE_AXIS), height: 120 },
                  series.value?.change ?? null, series.value?.changeFrom, series.value?.changeUnknown) : null;
 
-  // (T2181) THE RIVER PAGE: this water's own gauge, its next days and past years; with none that speaks now, the estimate by day
+  // (T2187) THE RIVER PAGE: this water's own gauge, its next days and past years; with none that speaks now, the estimate by day
   const ownGauge = station !== null && (vm.sides?.get(station) === "own" || vm.own?.station === station);
   const dam = useDam(feed, station), o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam), big = useBig(feed, station, shown);
   const creek = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
@@ -440,7 +440,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
                   own={vm.own} ownAnswer={ownAnswer} {...(noun ? { noun } : {})} />
   );
-  // (T2181) THE PAGE, in one order: the water now, the next days, the past year, the way to the gauge's own page; what it all rests on is one fold
+  // (T2187) THE PAGE, in one order: the water now, the next days, the past year, the way to the gauge's own page; what it all rests on is one fold
   const today = localDate(clockNow()), own = ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow;
   const lines = own ? [noRecord, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
                        note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
@@ -533,7 +533,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
  * groups them (own first, the not-reporting last); a pick charts that gauge and closes the list. One gauge: a plain title.
  */
 export function GaugeTitle({ palette, title, gauges, groups, onPick, share, soft = false }: {
-  /** (T2181) the river page's: a soft card with a pin, the gauge's name and how many there are */
+  /** (T2187) the river page's: a soft card with a pin, the gauge's name and how many there are */
   soft?: boolean;
   palette: Palette; title: string; gauges: readonly GaugeChoiceVM[]; onPick: (station: string) => void;
   /** (T530) the gauge's Share (`useGaugeShare`); null: the station has no public page */

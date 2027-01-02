@@ -1,5 +1,5 @@
 /**
- * (T2181) THE RIVER PAGE'S TWO CHARTS, worked out here and drawn by ui-native `StandingCharts`.
+ * (T2187) THE RIVER PAGE'S TWO CHARTS, worked out here and drawn by ui-native `StandingCharts`.
  *
  *   NEXT DAYS  the last readings and the forecast over the ranges that are low, normal and high ON EACH DAY, so the ranges move across the week as
  *              the season does (jasij 2027-01-01: "the normal bands are weird because it is assuming constant over the week"). The scale is the flow

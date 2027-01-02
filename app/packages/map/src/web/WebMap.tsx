@@ -45,7 +45,6 @@ import { useChannels } from "./useChannels";
 import { useFit } from "./useFit";
 import { useInsetLeft } from "./useInsetLeft";
 import { useGauges, useTrace } from "./useOverlays";
-import { useConditionsLook } from "./useConditionsLook";
 import { useWaterCopy } from "./useWaterCopy";
 import { useInfo } from "./useInfo";
 import { useScan } from "./useScan";
@@ -74,7 +73,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                      chrome,
                       onError, onWhole, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
-                      gauges, conditionsLook, onConditionsSeen, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, scan, onImageryError, lockTo,
+                      gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, scan, onImageryError, lockTo,
                       rail, zoomControls, zoomButtons = true, status, standing, temps, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
@@ -141,7 +140,6 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useInsetLeft(refs, insetLeft, at);
   const traceBox = useFit(refs, fit, highlight);
   useGauges(refs, gauges);
-  useConditionsLook(refs, conditionsLook, theme, onConditionsSeen);
   useTrace(refs, { trace, at, onError }, traceBox);
   // (T1332) the Info card's marks: a stream's reach line and numbers, a lake's clustered access marks
   useInfo(refs, { info, at, theme, onError, scan });
@@ -219,7 +217,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     ) : null}
     {/* (T424, T1431) THE CREDITS: our own chip and card, the phone's component, first in the row over the foot (Esri's "Powered
         by Esri" after the scale while its imagery is drawn); the renderer's own attribution control is off */}
-    {(!bare || creditsChip) && <MapCredits soft={!!onConditionsSeen} look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} mapWidth={mapWidth} words={printedCreditWeb()} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
+    {(!bare || creditsChip) && <MapCredits look={{ view, modes, groups, basemap }} chrome={furniture} row={row} insetLeft={insetLeft} mapWidth={mapWidth} words={printedCreditWeb()} onOpenLink={onOpenLink} useBackLayer={useBackLayer} modalBack={modalBack}
                          onLongPress={LAB_ON ? onOpenLab : undefined} />}
   </>;
 }

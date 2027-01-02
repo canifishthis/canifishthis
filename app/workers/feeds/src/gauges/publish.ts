@@ -7,7 +7,9 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
+import { changeUnknown, dayHigh, dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, offStepModels, OWN_MODEL, silentPeaks, stale, stationChange, type Rank, type Starts } from "./change";
+import { publishClarity, type ClarityDeps } from "./clarity";
+import { again, alone, aloneLevel, doubtful, damWords, withDam, withOwnRuns, MODELS_FILE, offer, readRiffle, riffleRun, rowsNow, shownRow, type Alone, type KeptRows, type GaugeNow, type OwnForecast } from "./models";
 import { MODELS, ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
@@ -187,7 +189,7 @@ export function ageGate<T extends Record<string, any>>(entry: T, now: number): T
  * the change's last day. The change itself stays: it is a ratio of the forecast to itself. For a reading that is not trusted (`iceGate`) or
  * is too old (`ageGate`). `ahead` stays, empty too: its absence says "no record to rank against". `onIt`: which models take it from there.
  */
-function offReading<T extends Record<string, any>>(entry: T, onIt: (model: string) => boolean = (m) => PEAK_MODELS.includes(m)): T {
+export function offReading<T extends Record<string, any>>(entry: T, onIt: (model: string) => boolean = (m) => PEAK_MODELS.includes(m)): T {
   const { ahead, aheadDays, change, ...rest } = entry as Record<string, any>;
   if (!ahead && !aheadDays && !change) return entry;
   const onReading = (model: unknown): boolean => typeof model === "string" && model.split("+").some(onIt);
@@ -266,7 +268,7 @@ export function withoutFlowOf(ahead: Record<string, any>, models: readonly strin
 }
 
 /** (T1845) a station file's change without the ranks of its highest and lowest day */
-function withoutRanks(change: Record<string, any>): Record<string, any> {
+export function withoutRanks(change: Record<string, any>): Record<string, any> {
   const bare = (e: Record<string, any> | undefined) => { if (!e) return e; const { percentile: _p, points: _n, ...rest } = e; return rest; };
   return { ...change, ...(change.peak ? { peak: bare(change.peak) } : {}), ...(change.trough ? { trough: bare(change.trough) } : {}) };
 }
@@ -810,6 +812,11 @@ export interface GaugeDeps {
   /** skip parse/compute/writes for stations whose CSV is not modified (default true; the recorded run passes false) */
   changeAware?: boolean;
   meter?: Meter;
+  /** (T2175) `private/feeds/riffle/`, when our own forecast runs (RIFFLE_RUN "on"): its runs are archived for scoring. `show` (RIFFLE_SHOW "on"): it and each of the
+   *  Centre's may be picked in the app too. Absent: nothing of it is read or written */
+  riffle?: { readonly store: Pick<Store, "get">; readonly show: boolean };
+  /** (T2179) `private/feeds/clarity/`, when the app may read how clear the rivers are (SILT_SHOW "on"). Absent: nothing of it is read or written */
+  clarity?: ClarityDeps;
 }
 
 export interface GaugeSummary {
@@ -843,6 +850,12 @@ export interface GaugeSummary {
   failed?: string[];
   /** of those, how many kept their last good index entry, marked `stale` */
   carried?: number;
+  /** (T2175) the forecasts the index offers by themselves, and why our own is not one of them. Absent: switched off */
+  models?: { names: string[] };
+  /** (T2175) why our own forecast could not be used this run */
+  riffleRefused?: string;
+  /** (T2179) the clarity files the index names, and why one is left out. Absent: switched off */
+  clarity?: { files: number; /** with the places of its stretches (T2186) */ places?: true; refused?: string[] };
   /** forecast models whose summary query failed (their last good runs were carried) */
   forecastFailed?: string[];
   /** (T1685) "station MODEL" of each forecast CSV that failed (not a 404): asked again next run */
@@ -1055,7 +1068,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         // station's year-to-date daily record was rewritten from today's two days
         const f = stationFileOf(st, t);
         if (f === null) return null;
-        if (reuse) return { ok: true, daily: f.daily, lastYear: f.lastYear, lastFlow: f.lastFlow, forecastsText: JSON.stringify(f.forecasts ?? {}), change: f.change };
+        if (reuse) return { ok: true, daily: f.daily, lastYear: f.lastYear, lastFlow: f.lastFlow, forecastsText: JSON.stringify(f.forecasts ?? {}), change: f.change, changeBy: f.changeBy };
         const keep: Runs = {};
         for (const [m, run] of Object.entries((f.forecasts || {}) as Runs)) if (truthy(run?.series)) keep[m] = run;
         return { ok: true, daily: f.daily, lastYear: f.lastYear, lastFlow: f.lastFlow, keep };
@@ -1119,7 +1132,8 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     }
   }
 
-  const summary = await publish({ partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, latestError, now, listed: listed_, places: stationPlaces(listText), drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
+  const own = deps.riffle ? await readRiffle(deps.riffle.store, now, log) : undefined;
+  const summary = await publish({ ...(deps.clarity ? { clarity: deps.clarity } : {}), ...(own ? { riffle: own, ...(deps.riffle!.show ? { own } : {}) } : {}), partial: !!deps.limit, fetch, feed, priv, ids, clim, forecast: fcast, latest, latestError, now, listed: listed_, places: stationPlaces(listText), drift: drift_, roster: rosterName, log, sleep, stationFile, shards, aware, reuse, meter: deps.meter });
   // written AFTER the station files, so that what it says they lack is what they lack
   const made = new Set(summary.stationFiles);
   // (and not where the index was kept: the station cache was not written either, so the next run does this one's work again)
@@ -1218,6 +1232,12 @@ interface PublishArgs {
   aware: boolean;
   reuse?: boolean;
   meter?: Meter;
+  /** (T2175) present: each forecast is also published by itself, with our own where it can be used (`models.ts`) */
+  own?: OwnForecast;
+  /** (T2175) present: our own forecast runs, and is archived for scoring */
+  riffle?: OwnForecast;
+  /** (T2179) present: how clear the rivers are is published */
+  clarity?: ClarityDeps;
 }
 
 // ── change-aware runs (owner 2026-10-28) ───────────────────────────────────────────────────────────────────────────
@@ -1254,6 +1274,8 @@ interface Cached {
   old?: readonly string[];
   /** (T1845) its station file was made in ice: no rank in it */
   iced?: true;
+  /** (T2175) each forecast's row by itself, before `shownRow`; absent: switched off, or none here */
+  by?: KeptRows;
   newest: string | null;
   beyond?: string[][];
 }
@@ -1309,6 +1331,8 @@ interface Prev {
   /** forecast reuse: the file's `forecasts` block as written, and its `change` */
   forecastsText?: string;
   change?: unknown;
+  /** (T2175) and its `changeBy` */
+  changeBy?: Record<string, Record<string, any>>;
 }
 
 /** publish.publish */
@@ -1376,9 +1400,12 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     }
     return h;
   };
+  const centreDay = dayOf(centreWall(now));
   // (T1853) and whether the reading may still be used: once it is too old the station is worked out again without it, though its CSV is the same
   const ctxOf = (st: string, at: { flow: boolean; level: boolean }) =>
-    contentHash(JSON.stringify([at.flow, at.level, nowDay, pent, release, climSig(st), Object.keys(forecast[st] || {}).length ? (a.reuse ? fsigOf(forecast[st], now) : now) : null]));
+    contentHash(JSON.stringify([at.flow, at.level, nowDay, pent, release, climSig(st), Object.keys(forecast[st] || {}).length ? (a.reuse ? fsigOf(forecast[st], now) : now) : null,
+      // (T2175) a new run of ours, and a new Centre day, work out a gauge that has one; and so does the switch
+      ...(a.own ? [a.own.riffle?.flow[st] || a.own.riffle?.level[st] || a.own.riffle?.dam[st] ? [a.own.riffle.madeAt, centreDay] : "models"] : [])]));
   // (T1685) a reuse run that got a series the last file lacks writes that file, whatever the station's own CSV answers
   const gotSeries = (st: string) => !!a.reuse && Object.values(forecast[st] || {}).some((run) => truthy(run.series));
   const unchanged = new Set<string>();
@@ -1547,7 +1574,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const sent = lastFlow([...prior.get(st)!.daily, ...[...seenBy.get(st)!].map(([d, [lv, q]]) => [d, lv, q])]) ?? prior.get(st)!.lastFlow;
     const onOldOf = (s: Starts | undefined) => oldFlowModels(s ?? { from: 0, flow: {} }, flowNow, sent, nowDay);
     const reuseF = !!(cprev && cprev.fsig === fsigOf(runs, now) && prevFile?.ok && prevFile.forecastsText !== undefined
-      && cprev.flow === flowNow && !cprev.iced && String(cprev.old ?? "") === String(onOldOf(cprev.starts)) && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
+      && cprev.flow === flowNow && !cprev.iced && String(cprev.old ?? "") === String(onOldOf(cprev.starts)) && (!a.own || cprev.by) && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
     const high = flowNow === null ? null : dayHigh(r.recent, now);   // (T2082) has today's forecast peak been?
     let changed: ReturnType<typeof stationChange>;
     if (reuseF) changed = [{}, null, null] as unknown as ReturnType<typeof stationChange>;
@@ -1609,6 +1636,22 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // (T1845) the cache keeps the entry without the ice mark: the next run asks again, with its own water temperature
     const plain = index[st] = ageGate(index[st], now);
     index[st] = iceGate(plain, prevStations[st], now, far, nearOf(st));
+    // (T2175) each forecast by itself. Where the joined one was reused its parts stand too: same runs, same day, same flow
+    const by: Record<string, Alone> = {};
+    const ownRun = a.own?.riffle ? riffleRun(a.own.riffle, st) : null;
+    if (a.own) {
+      const g: GaugeNow = { now, flow: flowNow, rankNow: flowNow === null ? null : per.discharge ?? null, envelope: truthy(flowEnv) ? flowEnv : undefined, rank: rankDay, high, lastFlow: sent, today: nowDay, level: { now: levelNow === null ? null : rankedLevel, silent: r.level === null || now - Date.parse(r.levelAt ?? r.at) > FLOW_SILENT_DAYS * 24 * HOUR, envelope: truthy(have.level) ? have.level : undefined } };
+      if (reuseF) for (const [m, row] of Object.entries(cprev!.by?.rows ?? {})) { if (m in MODELS) by[m] = again(m, row, prevFile!.changeBy?.[m] ?? null, far); }
+      else for (const [m, run] of Object.entries(runsNow || {})) if (truthy(run.series)) by[m] = alone(m, run, g);
+      if (ownRun) {
+        const ours = a.own.riffle!, told = Object.hasOwn(ours.flow, st) ? alone(OWN_MODEL, ownRun, g) : aloneLevel(ownRun, g);
+        by[OWN_MODEL] = ours.unsure.has(st) ? doubtful(told) : told;
+      }
+      const dam = a.own.riffle && Object.hasOwn(a.own.riffle.dam, st) ? a.own.riffle.dam[st]! : null;
+      if (dam) by[OWN_MODEL] = withDam(dam, centreDay, by[OWN_MODEL]);
+    }
+    const ownShown = ownRun !== null && !index[st].ice;
+    const changeBy = Object.fromEntries(Object.entries(by).flatMap(([m, { change: c }]) => (c && (m !== OWN_MODEL || ownShown) ? [[m, index[st].ice ? withoutRanks(c) : c]] : [])));
     const seen: Means = new Map(seenBy.get(st)!);
     for (const [k, v] of backfill.get(st) || []) seen.set(k, v);
     const day = todayOf.get(st)!;
@@ -1640,6 +1683,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       forecasts: reuseF ? FC : forecasts,
       ...(stChange ? { change: stChange } : unknown ? { changeUnknown: true } : {}),
       ...(flowNow === null && sent ? { lastFlow: sent } : {}),
+      ...(Object.keys(changeBy).length ? { changeBy } : {}),
+      ...(ownShown ? { ownForecasts: { [OWN_MODEL]: { ...ownRun, ...damWords(by[OWN_MODEL]?.row), ...(by[OWN_MODEL]?.own ? { change: by[OWN_MODEL].own } : {}) } } } : {}),
     });
     if (reuseF) text = text.replace(JSON.stringify(FC), () => prevFile!.forecastsText!); // the stored block, verbatim
     await a.shards.put(st, text);
@@ -1665,6 +1710,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const v = validators.get(st) ?? { etag: null, lm: null };
       nextCache.st[st] = {
         ctx: ctxOf(st, use), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts, flow: flowNow, ...(onOld.length ? { old: onOld } : {}), ...(index[st].ice ? { iced: true } : {}),
+        ...(Object.keys(by).length ? { by: { day: centreDay, ...(by[OWN_MODEL] ? { madeAt: a.own!.riffle!.madeAt } : {}), rows: Object.fromEntries(Object.entries(by).map(([m, x]) => [m, x.row])) } } : {}),
         newest: own.length ? own[own.length - 1]! : null, ...(beyondWindow[st] ? { beyond: beyondWindow[st] } : {}),
       };
     }
@@ -1710,7 +1756,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
 
   let archived: Record<string, any>;
   try {
-    archived = await appendRuns(priv, forecast, now, new Map(got.map((r) => [r.station, r.discharge])));
+    archived = await appendRuns(priv, withOwnRuns(forecast, a.riffle), now, new Map(got.map((r) => [r.station, r.discharge])));
   } catch (e) {
     archived = { added: 0, error: String(e) };
   }
@@ -1718,6 +1764,13 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
 
   const staleRelease = Boolean(a.latest && release && a.latest !== release);
   const maintenance = maintenanceNotices({ release, latest: a.latest, drift: a.drift, previous: before, at: fetchedAt, roster: a.roster, checkError: a.latestError ?? null });
+  // (T2175) each forecast by itself, from the rows the cache holds (an unchanged or a carried gauge has its last ones). Written before the index that names it
+  const offered = a.own && offer(Object.fromEntries(Object.entries(index).map(([st, e]) => {
+    const c = nextCache.st[st], far = farModels(c?.starts, now, c?.flow ?? null);
+    return [st, Object.fromEntries(rowsNow(c?.by, centreDay, a.own!).flatMap(([m, row]) => { const x = shownRow(m, row, e, now, far); return x ? [[m, x]] : []; }))];
+  })));
+  if (offered && !indexKept) await feed.put(MODELS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, models: offered.models }), JSON_CT);
+  const clear = a.clarity && !indexKept ? await publishClarity(a.clarity, feed, now, log) : undefined;
   if (!indexKept) await feed.put("index.json", JSON.stringify({
     format: GAUGE_FEED_FORMAT,
     minAppVersion: FEED_MIN_APP.gaugeFeed,   // (T676 item 2) the oldest app that reads it
@@ -1730,6 +1783,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     hydat: { release, latest: a.latest, stale: staleRelease, ...(a.latestError ? { checkError: a.latestError } : {}) },
     maintenance,
     ...(newest ? { forecastAttribution: ATTRIBUTION } : {}),
+    ...(offered ? { models: offered.names } : {}),
+    ...(clear?.refs.length ? { clarity: clear.refs } : {}), ...(clear?.places.length ? { clarity_places: clear.places } : {}),
     stations: index,
     ...(a.listed !== null ? { listed: [...a.listed].sort() } : {}),
   }), JSON_CT);
@@ -1755,6 +1810,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     withPercentile: Object.values(index).filter((v) => v.percentile !== null).length,
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
     ...(refused.length ? { refused } : {}),
+    ...(a.own ? { models: { names: offered?.names ?? [] } } : {}),
+    ...(clear ? { clarity: { files: clear.refs.length, ...(clear.places.length ? { places: true as const } : {}), ...(clear.refused.length ? { refused: clear.refused } : {}) } } : {}),
+    ...(a.riffle && !a.riffle.riffle ? { riffleRefused: a.riffle.why } : {}),
     temperatures,
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },
     runArchive: archived,

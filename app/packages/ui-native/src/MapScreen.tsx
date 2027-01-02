@@ -21,12 +21,11 @@ import { mapError, useBackLayer, useWindowClass, type MyLocation } from "@app/ui
 import { openLink } from "./openLink";
 import { MapRail, zoomButtonsShown } from "./MapRail";
 import type { Palette } from "./theme";
-import { softMap } from "./shell/conditionsLook";
 
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
-                            conditionsLook, onConditionsSeen, highlight, inSeason, marker, pins, status, standing, temps, lakes, stocked, charts, salmon, method, issue, halves, closedParts, parked, runs, gauges, onVisible, onDepthFine, onError,
+                            highlight, inSeason, marker, pins, status, standing, temps, lakes, stocked, charts, salmon, method, issue, halves, closedParts, parked, runs, gauges, onVisible, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, litLine, info, lockTo, creditsWindow, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, railBelow, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
@@ -95,8 +94,6 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   parked?: MapProps["parked"];
   /** Gauge points as GeoJSON. Only the Conditions view draws them. */
   gauges?: string;
-  conditionsLook?: string;
-  onConditionsSeen?: (stations: string) => void;
   onVisible?: (sections: readonly SectionKey[]) => void;
   /** (T1296) whether the map draws a very shallow lake's bands on screen (`MapProps.onDepthFine`) */
   onDepthFine?: MapProps["onDepthFine"];
@@ -174,7 +171,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
            highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} rail={rail} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} temps={temps} lakes={lakes} stocked={stocked} charts={charts} salmon={salmon} method={method} issue={issue} halves={halves} closedParts={closedParts} parked={parked} runs={runs}
-           gauges={gauges} conditionsLook={conditionsLook} onConditionsSeen={onConditionsSeen}
+           gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
            info={info} lockTo={lockTo} creditsWindow={creditsWindow} onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
       {LAB_ON && developer && (
@@ -208,7 +205,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
         right, under MapLibre's zoom stack (`MapRail`). Layers alone since T48: Spots is a bottom-bar tab again.
       */}
       {/* (T1537) a held map has no Layers or locate to press */}
-      {!held && !creditsWindow && <MapRail palette={onConditionsSeen ? softMap(palette) : palette} me={me} onLayers={onLayers} top={insetTop} below={railBelow} onBox={setRail} />}
+      {!held && !creditsWindow && <MapRail palette={palette} me={me} onLayers={onLayers} top={insetTop} below={railBelow} onBox={setRail} />}
     </View>
   );
 }

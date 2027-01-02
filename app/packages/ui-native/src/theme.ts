@@ -45,7 +45,7 @@ export interface Palette {
   waterStatus: Readonly<Record<WaterStatus, string>>;
   /** A TEMPERATURE STEP's colour, as the map paints a river and its gauge's dot (`tempStepColour`): the Conditions legend's swatches. */
   temp: Readonly<Record<TempStep, string>>;
-  /** (T2181) how clear the water is, clear to dirty (`color.ui.clarity.c1`..`c4`) */
+  /** (T2187) how clear the water is, clear to dirty (`color.ui.clarity.c1`..`c4`) */
   clarity: Readonly<Record<ClarityStep, string>>;
   /**
    * (T1189) A STANDING BAND's TYPICAL colour, for the Conditions forecast row's key (`bandColours`: the flow ramp at the middle of
@@ -172,9 +172,9 @@ export interface Palette {
    * warn on every render on web.
    */
   lift: { boxShadow: string; elevation: number };
-  /** (T2181) the soft cards of the river and gauge pages: a faint shadow that spreads, no slab */
+  /** (T2187) the soft cards of the river and gauge pages: a faint shadow that spreads, no slab */
   softLift: { boxShadow: string; elevation: number };
-  /** (T2181) the strip that says the water is coming up */
+  /** (T2187) the strip that says the water is coming up */
   rise: string;
   /** Corner radii. See RADIUS — the whole app reads these, nothing writes a literal. */
   r: Radii;
@@ -206,15 +206,13 @@ export interface Radii {
   pill: number;
   /** Explicitly nothing, where a call site wants to say so. */
   none: number;
-  /** (T2181, jasij 2027-01-01: "the brutalist style is holding everything back", then the picked pictures) the cards of the river and gauge pages */
+  /** (T2187, jasij 2027-01-01: "the brutalist style is holding everything back", then "B: a step closer") the cards of the river and gauge pages */
   soft: number;
   /** what stands inside such a card: a switch, its chosen half */
   softIn: number;
 }
 
-/** TRIAL ONLY: two strengths of the same step */
-export const LOOK_B = (globalThis as any).__look === "b";
-export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0, soft: LOOK_B ? 6 : 0, softIn: LOOK_B ? 4 : 0 };
+export const RADIUS: Radii = { box: 0, chip: 0, pill: 0, none: 0, soft: 6, softIn: 4 };
 
 /**
  * (T257) A CIRCLE — the one round thing the square app draws: a dot, a badge, a radio's ring. Half its side, said as

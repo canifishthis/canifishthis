@@ -1,5 +1,5 @@
 /**
- * (T2181, owner 2027-01-01: "the brutalist style is holding everything back", "style it a bit better. Still have more openess") THE SOFT PARTS of the
+ * (T2187, owner 2027-01-01: "the brutalist style is holding everything back", "style it a bit better. Still have more openess") THE SOFT PARTS of the
  * river and gauge pages, as on the pictures the owner picked: a card with round corners and a faint shadow on the page's ground, and a quiet switch
  * whose chosen half is a raised piece of paper. The rest of the app keeps its square cards (`Card`, `PickRows`).
  */
@@ -10,13 +10,13 @@ import { Pressable } from "./Pressable";
 import { radioKeyProps } from "./radioKeys";
 import { Text } from "./Text";
 import { LABEL_PROPS, TYPE } from "./type";
-import { LOOK_B, SPACE, type Palette } from "./theme";
+import { SPACE, type Palette } from "./theme";
 
 /** the room inside a soft card; a part that runs to the card's edge takes it back */
 export const SOFT_PAD = 16;
 
-/** (T2181) the face of a card of these pages, as Facts' cards: the paper and a 1 px line, no shadow */
-export const cardFace = (palette: Palette) => ({ backgroundColor: palette.card, borderRadius: palette.r.soft, borderWidth: 1, borderColor: palette.line, ...(LOOK_B ? palette.softLift : null) }) as const;
+/** (T2187) the face of a card of these pages, as Facts' cards: the paper and a 1 px line, no shadow */
+export const cardFace = (palette: Palette) => ({ backgroundColor: palette.card, borderRadius: palette.r.soft, borderWidth: 1, borderColor: palette.line, ...palette.softLift }) as const;
 
 export function SoftCard({ palette, children, testID }: { palette: Palette; children: ReactNode; testID?: string }) {
   return <View testID={testID} style={{ ...cardFace(palette), padding: SOFT_PAD }}>{children}</View>;

@@ -24,7 +24,7 @@ def fill(v: np.ndarray, limit: int) -> np.ndarray:
 def own(b: Bundle, s: State, hourly: np.ndarray) -> dict[str, np.ndarray]:
     """What is known at the gauge: today's flow, how it got there, and the water on its way from gauges above."""
     q = lambda n: s.flow[-1 - n]  # noqa: E731
-    q0, n, doy = q(0), b.rivers, _doy(s.day)
+    q0, n, doy = q(0), b.rivers, day_of_year(s.day)
     mm = np.log2(86.4 / b["area"])
     steps = np.stack([q(i) - q(i + 1) for i in range(14)])
     o = {"q0": q0, **{f"d{i}": q0 - q(i) for i in (1, 2, 3, 7, 14, 30)}, "d1b": q(1) - q(2), "anom": q0 - b["clim"][doy],
@@ -37,10 +37,10 @@ def own(b: Bundle, s: State, hourly: np.ndarray) -> dict[str, np.ndarray]:
     o |= {"u1": up[:, 0], "u1b": up[:, 1], "u3": up[:, 2], "qmm": q0 + mm, "flash": b["flash"], "meanmm": b["meanmm"], "area": np.log2(b["area"]),
           "lat": b["lat"], "lon": b["lon"], "elev": b["elev"], "relief": b["relief"], "hq2": q0 - b["q2"], "hq98": q0 - b["q98"], "q2mm": np.where(np.isfinite(b["q2"]), b["q2"], np.nan) + mm}
     o |= {f"liq{d}": s.liq[-d:].sum(0) for d in (1, 3, 7, 30)}
-    o |= {"p1": s.rain, "mel3": s.mel[-3:].sum(0), "swe": s.snow, "t1": s.temp[-1], "t3": s.temp[-3:].mean(0), "t10": s.temp[-10:].mean(0)}
-    o |= {f"r{t}": np.log2(s.smooth[i] + 0.05) - (q0 + mm) for i, t in enumerate(SMOOTH)}
+    o |= {"p1": s.rain, "mel3": s.mel[-3:].sum(0), "swe": s.snow[-1], "t1": s.temp[-1], "t3": s.temp[-3:].mean(0), "t10": s.temp[-10:].mean(0)}
+    o |= {f"r{t}": np.log2(s.smooth[-1, i] + 0.05) - (q0 + mm) for i, t in enumerate(SMOOTH)}
     flow_mm = 2**q0 * 86.4 / b["area"]
-    o |= {"wm_e": np.log2(s.bucket_q * b["bucket_mu"] + 0.03) - np.log2(flow_mm + 0.03), "wm_soil": s.bucket[0] / b["bucket_X"], "wm_nse": b["bucket_nse"]}
+    o |= {"wm_e": np.log2(s.bucket_q[-1] * b["bucket_mu"] + 0.03) - np.log2(flow_mm + 0.03), "wm_soil": s.bucket[0] / b["bucket_X"], "wm_nse": b["bucket_nse"]}
     # the shape of the last hours
     v, e = fill(hourly, 3), HOURS - 1
     filled = v[HOURS - 24 : HOURS]
@@ -65,17 +65,17 @@ def own(b: Bundle, s: State, hourly: np.ndarray) -> dict[str, np.ndarray]:
 
 def ahead(b: Bundle, s: State, fc: dict[str, np.ndarray]) -> tuple[dict[str, np.ndarray], np.ndarray]:
     """What the coming weather does: day ahead down, river across. Also the flood model's told change (log2)."""
-    q0, doy = s.flow[-1], _doy(s.day)
+    q0, doy = s.flow[-1], day_of_year(s.day)
     liq, tem = fc["liq"], fc["T"]
     o = {"dclim": np.stack([b["clim"][(doy + k) % 365] - b["clim"][doy] for k in range(1, DAYS + 1)]), "ridge": _ridge(b, s), "fliqc": liq.cumsum(0), "fliq": liq,
          "fliqp": np.concatenate([s.liq[-1:], liq[:-1]]), "fliqmax": np.maximum.accumulate(liq), "fpc": fc["P"].cumsum(0), "fmelc": fc["mel"].cumsum(0), "fT": tem,
          "fTm": tem.cumsum(0) / np.arange(1, DAYS + 1)[:, None], "fTmax": np.maximum.accumulate(tem), "fdT": tem - s.temp[-1]}
     for i, t in enumerate(SMOOTH):
-        al, x, out = np.exp(-1 / t), s.smooth[i], []
+        al, x, out = np.exp(-1 / t), s.smooth[-1, i], []
         for k in range(DAYS):
             x = x * al + (1 - al) * liq[k]
             out.append(x)
-        o[f"fr{t}"] = np.log2(np.stack(out) + 0.05) - np.log2(s.smooth[i] + 0.05)
+        o[f"fr{t}"] = np.log2(np.stack(out) + 0.05) - np.log2(s.smooth[-1, i] + 0.05)
     c, rec = q0.copy(), []
     for _ in range(DAYS):
         c = c + np.array([np.interp(x, r[:, 0], r[:, 1]) if np.isfinite(r).all() and np.isfinite(x) else np.nan for x, r in zip(c, b["recession"], strict=True)])
@@ -90,8 +90,8 @@ def ahead(b: Bundle, s: State, fc: dict[str, np.ndarray]) -> tuple[dict[str, np.
         rs, y = rise(b, rs, liq[k], tem[k])
         told.append(np.log2(np.maximum(flow_mm + y - s.rise_q, 0.25 * flow_mm) / flow_mm))
     sm_, eps = np.stack(sm), 0.03
-    o["wm_r"] = np.log2(sm_ + eps) - np.log2(s.bucket_q + eps)
-    o["wm_a"] = np.log2(np.maximum(flow_mm + (sm_ - s.bucket_q) * b["bucket_mu"], 0.2 * flow_mm) + eps) - np.log2(flow_mm + eps)
+    o["wm_r"] = np.log2(sm_ + eps) - np.log2(s.bucket_q[-1] + eps)
+    o["wm_a"] = np.log2(np.maximum(flow_mm + (sm_ - s.bucket_q[-1]) * b["bucket_mu"], 0.2 * flow_mm) + eps) - np.log2(flow_mm + eps)
     o["wm_max"] = np.maximum.accumulate(o["wm_r"])
     both = np.concatenate([s.liq[-1:], liq])
     o |= {"ext1": liq / b["l99"], "extm": np.maximum.accumulate(liq) / b["l99"], "ext2": np.maximum.accumulate(both[1:] + both[:-1]) / b["l99"]}
@@ -127,11 +127,10 @@ def fresh(b: Bundle, hourly: np.ndarray) -> np.ndarray:
     v, e = fill(hourly, 4), HOURS - 1
     now = v[e + AFTER]
     change, above = np.clip(now - v[e], -3, 3), now - b["q98"]
-    km = np.hypot((b["lat"][:, None] - b["lat"]) * 111, (b["lon"][:, None] - b["lon"]) * 72)
-    size = np.exp(-np.abs(np.log(b["area"])[:, None] - np.log(b["area"])) / 2)
+    km, size = b.apart
 
     def around(x: np.ndarray, reach: float = 30) -> np.ndarray:
-        w = np.exp(-km / reach) * (km < 150) * size
+        w = np.exp(-km / reach) * (km < 150) * size * b["speaks"]
         np.fill_diagonal(w, 0)
         t = w @ np.isfinite(x)
         return np.where(t > 0.05, w @ np.nan_to_num(x) / np.maximum(t, 1e-9), np.nan)
@@ -157,19 +156,19 @@ def _mean(x: np.ndarray) -> np.ndarray:
     return np.where(n > 0, np.nansum(x, 0) / np.maximum(n, 1), np.nan)
 
 
-def _doy(day: np.datetime64) -> int:
+def day_of_year(day: np.datetime64) -> int:
     return min(day.astype(object).timetuple().tm_yday, 365) - 1
 
 
 def _ridge(b: Bundle, s: State) -> np.ndarray:
     """The straight-line forecast from this gauge and the ten that move most like it."""
-    f, doy = s.flow, _doy(s.day)
+    f, doy = s.flow, day_of_year(s.day)
     c1 = np.diff(f, axis=0)
     mine = np.stack([c1[-1], c1[-2], c1[-3], c1[-4], f[-1] - f[-8], f[-1] - b["clim"][doy]], 1)
     theirs = np.stack([c1[-1], c1[-2], c1[-3] + c1[-4]], 1)
     don = b["don"]
     d = np.where((don >= 0)[..., None], theirs[np.maximum(don, 0)], 0).reshape(b.rivers, -1)
-    snowy = s.snow > 5
+    snowy = s.snow[-1] > 5
     wx = np.stack([np.sqrt(s.liq[-1]), np.sqrt(s.liq[-2]), s.temp[-1] / 10 * snowy, (s.temp[-1] - s.temp[-4]) / 10 * snowy], 1)
     x = np.clip(np.nan_to_num(np.concatenate([mine, d, wx], 1)), -3, 5)
     out = []

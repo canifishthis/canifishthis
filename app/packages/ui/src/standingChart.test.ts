@@ -1,4 +1,4 @@
-/** (T2181) The river page's two charts: every value against the normal of its own day. */
+/** (T2187) The river page's two charts: every value against the normal of its own day. */
 import { describe, expect, it } from "vitest";
 import type { Band, ClarityStep } from "@app/core";
 import { buildNextDays, buildPastYear, outlookOf, rowOf, type NextDaysInput } from "./standingChart";

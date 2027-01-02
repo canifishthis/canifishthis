@@ -2,14 +2,14 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { CHARTS_NEAR_Z, dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, RIVER_PLACE_Z, STOCKED_ALL_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow, horizonDay, weekdayAbbr } from "@app/core";
+import { CHARTS_NEAR_Z, dayLabel, OBSTACLE_Z, PRIVATE_LAND_Z, RIVER_PLACE_Z, STOCKED_ALL_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useNarrowWindow } from "../NameValue";
 import { useCallback, useContext, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, placedSpots, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState, tabView , useUnits } from "@app/ui";
+         mapError, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState, tabView } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import { searchCover } from "../SearchSheet";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -19,7 +19,6 @@ import { NAV_RAIL } from "../NavRail";
 import type { MenuInfo } from "../menu/MenuHost";
 import type { Palette, ThemeName, ThemePick } from "../theme";
 import { HANDOVER_Z, HOME, type MapColouring } from "./useMapColouring";
-import { noteSeen, useConditionsLookState } from "./conditionsLook";
 import type { ShellNav } from "./useShellNav";
 import type { ShellSearch } from "./useShellSearch";
 import { part } from "../part";
@@ -126,14 +125,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const tapLit = useCueLit(cue);
   const litStation = useGaugeLit(gaugeLit);
   const gaugesLit = useMemo(() => litGaugeJSON(gauges, litStation), [gauges, litStation]);
-  // TRIAL: the Conditions map's new look (web only)
-  const units = useUnits();
-  const lookNow = useConditionsLookState();
-  const conditionsLook = useMemo(() => {
-    if (tab !== "conditions" || flowParam === "temperature" || !col.bigChanges) return undefined;
-    return JSON.stringify({ day: typeof col.horizon === "number" ? col.horizon : 0, only: lookNow.only, cover: lookNow.cover, scale: 100, temps: col.gaugeTemps ?? [], unit: units,
-                            signs: col.bigChanges.map((c) => ({ ...c, chip: weekdayAbbr(horizonDay(new Date(), c.day).getDay()) })) });
-  }, [tab, flowParam, col.gaugeTemps, units, col.bigChanges, col.horizon, lookNow.only, lookNow.cover]);
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
   // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
   const infoDepth = tab === "runs" && (mm.modes.lake === "surveyed" || col.infoStocked);
@@ -312,8 +303,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // choice, which is a question about the stations themselves and so
                      // must be answerable from the map without changing tab.
                      gauges={onConditions ? gaugesLit ?? undefined : undefined}
-                     conditionsLook={conditionsLook}
-                     onConditionsSeen={tab === "conditions" ? noteSeen : undefined}
                      onVisible={mm.asksVisible ? noteVisible
                        // (T286) the Map tab, zoomed in to where taps open waters: the waters on screen read ahead (a
                        // phone: every file is on it; the web fetches region files, and prefetches them its own way, T186)

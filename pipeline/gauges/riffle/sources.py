@@ -1,4 +1,4 @@
-"""What RIFFLE reads each morning: river gauges, the rain and warmth that were, and the forecasts (T2174).
+"""What RIFFLE reads for a run: river gauges, the rain and warmth that were, and the forecasts (T2174).
 
 All open data, no key. A day here runs from midnight to midnight Pacific STANDARD time (08 UTC), summer too, as the model learned it.
 Every reader raises on a missing or odd file, naming it, but for three inputs that have a stand-in the model was tested with. Each use of
@@ -25,7 +25,7 @@ import requests
 
 from .bundle import DAYS, Bundle
 from .features import AFTER, HOURS, IVT_TIMES
-from .water import KEEP, State, snow
+from .water import BACK_30, State, snow
 
 GFS = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
 CANADA = "https://dd.weather.gc.ca"
@@ -33,6 +33,7 @@ RDPA = "https://api.weather.gc.ca/collections/weather:rdpa:10km:{kind}/coverage"
 GAUGES = "https://wateroffice.ec.gc.ca/services/real_time_data/csv/inline"
 AGENT = {"User-Agent": "riffle-river-forecast/1.0"}
 UTC8 = np.timedelta64(8, "h")
+BROKEN = 99999  # what Water Office sends for a reading it does not have
 FLOOR = 0.05  # m3/s: the least flow the model knows
 UPPER = (("UGRD", 850), ("VGRD", 850), ("SPFH", 850), ("TMP", 850), ("TMP", 700), ("UGRD", 700), ("VGRD", 700), ("SPFH", 700))
 RAIN_LAT, RAIN_LON = np.linspace(60.5, 47.5, 190), np.linspace(-140, -113, 214)  # the rain analysis as the service cuts it
@@ -171,36 +172,43 @@ def rain(b: Bundle, day: np.datetime64) -> tuple[np.ndarray, str]:
     return np.nan_to_num(x) @ b.cells(g.lat, g.lon, 0.26, 0.32) * b["rdpa_rain"][stamp_month(day)], kind
 
 
-def readings(b: Bundle, first: np.datetime64, last: np.datetime64) -> np.ndarray:
-    """Hourly mean flow, m3/s, (hour, river), from midnight of `first` to AFTER hours after the end of `last`, as first reported."""
-    n = int((last - first).astype(int) + 1) * 24 + AFTER
+def readings(b: Bundle, first: np.datetime64, hours: int) -> tuple[np.ndarray, np.ndarray]:
+    """Hourly means as first reported, from midnight of `first`: flow in m3/s (hour, river), level in metres (hour, gauge of `level_river`)."""
+    return _readings(b.stations, "47", first, hours), _readings([b.stations[i] for i in b["level_river"]], "46", first, hours)
+
+
+def _readings(ids: list[str], parameter: str, first: np.datetime64, n: int) -> np.ndarray:
     t0 = utc(first, 8)
     when = {"start_date": stamp(t0, "%Y-%m-%d %H:%M:%S"), "end_date": stamp(t0 + np.timedelta64(n, "h"), "%Y-%m-%d %H:%M:%S")}
 
-    def one(ids: list[str]) -> pd.DataFrame:
-        raw = get(GAUGES, params=[*(("stations[]", s) for s in ids), ("parameters[]", "47"), *when.items()]).decode("utf-8-sig")
+    def one(some: list[str]) -> pd.DataFrame:
+        raw = get(GAUGES, params=[*(("stations[]", s) for s in some), ("parameters[]", parameter), *when.items()]).decode("utf-8-sig")
         d = pd.read_csv(io.StringIO(raw), dtype=str)
         d.columns = [c.strip() for c in d.columns]
         if list(d.columns[:2]) != ["ID", "Date"] or not d.columns[3].startswith("Value"):
             raise ValueError(f"gauge readings: columns {list(d.columns)}")
         return pd.DataFrame({"s": d["ID"].str.strip(), "t": pd.to_datetime(d["Date"], utc=True), "v": pd.to_numeric(d.iloc[:, 3], errors="coerce")})
 
-    ids = b.stations
     d = pd.concat(many(one, [ids[i : i + 10] for i in range(0, len(ids), 10)], 4), ignore_index=True).dropna()
+    d = d[d["v"] != BROKEN]
     h = ((d["t"] - pd.Timestamp(t0, tz="UTC")) // pd.Timedelta(hours=1)).to_numpy()
     s = d["s"].map({x: i for i, x in enumerate(ids)}).to_numpy()
     ok = (h >= 0) & (h < n)
-    at = h[ok] * b.rivers + s[ok].astype(int)
-    count = np.bincount(at, minlength=n * b.rivers)
-    total = np.bincount(at, d["v"].to_numpy()[ok], n * b.rivers)
-    return np.where(count > 0, total / np.maximum(count, 1), np.nan).reshape(n, b.rivers)
+    at = h[ok] * len(ids) + s[ok].astype(int)
+    count = np.bincount(at, minlength=n * len(ids))
+    total = np.bincount(at, d["v"].to_numpy()[ok], n * len(ids))
+    return np.where(count > 0, total / np.maximum(count, 1), np.nan).reshape(n, len(ids))
 
 
 def daily(hourly: np.ndarray) -> np.ndarray:
-    """log2 of one day's mean flow from its 24 hours; none with fewer than 18 of them."""
+    """One day's mean from its 24 hours; none with fewer than 18 of them."""
     ok = np.isfinite(hourly)
     n = ok.sum(0)
-    return np.where(n >= 18, np.log2(np.maximum(np.where(ok, hourly, 0).sum(0) / np.maximum(n, 1), FLOOR)), np.nan)
+    return np.where(n >= 18, np.where(ok, hourly, 0).sum(0) / np.maximum(n, 1), np.nan)
+
+
+def log2(flow: np.ndarray) -> np.ndarray:
+    return np.log2(np.maximum(flow, FLOOR))
 
 
 # ---- the days to come ----
@@ -219,9 +227,8 @@ def forecast_grids(day: np.datetime64) -> tuple[Grid, Grid]:
     return Grid(*at, np.maximum(np.diff(wet, axis=0), 0)), Grid(*at, warm.reshape(DAYS, 2, *warm.shape[1:]).mean(1))
 
 
-def forecast(b: Bundle, day: np.datetime64, swe: np.ndarray, fine: np.ndarray | None) -> dict[str, np.ndarray]:
-    """Rain, melt and temperature over each basin for the nine days after `day`. `fine`: Canada's rain for the first two days per river, which
-    counts half."""
+def forecast(b: Bundle, day: np.datetime64, swe: np.ndarray) -> dict[str, np.ndarray]:
+    """Rain, melt and temperature over each basin for the nine days after `day`, from the U.S. run alone."""
     wet, warm = forecast_grids(day)
     w = b.cells(wet.lat, wet.lon, 0.26, 0.32)
     m, doy = stamp_month(day), day.astype(object).timetuple().tm_yday
@@ -231,18 +238,44 @@ def forecast(b: Bundle, day: np.datetime64, swe: np.ndarray, fine: np.ndarray | 
     for k in range(DAYS):
         swe, x = snow(b, swe, rains[k], temps[k], (doy + k) % 365 + 1)
         days.append(x)
-    f = {n: np.stack([d[n] for d in days]) for n in ("liq", "mel", "P", "T")}
-    return f if fine is None else with_fine(f, fine)
+    return {n: np.stack([d[n] for d in days]) for n in ("liq", "mel", "P", "T")}
 
 
 def with_fine(f: dict[str, np.ndarray], fine: np.ndarray) -> dict[str, np.ndarray]:
-    """The first two days' rain averaged with Canada's 2.5 km forecast; the share that falls as rain stays."""
+    """The first two days' rain averaged with Canada's 2.5 km forecast, `fine` (2, river); the share that falls as rain stays."""
     f = {k: v.copy() for k, v in f.items()}
     p, t = f["P"][:2], f["T"][:2]
     share = np.where(p > 1, np.clip((f["liq"][:2] - f["mel"][:2]) / np.maximum(p, 1e-6), 0, 1), np.clip((t + 0.5) / 3, 0, 1))
     both = (p + fine) / 2
     f["P"][:2], f["liq"][:2] = both, f["mel"][:2] + share * both
     return f
+
+
+def newest_cycle(day: np.datetime64, until: np.datetime64) -> int | None:
+    """Which U.S. weather run is the newest that is out: 0 to 3 for those of 06, 12, 18 and 00 UTC after `day`, none for an older one. Out means its last file that
+    a whole forecast reads, the hour the feeds worker looks for too. `until`: the hour up to which runs count."""
+    for cycle in (3, 2, 1, 0):
+        t = cycle_time(day, cycle)
+        if t <= until:
+            try:
+                get(f"{GFS}/gfs.{stamp(t, '%Y%m%d/%H')}/atmos/gfs.t{stamp(t, '%H')}z.pgrb2.0p25.f{18 + 24 * DAYS:03d}.idx")
+                return cycle
+            except Missing:
+                pass
+    return None
+
+
+def cycle_time(day: np.datetime64, cycle: int) -> np.datetime64:
+    return utc(day, 30 + 6 * cycle)
+
+
+def newest_rain(b: Bundle, day: np.datetime64, cycle: int) -> np.ndarray:
+    """(2, river) mm: the first 24 and the first 48 hours of that run over each basin, not yet set to any record (`upd_rain` does that)."""
+    lat, lon = np.arange(90, -90.1, -0.25), np.arange(880, 989)
+    la = np.flatnonzero((lat >= 47.5) & (lat <= 60.5))[::-1]
+    w = b.cells(lat[la], lon / 4 - 360, 0.26, 0.32)
+    field = lambda n: gfs(cycle_time(day, cycle), 24 * n, "0p25", [f":APCP:surface:0-{n} day acc"])[0][np.ix_(la, lon)].ravel() @ w  # noqa: E731
+    return np.stack([b.basin(x[b["band_cell"]] * b["band_rain"]) for x in many(field, (1, 2))])
 
 
 def hrdps(b: Bundle, day: np.datetime64) -> np.ndarray | None:
@@ -276,21 +309,25 @@ def upper(day: np.datetime64) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return lat[la].astype("f8"), (lon - 360).astype("f8"), np.stack(x).astype("f8")
 
 
-def shared(b: Bundle, state: State, day: np.datetime64, past: int = 7, ahead: int = 4) -> dict[str, np.ndarray]:
-    """What the next step of the same job reads (river clarity), as read here and not corrected: rain and mean temperature by day on their
-    own grids, the `past` days up to `day` and the `ahead` days after it, and the gauges' daily flow. Rain days run 06 to 06 UTC, and
+def shared(b: Bundle, state: State, day: np.datetime64, newest: np.ndarray, past: int = 7, ahead: int = 4) -> dict[str, np.ndarray]:
+    """What the next steps of the same job read (gauges below dams, river clarity), as read here and not corrected: rain and mean temperature by day on their
+    own grids, the `past` days up to `day` and the `ahead` days after it, and the gauges' daily flow and their
+    `newest` reading, m3/s (unknown where a gauge sends only its level: a flow told from a level is a guess; `newest` also where nothing came in the last 5 hours). Rain days run 06 to 06 UTC, and
     `*_ends` is the hour a day ends. Temperature is the mean of 4 readings a day (past) or 2 (ahead) around that day."""
     one = np.timedelta64(1, "D")
     days = day - one * np.arange(past)[::-1]
     fell, was = [rain_grid(d)[0] for d in days], [temperature_grid(d)[0] for d in days]
     wet, warm = forecast_grids(day)
     f4 = lambda x: np.asarray(x, "f4")  # noqa: E731
+    flow = 2 ** state.flow[-(BACK_30 + 1) :]
+    now = 2**newest
+    flow[:, b["level_river"]] = now[b["level_river"]] = np.nan
     return {
         "past_ends": np.array([utc(d, 30) for d in days]), "ahead_ends": np.array([utc(day, 30 + 24 * k) for k in range(1, ahead + 1)]),
         "past_rain": f4([g.v for g in fell]), "past_rain_lat": fell[0].lat, "past_rain_lon": fell[0].lon,
         "past_temp": f4([g.v for g in was]), "past_temp_lat": was[0].lat, "past_temp_lon": was[0].lon,
         "ahead_rain": f4(wet.v[:ahead]), "ahead_temp": f4(warm.v[:ahead]), "ahead_lat": wet.lat, "ahead_lon": wet.lon,
-        "stations": b["stations"], "flow_days": state.day - one * np.arange(KEEP)[::-1], "flow": f4(2**state.flow),
+        "stations": b["stations"], "flow_days": state.day - one * np.arange(len(flow))[::-1], "flow": f4(flow), "newest": f4(now),
     }
 
 
@@ -298,8 +335,9 @@ def stamp_month(day: np.datetime64) -> int:
     return day.astype(object).month - 1
 
 
-def window(hourly: np.ndarray) -> np.ndarray:
-    """log2 of the last HOURS of the day's end and the AFTER that follow, as `features` reads them."""
-    if hourly.shape[0] < HOURS + AFTER:
-        raise ValueError(f"{hourly.shape[0]} hours of readings, the forecast needs {HOURS + AFTER}")
-    return np.log2(np.maximum(hourly[-(HOURS + AFTER) :], FLOOR))
+def window(hourly: np.ndarray, later: int = 0) -> np.ndarray:
+    """log2 of the HOURS before the day's end, the AFTER that follow, as `features` reads them, and the `later` hours since (moved.py)."""
+    n = HOURS + AFTER + later
+    if hourly.shape[0] < n:
+        raise ValueError(f"{hourly.shape[0]} hours of readings, the forecast needs {n}")
+    return log2(hourly[-n:])

@@ -4,7 +4,7 @@
  * route action or the one opener's.
  */
 import { useContext, useMemo, useRef, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
-import { horizonDay, weekdayAbbr, groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
+import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, tabView, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
@@ -164,10 +164,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
                                view: "plain",
                                // (T1745) always the Game fish colours: a Salmon choice is the browse map's
-                               modes: (globalThis as any).__cm && mm.onConditions ? mm.modes : mm.waterModes, groups: ownGroups,
-                               ...((globalThis as any).__cm && mm.onConditions ? { standing: col.cond.standing, gauges: col.gauges ?? undefined, onVisible: col.noteVisible,
-                                 conditionsLook: col.bigChanges ? JSON.stringify({ day: typeof col.horizon === "number" ? col.horizon : 0, only: false, cover: 0, scale: 100, temps: [], unit: "metric",
-                                   signs: col.bigChanges.map((c) => ({ ...c, chip: weekdayAbbr(horizonDay(new Date(), c.day).getDay()) })) }) : undefined } : {}),
+                               modes: mm.waterModes, groups: ownGroups,
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}

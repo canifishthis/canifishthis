@@ -60,7 +60,6 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
-import { softMap } from "./shell/conditionsLook";
 import { KeyRoomContext, MapTopContext } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
@@ -279,7 +278,7 @@ export function Shell(p: ShellProps) {
   // screen): released for good (T345: a start on the water's Map held it for ever)
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
-                                layerStore: p.layerStore, attribution: p.attribution, mapTab: (globalThis as any).__cm && (frame?.view === "conditions" || frame?.view === "map") ? "conditions" : nav.mapTab, mapDay,
+                                layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
                                 searching, epoch: syncState.epoch, settled: mapSettled, gearSettled,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
@@ -681,7 +680,7 @@ export function Shell(p: ShellProps) {
     top: screen("search", "top", (
       <>
         {topBar && (
-          <TopBar ref={field} palette={tab === "conditions" ? softMap(palette) : palette} placeholder={placeholder} sync={sync} onSync={onSync}
+          <TopBar ref={field} palette={palette} placeholder={placeholder} sync={sync} onSync={onSync}
                   // (T231, owner 2026-10-28) one bell: the unread in-season notices (T700), and the updates that failed
                   notices={{ count: inbox.count + dfoNotice.count + col.standing.bell.length + syncState.failed.length + releaseCount,
                              label: bellLabel([...col.standing.bell.map((n) => n.text.replace(/\.$/, "")), inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,

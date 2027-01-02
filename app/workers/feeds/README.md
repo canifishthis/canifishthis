@@ -17,8 +17,12 @@ locally (`parity/gauges/dev-feed.ts`).
   `STOCKING_LIVE = "on"` (staging's `wrangler.toml` first, `wrangler.prod.toml` later) and deploys. The worker is deployed BEFORE the feed inputs
   (`private/feeds/stocking/lakes.json`) go up: the sync refuses an input that the deployed worker does not list. Then, by hand:
   `POST /run/stocking` (`?whole=1` every year since 2020; `?accept=1` takes a list the job stopped at because too many rows were new or gone).
-- RIFFLE, our own river forecast (T2174, `src/riffle.ts`, `12 12-18 * * *`): starts `feeds-riffle.yml` for yesterday until its result is at
-  `private/feeds/riffle/latest.json`. OFF until the owner sets `RIFFLE_RUN = "on"` and deploys (`docs/runbooks/riffle.md`). Nothing of it is published yet.
+- RIFFLE, our own river forecast (T2174, `src/riffle.ts`, `12 * * * *`): starts `feeds-riffle.yml` once for each new U.S. weather run, four a day (T2181); the result is at
+  `private/feeds/riffle/latest.json`. OFF until the owner sets `RIFFLE_RUN = "on"` and deploys (`docs/runbooks/riffle.md`). The gauge run then keeps one
+  forecast a day for the scores, and each morning it is held against the river. Published only with `RIFFLE_SHOW = "on"` (T2175, `src/gauges/models.ts`): `feeds/live/models.json`, RIFFLE and
+  each of the Centre's forecasts by itself, which the app lists under "Forecast from" (T2169).
+- SILT, how clear the rivers are (T2179, `src/gauges/clarity.ts`): `SILT_RUN = "on"` asks RIFFLE's first run of each day for it, `SILT_SHOW = "on"` publishes it as
+  `feeds/live/clarity/<hash>.json`, named in the index, and beside it the places of its stretches (T2186). Both OFF until the owner turns them on (`docs/runbooks/riffle.md`).
 - Entry: `src/index.ts` (fetch handler: `POST /run/gauges|dfo|inseason` with the bearer run token; scheduled handler: the
   `[triggers]` crons in `wrangler.toml`). Dev: `pnpm exec wrangler dev -c wrangler.toml` (`package.json` `dev`).
 - Reads: R2 (`BUCKET`, the staging or production bucket) for `private/feeds/*` state and `feeds/live/clim.json`; the upstream

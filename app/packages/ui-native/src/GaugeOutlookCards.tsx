@@ -1,5 +1,5 @@
 /**
- * (T2181, owner 2027-01-01 "Keep it, page 2: numbers first", "Models should be more under the hood") WHAT ONE GAUGE SAYS, as cards: its numbers
+ * (T2187, owner 2027-01-01 "Keep it, page 2: numbers first", "Models should be more under the hood") WHAT ONE GAUGE SAYS, as cards: its numbers
  * now with a bar from low to high and what is coming, its next days as a chart or a table, its past years. The river page and the gauge page show
  * the same cards. The words are core's `OUTLOOK_WORDS`, the facts `@app/ui` `useGaugeOutlook`; the plain chart with its models, its level and its
  * earlier years is `StationChart`, in a fold, and stands open by itself where there is no normal range to place the water in.

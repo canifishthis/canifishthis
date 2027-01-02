@@ -571,10 +571,6 @@ export interface MapProps {
   onImageryError?: (status: number | undefined) => void;
   /** Gauge points as GeoJSON, drawn as a dot plus its reading. Replaced per feed tick. */
   gauges?: string;
-  /** TRIAL (web only): the Conditions map's new look as JSON: the day, the signs for big changes, whether only those rivers are shown, and the card's height over the map. */
-  conditionsLook?: string;
-  /** TRIAL: the stations (JSON) whose sign is on the part of the map that can be seen. */
-  onConditionsSeen?: (stations: string) => void;
   /**
    * The section ids currently rendered, so a caller can fetch exactly what is on screen.
    *

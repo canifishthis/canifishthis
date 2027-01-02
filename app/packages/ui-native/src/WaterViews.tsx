@@ -84,7 +84,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   gauge?: StationId;
   /** (T1851) Open this water where a gauge of its own stands (`ConditionsPanel`). */
   onGauge?: (station: StationId) => void;
-  /** (T2181) Open a gauge's own page over this water. */
+  /** (T2187) Open a gauge's own page over this water. */
   onGaugePage?: (station: StationId) => void;
   /** Where the tap landed, for the route map's "you are here". */
   from?: { lat: number; lon: number } | null;
@@ -149,7 +149,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const where = useWaterPlace(loader, source, item, section, entries?.names ?? null, entries?.places ?? null, entries);
   // (T1140) the line to the other parts, as on the Regulations head: the water's Map, its list of parts open
   const views = useContext(WaterViewsContext);
-  const clear = useClarity(feed, loader, section);   // (T2181)
+  const clear = useClarity(feed, loader, section);   // (T2187)
   const clarity = useMemo(() => (clear ? { on: clear, colours: { steps: palette.clarity } } : undefined), [clear, palette]);
 
   // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)

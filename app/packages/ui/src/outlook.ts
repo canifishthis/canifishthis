@@ -1,5 +1,5 @@
 /**
- * (T2181) ONE GAUGE'S OUTLOOK, for the river page and the gauge page alike: its next days (chart, table, what is coming) and its past years, in
+ * (T2187) ONE GAUGE'S OUTLOOK, for the river page and the gauge page alike: its next days (chart, table, what is coming) and its past years, in
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";
@@ -80,7 +80,7 @@ export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, statio
     // a dam nobody can read ahead gets no forecast at all; one that can be read gets its range and no line
     const run = n?.forecast?.series && dam?.warns !== "no" ? n.forecast : null, s = run?.series ?? null;
     const held = (s?.at ?? []).flatMap((at, k) => { const low = s!.lo[k], high = s!.hi[k]; return typeof low === "number" && typeof high === "number" && high > low ? [{ at, low, high }] : []; });
-    const range = held.length > 1 && !(globalThis as { __norange?: 1 }).__norange /* TRIAL: the pictures with and without */ ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
+    const range = held.length > 1 ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
     const days = n ? { at: n.at, values: n.values, band: n.band, readingsFrom: n.fineFrom, forecast: dam && range ? null : s, range,
                        bandOn: (day: string) => band[indexOfDay(day)] ?? null, clarityOn } : null;
     const state = near.state === "failed" || year.state === "failed" ? "failed" : near.state === "ready" && year.state === "ready" ? "ready" : "loading";

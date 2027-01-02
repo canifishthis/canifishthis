@@ -4534,14 +4534,14 @@
       "color.outside": "#0A0B0D",
       "opacity.outside": 0.7,
       "opacity.outside.mid": 0.49,
-      "color.flow.f1": "#EC7D43",
-      "color.flow.f2": "#FFDD36",
-      "color.flow.f4": "#3CD0B1",
-      "color.flow.f5": "#287CDC",
-      "color.flow.f7": "#AFACFF",
-      "color.change.fall2": "#EC7D43",
-      "color.change.fall1": "#FFDD36",
-      "color.change.steady": "#3CD0B1",
+      "color.flow.f1": "#8A5524",
+      "color.flow.f2": "#D8C27C",
+      "color.flow.f4": "#3FCBAE",
+      "color.flow.f5": "#2F6FE0",
+      "color.flow.f7": "#A8B8FF",
+      "color.change.fall2": "#8A5524",
+      "color.change.fall1": "#D8C27C",
+      "color.change.steady": "#3FCBAE",
       "color.change.rise1": "#B7CFF9",
       "color.change.rise2": "#8488FF",
       "color.gauge.only": "#F4F8F5",
@@ -4823,7 +4823,7 @@
         4,
         3
       ],
-      "color.survey.digitised": "#0D2A8F",
+      "color.survey.digitised": "#122A8F",
       "color.survey.sheet": "#9B6FC4",
       "color.survey.none": "#D5D5D5",
       "color.ui.run-species.steelhead": "#56B4E9",
@@ -4843,16 +4843,16 @@
       "color.outside": "#F8F8F2",
       "opacity.outside": 0.72,
       "opacity.outside.mid": 0.5,
-      "color.flow.f1": "#933208",
-      "color.flow.f2": "#AD7107",
-      "color.flow.f4": "#00656D",
-      "color.flow.f5": "#4769FF",
-      "color.flow.f7": "#0D2A8F",
-      "color.change.fall2": "#933208",
-      "color.change.fall1": "#AD7107",
+      "color.flow.f1": "#5C3A12",
+      "color.flow.f2": "#B98443",
+      "color.flow.f4": "#12857C",
+      "color.flow.f5": "#1E86B8",
+      "color.flow.f7": "#122A8F",
+      "color.change.fall2": "#5C3A12",
+      "color.change.fall1": "#B98443",
       "color.change.steady": "#4E7860",
-      "color.change.rise1": "#4769FF",
-      "color.change.rise2": "#0D2A8F",
+      "color.change.rise1": "#1E86B8",
+      "color.change.rise2": "#122A8F",
       "color.gauge.only": "#0A1116",
       "color.gauge.dot": "#0A1116",
       "color.ui.rise": "#C02040",
@@ -5699,12 +5699,12 @@
     "color.ui.rise": {
       "type": "color",
       "themeable": true,
-      "$comment": "THE WATER IS COMING UP: the strip with an arrow on a river's and a gauge's page (T2181, owner 2027-01-01, as on the pictures of \"Keep it, page 2: numbers first\" and \"B: warning and a wide range\"). Words on a tint of itself, so it reads at 4.5:1 there. A page's colour: nothing on the map is drawn in it."
+      "$comment": "THE WATER IS COMING UP: the strip with an arrow on a river's and a gauge's page (T2187, owner 2027-01-01, as on the pictures of \"Keep it, page 2: numbers first\" and \"B: warning and a wide range\"). Words on a tint of itself, so it reads at 4.5:1 there. A page's colour: nothing on the map is drawn in it."
     },
     "color.ui.clarity.c1": {
       "type": "color",
       "themeable": true,
-      "$comment": "HOW CLEAR THE WATER IS (@app/core `ClarityStep`), clear (c1) to dirty (c4): the fill of the next days' chart and the drop beside each day (T2181, owner 2027-01-01: \"Chart 3: filled with the water's clarity\"). Water to mud, never a flow band's colour: the two stand side by side. A page's colours: nothing on the map is drawn in them."
+      "$comment": "HOW CLEAR THE WATER IS (@app/core `ClarityStep`), clear (c1) to dirty (c4): the fill of the next days' chart and the drop beside each day (T2187, owner 2027-01-01: \"Chart 3: filled with the water's clarity\"). Water to mud, never a flow band's colour: the two stand side by side. A page's colours: nothing on the map is drawn in them."
     },
     "color.ui.clarity.c2": {
       "type": "color",
@@ -6043,7 +6043,7 @@
     "opacity.ui.soft-shadow": {
       "type": "number",
       "themeable": true,
-      "$comment": "the soft cards' shadow on the river and gauge pages (T2181)"
+      "$comment": "the soft cards' shadow on the river and gauge pages (T2187)"
     },
     "opacity.ui.scrim": {
       "type": "number",

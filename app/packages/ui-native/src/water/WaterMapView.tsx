@@ -277,7 +277,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                    waterLine={dv ? { sections: [...dv.selected, ...dv.water], ...(item === null ? { at } : { box: dv.wholeBounds }) } : undefined}
                    selection="dim"
                    // (T459) step mode: every other water grey, the receiving water kept
-                   focus={!((globalThis as any).__cm && map.modes?.stream === "standing")} near={d.near ?? NO_NEAR}
+                   focus near={d.near ?? NO_NEAR}
                    marks={dv?.marks.map((m) => ({ lon: m.lon, lat: m.lat, label: m.label, a11y: m.a11y, on: m.on })) ?? []}
                    onPressMark={(i) => {
                      const m = dv?.marks[i];
