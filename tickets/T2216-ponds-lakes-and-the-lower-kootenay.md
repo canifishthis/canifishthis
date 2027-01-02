@@ -54,8 +54,8 @@ rivers there only where the old list did not fit.
 - Bindings and answers: the four ponds, the ten lakes, and gauge cuts moved by up to 400 m beside ponds the owner called the river. A lake with a name can
   bring a short creek piece above it onto the map (T2132).
 - Parts that lose an estimate from other rivers, worked out in the cloud with the repo's own code on r-320ad7c78d1a and today's list of dams: Kootenay (mouth to
-  Corra Linn), Pend-d'Oreille (all), Bridge (1 part, below La Joie Dam), Goat (3), Columbia (7 parts below the Revelstoke and Arrow dams, whose
-  own gauges 08ND025 and 08NE126 are silent), Peachland (4), Cold (3), Skookum (1), Trout (1). Dams were placed by hand there, so a small
+  Corra Linn), Pend-d'Oreille (all), Bridge (below La Joie Dam, and from Terzaghi Dam to the mouth, which loses the Yalakom's gauge), Goat (3), Columbia (7 parts below the Revelstoke and Arrow dams, whose
+  own gauges 08ND025 and 08NE126 are silent), Peachland (4), Skookum (1), Trout (1). Dams were placed by hand there, so a small
   creek may differ. The build prints its own list; a river on it with no dam is wrong.
 - Keep theirs: Courtenay, Stamp, Squamish, Somass, Puntledge, Campbell, Whatshan, Vernon, Elk (its own gauge below Elko Dam transmits), Peace, Shuswap, Capilano, Cheakamus.
 - More waters that had no estimate now give the dam as the reason (Stave, Powell, Goldstream and Lois among them).
