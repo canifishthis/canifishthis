@@ -107,7 +107,7 @@ describe("the key", () => {
     expect(text("conditions-opened")).not.toContain(LEVEL_RING_KEY);
     expect(text("conditions-opened")).toMatch(/18.*°C/);
     cleanup();
-    draw(col({ dayAhead: 2, layers: { gauges: false, temperature: true } }));   // none is drawn on a day ahead
+    draw(col({ day: 2, layers: { gauges: false, temperature: true } }));   // none is drawn on a day ahead
     fireEvent.click(screen.getByTestId("conditions-key"));
     expect(text("conditions-opened")).not.toContain("°C");
   });
