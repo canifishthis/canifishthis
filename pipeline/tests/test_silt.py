@@ -161,6 +161,25 @@ def test_the_whole_sum_by_hand_on_a_summer_day():
     assert np.isnan(model.flow(b, flow)[0, 3]) and np.isfinite(model.flow(b, flow)[0, :3]).all()
 
 
+def test_what_anglers_saw_moves_the_finished_answer_of_its_stretch_alone():
+    """(T2206) Twice as cloudy is twice the NTU told, whatever the trees make of it: they never see the level."""
+    day, b = np.datetime64("2026-08-20"), make()
+    seen = []
+
+    class Bent:
+        def predict(self, x):
+            seen.append(x)
+            return x[:, 7] ** 2
+
+    b.trees = [Bent()]
+    q = model.flow(b, np.full((31, 3), 20.0))
+    before = model.guess(b, day, q, np.ones(3))
+    b.tables["level"] = np.array([np.log10(2), 0, np.log10(0.7)], "f4")
+    after = model.guess(b, day, q, np.ones(3))
+    assert 10 ** (after - before) == pytest.approx([2, 1, 0.7], abs=1e-6)
+    assert (seen[0] == seen[1]).all()
+
+
 def test_each_day_reads_its_own_flow_and_its_own_warmth(monkeypatch):
     seen = []
     monkeypatch.setattr(model, "flow", lambda b, d: seen.append(d[:, 0].copy()) or np.zeros((3, 6)))
