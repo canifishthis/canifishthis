@@ -76,10 +76,12 @@ async function stationFile(request, station, env) {
   if (request.method === "HEAD") { headers.set("Content-Length", String(bytes.length)); return new Response(null, { status: 200, headers }); }
   return new Response(bytes, { status: 200, headers });
 }
-// (T1478) NO CRAWLER INDEXES THIS HOST: /robots.txt disallows everything and every response says noindex, nofollow (Search
-// Console listed this host's release files, feed cards and its root as 404 / "crawled, not indexed"). An addition only: the
-// CORS, caching, ETag and encoding headers each answer sets are left as they were, and the app's fetches ignore both.
-export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
+// (T1478) NO CRAWLER INDEXES THIS HOST, BUT IT MAY READ IT: every response says noindex, nofollow (Search Console listed this
+// host's release files, feed cards and its root), and /robots.txt allows reading. Never `Disallow: /` here: Google draws the
+// site's pages with the files of this host, and while robots.txt refused them (production, 2026-12-16 to this change) the home
+// page drew only its loading words and the Fraser and Skeena only "Checking today's rules". A refused file is never fetched,
+// so its noindex is not seen either. The CORS, caching, ETag and encoding headers are as they were; the app ignores both.
+export const ROBOTS_TXT = "User-agent: *\nAllow: /\n";
 export const NOINDEX = "noindex, nofollow";
 function noindex(res) { res.headers.set("X-Robots-Tag", NOINDEX); return res; }   // every answer is built in this worker: its headers can be set
 async function route(request, env) {

@@ -465,12 +465,13 @@ async function noindex() {
       else must(/noindex/.test(r.headers.get('x-robots-tag') ?? ''), `staging /${q} without X-Robots-Tag: noindex`);
     }
   });
-  // (T1478) no crawler indexes the data and feeds hosts: robots.txt disallows all and every answer says noindex, nofollow
-  for (const [name, host] of [['data', DATA], ['feeds', FEEDS]])
-    await check(`${name} host: robots.txt Disallow: / + X-Robots-Tag: noindex, nofollow (also on a data answer)`, async () => {
+  // (T1478) no crawler indexes the data and feeds hosts: every answer says noindex, nofollow. The feeds host refuses crawlers; the data
+  // host must let them read, or Google draws the site's pages without their data (data-worker.js ROBOTS_TXT)
+  for (const [name, host, rule] of [['data', DATA, 'Allow: /'], ['feeds', FEEDS, 'Disallow: /']])
+    await check(`${name} host: robots.txt ${rule} + X-Robots-Tag: noindex, nofollow (also on a data answer)`, async () => {
       const r = await get(`${host}/robots.txt`);
       must(r.status === 200, `${host}/robots.txt → HTTP ${r.status}`);
-      must(/^User-agent: \*\s*\nDisallow: \/\s*$/m.test(await r.text()), `${host}/robots.txt is not "User-agent: * / Disallow: /"`);
+      must((await r.text()).trim() === `User-agent: *\n${rule}`, `${host}/robots.txt is not "User-agent: * / ${rule}"`);
       must(/noindex/.test(r.headers.get('x-robots-tag') ?? '') && /nofollow/.test(r.headers.get('x-robots-tag') ?? ''), `${host}/robots.txt without X-Robots-Tag: noindex, nofollow`);
       const other = await get(name === 'data' ? `${host}/release/manifest.json` : `${host}/status.json`);
       must(/noindex/.test(other.headers.get('x-robots-tag') ?? '') && /nofollow/.test(other.headers.get('x-robots-tag') ?? ''), `${other.url} (HTTP ${other.status}) without X-Robots-Tag: noindex, nofollow`);

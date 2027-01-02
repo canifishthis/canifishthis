@@ -180,13 +180,13 @@ describe("staging data worker: a gauge station's URL (T1337)", () => {
   });
 });
 
-// (T1478) no crawler indexes the data host: robots.txt disallows all, every answer says noindex; the rest of the headers are as they were
+// (T1478) no crawler indexes the data host (every answer says noindex), but Google may read it: it draws the site's pages with these files
 describe("data worker: robots + noindex (T1478)", () => {
   const env = () => ({ BUCKET: bucket(KEYS) });
-  it("/robots.txt answers `User-agent: *` / `Disallow: /` with noindex, nofollow (GET and HEAD)", async () => {
+  it("/robots.txt answers `User-agent: *` / `Allow: /` with noindex, nofollow (GET and HEAD)", async () => {
     const r = await get("/robots.txt", env());
     expect(r.status).toBe(200);
-    expect(await r.text()).toBe("User-agent: *\nDisallow: /\n");
+    expect(await r.text()).toBe("User-agent: *\nAllow: /\n");
     expect(r.headers.get("Content-Type")).toMatch(/^text\/plain/);
     expect(r.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     const h = await worker.fetch(new Request("https://data-staging.example/robots.txt", { method: "HEAD" }), env());
