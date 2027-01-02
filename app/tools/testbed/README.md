@@ -16,7 +16,7 @@ Every scenario, in run order, is in `scenarios/index.mjs`; each file's header sa
 | offline and sync | `offline`, `spots`, `saved-spots`, `new-screens`, `report`, `gauge-offline`, `gauge-level` |
 | crashes and notifications | `crash`, `crash-bed` (needs `session.sh --crash-stub`, run with `--no-r2`), `notify-fire`, `push-absent` |
 | map and gestures | `spot-tap`, `pan`, `gestures`, `glide`, `zoom-flick`, `zoom-pinch`, `satellite`, `photo-zoom`, `part-steps`, `route-scroll` |
-| water page and navigation | `regs-open`, `regs-switch`, `water-nav`, `back-flash`, `two-days`, `start-land`, `mode-switch`, `trout-table` |
+| water page and navigation | `regs-open`, `regs-switch`, `water-nav`, `back-flash`, `start-land`, `mode-switch`, `trout-table` |
 | performance and memory | `perf`, `near-cold`, `tap-stalls`, `tab-times`, `memory`, `heapprof`, `open-race`, `pane` |
 | storage (T1576) | `storage` (the app's folders by size as root, through a satellite save and a big update; not in `all`), `storage-size` (one reading, the release report's size rows: `make rc` runs it after `speed`) |
 

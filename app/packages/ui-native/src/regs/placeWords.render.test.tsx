@@ -60,7 +60,7 @@ describe("(T1191 P3, T1425 B) the place words as drawn", () => {
                     near: { name: "100 Mile House", km: 20.4 }, regions: ["5"], mus: ["5-2"] };
     const session = { results: { waters: [moose, { ...moose, item: "gnis:2", near: { name: "Kimberley", km: 8 }, regions: ["4"], mus: ["4-20"] }],
                                  places: [], pointers: [] }, typed: true, busy: false, failed: false, none: false, focus: null,
-                      town: { state: "idle" }, size: "half", sameNames: new Map([["gnis:1", "Cariboo · near 100 Mile House"]]) } as never;
+                      town: { state: "idle" }, size: "half", gauges: [], sameNames: new Map([["gnis:1", "Cariboo · near 100 Mile House"]]) } as never;
     const pick = { selected: null, town: null } as never;
     expect(sheetRows(pick, session).flatMap((r) => (r.t === "water" ? [r.same] : []))).toEqual(["Cariboo · near 100 Mile House", null]);
     render(<SearchSheet open top={0} palette={LIGHT} session={session} pick={pick} onAct={() => {}}

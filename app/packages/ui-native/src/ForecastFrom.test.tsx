@@ -20,7 +20,7 @@ const feed = (models = true): PanelFeed => ({
 const PLACE = { section: S };
 function Row({ f }: { f: PanelFeed }) {
   const from = useForecastFrom(source, f, PLACE);
-  return <>{from ? <ForecastFromLine from={from} palette={LIGHT} /> : null}<OwnForecastNote from={from} palette={LIGHT} /></>;
+  return <>{from ? <ForecastFromLine from={from} palette={LIGHT} /> : null}<OwnForecastNote model={from?.use} palette={LIGHT} /></>;
 }
 const draw = (f = feed()) => render(<ForecastModelRoot setting={setting}><Row f={f} /></ForecastModelRoot>);
 const rows = () => screen.getAllByRole("radio").map((r) => [r.getAttribute("aria-label")!.split(":")[0], r.getAttribute("aria-checked")]);

@@ -27,9 +27,9 @@ import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
 import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
-import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
+import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
-import { faultState, frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useRetried, useWaterBasin, useHatches, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBoxRead,
+import { useAskAgain, useClarity, useFrameView, useHatches, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -60,15 +60,14 @@ import { OfflineWait } from "./regs/NetWaiting";
 import { MAP_EDGE, SPACE, WATER_FRAME, type Palette } from "./theme";
 import { SPLIT_MAP_MIN_HEIGHT, SPLIT_TEXT_WIDTH, SplitReportContext, useTwoSides, useWaterMapSplit, WaterFrame, WaterInset, SidewaysSplit, WaterSplit, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
-import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
 
 export function WaterConditions(p: Omit<Parameters<typeof WaterConditionsBody>[0], "onRetry">) {
   return <Again>{(again) => <WaterConditionsBody {...p} onRetry={again} />}</Again>;
 }
 
-function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, opening, gauge, onGauge, from, feed,
-                                  credits, horizon, onHorizon, regsDay, loader = null, part = null, onRetry }: {
+function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, opening, gauge, onGauge, onGaugePage, from, feed,
+                                  credits, regsDay, loader = null, part = null, onRetry }: {
   /** (T1708) the view again, from its reads on (`Again`) */
   onRetry: () => void;
   source: WaterSource;
@@ -91,15 +90,14 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   gauge?: StationId;
   /** (T1851) Open this water where a gauge of its own stands (`ConditionsPanel`). */
   onGauge?: (station: StationId) => void;
+  /** (T2196) Open a gauge's own page over this water. */
+  onGaugePage?: (station: StationId) => void;
   /** Where the tap landed, for the route map's "you are here". */
   from?: { lat: number; lon: number } | null;
   /** The live index, for the donor panel — see ConditionsPanel. */
   feed?: PanelFeed;
   /** Data credits for the foot of the screen — see ConditionsPanel. */
   credits?: readonly string[];
-  /** The forecast horizon, set from the panel's header (the same state as the Conditions map's chips). */
-  horizon?: Horizon;
-  onHorizon?: (d: Horizon) => void;
   /** (T582) The regulations day (the map's; null: today): this view names its own day and links to it. */
   regsDay?: Date | null;
 }) {
@@ -122,7 +120,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   // `conditionsOpening`, the one decision). What those gauges measure is the bundle's (`useSpeakerMeasures`); the water's
   // last answer is kept while a part step reads the next (the body stays up, T584), and the card's first spinner waits
   // for the first (`holding`), so a level-only water never draws Flow first.
-  const askGauges = useAskAgain(), askDays = useAskAgain();   // (T1689) the panel tells the first whether its gauges could be read
+  const askGauges = useAskAgain();   // (T1689) the panel tells the first whether its gauges could be read
   const measures = useSpeakerMeasures(source, section, askGauges.n);
   const held = useRef<{ item: ItemId | null; value: readonly (readonly Parameter[])[] } | null>(null);
   if (measures.state === "ready") held.current = { item, value: measures.value };
@@ -157,20 +155,12 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const where = useWaterPlace(loader, source, item, section, entries?.names ?? null, entries?.places ?? null, entries);
   // (T1140) the line to the other parts, as on the Regulations head: the water's Map, its list of parts open
   const views = useContext(WaterViewsContext);
-  // (T377) THE WATER'S OWN WATERSHED GROUP and its days — its tap, else its own point; never the map's centre. The
-  // quantity is the card's (T728: this view's pick, opening on the map's Flow or Level); a tap on a day is the panel's horizon pick.
-  const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null, askDays.n);
-  const days = useBasinDays({ source, feed, basin, for: "water", quantity: parameter ?? "discharge",
-                              horizon: horizon ?? 0, enabled: section !== null, epoch: askDays.n });
-  useRetried(askDays, days.state === "none" ? "ready" : days.state === "failed" ? faultState(days.error) : days.state, pickAt);   // (T2005) and by itself
-  // one lost file can take both the gauges and the watershed's days: the page's Try again asks for both
-  const daysLost = days.state === "failed", { again: againGauges } = askGauges, { again: againDays } = askDays;
-  const askBoth = useMemo(() => ({ ...askGauges, again: () => { againGauges(); if (daysLost) againDays(); } }), [askGauges, againGauges, daysLost, againDays]);
+  const clear = useClarity(feed, loader, section);   // (T2196)
+  const clarity = useMemo(() => (clear ? { on: clear, colours: { steps: palette.clarity } } : undefined), [clear, palette]);
 
-  // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices, the
-  // watershed group's days — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
+  // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
   // (T1140) and the head's name and line to the other parts: the map's reading of the water's parts
-  usePaneReady(section === null ? !waiting : where.settled && mapRead.settled && days.state !== "loading" && (measured !== null || measures.state === "failed"));
+  usePaneReady(section === null ? !waiting : where.settled && mapRead.settled && (measured !== null || measures.state === "failed"));
   // (T1569) test bed only: each part of this view, once per reach, as it is first true (the panel stamps its own, `cond:*`)
   const stamped = useRef<{ at: string | null; seen: Set<string> }>({ at: null, seen: new Set() });
   if (openProbe.on()) {
@@ -185,7 +175,6 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
     stamp("measures", measured !== null || measures.state === "failed");
     stamp("place", where.settled);
     stamp("parts", mapRead.settled);
-    stamp("days", days.state !== "loading");
   }
 
   return (
@@ -206,18 +195,16 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
           <ConditionsPanel source={source} lead={(<>
             {where.place && <Place place={where.place} palette={palette} coach={null} />}
             {where.others && <PartsOthers words={where.others} palette={palette} onParts={views?.onParts} />}
-            <AccessNoticeBlock access={where.access} palette={palette} />
+            <AccessNoticeBlock access={where.access} palette={palette} row={{ ground: palette.page, rule: palette.page }} />
           </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
-                           parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} from={here}
-                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
+                           parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} onGaugePage={onGaugePage} clarity={clarity} from={here}
+                           credits={credits} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            {...(sheet.state === "ready" && sheet.value ? { noun: waterNoun(sheet.value.kind, "page") } : {})}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
-                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onRetry={askDays.again}
-                                              testID="water-basin-days" />}
-                           askAgain={askBoth}
+                           askAgain={askGauges}
                            holding={measured === null && measures.state !== "failed"} />
         </>
       )}

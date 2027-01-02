@@ -348,7 +348,7 @@ describe("useConditionsView", () => {
     expect([result.current.lead, shown, result.current.refuse, result.current.quiet, result.current.panel.answer])
       .toEqual(["LAKE", {
         heading: readingHeading("Lake at Outlet"), title: "Lake at Outlet", figure: 2.31, unit: "m",
-        quantity: "level", stage: null, others: {}, levelApart: null, figures: { level: 2.31 }, reports: null, offRecord: [], ice: null, scope: null, forecast: null,
+        quantity: "level", stage: null, others: {}, levelApart: null, measured: { discharge: "Measured today, 11:00 p.m. PT", level: "Measured today, 11:00 p.m. PT" }, figures: { level: 2.31 }, reports: null, offRecord: [], ice: null, scope: null, forecast: null,
         standing: standingLong(0.6, "normal"), percentile: 0.6 }, false, null,
         // the donor panel says the lake is read at its own gauge — not answerFrom's "no gauge on this water"
         { ok: false, why: "own-gauge" }]);
@@ -395,6 +395,7 @@ describe("useConditionsView", () => {
       figure: 4.162, unit: "m", quantity: "level", others: {}, levelApart: null,
       stage: null,                                        // the stage line is said beside a discharge only
       standing: standingLong(0.432, "normal"), percentile: 0.432,
+      measured: { discharge: "Measured Oct 22, 7:40 p.m. PT", level: "Measured Oct 22, 7:40 p.m. PT" },
       figures: { discharge: 5.46, level: 4.162 }, reports: null, offRecord: [], ice: null, scope: null, forecast: null,
     });
     // and declared discharge, the same two values: the discharge, with its stage beside it

@@ -14,7 +14,7 @@ const sheet = (pick: object, town: object, waters: object[]) => {
   const open = vi.fn();
   render(<SearchSheet open top={0} palette={LIGHT} onAct={() => {}} onOpenWater={open} onClose={() => {}} statusIndex={null}
                       source={{} as never} day={new Date(2026, 1, 1)} pick={pick as never}
-                      session={{ results: { waters, places: [], pointers: [] }, typed: true, busy: false, failed: false, none: false,
+                      session={{ results: { waters, places: [], pointers: [] }, gauges: [], typed: true, busy: false, failed: false, none: false,
                                  focus: null, town, size: "full" } as never} />);
   fireEvent.click(screen.getByTestId("search-open"));
   return open.mock.calls;
@@ -24,7 +24,7 @@ const selected = { kind: "water", item: NEAR.item, name: NEAR.name };
 it("(T2144) nothing found: what to try next, and what the search knows, under the one sentence", () => {
   // MUTATION: the four lines under it not drawn
   render(<SearchSheet open top={0} palette={LIGHT} onAct={() => {}} onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} day={new Date(2026, 1, 1)}
-                      pick={{ selected: null, town: null } as never} session={{ results: { waters: [], places: [], pointers: [] }, typed: true, busy: false, failed: false, none: true,
+                      pick={{ selected: null, town: null } as never} session={{ results: { waters: [], places: [], pointers: [] }, gauges: [], typed: true, busy: false, failed: false, none: true,
                                                                                focus: null, town: null, size: "full" } as never} />);
   for (const line of [SEARCH_BAR.none, ...SEARCH_BAR.noneTry, SEARCH_BAR.start, SEARCH_FIND.hint]) expect(screen.getByText(line), line).toBeTruthy();
 });

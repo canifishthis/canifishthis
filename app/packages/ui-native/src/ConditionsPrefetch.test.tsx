@@ -23,7 +23,8 @@ beforeEach(() => { clearPanelCache(); clearAnswers(); resetChartPrefs(); });
 
 const SEC = 7 as SectionId;
 const DAY = new Date(2026, 8, 4, 12);
-const PANEL: Panel = { areaKm2: 50, members: [
+/** no catchment area: no estimate, so the page is the gauge's own card (T2196: with an estimate that card is the gauge's own page) */
+const PANEL: Panel = { areaKm2: null as never, members: [
   { station: "LEAD" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true },
   { station: "DAM" as never, role: "down", areaKm2: 55, years: { discharge: 6, level: 6 }, regulated: true, sameRiver: true },
 ] };
@@ -67,7 +68,7 @@ async function draw(src: WaterSource) {
 /** (T367) the card's title is the gauge switch: a press opens the list; a pick closes it */
 const pickDam = () => {
   fireEvent.click(screen.getByTestId("gauge-pick"));
-  fireEvent.click(screen.getByRole("radio", { name: "Chart DAM, Dam Creek below the Dam, 20% of the estimate" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Chart DAM, Dam Creek below the Dam, 0% of the estimate" }));
 };
 const title = () => screen.getByTestId("gauge-title").textContent;
 
@@ -98,7 +99,7 @@ describe("switching gauges", () => {
     expect(title()).toBe("Dam Creek below the Dam");
     expect(screen.queryByTestId("gauge-list")).toBeNull();               // the pick closed the list
     fireEvent.click(screen.getByTestId("gauge-pick"));
-    expect(screen.getByRole("radio", { name: "Showing DAM, Dam Creek below the Dam, 20% of the estimate" })
+    expect(screen.getByRole("radio", { name: "Showing DAM, Dam Creek below the Dam, 0% of the estimate" })
       .getAttribute("aria-checked")).toBe("true");
     expect(screen.getByLabelText(chartLabel("72h"))).toBeTruthy();
     expect(screen.queryByText(LOADING_NOTE)).toBeNull();

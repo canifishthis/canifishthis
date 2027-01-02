@@ -209,7 +209,7 @@ export function Shell(p: ShellProps) {
   /** (T1707) the browse map has been on screen this run: until then its camera is only the start value (`reportCamera`) */
   const browsed = useRef(false);
   if (route.mode === "browse") browsed.current = true;
-  const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null });
+  const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null, feed });
   const { searching, session, searchMemory, field } = search;
   // (T2004) held sideways, the foot of the Conditions and Facts maps is a panel beside the map; search has the whole window
   const winW = useWindowDimensions().width;
@@ -702,6 +702,7 @@ export function Shell(p: ShellProps) {
                        onOpenWater={search.openSearched}
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openAtPlace}
+                       onOpenGauge={search.openGaugeFound}
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} salmonView={tab === "map" && col.regsLayer === "salmon"} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
@@ -762,9 +763,7 @@ export function Shell(p: ShellProps) {
   const gaugeView = route.mode === "gauge" && (
     <View key="gauge" collapsable={false} style={{ flex: 1 }}>
       {screen("gauge", route.station, <GaugeScreen key={route.station} station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
-                onBack={back} onOpenWater={(item) => void nav.opener.served(route.station, item as ItemId)}
-                // (T1560, T1683) its water's card, at the stretch it stands on, this gauge chosen; the gauge page left first, so Back is the map
-                onOpenHome={() => nav.opener.gauge(route.station)} />, back)}
+                onBack={back} onOpenWater={(item) => void nav.opener.served(route.station, item as ItemId)} />, back)}
     </View>
   );
   const topLeft = railOver ? NAV_RAIL.width : sideDrawn ? SIDE_PANEL : 0;

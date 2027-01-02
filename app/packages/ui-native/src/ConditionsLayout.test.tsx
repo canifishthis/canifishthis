@@ -14,7 +14,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { bcNow, CONDITIONS_WORDS, donorReason, horizonChipLabel, type Horizon, forecastRunLine, localStamp, noGaugeSentence } from "@app/core";
+import { OUTLOOK_WORDS, CONDITIONS_WORDS, donorReason, forecastRunLine, noGaugeSentence } from "@app/core";
 
 /** (T920) the gauge legend sits in its own fold, closed by default: open it as a reader would (absent: nothing to open) */
 const openGauges = () => {
@@ -56,10 +56,14 @@ const ROUTES = [
   { station: "QUIET", name: "Quiet River", lat: 49.2, lon: -122.2, role: "up", path: [SEC] },
 ];
 
+/** no catchment area: no estimate, so the page is the gauge's own card with its chart */
+const CARD: Panel = { ...PANEL, areaKm2: null as never };
+
 const sourceWith = (panel: Panel | null, now: Record<string, unknown> | null) => ({
   panelsFor: async () => new Map(panel ? [[SEC, panel]] : []),
   panelRoutes: async () => (panel ? ROUTES : []),
   lakeStationsFor: async () => new Map(),
+  gaugeWaters: async () => ({ waters: [], gauges: new Map() }),
   gaugesOnWater: async () => [], waterFor: async () => null,
   gaugeForSection: async () => null,
   traceToGauge: async () => [],
@@ -87,7 +91,7 @@ const CREDITS = ["Hydrometric data: Environment and Climate Change Canada",
  */
 const FIXTURE = makeFixtureSource();
 const forecasting = () => ({
-  ...(sourceWith(PANEL, NOW) as unknown as Record<string, unknown>),
+  ...(sourceWith(CARD, NOW) as unknown as Record<string, unknown>),
   gaugeSeries: (_st: string, span: "72h" | "year", p?: never, m?: string) =>
     FIXTURE.gaugeSeries("08MH001" as never, span, p, m),
 }) as unknown as WaterSource;
@@ -100,14 +104,17 @@ const SCENES = {
 type Scene = keyof typeof SCENES;
 
 async function draw(scene: Scene) {
-  const onHorizon = vi.fn();
   render(<ConditionsPanel source={SCENES[scene]()} section={SEC} palette={LIGHT} feed={feed}
                           scroll={false} day={DAY} credits={CREDITS}
-                          onHorizon={onHorizon} />);
+                          onHorizon={() => {}} />);
   await waitFor(() => expect(scene === "none" ? screen.queryByText(noGaugeSentence())
-    : screen.queryByTestId("reading-figure")).toBeTruthy());
+    : screen.queryByTestId(scene === "forecast" ? "reading-figure" : "creek-days")).toBeTruthy());
+  // (T2196) what the estimate rests on is one fold of the river page, shut until a reader asks
+  if (scene === "estimate") {
+    expect(screen.queryByText("ESTIMATE FOR THIS SPOT")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: OUTLOOK_WORDS.basedOn }));
+  }
   openGauges();
-  return { onHorizon };
 }
 
 /** Every element's OWN text (its direct text nodes), in document order. */
@@ -139,7 +146,8 @@ const precedes = (a: Element, b: Element) =>
 /** (T2110) a gauge with a name is said by it, never by its code */
 const CODES = ["LEAD", "DAM"];
 const SILENT_ROW = ["Quiet River", "not counted today"];
-const SILENT_LINE = "Not reporting: Quiet River (last report date unknown)";
+/** with each gauge's own water read, as in the app, a silent one is counted under its group's fold (its line alone: `DonorPanel.silent.test.tsx`) */
+const SILENT_FOLD = "donor-groups-donor-fold";
 const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   estimate: [
     "ESTIMATE FOR THIS SPOT",
@@ -150,7 +158,6 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "Fairly",
     "From",
     "2 gauges nearby",
-    "Now",
     "2 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
     "Lead Creek near Town",
     "80% of the estimate comes from this gauge",
@@ -164,21 +171,9 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.",
     "These gauges differ by 46 points. Different parts of this watershed are doing different things. The range above covers what all the gauges say. The range is not their average.",
     "This estimate comes from nearby gauges. A gauge counts more if its river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of data. The % beside each gauge shows how much of the estimate comes from that gauge.",
-    "12.5",
-    "m³/s",
-    "· 1.20 m water level",
-    "Lower than normal · less water than on 9 of 10 days at this time of year",
-    `This gauge's own reading · observed ${localStamp(Date.parse("2026-09-04T06:00:00Z"))} · checked 5 min ago`,
-    "Flow",
-    "Level",
-    "72 h",
-    "1 week",
-    "Year",
-    "The app has no recent readings from this gauge.",
     "SOURCES",
     "Hydrometric data: Environment and Climate Change Canada",
     "Forecast data provided by the BC River Forecast Centre",
-    SILENT_LINE,
   ],
   none: [
     "NO ESTIMATE",
@@ -197,6 +192,7 @@ describe("P16: the same content", () => {
       openFold();
       const drawn = new Set(lines());
       expect(SAYS[s].filter((l) => !drawn.has(l))).toEqual([]);
+      if (s === "estimate") expect(screen.getByTestId(SILENT_FOLD).getAttribute("aria-label")).toBe("1 gauge from other waters not reporting. Show them");
       // the silent donor's row is not drawn
       expect([...SILENT_ROW, ...CODES].filter((l) => drawn.has(l))).toEqual([]);
     });
@@ -213,14 +209,12 @@ describe("P16: the same content", () => {
 });
 
 describe("P16: one reading order", () => {
-  it("runs picker → headline → gauge card (title, reading, chart) → donors → fold", async () => {
+  it("runs the days → what they rest on: headline → donors → fold, with no second chart", async () => {
     await draw("estimate");
+    expect(screen.queryByTestId("gauge-card")).toBeNull();
     const order = [
-      screen.getByTestId("panel-horizons"),                         // (T1938) the picker is the tile's top …
-      screen.getByText("ESTIMATE FOR THIS SPOT"),                   // … over the headline's kicker
-      screen.getByTestId("gauge-title"),                            // the gauge card: its title …
-      screen.getByTestId("reading-figure"),                         // the reading (this scene has no series to chart),
-      screen.getByLabelText(CONDITIONS_WORDS.controls.span),        // (T920) the chart's toggles, on the row over the chart
+      screen.getByTestId("creek-days"),
+      screen.getByText("ESTIMATE FOR THIS SPOT"),                   // the headline's kicker
       screen.getByLabelText(CONDITIONS_WORDS.donorList),            // the donor list (T920: a legend, no tap hint)
       screen.getByRole("button", { name: CONDITIONS_WORDS.fold }),  // the fold
     ];
@@ -287,20 +281,11 @@ describe("P16: one reading order", () => {
     expect(screen.getByTestId("chart-model-off").getAttribute("aria-checked")).toBe("true");
   });
 
-  // ONE SET OF CHIPS IN THE PANEL. The owner's rule (2026-10-20) is not "exactly one control
-  // in the app": the Conditions map has its own in the corner (MapScreen.test.tsx), the panel
-  // has this one in its header, and both set ONE horizon state (HorizonShared.test.tsx).
-  it("has one set of horizon chips in its header, the row's seven days (T1189: Now .. +7, no Change)", async () => {
+  // (T2196) the page shows now and every day after it at once, so nothing on it picks a day; the map's card has the only one
+  it("has no day to pick: the days are all on the page", async () => {
     await draw("estimate");
-    // (T1938) all of them in one row, nothing to open first
-    expect([...screen.getByTestId("panel-horizons-list").children].map((e) => e.getAttribute("aria-label")))
-      .toEqual(["Conditions now, showing", ...[1, 2, 3, 4, 5, 6, 7].map((d) => horizonChipLabel(d as Horizon, false, bcNow()))]);
-  });
-
-  it("hands the tapped horizon to the caller from the header", async () => {
-    const { onHorizon } = await draw("estimate");
-    fireEvent.click(screen.getByLabelText(/, forecast 3 days ahead$/));
-    expect(onHorizon).toHaveBeenCalledWith(3);
+    expect([screen.queryByTestId("panel-horizons"), screen.queryByTestId("panel-horizons-list")]).toEqual([null, null]);
+    expect(screen.getByTestId("creek-days")).toBeTruthy();
   });
 
   it("keeps the fold closed by default; opening it adds the small print", async () => {
