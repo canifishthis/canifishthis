@@ -1,6 +1,6 @@
 /** (T2196) A RIVER'S CONDITIONS PAGE WITH ITS OWN GAUGE, in the states where its five rows can't be drawn: nothing goes missing without a word. */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Panel, SectionId, WaterSource } from "@app/data";
 import { clearPanelCache } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -11,11 +11,11 @@ afterEach(cleanup);
 beforeEach(clearPanelCache);
 const SEC = 7 as SectionId;
 const PANEL: Panel = { areaKm2: 50, members: [{ station: "G" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] };
-const source = (o: Parameters<typeof outlookGauge>[0], sidesLost = false) => ({
+const source = (o: Parameters<typeof outlookGauge>[0], sides: "told" | "lost" | "late" = "told") => ({
   ...outlookGauge(o),
   panelsFor: async () => new Map([[SEC, PANEL]]), lakeStationsFor: async () => new Map(), gaugePoints: async () => [], gaugesOnWater: async () => [], waterFor: async () => null,
   panelRoutes: async () => [{ station: "G", name: "Lead Creek near Town", lat: 49, lon: -122, role: "up", path: [SEC] }],
-  gaugeWaters: async () => { if (sidesLost) throw new Error("no signal"); return { waters: ["gnis:1"], gauges: new Map([["G", { item: "gnis:1", section: 7 }]]) }; },
+  gaugeWaters: async () => { if (sides === "late") await new Promise(() => {}); if (sides === "lost") throw new Error("no signal"); return { waters: ["gnis:1"], gauges: new Map([["G", { item: "gnis:1", section: 7 }]]) }; },
   gaugeForSection: async () => null, traceToGauge: async () => [],
 }) as unknown as WaterSource;
 const feed = { index: async () => ({ listed: ["G"], stations: { G: { percentile: 0.45, parameter: "discharge" as const, discharge: 0.45 } } }) };
@@ -40,9 +40,15 @@ describe("a river's own gauge", () => {
   });
   // MUTATION PIN: "not known" read as "none": a river with a gauge said to have none
   it("whether the gauge is on this water can't be read: never says that there is none", async () => {
-    page({}, true);
+    page({}, "lost");
     await waitFor(() => expect(screen.queryByTestId("gauge-card") ?? screen.queryByTestId("water-now")).toBeTruthy());
     expect(document.body.textContent).not.toMatch(/No gauge (here|on this)/);
+  });
+  // MUTATION PIN: the estimate shown before the gauges of this water are in: "No gauge here" flashed on a river with a gauge
+  it("whether the gauge is on this water is not in yet: does not say that there is none", async () => {
+    page({}, "late");
+    for (let i = 0; i < 10; i++) { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(document.body.textContent).not.toMatch(/No gauge (here|on this)/); }
+    expect(document.body.textContent).not.toBe("");
   });
   // MUTATION PIN: the switch only on a gauge that reads. A reader who picks a silent one could not get back
   it("a silent gauge of two is picked: the estimate by day, and the switch is still there", async () => {

@@ -406,7 +406,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                        water: alertWater ?? null }} />
   ) : null;
 
-  const answered = !vm.sidesLost && creek.some((d) => d.standing !== null);
+  const answered = vm.sidesKnown && creek.some((d) => d.standing !== null);
   const ownPage = answered || (ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow);
   /* (T300) THE FOLD'S FOOT, under "Sources and notes" at the bottom of the page (owner 2026-10-30, who rules that the
      Centre's disclaimer and the credits may be folded): the Centre's disclaimer verbatim while its forecast is drawn, the

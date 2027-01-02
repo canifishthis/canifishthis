@@ -23,7 +23,7 @@ Affects: both apps
 - **Below a dam**: a warning, and a range in place of a line; a dam that can't be told ahead gets no forecast.
 - **Gauges in search**, and each gauge's page from the map, the search and the river page.
 - **The forecast's choice** (T2169) on the river and gauge pages, and a line where the picked one has none here.
-- What is coming follows the map's own rule (`rowAhead`, `changeAhead`, T2195), so page and map agree.
+- What is coming follows the map's own rule (`rowAhead`, `changeAhead`, T2198), so page and map agree.
 - **The Google picture** of a gauge page (`workers/feeds/src/gauges/card/`): the same five steps, measured solid, forecast striped. Its water is grey: the worker has no clarity
   per gauge. It changes on the site once the feeds worker is deployed.
 

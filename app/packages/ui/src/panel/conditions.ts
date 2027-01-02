@@ -167,8 +167,8 @@ export interface ConditionsVM {
   smallWater: string | null;
   /** (T168) Each station's side, for the donor panel; null until read. */
   sides: GaugeSides;
-  /** (T2196) whether a gauge is on this water could not be read: then nothing says that there is none */
-  sidesLost: boolean;
+  /** (T2196) whether a gauge is on this water has been read: until then, or where it can't be, nothing says that there is none */
+  sidesKnown: boolean;
   /** (T168) "2 gauges on this water · 5 estimating from other waters · 6 not reporting" (core `gaugeCountLine`). */
   count: string | null;
   /**
@@ -442,7 +442,7 @@ export function useConditionsView(
     gaugeGroups: gaugeChoiceGroups(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }, sides),
     // (T1043) "No gauge here reports flow today" is false where the lead reports a live flow it has no record to rank
     // against (Gun Creek, 08ME030): the card's own line says that, so the note is not drawn
-    ahead, sides, sidesLost: sidesState === "failed", count, leadNote: levelOnly && !noSignal && !reading?.reports?.includes("discharge") ? LEVEL_ONLY_LEAD : null,
+    ahead, sides, sidesKnown: sidesState === "ready" && !(speaker?.kind === "panel" && asked.loading) && spoken.state !== "loading", count, leadNote: levelOnly && !noSignal && !reading?.reports?.includes("discharge") ? LEVEL_ONLY_LEAD : null,
     own: speaker?.kind === "lake" && spoken.state === "ready" && spoken.value.at
       ? { station: speaker.station, name, ...spoken.value.at, live: reading !== null && !noSignal,
           ...ownGaugeMap(speaker.station, ownReading, ask) }
