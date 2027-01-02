@@ -22,7 +22,7 @@ function fakeMap(layers: string[]) {
   return m;
 }
 const SIGNS: MapConditions["signs"] = { only: false, at: [{ lon: -121, lat: 49, station: "A", dir: "up", band: 4, river: "Elk", day: "Fri", first: true }] };
-const TEMPS: MapConditions["temps"] = [{ lon: -121, lat: 49, c: 19, text: "19°", warm: 1 }];
+const TEMPS: MapConditions["temps"] = [{ lon: -121, lat: 49, c: 19, minz: 7, text: "19°", warm: 1 }];
 const DROPS: MapConditions["drops"] = { lon: [-121], lat: [49], stretch: [0], z: [6], steps: Uint8Array.of(3) };
 
 it("temperatures switched on after the arrows go under them, so an arrow is never the one that finds no room", () => {

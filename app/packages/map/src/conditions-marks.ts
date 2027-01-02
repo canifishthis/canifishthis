@@ -52,7 +52,7 @@ export function signData(signs: MapSigns | null | undefined, theme: string): Fc 
 export function warmthData(temps: readonly MapTemperature[] | null | undefined, theme: string): Fc {
   // the warmest takes the room first
   return temps?.length ? { type: "FeatureCollection", features: temps.map((t) =>
-    point(t, { text: t.text, warm: t.warm, order: -t.c, icon: warmthName(theme, t.warm, t.text.length) })) } : NONE;
+    point(t, { text: t.text, warm: t.warm, minz: t.minz, order: -t.c, icon: warmthName(theme, t.warm, t.text.length) })) } : NONE;
 }
 /** the drops: empty is clear or very clear water (jasij 2027-01-02: with no drop it looked like a river whose clarity is not known), half full stained, full dirty */
 const CLEAR_WATER = 1, STAINED = 2, DIRTY = 3;
@@ -92,7 +92,7 @@ const labelWidth = (warm: number, letters: number) => Math.round(13 + 7.4 * lett
 export const warmthLayers = (theme: string) => {
   const ink = (warm: number) => hex(warmthColours(theme, warm)[1]);
   const up = -(OVER + ROW / 2) / TEXT;
-  return [{ id: WARMTH, type: "symbol" as const, source: WARMTH_SOURCE, minzoom: 6,
+  return [{ id: WARMTH, type: "symbol" as const, source: WARMTH_SOURCE, minzoom: 6, filter: ["<=", ["get", "minz"], ["zoom"]],
     layout: { "icon-image": ["get", "icon"], "icon-anchor": "bottom" as const, "icon-offset": [0, -OVER], "icon-padding": ["interpolate", ["linear"], ["zoom"], 7, 16, 9, 1],
               "text-field": ["get", "text"], "text-font": ["Noto Sans Medium"], "text-size": TEXT, "text-padding": 0, "text-max-width": 20,
               "text-offset": ["case", ["==", ["get", "warm"], 0], ["literal", [0, up]], ["literal", [MARK_ROOM / 2 / TEXT, up]]], "symbol-sort-key": ["get", "order"] },

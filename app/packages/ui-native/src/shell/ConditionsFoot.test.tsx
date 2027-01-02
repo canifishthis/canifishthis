@@ -5,7 +5,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { Dimensions } from "react-native";
 import { bcToday, dayChip, forecastRowVM, LEVEL_RING_KEY, type GroupForecastDay } from "@app/core";
 import { gaugeOnlyColours } from "@app/map/colours";
@@ -13,6 +14,8 @@ import { LayoutWidthContext } from "@app/ui";
 import { hitArea } from "../regs/hit";
 import { LIGHT } from "../theme";
 import { ConditionsFoot } from "./ConditionsFoot";
+import { KeyRoomContext } from "./FootLine";
+import { useMapRoom } from "./useMapRoom";
 
 const phone = (width: number) => vi.spyOn(Dimensions, "get").mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
 beforeEach(() => { phone(390); });
@@ -159,5 +162,50 @@ describe("what the card covers of the map", () => {
     fireEvent.click(screen.getByTestId("conditions-key"));
     const shut = screen.getByTestId("conditions-shut");
     expect([shut.contains(screen.getByTestId("conditions-days")), shut.contains(screen.getByTestId("conditions-big")), shut.contains(screen.getByTestId("conditions-opened"))]).toEqual([true, true, false]);
+  });
+});
+
+/**
+ * THE CARD IN THE SHELL'S OWN ROOM, LAID OUT AS AN IPHONE DOES IT: every drawing that moves a height is laid out, and tells what it measured afterwards, one
+ * drawing after the other, the opened part and the foot in one go. (Pressing Key closed the app there, 2027-01-02: "Maximum update depth exceeded".)
+ */
+describe("the open key and the map's room", () => {
+  const SHUT = 226, WHOLE = 640;
+  let room: ReturnType<typeof useMapRoom>, told: number[] = [], last = 0;
+  const drawn = () => {
+    const open = screen.queryByTestId("conditions-opened"), now = open ? Math.min(WHOLE, parseFloat(open.style.maxHeight)) + 1 : 0;
+    if (now !== last) told.push(last = now);
+  };
+  const Roomed = () => {
+    room = useMapRoom({ tabsRail: false, tab: "conditions", side: false, pageOpen: false, barBottom: 60 });
+    useLayoutEffect(drawn);
+    return <KeyRoomContext.Provider value={room.keyRoom}><ConditionsFoot col={col()} palette={LIGHT} theme="light" /></KeyRoomContext.Provider>;
+  };
+  /** what was told until nothing moved any more; 40 and more is for ever */
+  const layOut = () => {
+    const seen: number[] = [];
+    drawn();   // a press draws the card alone, not the shell around it
+    while (told.length && seen.length < 40) {
+      const now = told.shift()!;
+      seen.push(now);
+      act(() => {
+        const part = screen.queryByTestId("conditions-opened")?.parentElement as unknown as { __reactLayoutHandler: (e: object) => void } | undefined;
+        if (now) part?.__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: now } } });
+        room.onFoot({ width: 390, height: SHUT + now });
+      });
+    }
+    return seen;
+  };
+  it("the key's height settles at once, never to and fro, and shut it leaves no room taken", () => {
+    told = []; last = 0;
+    render(<LayoutWidthContext.Provider value={390}><Roomed /></LayoutWidthContext.Provider>);
+    act(() => { room.onArea({ width: 390, height: 700 }); room.onFoot({ width: 390, height: SHUT }); });
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(screen.getByTestId("conditions-key"));
+      const seen = layOut();
+      expect([seen.length <= 3, seen.at(-1)! > 200, room.keyOpen], seen.join()).toEqual([true, true, true]);
+      fireEvent.click(screen.getByTestId("conditions-key"));
+      expect([layOut(), room.keyOpen]).toEqual([[0], false]);
+    }
   });
 });

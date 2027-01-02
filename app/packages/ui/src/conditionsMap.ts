@@ -6,7 +6,7 @@
  * The rules are core's (`changeAhead`, `signOrder`, `bigChangeLine`, `clarityAlong`, `temperatureLabel`); the map draws what it is handed.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BAND_SHORT_ORDER, bigChangeLine, changeAhead, changesAfter, clarityAlong, clarityOn, dayChip, riverOfGauge, ROW_HORIZONS, shiftDay, signOrder, standing, temperatureLabel, wallIso,
+import { BAND_SHORT_ORDER, bigChangeLine, changeAhead, changesAfter, clarityAlong, clarityOn, dayChip, riverOfGauge, ROW_HORIZONS, shiftDay, signOrder, standing, temperatureLabel, wallIso, zoomForMagnitude,
          type ChangeLine, type ClarityPlaces, type RiverChange, type RiverClarity, type WarmLevel } from "@app/core";
 import { reading, type SectionId, type StationId, type TemperatureClasses, type WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
@@ -22,7 +22,8 @@ import { useUnits } from "./units";
 type Index = Awaited<ReturnType<PanelFeed["index"]>>;
 interface GaugesNow {
   readonly changes: readonly RiverChange[];
-  readonly temps: readonly { readonly lon: number; readonly lat: number; readonly c: number }[];
+  /** `minz`: from which zoom the gauge's own dot is drawn (`zoomForMagnitude`): its label stands with it, never alone */
+  readonly temps: readonly { readonly lon: number; readonly lat: number; readonly c: number; readonly minz: number }[];
   /** the gauges with a flow to compare with past years */
   readonly flow: ReadonlySet<string>;
 }
@@ -32,7 +33,7 @@ export function gaugesNow(points: readonly GaugePoint[], idx: Index, today: Date
   const days = ROW_HORIZONS.slice(1), isos = days.map((d) => wallIso(shiftDay(today, d as number)));
   // a day past the last one shown is one after it
   const dayOf = (iso: string): number => { const i = isos.indexOf(iso); return i >= 0 ? i + 1 : iso > isos.at(-1)! ? isos.length + 1 : 0; };
-  const changes: RiverChange[] = [], temps: { lon: number; lat: number; c: number }[] = [], flow = new Set<string>();
+  const changes: RiverChange[] = [], temps: GaugesNow["temps"][number][] = [], flow = new Set<string>();
   for (const p of points) {
     const row = idx?.stations[p.station], { station, lon, lat } = p;
     if (!row) continue;
@@ -42,7 +43,7 @@ export function gaugesNow(points: readonly GaugePoint[], idx: Index, today: Date
                               change: change ? { ratio: change.ratio, day: dayOf(change.day), percentile: change.percentile ?? null } : null,
                               warnedBy: row.warning ? dayOf(row.warning.by) : null });
     if (big) changes.push({ ...big, station, river: riverOfGauge(p.name), lon, lat });
-    if (typeof row.temperatureC === "number") temps.push({ lon, lat, c: row.temperatureC });
+    if (typeof row.temperatureC === "number") temps.push({ lon, lat, c: row.temperatureC, minz: zoomForMagnitude(p.mag ?? null) });
   }
   return { changes, temps, flow };
 }
@@ -52,7 +53,7 @@ export interface KnownVM { readonly of: object; readonly key: unknown; at(sectio
 interface SignVM { readonly lon: number; readonly lat: number; readonly station: string; readonly dir: "up" | "down"; readonly band: number; readonly river: string; readonly day: string; readonly first: boolean }
 export interface ConditionsMarksVM {
   readonly signs: { readonly at: readonly SignVM[]; readonly only: boolean } | null;
-  readonly temps: readonly { readonly lon: number; readonly lat: number; readonly c: number; readonly text: string; readonly warm: WarmLevel }[] | null;
+  readonly temps: readonly { readonly lon: number; readonly lat: number; readonly c: number; readonly minz: number; readonly text: string; readonly warm: WarmLevel }[] | null;
   readonly drops: { readonly lon: ArrayLike<number>; readonly lat: ArrayLike<number>; readonly stretch: ArrayLike<number>; readonly z: readonly number[] | null; readonly steps: Uint8Array } | null;
 }
 export interface ConditionsMapVM {

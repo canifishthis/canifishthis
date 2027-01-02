@@ -11,7 +11,7 @@ import { BASIN_DAYS_WORDS, BAND_SHORT_ORDER, CONDITIONS_MAP_WORDS as W, dayChip,
 import { creditsRowHeight } from "@app/map";
 import { gaugeOnlyColours } from "@app/map/colours";
 import { tabsAsRail, useBcToday, useLayoutClass, useUnits } from "@app/ui";
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
 import { ScrollView, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { ForecastFromList } from "../ForecastFrom";
 import { Icon, RiverLine, WaterDrop } from "../icons";
@@ -168,16 +168,18 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   const key = useMapKey(), from = useMapKey(), row = col.forecastRow;
   const room = useContext(KeyRoomContext), opened = key.open || (from.open && col.forecastFrom !== null);
   // what the card covers of the map is its height WITHOUT what is opened in it, measured on that part alone, so its key never changes which rivers it counts
-  const [openH, setOpenH] = useState(0), told = useRef(room), foot = desktop ? creditsRowHeight() + FOOT_ROW_GAP : FOOT_ROW_GAP + 2;
+  const told = useRef(room), foot = desktop ? creditsRowHeight() + FOOT_ROW_GAP : FOOT_ROW_GAP + 2;
   told.current = room;
-  useEffect(() => { told.current.onOver?.(opened ? openH : null); });
+  // what is opened tells its height as it is laid out, in the same go as the foot its own (`useMapRoom`): told a render later, the two never agreed,
+  // the room for it went to and fro, and the iPhone closed the app
+  useEffect(() => { if (!opened) told.current.onOver?.(null); }, [opened]);
   useEffect(() => () => { told.current.onOver?.(null); }, []);
   // the map's data is not a proven pair: it draws no colour, its banner says why, and there is nothing to key
   // (beside the map its panel stays, empty: the map has made room for it)
   if (row === null) return side ? <ScrollView testID="side-panel" style={{ flex: 1 }} /> : null;
   const one = (a: typeof key, b: typeof key) => () => { if (b.open) b.toggle(); a.toggle(); };
   const part = opened && (
-    <View onLayout={(e) => setOpenH(Math.round(e.nativeEvent.layout.height))} style={{ borderBottomWidth: 1, borderBottomColor: palette.line, marginBottom: SPACE.s2, marginHorizontal: -SPACE.s3 }}>
+    <View onLayout={(e) => told.current.onOver?.(Math.round(e.nativeEvent.layout.height))} style={{ borderBottomWidth: 1, borderBottomColor: palette.line, marginBottom: SPACE.s2, marginHorizontal: -SPACE.s3 }}>
       <ScrollView testID="conditions-opened" style={side ? undefined : { maxHeight: room.max ?? 320 }} contentContainerStyle={key.open ? { rowGap: SPACE.s3, padding: SPACE.s3 } : undefined}>
         {key.open ? <WholeKey col={col} palette={palette} theme={theme} /> : <ForecastFromList from={col.forecastFrom!} palette={palette} onPicked={from.toggle} />}
       </ScrollView>
