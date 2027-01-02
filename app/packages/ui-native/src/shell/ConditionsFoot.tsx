@@ -9,7 +9,7 @@
  */
 import { BASIN_DAYS_WORDS, BAND_SHORT_ORDER, CONDITIONS_MAP_WORDS as W, dayChip, FORECAST_FROM_WORDS, forecastFromName, horizonChipLabel, LEVEL_RING_KEY, ROW_HORIZONS, TEMP_LEGEND } from "@app/core";
 import { creditsRowHeight } from "@app/map";
-import { colour, gaugeOnlyColours } from "@app/map/colours";
+import { gaugeOnlyColours } from "@app/map/colours";
 import { tabsAsRail, useBcToday, useLayoutClass, useUnits } from "@app/ui";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollView, View, useWindowDimensions, type ViewStyle } from "react-native";
