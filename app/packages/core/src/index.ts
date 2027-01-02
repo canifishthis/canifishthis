@@ -59,6 +59,7 @@ export * from "./searchGeometry";
 export * from "./searchIndex";
 export * from "./recentSearches";
 export * from "./near";
+export * from "./nearbyWaters";
 export * from "./day";
 // (T382) the ONE place the app reads the device clock: instants (`now`) and the B.C. day (`bcNow`, `bcToday`)
 export * from "./clock";

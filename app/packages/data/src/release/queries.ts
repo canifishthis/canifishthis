@@ -103,6 +103,12 @@ export const CROSS = {
   SECTIONS_FOR_ORDS: (n: number) => ({ file: "core", sql: `SELECT ord, sid FROM item_section WHERE ord IN (${ids(n)}) ORDER BY sid` }),
   GEO_FOR_ORDS: (n: number) => ({ file: "geo", sql:
     `SELECT ord, w, s, e, n, mid_lon, mid_lat, mid_sid FROM part_geo WHERE ord IN (${ids(n)})` }),
+  /** (T1152) the parts whose middle lies in a box (integer microdegrees): a scan of geo, some 21,000 small rows */
+  PARTS_IN_BOX: { file: "geo", sql:
+    "SELECT ord, mid_lon, mid_lat FROM part_geo WHERE mid_lat BETWEEN ? AND ? AND mid_lon BETWEEN ? AND ?" },
+  PART_MID: { file: "geo", sql: "SELECT mid_lon, mid_lat FROM part_geo WHERE ord = ? AND part_ix = ?" },
+  NEARBY_FOR_ORDS: (n: number) => ({ file: "core", sql:
+    `SELECT ord, item_id, name, kind, area_ha, size, pieces, gauged, has_rows, COALESCE(part_of, item_id) AS whole FROM item WHERE ord IN (${ids(n)})` }),
   ORDS_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT ord, item_id FROM item WHERE item_id IN (${ids(n)})` }),
   ITEMS_FOR_ORDS: (n: number) => ({ file: "core", sql:
     "SELECT ord, item_id, name, kind, area_ha, size, pieces, gauged, has_rows FROM item " +

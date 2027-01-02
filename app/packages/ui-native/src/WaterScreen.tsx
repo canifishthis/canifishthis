@@ -29,13 +29,14 @@ import { ScrollView } from "react-native";
 import { NET_WORDS, inSeasonGap, inSeasonOldAt, INSEASON_URL, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, imperialDeep, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useInSeasonOtherDay, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
+import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useNearbyWaters, useInSeasonBanners, useInSeasonOtherDay, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
          useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useAskAgain, useRetried, usePageSubject,
          useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useUnits, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import type { FishImages } from "./regs/types";
 import { DaySheet } from "./regs/DaySheet";
+import { NearbyWaters } from "./regs/NearbyWaters";
 import { RegsScreen } from "./regs/RegsScreen";
 import { regsScrollKey } from "./regs/scrollMemory";
 import { SalmonCard } from "./regs/SalmonCard";
@@ -62,7 +63,7 @@ export function WaterScreen(p: Parameters<typeof WaterScreenBody>[0]) {
 
 function WaterScreenBody({ source, item, palette, onBack, onRetry,
                               loader = null, day = null, onDay, section = null, part = null, at = null, fishImages,
-                              start = null, onStarted, glance = false }: {
+                              start = null, onStarted, glance = false, onOpenWater }: {
   /** The water; null for an unnamed reach (T53), which `section` then names — its regulations are that section's. */
   source: WaterSource; item: ItemId | null;
   /**
@@ -92,6 +93,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   onStarted?: (spent: RegsStart) => void;
   /** (T221, a try) the Keep tab's at-a-glance table: the quota groups and Salmon folded into the species list. */
   glance?: boolean;
+  /** (T1152) another water, from the box of nearby ones; absent (a screen drawn alone): no box */
+  onOpenWater?: (item: ItemId) => void;
   /** (T254) ask the whole page again (the wrapper remounts it) */
   onRetry?: () => void;
 }) {
@@ -132,6 +135,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const subject = usePageSubject(inputs.value ?? null);
   const access = useAccessNotices(loader, store.value ?? null, subject, entries);
   // (T1191, owner P3) the page's place chips, after the access tags: the same entry the tags are of
+  const nearby = useNearbyWaters(source, onOpenWater && pageItem ? pageItem.id as ItemId : null, inputs.value?.partIx ?? 0);
   const placeChips = usePlaceChips(source, inputs.value ?? null, entries);
   // (T211) the Salmon card: DFO's salmon for (T387) the page's part, on THE day — the same card for every tap on it
   // (T692, owner 2026-11-12 "tidal card only") a TIDAL page asks no salmon: DFO's tidal rules are not in this feed, so the
@@ -296,6 +300,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   // (T1049 cold start) the salmon card above the sections still on its way: a start link waits for it to land
                   // (T1049 review) and the page's in-season notices, drawn first on the page, still on their way
                   coming={salmonComing || inSeasonComing}
+                  nearby={nearby && onOpenWater && <NearbyWaters near={nearby} palette={palette} onOpen={onOpenWater} />}
                   // (T1140) the header's line to the other parts: the water's Map, its list of parts open
                   onParts={views?.onParts}
                   // past the release's last day in force, the page leads with core's out-of-date sentence (none unstamped)

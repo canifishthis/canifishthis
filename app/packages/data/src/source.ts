@@ -3,7 +3,7 @@
  * a screen asks for it, and every one is in the conformance suite, which runs against every implementation.
  * Named for what it reads — waters, gauges, places — and not regulations, which the release loader reads (T62 3.7).
  */
-import type { OtherName, Bbox, ChartSpan, IndexWater, SearchIndexData, WaterFix } from "@app/core";
+import type { NearbyHit, OtherName, Bbox, ChartSpan, IndexWater, SearchIndexData, WaterFix } from "@app/core";
 import type {
   Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, GaugeWaters, ItemId, LakeInfo, NameHit, NearHit, Panel, Parameter, PanelRoute, PlaceHit, PlaceId, PointerHit, Reading, Release, SectionId, Series, StationId, Water,
 } from "./types";
@@ -78,6 +78,12 @@ export interface WaterSource {
    * split lake), and a point on it (null: this release holds no geometry for it). A water the release lacks is not in the answer.
    */
   waterPlaces(items: readonly string[]): Promise<ReadonlyMap<string, WaterPlace>>;
+  /**
+   * (T1152) THE WATERS NEAR ONE PART OF A WATER, with the water's regions ("2", "7a"), for the foot of its Rules page: every named water
+   * with a part whose middle is within `NEARBY.km`, in no order (core `nearbyWaters` picks). Null: no such water, or a release with no
+   * geometry. Absent on a source that has none.
+   */
+  nearbyWaters?(item: ItemId, part: number): Promise<{ readonly name: string; readonly whole: string; readonly hits: readonly NearbyHit[]; readonly regions: readonly string[] } | null>;
   /** The group names that only point (`PointerHit`) whose name is, or starts with, `q` — ordered by `rankPointers`. */
   searchPointers(q: string, limit: number): Promise<readonly PointerHit[]>;
   /**

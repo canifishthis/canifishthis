@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, NEARBY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
@@ -710,6 +710,30 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
         return [item, { ...(name ? { name } : {}), sections: [...new Set(rs.map((r) => sid(r.sid)))],
                         at: p?.sid === undefined ? null : { lat: p.lat, lon: p.lon, sid: sid(p.sid) } }] as const;
       }));
+    },
+
+    async nearbyWaters(item, part) {
+      if (!loader.manifest.files[at(CROSS.PARTS_IN_BOX)]) return null;
+      const own = await currentItem(item, (i) => get(CROSS.ITEM_ORD, i));
+      if (!own) return null;
+      const ord = Number(own[1].ord), mid = await get(CROSS.PART_MID, ord, part);
+      if (!mid) return null;
+      const lon = Number(mid.mid_lon) / 1e6, lat = Number(mid.mid_lat) / 1e6, kmLat = 111.2, kmLon = kmLat * Math.cos(lat * Math.PI / 180);
+      const micro = (v: number) => Math.round(v * 1e6);
+      const parts = await all(CROSS.PARTS_IN_BOX, micro(lat - NEARBY.km / kmLat), micro(lat + NEARBY.km / kmLat), micro(lon - NEARBY.km / kmLon), micro(lon + NEARBY.km / kmLon));
+      const km = new Map<number, number>();
+      for (const p of parts) {
+        const d = Math.hypot((Number(p.mid_lon) / 1e6 - lon) * kmLon, (Number(p.mid_lat) / 1e6 - lat) * kmLat), o = Number(p.ord);
+        if (d <= NEARBY.km && d < (km.get(o) ?? Infinity)) km.set(o, d);
+      }
+      const [rows, area] = await Promise.all([
+        chunked([...new Set([ord, ...km.keys()])], (c) => all(CROSS.NEARBY_FOR_ORDS(c.length), ...c)),
+        hasItemArea().then((h) => (h ? all(CROSS.AREA_FOR_ORDS(1), ord) : [])),
+      ]);
+      const me = rows.find((x) => Number(x.ord) === ord)!;
+      // `towns` is left out: counting them reads the near file (0.9 MB), for one of six signals
+      const hits = rows.filter((x) => x !== me && str(x.name)).map((x) => ({ ...nearHit({ ...x, km: km.get(Number(x.ord))!, mag: x.size, towns: 0, stocked: 0, listed: x.has_rows }), whole: str(x.whole) }));
+      return { name: str(me.name), whole: str(me.whole), hits, regions: area.length ? str(area[0]!.regions).split(",").filter(Boolean) : [] };
     },
 
     async searchPointers(q, limit): Promise<readonly PointerHit[]> {

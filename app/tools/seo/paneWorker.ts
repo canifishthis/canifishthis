@@ -13,7 +13,7 @@ import { readAppExport } from "./appExport";
 import { pinClock } from "./buildClock";
 import { pageFacts } from "./compressed";
 import { PaneRenderer } from "./pane";
-import { appDocument, type AppDocument } from "./prerender";
+import { appDocument, linkNearby, type AppDocument } from "./prerender";
 import { checkWaterPage } from "./site";
 
 export interface ThreadData {
@@ -26,7 +26,7 @@ export interface ThreadData {
 }
 /** `pane`: the water's pane alone, asked before its page's head is known; `page`: the whole page, around `pane` when that was drawn already */
 export type ToThread = { t: "pane"; id: string } | { t: "page"; id: string; region: string | null; head: string; file: string; pane?: string }
-  | { t: "css" } | { t: "stop" };
+  | { t: "slugs"; slugs: ReadonlyMap<string, string> } | { t: "css" } | { t: "stop" };
 
 /** @public — loaded by tools/seo/pane-worker.mjs through the module runner (a dynamic load knip cannot follow). */
 export async function serve(port: MessagePort, d: ThreadData): Promise<void> {
@@ -41,14 +41,15 @@ export async function serve(port: MessagePort, d: ThreadData): Promise<void> {
   const images = await import("../../apps/mobile/src/fishImages.generated");
   const panes = new PaneRenderer({ source: makeReleaseSource(loader), loader,
                                    fishImages: images.FISH_IMAGES as FishImages, gaps: d.gaps });
-  let chain = Promise.resolve();
+  let chain = Promise.resolve(), slugs: ReadonlyMap<string, string> = new Map();
   port.on("message", (m: ToThread) => {
     chain = chain.then(async () => {
       if (m.t === "stop") { port.close(); return; }
+      if (m.t === "slugs") { slugs = m.slugs; return; }
       if (m.t === "css") { port.postMessage({ t: "css", parts: panes.parts() }); return; }
       try {
         if (m.t === "pane") { port.postMessage({ t: "done", pane: await panes.water(m.id as ItemId) }); return; }
-        const html = appDocument(app.template, { ...d.doc, head: m.head, item: m.id, region: m.region, pane: m.pane ?? await panes.water(m.id as ItemId) });
+        const html = appDocument(app.template, { ...d.doc, head: m.head, item: m.id, region: m.region, pane: linkNearby(m.pane ?? await panes.water(m.id as ItemId), (i) => slugs.get(i) ?? null) });
         port.postMessage({ t: "done", html, facts: pageFacts(m.file, html), problems: checkWaterPage(html, d.origin) });
       } catch (e) {
         port.postMessage({ t: "done", error: e instanceof Error ? e.stack ?? e.message : String(e) });
