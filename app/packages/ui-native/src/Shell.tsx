@@ -60,6 +60,8 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
+import { LocationNotice } from "./shell/LocationNotice";
+import { noteMapTap } from "./shell/MapKey";
 import { KeyRoomContext, MapTopContext } from "./shell/mapRoom";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
@@ -656,7 +658,7 @@ export function Shell(p: ShellProps) {
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} themePicked={p.themePicked} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
-                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && room.keyOpen ? { ...me, offered: false } : me} photos={photos}
+                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && { ...me, offered: me.offered && !room.keyOpen, press: () => { noteMapTap(); me.press(); } }} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={bell.dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
@@ -694,6 +696,7 @@ export function Shell(p: ShellProps) {
                   // (T858) the web's arrows and Enter in the list; nothing on a phone
                   onListKey={search.keys.onKey} fieldA11y={search.keys.field} />
         )}
+        {topBar && !searching && !room.keyOpen && me?.notice && room.areaH > 0 && <LocationNotice notice={me.notice} dismiss={me.dismiss} railFoot={room.railFoot} area={{ w: room.areaW, h: room.areaH }} palette={palette} />}
         {topBar && (
           <SearchSheet open={searching} top={barBottom} palette={palette} session={session} pick={searchMemory.pick}
                        onAct={search.searchAct}
@@ -785,7 +788,7 @@ export function Shell(p: ShellProps) {
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as the foot is */}
-      <View style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
+      <View testID="map-area" style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
                                 palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={topLeft} onHeight={room.onNotices} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>

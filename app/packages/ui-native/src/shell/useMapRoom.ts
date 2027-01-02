@@ -75,6 +75,8 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   }
   return {
     footH, areaH, areaW, footInset, keyRoom,
+    /** where the map's own buttons end */
+    railFoot,
     /** (T2122) a phone's or tablet's key is open over the map: the location offer gives it its room */
     keyOpen,
     /** (T2103) what the foot covers of the map with no key open: which river the days are of is asked by this, so opening the Key never changes it */

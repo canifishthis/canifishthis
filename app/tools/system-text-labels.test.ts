@@ -171,9 +171,11 @@ writeFileSync(join(dir, "cond.js"), `JSON.stringify((() => { const q = (id) => d
   return { w: innerWidth, cards: cards.map((k) => ({ l: box(k).left, r: box(k).right })), key: [corner.left, corner.top, corner.width, corner.height].map(Math.round).join(),
     cut: words.filter(([e]) => e.scrollWidth > e.clientWidth + 0.5).map(([e]) => e.textContent),
     out: words.filter(([e, k]) => box(e).left < k.left - 0.5 || box(e).right > k.right + 0.5).map(([e]) => e.textContent),
+    broken: words.flatMap(([e]) => { const out = [], walk = document.createTreeWalker(e, 4); for (let n; (n = walk.nextNode());) for (const m of n.data.matchAll(/[^ -]+/g)) {
+      const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); if (new Set([...g.getClientRects()].map((b) => Math.round(b.top))).size > 1) out.push(m[0]); } return out; }),
     low: cards.flatMap((k) => [...k.querySelectorAll("[role=radio],[role=button]")]).filter((e) => box(e).height < 43.5).map((e) => e.dataset.testid + " " + box(e).height),
     days: q("conditions-days") ? [...q("conditions-days").children].map((e) => e.textContent) : null }; })())`);
-interface CardLaid { w: number; cards: { l: number; r: number }[]; key: string; cut: string[]; out: string[]; low: string[]; days: string[] | null }
+interface CardLaid { w: number; cards: { l: number; r: number }[]; key: string; cut: string[]; broken: string[]; out: string[]; low: string[]; days: string[] | null }
 const TO = () => {};
 const SHARED = { obstaclesFar: false, landFar: false, regsLayer: "standard", layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: true }, layers: { gauges: true, temperature: true } } } };
 const rulesCol = (isolated: string | null) => ({ ...SHARED, mm: { onConditions: false }, gearMarked: true, salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: TO, isolated, isolate: TO });
@@ -194,7 +196,7 @@ const MAPS = {
 } as const;
 function cardLaid(open: boolean): Record<string, CardLaid & { map: string; at: string }> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [], keys: { map: string; at: string }[] = [];
-  for (const map of Object.keys(MAPS) as (keyof typeof MAPS)[]) for (const scale of SCALES) for (const w of [320, 360, 390]) {
+  for (const map of Object.keys(MAPS) as (keyof typeof MAPS)[]) for (const scale of [...SCALES, 2]) for (const w of [320, 360, 390]) {
     SCALE.v = scale; WIN.w = w;
     const r = render(h(LayoutWidthContext.Provider, { value: w }, h(View, { testID: "the-foot", style: { flex: 1, width: w, justifyContent: "flex-end" } }, MAPS[map]())));
     if (open) fireEvent.click(r.getByTestId("map-key-chip"));
@@ -285,12 +287,12 @@ function keyOverCredits(): Record<string, { card: Box; badge: Box; face: Box; w:
 type Box = { l: number; r: number; t: number; b: number; w: number; h: number };
 
 describe("the cards at the foot of the maps (T1201's rule)", () => {
-  for (const open of [false, true]) it(`the card of each map, its key ${open ? "open" : "shut"}: nothing cut, nothing outside it, every control 44 px tall, one Key button for all, 320 to 390 wide, text 1, 1.15 and 1.3`, () => {
+  for (const open of [false, true]) it(`the card of each map, its key ${open ? "open" : "shut"}: nothing cut, no word broken, nothing outside it, every control 44 px tall, one Key button for all, 320 to 390 wide, text 1, 1.15, 1.3 and 2`, () => {
     const all = cardLaid(open), chip = new Map<string, Set<string>>();
     for (const r of Object.values(all)) chip.set(r.at, (chip.get(r.at) ?? new Set()).add(r.key));
     const bad = Object.entries(all).flatMap(([k, r]) => [
       ...r.cards.filter((c) => c.l < 0 || c.r > r.w + 0.5).map((c) => `${k}: a card is ${c.l}-${c.r} of ${r.w}`),
-      ...r.cut.map((t) => `${k}: "${t}" is cut`), ...r.out.map((t) => `${k}: "${t}" is outside the card`), ...r.low.map((t) => `${k}: ${t} is too low`),
+      ...r.cut.map((t) => `${k}: "${t}" is cut`), ...r.broken.map((t) => `${k}: "${t}" is broken over two lines`), ...r.out.map((t) => `${k}: "${t}" is outside the card`), ...r.low.map((t) => `${k}: ${t} is too low`),
       ...(!r.days || (r.days.length === 8 && r.days.every((d) => d.length > 2)) ? [] : [`${k}: the days are ${r.days.join()}`])]);
     expect(bad).toEqual([]);
     // MUTATION: a wider Key button on one map ("for conditions the key button is bigger then rules or facts")

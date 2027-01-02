@@ -352,7 +352,7 @@ describe("the rail's My location button (T303)", () => {
     expect(b.hasAttribute("aria-selected")).toBe(false);
     cleanup();
   });
-  it("sits above Layers, is named for its state, presses, and shows why it failed", async () => {
+  it("sits above Layers, is named for its state and presses; why it failed is not in its column, whose height the key's room follows (T2197)", async () => {
     const { MapRail } = await import("./MapRail");
     const { MY_LOCATION } = await import("@app/core");
     const press = vi.fn(), dismiss = vi.fn();
@@ -367,7 +367,7 @@ describe("the rail's My location button (T303)", () => {
     expect(names({ ...base, on: true })[0]).toBe(MY_LOCATION.labelOn);
     expect(names({ ...base, on: true, following: true })[0]).toBe(MY_LOCATION.labelFollowing);
     render(<MapRail palette={LIGHT} onLayers={() => {}} me={{ ...base, notice: MY_LOCATION.denied }} />);
-    expect(screen.getByTestId("my-location-notice").textContent).toBe(MY_LOCATION.deniedWeb);   // (T2060) this is the website: the browser is named
+    expect(screen.queryByTestId("my-location-notice")).toBeNull();   // the shell draws it: `LocationNotice`
     fireEvent.click(screen.getByLabelText(MY_LOCATION.label));
     expect(press).toHaveBeenCalledTimes(1);
     cleanup();
@@ -378,11 +378,12 @@ describe("the rail's My location button (T303)", () => {
     const { Linking } = await import("react-native");
     const open = vi.fn().mockResolvedValue(undefined);
     (Linking as unknown as { openSettings: () => Promise<void> }).openSettings = open;
-    const { MapRail } = await import("./MapRail");
+    const { LocationNotice } = await import("./shell/LocationNotice");
     const { MY_LOCATION } = await import("@app/core");
     const dismiss = vi.fn();
-    const base = { on: false, following: false, busy: false, press: vi.fn(), dismiss };
-    render(<MapRail palette={LIGHT} onLayers={() => {}} me={{ ...base, notice: MY_LOCATION.denied }} />);
+    const base = { dismiss, railFoot: 170, area: { w: 390, h: 600 }, palette: LIGHT };
+    render(<LocationNotice {...base} notice={MY_LOCATION.denied} />);
+    expect(screen.getByTestId("my-location-box").style.maxHeight).toBe("414px");   // never past the map's foot: longer words scroll over the button
     const box = screen.getByTestId("my-location-box"), words = screen.getByTestId("my-location-notice"), button = screen.getByTestId("open-settings");
     expect(box.textContent).toBe(`${MY_LOCATION.denied}Open Settings`);
     expect(words.contains(button)).toBe(false);   // inside the alert a screen reader could not reach it
@@ -392,7 +393,7 @@ describe("the rail's My location button (T303)", () => {
     fireEvent.click(words);
     expect(dismiss).toHaveBeenCalledTimes(1);
     cleanup();
-    render(<MapRail palette={LIGHT} onLayers={() => {}} me={{ ...base, notice: MY_LOCATION.noFix }} />);
+    render(<LocationNotice {...base} notice={MY_LOCATION.noFix} />);
     expect(screen.getByTestId("my-location-box").textContent).toBe(MY_LOCATION.noFix);
     cleanup();
     vi.doUnmock("./OpenSettings");
