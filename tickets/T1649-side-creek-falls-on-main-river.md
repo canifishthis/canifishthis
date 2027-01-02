@@ -74,8 +74,9 @@ them out. They are not moved to their own creek, and the map's marks stay.
   these waters. OSM and the habitat model could not be read there.
 - **Two rows change instead of going:** Ksi Gingolx km 42.8 says 6 m, not 8 (another survey point of the river itself), and
   Sandcut Falls loses its 6 m.
-- **The dam sentence** goes on nine waters for salmon: Alouette, Bulkley, Chilliwack Creek, Coldwater, Fraser, Hope Slough, Pemberton
-  Creek, Saar, Salmon (gnis:20525); it stays where another dam stands below the limit. Steelhead: see the last column.
+- **The dam sentence** goes on eight pages: Alouette, Bulkley, Chilliwack Creek, Coldwater, Fraser, Hope Slough, Saar and Salmon
+  (gnis:20525). On Pemberton Creek it goes for salmon only, so its page keeps it; the last two columns say it per fish.
+- 22 of the 65 rows were "likely" in the check, 43 "sure".
 - Not checked by anyone: the 19 others that differ from their code, Chilliwack km 9.4 (40 m falls) among them.
 
 ## Check (done, except where the result says so)

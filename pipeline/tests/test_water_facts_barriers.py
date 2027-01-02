@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -450,11 +451,22 @@ def test_only_the_listed_kind_at_the_listed_place_is_left_out():
 
 
 def test_the_list_is_the_checked_rows_and_the_fraser_dam():
-    """One row per point of the 65 rows the check found wrong (two points are one row on Ksi Gingolx), and km 11.2."""
-    assert len(W.ROWS) == 67 and len({(r.kind, r.x, r.y) for r in W.ROWS}) == 67
-    assert {r.kind for r in W.ROWS} == {"falls", "dam"} and {r.sure for r in W.ROWS} == {"sure", "likely"}
-    assert [r.stands_on for r in W.ROWS if r.river == "Fraser River"] == ["Crescent Slough", "Seton River"]
-    assert all(300_000 < r.x < 1_900_000 and 350_000 < r.y < 1_750_000 for r in W.ROWS)     # BC Albers
+    """Each point the check found on the wrong river and the app lists (T1649's table), at its place, and the Fraser's
+    dam at km 11.2; nothing else."""
+    import csv
+    from pyproj import Transformer
+    to = Transformer.from_crs(4326, 3005, always_xy=True)
+    table = Path(__file__).resolve().parents[2] / "tickets/T1649-files/obstacles-on-wrong-stream.csv"
+    with open(table, encoding="utf-8", newline="") as f:
+        said = [r for r in csv.DictReader(f) if r["verdict"].startswith("wrong-river") and not r["reason"].startswith("NOT LISTED")]
+    left = list(W.ROWS)
+    for r in said:
+        x, y = to.transform(float(r["lon"]), float(r["lat"]))
+        hit = [w for w in left if (w.river, w.kind) == (r["app_river"], r["type"]) and abs(w.x - x) < 1 and abs(w.y - y) < 1]
+        assert len(hit) == 1, (r["fiss_id"], r["app_river"])
+        left.remove(hit[0])
+    assert len(said) == 66                                                   # 65 rows: two points are one on Ksi Gingolx
+    assert left == [W.WrongRiver("Fraser River", "dam", 1213949.0, 458700.7, "Crescent Slough", "sure")]
 
 
 # ---- the real sidecar ---------------------------------------------------------------------------------------------

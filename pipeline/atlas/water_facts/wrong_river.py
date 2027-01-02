@@ -20,7 +20,7 @@ import math
 from typing import Iterable, List, NamedTuple, Tuple
 
 #: a source point this close to a row's place, of its kind, is that row's point
-SAME_PLACE_M = 1.0
+LISTED_PLACE_M = 1.0
 
 
 class WrongRiver(NamedTuple):
@@ -108,13 +108,13 @@ def leave_out(obstacles: List[dict], rows: Iterable[WrongRiver]) -> List[dict]:
     no point of the source is refused: the source moved it or took it away, and the row has to be read again."""
     out = list(obstacles)
     for r in rows:
-        kept = [o for o in out if o["type"] != r.kind or math.hypot(o["x"] - r.x, o["y"] - r.y) > SAME_PLACE_M]
+        kept = [o for o in out if o["type"] != r.kind or math.hypot(o["x"] - r.x, o["y"] - r.y) > LISTED_PLACE_M]
         if len(kept) == len(out):
-            raise ValueError(f"water facts: no FISS {r.kind} within {SAME_PLACE_M:g} m of ({r.x}, {r.y}), the one listed for "
+            raise ValueError(f"water facts: no FISS {r.kind} within {LISTED_PLACE_M:g} m of ({r.x}, {r.y}), the one listed for "
                              f"{r.river} that stands on {r.stands_on}: check it again and mend its row in "
                              "pipeline/atlas/water_facts/wrong_river.py")
         out = kept
     return out
 
 
-__all__ = ["ROWS", "SAME_PLACE_M", "WrongRiver", "leave_out"]
+__all__ = ["ROWS", "LISTED_PLACE_M", "WrongRiver", "leave_out"]
