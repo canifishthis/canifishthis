@@ -5,7 +5,7 @@
  * default, nothing read; a start link (a water) → the link, nothing read. The map renderer is a line saying what the
  * Shell handed it (no WebGL in jsdom).
  */
-import type { ComponentProps } from "react";
+import { useContext, type ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text } from "react-native";
@@ -14,14 +14,17 @@ import { makeFixtureSource } from "@app/data/fixture";
 import type { StatusIndex } from "@app/core";
 import { parseManifest, type ItemId } from "@app/data";
 import { HOME, OPEN_ZOOM, openWater, reduce, type Locate, type LocatePermission, type LocationAskStore, type PairingInput, type Route, type StatusSource } from "@app/ui";
+import { MapTopContext } from "./shell/mapRoom";
 import { LIGHT } from "./theme";
 
 type Stub = { camera: { lat: number; lon: number; zoom: number };
               me?: { on: boolean; fix: { lat: number; lon: number } | null; centre: number; zoom?: number | null; notice: string | null; offered: boolean; press: () => void } | null };
 vi.mock("./MapScreen", () => ({
-  MapScreen: (p: Stub) =>
-    <Text testID="map-state" onPress={p.me?.press}>{`camera ${p.camera.lat},${p.camera.lon},${p.camera.zoom} · me ` +
-      (p.me?.on && p.me.fix ? `${p.me.fix.lat},${p.me.fix.lon} centre ${p.me.centre} zoom ${p.me.zoom}` : "off")}</Text>,
+  MapScreen: function MapScreen(p: Stub) {
+    const tell = useContext(MapTopContext);   // the map's buttons tell where they end
+    return <Text testID="map-state" onPress={p.me?.press} onLayout={(e) => tell?.("rail", e.nativeEvent.layout.height)}>{`camera ${p.camera.lat},${p.camera.lon},${p.camera.zoom} · me ` +
+      (p.me?.on && p.me.fix ? `${p.me.fix.lat},${p.me.fix.lon} centre ${p.me.centre} zoom ${p.me.zoom}` : "off")}</Text>;
+  },
 }));
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 import type { WalkthroughStore } from "./Walkthrough";
@@ -159,7 +162,7 @@ it("(T2197) why the location is not shown stands over the map, never with the op
   const loc = { permission: vi.fn(async () => "denied" as const), here: vi.fn(async () => { throw Object.assign(new Error("location permission refused"), { environment: true }); }) } satisfies Locate;
   mount({ locate: loc, more: { status: STATUS, pairing: PAIRING } });
   await waitFor(() => screen.getByTestId("map-key-chip"));
-  laid("map-area", 700);
+  laid("map-area", 700); laid("map-state", 170);
   const box = () => screen.queryByTestId("my-location-box") !== null, open = () => screen.queryByTestId("map-popup") !== null;
   const key = () => fireEvent.click(screen.getByTestId("map-key-chip"));
   fireEvent.click(screen.getByTestId("map-state"));

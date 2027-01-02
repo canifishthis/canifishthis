@@ -9,6 +9,7 @@ import { MAP_GEOMETRY } from "@app/map";
 import { ScrollView, View } from "react-native";
 import { OpenSettings, refusalSaid } from "../OpenSettings";
 import { Pressable } from "../Pressable";
+import { MIN_HIT } from "../regs/hit";
 import { Text } from "../Text";
 import { useCappedScale } from "../textScale";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
@@ -25,7 +26,7 @@ export function LocationNotice({ notice, dismiss, railFoot, area, palette }: {
     <View testID="my-location-box" style={{ position: "absolute", right: MAP_EDGE, top, maxWidth: Math.min(WIDTH * scale, area.w - 2 * MAP_EDGE), maxHeight: Math.max(LEAST, area.h - top - SPACE.s2),
                                             backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, ...palette.lift }}>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>
-        <Pressable testID="my-location-notice" onPress={dismiss} accessibilityRole="alert" style={{ padding: 8 }}>
+        <Pressable testID="my-location-notice" onPress={dismiss} accessibilityRole="alert" style={{ minHeight: MIN_HIT, padding: 8 }}>
           <Text style={{ ...TYPE.small, color: palette.ink }}>{refusalSaid(notice)}</Text>
         </Pressable>
       </ScrollView>

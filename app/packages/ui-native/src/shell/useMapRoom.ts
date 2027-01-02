@@ -53,7 +53,11 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot, noticesFoot));
   const atRight = areaW < BESIDE_CORNER * Math.max(1, fontScale) ? ceiling : creditsCeiling(areaH, Math.max(barBottom, railFoot, noticesFoot));
   const keyRoom = useMemo(() => ({ onOver: setOverH, onBody, ...(ceiling !== undefined ? { overBar: ceiling, overKey: atRight } : {}) }), [ceiling, atRight, onBody]);
-  const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
+  // (T2197) a start on a water's page lays the map out behind it, and what never changes its size again is told that once:
+  // until the map has been in front, the FIRST size counts also behind a page
+  const fronted = useRef(!pageOpen);
+  if (!pageOpen) fronted.current = true;
+  const onTop = useCallback((part: MapTopPart, px: number) => { if (part === "rail") setRailFoot((was) => (pageOpen && (fronted.current || was > 0 || px === 0) ? was : px)); else if (!pageOpen) setCornerH(px); }, [pageOpen]);
   // (T2103) THE TALLEST the days have been, at this width and text size: Change's one sentence is shorter than Flow's row, and a long river name
   // makes a line more. Were the cover to follow them, a tap on Change could name another river, and two rivers could take turns without end
   const tallest = useRef({ of: "", h: 0 });
@@ -75,7 +79,7 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
   }
   return {
     footH, areaH, areaW, footInset, keyRoom,
-    /** where the map's own buttons end */
+    /** where the map's own buttons end; 0: not known, or none */
     railFoot,
     /** (T2122) a phone's or tablet's key is open over the map: the location offer gives it its room */
     keyOpen,
@@ -86,7 +90,7 @@ export function useMapRoom({ tabsRail, tab, side, pageOpen, barBottom }: {
     creditsBottom: creditsHeld.current,
     /** what each part on screen tells of itself */
     onTop, onNotices: setNoticesH,
-    onArea: (at: Size) => { if (!pageOpen) { setAreaH(Math.round(at.height)); setAreaW(Math.round(at.width)); } },
+    onArea: (at: Size) => { if (!pageOpen || (!fronted.current && areaH === 0)) { setAreaH(Math.round(at.height)); setAreaW(Math.round(at.width)); } },
     onFoot: (at: Size) => { if (!pageOpen) setFootH(Math.round(at.height)); },
   };
 }

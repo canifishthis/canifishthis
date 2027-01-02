@@ -696,7 +696,7 @@ export function Shell(p: ShellProps) {
                   // (T858) the web's arrows and Enter in the list; nothing on a phone
                   onListKey={search.keys.onKey} fieldA11y={search.keys.field} />
         )}
-        {topBar && !searching && !room.keyOpen && me?.notice && room.areaH > 0 && <LocationNotice notice={me.notice} dismiss={me.dismiss} railFoot={room.railFoot} area={{ w: room.areaW, h: room.areaH }} palette={palette} />}
+        {topBar && !searching && !room.keyOpen && me?.notice && room.areaH > 0 && room.railFoot > 0 && <LocationNotice notice={me.notice} dismiss={me.dismiss} railFoot={room.railFoot} area={{ w: room.areaW, h: room.areaH }} palette={palette} />}
         {topBar && (
           <SearchSheet open={searching} top={barBottom} palette={palette} session={session} pick={searchMemory.pick}
                        onAct={search.searchAct}
