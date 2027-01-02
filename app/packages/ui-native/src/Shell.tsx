@@ -92,6 +92,7 @@ import { useInert } from "./inert";
 import { PageShownContext, useGiveBack } from "./useSay";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
+import { FirstRunStrip } from "./FirstRunStrip";
 import { AppUpdatePopup } from "./AppUpdatePopup";
 import { GuideCard } from "./Walkthrough";
 import { guideColours } from "./shell/GuideColours";
@@ -369,7 +370,7 @@ export function Shell(p: ShellProps) {
                          waterOpen: pageOpen, onDemand: !!(p.prefetch && loader) });
   const { open: bellOpen, setOpen: setBellOpen, inbox, dfoNotice, releaseVM } = bell;
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
-  const firstRun = useFirstRun(p.firstRun ?? null);
+  const firstRun = useFirstRun(p.firstRun ?? null, route.mode === "water");
   /*
    * (T293) THE GUIDED WALKTHROUGH comes SECOND: held while the notice is up, and the in-season notice waits for it. It
    * starts on the Map tab (where its steps' controls are). (T984) It only points and describes: it reads nothing of the
@@ -403,7 +404,7 @@ export function Shell(p: ShellProps) {
     || notFishing !== undefined || rail.drop !== null;
   /** WHAT OPENS BY ITSELF, one at a time (`shell/usePopups.ts`) */
   const { guide, place, bellUp, appUpdate, dataPopup, unfinished, draftStore } = usePopups({
-    p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
+    p, source, noticeOpen: firstRun.waiting === true, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
     resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null, me, opensHere,
   });
   const { onShown: bellShown } = bell;
@@ -834,6 +835,8 @@ export function Shell(p: ShellProps) {
           </SidePanelContext.Provider>
         </View>
       </View>
+      {/* (T1152) the website's water page: the notice is a strip below it, never a sheet over the rules */}
+      {firstRun.strip && menu.state.page === null && <FirstRunStrip palette={palette} onAccept={firstRun.accept} onMore={firstRun.more!} />}
       </View>
       {opening && <WaterOpening {...opening} onClose={stopOpening} palette={palette} />}
       {/* A tab change is a change of subject: the remembered reach goes with it. Hidden in water mode (P13/P14). */}
@@ -863,7 +866,7 @@ export function Shell(p: ShellProps) {
       {menuSheets()}
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
-      <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending && !place.up) || bellOpen} dfo={dfoNotice}
+      <InSeasonNotice open={(inbox.open && !firstRun.waiting && !guide.open && !guide.pending && !place.up) || bellOpen} dfo={dfoNotice}
                       inbox={inbox} downloads={bell.downloads} standing={col.standing.bell}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
