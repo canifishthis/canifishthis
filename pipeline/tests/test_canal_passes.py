@@ -128,7 +128,7 @@ def test_the_list_holds_the_one_side_channel_he_said_yes_to():
 
 
 def test_the_list_holds_the_five_canals_he_said_yes_to():
-    """T2140: the two Surrey ditches. T2207 (owner 2027-01-02): the Salmon River's, Porthill's and Wynndel's."""
+    """T2140: the two Surrey ditches. T2209 (owner 2027-01-02): the Salmon River's, Porthill's and Wynndel's."""
     assert CP.load() == {"355992376", "356001231", "355997046", "356368414", "356367906"}
     assert CP.load_ends() == {"355997046": "356333551", "356367906": "356570693"}
     assert CP.load_own_mouth() == {"356341809"}

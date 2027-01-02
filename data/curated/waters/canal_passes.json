@@ -12,15 +12,15 @@
   {"id": "salmon_falkland", "blk": "355997046", "into": "356333551", "river": "Salmon River",
    "why": "24 unnamed creeks above Falkland (28 km) reach the Salmon River only through this farm drain: they said open July 30 to September 15 while the book closes the river 'including tributaries' (Region 3, printed p.32). The drain carries the river's own code, so its end on a side creek is named here",
    "source": "owner 2027-01-02 (findings page, hunt4-ditch-creeks): yes, with the note \"fix in 1.1\"",
-   "added_by": "Claude (T2207), the owner's yes", "added": "2027-01-02"},
+   "added_by": "Claude (T2209), the owner's yes", "added": "2027-01-02"},
   {"id": "porthill", "blk": "356368414", "river": "Kootenay River",
    "why": "three unnamed side creeks of Porthill Creek reach French Slough only through this ditch: they said 2 burbot a day while the book releases burbot from the Idaho border to Kootenay Lake, 'including tributaries to that part' (Region 4, printed p.37)",
    "source": "owner 2027-01-02 (findings page, hunt4-ditch-creeks): yes, with the note \"fix in 1.1\"",
-   "added_by": "Claude (T2207), the owner's yes", "added": "2027-01-02"},
+   "added_by": "Claude (T2209), the owner's yes", "added": "2027-01-02"},
   {"id": "wynndel", "blk": "356367906", "into": "356570693", "river": "Kootenay River (East Branch)",
    "why": "Wynndel Creek (blue line 356523950) reaches the East Branch only through this ditch: the same burbot rule, and the bass and perch limits of Duck Lake's tributaries. The ditch's code is not below the branch's, so its end is named here",
    "source": "owner 2027-01-02 (findings page, hunt4-ditch-creeks): yes, with the note \"fix in 1.1\"",
-   "added_by": "Claude (T2207), the owner's yes", "added": "2027-01-02"}
+   "added_by": "Claude (T2209), the owner's yes", "added": "2027-01-02"}
  ],
  "_about_side_channels": "THE SIDE CHANNELS THAT GO WITH THEIR CREEK THROUGH A LAKE (T2140, RULINGS T30). A side channel gets its creek's rules when it touches the creek (`graph.tributaries.A_SIDE_CHANNEL_GOES_WITH_ITS_WATER`). One that leaves a lake and ends in a lake touches no piece of it and is missed. A channel listed here goes with its creek when the walk took every piece of the creek that meets the same lakes. Nothing above a lake is added. Named by its FWA blue line key, from a recorded owner answer; read by `reach.canal_passes.load_side_channels`.",
  "side_channels": [
@@ -29,11 +29,11 @@
    "source": "owner 2026-12-29 (findings page, hunt3-side-creeks): \"Yes, fix it\"; the card: \"177 m near the hatchery stays open from January to April while the creek itself is closed.\"",
    "added_by": "Claude (T2140), the owner's yes", "added": "2026-12-30"}
  ],
- "_about_own_mouth": "THE CREEKS THAT KEEP ONLY THEIR OWN MOUTH (T2207, RULINGS T31). The atlas build takes needless loops away and joins what flowed into them to the water behind. A creek that has its own mouth elsewhere must not be joined so through a ditch: a ditch stops a river's rules. `blk` is the CREEK, not the ditch. Read by the atlas build (`reach.canal_passes.load_own_mouth`, `graph.prune.prune_mainstem_loops`).",
+ "_about_own_mouth": "THE CREEKS THAT KEEP ONLY THEIR OWN MOUTH (T2209, RULINGS T31). The atlas build takes needless loops away and joins what flowed into them to the water behind. A creek that has its own mouth elsewhere must not be joined so through a ditch: a ditch stops a river's rules. `blk` is the CREEK, not the ditch. Read by the atlas build (`reach.canal_passes.load_own_mouth`, `graph.prune.prune_mainstem_loops`).",
  "own_mouth": [
   {"id": "blaney_side_creek", "blk": "356341809", "river": "Blaney Creek",
    "why": "an unnamed creek (1.9 km) flows into Blaney Creek, which joins the North Alouette below 216th Street. Six pruned ditches also link it to the river above the street, so it said closed May 1 to June 30; the book closes only 'upstream of 216th Street' (Region 2, printed p.25)",
    "source": "owner 2027-01-02 (findings page, hunt4-ditch-creeks): yes, with the note \"fix in 1.1\"",
-   "added_by": "Claude (T2207), the owner's yes", "added": "2027-01-02"}
+   "added_by": "Claude (T2209), the owner's yes", "added": "2027-01-02"}
  ]
 }

@@ -90,7 +90,7 @@ describe("(T1879) a licence that is not needed until steelhead fishing reopens (
     for (const day of [APR1, DEC24]) expect(classBadgeOf(page([], day)))
       .toEqual({ cls: "II", label: "Class II", period: "Mar 1–May 31", inForce: false, notNow: true, term: "classified_waters", line: LINE, aria: LINE });
   });
-  it("(T2207) the closure of another row (Sitkatapa Creek: Burnt Bridge Creek's licence, the Atnarko's closure): the same line", () => {
+  it("(T2209) the closure of another row (Sitkatapa Creek: Burnt Bridge Creek's licence, the Atnarko's closure): the same line", () => {
     const own = { rule_id: "r2", verbatim: NOTE }, other = { rule_id: "r13", entry_id: "Atnarko/Bella Coola Rivers", verbatim: NOTE };
     const under = (...suspended_while: unknown[]) => ({ ...dated("II", "Burnt Bridge Creek", 3, 1, 5, 31), fields: { classified: "II", unit_name: "Burnt Bridge Creek", suspended_while } });
     expect(classBadgeOf(page([], DEC24, [], [[46, under(own, other)]]))).toMatchObject({ inForce: false, notNow: true });

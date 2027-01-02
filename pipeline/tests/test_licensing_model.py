@@ -863,7 +863,7 @@ def test_every_field_a_licensing_record_can_carry_is_explained():
 
 
 def test_a_suspension_by_another_rows_closure_is_checked_over_the_corpus():
-    """T2207: `Suspension.entry_id`. The entry accepts it unseen; the bundle refuses one that names no rule or no closure."""
+    """T2209: `Suspension.entry_id`. The entry accepts it unseen; the bundle refuses one that names no rule or no closure."""
     from pipeline.deliver.bundle.licensing import suspension_problems
     note = "NOTE: Classified Waters Licence or Steelhead Stamp not required until reopened to steelhead fishing"
 

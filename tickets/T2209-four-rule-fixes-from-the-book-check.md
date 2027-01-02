@@ -1,10 +1,10 @@
-# T2207 — Four rule fixes from the check of 1.1.0 against the book
+# T2209 — Four rule fixes from the check of 1.1.0 against the book
 
 Status: IN PROGRESS — built, in its pull request; it shows after the Mac's data build (a new atlas, from step 3).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2207 | Four rule fixes from the check of 1.1.0 against the book | IN PROGRESS | — | the Mac's atlas and data build, the answers diff read against the list here, his check cards; merge |
+| T2209 | Four rule fixes from the check of 1.1.0 against the book | IN PROGRESS | — | the Mac's atlas and data build, the answers diff read against the list here, his check cards; merge |
 
 Release: this release
 Affects: data

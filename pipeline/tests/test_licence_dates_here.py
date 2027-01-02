@@ -88,7 +88,7 @@ def _sleeper(entry: str | None) -> sqlite3.Connection:
 
 
 def test_a_licence_sleeps_under_another_rows_closure():
-    """T2207: Sitkatapa Creek has the Atnarko row's "No Fishing for steelhead" and Burnt Bridge Creek's licence (RULINGS T28),
+    """T2209: Sitkatapa Creek has the Atnarko row's "No Fishing for steelhead" and Burnt Bridge Creek's licence (RULINGS T28),
     so the licence was asked for where the book says it is not required. MUTATION: the suspension without its `entry_id`."""
     assert R.designations_in_force(_sleeper(CLOSURE[0]), STREAM, JUL_20) == []
     assert LICENCE not in R.requirements_in_force(_sleeper(CLOSURE[0]), STREAM, JUL_20)["holds"]

@@ -290,7 +290,7 @@ def _canals(tmp_path, canals=(), own_mouth=()):
 
 
 def test_the_atlas_build_applies_the_canal_list(tmp_path, monkeypatch):
-    """T2207 (RULINGS T31): `prune_graph` hands the prune the creeks that keep their own mouth, joins the listed canals last,
+    """T2209 (RULINGS T31): `prune_graph` hands the prune the creeks that keep their own mouth, joins the listed canals last,
     and a build of the province stops on a canal that joined nothing. MUTATION: either call dropped from `prune_graph`."""
     from types import SimpleNamespace
     from pipeline.atlas.build import prune_graph

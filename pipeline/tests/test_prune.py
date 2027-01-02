@@ -765,7 +765,7 @@ def _two_mouths():
 
 
 def test_a_listed_creek_keeps_only_its_own_mouth_when_a_ditch_goes():
-    """T2207 (RULINGS T31): the creek by the North Alouette. MUTATION: the list empty -> the creek also joins the river."""
+    """T2209 (RULINGS T31): the creek by the North Alouette. MUTATION: the list empty -> the creek also joins the river."""
     def out(**kw):
         g, geoms = _two_mouths()
         prune_mainstem_loops(g, geoms, reconnect_tributaries=True, **kw)
@@ -790,7 +790,7 @@ def _ditch():
 
 
 def test_a_listed_ditch_is_joined_to_the_water_it_ends_on():
-    """T2207: the Salmon River's drain near Falkland. Both adjacency maps know the new edge."""
+    """T2209: the Salmon River's drain near Falkland. Both adjacency maps know the new edge."""
     g, geoms = _ditch()
     assert join_canal_ends(g, geoms, {"9": "5"}) == [("9:0", "5:0", 272.0)]
     e = g.edges[-1]

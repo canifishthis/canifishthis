@@ -802,7 +802,7 @@ def test_hatchery_and_wild_twins_are_one_row(request, monkeypatch):
 
 @pytest.mark.needs_bundle
 def test_sowerby_lakes_rainbow_keeps_its_own_limit(request):
-    """T2207 (owner 2027-01-02, hunt4-small-words): the book prints "rainbow trout daily quota = 1 (none under 50 cm)", so the
+    """T2209 (owner 2027-01-02, hunt4-small-words): the book prints "rainbow trout daily quota = 1 (none under 50 cm)", so the
     row says "only 1", as on Whitetail Lake, though the region's "only 1 over 50 cm" comes to nearly the same. J proves it."""
     got, m, bundle, data = _live_tables(request, ("Sowerby Lake",))
     b = next(b for b in got["Sowerby Lake"]["table"]["boxes"] if b["kind"] == "keep")

@@ -502,7 +502,7 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
     hangs off is chosen by it first (`_mainstem_blk`), and a nest's surviving channel prefers it
     (`nests.essential_routes`).
 
-    ``own_mouth`` (T2207, RULINGS T31; `reach.canal_passes.load_own_mouth`): creeks (blue lines) that keep only their
+    ``own_mouth`` (T2209, RULINGS T31; `reach.canal_passes.load_own_mouth`): creeks (blue lines) that keep only their
     own mouth. Where a removed channel took water from one, the creek is not joined to the river behind it, as long as it
     has another way out: a ditch stops a river's rules, so taking the ditch away must not hand them on."""
     from pipeline.atlas.graph.nests import essential_routes
@@ -636,7 +636,7 @@ CANAL_END_M = 1.0
 
 def join_canal_ends(graph: StreamGraph, geoms: dict, ends: dict[str, str], *,
                     whole: bool = True) -> list[tuple[str, str, float]]:
-    """(T2207, RULINGS T31) JOIN A LISTED CANAL TO THE WATER IT ENDS ON where the Atlas's codes hide it: a ditch that
+    """(T2209, RULINGS T31) JOIN A LISTED CANAL TO THE WATER IT ENDS ON where the Atlas's codes hide it: a ditch that
     carries its river's own code but empties into a side creek is dropped by `build_stream_graph`'s code filter and flows
     nowhere, so a walk never meets it. ``ends`` is {canal blue line: receiving blue line} (`canal_passes.load_ends`). Run
     LAST in the prune, so no nest is made of it. Returns the joins (canal piece, receiving piece, measure).

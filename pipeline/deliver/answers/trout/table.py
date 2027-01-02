@@ -1257,7 +1257,7 @@ class Body:
                         band_of[id(rows[i])] = bx
                 total = ex[0] if ex is not None and not fish & set(ex[1]) else b["n"]
                 upto = W.band_upto(total)
-                # (T2207, owner 2027-01-02, hunt4-small-words "yes") a row with a limit of its own keeps it ("only 1", Sowerby
+                # (T2209, owner 2027-01-02, hunt4-small-words "yes") a row with a limit of its own keeps it ("only 1", Sowerby
                 # Lake's rainbow trout, as the book prints it), so its size cap stays each row's line, as on Whitetail Lake
                 if any(band_of[id(r)]["kind"] != "upto" or band_of[id(r)]["text"] != upto for r in members):
                     self.size_left += 1

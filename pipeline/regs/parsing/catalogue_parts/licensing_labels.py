@@ -221,7 +221,7 @@ def licensing_parts(rec, siblings: Optional[dict] = None, *, units: Optional[dic
         said = []
         for s in rec.suspended_while:
             if s.entry_id is not None and said:
-                continue                        # (T2207) the same closure as another row prints it: said once
+                continue                        # (T2209) the same closure as another row prints it: said once
             other = (siblings or {}).get(s.rule_id)
             said.append(label(other) if other is not None else "its closure")
         if said:

@@ -310,7 +310,7 @@ from __future__ import annotations
 #: 65: (T2140, RULINGS T30, the same owner answer) a side channel listed in `waters/canal_passes.json` goes with its creek through
 #:     a lake (`tributaries.A_LISTED_SIDE_CHANNEL_GOES_WITH_ITS_WATER_THROUGH_A_LAKE`): Robertson Creek's channel (354088911) gets
 #:     the Stamp River's January to April closure. Built in the cloud: the binding diff is not yet read. On top of 64.
-#: 66: (T2207, RULINGS T31, owner 2027-01-02, findings page hunt4-ditch-creeks) three more canals in `waters/canal_passes.json`:
+#: 66: (T2209, RULINGS T31, owner 2027-01-02, findings page hunt4-ditch-creeks) three more canals in `waters/canal_passes.json`:
 #:     24 unnamed creeks get the Salmon River's closure (Region 3), Wynndel Creek and Porthill Creek's side creeks the
 #:     Kootenay's burbot release. The atlas joins two of the ditches to the water they end on and no longer joins a creek of
 #:     Blaney Creek to the North Alouette, so it needs a new atlas. Built in the cloud: the binding diff is not yet read. On top of 65.

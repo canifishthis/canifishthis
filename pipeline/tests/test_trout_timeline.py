@@ -396,7 +396,7 @@ def test_the_card_line_is_the_kept_fishs_end(monkeypatch):
 
 
 def test_a_released_fishs_bare_until_never_stands_over_a_kept_fish(monkeypatch):
-    """T2207 (owner 2027-01-02, hunt4-small-words): the Kitimat in June. Its released wild fish may be kept from Jul 1, its 5
+    """T2209 (owner 2027-01-02, hunt4-small-words): the Kitimat in June. Its released wild fish may be kept from Jul 1, its 5
     hatchery rainbow are kept all year: "Keep 5 trout and char today / Until Jun 30" read as the end of keeping.
     MUTATION: the flag off."""
     bare, more = "until Jun 30", "rule changes Jul 1"

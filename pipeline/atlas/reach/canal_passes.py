@@ -2,7 +2,7 @@
 `data/curated/waters/canal_passes.json`), by FWA blue line. `graph.tributaries.may_enter` walks a listed canal and never
 collects it; every other canal still stops the walk. The same file lists the SIDE CHANNELS THAT GO WITH THEIR CREEK
 THROUGH A LAKE (RULINGS T30, `load_side_channels`; `graph.tributaries._side_channel_seeds`), and two things the ATLAS
-build reads (T2207, RULINGS T31): where a listed canal ENDS when its watershed code hides it (`into`, `load_ends`;
+build reads (T2209, RULINGS T31): where a listed canal ENDS when its watershed code hides it (`into`, `load_ends`;
 `graph.prune.join_canal_ends`) and the creeks that keep only their own mouth when the prune takes a ditch they also flow into (`own_mouth`, `load_own_mouth`;
 `graph.prune.prune_mainstem_loops`)."""
 from __future__ import annotations

@@ -68,7 +68,7 @@ function asleep(inp: RegsInputs, w: LicWords): boolean {
   if (!under.length) return false;
   const day = inp.day.month * 100 + inp.day.day;
   if (whenDates({ dates: w.period?.dates } as RuleWhen).some(([a, b]) => (a <= b ? a <= day && day <= b : day >= a || day <= b))) return true;
-  const entry = w.key.slice(0, w.key.lastIndexOf("::"));      // the closure is a rule of the same row, or (T2207) of the one it names
+  const entry = w.key.slice(0, w.key.lastIndexOf("::"));      // the closure is a rule of the same row, or (T2209) of the one it names
   return under.some((x) => { const key: RuleKey = `${x.entry_id ?? entry}::${x.rule_id}`, r = inp.rules.byKey?.(key); return !!r && !r.missing && !r.wins.length; });
 }
 

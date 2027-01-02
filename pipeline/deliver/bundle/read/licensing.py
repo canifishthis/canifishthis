@@ -15,7 +15,7 @@ from pipeline.deliver.bundle.read.ladder import base_region
 
 def closure_key(entry_id: str, suspension: dict) -> tuple[str, str]:
     """The closure a designation of `entry_id` sleeps under, `(entry_id, rule_id)`: a rule of its own row, or of the row
-    the suspension names (`Suspension.entry_id`, T2207). Every reader of `suspended_while` asks here."""
+    the suspension names (`Suspension.entry_id`, T2209). Every reader of `suspended_while` asks here."""
     return suspension.get("entry_id") or entry_id, suspension["rule_id"]
 
 

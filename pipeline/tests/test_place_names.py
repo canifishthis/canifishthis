@@ -67,7 +67,7 @@ def test_the_entry_s_own_water_is_no_place_but_another_water_is():
 
 
 def test_the_entry_s_own_water_beside_another_names_no_place(monkeypatch):
-    """T2207: the Okanagan River's row holds on the river and on two oxbows; naming the oxbows alone said the ban was theirs
+    """T2209: the Okanagan River's row holds on the river and on two oxbows; naming the oxbows alone said the ban was theirs
     only. MUTATION: the flag off -> the other water is named alone."""
     from pipeline.deliver.bundle import place_names as PN
     both = [{"op": "whole"}, {"op": "whole", "item_id": "wbk:-20"}]
