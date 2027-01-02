@@ -172,6 +172,15 @@ def test_each_day_reads_its_own_flow_and_its_own_warmth(monkeypatch):
     assert steps[:, 0].tolist() == [2, 3, 3, 2] + [0] * 5  # 30, 60, 60, 30 and then 0 mm of rain in three days
 
 
+def test_a_gauge_in_ice_goes_on_from_its_own_readings(monkeypatch):
+    """RIFFLE tells the real flow there, the days past are the lifted ones (T2195)."""
+    seen = []
+    monkeypatch.setattr(model, "flow", lambda b, d: seen.append(d[-1, :2].tolist()) or np.zeros((3, 6)))
+    w = weather() | {"lifted": np.full((9, 3), 9.0)}
+    run.estimate(make(), riffle(stations={"08AA001": {"flow": [3.0] * 9, "ice": True}, "08AA002": {"flow": [3.0] * 9}}), w)
+    assert seen == [[9, 3]] * 9
+
+
 def test_a_bundle_made_for_other_inputs_is_refused(tmp_path, monkeypatch):
     with zipfile.ZipFile(tmp_path / "b.zip", "w") as z:
         z.writestr("about.json", json.dumps({"format": 2, "features": model.FEATURES[::-1], "trees": 0, "version": "x"}))

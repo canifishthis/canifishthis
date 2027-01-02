@@ -20,11 +20,16 @@ WIDER = 1.12  # days 6 to 9: the trees learned on the test model's forecasts. On
 NAMES = "k a f0 f98 q98 p area flash lc l1 l0 mc t d1 d3 now".split()  # the trees' columns
 
 
+def last(hourly: np.ndarray) -> np.ndarray:
+    """Each river's newest reading, up to 4 hours old."""
+    return pd.DataFrame(hourly[-5:]).ffill().to_numpy()[-1]
+
+
 def ranges(b: Bundle, s: State, f: Forecast, hourly: np.ndarray, weather: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
     """(day, river) twice, log2: what to take off the forecast and what to add. `s` with the last day's flow known or told, `hourly` as for `moved.move`, `weather` the
     U.S. forecast alone."""
     q0, later = s.flow[-1], len(hourly) - HOURS - AFTER
-    newest = pd.DataFrame(hourly[-5:]).ffill().to_numpy()[-1]
+    newest = last(hourly)
     liq = weather["liq"]
     o = {"k": np.arange(1, DAYS + 1)[:, None], "a": later, "f0": f.middle - q0, "f98": f.middle - b["q98"], "q98": q0 - b["q98"], "p": f.high,
          "area": np.log2(b["area"]), "flash": b["upd_flash"], "lc": np.log2(1 + liq.cumsum(0)), "l1": np.log2(1 + liq),

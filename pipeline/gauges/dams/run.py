@@ -69,14 +69,17 @@ def warned(b: Bundle, doc: dict, all_: dict, shared: dict[str, np.ndarray], know
 
     def ahead(s: str) -> np.ndarray:
         row = all_["stations"].get(s, {})
+        if "ice" in row:  # the days past are still as the gauge read them: the two must not be joined
+            return model.log2(shared["lifted"][:DAYS, column[s]].astype("f8"))
         return model.log2(np.array(row["flow"][:DAYS], "f8")) if "flow" in row else np.full(DAYS, np.nan)
 
     def high(s: str) -> float:
         h = all_["stations"].get(s, {}).get("high")
         return h[DAYS - 1] if h else np.nan
 
-    # a gauge without yesterday's flow, or that sends only its level, has nothing to count a rise from: it keeps its line, without a range and a warning
-    told = [s for s in b.stations if known[s]["warns"] != "no" and "flow" in doc["stations"].get(s, {}) and np.isfinite(past(s)[-1])]
+    # a gauge without yesterday's flow, that sends only its level or that stands in ice (T2195: its readings are too high) has nothing to count a rise from: it keeps its
+    # line, without a range and a warning
+    told = [s for s in b.stations if known[s]["warns"] != "no" and "flow" in doc["stations"].get(s, {}) and "ice" not in doc["stations"][s] and np.isfinite(past(s)[-1])]
     rows = dict(doc["stations"])
     if told:
         near = [(*known[s]["near"], "")[:2] for s in told]

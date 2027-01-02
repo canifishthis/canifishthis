@@ -21,7 +21,7 @@ import numpy as np
 from pipeline.common.feed_formats import FEED_FORMATS
 from pipeline.common.safe_write import atomic_write
 
-from . import features, gaps, levels, model, moved, ranges, sources
+from . import features, gaps, ice, levels, model, moved, ranges, sources
 from .bundle import DAYS, Bundle
 from .water import State
 
@@ -68,8 +68,9 @@ def when(now: np.datetime64, day: np.datetime64 | None = None) -> When:
     return When(newest, min(later, moved.LATEST), cycle)
 
 
-def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarray]:
-    """The forecast, the state to keep for the next run, the state at the end of the last whole day, and each gauge's newest reading (log2 m3/s)."""
+def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarray, np.ndarray]:
+    """The forecast, the state to keep for the next run, the state at the end of the last whole day, each gauge's newest reading and the days ahead before ice is
+    taken off (log2 m3/s)."""
     day = at.day
     behind = int((day - state.day).astype(int))
     if not 1 <= behind <= MOST:
@@ -107,8 +108,10 @@ def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarr
     f = moved.move(b, morning, hourly, us["P"], sources.newest_rain(b, day, at.cycle), at.cycle, features.day_of_year(day) + 1)
     height = levels.after(b, height, morning, f)
     off = ranges.ranges(b, told, f, hourly, us)
-    out = {**as_file(b, f, height, off, gap, at), "rain": kind, "without": without if fine is not None else [*without, "hrdps"]}
-    return out, keep, state, moved.held(hourly)[-1]
+    lifted = f.flow
+    f, off, iced = ice.right(b, told, f, off, hourly)
+    out = {**as_file(b, f, height, off, gap, at, iced), "rain": kind, "without": without if fine is not None else [*without, "hrdps"]}
+    return out, keep, state, moved.held(hourly)[-1], lifted
 
 
 def forecast(b: Bundle, s: State, hourly: np.ndarray, weather: dict[str, np.ndarray], upper: tuple) -> model.Forecast:
@@ -116,8 +119,9 @@ def forecast(b: Bundle, s: State, hourly: np.ndarray, weather: dict[str, np.ndar
     return model.predict(b, far, near, told, s.flow[-1])
 
 
-def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, off: tuple[np.ndarray, np.ndarray], gap: np.ndarray, at: When) -> dict:
-    """What the worker reads. A station has `flow` in m3/s, or `level` in metres where it is a level gauge, and `unsure` where the forecast is rough.
+def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, off: tuple[np.ndarray, np.ndarray], gap: np.ndarray, at: When, iced: np.ndarray) -> dict:
+    """What the worker reads. A station has `flow` in m3/s, or `level` in metres where it is a level gauge, `unsure` where the forecast is rough, and `ice` where
+    the gauge likely stands in ice: its readings are then too high, and the forecast is of the real flow (ice.py).
     `from` and `to`, in the same unit, hold 8 of 10 days (ranges.py); never at an unsure gauge or one with no whole last day, where that was not tested. A gauge silent
     for longer than a gap can be filled is left out: never a guess."""
     sig = lambda x: float(f"{x:.3g}")  # noqa: E731
@@ -131,6 +135,8 @@ def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, off: tuple[np.ndar
         told = (lambda x: [round(float(v), 3) for v in x]) if i in place else (lambda x: [sig(2**v) for v in x])
         row: dict = {"level" if i in place else "flow": told(x)}
         row["high"] = [round(float(v), 2) for v in f.high[:, i]] if np.isfinite(b["q98"][i]) else None
+        if iced[i] >= 0.5:
+            row["ice"] = True
         if b["unsure"][i] or gap[i] > gaps.UNSURE:
             row["unsure"] = True
         elif gap[i] == 0:
@@ -141,7 +147,7 @@ def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, off: tuple[np.ndar
     return {
         "format": FEED_FORMATS["riffle_run"],
         "model": "RIFFLE",
-        "version": b.version,
+        "version": f"{b.version}, ice {b.ice}",
         "day": str(at.day),
         "weather": at.weather,
         "readTo": f"{str(at.read_to)[:13]}Z",
@@ -161,19 +167,19 @@ def main(argv: list[str] | None = None) -> None:
     now = datetime.now(UTC)
     at = when(np.datetime64(now.replace(tzinfo=None), "m"), np.datetime64(a.day, "D") if a.day else None)
     b = Bundle.load(a.bundle)
-    out, state, now_state, newest = run(b, State.load(a.state, b), at)
+    out, state, now_state, newest, lifted = run(b, State.load(a.state, b), at)
     out = {"format": out.pop("format"), "madeAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **out}
     a.out.mkdir(parents=True, exist_ok=True)
     atomic_write(a.out / "riffle.json", json.dumps(out, separators=(",", ":"), allow_nan=False))
     state.save(str(a.out / "state.npz"), b)
     if a.shared:
         try:
-            np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, at.day, newest))
+            np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, at.day, newest, lifted))
         except Exception as e:  # the forecast is made: another step's input must not take it down. That step finds no file, and the log says why
             print(f"::warning::shared.npz was not made: {type(e).__name__}: {e}")
     rows = out["stations"].values()
     print(f"RIFFLE after {at.day}, weather of {out['weather']}, readings to {out['readTo']}: {len(rows)} of {b.rivers} gauges, {sum('level' in r for r in rows)} by "
-          f"level, {sum('unsure' in r for r in rows)} less certain; rain analysis {out['rain']}, without {', '.join(out['without']) or 'nothing'}; state of {state.day}")
+          f"level, {sum('unsure' in r for r in rows)} less certain, {sum('ice' in r for r in rows)} in ice; rain analysis {out['rain']}, without {', '.join(out['without']) or 'nothing'}; state of {state.day}")
 
 
 if __name__ == "__main__":
