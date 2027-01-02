@@ -535,6 +535,13 @@ describe("T195 hubs and dated pages", () => {
     for (const r of regionPages) expect(built.build.pages.find((p) => p.kind === "about")!.html).toContain(`href="${r.path}"`);
   });
 
+  it("(T1152) /regions, where the app's first-visit notice links, lists every region page and is in the sitemap", () => {
+    const page = built.build.pages.find((p) => p.path === "/regions")!;
+    expect(/<h1>([^<]*)<\/h1>/.exec(page.html)![1]).toBe("Waters by region");
+    expect([...page.html.matchAll(/<li><a href="(\/region\/\d)">([^<]*)</g)].map((m) => [m[1], m[2]])).toEqual(built.build.regions.map((n) => [`/region/${n}`, regionPageName(n)]));
+    expect(built.files.get("sitemap-1.xml")).toContain("/regions</loc>");
+  });
+
   it("(T605, owner 2026-11-10) the list pages carry names and links, never an open / closed word; the weekend and opening/closing pages are gone", () => {
     const lists = built.build.pages.filter((p) => p.kind === "region" || p.kind === "letter" || p.kind === "topic");
     expect(lists.length).toBeGreaterThan(10);

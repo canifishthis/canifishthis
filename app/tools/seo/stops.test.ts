@@ -133,7 +133,7 @@ describe("panes drawn ahead of their pages", () => {
     const jobs = new JobPool(1, { fontFiles: [], font: "x", width: 1, height: 1 }, ZIPS), pool = new PanePool(1, DATA, jobs, DRAWS);
     try {
       for (const id of ["a", "b"]) pool.draw(id);   // the thread is not up yet: both wait
-      const [a, b] = await Promise.all(["a", "b"].map((id) => pool.page(id, "2", "", `water/${id}/index.html`)));
+      const [a, b] = await Promise.all(["a", "b"].map((id) => pool.page(id, "2", "", `water/${id}/index.html`, new Map())));
       expect([a, b].map((m) => (m!.html === null ? m!.size.path : ""))).toEqual(["drew | a", "drew | b"]);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
@@ -142,7 +142,7 @@ describe("panes drawn ahead of their pages", () => {
     try {
       for (const id of ["a", "b"]) pool.draw(id);
       await vi.waitFor(async () => { expect((pool as unknown as { queue: unknown[] }).queue).toEqual([]); });
-      const paths = (ids: string[]) => Promise.all(ids.map(async (id) => { const m = await pool.page(id, "2", "", `water/${id}/index.html`); return m.html === null ? m.size.path : ""; }));
+      const paths = (ids: string[]) => Promise.all(ids.map(async (id) => { const m = await pool.page(id, "2", "", `water/${id}/index.html`, new Map()); return m.html === null ? m.size.path : ""; }));
       expect(await paths(["b", "c", "a"])).toEqual(["pane of b | b", "drew | c", "pane of a | a"]);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
@@ -152,7 +152,7 @@ describe("panes drawn ahead of their pages", () => {
     try {
       pool.draw("bad");
       await vi.waitFor(() => { expect(() => { pool.draw("a"); }).toThrow(why); });
-      for (const id of ["bad", "c"]) await expect(pool.page(id, "2", "", `water/${id}/index.html`)).rejects.toThrow(why);
+      for (const id of ["bad", "c"]) await expect(pool.page(id, "2", "", `water/${id}/index.html`, new Map())).rejects.toThrow(why);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
 });

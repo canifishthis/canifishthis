@@ -12,10 +12,13 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
-import { FIRST_RUN_VERSION, firstRunAccepted, LEGAL_WORDS, UNITS_WORDS } from "@app/core";
+import { FIRST_RUN_VERSION, firstRunAccepted, LEGAL_WORDS, NEARBY_WORDS, REGIONS_PATH, UNITS_WORDS } from "@app/core";
 import { useUnitsSetting } from "@app/ui";
 import { Button } from "./Button";
+import { Pressable } from "./Pressable";
+import { hitProps } from "./regs/hit";
 import { Sheet } from "./Sheet";
+import { siteHref } from "./siteHref";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
 import { UnitsChoice } from "./UnitsChoice";
@@ -46,7 +49,7 @@ export function useFirstRun(store: FirstRunStore | null): FirstRun {
  * (what the app is, who decides, what changes), "I understand", and the way to the page that names every source.
  */
 export function FirstRunNotice({ state, palette, onSources }: { state: FirstRun; palette: Palette; onSources?: () => void }) {
-  const w = LEGAL_WORDS.firstRun;
+  const w = LEGAL_WORDS.firstRun, regions = siteHref(REGIONS_PATH);
   const units = useUnitsSetting();
   if (state.units && units) return <UnitsStep state={state} palette={palette} units={units} />;
   return (
@@ -68,6 +71,13 @@ export function FirstRunNotice({ state, palette, onSources }: { state: FirstRun;
         ))}
         <View style={{ gap: SPACE.s1, marginTop: SPACE.s2 }}>
           <Button palette={palette} label={w.accept} onPress={state.accept} testID="first-run-accept" />
+          {/* (T1152, owner 2027-01-01 "B: one link") the website's page of every region: how a search engine gets from the home page to the waters */}
+          {regions && (
+            <Pressable testID="first-run-regions" {...regions} {...hitProps({ w: 60, h: 44 })} accessibilityRole="link"
+                       style={{ minHeight: 44, justifyContent: "center", alignSelf: "center" }}>
+              <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{NEARBY_WORDS.regions}</Text>
+            </Pressable>
+          )}
           {onSources && (
             <Button palette={palette} kind="link" label={w.sources} onPress={onSources} testID="first-run-sources"
                     style={{ alignSelf: "center" }} />
