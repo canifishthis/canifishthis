@@ -13,7 +13,7 @@ import { WATER_SCREEN_WORDS } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReactElement } from "react";
 import { View } from "react-native";
-import { keptInfo } from "./keptTab";
+import { keptTab } from "./keptTab";
 import { LoadingState } from "./LoadingState";
 import { RegsWaiting } from "./regs/NetWaiting";
 import { WaterFrame, WaterTitle } from "./WaterFrame";
@@ -38,7 +38,7 @@ export function WaterPageLoading({ palette, face = "regulations", name = null, k
 export function WaterPartLoading({ face, source, item, palette, desk, ...wait }: { face: Face; source: WaterSource; item: ItemId | null; palette: Palette; desk?: { readonly side: "facts" | "map" } } & PartWait) {
   const sheet = useWater(source, item), units = useUnits();
   return <WaterPageLoading palette={palette} face={face} name={sheet.state === "ready" ? sheet.value?.name ?? null : null}
-                           kept={face === "info" ? keptInfo(item, palette, units, desk?.side) : null} {...wait} />;
+                           kept={face === "info" || face === "conditions" ? keptTab(face, item, palette, units, desk?.side) : null} {...wait} />;
 }
 
 /** (T1929) A tab of its own (More, Spots) while its code comes. */

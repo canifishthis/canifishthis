@@ -54,7 +54,7 @@ import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
 import type { MapColouring } from "./shell/useMapColouring";
-import { keptInfo } from "./keptTab";
+import { keptTab } from "./keptTab";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
 import { Again, LoadFailed } from "./LoadFailed";
@@ -127,6 +127,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const held = useRef<{ item: ItemId | null; value: readonly (readonly Parameter[])[] } | null>(null);
   if (measures.state === "ready") held.current = { item, value: measures.value };
   const measured = measures.state === "ready" ? measures.value : held.current?.item === item ? held.current.value : null;
+  const units = useUnits();
   const start = conditionsOpening(measured, opening ?? "discharge");
   const pickAt = `${item ?? ""}|${section ?? ""}`;
   if (pick && section !== null && pick.at !== pickAt) setPick(null);
@@ -190,8 +191,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
       {section === null ? (
         failed ? <WaterInset style={{ paddingTop: SPACE.s4 }}><LoadFailed error={failed} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} /></WaterInset>
         : waiting && (<>
-          <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
-                        style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />
+          {keptTab("conditions", item, palette, units) ?? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
+                        style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />}
           <OfflineWait palette={palette} />
         </>)
       ) : (
@@ -589,7 +590,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   );
   if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
   // (T1152) on the website, the tab this page came with, until this one has read its facts and knows its map (`held`: it draws no card before)
-  const kept = !failed && (waiting || held || factsRead.state === "loading") ? keptInfo(item, palette, units, desk?.side) : null;
+  const kept = !failed && (waiting || held || factsRead.state === "loading") ? keptTab("info", item, palette, units, desk?.side) : null;
   if (kept) return <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>{kept}<OfflineWait palette={palette} /></WaterFrame>;
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>

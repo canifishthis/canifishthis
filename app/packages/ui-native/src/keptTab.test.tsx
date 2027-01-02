@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ItemId, WaterSource } from "@app/data";
-import { keptInfo } from "./keptTab";
+import { keptTab } from "./keptTab";
 import { DARK, LIGHT } from "./theme";
 import { WaterPartLoading } from "./WaterPageLoading";
 
@@ -33,18 +33,28 @@ it("can be read and scrolled but not pressed, and a slow line still says so and 
 });
 
 it("is not shown for another water, for no water, or in colours or units the app is not in", () => {
-  expect([keptInfo("gnis:1" as ItemId, LIGHT, "metric"), keptInfo(null, LIGHT, "metric"), keptInfo(VEDDER, DARK, "metric")]).toEqual([null, null, null]);
-  expect(keptInfo(VEDDER, LIGHT, "imperial")).toBeNull();
+  expect([keptTab("info", "gnis:1" as ItemId, LIGHT, "metric"), keptTab("info", null, LIGHT, "metric"), keptTab("info", VEDDER, DARK, "metric")]).toEqual([null, null, null]);
+  expect(keptTab("info", VEDDER, LIGHT, "imperial")).toBeNull();
   dark = true;
-  expect([keptInfo(VEDDER, LIGHT, "metric"), keptInfo(VEDDER, DARK, "metric") !== null]).toEqual([null, true]);
+  expect([keptTab("info", VEDDER, LIGHT, "metric"), keptTab("info", VEDDER, DARK, "metric") !== null]).toEqual([null, true]);
 });
 
 it("in a wide window it stands in the facts half alone, without the map over it", () => {
-  expect(keptInfo(VEDDER, LIGHT, "metric", "map")).toBeNull();
-  render(keptInfo(VEDDER, LIGHT, "metric", "facts")!);
+  expect(keptTab("info", VEDDER, LIGHT, "metric", "map")).toBeNull();
+  render(keptTab("info", VEDDER, LIGHT, "metric", "facts")!);
   expect([node().hidden, node().hasAttribute("data-bare")]).toEqual([false, true]);
-  cleanup(); render(keptInfo(VEDDER, LIGHT, "metric")!);
+  cleanup(); render(keptTab("info", VEDDER, LIGHT, "metric")!);
   expect(node().hasAttribute("data-bare")).toBe(false);
 });
 
-it("a phone's app has none", async () => { expect((await import("./keptTab.native")).keptInfo()).toBeNull(); });
+it("the Conditions kept beside it stand in the Conditions tab alone, and their gauge can be opened", () => {
+  document.body.insertAdjacentHTML("beforeend", `<div id="kept-conditions" data-item="${VEDDER}" hidden><a href="/gauge/G/x">Vedder gauge</a></div>`);
+  const source = { water: () => new Promise(() => {}) } as unknown as WaterSource, kept = document.getElementById("kept-conditions")!;
+  const { unmount } = render(<WaterPartLoading face="conditions" source={source} item={VEDDER} palette={LIGHT} trouble={null} failed={false} />);
+  expect([kept.hidden, node().hidden, kept.querySelector("a")!.hasAttribute("aria-disabled")]).toEqual([false, true, false]);
+  unmount();
+  expect(kept.hidden).toBe(true);
+  kept.remove();
+});
+
+it("a phone's app has none", async () => { expect((await import("./keptTab.native")).keptTab()).toBeNull(); });
