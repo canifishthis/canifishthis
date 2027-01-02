@@ -3,7 +3,7 @@
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";
-import { bigChange, FORECAST_ROW_DAYS, localDate, now as clockNow, OWN_MODEL, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
+import { bigChange, FORECAST_ROW_DAYS, localDate, now as clockNow, OWN_MODEL, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
 import { reading, type Forecast, type Horizon, type Parameter, Series, StationId, WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { useFeedVersion } from "./feedVersion";
@@ -40,7 +40,7 @@ export function useDam(feed: Partial<Pick<PanelFeed, "index" | "choices">> | nul
   const got = useAsync(async () => {
     const idx = await feed?.index?.(), here = idx?.stations[station!];
     // the dam is a fact of the gauge, whichever forecast is picked; the feed tells it with our own forecast's rows
-    const row = here?.dam || !idx?.models?.includes(OWN_MODEL) ? here : (await feed?.choices?.().catch(() => null))?.by(OWN_MODEL)?.stations[station!];
+    const row = here?.dam || !idx?.models?.includes(OWN_MODEL) ? here : (await feed?.choices?.().catch(reported(null)))?.by(OWN_MODEL)?.stations[station!];
     return row?.dam ? { ...row.dam, by: row.warning?.by ?? null } : null;
   }, `dam:${station ?? ""}#${v}`, !!feed?.index && station !== null, `dam:${station ?? ""}`);
   return got.state === "ready" ? got.value ?? null : null;
@@ -52,7 +52,7 @@ export function useBig(feed: Partial<Pick<PanelFeed, "index" | "choices">> | nul
   const got = useAsync(async () => {
     const idx = await feed?.index?.(), here = idx?.stations[station!];
     // a gauge the picked forecast does not run for reads the blend, as its chart does
-    const row = idx?.model === undefined || here?.forecast ? here : (await feed?.choices?.().catch(() => null))?.by(null)?.stations[station!] ?? here;
+    const row = idx?.model === undefined || here?.forecast ? here : (await feed?.choices?.().catch(reported(null)))?.by(null)?.stations[station!] ?? here;
     const days = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => reading(row, "discharge", d as Horizon));
     const big = bigChange(days[0] ?? null, days.slice(1), row?.change?.ratio);
     if (!big) return null;

@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef } from "react";
 import {
   MAP_KEY, NEAR_KM, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, nameKey, rankNear, seeLine, townBox, waterCaption,
   finfishOn, waterAnswers, waterStatusOn, watersNear, pointResult,
-  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type SalmonMapStatus, type StatusIndex, type WaterStatus } from "@app/core";
+  reported, type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type SalmonMapStatus, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { gaugeHits, gaugeNow, type GaugeHit } from "./gaugeSearch";
@@ -439,10 +439,12 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   const point = useMemo(() => (typed ? pointResult(q.trim(), towns.value ?? []) : null), [typed, q, towns.value]);
   // (T2187) only gauges that report: one that closed has nothing to open
   const points = useAsync(async () => {
-    const [all, idx] = await Promise.all([source.gaugePoints(), feed?.index().catch(() => null) ?? null]);
+    const [all, idx] = await Promise.all([source.gaugePoints(), feed?.index().catch(reported(null)) ?? null]);
     return idx ? all.filter((g) => idx.stations[g.station]).map((g) => ({ station: g.station, name: g.name, now: gaugeNow(idx.stations[g.station]) })) : [];
   }, `search-gauges:${idOfSource(source)}`, open && !!feed);
-  const gauges = useMemo(() => (typed ? gaugeHits(q, points.value ?? []) : NO_GAUGES), [typed, q, points.value]);
+  // for the words the list was answered for, so the rows change together and not at every letter
+  const asked = typed ? last.current.query ?? "" : "";
+  const gauges = useMemo(() => (asked ? gaugeHits(asked, points.value ?? []) : NO_GAUGES), [asked, points.value]);
   const held = last.current;
   const busy = typed && !answered && hits.state !== "failed" && !held.waters.length && !held.places.length
     && !held.pointers.length && !held.cuts?.length;

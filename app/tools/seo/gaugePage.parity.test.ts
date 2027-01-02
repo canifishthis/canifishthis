@@ -14,7 +14,7 @@ import "../render-setup";
 import "./globals";
 import { createElement as h } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { GAUGE_PAGE_WORDS, figure, noChartSentence, standing, standingLong, STORE_CONTACT } from "@app/core";
 import { httpFeed, stationChartSource, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { NO_RECORD_LINE } from "@app/core";
@@ -192,14 +192,14 @@ describe("the gauge page shows what the app shows for one station", () => {
 
   /**
    * (T1039 review) THE PAGE'S CHART IS WHAT THE CONDITIONS CARD DRAWS: the real `ConditionsPanel` over the release source (its
-   * gauge card leading with this station), against the page's `GaugeChart` over its own source, the same feed both ways. The
+   * gauge card leading with this station; no catchment area, so no estimate takes its place), against the page's `GaugeChart` over its own source, the same feed both ways. The
    * card's chart part (from its toggles to its foot) and its no-record line are compared whole.
    */
   async function compare(feed: ReturnType<typeof httpFeed>, clim: typeof CLIM, drawn?: string) {
     const SEC = 7 as SectionId;
     const app = appSource(feed, clim);
     const panelSource = { gaugeSeries: app.gaugeSeries.bind(app), gaugeParameters: app.gaugeParameters.bind(app), gaugeNow: app.gaugeNow.bind(app),
-      panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: [{ station: ST, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] }]]),
+      panelsFor: async () => new Map([[SEC, { areaKm2: null, members: [{ station: ST, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] }]]),
       panelRoutes: async () => [{ station: ST, name: "Chilliwack River at Vedder Crossing", lat: 49, lon: -122, role: "up", path: [SEC] }],
       lakeStationsFor: async () => new Map(), gaugeForSection: async () => null, traceToGauge: async () => [] } as unknown as WaterSource;
     const chartPart = (root: Element | null): string => {
@@ -213,7 +213,12 @@ describe("the gauge page shows what the app shows for one station", () => {
     const noRecord = (root: Element) => root.querySelector('[data-testid="reading-no-record"]')?.textContent ?? null;
     const page = render(h(GaugeChartRoot, { source: stationChartSource(ST, feed, clim), station: ST }));
     const pageRoot = () => page.container.querySelector('[data-testid="gauge-page-chart"]');
-    const pageHtml = await settled(() => chartPart(pageRoot()), drawn);
+    // (T2187) where the next days are drawn, the detailed chart is under its own fold: open it as a reader would
+    const pageHtml = await settled(() => {
+      const fold = pageRoot()?.querySelector('[data-testid="gauge-detailed"] [aria-expanded="false"]');
+      if (fold) fireEvent.click(fold);
+      return chartPart(pageRoot());
+    }, drawn);
     const pageNoRecord = noRecord(page.container);
     cleanup();
     const card = render(h(GestureHandlerRootView, null, h(ConditionsPanel, { source: panelSource, section: SEC, palette: THEMES.light,

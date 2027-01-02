@@ -177,7 +177,8 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     clearPanelCache();
     const { ConditionsPanel } = await import("./ConditionsPanel");
     render(<ConditionsPanel source={GAUGE_SOURCE} section={SEC} palette={LIGHT} feed={GAUGE_FEED} scroll={false} day={new Date(2026, 8, 4, 12)} />);
-    await screen.findByTestId("reading-figure");
+    press((await screen.findByRole("button", { name: "What this is based on" })).getAttribute("aria-label")!);
+    await screen.findByTestId("estimate-tile");
   }, /Lead Creek/],
   ["(T1317) a spot's page, then a visit's page with its photos: every press named and 44 x 44", async (w) => {
     Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w });

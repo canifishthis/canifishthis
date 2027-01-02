@@ -18,7 +18,7 @@ import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, OWN_LAKE_WORDS, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
-         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel, gaugeApart, donorCounted, localDate, now as clockNow, OUTLOOK_WORDS, standing as standingOf } from "@app/core";
+         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel, gaugeApart, donorCounted, onThisWater, localDate, now as clockNow, OUTLOOK_WORDS, standing as standingOf } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
@@ -208,7 +208,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                  series.value?.change ?? null, series.value?.changeFrom, series.value?.changeUnknown) : null;
 
   // (T2187) THE RIVER PAGE: this water's own gauge, its next days and past years; with none that speaks now, the estimate by day
-  const ownGauge = station !== null && (vm.sides?.get(station) === "own" || vm.own?.station === station);
+  const ownGauge = station !== null && (onThisWater(vm.sides?.get(station)) || vm.own?.station === station);
   const dam = useDam(feed, station), o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam, feed), big = useBig(feed, station, shown);
   const creek = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
   const onWater = useGaugesOnWater(source, feed, ownGauge && vm.reading ? null : section);
@@ -385,7 +385,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       {vm.smallWater && <Text testID="small-water" style={{ ...TYPE.meta, color: palette.sub }}>{vm.smallWater}</Text>}
       {change && <ChangeBlock palette={palette} change={change} colour={tint} />}
       {/* (T1039) the chart's toggles, the chart and its run's own lines: the one component the gauge page draws too */}
-      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change || !!otherOnly} oneControl={onParameter !== undefined && onHorizon !== undefined} />
+      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change || !!otherOnly} />
       {/* THE CARD'S FOOT: when the reading was taken (and how fresh), then the offline note. (T920, owner 2026-11-19: "we
           dont need the data release code just the last date") the data release is not said here */}
       {(foot || view?.asOf) && (
@@ -444,7 +444,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T2187) THE PAGE, in one order: the water now, the next days, the past year, the way to the gauge's own page; what it all rests on is one fold
   const today = localDate(clockNow()), own = ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow;
   const lines = own ? [noRecord, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
-                       note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
+                       temperature ? gaugeTempLine(temperature.c, temperature.at, units) : null, note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
   const drawn = own && rank !== null && o.state === "ready";
   const best = own ? null : bestGauge(vm.panel.rows, from ?? (waterBox ? { lat: (waterBox[1] + waterBox[3]) / 2, lon: (waterBox[0] + waterBox[2]) / 2 } : null), onWater);
   const based = (
@@ -454,9 +454,11 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       </Fold>
     </View>
   );
+  // only the gauges on this water: one of another river would leave the page with no gauge, and no way back to this one
+  const here = vm.gauges.filter((g) => onThisWater(vm.sides?.get(g.station)) || vm.own?.station === g.station);
   const first = own ? (
     <>
-      {vm.gauges.length > 1 && <GaugeTitle soft palette={palette} title={title} gauges={vm.gauges} groups={vm.gaugeGroups} onPick={(s) => vm.select(s as never)} />}
+      {here.length > 1 && <GaugeTitle soft palette={palette} title={title} gauges={here} groups={vm.gaugeGroups?.filter((g) => onThisWater(g.side)) ?? null} onPick={(s) => vm.select(s as never)} />}
       <NowHead palette={palette} standing={rank !== null ? standingOf(rank) : "no-record"} at={rank} day={today} said={at!.standing}
                flow={reading!.figures.discharge ?? null} level={reading!.figures.level ?? null}
                step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
@@ -490,6 +492,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
     <>
       {lead && <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>}
       {lost ? <>{lost}{footer}</> : <>
+      {note && !ownPage && !ownAnswer && <Text testID="conditions-note" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{note}</Text>}
       {riverPage}
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (

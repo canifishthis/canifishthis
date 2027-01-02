@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
-import { CHANGE_LOW_WATER, changeBrief, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
+import { OUTLOOK_WORDS, CHANGE_LOW_WATER, changeBrief, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
          stageLine, TIDAL_NOTE, BACKWATER_NOTE, rankedOnWords } from "@app/core";
 import type { Panel, WaterSource, SectionId } from "@app/data";
 import { clearAnswers, clearPanelCache } from "@app/ui";
@@ -27,10 +27,18 @@ afterEach(cleanup);
 beforeEach(clearPanelCache);
 
 const SEC = 7 as SectionId;
-const PANEL: Panel = { areaKm2: 50, members: [
+/** no catchment area: no estimate, so the page is the gauge's own card (T2187: with an estimate that card is the gauge's own page) */
+const PANEL: Panel = { areaKm2: null as never, members: [
   { station: "LEAD" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false,
     sameRiver: true },
 ] };
+
+/** the same with one: the river page, whose estimate is in the fold "What this is based on" */
+const ESTIMATED: Panel = { ...PANEL, areaKm2: 50 };
+const openBased = async () => {
+  await waitFor(() => expect(screen.getByRole("button", { name: OUTLOOK_WORDS.basedOn })).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: OUTLOOK_WORDS.basedOn }));
+};
 
 const sourceWith = (now: Record<string, unknown> | null, panel: Panel | null) => ({
   panelsFor: async () => new Map(panel ? [[SEC, panel]] : []),
@@ -98,8 +106,6 @@ describe("the conditions panel", () => {
     expect(screen.getByText(`· ${stageLine(1.2)}`)).toBeTruthy();   // (T367) beside the figure, after a dot
     expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy();
     expect(screen.getByText("Lower than normal · less water than on 9 of 10 days at this time of year")).toBeTruthy();
-    // The donor panel above it is drawn for the CHOSEN day.
-    expect(screen.getByText("Less water than on 8 of 10 days")).toBeTruthy();
   });
 
   describe("(T2103) what the water did over the last day, on its own line under the number", () => {
@@ -162,15 +168,15 @@ describe("the conditions panel", () => {
     const both = { index: async () => ({ stations: {
       LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15, level: 0.8 } } }) };
     const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
-                                at: "2026-09-04T06:00:00Z", parameter: "discharge" }, PANEL);
+                                at: "2026-09-04T06:00:00Z", parameter: "discharge" }, ESTIMATED);
     const read = async (parameter: "discharge" | "level") => {
       render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={both} parameter={parameter}
                               scroll={false} day={new Date(2026, 8, 4, 12)} horizon={0} onHorizon={() => {}} />);
+      await openBased();
       await waitFor(() => expect(screen.getByTestId("estimate-tile")).toBeTruthy());
-      await waitFor(() => expect(screen.getByTestId("panel-horizons")).toBeTruthy());
       const note = screen.queryByTestId("estimate-ranked-on")?.textContent ?? null;
       const out = { estimate: screen.getByTestId("estimate-tile").textContent!.replace(note ?? "", ""),
-                    horizons: screen.getByTestId("panel-horizons").textContent, flowOnly: screen.queryByText("Flow only"), note };
+                    flowOnly: screen.queryByText("Flow only"), note };
       cleanup();
       clearPanelCache();
       return out;
@@ -178,41 +184,18 @@ describe("the conditions panel", () => {
     const flow = await read("discharge");
     const level = await read("level");
     expect(level.estimate).not.toBe(flow.estimate);   // the level estimate, not flow's
-    expect(level.horizons).toBe(flow.horizons);
     expect(level.flowOnly).toBeNull();
     // the headline is in the quantity the card shows, so it has nothing to add; where it is not, the box says so (rankedOnWords, below)
     expect([flow.note, level.note]).toEqual([null, null]);
     expect(rankedOnWords("discharge")).toBe("(compared by flow)");
   });
 
-  it("(T1561) ONE control: with the strip drawn the chart has no Flow | Level of its own, and the strip's pick moves headline and chart together", async () => {
-    const both = { index: async () => ({ stations: {
-      LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15, level: 0.8 } } }) };
-    const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
-                                at: "2026-09-04T06:00:00Z", parameter: "discharge" }, PANEL);
-    const props = { source, section: SEC, palette: LIGHT, feed: both, scroll: false, day: new Date(2026, 8, 4, 12), horizon: 0 as const, onHorizon: () => {} };
-    const at = async (parameter: "discharge" | "level") => {
-      render(<ConditionsPanel {...props} parameter={parameter} onParameter={() => {}} />);
-      await waitFor(() => expect(screen.getByTestId("estimate-tile")).toBeTruthy());
-      await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
-      expect(screen.queryByTestId("chart-quantity")).toBeNull();
-      expect(screen.getByTestId("card-show")).toBeTruthy();
-      const out = { estimate: screen.getByTestId("estimate-tile").textContent, figure: screen.getByTestId("reading-figure").textContent };
-      cleanup(); clearPanelCache();
-      return out;
-    };
-    const flow = await at("discharge");
-    const level = await at("level");
-    expect(level.estimate).not.toBe(flow.estimate);
-    expect(level.figure).not.toBe(flow.figure);
-  });
-
-  // no strip (no horizon control on this card): the chart keeps its own switch, there is no other
-  it("(T1561) without the strip the chart keeps its own Flow | Level", async () => {
+  // (T2187) the page has no strip over its days, so the gauge's card always has its own switch: without it Level could not be reached
+  it("(T1561) the chart has its own Flow | Level, also where the caller gives a day to pick", async () => {
     const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
                                 at: "2026-09-04T06:00:00Z", parameter: "discharge" }, PANEL);
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} parameter="discharge" onParameter={() => {}}
-                            scroll={false} day={new Date(2026, 8, 4, 12)} horizon={0} />);
+                            scroll={false} day={new Date(2026, 8, 4, 12)} horizon={0} onHorizon={() => {}} />);
     await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
     expect(screen.queryByTestId("card-show")).toBeNull();
     expect(screen.getByTestId("chart-quantity")).toBeTruthy();
@@ -406,20 +389,20 @@ describe("the conditions panel", () => {
     const both = { index: async () => ({ stations: {
       LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15, level: 0.4 } } }) };
     const source = tidalSource(sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
-                                            at: "2026-09-04T06:00:00Z" }, PANEL));
+                                            at: "2026-09-04T06:00:00Z" }, ESTIMATED));
     const fold = () => fireEvent.click(screen.getByRole("button", { name: CONDITIONS_WORDS.fold }));
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={both} parameter="level"
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: CONDITIONS_WORDS.fold })).toBeTruthy());
+    await openBased();
     fold();
     await waitFor(() => expect(screen.getByText(TIDAL_NOTE)).toBeTruthy());
     cleanup();
     clearPanelCache();
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={both} parameter="discharge"
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: CONDITIONS_WORDS.fold })).toBeTruthy());
+    await openBased();
     fold();
-    await waitFor(() => expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(OUTLOOK_WORDS.noGauge)).toBeTruthy());
     expect(screen.queryByText(TIDAL_NOTE)).toBeNull();
   });
 
@@ -432,11 +415,11 @@ describe("the conditions panel", () => {
     const both = { index: async () => ({ stations: {
       LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15, level: 0.4 } } }) };
     const source = backedSource(sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
-                                             at: "2026-09-04T06:00:00Z" }, PANEL));
+                                             at: "2026-09-04T06:00:00Z" }, ESTIMATED));
     const fold = () => fireEvent.click(screen.getByRole("button", { name: CONDITIONS_WORDS.fold }));
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={both} parameter="level"
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: CONDITIONS_WORDS.fold })).toBeTruthy());
+    await openBased();
     fold();
     await waitFor(() => expect(screen.getByText(BACKWATER_NOTE)).toBeTruthy());
     expect(screen.queryByText(TIDAL_NOTE)).toBeNull();
@@ -444,9 +427,9 @@ describe("the conditions panel", () => {
     clearPanelCache();
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={both} parameter="discharge"
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: CONDITIONS_WORDS.fold })).toBeTruthy());
+    await openBased();
     fold();
-    await waitFor(() => expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(OUTLOOK_WORDS.noGauge)).toBeTruthy());
     expect(screen.queryByText(BACKWATER_NOTE)).toBeNull();
   });
 });

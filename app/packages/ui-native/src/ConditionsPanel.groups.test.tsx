@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { OUTLOOK_WORDS } from "@app/core";
 import { createNotifySettings, NOTIFY_DEFAULT, type Panel, type WaterSource, type SectionId } from "@app/data";
 import { clearPanelCache, NotifyRoot, type GaugeGroupVM, type NotifyControls } from "@app/ui";
 import { AlertMe } from "./AlertMe";
@@ -23,14 +24,14 @@ const member = (station: string) => ({ station: station as never, role: "up" as 
                                        years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true });
 const PANEL: Panel = { areaKm2: 50, members: [member("OWN"), member("FAR")] };
 
-const source = (o: { panel: Panel | null; lake?: string }) => ({
+const source = (o: { panel: Panel | null; lake?: string; farHere?: boolean }) => ({
   panelsFor: async () => new Map(o.panel ? [[SEC, o.panel]] : []),
   panelRoutes: async () => (o.panel ? o.panel.members : []).map((m) => ({
     station: m.station, name: null, lat: 49, lon: -122, role: "up", path: [SEC] })),
   lakeStationsFor: async () => new Map(o.lake ? [[SEC, o.lake]] : []),
   gaugePoints: async () => (o.lake ? [{ station: o.lake, name: "A LAKE AT ITS OUTLET", lon: -122, lat: 49, mag: 1 }] : []),
   gaugeWaters: async () => ({ waters: ["gnis:1"], gauges: new Map([
-    ["OWN", { item: "gnis:1", section: 7 }], ["FAR", { item: "gnis:2", section: 9 }],
+    ["OWN", { item: "gnis:1", section: 7 }], ["FAR", o.farHere ? { item: "gnis:1", section: 8 } : { item: "gnis:2", section: 9 }],
     ["LAKEG", { item: "gnis:1", section: 7 }]]) }),
   gaugeForSection: async () => null,
   traceToGauge: async () => [],
@@ -49,21 +50,15 @@ describe("(T168) the conditions panel, grouped", () => {
   it("a panel: the count line, the switch and the rows group from one answer", async () => {
     render(<ConditionsPanel source={source({ panel: PANEL })} section={SEC} palette={LIGHT} feed={feed}
                             scroll={false} day={new Date(2026, 9, 23, 12)} />);
-    // (T920) the gauge legend is a fold, closed by default: its words say how many; opened, the count line leads it
+    // (T2187) what the estimate rests on is one fold of the page; in it (T920) the gauge legend is a fold of its own, closed by default
+    fireEvent.click(await screen.findByRole("button", { name: OUTLOOK_WORDS.basedOn }));
     await waitFor(() => expect(screen.getByTestId("gauges-fold")).toBeTruthy());
     expect(screen.queryByTestId("gauge-count")).toBeNull();
     fireEvent.click(screen.getByTestId("gauges-fold").querySelector("[role=button]")!);
     await waitFor(() => expect(screen.getByTestId("gauge-count")).toBeTruthy());
     expect(screen.getByTestId("gauge-count").textContent).toBe("1 gauge on this water · 1 not reporting");
-    // the switch (T367: the card's title opens it): OWN on this water (the chart's gauge), FAR folded under the donors
-    expect(screen.getByTestId("gauge-pick-count").textContent).toBe("1 gauge");   // (T2144) those that report, as the box above counts. MUTATION: FAR counted too
-    fireEvent.click(screen.getByTestId("gauge-pick"));
-    expect(screen.getByTestId("switch-groups-own").textContent).toBe("OWN100%");
-    const fold = screen.getByTestId("switch-groups-donor-fold");
-    expect(fold.getAttribute("aria-label")).toBe("1 gauge from other waters not reporting. Show them");
-    expect(screen.queryByRole("radio", { name: /FAR/ })).toBeNull();
-    fireEvent.click(fold);
-    expect(screen.getByRole("radio", { name: /FAR/ })).toBeTruthy();
+    // (T2187) the page's own switch offers this water's gauges alone: with one there is no switch. MUTATION PIN: FAR, of another river, offered
+    expect([screen.queryByTestId("gauge-pick"), screen.getByTestId("water-now") !== null]).toEqual([null, true]);
     // the rows: the same grouping
     expect(screen.getByTestId("donor-groups-own").textContent?.startsWith("ON THIS WATEROWN")).toBe(true);
     expect(screen.getByTestId("donor-groups-donor-fold").getAttribute("aria-label"))
@@ -100,7 +95,7 @@ describe("(T1694) the open alert editor belongs to its gauge", () => {
       platform: { permission: async () => "granted", ask: async () => "granted", openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} },
     };
     const reads: Record<string, number> = { OWN: 12.5, FAR: 380 };
-    const src = { ...source({ panel: PANEL }), gaugeNow: async (st: string) => ({ fetchedAt: Date.now(), value: {
+    const src = { ...source({ panel: PANEL, farHere: true }), gaugeNow: async (st: string) => ({ fetchedAt: Date.now(), value: {
       discharge: reads[st], level: null, percentile: 0.45, standing: "normal", parameter: "discharge",
       at: new Date(Date.now() - 5 * 60_000).toISOString() } }) } as unknown as WaterSource;
     render(<NotifyRoot controls={controls}>

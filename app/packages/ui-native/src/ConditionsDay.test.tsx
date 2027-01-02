@@ -1,9 +1,7 @@
 /**
- * (T582, F2) A WATER'S CONDITIONS VIEW LINKS TO THE REGULATIONS DAY, never moving it. (T838) Its own day is named by the
- * Now / Forecast / Change switch, not by a loose line. Whole strings only: the expected lines are core's finished sentences (`DAY_LINK_WORDS`).
+ * (T582, F2) A WATER'S CONDITIONS VIEW NEVER FOLLOWS THE REGULATIONS DAY. (T2187) Nor does it say a line about it: the page is now and the next days.
  *
- * MUTATION PINS: a Conditions view that follows the regulations day (the old "one day"), one that says nothing of it, or one
- * that brings back the loose day line (T838) fails the first test; a day past the window drawn as a mark (or with no line) fails the second.
+ * MUTATION PIN: a Conditions view that follows the regulations day, or one that brings back the loose day line (T838), fails.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -17,7 +15,8 @@ afterEach(cleanup);
 beforeEach(clearPanelCache);
 
 const SEC = 7 as SectionId;
-const PANEL: Panel = { areaKm2: 50, members: [
+/** no catchment area: no estimate, so the page is the gauge's own card (T2187: with an estimate that card is the gauge's own page) */
+const PANEL: Panel = { areaKm2: null as never, members: [
   { station: "LEAD" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] };
 const source = {
   panelsFor: async () => new Map([[SEC, PANEL]]),
@@ -32,31 +31,15 @@ const ahead = (n: number) => { const t = bcNow(); return new Date(t.getFullYear(
 const mount = (regsDay: Date | null | undefined, horizon: 0 | 3 = 0) =>
   render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} scroll={false} horizon={horizon} regsDay={regsDay} />);
 
-describe("(T582) Conditions links to the regulations day", () => {
-  it("says it is on today whatever the regulations day, and marks a day inside the window", async () => {
-    mount(ahead(2));
-    await waitFor(() => expect(screen.getByTestId("conditions-day-link")).toBeTruthy());
-    expect(screen.queryByTestId("conditions-day-label")).toBeNull();
-    expect(screen.getByTestId("conditions-day-link").textContent).toBe(DAY_LINK_WORDS.inside(dayWords(ahead(2))));
-  });
-  it("its own horizon is its own: +3 is named, the regulations day stays what it was", async () => {
-    mount(ahead(10), 3);
-    await waitFor(() => expect(screen.getByTestId("conditions-day-link")).toBeTruthy());
-    expect(screen.queryByTestId("conditions-day-label")).toBeNull();
-    expect(screen.getByTestId("conditions-day-link").textContent).toBe(DAY_LINK_WORDS.inside(dayWords(ahead(10))));
-  });
-  it("a day past the window gets the one line", async () => {
-    mount(ahead(FORECAST_WINDOW + 4));
-    await waitFor(() => expect(screen.getByTestId("conditions-day-link")).toBeTruthy());
-    expect(screen.getByTestId("conditions-day-link").textContent).toBe(`${dayWords(ahead(FORECAST_WINDOW + 4))} is past the forecast.`);
-  });
-  it("today (or no regulations day) says nothing of a link; a sheet with no regulations day has no link", async () => {
-    mount(null);
-    await waitFor(() => expect(screen.getByTestId("gauge-card")).toBeTruthy());
-    expect(screen.queryByTestId("conditions-day-link")).toBeNull();
-    cleanup(); clearPanelCache();
-    mount(undefined);
-    await waitFor(() => expect(screen.getByTestId("gauge-card")).toBeTruthy());
-    expect(screen.queryByTestId("conditions-day-link")).toBeNull();
+describe("(T582) Conditions and the regulations day", () => {
+  it("(T2187) is on today whatever the regulations day, and has no line about it: inside the window, past it, or on a day ahead", async () => {
+    for (const [regs, horizon] of [[ahead(2), 0], [ahead(10), 3], [ahead(FORECAST_WINDOW + 4), 0], [null, 0], [undefined, 0]] as const) {
+      mount(regs, horizon);
+      await waitFor(() => expect(screen.getByTestId("gauge-card")).toBeTruthy());
+      expect(screen.queryByTestId("conditions-day-label")).toBeNull();
+      const said = document.body.textContent!;
+      for (const line of regs ? [DAY_LINK_WORDS.inside(dayWords(regs)), `${dayWords(regs)} is past the forecast.`] : []) expect(said).not.toContain(line);
+      cleanup(); clearPanelCache();
+    }
   });
 });

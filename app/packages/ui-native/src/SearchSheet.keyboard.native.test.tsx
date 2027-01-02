@@ -21,7 +21,7 @@ describe("(T1377) the keyboard over the list's foot, measured natively", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 100, width: 390, height: 700,
       right: 390, bottom: 800, x: 0, y: 100, toJSON: () => ({}) } as DOMRect);
     render(<SearchSheet open top={0} palette={LIGHT} pick={{ selected: null, town: null } as never} onAct={() => {}}
-                        session={{ results: { waters: [1, 2, 3].map(hit), places: [], pointers: [] }, typed: true, busy: false,
+                        session={{ results: { waters: [1, 2, 3].map(hit), places: [], pointers: [] }, gauges: [], typed: true, busy: false,
                                    failed: false, none: false, focus: null, town: { state: "idle" }, size: "full" } as never}
                         onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
