@@ -23,8 +23,7 @@ import { TOP_BAR } from "./barParts";
 import { useLowWindow } from "./lowWindow";
 import { useCoachRefs } from "./CoachMarks";
 import { useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
-import { OpenSettings, refusalSaid } from "./OpenSettings";
-import { MapTopContext } from "./shell/FootLine";
+import { MapTopContext } from "./shell/mapRoom";
 
 /** One button of the stack: 44 px square (T258, owner 2026-10-29: grown from 40 so the web reaches the 44 target as drawn). */
 const SIZE = 44;
@@ -78,9 +77,9 @@ export function MapRail({ palette, onLayers, top = 0, me, below, onBox }: {
   onLayers?: () => void;
   /**
    * (T303) My location, above Layers (under the zoom): the dot is `on` once asked, the map `following` it; the line says why
-   * it could not be shown. Absent: no button (no location on this platform).
+   * it could not be shown (drawn by the shell, over the map's card: `shell/LocationNotice.tsx`). Absent: no button (no location on this platform).
    */
-  me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void; dismiss: () => void } | null;
+  me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void } | null;
 }) {
   // (T2000) while the phone looks for the place the fish swims round the bullseye, and not for a quick answer (`SPINNER_TIMING`)
   const finding = useDelayedShow(!!me?.busy);
@@ -168,17 +167,6 @@ export function MapRail({ palette, onLayers, top = 0, me, below, onBox }: {
         <Icon name="locate" colour={palette.accent} size={16} />
         <Text style={{ ...TYPE.small, fontWeight: "600", color: palette.ink }}>{MY_LOCATION.offer}</Text>
       </Pressable>
-    )}
-    {me?.notice && (
-      // why it is not shown, and how to turn it on; a tap on the words puts it away, the button retries. (T2109) "Open Settings" is in the
-      // same box, beside the words and not in them: a control inside an alert is one a screen reader cannot reach
-      <View testID="my-location-box" style={{ maxWidth: 220, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
-                                              borderRadius: palette.r.box, ...palette.lift }}>
-        <Pressable testID="my-location-notice" onPress={me.dismiss} accessibilityRole="alert" style={{ padding: 8 }}>
-          <Text style={{ ...TYPE.small, color: palette.ink }}>{refusalSaid(me.notice)}</Text>
-        </Pressable>
-        <View style={{ paddingHorizontal: 8 }}><OpenSettings palette={palette} line={me.notice} inset={0} /></View>
-      </View>
     )}
     </View>
   );

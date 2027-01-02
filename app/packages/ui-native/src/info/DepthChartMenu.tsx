@@ -2,7 +2,7 @@
  * (T1910) THE DEPTH CHARTS' OWN CONTROLS ON A LAKE'S FACTS MAP (owner 2026-12-24: "Maybe a small icon on map opens a menu to show the
  * scans", then "A: a row of small pictures" and "Only need a grid if there is enough").
  *
- *   shut, no chart on   one small icon under the Layers button (jasij 2026-12-31: "Can we move the chart icon over near layer icon?")
+ *   shut, no chart on   nothing here: "Depth chart" on the map's bar opens it (`FactsMapBar.tsx`)
  *   shut, a chart on    a bar that names it, with a cross that takes it off
  *   open                the charts as small pictures at the foot of the map, the lake's own shape first ("Map only"); under them, for the
  *                       chart that is on, "Open the chart" and "White paper"
@@ -30,8 +30,8 @@ import type { ChartOnMap } from "./useChartOnMap";
 /** the browser's own tab reads the chart on the web, the app's viewer on a phone */
 const READS_OUTSIDE = Platform.select({ web: true, default: false });
 
-/** the small icon, as the small map's Layers button; the bar beside a chart */
-const SMALL = 28, BAR = 36;
+/** the bar beside a chart */
+const BAR = 36;
 /** a tile, its picture (264 × 176 files), the room between two */
 const TILE = 92, PICTURE = { w: 88, h: 60 }, GAP = SPACE.s2;
 
@@ -110,21 +110,14 @@ export function DepthChartMenu({ chart, palette, belowZoom, testID }: {
   );
 }
 
-/** the menu shut: the icon, or the name of the chart that is on, with the cross that takes it off */
+/** the menu shut with a chart on: its name, and the cross that takes it off */
 function ShutBar({ chart, palette, belowZoom, testID }: { chart: ChartOnMap; palette: Palette; belowZoom: boolean; testID: string }) {
   const { charts, on } = chart;
   const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, ...palette.lift } as const;
   const name = charts && on ? depthChartName(charts.list, on) : null;
+  if (!name) return null;
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", ...underLayers(belowZoom), flexDirection: "row" }}>
-      {!name ? (
-        <Pressable testID={`${testID}-open`} accessibilityRole="button" accessibilityLabel={W.title} aria-expanded={false} onPress={chart.show}
-                   {...hitProps({ w: SMALL, h: SMALL })}
-                   style={({ pressed }) => ({ ...frame, width: SMALL, height: SMALL, alignItems: "center", justifyContent: "center",
-                                              backgroundColor: pressed ? palette.tint : palette.card })}>
-          <Icon name="chart" colour={palette.ink} size={16} />
-        </Pressable>
-      ) : (
         <View style={{ ...frame, flexDirection: "row", alignItems: "stretch" }}>
           <Pressable testID={`${testID}-open`} accessibilityRole="button" accessibilityLabel={`${W.title}: ${name.line}`} aria-expanded={false} onPress={chart.show}
                      {...hitProps({ w: 100, h: BAR })} style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, paddingHorizontal: SPACE.s2, minHeight: BAR - 2 }}>
@@ -137,7 +130,6 @@ function ShutBar({ chart, palette, belowZoom, testID }: { chart: ChartOnMap; pal
             <Icon name="close" colour={palette.ink} size={20} />
           </Pressable>
         </View>
-      )}
     </View>
   );
 }

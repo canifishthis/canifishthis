@@ -36,9 +36,9 @@ const DRAWINGS: Record<string, string> = {
   "packages/ui-native/src/regs/YearStrip.tsx": "the regs year bar (open / closed spans, a hatch)",
   "packages/ui-native/src/regs/TroutYearBar.tsx": "(T810 O) the trout table's year bar (keep / release / closed runs, YearStrip's patterns)",
   "packages/ui-native/src/regs/KeepBlocks.tsx": "a fish's silhouette where it has no picture",
-  "packages/ui-native/src/info/StockedFish.tsx": "(T200) how big the fish were when a lake was stocked: the fish drawn bigger or smaller",
+  "packages/ui-native/src/info/StockedFish.tsx": "(T200) the map key's badges: the fish drawn bigger or smaller",
   "packages/ui-native/src/info/BugArt.tsx": "(T2172) the insects that hatch on a water, one drawing per kind",
-  "packages/ui-native/src/info/HatchPage.tsx": "(T2172) an insect's year as a band, thick at its best (data)",
+  "packages/ui-native/src/info/HatchBody.tsx": "(T2172) an insect's year as a band, thick at its best (data)",
   "packages/ui-native/src/SyncRing.tsx": "(T231) how much of an update has downloaded, round the sync glyph",
 };
 

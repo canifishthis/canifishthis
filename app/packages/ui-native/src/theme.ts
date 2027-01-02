@@ -520,11 +520,6 @@ export function ungaugedColour(theme: string): string {
 export const dropColours = (theme: string): { readonly water: string; readonly edge: string; readonly paper: string } =>
   ({ paper: colour(theme, "color.outside"), water: colour(theme, "color.clarity.drop"), edge: colour(theme, "color.clarity.drop.edge") });
 
-/** (T1688) The Depth map's Key bars: a pale, a middle and a deep step of its own depth colours. */
-export function depthLead(theme: string): readonly string[] {
-  return ["color.depth.1", "color.depth.6", "color.depth.12"].map((t) => colour(theme, t));
-}
-
 /** (T1307) the colour the Depth colouring gives a lake with no chart (`color.survey.none`): the key's "No depth lines" swatch is what the map draws. */
 export function unchartedColour(theme: string): string {
   return colour(theme, "color.survey.none");

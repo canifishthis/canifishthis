@@ -91,6 +91,8 @@ export interface RunFish {
   readonly now: boolean;
   /** "In the water Sep 13–17" / "Not in the water Sep 13–17" */
   readonly nowWords: string;
+  /** those words are of fish leaving the sea (T1861), not of fish seen in this water */
+  readonly entry: boolean;
   /** (T1688) "Odd years only": pink of one line only; null: every year, or both lines */
   readonly years: string | null;
   readonly months: readonly MonthCell[];
@@ -204,7 +206,7 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     // (T1868) a run DFO no longer finds is in the water in no month: no line for it
     const laneWords = lanes.filter((l) => l.pentads.some(Boolean)).map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
-    return { code: g.code, name, now, nowWords, years, months, lanes, label: RW.label(name, years ? `${years}. ${nowWords}` : nowWords, laneWords) };
+    return { code: g.code, name, now, nowWords, entry: says.entry, years, months, lanes, label: RW.label(name, years ? `${years}. ${nowWords}` : nowWords, laneWords) };
   });
   const month = pentadMonth(p);
   return {

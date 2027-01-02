@@ -7,7 +7,7 @@ vi.mock("@app/data/spots", async (real) => ({ ...(await real<object>()), sentPho
 
 describe("takeClarityPhoto (T2171)", () => {
   it("asks for one photo and makes it small; none when the picker was closed", async () => {
-    const { takeClarityPhoto } = await import("./clarityPhoto");
+    const { takeClarityPhoto } = await import("./clarityPhoto.native");
     expect(await takeClarityPhoto!("camera")).toBeNull();
     m.picked = [{ uri: "file:///a.jpg" }];
     expect([await takeClarityPhoto!("library"), m.asked]).toEqual(["small file:///a.jpg", [["camera", true], ["library", true]]]);

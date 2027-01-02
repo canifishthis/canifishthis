@@ -26,12 +26,6 @@ export const underLayers = (belowZoom: boolean) => {
   const at = belowZoom ? UNDER_STACK : ALONE;
   return { top: at.top + Math.max(MIN_HIT, MINI_LAYERS_SIZE + SPACE.s2), right: at.right };
 };
-/**
- * (T2050, Dawson 2026-12-26, isbug-facts-name-1: "The layers button can be pressed") what a name at the map's top left leaves free at its right for
- * this button, or for the + / − stack over it, and a gap; inside `MAP_EDGE`. At the largest text a name lay over the button.
- */
-export const layersRoom = (belowZoom: boolean): number => (belowZoom ? STACK.edge + 44 - MAP_EDGE : MINI_LAYERS_SIZE) + SPACE.s2;
-
 export function MapLayersMini({ palette, testID = "map-layers-mini", belowZoom = true }: {
   palette: Palette; testID?: string;
   /** the map draws its + / − stack top right (the web's MapLibre stack; the phone's own): the button starts under it. False: `MAP_EDGE` in, at the top. */

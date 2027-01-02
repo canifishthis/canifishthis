@@ -17,7 +17,7 @@ export const creditsSmallIos = {
       ctx.flow('tap-id', { ID: 'water-view-info' });
       await ctx.until(() => d.hasId('water-info'), { ms: 30_000, what: 'the Info view (water-info)' });
       const H = d.nodes().reduce((m, n) => Math.max(m, n.box.y1), 0);
-      const mapBox = () => { const n = find(d.nodes(), 'resource-id="stream-map-card-map"'); return n && shown(n) ? n.box : null; };
+      const mapBox = () => { const n = find(d.nodes(), 'resource-id="stream-pinned-map"'); return n && shown(n) ? n.box : null; };
       for (let i = 0; i < 12; i++) {
         const b = mapBox();
         if (b && b.y0 > H * 0.25 && b.y1 < H * 0.85) break;

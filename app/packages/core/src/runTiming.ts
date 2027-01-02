@@ -340,6 +340,8 @@ export function slotsFor(f: Pick<RunTimingFacts, "slots">, chosen: readonly RunS
  */
 export const RUN_SPECIES_CODE: Readonly<Record<string, string>> =
   { Chinook: "CH", Chum: "CM", Coho: "CO", Pink: "PK", Sockeye: "SK", Steelhead: "ST" };
+/** the species of a fish code ("CH": Chinook); a code it does not know, as it is */
+export function runSpeciesName(code: string): string { return Object.entries(RUN_SPECIES_CODE).find(([, c]) => c === code)?.[0] ?? code; }
 
 /** The species kept between visits (`openRunSpeciesStore`): the names, as JSON. */
 export function saveRunSpecies(names: readonly string[]): string { return JSON.stringify([...names]); }
@@ -500,8 +502,6 @@ export const RUN_WORDS = {
   captured: (built: string) => `You are offline. The app shows the run timing saved on this device, from ${built.slice(0, 10)}.`,
   stale: "The app cannot show run timing on this map. The run timing is out of date.",
   failed: "The app cannot show run timing. The app could not load the run timing.",
-  /** (T1189 PROPOSAL) a card's Info view in a build that has no run-timing source at all */
-  notOffered: "Run timing is not available here.",
   /** (T1189 PROPOSAL, plainest wording) a card's Info view with no species chosen on the Info map: a heading never stands over nothing */
   noSpeciesChosen: "No runs are listed here. No species is chosen. Choose a species on the Facts map.",
   more: (n: number) => (n === 1 ? "1 run of another species here" : `${n} runs of other species here`),

@@ -1,4 +1,4 @@
-/** (T2171) A PHOTO FOR A CLARITY ANSWER: one picked or taken (`pickPhoto`), made small and plain (`sentPhoto`); null: this platform sends none (the website). */
+/** (T2171) A PHOTO FOR A CLARITY ANSWER: one picked or taken (`pickPhoto`), made small and plain (`sentPhoto`). */
 import { sentPhoto as small, type PhotoSource } from "@app/data/spots";
 import { pickPhoto } from "./pickPhoto";
 

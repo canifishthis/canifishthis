@@ -57,57 +57,24 @@ describe("(T377) the tappable key", () => {
     expect(isolate).toHaveBeenCalledWith("open");
   });
 
-  it("the key keeps its three rows and seven entries when tappable", () => {
-    show(col("standard", "own"));
-    expect(screen.getAllByTestId("legend-row")).toHaveLength(3);
-    expect(screen.getAllByTestId("legend-entry")).toHaveLength(7);
+  it("the whole key is there in both modes, with no fold: the waters, the gear, then the land", () => {
+    const rows = (mode: "standard" | "salmon") => { show(col(mode, null)); const e = screen.getAllByTestId("legend-entry").map((x) => x.textContent); expect(screen.queryByTestId("legend-fold")).toBeNull(); cleanup(); return e; };
+    const rest = [MAP_KEY.gear.fly, MAP_KEY.gear.bait, MAP_KEY.region, ...Object.values(MAP_KEY.land)];
+    expect(rows("standard")).toEqual(["Closed", MAP_KEY.status.own, MAP_KEY.status.base, MAP_KEY.status.no_access, MAP_KEY.notFishing, ...rest]);
+    expect(rows("salmon")).toEqual([MAP_KEY.salmon.open, MAP_KEY.salmon.release, MAP_KEY.salmon.closed, MAP_KEY.salmon.check, MAP_KEY.status.no_access, ...rest]);
   });
 });
 
-describe("(T896) the regulations key is always shown, with no fold", () => {
-  it("no fold button in either mode, and the whole key is there", () => {
+// T1189 (owner 2026-11-28): the switch is at the Rules map's foot, in the card over the key's row, and never a row of the key
+describe("(T425, T1189) the key holds the legend only; the Game fish / Salmon switch is the card's", () => {
+  it("in both modes the switch is in the card, before the key's button; the opened key has no switch", () => {
     for (const mode of ["standard", "salmon"] as const) {
       show(col(mode, null));
-      expect(screen.queryByTestId("legend-fold")).toBeNull();
-      expect(screen.getAllByTestId("legend-entry")).toHaveLength(7);
-      cleanup();
-    }
-  });
-});
-
-// T1189 (owner 2026-11-28): the switch left the rail for the floating line, which is the Rules foot: the picker is the line's first
-// cell, in front of the key chip, and the opened key holds the entries only (the switch is never a row of the key)
-describe("(T425, T1189) the key holds the legend only; the Trout & char / Salmon switch is the line's picker beside it", () => {
-  it("the switch is in the line, after the key chip (T1408: the chip is the first cell), in both modes; opened, the key's entries are the seven and no switch", () => {
-    for (const mode of ["standard", "salmon"] as const) {
-      show(col(mode, null));
-      const line = screen.getByTestId("foot-line");
-      expect([...line.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid")).filter((id) => id === "regs-paint" || id === "map-key-chip"))
-        .toEqual(["map-key-chip", "regs-paint"]);
+      const card = screen.getByTestId("rules-map-card");
+      expect([...card.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid")).filter((id) => id === "regs-paint" || id === "map-key-chip"))
+        .toEqual(["regs-paint", "map-key-chip"]);
       // `show` has opened the key: its card holds entries, and the switch is not among them
       expect(screen.getByTestId("map-key-card").querySelector('[data-testid="regs-paint"]')).toBeNull();
-      cleanup();
-    }
-  });
-});
-
-describe("(T896) the key is visible at a phone's width", () => {
-  it("390: no fold button, its three rows and all seven entries (the one-row desktop key is pictured, trout-1440.png)", () => {
-    show(col("standard", null));
-    expect(screen.queryByTestId("legend-fold")).toBeNull();
-    expect(screen.getAllByTestId("legend-row")).toHaveLength(3);
-    expect(screen.getAllByTestId("legend-entry")).toHaveLength(7);
-  });
-});
-
-describe("(T396, T896) both modes' bars are the same three rows on a phone, nothing reserved", () => {
-  it("no head or reserve, and no checked date in the key (owner 2026-11-20)", () => {
-    for (const mode of ["standard", "salmon"] as const) {
-      show(col(mode, null));
-      expect(screen.getAllByTestId("legend-row"), mode).toHaveLength(3);
-      expect(screen.queryByTestId("legend-fishery-head"), mode).toBeNull();
-      expect(screen.queryByTestId("legend-reserve"), mode).toBeNull();
-      expect(screen.queryByTestId("salmon-legend-source"), mode).toBeNull();
       cleanup();
     }
   });

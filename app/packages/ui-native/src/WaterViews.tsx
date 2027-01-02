@@ -25,7 +25,7 @@ import { useGiveBack } from "./useSay";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
-import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { isPrerendering, LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -39,15 +39,17 @@ import { Selectable } from "./Text";
 import { AccessNoticeBlock } from "./regs/AccessNoticeBlock";
 import { PartsOthers, Place } from "./regs/RegsHeader";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
-import { DEPTH_MAP_HEIGHT, DepthMap, InfoLink, InfoRow, InfoSection } from "./InfoPanels";
-import { StockedFish } from "./info/StockedFish";
-import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
-import { FishSeenSection } from "./info/FishSeen";
-import { HatchCard } from "./info/HatchCard";
-import { HatchPage } from "./info/HatchPage";
+import { DEPTH_MAP_HEIGHT, DepthMap, InfoLink, InfoRow } from "./InfoPanels";
+import { FishHere } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
 import { RunsTableView } from "./info/RunsTable";
-import { StreamMapCard, StreamPinnedMap } from "./info/StreamMapCard";
+import { FactsCards, HatchFace, RunsFace, StockFace, TopicPage, WaterFigures, WholeFigures, type FactsTopic, type TileCell } from "./info/FactsPage";
+import { RiverCard } from "./info/RiverCard";
+import { StockingBody } from "./info/StockingBody";
+import type { GoTo } from "./info/BigMap";
+import { barRoom, DOCKED_BAR } from "./info/FactsMapBar";
+import { HatchBody } from "./info/HatchBody";
+import { StreamPinnedMap } from "./info/StreamPinnedMap";
 import { useFactsWindowClaimed } from "./shell/factsWindow";
 import { Text } from "./Text";
 import { TYPE } from "./type";
@@ -237,8 +239,8 @@ const splitPane = (win: { width: number; height: number }) => ({
  * their `map` alone in the pane beside them. `onMap`: whether this water's Facts have a map at all (until then, or never, the rules map stays).
  * `onAgain`: Try again pressed on the card, so the map asks again too.
  */
-export type DeskFacts = { side: "facts"; onAgain: () => void; /** (T2144) the "Depth charts" link: opens the menu on the map beside it */ onCharts: () => void }
-  | { side: "map"; onMap: (has: boolean) => void; /** how often the link was pressed */ charts: number };
+export type DeskFacts = { side: "facts"; onAgain: () => void; /** (T2144) the "Depth charts" link: opens the menu on the map beside it */ onCharts: () => void; /** (T2197) a place of "Along the river" pressed: the map beside it goes there */ onGo: (n: number) => void }
+  | { side: "map"; onMap: (has: boolean) => void; /** how often the link was pressed */ charts: number; go: GoTo | null };
 
 export function WaterInfo(p: Omit<Parameters<typeof WaterInfoBody>[0], "onRetry">) {
   return <Again>{(again) => <WaterInfoBody {...p} onRetry={again} />}</Again>;
@@ -307,14 +309,13 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   askFacts.watch(factsRead.state === "failed");
   const facts = factsRead.value;
   // (T2172) the insect hatches: asked once the facts are in (a river's dates follow its heights)
-  const askHatches = useAskAgain(), [hatchFor, setHatchFor] = useState<ItemId | null>(null);
+  const askHatches = useAskAgain();
   const hatchesRead = useHatches(source, { item, kind: factsRead.state === "loading" ? null : waterKind, stream: facts?.stream ?? null }, askHatches.n);
   askHatches.watch(hatchesRead.state === "failed");
-  useEffect(() => setHatchFor(null), [item]);   // gone back to later, a water shows its facts
-  // the hatch page over the facts: what is under it takes no focus and is not read out; shut, the keyboard is back on the card
-  const covered = hatchFor !== null && hatchFor === item && !!hatchesRead.value, under = useRef<ViewInstance>(null);
-  useInert(under, covered);
-  useGiveBack(covered);
+  // the subject whose page is open; gone back to later, a water shows its facts
+  const [goTo, setGoTo] = useState<GoTo | null>(null);
+  const [topicFor, setTopicFor] = useState<{ item: ItemId | null; key: string } | null>(null), under = useRef<ViewInstance>(null);
+  useEffect(() => setTopicFor(null), [item]);
   // (T1332, M2) A LAKE'S PUBLIC ACCESS POINTS (launches, docks, marinas, campgrounds) are marked on its pinned map, and an
   // uncharted lake with some gets that map too (core `lakeGetsPinnedMap`); a release without them: null, as before.
   // (T1354) a possibly private point is marked grey (its own mark and key line) and said in words under the tiles
@@ -332,12 +333,12 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const lakeBox = boxRead.state === "ready" ? boxRead.value ?? null : null;
   const box = useMemo(() => (lakeBox ? boxWithMarks(lakeBox, access) : null), [lakeBox, access]);   // (T1829) the marks the key names are on the opened map
   // (T1362, owner 2026-12-04 "A: all four ideas") THE MAP FITS THE LAKE: on a phone its height comes from the lake's shape (core
-  // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
+  // `factsMapFrame`: 160-210 px, with the name chip's and the credits' room kept clear); in the wide split it is the pane
   // (T1817) a low window (a phone at 200% zoom: too narrow for two sides): the map is the least height and scrolls away with the facts
   const low = lowWindow && !split;
-  const pane = mapOnly ? { width: layoutWidth ?? win.width, height: win.height } : sideways ? { width: phoneWidth / 2, height: Math.max(1, win.height - WATER_FRAME.headerHeight) } : splitPane(win);
+  const pane = mapOnly ? { width: layoutWidth ?? win.width, height: win.height } : sideways ? { width: phoneWidth / 2, height: Math.max(1, win.height - WATER_FRAME.headerHeight - DOCKED_BAR) } : splitPane(win);
   const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom, low }) : null), [box, split, phoneWidth, low]);
-  const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCamera(box, PIN_FIT.maxZoom, pane.width, pane.height, PIN_FIT.pad) : null), [box, frame, pane.width, pane.height]);
+  const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCameraIn(box, PIN_FIT.maxZoom, pane.width, pane.height, barRoom(PIN_FIT.pad, sideways)) : null), [box, frame, pane.width, pane.height, sideways]);
   // (owner 2026-11-30) the pinned map is held to the lake, framed as above: a pan or a zoom out stops around it
   const mapLock = useMemo(() => (box ? infoMapLock(box, frame
     ? { maxZoom: PIN_FIT.maxZoom, width: phoneWidth, height: frame.height, pad: frame.room.top }
@@ -353,10 +354,12 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const today = useBcToday(), hatchDay = { month: today.getMonth() + 1, day: today.getDate() };
   // (T200) and so is its stocking: listed, and alerted, by the whole lake
   const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);
+  const stockRows = wholeItem ? stocking?.feed?.lakes[wholeItem]?.rows ?? null : null;
   const wholeName = facts?.whole?.name ?? name;
+  // (T2197) told for today, also while the big Facts map shows another month
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
-    ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad, runs.year) : null),
-    [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
+    ? runSheet(runs.facts, Number(section), runs.chosen, runs.today, runs.year) : null),
+    [runs.facts, runs.problem, section, runs.chosen, runs.today, runs.year]);
   // (T1332, F5) the river's runs as ONE table (every species the water has, from `runSheet`'s rows: one load path, T369)
   const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
   // (T1849) the fish map speaks against a listed run: the runs start folded, and the page says why
@@ -378,8 +381,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const wholeLake = facts?.whole ? INFO_CARD_WORDS.wholeLake(facts.whole.name) : null;
   const ownCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
   const tilesCaption = [wholeLake, ownCaption].filter(Boolean).join(" ") || null;
-  const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
-    : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
+  const runsBody = runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
     // (T1297) a failed load is a quiet line inside its own section, never the page
     : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed"
                                                 onRetry={runs.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-runs-retry" />
@@ -414,7 +416,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   ] : [];
   const pinned = lakeMap && mapCamera && tiles && sheet.state === "ready" && sheet.value && section !== null;
   // (T2144, "in the Deepest box on every lake with a chart") the way to the scanned charts in words, beside the map's small picture
-  const showCharts = () => { if (desk?.side === "facts") desk.onCharts(); else setChartsAsked((n) => n + 1); };
+  const showCharts = () => { setTopicFor(null); if (desk?.side === "facts") desk.onCharts(); else setChartsAsked((n) => n + 1); };
   const link = charts && pinned ? { words: DEPTH_CHART_WORDS.title, testID: "info-depth-charts", onPress: showCharts } : null;
   const tileCells: readonly TileCell[] = [...chartCells, ...base].map((t) => (link && t.key === "deep" ? { ...t, link } : t));
   // (T1507, owner: "A: pinned at top") one Facts layout for every water: a stream's map is pinned at the top as a lake's is, with no
@@ -427,13 +429,13 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     <DepthMap key={item} testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
               label={chart ? W.map : !charts ? lakeAccessMapLabel(access) : access?.length ? DEPTH_CHART_WORDS.mapToo(lakeAccessMapLabel(access)) : DEPTH_CHART_WORDS.map} charts={charts} chartsAsked={desk?.side === "map" ? desk.charts : chartsAsked} page={pageHeight}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
-              box={box} lockTo={mapLock} fill={!!splitMap} height={frame?.height}
+              box={box} lockTo={mapLock} fill={!!splitMap} low={sideways} height={frame?.height}
               name={chipped ? name ?? "" : null}
               onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}` } : null} />
   );
   const streamPinMap = streamPinned && (
-    <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
-                     width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} low={low} paneHeight={pane.height} />
+    <StreamPinnedMap key={item} model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
+                     width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} low={low || sideways} paneHeight={pane.height} page={pageHeight} go={desk?.side === "map" ? desk.go : goTo} />
   );
   // (T1629) any lake that gets the pinned map (charted, or uncharted with access marks), not the charted alone: an uncharted lake's Facts page drew without
   // its map's room, then the map came in above the tiles and pushed the page down.
@@ -484,8 +486,58 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     openProbe.stamp("pinned-committed");
     openProbe.stampOnFrame("pinned-drawn");
   }, [pinnedNow]);
+  // (T2197) THE PAGE'S SUBJECTS, a card each, in their order (`info/FactsPage.tsx`): a new one is one more entry here
+  const F = FACTS_CARD_WORDS, topics: FactsTopic[] = [], river = streamMap.state === "ready" ? streamMap.value ?? null : null;
+  if (section !== null && !held) {
+    const cells = tileCells.map((t) => quickCell(t, waterKind));
+    const chartRows = chart && (
+      <View testID="info-depth">
+        {chart.deepest && !tileIsChart && <InfoRow testID="info-depth-deepest" label={W.deepest} value={chart.deepest} palette={palette} />}
+        {chart.year && !tileIsChart && <InfoRow testID="info-depth-year" label={W.year} value={chart.year} palette={palette} />}
+        {chart.units && <InfoRow testID="info-depth-units" label={W.units} value={chart.units} palette={palette} />}
+        <Text style={{ ...TYPE.small, color: palette.sub }}>{W.note}</Text>
+        {onShowOnMap && box && <InfoLink testID="info-show-on-map" kind="external" label={W.showOnMap} hint={W.showOnMapHint} palette={palette} onPress={() => onShowOnMap(box)} />}
+      </View>
+    );
+    const caption = tilesCaption && <Text testID="info-tiles-caption" style={{ ...TYPE.small, color: palette.sub }}>{tilesCaption}</Text>;
+    // what is known of a figure beside its number, and the way to the charts, is in the fold: a water with no more facts than that has the fold for them
+    const fold = more ?? (chartRows || cells.some((c) => c.sub || c.link || c.whole !== c.answer) ? { title: INFO_CARD_WORDS.more.title(infoNoun(waterKind, facts?.stream ?? null)), summary: "", rows: [] } : null);
+    if (cells.length > 0 || fold || caption) topics.push({ key: "quick", title: null, body: null, card: (
+      <>
+        {wholeLake && <Text testID="info-whole-lake" style={{ ...TYPE.body, color: palette.ink }}>{wholeLake}</Text>}
+        {cells.length > 0 && <WaterFigures cells={cells} palette={palette} />}
+        {fold ? <MoreAboutFold fold={fold} palette={palette}>{cells.length > 0 && <WholeFigures cells={cells} palette={palette} />}{chartRows}{caption}</MoreAboutFold> : caption}
+      </>
+    ) });
+    if (river) topics.push({ key: "river", title: null, bare: true, body: null, card: (
+      <RiverCard view={river.view} line={riverLine(facts ?? null, river.view)} theme={theme ?? "light"} palette={palette}
+                 onGo={desk?.side === "facts" ? desk.onGo : streamPinned && !low ? (n) => setGoTo((g) => ({ n, tick: (g?.tick ?? 0) + 1 })) : null} />
+    ) });
+    const some = !!table && table.fish.length > 0, answer = doubt ? { big: doubt.brief, sub: null } : runsAnswer(table);
+    // (T2197) a build with no run timing has no such card: the page that Google reads would say "not available"
+    if (offered) topics.push({ key: "runs", title: F.runs, said: [answer.big, answer.sub].filter(Boolean).join(", "),
+      // no table: why, with the way to ask again
+      card: some && !doubt ? <RunsFace table={table} fishImages={fishImages} palette={palette} /> : table ? <Text testID="info-runs-brief" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{answer.big}</Text> : runsBody,
+      body: some ? <>{doubt && line(doubt.why, "info-runs-doubt")}{runsBody}</> : null });
+    const stock = stocked && stockRows ? stockYears(stockRows, today, units) : null;
+    if (stocked && stock && stockRows) topics.push({ key: "stocked", title: STOCKING_WORDS.title, cards: true,
+      said: [`${F.stocked}: ${stock.ago}`, stocked.lastLines.map((l) => l.short).join("; "), stocked.note].filter(Boolean).join(". "),
+      card: <StockFace stocked={stocked} ago={stock.ago} rows={stockRows} today={today} fishImages={fishImages} palette={palette} />,
+      body: <StockingBody stock={stock} rows={stockRows} today={today} note={stocked.note} source={stocked.source} palette={palette}
+                          alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} /> });
+    // (T2172) what hatches through the year
+    const hatches = hatchesRead.state === "ready" ? hatchesRead.value ?? null : null;
+    if (hatches) topics.push({ key: "hatch", title: HATCH_WORDS.title, said: hatchCard(hatches, hatchDay).label, card: <HatchFace hatches={hatches} today={today} palette={palette} />,
+      body: <HatchBody hatches={hatches} day={hatchDay} palette={palette} /> });
+    if (fish) topics.push({ key: "fish", title: F.fish, aside: fish.lastSeen, body: null,
+      card: <FishHere fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} /> });
+  }
+  // a subject's page over the facts: what is under it takes no focus and is not read out; shut, the keyboard is back on its tile
+  const opened = topicFor && topicFor.item === item ? topics.find((t) => t.key === topicFor.key) ?? null : null, covered = opened !== null;
+  useInert(under, covered);
+  useGiveBack(covered);
   const factsPane = (
-      <PageScroll {...place} testID="water-info" style={splitMap ? { flex: 1 } : round ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
+      <PageScroll {...place} testID="water-info" style={{ backgroundColor: palette.tint, ...(splitMap ? { flex: 1 } : {}) }} contentContainerStyle={{ flexGrow: 1 }}>
         {low && pinMap}
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
@@ -501,52 +553,14 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
                         // (T1682) a lost connection is no error in the app
                         message={isEnvironment(factsRead.error) ? NET_WORDS.part.failed(NET_WORDS.part.facts) : INFO_CARD_WORDS.factsFailed} />
           )}
-          {/* (T1536 A, owner 2026-12-11) right under the map, before the tiles: the numbers on the map are read first. (T1332 U-map) a stream's card: how far fish swim up, "Along the river", the key; nothing until it is read, and
-              a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
-          {section !== null && streamMap.state === "ready" && streamMap.value && (
-            <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} noMap={streamPinned} />
-          )}
+          {/* a read that failed is said, never a page quietly missing its tile */}
           {section !== null && streamMap.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed"
                         onRetry={() => { askStream.again(); if (desk?.side === "facts") desk.onAgain(); }} retryLabel={NET_WORDS.part.retry} retryTestID="stream-map-retry" />
           )}
-          {/* (T1658) a part of a split lake: the facts below are the whole lake's */}
-          {section !== null && wholeLake && line(wholeLake, "info-whole-lake")}
-          {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
-          {section !== null && (tileCells.length > 0 || answers?.caption) && (
-            <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
-          )}
-          {/* (T2172, owner 2027-01-01 "B: small year chart") what hatches through the year; its page opens over the facts */}
-          {section !== null && hatchesRead.state === "ready" && hatchesRead.value && (
-            <HatchCard hatches={hatchesRead.value} day={hatchDay} palette={palette} onOpen={() => setHatchFor(item)} />
-          )}
           {section !== null && hatchesRead.state === "failed" && (
             <ErrorState palette={palette} size="small" message={NET_WORDS.part.failed(HATCH_WORDS.what)} testID="info-hatch-failed"
                         onRetry={askHatches.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-hatch-retry" />
-          )}
-          {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} />}
-          {/* (T2104) the months of the runs before the fish seen here: they were more than two screens down */}
-          {section !== null && (
-            // `key`: a doubt known only after the page was drawn (the water's facts came late) still starts the fold shut
-            <InfoSection key={doubt ? "doubt" : "sure"} testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}
-                         open={!doubt} summary={doubt?.brief}>
-              {doubt && line(doubt.why, "info-runs-doubt")}
-              {runsBody}
-            </InfoSection>
-          )}
-          {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
-          {section !== null && chart && (
-            <InfoSection testID="info-depth" title={W.depthTitle} palette={palette}
-                         summary={infoDepthSummary(chart.deepest, chart.year)}>
-              {chart.deepest && !tileIsChart && <InfoRow testID="info-depth-deepest" label={W.deepest} value={chart.deepest} palette={palette} />}
-              {chart.year && !tileIsChart && <InfoRow testID="info-depth-year" label={W.year} value={chart.year} palette={palette} />}
-              {chart.units && <InfoRow testID="info-depth-units" label={W.units} value={chart.units} palette={palette} />}
-              <Text style={{ ...TYPE.small, color: palette.sub }}>{W.note}</Text>
-              {onShowOnMap && box && (
-                <InfoLink testID="info-show-on-map" kind="external" label={W.showOnMap} hint={W.showOnMapHint} palette={palette}
-                          onPress={() => onShowOnMap(box)} />
-              )}
-            </InfoSection>
           )}
           {/* the lake's depth file is being read, could not be read, or holds a chart with no lines: said, as before */}
           {section !== null && !chart && depth && (
@@ -558,7 +572,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
                 : <Text testID={`info-depth-${depth.state}`} style={{ ...TYPE.small, color: palette.sub }}>{depth.line}</Text>}
             </View>
           )}
-          {section !== null && more && <MoreAboutFold fold={more} palette={palette} />}
+          {topics.length > 0 && <FactsCards topics={topics} palette={palette} onOpen={(key) => setTopicFor({ item, key })} />}
           {/* (T1364) the same link as the Conditions and Map views', through the same menu function; the report names the Info tab */}
           <WaterReportLink where={waterReportWhere({ view: "info", water: item, place: name })} palette={palette} testID="report-link-water-info" />
           </>}
@@ -583,7 +597,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
       <View ref={under} collapsable={false} pointerEvents={windowed ? "box-none" : undefined} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
         {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
       </View>
-      {covered && hatchesRead.value && <HatchPage hatches={hatchesRead.value} day={hatchDay} palette={palette} onBack={() => setHatchFor(null)} />}
+      {opened && <TopicPage topic={opened} palette={palette} onBack={() => setTopicFor(null)} />}
     </WaterFrame>
   );
 }

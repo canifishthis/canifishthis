@@ -34,7 +34,7 @@ const OWN_TOUCHES = (Platform.OS === "web" ? { touchAction: "none" } : {}) as ob
 
 export function MiniMap({ at, palette, theme, camera, height = 190, view = "plain",
                           hint, standing, highlight, marker, pins, bare, groups,
-                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, info, lockTo, focus, selection, scan, fit, onPressFeature, onError = mapError, onWhole }: {
+                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, creditsBottom, info, lockTo, focus, selection, scan, fit, onPressFeature, onError = mapError, onWhole }: {
   at: TileEndpoints; palette: Palette; theme: string; camera: Camera;
   height?: number; view?: string; hint?: string;
   /** Standings through the colouring engine's channel (the route map) — see MapProps.standing. */
@@ -60,6 +60,8 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   lakes?: MapProps["lakes"];
   /** (T1297) the (c) credits button on a bare map — see MapProps.creditsChip. */
   creditsChip?: boolean;
+  /** what stands over the map's foot, px: the credits stand above it (MapProps.creditsBottom) */
+  creditsBottom?: number;
   /** (T1332) the Info card's marks: a stream's reach line and numbers, a lake's access marks — see MapProps.info. */
   info?: MapProps["info"];
   /** (T1332 review, W46) the map's failures (its tiles, the Info marks): REPORTED by default (`mapError`); a card that
@@ -114,7 +116,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
                   { backgroundColor: palette.tint, overflow: "hidden" }, OWN_TOUCHES, style]}>
       {held ? <PausedMap palette={palette} step={held} compact /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
-           basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} info={info}
+           basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} creditsBottom={creditsBottom} info={info}
            onDrawn={drawnProp} onError={onError} onWhole={onWhole} lockTo={lockTo} focus={focus} selection={selection} scan={scan} fit={fit} onPressFeature={onPressFeature} />}
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,

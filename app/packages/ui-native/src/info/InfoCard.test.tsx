@@ -1,14 +1,13 @@
 /**
  * (T1332 stage C, owner's pick "B+A") THE WATER CARD'S INFO TAB AS A PAGE, on literal facts (the hook that reads the release and
  * the run sheet are stubbed to hand them over; the words are core's):
- *   - a lake with everything: the tiles, then "Fish seen here" (open), then "Fish runs here" as one table, then one SHUT "More about
- *     this lake" fold (its summary line when shut; the survey report is an outbound link);
- *   - a lake with no facts: no tile, no fish, no fold, and nothing says "none" (AGENTS 32);
- *   - a stream: its tiles, its map card right after them (T1332 U-map), no reach sentences and no "Along the river"
- *     in the body (those are the map card's), the fold in the river's words.
+ *   - (jasij 2027-01-02 "B: tiles") a lake with everything: a tile per subject (At a glance, the runs, the fish), each with its content behind a press,
+ *     and one SHUT "More about this lake" fold under the figures (the survey report is an outbound link);
+ *   - a lake with no facts: the tiles that hang on no fact of this lake, and nothing says "none" of the others (AGENTS 32);
+ *   - a stream: its figures, and its own tile for how far fish swim up and what stands along it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { parseStockingFeed, STOCKING_FEED_FORMAT, streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
 import { createNotifySettings, type ItemId, type SectionId } from "@app/data";
 import { createUnitsSetting, NotifyRoot, UnitsRoot } from "@app/ui";
@@ -16,12 +15,12 @@ import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { fraserHope } from "./fixtures";
 
-const held = vi.hoisted(() => ({ facts: null as unknown, vm: null as unknown, stream: { state: "ready", value: null, error: null } as unknown }));
+const held = vi.hoisted(() => ({ facts: null as unknown, vm: null as unknown, day: null as unknown, stream: { state: "ready", value: null, error: null } as unknown }));
 vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
   useItemFacts: () => ({ state: "ready", value: held.facts, error: null }),
   // (T1332 U-map) the stream map card's model (its read from the release is `useStreamMap.render.test.tsx`'s)
   useWaterStreamMap: () => held.stream }));
-vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), runSheet: () => held.vm }));
+vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), runSheet: (...a: unknown[]) => { held.day = a[3]; return held.vm; } }));
 const opened = vi.hoisted(() => [] as string[]);
 vi.mock("../openLink", () => ({ openLink: async (u: string) => { opened.push(u); } }));
 const { WaterInfo } = await import("../WaterViews");
@@ -49,23 +48,34 @@ const source = (kind: string, areaHa: number | null) => ({
   ...makeFixtureSource(),
   water: async () => ({ item: WATER, name: "Test Water", kind, sections: [12 as unknown as SectionId], areaHa }),
 });
-const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 51 } as never;
+const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 5, today: 51 } as never;
 const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: RunSheetVM | null = null,
                over: Record<string, unknown> = {}) => {
   held.facts = f; held.vm = vm;
   return render(<WaterInfo source={source(kind, areaHa) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered {...over} />);
 };
 
+/** a subject with more to tell has its own page behind its card */
+const openTopic = async (key: string) => { fireEvent.click(await screen.findByTestId(`facts-open-${key}`)); };
+const backToFacts = () => { fireEvent.click(screen.getByTestId("facts-page-back")); };
+/** what else is known of the water's figures, and its chart's rows, is in the fold of the same card */
+const openMore = async () => { fireEvent.click(await screen.findByTestId("info-more-toggle")); };
+const cards = () => [...screen.getByTestId("facts-cards").children].map((e) => (e.getAttribute("data-testid") ?? "river").replace(/^facts-open-/, "").replace(/^facts-flat-/, "flat "));
+
 describe("a lake with everything", () => {
-  it("(T2104) tiles, the runs table, fish seen (open), then the shut fold, in that order", async () => {
+  it("a card each for the figures, the runs, the hatches and the fish; one with more to tell is a button that opens its page, back shuts it", async () => {
     mount("lake", 500, LAKE_FACTS, fraserHope());
     await screen.findByTestId("info-tiles");
-    const order = ["info-tiles", "info-runs", "info-fish", "info-more"].map((id) => screen.getByTestId(id));
-    order.slice(1).forEach((el, i) => expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
-    expect(screen.getByTestId("info-fish-toggle").getAttribute("aria-expanded")).toBe("true");
+    expect(cards()).toEqual(["flat quick", "runs", "hatch", "flat fish"]);
+    expect(held.day).toBe(51);   // today's. MUTATION: the month picked on the big Facts map (5) was told as "now"
+    expect(screen.queryByTestId("runs-table")).toBeNull();
+    const under = () => !!screen.getByTestId("facts-cards").closest('[aria-hidden="true"], [inert]');
     expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Seen spawning.");
     expect(screen.getByTestId("info-fish-caption").textContent).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
-    expect(screen.getByTestId("runs-table")).toBeTruthy();
+    await openTopic("runs");
+    expect([!!screen.getByTestId("runs-table"), under()]).toEqual([true, true]);   // the cards beneath take no focus and are not read out
+    backToFacts();
+    expect([screen.queryByTestId("facts-page"), under()]).toEqual([null, false]);
   });
   it("(T200) a part of a split lake shows the whole lake's stocking, by which the list names it, and its alert is the whole lake's; weights follow the Units setting", async () => {
     const feed = parseStockingFeed({ format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-12-24T15:05:00Z", newest: "2026-12-07",
@@ -77,23 +87,24 @@ describe("a lake with everything", () => {
     render(<UnitsRoot setting={createUnitsSetting({ read: () => "imperial", write: () => {} })}><NotifyRoot controls={{ settings, platform } as never}>
       <WaterInfo source={source("lake", 10) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered stocking={{ feed, loading: false }} />
     </NotifyRoot></UnitsRoot>);
-    fireEvent.click(await screen.findByTestId("info-stocked-all"));
-    expect(screen.getAllByTestId("info-stocked-line")[0]!.textContent).toBe("Rainbow troutDec 7, 2026, Catchable size845 fishabout 1.5 lb each");
+    await openTopic("stocked");
+    expect(screen.getAllByTestId("info-stocked-line")[0]!.textContent).toBe("Rainbow troutDec 7, 2026Catchable size, about 1.5 lb each845");
     fireEvent.click(await screen.findByTestId("stock-alert"));
     await waitFor(() => expect(settings.read().stocking).toMatchObject([{ item: "wbk:9", name: "Shannon Lake", on: true }]));
   });
-  it("(T1658) a part of a split lake says the facts are the whole lake's, before the tiles and in the small print under them; a whole lake says nothing", async () => {
+  it("(T1658) a part of a split lake says the facts are the whole lake's, over the figures and first in the small print in the fold; a whole lake says nothing", async () => {
     mount("lake", 38920, { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Kootenay Lake" } } as WaterFactsOf);
-    const said = await screen.findByTestId("info-whole-lake");
-    expect(said.textContent).toBe("These facts are for all of Kootenay Lake. The size is for this part only.");
-    expect(said.compareDocumentPosition(screen.getByTestId("info-tiles")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // (owner 2026-12-22: "yes but add disclaimer to bottom") and first in the small print under the tiles
+    await screen.findByTestId("info-tiles");
+    expect(screen.getByTestId("info-whole-lake").textContent).toBe("These facts are for all of Kootenay Lake. The size is for this part only.");
+    await openMore();
+    // (owner 2026-12-22: "yes but add disclaimer to bottom") and first in the small print under them
     const small = screen.getByTestId("info-tiles-caption").textContent!;
     expect(small.startsWith("These facts are for all of Kootenay Lake. The size is for this part only. ")).toBe(true);
     cleanup();
     mount("lake", 500, LAKE_FACTS);
     await screen.findByTestId("info-tiles");
     expect(screen.queryByTestId("info-whole-lake")).toBeNull();
+    await openMore();
     expect(screen.getByTestId("info-tiles-caption").textContent).toBe(small.slice("These facts are for all of Kootenay Lake. The size is for this part only. ".length));
   });
   it("More about this lake is shut and says what is inside; opened, the survey report leaves the app", async () => {
@@ -107,29 +118,31 @@ describe("a lake with everything", () => {
   });
   it("a fish's lanes open under it on a tap (the opened state is the card's)", async () => {
     mount("lake", 500, LAKE_FACTS, fraserHope());
+    await openTopic("runs");
     fireEvent.click(await screen.findByTestId("runs-fish-CO"));
     expect(screen.getByTestId("runs-fish-CO").getAttribute("aria-expanded")).toBe("true");
   });
 });
 
 describe("a lake with no facts", () => {
-  it("draws no tile, no fish and no fold, and says none of them is missing", async () => {
+  it("draws the cards that hang on no fact of this lake, and says none of the others is missing", async () => {
     mount("lake", null, null);
-    await screen.findByTestId("info-runs");
-    expect([screen.queryByTestId("info-tiles"), screen.queryByTestId("info-fish"), screen.queryByTestId("info-more")]).toEqual([null, null, null]);
+    await screen.findByTestId("facts-flat-runs");
+    expect(cards()).toEqual(["flat runs", "hatch"]);
     expect(screen.queryByText(/none|unknown|not known/i)).toBeNull();
   });
 });
 
 describe("a stream", () => {
-  it("its tiles and modelled caption, the fold in the river's words, and no reach sentences or Along-the-river in the body", async () => {
+  it("its figures short on the card, whole in the fold with the modelled caption and the fold in the river's words", async () => {
     mount("stream", null, RIVER_FACTS);
-    const tiles = await screen.findByTestId("info-tiles");
-    expect(["big", "august", "seaRun"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual([
-      "Length40 kmSmall river", "Water in August17 °Cat the mouthEstimate", "Steelhead go upUp to 33.6 kmsalmon up to 16.1 kmEstimate"]);
-    expect(within(tiles).getByTestId("info-tiles-caption").textContent).toBe("The app's fish map comes from known barriers. The fish map is not a count of fish.");
+    await screen.findByTestId("info-tiles");
+    expect(["big", "august"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual(["Length40 km", "Water in August17 °Can estimate"]);
     expect(screen.getByTestId("info-more-toggle").textContent).toBe("More about this riverDrains 320 km² · 1 m to 1,634 m · 1 named rapids");
-    expect(screen.queryByText(/can reach|Along the/)).toBeNull();
+    await openMore();
+    expect(["big", "august"].map((k) => screen.getByTestId(`facts-quick-${k}`).parentElement!.textContent)).toEqual([
+      "Length40 kmSmall river", "Water in August17 °Cat the mouth · an estimate"]);
+    expect(screen.getByTestId("info-tiles-caption").textContent).toBe("The app's fish map comes from known barriers. The fish map is not a count of fish.");
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
   });
 });
@@ -138,25 +151,23 @@ describe("(T1332 U-map) a stream's map card", () => {
   const BOX = [-124.6, 49.2, -124.26, 49.33] as const;
   const model = () => ({ stem: null, box: BOX, key: "2855:7",
                          view: streamMapView(RIVER_FACTS, { stem: null, lakeName: () => null, units: "metric" })! });
-  it("(T1536 A) right under the map, before the tiles and the fish; no Open on the Info map row", async () => {
+  it("its card stands under the figures, always open, and says how far fish swim up", async () => {
     held.stream = { state: "ready", value: model(), error: null };
     mount("stream", null, RIVER_FACTS);
-    const card = await screen.findByTestId("stream-map-card");
-    const tiles = screen.getByTestId("info-tiles");
-    expect(tiles.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(card.compareDocumentPosition(screen.getByTestId("info-fish")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByTestId("stream-map-card-open")).toBeNull();
+    const river = await screen.findByTestId("facts-river");
+    expect(cards()).toEqual(["flat quick", "river", "flat runs", "hatch", "flat fish"]);
+    expect(river.textContent).toMatch(/Steelhead: up to 33\.6 km.*Salmon: up to 16\.1 km|Salmon: up to 16\.1 km.*Steelhead: up to 33\.6 km/);
   });
   it("nothing to say: no card; still reading: no card; a failed read: the fault said in its place, the page kept", async () => {
     mount("stream", null, RIVER_FACTS);
     await screen.findByTestId("info-tiles");
-    expect(screen.queryByTestId("stream-map-card")).toBeNull();
+    expect(screen.queryByTestId("facts-river")).toBeNull();
     cleanup();
     held.stream = { state: "loading", value: null, error: null };
     mount("stream", null, RIVER_FACTS);
     await act(async () => {});
     // (T1629, device run 7) while it is not known whether the stream gets a map, nothing is drawn under the map's place: no card, no tiles yet
-    expect([screen.queryByTestId("stream-map-card"), screen.queryByTestId("info-tiles")]).toEqual([null, null]);
+    expect([screen.queryByTestId("facts-river"), screen.queryByTestId("info-tiles")]).toEqual([null, null]);
     cleanup();
     held.stream = { state: "failed", value: null, error: new Error("lines: refused") };
     mount("stream", null, RIVER_FACTS);
@@ -167,20 +178,19 @@ describe("(T1332 U-map) a stream's map card", () => {
 
 describe("runs that the fish map speaks against (T1849)", () => {
   const NONE = { salmon: "none", salmon_km: null, salmon_dam_below: null, steelhead: "none", steelhead_km: null, steelhead_dam_below: null } as const;
-  it("start shut with the doubt said; opened, the reason stands above the table", async () => {
+  it("the tile says the doubt and no answer; opened, the reason stands above the table", async () => {
     mount("stream", null, facts({ ...RIVER_FACTS, reach: NONE }), fraserHope());
-    const toggle = await screen.findByTestId("info-runs-toggle");
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.textContent).toBe("Fish runs hereNot sure: salmon and steelhead may not get up this river.");
-    expect(screen.queryByTestId("runs-table")).toBeNull();
-    fireEvent.click(toggle);
+    await screen.findByTestId("facts-open-runs");
+    expect(screen.getByTestId("facts-open-runs").textContent).toBe("Salmon and steelheadNot sure: salmon and steelhead may not get up this river.");
+    await openTopic("runs");
     const why = screen.getByTestId("info-runs-doubt");
     expect(why.textContent).toBe("The app's fish map says that salmon and steelhead cannot swim up this river. The runs below can be for a bigger area, or from old counts.");
     expect(why.compareDocumentPosition(screen.getByTestId("runs-table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it("a river the fish do get up keeps its runs open, with no doubt", async () => {
+  it("a river the fish do get up has no doubt", async () => {
     mount("stream", null, RIVER_FACTS, fraserHope());
-    expect((await screen.findByTestId("info-runs-toggle")).getAttribute("aria-expanded")).toBe("true");
+    await openTopic("runs");
+    expect(screen.getByTestId("runs-table")).toBeTruthy();
     expect(screen.queryByTestId("info-runs-doubt")).toBeNull();
   });
 });

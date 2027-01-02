@@ -21,6 +21,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, Path, Polygon, Polyline, Rect } f
 import { LAKE_RINGS, OBSTACLE_ICON_GRID, OBSTACLE_ICON_HALO, OBSTACLE_ICON_SHAPES, obstacleIconKind, type IconShape, type ObstacleIconKind } from "@app/core";
 
 export type IconName =
+  | "bug" | "car" | "tent" | "thermometer" | "ruler" | "sailboat" | "anchor" | "eye" | "depth" | "info" | "satellite"
   | "map" | "conditions" | "spots" | "more" | "layers" | "locate"
   | "search" | "back" | "next" | "close" | "calendar" | "parts" | "expand" | "collapse" | "sync" | "bell" | "check"
   | "runs" | "play" | "pause" | "share"
@@ -69,7 +70,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   sync: "refresh-cw",
   bell: "bell",
   check: "check",
-  runs: "fish-symbol",
+  runs: "fish",
   play: "play",
   share: "share-2",
   pause: "pause",
@@ -85,7 +86,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   moveUp: "arrow-up", moveSame: "minus", moveDown: "arrow-down",
   external: "arrow-up-right",
   download: "download",
-  arrowUp: "arrow-up", arrowDown: "arrow-down",
+  arrowUp: "arrow-up", arrowDown: "arrow-down", bug: "bug", car: "car", tent: "tent", thermometer: "thermometer", ruler: "move-horizontal", sailboat: "sailboat", anchor: "anchor", eye: "eye", depth: "arrow-down-to-line", info: "info", satellite: "satellite",
   chart: "scroll-text",
 };
 
@@ -179,7 +180,8 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   // (T231) the sync icon's brief "done" after a check the reader asked for
   check: [{ path: "M20 6 9 17l-5-5" }],
   // (T261) the Runs tab: a fish's outline, apart from the Salmon mode's fish
-  runs: [{ path: "M2 16s9-15 20-4C11 23 2 8 2 8" }],
+  // (T2197, jasij 2027-01-02 "1: fish") the Facts tab
+  runs: [{ path: "M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z" }, { path: "M18 12v.5" }, { path: "M16 17.93a9.77 9.77 0 0 1 0-11.86" }, { path: "M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33" }],
   // (T261) the Runs date slider's play / pause
   play: [{ polygon: "6 3 20 12 6 21 6 3" }],
   share: [
@@ -189,6 +191,18 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     { path: "M8.59 13.51 15.42 17.49" },
     { path: "M15.41 6.51 8.59 10.49" },
   ],
+  // (Facts) Lucide: car, tent, thermometer, move-horizontal, sailboat, anchor, eye, arrow-down-to-line, info
+  bug: [{ path: "m8 2 1.88 1.88" }, { path: "M14.12 3.88 16 2" }, { path: "M9 7.13v-1a3.003 3.003 0 1 1 6 0v1" }, { path: "M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6" }, { path: "M12 20v-9" }, { path: "M6.53 9C4.6 8.8 3 7.1 3 5" }, { path: "M6 13H2" }, { path: "M3 21c0-2.1 1.7-3.9 3.8-4" }, { path: "M20.97 5c0 2.1-1.6 3.8-3.5 4" }, { path: "M22 13h-4" }, { path: "M17.2 17c2.1.1 3.8 1.9 3.8 4" }],
+  car: [{ path: "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" }, { circle: [7, 17, 2] }, { path: "M9 17h6" }, { circle: [17, 17, 2] }],
+  tent: [{ path: "M3.5 21 14 3" }, { path: "M20.5 21 10 3" }, { path: "M15.5 21 12 15l-3.5 6" }, { path: "M2 21h20" }],
+  thermometer: [{ path: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" }],
+  ruler: [{ path: "m18 8 4 4-4 4" }, { path: "M2 12h20" }, { path: "m6 8-4 4 4 4" }],
+  sailboat: [{ path: "M22 18H2a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4Z" }, { path: "M21 14 10 2 3 14h18Z" }, { path: "M10 2v16" }],
+  anchor: [{ path: "M12 22V8" }, { path: "M5 12H2a10 10 0 0 0 20 0h-3" }, { circle: [12, 5, 3] }],
+  eye: [{ path: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" }, { circle: [12, 12, 3] }],
+  depth: [{ path: "M12 17V3" }, { path: "m6 11 6 6 6-6" }, { path: "M19 21H5" }],
+  info: [{ circle: [12, 12, 10] }, { path: "M12 16v-4" }, { path: "M12 8h.01" }],
+  satellite: [{ rect: [3, 3, 18, 18, 0] }, { path: "m3 16 5-5 4 4 3-3 6 6" }, { circle: [16, 8, 1.5] }],
   pause: [
     { rect: [14, 4, 4, 16, 1] },
     { rect: [6, 4, 4, 16, 1] },
@@ -347,3 +361,38 @@ export function RiverLine({ colour, width, dashed = false, w = 32 }: { colour: s
 
 /** (T2172) the line of a drawing that is no icon, on a 48 grid (the insects, `info/BugArt.tsx`) */
 export const DRAWN_LINE = { strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** a river or an area on a piece of the map */
+export type MapPieceMark =
+  | { readonly line: string; readonly w?: number; readonly dash?: string; /** dashes of this colour down it */ readonly on?: string; /** a line along both its sides */ readonly edge?: string; readonly edgeDash?: string;
+      /** (T940) a thin outline on it, for a colour too pale for the ground */ readonly outline?: string }
+  | { readonly area: string; readonly soft?: number; readonly rim?: string; readonly rimDash?: string; readonly hatch?: string; readonly cross?: boolean };
+
+export const MAP_PIECE = { w: 44, h: 28 } as const;
+const { w: PW, h: PH } = MAP_PIECE, PIECE_RIVER = `M-4 ${PH - 6} C8 ${PH - 3} 12 8 22 ${PH / 2} S36 ${PH - 4} ${PW + 4} 5`, HATCH_STEP = 8;
+const pieceHatch = (turn: 1 | -1, colour: string) => Array.from({ length: 14 }, (_, i) => {
+  const x = -PH + i * HATCH_STEP;
+  return <Path key={`${turn}${i}`} d={turn > 0 ? `M${x} ${PH} L${x + PH} 0` : `M${x} 0 L${x + PH} ${PH}`} stroke={colour} strokeWidth={1.8} />;
+});
+
+/** (T2197, jasij 2027-01-02 "A: pieces of the map") THE KEY'S SAMPLE: a small piece of the map with a river through it or an area over it, as the map draws them. */
+export function MapPiece({ mark, ground }: { mark: MapPieceMark; ground: string }) {
+  const width = "line" in mark ? mark.w ?? 4 : 0;
+  return (
+    <View style={{ width: PW, height: PH, overflow: "hidden", backgroundColor: ground }}>
+      <Svg width={PW} height={PH}>
+        {"area" in mark ? <>
+          <Rect x={0} y={0} width={PW} height={PH} fill={mark.area} fillOpacity={mark.soft ?? 1} />
+          {mark.hatch && pieceHatch(1, mark.hatch)}{mark.hatch && mark.cross && pieceHatch(-1, mark.hatch)}
+          {mark.rim && <Rect x={1} y={1} width={PW - 2} height={PH - 2} fill="none" stroke={mark.rim} strokeWidth={2} strokeDasharray={mark.rimDash} />}
+        </> : <>
+          {mark.edge && <Path d={PIECE_RIVER} fill="none" stroke={mark.edge} strokeWidth={width + 5} strokeDasharray={mark.edgeDash} />}
+          {mark.edge && <Path d={PIECE_RIVER} fill="none" stroke={ground} strokeWidth={width + 2} />}
+          {mark.outline && <Path testID="legend-outline" d={PIECE_RIVER} fill="none" stroke={mark.outline} strokeWidth={width + 2} strokeDasharray={mark.dash} />}
+          <Path d={PIECE_RIVER} fill="none" stroke={mark.line} strokeWidth={width} strokeDasharray={mark.dash} />
+          {mark.on && <Path d={PIECE_RIVER} fill="none" stroke={mark.on} strokeWidth={1.5} strokeDasharray="4 4" />}
+        </>}
+      </Svg>
+    </View>
+  );
+}

@@ -1,7 +1,7 @@
 /**
  * (T261; T1189) THE INFO TAB (key `runs`) THROUGH THE REAL SHELL: its own bottom tab (Rules · Conditions · Facts · Spots · More), the
- * top bar (search, sync, the bell) where it is on every map, the species chips (several at once, kept in the store), the date
- * slider (a key steps it, Today returns) painting the map by slot and pentad, and a tap OPENING THE WATER'S CARD ON ITS INFO VIEW
+ * top bar (search, sync, the bell) where it is on every map, the one fish on the map (kept in the store) and the twelve months of the
+ * small card painting the map by slot and pentad, and a tap OPENING THE WATER'S CARD ON ITS INFO VIEW
  * (the runs sheet is gone, T1189): the year chart and DFO's counts ("No counts" for a PSF run) are the card's Info body. The
  * Rules tab does not offer Run timing.
  *
@@ -13,7 +13,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { decodeLakeFacts, parseRunTimingIndex, RUN_WORDS, RunTimingFacts, type PaintDoc, type RunsDoc, type StatusIndex } from "@app/core";
+import { decodeLakeFacts, parseRunTimingIndex, RunTimingFacts, type PaintDoc, type RunsDoc, type StatusIndex } from "@app/core";
 import { parseManifest, type RunTimingSource } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { HOME, openWater, reduce, type PairingInput, type Route, type StatusSource } from "@app/ui";
@@ -101,7 +101,7 @@ const slidOut = () => act(() => {
 });
 
 describe("(T261, T1189) the Info tab", () => {
-  it("its own tab and top bar; species and the slider paint the map; a tap opens the card on Info, with counts", async () => {
+  it("its own tab and top bar; the fish and the month paint the map; a tap opens the card on Info, with counts", async () => {
     const kept: { text: string | null } = { text: null };
     const store = { read: () => kept.text, write: (t: string) => { kept.text = t; } };
     render(
@@ -120,30 +120,32 @@ describe("(T261, T1189) the Info tab", () => {
     act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("6:58"));
     // (T566) the Runs key follows the map's word that the runs look is drawn (the stub says so at once)
-    await waitFor(() => expect(screen.getByTestId("run-species")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("facts-run-chart")).toBeTruthy());
+    act(() => { fireEvent.click(screen.getByTestId("facts-card-pick")); });
     // (T397) no ancestor of the species row is a zero-height box: Android hands a native drag (the row's sideways
     // scroll) only to a view inside its parent's bounds
     for (let e: HTMLElement | null = screen.getByTestId("run-species"); e; e = e.parentElement) expect(e.style.height).not.toBe("0px");
+    /** the month that is chosen, as it is read out */
+    const month = () => within(screen.getByTestId("facts-run-chart")).getAllByRole("radio").filter((m) => m.getAttribute("aria-checked") === "true").map((m) => m.getAttribute("aria-label")).join();
     const seen: string[] = [bar(), `top ${[!!screen.queryByTestId("top-bar"), !!screen.queryByTestId("inseason-bell")]}`,
-                            screen.getByTestId("map-modes").textContent!, screen.getByTestId("run-day").textContent!];
-    // (T2120) a tap shows that fish alone, and is kept; a second tap on it changes nothing; "All" shows every fish
-    const chip = (n: string, on: boolean) => screen.getByRole("button", { name: RUN_WORDS.chipSaid(n, on) });
-    act(() => { fireEvent.click(chip("Coho", false)); });
+                            screen.getByTestId("map-modes").textContent!, month()];
+    // (T2120) a tap shows that fish alone, is kept, and shuts the pictures; "All fish" shows every fish
+    const pick = (id: string) => { if (!screen.queryByTestId("run-species")) act(() => { fireEvent.click(screen.getByTestId("facts-card-pick")); }); act(() => { fireEvent.click(screen.getByTestId(`run-species-${id}`)); }); };
+    pick("Coho");
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:58"));
-    seen.push(`kept ${kept.text}`, screen.getByTestId("runs-legend-title").textContent!);
-    act(() => { fireEvent.click(chip("Coho", true)); });
-    expect([chip("Coho", true).getAttribute("aria-pressed"), chip("Steelhead", false).getAttribute("aria-pressed")]).toEqual(["true", "false"]);
-    act(() => { fireEvent.click(screen.getByRole("button", { name: RUN_WORDS.allSpeciesSaid })); });
+    seen.push(`kept ${kept.text}`, screen.getByTestId("facts-card-pick").getAttribute("aria-label")!, `${screen.queryByTestId("run-species")}`);
+    pick("all");
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toMatch(/^\d(,\d)+:58$/));
-    act(() => { fireEvent.click(chip("Coho", true)); });
+    seen.push(screen.getByTestId("facts-card-pick").getAttribute("aria-label")!);
+    pick("Coho");
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:58"));
-    // the slider: a key steps a pentad (painted after the throttle), Today returns
-    act(() => { fireEvent.keyDown(screen.getByTestId("run-slider-track"), { key: "ArrowLeft" }); });
-    seen.push(screen.getByTestId("run-day").textContent!);
-    await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:57"));
-    act(() => { fireEvent.click(screen.getByRole("button", { name: /^Today: / })); });
+    // another month is its middle (painted after the throttle); the month we are in is today again
+    act(() => { fireEvent.click(screen.getByTestId("facts-card-month-9")); });
+    seen.push(month());
+    await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:52"));
+    act(() => { fireEvent.click(screen.getByTestId("facts-card-month-10")); });
     await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("2:58"));
-    seen.push(screen.getByTestId("run-day").textContent!);
+    seen.push(month());
 
     // a tap: the water's card opens ON INFO (one route, no second sheet); coho first (chosen), its counts; the PSF steelhead run says no counts
     await act(async () => { fireEvent.click(screen.getByLabelText("tap the map")); });
@@ -151,23 +153,27 @@ describe("(T261, T1189) the Info tab", () => {
     const sheet = await screen.findByTestId("water-info");
     seen.push(`card on ${screen.getAllByRole("tab").filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.getAttribute("aria-label")).join()}`);
     // (T1332, F5) the river's runs are ONE table: a row per fish, every species' (the chosen first no longer: the card's order)
-    seen.push(within(sheet).getAllByTestId("runs-fish").map((r) => within(r).getAllByRole("button")[0]!.getAttribute("aria-label")).join(" | "));
+    fireEvent.click(await within(sheet).findByTestId("facts-open-runs"));
+    const sheetPage = await screen.findByTestId("facts-page");
+    seen.push(within(sheetPage).getAllByTestId("runs-fish").map((r) => within(r).getAllByRole("button")[0]!.getAttribute("aria-label")).join(" | "));
     // a tap on a fish opens its lanes (its counts as the run rows said them), a second tap closes
-    act(() => { fireEvent.click(within(sheet).getByTestId("runs-fish-CO")); });
-    seen.push(within(sheet).getByTestId("runs-lanes").textContent!.replace(/[JFMASOND]{12}/, "|months|"));
-    act(() => { fireEvent.click(within(sheet).getByTestId("runs-fish-CO")); });
-    seen.push(`${within(sheet).queryAllByTestId("runs-lanes").length}`);
+    act(() => { fireEvent.click(within(sheetPage).getByTestId("runs-fish-CO")); });
+    seen.push(within(sheetPage).getByTestId("runs-lanes").textContent!.replace(/[JFMASOND]{12}/, "|months|"));
+    act(() => { fireEvent.click(within(sheetPage).getByTestId("runs-fish-CO")); });
+    seen.push(`${within(sheetPage).queryAllByTestId("runs-lanes").length}`);
 
     expect(topOnMap).toEqual([true, topOnMap[1]]);
     expect(seen).toEqual([
       "Rules Conditions Facts* Spots More",
       `top true,${topOnMap[1]}`,                                  // the bell is where it is on the Map tab
       "runs runs",
-      "Runs: Oct 18–22 (today)",
+      "October, Now",
       'kept ["Coho"]',
-      "Coho runs",
-      "Runs: Oct 13–17",
-      "Runs: Oct 18–22 (today)",
+      "Fish: Coho",
+      "null",
+      "Fish: All fish",
+      "September",
+      "October, Now",
       "card on Facts",
       "Steelhead. Coming in from the sea. Winter: Oct. | Coho salmon. In the water Oct 18–22. Run: Oct.",
       "RunComing in from the sea, or counted here|months|Chilliwack River · Seen in this stream (DFO spawner surveys)"

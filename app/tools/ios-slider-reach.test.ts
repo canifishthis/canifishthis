@@ -23,7 +23,7 @@ describe("(T2006) VoiceOver reaches what a finger drags", () => {
 
   it("every slider drawn as a View is marked", () => {
     expect(sliders.filter((s) => !s.marked)).toEqual([]);
-    expect([...new Set(sliders.map((s) => s.file))]).toEqual(expect.arrayContaining(["Hydrograph.tsx", "RunsControls.tsx"]));
+    expect([...new Set(sliders.map((s) => s.file))]).toEqual(expect.arrayContaining(["Hydrograph.tsx"]));
   });
 
   it("the river chart is one picture with a name", () => {

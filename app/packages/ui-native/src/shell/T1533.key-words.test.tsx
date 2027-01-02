@@ -1,8 +1,7 @@
 /**
  * (T1533, owner 2026-12-11 "info in the map keys still are broken for facts and conditions") EVERY MAP KEY OPENS AND ITS WORDS TAKE THEIR
  * OWN WIDTH. The cause on the phone: `LegendRow`'s words had `flex: 1` (a zero basis). The key card is as wide as its rows, so Yoga
- * measured those words at width 0: a word per line, and a card shorter than its rows (the Facts and Conditions keys; the Rules key's
- * rows are `LegendRows`, never zero-based). The depth ramp's 13 numbers had the same zero-based cells and ran together ("120150200+m").
+ * measured those words at width 0: a word per line, and a card shorter than its rows (the Facts and Conditions keys). The depth ramp's 13 numbers had the same zero-based cells and ran together ("120150200+m").
  * Pinned: on every tab and mode with a key, the chip opens the one card, its words are whole, and no word in it has a zero flex basis.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,8 +35,8 @@ const zeroBased = (e: HTMLElement) => /^0(%|px)?$/.test(e.style.flexBasis) || /^
 
 describe("every map key opens, and its words take their own width (T1533)", () => {
   const cases: [string, () => void, RegExp][] = [
-    ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^Coming in from the sea now, or counted here/],
-    ["Facts, Runs on another day (T1674)", () => render(at(<InfoFoot col={info("runs", 40)} palette={LIGHT} theme="light" />)), /^Coming in from the sea on this day, or counted here/],
+    ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^Rivers and lakesComing in from the sea now, or counted here/],
+    ["Facts, Runs on another day (T1674)", () => render(at(<InfoFoot col={info("runs", 40)} palette={LIGHT} theme="light" />)), /^Rivers and lakesComing in from the sea on this day, or counted here/],
     ["Facts, Depth", () => render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />)), /Depth chart goes past the dotted shore line/],
   ];
   for (const [what, draw, says] of cases) {
@@ -58,7 +57,7 @@ describe("every map key opens, and its words take their own width (T1533)", () =
     expect(row.textContent).toBe("02510152030456090120150200+m");
     const nums = [...row.querySelectorAll<HTMLElement>("[dir=auto]")];
     expect(nums.map((e) => [e.textContent, e.style.position, e.style.width])).toEqual(
-      ["0", "2", "5", "10", "15", "20", "30", "45", "60", "90", "120", "150", "200+", "m"].map((t) => [t, "absolute", "34px"]));
+      ["0", "2", "5", "10", "15", "20", "30", "45", "60", "90", "120", "150", "200+"].map((t) => [t, "absolute", "34px"]).concat([["m", "absolute", ""]]));   // the unit, as wide as its letters
     // every other number on the second line, the unit too
     expect(nums.map((e) => e.style.top)).toEqual([...Array.from({ length: 13 }, (_, i) => (i % 2 ? "13px" : "0px")), "13px"]);
   });

@@ -152,8 +152,8 @@ const said = (d: string) => words(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8));
 /** the B.C. day of a moment */
 const saidAt = (ms: number) => { const f = bcFields(ms); return words(f.year, f.month, f.day); };
 export const stockDate = (d: string) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8));
-const sizeOf = (r: StockRow): FishSize => (r[4] >= BIG_GRAMS ? "big" : STOCK_STAGES[r[2]]);
-const biggest = (rs: readonly StockRow[]): FishSize => FISH_SIZES.find((z) => rs.some((r) => sizeOf(r) === z))!;
+export const stockSizeOf = (r: StockRow): FishSize => (r[4] >= BIG_GRAMS ? "big" : STOCK_STAGES[r[2]]);
+const biggest = (rs: readonly StockRow[]): FishSize => FISH_SIZES.find((z) => rs.some((r) => stockSizeOf(r) === z))!;
 
 /** a day to come is no stocking yet */
 const past = (rows: readonly StockRow[], today: number) => rows.filter((r) => dayNumber(stockDate(r[0])) <= today);
@@ -170,12 +170,12 @@ export const STOCK_LINES_FIRST = 10;
 /** one square: what was stocked then; null is a month with none on record */
 export interface StockMark { readonly band: StockRecency; readonly size: FishSize; readonly said: string }
 export interface StockLine {
-  readonly key: string; readonly date: string; readonly name: string; readonly size: string; readonly qty: string; readonly each: string;
+  readonly key: string; readonly date: string; readonly name: string; readonly size: string; readonly qty: string; /** the number alone */ readonly n: string; readonly each: string;
   /** the two together, for the line under "Last stocked": "845 rainbow trout, catchable size" */
   readonly short: string;
 }
 export interface Stocking {
-  readonly last: string; readonly badge: StockMark; readonly lastLines: readonly StockLine[];
+  readonly last: string; /** the day alone */ readonly lastDay: string; readonly badge: StockMark; readonly lastLines: readonly StockLine[];
   readonly years: readonly { readonly year: string; readonly marks: readonly (StockMark | null)[] }[];
   /** the bands its squares wear: the key shows no others */
   readonly bands: readonly StockRecency[];
@@ -187,13 +187,13 @@ export interface Stocking {
 export function stockLines(rows: readonly StockRow[], units: Units = DEFAULT_UNITS): StockLine[] {
   const by = new Map<string, StockRow[]>();
   for (const r of rows) {
-    const k = `${r[0]}|${r[1]}|${sizeOf(r)}`, at = by.get(k);
+    const k = `${r[0]}|${r[1]}|${stockSizeOf(r)}`, at = by.get(k);
     if (at) at.push(r); else by.set(k, [r]);
   }
   return [...by].map(([key, rs]) => {
-    const [date, kind] = rs[0]!, name = STOCK_SPECIES[kind], size = STOCKING_WORDS.sizeShort[sizeOf(rs[0]!)];
+    const [date, kind] = rs[0]!, name = STOCK_SPECIES[kind], size = STOCKING_WORDS.sizeShort[stockSizeOf(rs[0]!)];
     const n = rs.reduce((t, r) => t + r[3], 0), grams = rs.reduce((t, r) => t + r[3] * r[4], 0) / n;
-    return { key, date: said(date), name, size, qty: STOCKING_WORDS.fish(n), each: STOCKING_WORDS.each(fishWeightText(grams, units)),
+    return { key, date: said(date), name, size, qty: STOCKING_WORDS.fish(n), n: grouped(n), each: STOCKING_WORDS.each(fishWeightText(grams, units)),
              short: `${grouped(n)} ${name[0]!.toLowerCase()}${name.slice(1)}, ${size.toLowerCase()}` };
   });
 }
@@ -213,7 +213,7 @@ export function stockingOf(feed: StockingFeed | null, item: string | null, on: D
   const worn = new Set(years.flatMap((y) => y.marks.flatMap((k) => (k ? [k.band] : []))));
   const checked = new Date(feed.checkedAt), stale = (on.getTime() - checked.getTime()) / 86_400_000 > OLD_CHECK_DAYS;
   return {
-    last: STOCKING_WORDS.last(said(newest)), badge: mark(onLast, said(newest))!, lastLines: stockLines(onLast, units), years,
+    last: STOCKING_WORDS.last(said(newest)), lastDay: said(newest), badge: mark(onLast, said(newest))!, lastLines: stockLines(onLast, units), years,
     bands: (Object.keys(STOCKING_WORDS.band) as StockRecency[]).filter((b) => worn.has(b)), all: stockLines(rows, units),
     note: water.called ? STOCKING_WORDS.likely(water.called) : null,
     source: [STOCKING_WORDS.source(said(feed.newest)), ...(stale ? [STOCKING_WORDS.oldCheck(saidAt(checked.getTime()))] : [])].join(" "),
@@ -226,7 +226,7 @@ export function stockedLakes(feed: StockingFeed, on: Date): readonly StockedLake
   return Object.entries(feed.lakes).flatMap(([item, w]) => {
     const rows = past(w.rows, today);
     if (!rows.length) return [];
-    const newest = rows[0]![0], day = dayNumber(stockDate(newest)), likely = w.called !== undefined, big = rows.find((r) => sizeOf(r) === "big");
+    const newest = rows[0]![0], day = dayNumber(stockDate(newest)), likely = w.called !== undefined, big = rows.find((r) => stockSizeOf(r) === "big");
     const bigDay = big ? dayNumber(stockDate(big[0])) : null, counted = !likely && bigDay !== null && today - bigDay <= YEAR_DAYS;
     return [{ item, day, band: stockRecency(day, today)!, size: biggest(rows.filter((r) => r[0] === newest)), likely,
               counted, bigBand: counted ? stockRecency(bigDay, today)! : null }];
