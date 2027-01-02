@@ -4,7 +4,7 @@ Status: IN PROGRESS — the pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2193 | Clarity for nine days, with burned land and rain in the valleys | IN PROGRESS | | The new bundle on staging (the owner), only after the app and the worker can read `z` in the places file (the map's own pull request) |
+| T2193 | Clarity for nine days, with burned land and rain in the valleys | IN PROGRESS | | The new bundle on staging (the owner), after the feeds worker with this change is deployed there |
 
 Release: this release
 Affects: both apps

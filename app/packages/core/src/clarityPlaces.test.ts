@@ -23,6 +23,11 @@ it("gives every point its stretch's step on a day, and nothing for another set, 
   for (const other of [undefined, { set: "ba9876543210", steps: ["013", "20-"] }, { set: SET, steps: ["01", "20"] }]) expect(clarityAlong(daily(other), p, "2027-01-10")).toBeNull();
 });
 
+it("(T2192) may say from which zoom each stretch's river is drawn, for every stretch or not at all", () => {
+  expect([decodeClarityPlaces(file(), SET).z, decodeClarityPlaces(file({ z: [6, 13, 4] }), SET).z]).toEqual([null, [6, 13, 4]]);
+  for (const z of [null, [6, 13], [6, 13, 3], [6, 14, 4], [6, 7.5, 4], "6"]) expect(() => decodeClarityPlaces(file({ z }), SET)).toThrow(/z is no list of 3 zooms/);
+});
+
 it("the daily file: a set and as many days as the sections have, or refused", () => {
   expect(daily().stretches).toBeNull();
   const bad: [unknown, RegExp][] = [[null, /not a set/], [{ set: SET, steps: ["0", "1"], more: 1 }, /not a set/], [{ set: "x", steps: ["0", "1"] }, /set of stretches is "x"/],
