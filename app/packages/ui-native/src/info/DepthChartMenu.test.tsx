@@ -13,6 +13,7 @@ vi.mock("../MiniMap", () => ({
 const open = vi.fn(), had = vi.fn();
 vi.mock("./chartFile", () => ({ openDepthChart: (c: unknown) => open(c), chartFile: (name: string, url: string) => had(name, url), chartPicture: (_: string, url: string) => url }));
 const { DepthMap } = await import("../InfoPanels");
+const { SLOW_MS } = await import("./useChartOnMap");
 beforeEach(() => { open.mockReset().mockResolvedValue(undefined); had.mockReset().mockImplementation(async (name: string) => `here/${name}`); });
 afterEach(cleanup);
 
@@ -125,6 +126,19 @@ describe("the depth charts' menu", () => {
     had.mockImplementation(async (name: string) => `here/${name}`);
     await press("00000002");
     expect([map().scan.key, screen.queryByTestId("depth-charts-failed")]).toEqual(["00000002", null]);
+  });
+
+  // MUTATION PIN (T2211): on a weak line the button turned black and nothing was said
+  it("(T2211) one chart that is slow to come: the list opens and says so, and goes once the chart is laid", async () => {
+    const come: (() => void)[] = [];
+    had.mockImplementation((name: string) => new Promise((r) => { come.push(() => r(`here/${name}`)); }));
+    mount([LIST[0]!]);
+    await press("open");
+    expect(screen.queryByTestId("depth-charts-menu")).toBeNull();
+    await act(async () => { await new Promise((r) => setTimeout(r, SLOW_MS + 50)); });
+    expect(screen.getByTestId("depth-charts-00000002").textContent).toContain("opening");
+    await act(async () => { come.forEach((c) => c()); });
+    expect([map().scan.key, screen.queryByTestId("depth-charts-menu")]).toEqual(["00000002", null]);
   });
 
   it("what comes late is dropped when the reader has moved on", async () => {

@@ -73,6 +73,18 @@ describe("the days", () => {
     fireEvent.click(screen.getByText("Try again"));
     expect([again.mock.calls.length, screen.queryByTestId("conditions-days")]).toEqual([1, null]);
   });
+  it("(T2211) readings that hang are said after five seconds, with Try again; until they are in the grey is not called No estimate", () => {
+    vi.useFakeTimers();
+    try {
+      const again = vi.fn();
+      draw(col({ row: { state: "loading", stuck: () => again } }));
+      expect([screen.queryByTestId("still-loading"), text("map-key-row")]).toEqual([null, "LowNormalHighKey"]);
+      act(() => { vi.advanceTimersByTime(5_000); });
+      expect([text("still-loading"), !!screen.getByTestId("conditions-days")]).toEqual(["Still loadingTry again", true]);
+      fireEvent.click(screen.getByTestId("still-loading-again"));
+      expect(again).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
   it("a map whose data is no proven pair has no colour, so no card", () => {
     draw(col({ row: null }));
     expect(screen.queryByTestId("conditions-card")).toBeNull();

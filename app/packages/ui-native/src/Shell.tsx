@@ -718,7 +718,7 @@ export function Shell(p: ShellProps) {
                        onOpenWater={search.openSearched}
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openAtPlace}
-                       onOpenGauge={search.openGaugeFound}
+                       onOpenGauge={search.openGaugeFound} place={search.listPlace}
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} salmonView={tab === "map" && col.regsLayer === "salmon"} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}

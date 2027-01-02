@@ -17,6 +17,8 @@ export interface StockingSource {
   latest(): Promise<StockingFeed | null>;
   /** the last ask got no answer (not: there is no file). True until one does: the page asks again. */
   lost(): boolean;
+  /** (T2211) "Try again": an ask still on its way is given up, so the next `latest` sends a new one */
+  resend(): void;
   /** a stocking alert was opened: the check that made it may have put a newer capture on the device. It is taken now, and the next
    *  `latest` asks the network again, also within the hour. Tells the listeners. */
   look(): void;
@@ -30,7 +32,7 @@ const STOCKING_TTL_MS = 60 * 60_000;
 export function httpStocking(base: string, store?: StockingStore, fetchImpl: typeof fetch = fetch,
                              opts: { ttlMs?: number; now?: () => number; gate?: FeedGate } = {}): StockingSource {
   const url = `${base.replace(/\/$/, "")}/index.json`, ttl = opts.ttlMs ?? STOCKING_TTL_MS, now = opts.now ?? Date.now;
-  let held: { at: number; p: Promise<StockingFeed | null> } | null = null;
+  let held: { at: number; p: Promise<StockingFeed | null>; ctl: AbortController } | null = null;
   /** the feed in hand and its text: an unchanged file answers the same object, so nothing on screen moves */
   let mine: { text: string; feed: StockingFeed } | null = null;
   let looked = false, lost = false, looks = 0;
@@ -51,8 +53,8 @@ export function httpStocking(base: string, store?: StockingStore, fetchImpl: typ
     } catch (e) { reportFailure(e); }
   };
   /** reads the index into `mine`; throws when it cannot be had or read */
-  const read = async (got: { answer: boolean }): Promise<void> => {
-    const r = await fetchImpl(url, { cache: "no-store" });
+  const read = async (got: { answer: boolean }, signal: AbortSignal): Promise<void> => {
+    const r = await fetchImpl(url, { cache: "no-store", signal });
     if (r.status === 404) return;
     if (!r.ok) throw new Error(`stocking index.json: HTTP ${r.status}`);
     const text = await r.text(), was = kept();
@@ -70,14 +72,16 @@ export function httpStocking(base: string, store?: StockingStore, fetchImpl: typ
   return {
     kept,
     lost: () => lost,
+    resend() { const h = held; if (!h || !lost) return; held = null; h.ctl.abort(); },
     look() { adopt(); held = null; looks += 1; for (const l of [...listeners]) l(); },
     subscribe(l) { listeners.add(l); return () => { listeners.delete(l); }; },
     looks: () => looks,
     latest() {
       const t = now();
       if (!held || t - held.at > ttl || held.at > t) {
-        const got = { answer: false };
-        const h: { at: number; p: Promise<StockingFeed | null> } = { at: t, p: read(got).then(() => { if (held === h) lost = false; }, (e: unknown) => {
+        const got = { answer: false }, ctl = new AbortController();
+        const h: NonNullable<typeof held> = { at: t, ctl, p: read(got, ctl.signal).then(() => { if (held === h) lost = false; }, (e: unknown) => {
+          if (ctl.signal.aborted) return;             // given up for a new one (`resend`)
           if (isFeedTooNew(e)) return;                // the gate raises the update prompt
           reportFailure(e);                           // (says nothing when it is only the line that is down)
           if (held === h) { held = null; lost = !got.answer; }               // asked again next time, not in an hour

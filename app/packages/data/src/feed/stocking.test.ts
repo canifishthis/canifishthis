@@ -39,6 +39,21 @@ describe("(T200) the stocking feed over HTTP", () => {
     expect(qty(await src.latest())).toBe(200);
   });
 
+  it("(T2211) Try again after a loss gives up an ask that hangs and sends a new one; the old one's end says nothing", async () => {
+    let n = 0;
+    const f = ((_: string, i?: RequestInit) => ++n === 1 ? Promise.resolve(new Response("", { status: 500 }))
+      : n === 2 ? new Promise((__, no) => { i!.signal!.addEventListener("abort", () => no(new Error("aborted"))); }) : Promise.resolve(new Response(NEW))) as unknown as typeof fetch;
+    const src = httpStocking("https://x", store(), f);
+    await src.latest();
+    const hangs = src.latest();
+    void src.latest();
+    expect(n).toBe(2);                                  // without it the next ask joins the one that hangs
+    src.resend();
+    expect(qty(await src.latest())).toBe(200);
+    await hangs;
+    expect([n, src.lost(), reported]).toEqual([3, false, ["stocking index.json: HTTP 500"]]);
+  });
+
   it("a damaged copy, or one of another shape, is said once and nothing of it is shown", () => {
     for (const [text, why] of [["{", /JSON/], [index("2026-12-24T15:05:00Z", 1, { format: "stocking-feed/9" }), /^the kept stocking index: not a readable stocking-feed\/1 feed \(format stocking-feed\/9\)$/]] as const) {
       reported = [];

@@ -19,7 +19,7 @@ import { Icon, RiverLine, WaterDrop } from "../icons";
 import { Pressable } from "../Pressable";
 import { radioKeyProps } from "../radioKeys";
 import { MIN_HIT, hitProps } from "../regs/hit";
-import { PartPending } from "../regs/NetWaiting";
+import { PartPending, StillLoading } from "../regs/NetWaiting";
 import { useSidePanel } from "../sidePanel";
 import { Text } from "../Text";
 import { useCappedScale } from "../textScale";
@@ -168,19 +168,22 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   // (beside the map its panel stays, empty: the map has made room for it)
   if (row === null) return side ? <ScrollView testID="side-panel" style={{ flex: 1 }} /> : null;
   const one = (a: typeof key, b: typeof key) => () => { if (b.open) b.toggle(); a.toggle(); };
+  // (T2211) with the readings not in, the grey is no "No estimate"
+  const unread = row.state === "loading" || row.state === "failed" || (row.state === "ready" && row.vm.offline);
   const { clarity } = col.over, ends = typeof clarity === "object" ? clarity.ends : null, toggleKey = one(key, from), toggleFrom = one(from, key);
   return (
     <MapCard testID="conditions-card" palette={palette}
              popup={key.open ? { title: W.key, onShut: toggleKey, body: <WholeKey col={col} palette={palette} theme={theme} /> }
                : from.open && col.forecastFrom ? { title: FORECAST_FROM_WORDS.from, onShut: toggleFrom, list: true, above: low, body: <ForecastFromList from={col.forecastFrom} palette={palette} onPicked={from.toggle} /> } : null}
              bar={<KeyBar palette={palette} parts={BAND_SHORT_ORDER.map((b) => ({ colour: palette.band[b], flex: BAND_SHARE[b] }))} ends={[W.low, W.normal, W.high]}
-                          last={small || clarity === "shown" ? undefined : { colour: ungaugedColour(theme), word: greyWord(col), edge: palette.ink }}
+                          last={small || clarity === "shown" || unread ? undefined : { colour: ungaugedColour(theme), word: greyWord(col), edge: palette.ink }}
                           open={key.open} toggle={toggleKey} said={ends === null ? W.keySaid : `${W.keySaid}. ${W.clarityEnds(ends)}`} />}>
       <View style={{ paddingHorizontal: SPACE.s3, paddingTop: SPACE.s3 }}>
         {row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
           : row.state === "ready" && row.vm.offline ? <View testID="conditions-offline" style={{ paddingBottom: SPACE.s2 }}><ErrorState palette={palette} message={row.vm.sentence} onRetry={row.again} retryLabel={NET_WORDS.part.retry} /></View>
           : <>
               <Days col={col} palette={palette} />
+              {row.state === "loading" && <View style={{ paddingBottom: SPACE.s2 }}><StillLoading palette={palette} feed={row} /></View>}
               {row.state === "ready" && row.vm.tiles.some((t) => t.state === "unsure") && (
                 <View testID="conditions-unsure" style={{ paddingTop: SPACE.s2 }}>
                   <Entry palette={palette} mark={<Text aria-hidden style={{ ...TYPE.metaBold, color: palette.ink }}>{W.unsureMark}</Text>}>{W.unsure}</Entry>

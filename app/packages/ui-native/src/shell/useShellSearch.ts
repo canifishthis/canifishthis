@@ -149,6 +149,7 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
       if (g && arrivals.current === n) setArrive({ key: `gauge:${station}:${n}`, bbox: boxOfSpot({ lat: g.lat, lon: g.lon, zoom: GAUGE_START_ZOOM }), refine: false });
     }, reportFailure);
   };
+  const listPlace = useRef<{ readonly q: string; readonly y: number } | null>(null);
   /** (T2196) A gauge picked from the results: its page over the search, and Back returns to the list (T2211). */
   const openGaugeFound = (station: StationId) => {
     recents.push(searchMemory.q);
@@ -192,7 +193,7 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
   const answered = session.results.query === searchMemory.q.trim();
   const enter = !wideSearch || !session.typed ? undefined : answered ? enterStop(rows, searchMemory.pick, session.results.exact) : null;
   const keys = useListKeys({ open: searching, stops, query: searchMemory.q, enter, field });
-  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, openGaugeFound, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
+  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, openGaugeFound, listPlace, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
            closeToField, backToField, wideSearch, onFieldFocus, keys };
 }
 
