@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { PNG } from "pngjs";
 import { changeShort, CONDITIONS_WORDS, figure as coreFigure, localStamp, standing, standingLong, type SourceChange } from "../../../packages/core/src/index";
-import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, rangeOf, runCards, scaleOf, valueFaces, weekRuns,
+import { bigOf, CARD_COLOURS, CARD_H, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, nameParts, niceTicks, normalRange, rangeOf, runCards, scaleOf, weekRuns,
          type CardBucket, type CardStation } from "../src/gauges/card/card";
 import { FACES, FONT_SHA256 } from "../src/gauges/card/glyphs.generated";
 import { bandFor, percentileOf } from "../src/gauges/publish";
@@ -16,7 +16,7 @@ import * as raster from "../src/gauges/card/raster";
 import { Canvas, measure, text, wrap } from "../src/gauges/card/raster";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const FONTS = join(HERE, "../../../node_modules/@expo-google-fonts/archivo");
+const FONTS = join(HERE, "../../../node_modules/@expo-google-fonts");
 const meta = JSON.parse(readFileSync(join(HERE, "../../../packages/map/style/style.meta.json"), "utf8"));
 const NOW = Date.parse("2026-11-08T12:00:00Z");
 const H = 3600_000;
@@ -72,9 +72,8 @@ describe("the card's letters and colours are the app's", () => {
     }
     for (const f of Object.values(FACES)) expect(f.adv.length).toBe([...f.chars].length);
   });
-  it("the ground and ink are the site card's (the app's accent and the ink on it)", () => {
-    const t = (meta as { themes: Record<string, Record<string, string>> }).themes.light!;
-    expect([CARD_GROUND, CARD_INK]).toEqual([t["color.ui.accent"], t["color.ui.on-accent"]]);
+  it("the picture's colours are the app's light theme", () => {
+    expect(CARD_COLOURS).toEqual(Object.fromEntries(Object.keys(CARD_COLOURS).map((k) => [k, meta.themes.light[k]])));
   });
   it("figures are core's figure; standing words are core's, whole: the app's own line, in days out of 10 (T583, T622)", () => {
     expect(figure).toBe(coreFigure);
@@ -101,7 +100,7 @@ describe("the card's letters and colours are the app's", () => {
     expect(cardModel("x", "X", station({ fetchedAt: null }), NOW).stale).toBe(true);
   });
   it("a long name wraps to two lines and is cut with an ellipsis, each within the width", () => {
-    const l = wrap("title", "Nowhere Creek near Somewhere With A Very Long Name That Never Ends At All", 1072, 2);
+    const l = wrap("title", "Nowhere Creek near Somewhere With A Very Very Long Name And A Very Long Name That Never Ends At All", 1072, 2);
     expect(l.length).toBe(2);
     expect(l[1]!.endsWith("…")).toBe(true);
     for (const x of l) expect(measure("title", x)).toBeLessThanOrEqual(1072);
@@ -260,8 +259,7 @@ describe("drawCard", () => {
     expect(c.png.length).toBeLessThan(60_000);
     expect(c.missing).toEqual([]);
     expect(ms).toBeLessThan(500);
-    // the ground is the accent
-    expect([...img.data.subarray(0, 3)]).toEqual([0x5f, 0x26, 0xe0]);
+    expect([...img.data.subarray(0, 3)]).toEqual([255, 255, 255]);
   });
   it("(T2003) hours that nobody measured are left empty, and every reading stays: one alone between two holes is a dot", async () => {
     // hourly readings; none for 33 hours but one, 15 hours into them
@@ -271,22 +269,11 @@ describe("drawCard", () => {
     expect(weekRuns(m).map((r) => [r[0], r.length])).toEqual([[0, 10], [10, 1], [11, 17]]);
     // where the line is, looked for in the picture: a column is empty in a hole, and has ink at each reading
     const { png } = await drawCard(m), picture = PNG.sync.read(Buffer.from(png));
-    const [x0, x1, y0, y1] = [626, 1144, 260, 500];   // inside the plot
-    const inked = new Set<number>();
-    const bg = (y: number) => [0, 1, 2].map((k) => picture.data[(y * CARD_W + x0 + 2) * 4 + k]).join();
-    for (let y = y0; y < y1; y++) { const ground = bg(y);
-      for (let x = x0 + 3; x < x1; x++) if ([0, 1, 2].map((k) => picture.data[(y * CARD_W + x) * 4 + k]).join() !== ground) inked.add(x); }
-    const xs = [...inked].sort((a, b) => a - b), pieces = xs.filter((x, i) => i === 0 || x - xs[i - 1]! > 3).length;
+    const xs = Array.from({ length: 1146 - 184 }, (_, k) => 184 + k).filter((x) => Array.from({ length: 340 }, (_, k) => 165 + k).some((y) => picture.data[(y * CARD_W + x) * 4] === 0x15));
+    const pieces = xs.filter((x, i) => i === 0 || x - xs[i - 1]! > 3).length;
     expect(pieces).toBe(3);
   });
 
-  // MUTATION: the reading cut to its column by `fit` -> the big face has no "…", and six small creeks and rivers had no new picture
-  it("(T2028) a reading too long for the big figures is drawn whole, never cut", async () => {
-    const at = (discharge: number) => cardModel("08MH001", "Small Creek", station({ now: { ...station().now, discharge } as never }), NOW);
-    const seen = [22.2, 0.0006, 12345, 0.000004].map((v) => valueFaces(at(v).value!, 490));
-    expect(seen).toEqual([[["big", "22.2 m³/s"]], [["big", "0.0006"], ["body", "m³/s"]], [["big", "12345"], ["body", "m³/s"]], [["title", "0.000004 m³/s"]]]);
-    for (const v of [0.0006, 12345, 0.000004]) expect((await drawCard(at(v))).missing).toEqual([]);
-  });
   // MUTATION: the scale written by `figure` -> "0.003 0.004 0.004"; `d` never raised -> "0 0 0"
   it("(T2051) each line of the scale has its own number, and they are short", () => {
     const said = ([[0.003, 0.004], [2.001, 2.009], [0.6, 0.61], [0.0005, 0.0006], [1.5, 2.5], [12_000, 25_000], [0.000004, 0.000008]] as const).map(([a, b]) => scaleOf(a, b, 3).map(([, w]) => w).join(" "));
@@ -301,35 +288,45 @@ describe("drawCard", () => {
     // a level may stand below its own zero, and so may the flow of a river that the tide turns
     expect([said([0.2, 0.2], "level"), said([-3, 4], "discharge")]).toEqual(["0 1", "-2.5 0 2.5"]);
   });
-  // MUTATION: `fit` in place of `wrap` -> "The live feed has no reading for this…"
-  it("(T2080) a gauge with no reading says its whole sentence", async () => {
-    const drawn: string[] = [];
-    const spy = vi.spyOn(raster, "text").mockImplementation(async (_cv, face, s) => { drawn.push(s); return measure(face, s); });
-    await drawCard(cardModel("08XX001", "No Feed Creek", null, NOW));
-    spy.mockRestore();
-    const from = drawn.indexOf("No current reading");
-    expect(drawn.slice(from + 1, drawn.indexOf("No readings in the last 7 days")).join(" ")).toBe("The live feed has no reading for this gauge");
-  });
-  // MUTATION: the sentence back on two lines -> "less water than on almost every…"
-  it("(T2051) the sentence is whole and clear of the scale and of the forecast at the foot, under a name of one line or two", async () => {
+  const ROW = { percentile: 0.3, ahead: { 1: { discharge: 0.32, move: 1.05 }, 2: { discharge: 0.97, move: 2.4 } }, change: { ratio: 2.5, day: "2026-11-10", percentile: 0.97 } };
+  const BANDS = { discharge: Object.fromEntries(Array.from({ length: 73 }, (_, k) => [String(k), [10, 18, 24, 30, 36]])) };
+  /** every line of words on the picture, in the order drawn */
+  const words = async (m: ReturnType<typeof cardModel>) => {
     const drawn: { face: string; s: string; x: number; y: number }[] = [];
-    const said = async (name: string) => {
-      drawn.length = 0;
-      const spy = vi.spyOn(raster, "text").mockImplementation(async (_cv, face, s, x, y) => { drawn.push({ face, s, x, y }); return measure(face, s); });
-      await drawCard(cardModel("08MH001", name, station({ now: { ...station().now, discharge: 0.0005, percentile: 0.01 } as never }), NOW));
-      spy.mockRestore();
-      const left = drawn.filter((d) => d.x === 64), from = left.findIndex((d) => d.s.startsWith("Far lower")), to = left.findIndex((d) => d.s.startsWith("Observed"));
-      const scale = Math.min(...drawn.filter((d) => /^[\d.]+$/.test(d.s) && d.face === "body").map((d) => d.x));
-      return [left.slice(from, to).map((d) => d.s).join(" "), left[to]!.y < 630 - 24 - 32, left.slice(from, to).every((d) => 64 + measure(d.face as "body", d.s) < scale), left[from]!.face];
-    };
-    const whole = "Far lower than normal · less water than on almost every day on record for this time of year";
-    expect([await said("Small Creek"), await said("Similkameen River Above Goodfellow Creek Near Princeton Bridge")]).toEqual([[whole, true, true, "body"], [whole, true, true, "small"]]);
+    const spy = vi.spyOn(raster, "text").mockImplementation(async (_cv, face, s, x, y) => { drawn.push({ face, s, x, y }); return measure(face, s); });
+    await drawCard(m);
+    spy.mockRestore();
+    return drawn;
+  };
+  it("(T2196) says the river, the word and the number now, what is coming, the five ranges, the peak and the days", async () => {
+    const d = await words(cardModel("08MH001", "Chilliwack River at Vedder Crossing", station({ now: { ...station().now!, percentile: 0.3 } }), NOW, BANDS, ROW));
+    expect(d.map((x) => x.s)).toEqual(["Normal, 22.2 m³/s", "Rising fast: very high Tue", "Chilliwack River", "Gauge at Vedder Crossing", "canifishthis.ca", "Measured Nov 8, 2026, 4:00 a.m. PT. Dashed line: forecast.", "Very high", "High", "Normal", "Low", "Very low", "40 m³/s",
+      "Measured", "Forecast", "Now", "Mon"]);
   });
-  // MUTATION: a letter of a face with no "?" read out of its boxes -> "undefined is not iterable", and no picture at all
-  it("(T2028) a letter the face of figures does not hold is left out and told, and the rest is drawn", async () => {
-    const cv = new Canvas(600, 120, [0, 0, 0]);
-    const wide = await text(cv, "big", "7…5", 0, 100, [255, 255, 255]);
-    expect([wide, [...cv.missing]]).toEqual([measure("big", "75"), ["…"]]);
+  // MUTATION PIN: the Province's run drawn below a dam. It does not know when the gate opens, and the app shows none there
+  it("(T2196) below a dam: no forecast and no Rising fast, the warning by its day, and that flow can jump", async () => {
+    const dam = async (o: object) => (await words(cardModel("08GA031", "Capilano River at Canyon", station(), NOW, BANDS, { ...ROW, ...o }))).map((x) => x.s).filter((s) => /rise|Rising|Forecast|dam|weir|Dashed|warning|control/.test(s)).join(" ");
+    expect(await dam({ dam: { kind: "dam" }, warning: { by: "2026-11-10" } })).toBe("Big rise likely by Tue Measured Nov 8, 2026, 4:00 a.m. PT. Below a dam. Flow can jump without warning.");
+    expect(await dam({ dam: { kind: "weir" } })).toBe("Measured Nov 8, 2026, 4:00 a.m. PT. Below a lake weir. Flow is partly controlled.");
+  });
+  it("(T2196) a big change is the app's own: its day within the week, or none", () => {
+    expect(bigOf(ROW, NOW)).toEqual({ up: true, to: "much-above", day: "2026-11-10" });
+    expect([bigOf({ ...ROW, change: null }, NOW), bigOf({ ...ROW, change: { ratio: 1.1, day: "2026-11-10", percentile: 0.35 }, ahead: {} }, NOW), bigOf(null, NOW)]).toEqual([null, null, null]);
+  });
+  it("(T2196) the river's name and the gauge's place on it; a name without one stays whole", () => {
+    expect(["Cheakamus River Near Brackendale", "Similkameen River Above Goodfellow Creek", "Nicola Lake"].map(nameParts)).toEqual([
+      { river: "Cheakamus River", where: "Gauge near Brackendale" }, { river: "Similkameen River", where: "Gauge above Goodfellow Creek" }, { river: "Nicola Lake", where: null }]);
+  });
+  // MUTATION: the number cut to its room -> "0.0006…"; `fit` for the foot -> "The live feed has no reading…"
+  it("(T2028, T2080) a long number and a gauge with no reading are said whole, and every line stays on the picture", async () => {
+    const long = "Similkameen River Above Goodfellow Creek Near Princeton Bridge";
+    for (const v of [0.0006, 12345, 0.000004]) {
+      const d = await words(cardModel("08MH001", long, station({ now: { ...station().now!, discharge: v } }), NOW, BANDS, ROW));
+      expect(d[0]!.s).toBe(`Very low, ${figure(v)} m³/s`);
+      expect(d.filter((x) => x.x < 54 || x.x + measure(x.face as "small", x.s) > 1146.5 || x.y > 630).map((x) => x.s)).toEqual([]);
+    }
+    expect((await words(cardModel("08XX001", "No Feed Creek", null, NOW))).map((x) => x.s)).toEqual(["No current reading", "No Feed Creek", "canifishthis.ca",
+      "The live feed has no reading for this gauge.", "No readings in the last 7 days"]);
   });
 
   it("a letter no face holds is drawn as ? and reported", async () => {

@@ -73,7 +73,10 @@ describe("(T2100) a water picked in search opens on the tab it was searched from
   }, 90_000);
 
   it("several parts: its Map with the list of parts, and the big button leads to that tab", async () => {
-    for (const [tab, words, to] of [["conditions", "Show conditions for this part", "Conditions"], ["runs", "Show facts for this part", "Facts"],
+    // (T2196, owner 2027-01-02 "Yes, fix all four") searched from Conditions: its Conditions, not the list of parts
+    expect(await open("conditions", "Chilliwack River", button)).toBe("Conditions");
+    cleanup();
+    for (const [tab, words, to] of [["runs", "Show facts for this part", "Facts"],
                                     ["map", "Show rules for this part", "Rules"]] as const) {
       expect(await open(tab, "Chilliwack River", button)).toBe("Map");
       await waitFor(() => expect(screen.queryByTestId("water-map-parts-list")).not.toBeNull(), { timeout: 20_000 });
@@ -125,7 +128,7 @@ describe("(T2100) two quick taps", () => {
   function Sheet({ opened, waters = HITS }: { opened: (item: string) => void; waters?: readonly unknown[] }) {
     const [pick, setPick] = useState(NO_PICK);
     return <SearchSheet open top={60} palette={LIGHT} pick={pick} onAct={(a) => setPick((p) => searchStep(p, a).pick)} onOpenWater={opened} onClose={() => {}}
-                        statusIndex={null} source={fixture} session={{ results: { waters, places: [], pointers: [], query: "test" }, typed: true, busy: false,
+                        statusIndex={null} source={fixture} session={{ results: { waters, places: [], pointers: [], query: "test" }, gauges: [], typed: true, busy: false,
                           failed: false, none: false, focus: null, town: { state: "idle" }, size: pick.selected ? "half" : "full" } as never} />;
   }
   const wide = (w: number) => { Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: w }); window.dispatchEvent(new Event("resize")); };

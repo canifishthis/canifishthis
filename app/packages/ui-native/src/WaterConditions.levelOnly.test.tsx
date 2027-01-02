@@ -80,10 +80,11 @@ async function firstView(source: WaterSource) {
 }
 
 describe("a water's Conditions view opens on what is measured there (T817)", () => {
-  it("LEVEL ONLY (a lake gauge with a level record alone): opens on Level, says so at the top, offers only Level", async () => {
-    expect(await firstView(speaking("lake", ["level"], LEVEL_NOW))).toEqual({
-      note: LEVEL_ONLY_WATER, figure: "10.30", switch: "none", leadNote: null });
-    expect(screen.getByText("m")).toBeTruthy();
+  it("LEVEL ONLY (a lake gauge with a level record alone): its level and how it stands, says so, and has no Flow", async () => {
+    render(<WaterConditions source={speaking("lake", ["level"], LEVEL_NOW)} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={AT} />);
+    await waitFor(() => expect(screen.queryByTestId("water-now")).not.toBeNull());
+    expect([screen.getByTestId("now-word").textContent, screen.getByTestId("now-numbers").textContent, screen.getAllByTestId("now-line").map((l) => l.textContent),
+            screen.queryByTestId("conditions-note"), screen.queryByTestId("chart-quantity")]).toEqual(["Very high", "10.30\u00a0m", [LEVEL_ONLY_WATER], null, null]);
     expect(LEVEL_ONLY_WATER).toBe("Water level only. No gauge here measures flow.");
   });
 
@@ -101,23 +102,10 @@ describe("a water's Conditions view opens on what is measured there (T817)", () 
 
 /** (T2103, owner 2026-12-28 "A: Answer first") */
 describe("a lake with its own gauge starts with the answer", () => {
-  const open = async (now: Record<string, unknown>) => {
-    render(<WaterConditions source={speaking("lake", ["level"], now)} item={WATER} tapSid={SEC} palette={LIGHT} theme="light" opening="discharge" from={AT} />);
-    await waitFor(() => expect(screen.queryByTestId("reading-figure")).not.toBeNull());
-  };
-  it("its standing, the colour bar and its level, whose gauge it is, and the level-only line in the box", async () => {
-    await open(LEVEL_NOW);
-    expect(screen.getByText("READING FROM THIS LAKE")).toBeTruthy();
-    expect(screen.getByText("Far higher than normal for the time of year")).toBeTruthy();
-    expect(screen.getByTestId("estimate-scale")).toBeTruthy();
-    expect(screen.getAllByTestId("own-lake-row").map((r) => r.textContent)).toEqual(["Water level now10.30 m", "Fromthis lake\u2019s own gauge"]);
-    expect(screen.getAllByTestId("conditions-note")).toHaveLength(1);
-    expect(screen.queryByText("NO ESTIMATE")).toBeNull();
-  });
-  it("a level with no rank has no such answer: the box stays as it was", async () => {
-    await open({ ...LEVEL_NOW, percentile: null, standing: null });
-    expect(screen.queryByText("READING FROM THIS LAKE")).toBeNull();
-    expect(screen.getByText("NO ESTIMATE")).toBeTruthy();
+  it("a level with no rank says so beside its number, and never a word for it", async () => {
+    render(<WaterConditions source={speaking("lake", ["level"], { ...LEVEL_NOW, percentile: null, standing: null })} item={WATER} tapSid={SEC} palette={LIGHT} theme="light" opening="discharge" from={AT} />);
+    await waitFor(() => expect(screen.queryByTestId("water-now")).not.toBeNull());
+    expect([document.body.textContent!.includes("10.30\u00a0m"), screen.queryByTestId("standing-bar"), screen.queryByText("Normal")]).toEqual([true, null, null]);
   });
 });
 
@@ -183,13 +171,6 @@ describe("Flow -> Level -> Flow keeps the gauge and the switch (T817)", () => {
       ["Harrison River at Town", "Flow Level*", "7.03"],
     ]);
     expect(screen.queryByTestId("conditions-note")).toBeNull();      // flow is measured here: not a level-only water
-  });
-
-  it("Harrison Lake's shape (level only): one gauge, on Level, and no Flow to lose", async () => {
-    render(<WaterConditions source={speaking("lake", ["level"], LEVEL_NOW)} item={WATER} tapSid={SEC} palette={LIGHT}
-                            opening="discharge" from={AT} />);
-    await waitFor(() => expect(screen.queryByTestId("reading-figure")).not.toBeNull());
-    expect(card()).toEqual(["Lake Near Town", "no switch", "10.30"]);
   });
 });
 

@@ -11,6 +11,7 @@
 
 export * from "./flow";
 export * from "./standing";
+export * from "./standingRows";
 export * from "./readingHoles";
 export * from "./trace";
 export * from "./ladder";
@@ -117,6 +118,7 @@ export * from "./freshness";
 export * from "./gaugeFeed";
 export * from "./feedFile";
 export * from "./riverClarity";
+export * from "./outlookWords";
 export * from "./clarityPlaces";
 export * from "./riverLists";
 export * from "./likeVisit";

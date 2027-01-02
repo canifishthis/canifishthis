@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BAND_SHORT_ORDER, bigChangeLine, changeAhead, changesAfter, clarityAlong, clarityOn, dayChip, riverOfGauge, ROW_HORIZONS, shiftDay, signOrder, standing, temperatureLabel, wallIso, zoomForMagnitude,
-         type ChangeLine, type ClarityPlaces, type RiverChange, type RiverClarity, type WarmLevel } from "@app/core";
+         type ChangeLine, type GaugeAhead, type ClarityPlaces, type RiverChange, type RiverClarity, type WarmLevel } from "@app/core";
 import { reading, type SectionId, type StationId, type TemperatureClasses, type WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, usePoll } from "./async";
@@ -28,20 +28,23 @@ interface GaugesNow {
   readonly flow: ReadonlySet<string>;
 }
 
-/** The feed's rows at the release's gauges, `today` B.C.'s: pure. */
-export function gaugesNow(points: readonly GaugePoint[], idx: Index, today: Date): GaugesNow {
-  const days = ROW_HORIZONS.slice(1), isos = days.map((d) => wallIso(shiftDay(today, d as number)));
+/** One gauge's row of the feed as `changeAhead` takes it, counted from `today`: the map's arrow and the gauge's own page (`useBig`) read the same. */
+export function rowAhead(row: NonNullable<Index>["stations"][string], today: Date): GaugeAhead {
+  const days = ROW_HORIZONS.slice(1), isos = days.map((d) => wallIso(shiftDay(today, d as number))), { change } = row;
   // a day past the last one shown is one after it
   const dayOf = (iso: string): number => { const i = isos.indexOf(iso); return i >= 0 ? i + 1 : iso > isos.at(-1)! ? isos.length + 1 : 0; };
+  return { now: reading(row, "discharge", 0), ahead: days.map((d) => reading(row, "discharge", d)), moves: days.map((d) => row.ahead?.[String(d)]?.move ?? null),
+           change: change ? { ratio: change.ratio, day: dayOf(change.day), percentile: change.percentile ?? null } : null,
+           warnedBy: row.warning ? dayOf(row.warning.by) : null };
+}
+/** The feed's rows at the release's gauges, `today` B.C.'s: pure. */
+export function gaugesNow(points: readonly GaugePoint[], idx: Index, today: Date): GaugesNow {
   const changes: RiverChange[] = [], temps: GaugesNow["temps"][number][] = [], flow = new Set<string>();
   for (const p of points) {
     const row = idx?.stations[p.station], { station, lon, lat } = p;
     if (!row) continue;
-    const now = reading(row, "discharge", 0), { change } = row;
-    if (now !== null) flow.add(station);
-    const big = changeAhead({ now, ahead: days.map((d) => reading(row, "discharge", d)), moves: days.map((d) => row.ahead?.[String(d)]?.move ?? null),
-                              change: change ? { ratio: change.ratio, day: dayOf(change.day), percentile: change.percentile ?? null } : null,
-                              warnedBy: row.warning ? dayOf(row.warning.by) : null });
+    const g = rowAhead(row, today), big = changeAhead(g);
+    if (g.now !== null) flow.add(station);
     if (big) changes.push({ ...big, station, river: riverOfGauge(p.name), lon, lat });
     if (typeof row.temperatureC === "number") temps.push({ lon, lat, c: row.temperatureC, minz: zoomForMagnitude(p.mag ?? null) });
   }

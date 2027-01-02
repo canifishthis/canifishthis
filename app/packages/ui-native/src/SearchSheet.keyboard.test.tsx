@@ -16,7 +16,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); kb = null; });
 const hit = (n: number) => ({ item: `gnis:${n}`, name: `Test Creek ${n}`, kind: "stream", matchedAs: null, pieces: 1, size: null,
                               areaHa: null, near: null });
 const session = (size: string) => ({
-  results: { waters: [1, 2, 3, 4, 5, 6, 7, 8].map(hit), places: [], pointers: [] }, typed: true, busy: false, failed: false,
+  results: { waters: [1, 2, 3, 4, 5, 6, 7, 8].map(hit), places: [], pointers: [] }, gauges: [], typed: true, busy: false, failed: false,
   none: false, focus: null, town: { state: "idle" }, size,
 }) as never;
 

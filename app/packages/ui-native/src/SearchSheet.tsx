@@ -96,7 +96,7 @@ export const SECOND_TAP_MS = 400;
 /** (T2200) When the scroll to the picked row is made again, ms after the pick. */
 const SETTLE_MS = [60, 200, 400, 800];
 
-export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
+export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onOpenGauge, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
   open: boolean;
   /**
@@ -386,7 +386,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 // (T858) a highlighted row past what is drawn: near it by the rows' average height, then drawn and revealed
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}
                 renderItem={({ item: r }) => (
-                  <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onAddSpot={onAddSpot}
+                  <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onOpenGauge={onOpenGauge} onAddSpot={onAddSpot}
                             dots={{ source, index: statusIndex, facts: salmon, salmon: salmonView, on: today, day }} onRecent={onRecent}
                             onClearRecents={onClearRecents} active={active} />
                 )}
@@ -399,7 +399,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
       {over && pickedNow && over.right > over.left && over.bottom > over.top && (
         // a screen reader and a keyboard use the row and its button: this is for the finger alone
         <Pressable {...hitProps({ w: 2 * MIN_HIT, h: 2 * MIN_HIT })} testID="search-second-tap" accessible={false} aria-hidden focusable={false} tabIndex={-1}
-                   onPress={() => { setTapAt(null); openRow(pickedNow, pick, { onOpenWater, onOpenPlace }); }}
+                   onPress={() => { setTapAt(null); openRow(pickedNow, pick, { onOpenWater, onOpenPlace, onOpenGauge }); }}
                    style={{ position: "absolute", left: over.left, top: over.top, width: over.right - over.left, height: over.bottom - over.top }} />
       )}
     </>

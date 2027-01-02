@@ -35,7 +35,7 @@ describe("a feed written 29 days ago, every timestamp self-consistent", () => {
     expect(row.percentile).toBeNull();
     const ref = Date.now();
     expect(donorReads(row, { ref, now: ref })).toBe("Not reporting today.");
-    expect(quietHead("Chilliwack R", row, ref, 0, "America/Vancouver").lastReport).toMatch(/^Last reported .*2026/);
+    expect(quietHead("Chilliwack R", row, ref, 0).lastReport).toMatch(/^Last reported [A-Z][a-z]{2} \d+, [\d:]+ [ap]\.m\. PT\.$/);
   });
 
   it("a fresh feed is unchanged: the dot, its label, its percentile", async () => {

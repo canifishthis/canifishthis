@@ -4,7 +4,7 @@ import { lakeGroupWords, nameKey, POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FI
 import type { ItemId, NameHit, NearHit, PlaceHit } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import type { FromTown } from "@app/ui/searchPart";
-import { isSelected, resultGroups, type CutHit, type SearchPick, type SearchSession, type SearchTarget } from "@app/ui";
+import { isSelected, resultGroups, type CutHit, type GaugeHit, type SearchPick, type SearchSession, type SearchTarget } from "@app/ui";
 
 export type Row =
   | { t: "head"; key: string; label: string; right?: string; back?: boolean; place?: boolean;
@@ -24,6 +24,8 @@ export type Row =
   /** (T927) a boundary place on a water: where its rules change */
   | { t: "cut"; key: string; cut: CutHit }
   | { t: "near"; key: string; near: NearHit }
+  /** (T2196) a river gauge: one tap opens its page */
+  | { t: "gauge"; key: string; gauge: GaugeHit }
   /** A group name that only points: its line (`seeLine`) and a way to open each water it names. */
   | { t: "see"; key: string; line: string; see: readonly { name: string; item: ItemId | null }[] }
   | { t: "note"; key: string; text: string }
@@ -38,6 +40,8 @@ export type Row =
 /** What a tap on a water's row picks: the water, or (T2200) its whole group. */
 export const waterTarget = (r: Extract<Row, { t: "water" }>): SearchTarget =>
   ({ kind: "water", item: r.hit.item, name: r.hit.name, ...(r.lakes ? { lakes: r.lakes.map((l) => l.item) } : null) });
+/** more waters than this push the gauges above them */
+const FEW_WATERS = 6;
 
 /** The rows the sheet draws, from what the reader picked and what search answered. Pure: the render test reads it. */
 export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly string[] = []): Row[] {
@@ -59,6 +63,14 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
       rows.push({ t: "head", key: "pth", label: POINT_WORDS.head });
       rows.push({ t: "point", key: "pt", point: s.point });
     }
+    // (T2196) the gauges follow a short list of waters; a long one would bury them, so there they come first
+    let told = !s.gauges.length;
+    const gauges = () => {
+      if (told) return;
+      told = true;
+      rows.push({ t: "head", key: "gh", label: SEARCH_FIND.gaugesHead(s.gauges.length) });
+      for (const g of s.gauges) rows.push({ t: "gauge", key: `g:${g.station}`, gauge: g });
+    };
     for (const g of resultGroups(s.results, pick.allPlaces, s.lakeGroups)) {
       if (g.kind === "places") {
         if (g.places.length) rows.push({ t: "head", key: "ph", label: g.title, right: g.note, place: true, band: true });
@@ -71,6 +83,8 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
         rows.push({ t: "head", key: "sh", label: g.title });
         for (const p of g.pointers) rows.push({ t: "see", key: `s:${p.hit.entry}`, line: p.line, see: p.hit.see });
       } else {
+        const many = g.waters.length > FEW_WATERS;
+        if (many) gauges();
         rows.push({ t: "head", key: `wh:${g.title}`, label: g.title });
         const same = (h: NameHit) => s.sameNames?.get(h.item) ?? null;
         for (const w of g.waters) {
@@ -86,8 +100,10 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
           else if (isSelected(pick, waterTarget(group)))
             rows.push({ t: "lakes", key: `lakes:${w.hit.item}`, item: w.hit.item, name: w.hit.name, n: w.lakes.length });
         }
+        if (!many) gauges();
       }
     }
+    gauges();
     if (s.none) {
       rows.push({ t: "note", key: "none", text: SEARCH_BAR.none });
       SEARCH_BAR.noneTry.forEach((text, i) => rows.push({ t: "note", key: `try${i}`, text }));
@@ -108,10 +124,13 @@ export interface OpensWater {
   onOpenWater: (item: ItemId, from?: FromTown) => void;
   /** (T927) a boundary place's: its water, at the part holding the place (absent: the water as a name opens it) */
   onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
+  /** (T2196) a gauge's page */
+  onOpenGauge?: (station: GaugeHit["station"]) => void;
 }
 /** What opening a water's row does: its second tap, its button (T2100). A row that opens nothing: nothing. */
 export function openRow(r: Row, pick: SearchPick, to: OpensWater): void {
   if (r.t === "water") to.onOpenWater(r.hit.item);
+  else if (r.t === "gauge") to.onOpenGauge?.(r.gauge.station);
   else if (r.t === "near") to.onOpenWater(r.near.item, pick.town ? { at: { lat: pick.town.lat, lon: pick.town.lon }, km: r.near.km } : undefined);
   else if (r.t === "cut") { if (to.onOpenPlace) to.onOpenPlace(r.cut.item, r.cut.at); else to.onOpenWater(r.cut.item); }
 }

@@ -230,16 +230,16 @@ try {
   // whole name can spare (run 4 cut the name, run 7 lost the chart's foot), and reading the screen to correct it on camera
   // costs ~2 s a read (run 8: the scene ran 12 s, the cut 35 s). So the same drag is made once here, its fling measured,
   // the page scrolled back to its top, and the scene's one drag is shortened by that fling.
-  const DRAG_X = 1062, DRAG_TO = 650, TITLE_AT = 640;   // the gauge's name lands just under the page's header (~625)
+  const DRAG_X = 1062, DRAG_TO = 650, TITLE_AT = 640;   // the card's head lands just under the page's header (~625)
   tapAt(condTab);
   await ctx.settle({ ms: 3500 });
   const r0 = nodes(d);
-  const title0 = node(r0, (n) => n.id === 'gauge-title', "the gauge's name").box;
+  const title0 = node(r0, (n) => n.id === 'next-days-look', "the head of the next days' card").box;
   const titleH = title0.y1 - title0.y0;   // its whole height, before any scroll can clip it under the header
   const want = Math.max(0, Math.min(1500, title0.y0 - TITLE_AT));
   if (want > 0) d.sh(`input swipe ${DRAG_X} ${DRAG_TO + want} ${DRAG_X} ${DRAG_TO} 900`);
   await ctx.timer(2000, 'the rehearsal\'s fling ends');
-  const r1 = node(nodes(d), (n) => n.id === 'gauge-title', "the gauge's name after the rehearsal").box;
+  const r1 = node(nodes(d), (n) => n.id === 'next-days-look', "the card's head after the rehearsal").box;
   const moved = title0.y1 - r1.y1;   // by its bottom edge: the top may be clipped under the header
   const fling = Math.max(0, moved - want);
   log(`rehearsal: a ${want} px drag moved the page ${moved} px (fling ${fling} px); the scene drags ${Math.max(0, want - fling)} px`);

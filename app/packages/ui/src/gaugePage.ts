@@ -8,8 +8,8 @@
  */
 import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, ICE_LINE, donorLastReport, noSignalSentence, capFirst, measuredTrend, tidalMeanLine, figureIn, freshness, now as clockNow, readingAgeLine,
          readingCurrentNow, readingRanked, readingStanding, type Standing } from "@app/core";
-import type { Parameter, Series, StationId, WaterSource } from "@app/data";
-import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
+import type { Parameter, SectionId, Series, StationId, WaterSource } from "@app/data";
+import { readGaugePage, readGaugeStand, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
 import { useSyncExternalStore } from "react";
 import { readingAt, useSeries, type Conditions } from "./hooks";
 import { currentFigure, readingQuantityOf, type ReadingVM } from "./panel/conditions";
@@ -109,6 +109,12 @@ export function useGaugePage(loader: ReleaseLoader | null, station: string): { p
   const page = useAsync(async () => (loader ? readGaugePage(loader, station) : null), `gauge-page:${loader?.release ?? ""}:${station}${ask.n ? `#${ask.n}` : ""}`, loader !== null);
   // (T2005) a lost file is asked again by itself; `lost` stands until an answer is in
   return { page, lost: useRetried(ask, page.state, station), again: ask.again };
+}
+
+/** (T2196) The stretch a gauge stands on (the release's own match); null: on no water here, or not read yet. */
+export function useGaugeStand(loader: ReleaseLoader | null, station: string): SectionId | null {
+  const got = useAsync(async () => (loader ? (await readGaugeStand(loader, station))?.sid ?? null : null), `gauge-stand:${loader?.release ?? ""}:${station}`, loader !== null);
+  return got.state === "ready" ? got.value as SectionId | null : null;
 }
 
 /**

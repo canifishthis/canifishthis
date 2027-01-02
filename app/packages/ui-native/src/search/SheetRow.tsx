@@ -18,7 +18,7 @@ import { hitProps } from "../regs/hit";
 import { goStop, recentStop, seeStop } from "./keys";
 import { stopProps } from "./listKeys";
 
-export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAddSpot, dots, onRecent, onClearRecents,
+export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onOpenGauge, onAddSpot, dots, onRecent, onClearRecents,
                           active = null }: {
   r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction, press?: GestureResponderEvent) => void;
   /** (T1482) the point row's "Add a spot here": the add flow at that point (absent: no such button) */
@@ -32,7 +32,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
   /** (T858) the stop the web's keyboard highlights (`keyStops`); null: none */
   active?: string | null;
 } & OpensWater) {
-  const go = () => openRow(r, pick, { onOpenWater, onOpenPlace });
+  const go = () => openRow(r, pick, { onOpenWater, onOpenPlace, onOpenGauge });
   if (r.t === "point")
     return (
       <PointRow point={r.point} palette={palette} selected={isSelected(pick, { kind: "point", point: r.point })} stop={r.key}
@@ -153,6 +153,20 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            stop={r.key} highlight={active === r.key ? "row" : null} />
     );
   }
+  if (r.t === "gauge")
+    return (
+      <Pressable {...hitProps({ w: 200, h: 56 })} testID={`search-gauge-${r.gauge.station}`} onPress={go} accessibilityRole="button"
+                 accessibilityLabel={SEARCH_FIND.gaugeOpen(r.gauge.name)} {...stopProps(r.key)}
+                 style={({ pressed }) => ({ minHeight: 56, flexDirection: "row", alignItems: "center", gap: SPACE.s3, paddingHorizontal: GUTTER + SPACE.s1 / 2, paddingVertical: SPACE.s2,
+                                            borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: pressed ? palette.tint : palette.card,
+                                            ...(active === r.key ? ring(palette.accent, -2) : null) })}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.gauge.name}</Text>
+          <Text style={{ ...TYPE.meta, color: palette.sub }}>{SEARCH_FIND.gaugeLine(r.gauge.now ?? null)}</Text>
+        </View>
+        <Icon name="next" colour={palette.accent} size={20} />
+      </Pressable>
+    );
   if (r.t === "near") {
     const t: SearchTarget = { kind: "water", item: r.near.item, name: r.near.name };
     return (

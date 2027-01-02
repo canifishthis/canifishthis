@@ -16,7 +16,7 @@ vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 afterEach(cleanup);
 const lake = (item: string, areaHa: number) => ({ item, name: "Jennings Lakes", kind: "lake", matchedAs: null, pieces: 1, size: null, areaHa, near: null, regions: ["6"], mus: ["6-25"] });
 const LAKES = [lake("wbk:1", 5.7), lake("wbk:2", 897), lake("wbk:3", 36), lake("wbk:4", 2)];
-const session = (size = "full") => ({ results: { waters: LAKES, places: [], pointers: [], query: "jennings" }, typed: true, busy: false, failed: false, none: false, focus: null,
+const session = (size = "full") => ({ results: { waters: LAKES, places: [], pointers: [], query: "jennings" }, gauges: [], typed: true, busy: false, failed: false, none: false, focus: null,
   town: { state: "idle" }, size, sameNames: new Map(LAKES.map((l, i) => [l.item, `Skeena · 126.${i + 1} km W of Lower Post`])),
   lakeGroups: new Map([["wbk:1", "wbk:1"], ["wbk:2", "wbk:1"], ["wbk:3", "wbk:1"]]) }) as never;
 let pickNow: SearchPick = NO_PICK;

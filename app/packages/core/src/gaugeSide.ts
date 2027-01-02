@@ -51,6 +51,9 @@ export function gaugeSides(stations: readonly string[], w: ThisWater, places: Re
   return new Map(stations.map((s) => [s, gaugeSide(places.get(s), w)]));
 }
 
+/** Is it a gauge of this water? A station with no side said is not: "on this water" is a claim. */
+export const onThisWater = (side: GaugeSide | undefined): boolean => side === "own";
+
 /** The groups' headings. */
 export const GAUGE_GROUP_WORDS: Readonly<Record<GaugeSide, string>> = {
   own: "ON THIS WATER",

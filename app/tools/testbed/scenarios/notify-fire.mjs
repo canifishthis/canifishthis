@@ -103,8 +103,8 @@ export const notifyFire = {
 
     await ctx.step(`${ALERT_Q} → Conditions → "Alert me" → Save (the permission allowed)`, async () => {
       await openWater(ctx, { q: ALERT_Q, row: ALERT_ROW, view: 'conditions' });
-      await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
-      tap(d, await scrollTo(d, 'resource-id="alert-me-open"', { ...PANE_BAND, bottom: 1500 }));
+      await ctx.until(() => ctx.hasId('river-page'), { ms: 30_000, what: 'the Conditions view (river-page)' });
+      tap(d, await scrollTo(d, 'resource-id="alert-me-open"', PANE_BAND));
       await ctx.until(() => ctx.hasId('alert-form'), { ms: 8000, what: 'the alert editor (alert-form)' });
       tap(d, await scrollTo(d, 'resource-id="alert-form-save"', PANE_BAND));
       let asked = false;
@@ -157,7 +157,7 @@ export const notifyFire = {
         const node = (await look(d)).find((n) => n.text === title);
         if (!node) throw new Error(`the notice "${title}" is no longer in the shade`);
         tap(d, node);
-        await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the water\'s Conditions (gauge-card) after the tap' });
+        await ctx.until(() => ctx.hasId('river-page'), { ms: 30_000, what: 'the water\'s Conditions (river-page) after the tap' });
         return 'Conditions open on the gauge card';
       });
     } finally {
