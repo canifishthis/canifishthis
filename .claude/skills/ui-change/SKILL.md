@@ -11,8 +11,8 @@ Rule of the skill: **use the system; never type a one-off.** If the system lacks
 ## 1. Read first (only the part you need)
 - The UI contract `tickets/T1395-files/UI-SPEC.md` (OPEN rows: use the stated default) and its audit `UI-REVIEW.md`.
 - The cleanup list: `tickets/T1372-*.md` (items A1-D), and the ticket you are on.
-- AGENTS.md "The app (`app/`)", rules 22-34c. `app/README.md` "Web and native code".
-- Owner look rulings: `docs/OWNER-RULINGS.md` — grep "Tester pictures", "Return batch 2 (the map look)",
+- `docs/rules/app.md`, rules 22-34d. `app/README.md` "Web and native code".
+- Owner look rulings: `docs/owner-rulings/` — grep "Tester pictures", "Return batch 2 (the map look)",
   "Design decisions come as whole options". Read before changing any map control.
 
 ## 2. Use these, never a literal

@@ -9,7 +9,7 @@ A new chat reads, in order:
    Play closed-testing feedback has no API: ask the owner. **Every new piece of feedback (a report, a crash kind, a
    tester's word, Play feedback) becomes a ticket AND a row in `docs/play-production-access/feedback-log.md`**
    (anonymous tag, no names; T1046). Keep `questionnaire-draft.md` in step with it.
-1. `AGENTS.md` (every rule), then `CLAUDE.md`.
+1. `AGENTS.md`, then `CLAUDE.md`, then the one `docs/rules/` page of your work (AGENTS says which).
 2. Your chat's restart page: one short page per live chat (60 lines at most, deleted when its chat ends):
    - `docs/agents/restart/map-engine.md` (T1154),
      `docs/agents/restart/plain-words.md` (T1343, T1408),
