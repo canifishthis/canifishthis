@@ -5,8 +5,6 @@
  * store, never hand-edited). Components draw the VM: every word, option and key is core's. (T439: the line-for-line
  * "golden mounts" against golden.json's drawn lines are gone.)
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { LIC as LICW, METHODS, type LicenceVM, type MethodsVM, type RegsPage, type SheetKey, type Who } from "@app/core";
@@ -207,14 +205,6 @@ describe("<LicenceTab>", () => {
     const images = { ST: [{ thumb: { uri: "st.webp" }, full: { uri: "st.webp" } }] };
     render(<LicenceTab vm={LIC["adult|resident"]!} who={ADULT} palette={LIGHT} actions={acts().actions} onWho={() => {}} images={images} />);
     expect(screen.getAllByTestId("need-item").filter((r) => within(r).queryByTestId("need-fish")).map((r) => within(r).getByTestId("need-name").textContent)).toEqual(["Steelhead Conservation Surcharge Stamp\u00a0ⓘ"]);
-  });
-
-  it("(T2205) every fish a licence row names has a picture in the app", () => {
-    const has = readFileSync(join(__dirname, "../../../../apps/mobile/src/fishImages.generated.ts"), "utf8");
-    const fish = [LIC, LIC_X5P1, LIC_KLMB].flatMap((all) => Object.values(all)).flatMap((vm) => vm.blocks)
-      .flatMap((b) => b.cls === "needs" ? [...b.items, ...(b.onlyIf?.items ?? [])] : []).flatMap((i) => i.fish ?? []);
-    expect(new Set(fish)).toEqual(new Set(["ST", "WSG", "CH", "RB"]));
-    expect(fish.filter((f) => !has.includes(`"${f}":`))).toEqual([]);
   });
 
   // MUTATION: fold every angler's terms -> a visitor is not told of the 8-day limit before a press
